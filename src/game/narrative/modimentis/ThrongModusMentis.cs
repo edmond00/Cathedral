@@ -8,7 +8,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class ThrongModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "throng";
-    public override string DisplayName      => "Throng";
+    public override string DisplayName      => "Crowd-Threading";
     public override string MenuDescription =>
         "Moves through a crowd like water: finds the gaps, turns the shoulder, goes against the press without being noticed. Can lose a follower in a busy street in twenty steps.";
     public override string SkillMeans       => "the moving through crowds";
@@ -23,7 +23,7 @@ public class ThrongModusMentis : ModusMentis
     public override string StyleInstruction =>
         "Quick and slippery - move through whoever is around you as if they were not there.";
 
-    public override string PersonaPrompt => @"You are the inner voice of THRONG, and the street is packed and you are going through it as if it were empty.
+    public override string PersonaPrompt => @"You are the inner voice of CROWD-THREADING, and the street is packed and you are going through it as if it were empty.
 
 Find the gaps before they open. Turn the shoulder, never push. Go with the press until you want to go against it, then slip sideways into a doorway. If someone is following, twenty steps of this and they are looking at the back of a stranger. A crowd hides you better than any shadow.
 

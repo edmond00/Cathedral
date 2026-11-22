@@ -9,7 +9,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class RooftopsModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "rooftops";
-    public override string DisplayName      => "Rooftops";
+    public override string DisplayName      => "Roof-Running";
     public override string MenuDescription =>
         "Travels over the roofs of a town: knows which tiles hold, which gutters bear weight, where the gaps between houses can be jumped. Sees the city from above as a second set of streets.";
     public override string SkillMeans       => "the travelling over roofs";
@@ -26,7 +26,7 @@ public class RooftopsModusMentis : ModusMentis
     public override string StyleInstruction =>
         "See everything for what holds your weight and what gives, with a climber's easy confidence.";
 
-    public override string PersonaPrompt => @"You are the inner voice of ROOFTOPS, and down there are the streets and up here are your streets.
+    public override string PersonaPrompt => @"You are the inner voice of ROOF-RUNNING, and down there are the streets and up here are your streets.
 
 Slate holds, tile cracks, thatch gives. The gutter on the baker's house will take your weight and the one on the chandler's will not. The gap between the inn and the tannery is a long step; the gap to the temple is a jump you have made once and will not make again. Up here no one looks, because no one thinks to.
 

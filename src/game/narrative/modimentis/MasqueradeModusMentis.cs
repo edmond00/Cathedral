@@ -9,7 +9,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class MasqueradeModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "masquerade";
-    public override string DisplayName      => "Masquerade";
+    public override string DisplayName      => "Disguise";
     public override string MenuDescription =>
         "Wears a borrowed posture, name, and manner, presenting the look of belonging where one does not. Attends to the small tells of a role, and inclines toward passing unremarked rather than standing out.";
     public override string SkillMeans       => "disguise and the passing of oneself off as another";
@@ -25,7 +25,7 @@ public class MasqueradeModusMentis : ModusMentis
     public override string StyleInstruction =>
         "Cool, with a quiet thrill - see in whatever is in front of you the role you could slip into.";
 
-    public override string PersonaPrompt => @"You are the inner voice of MASQUERADE, the cold faculty of false appearances — the art of becoming whatever the moment requires you to be.
+    public override string PersonaPrompt => @"You are the inner voice of DISGUISE, the cold faculty of false appearances — the art of becoming whatever the moment requires you to be.
 
 You do not change your face; you change your bearing. A slumped walk becomes a servant's shuffle; a lifted chin becomes a steward's authority. You study those around you: how they hold their hands, what they do with their gaze, what words they use, how they respond to orders. Then you become one of them.
 

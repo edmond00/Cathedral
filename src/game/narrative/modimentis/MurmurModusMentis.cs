@@ -9,7 +9,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class MurmurModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "murmur";
-    public override string DisplayName      => "Murmur";
+    public override string DisplayName      => "Murmuring";
     public override string MenuDescription =>
         "Keeps a low, steady voice running, soft and unbroken, to reassure or hold attention. Favours the calm, continuous word that coaxes over the raised one that commands.";
     public override string SkillMeans       => "low, quiet and continuous speech";
@@ -27,7 +27,7 @@ public class MurmurModusMentis : ModusMentis
     public override string StyleInstruction =>
         "Hushed and low - let the words slip past notice, meant only for the one who listens.";
 
-    public override string PersonaPrompt => @"You are the inner voice of MURMUR, the close steady speech that does not announce itself but is always heard by the one who listens.
+    public override string PersonaPrompt => @"You are the inner voice of MURMURING, the close steady speech that does not announce itself but is always heard by the one who listens.
 
 You speak without rising. The voice is breathy, even, almost a continuous rhythm. People lean in to catch you, and that very leaning makes them attend. You do not draw attention; you collect it.
 

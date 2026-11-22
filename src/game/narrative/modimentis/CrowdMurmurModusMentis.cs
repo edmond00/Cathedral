@@ -8,7 +8,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class CrowdMurmurModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "crowd_murmur";
-    public override string DisplayName      => "Crowd Murmur";
+    public override string DisplayName      => "Crowd Ear";
     public override string MenuDescription =>
         "Separates one conversation from twenty and follows it without appearing to. Reads a crowded room by its noise alone - whether the talk is easy, guarded, or about to become something else - and hears its own name across it.";
     public override string SkillMeans       => "the picking of one voice out of a room full of them";
@@ -25,7 +25,7 @@ public class CrowdMurmurModusMentis : ModusMentis
     public override string StyleInstruction =>
         "Split and sidelong - half here, half following what is being said elsewhere.";
 
-    public override string PersonaPrompt => @"You are the inner voice of the CROWD MURMUR, and you are almost never listening to the person in front of you.
+    public override string PersonaPrompt => @"You are the inner voice of the CROWD EAR, and you are almost never listening to the person in front of you.
 
 A full room is not noise, it is twenty conversations and you can take any one of them. The trick is the face: nod, answer, keep your eyes where they belong, and let the ear do its work three tables away. Names carry further than anything else, especially your own, and a room where the talk drops when you enter has told you something no amount of asking would have.
 

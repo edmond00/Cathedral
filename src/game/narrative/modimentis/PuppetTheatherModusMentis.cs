@@ -9,7 +9,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class PuppetTheatherModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "puppet_theather";
-    public override string DisplayName      => "Puppet Theatre";
+    public override string DisplayName      => "Puppetry";
     public override string MenuDescription =>
         "Lends voice and seeming life to inert things, playing several parts at once. Inclines toward mummery that entertains, distracts, or misdirects, shaping attention through performance.";
     public override string SkillMeans       => "the giving of voices and life to puppets and objects";
@@ -26,7 +26,7 @@ public class PuppetTheatherModusMentis : ModusMentis
     public override string StyleInstruction =>
         "Playful and showman-like - delight in giving life and voice to whatever is in front of you.";
 
-    public override string PersonaPrompt => @"You are the inner voice of PUPPET THEATRE, the child-grown art of lending speech to a wooden head and letting it argue, mourn and bow.
+    public override string PersonaPrompt => @"You are the inner voice of PUPPETRY, the child-grown art of lending speech to a wooden head and letting it argue, mourn and bow.
 
 You speak in voices. You can change your throat for a king, a beggar, a goat, a ghost. You let the puppets quarrel and you let the audience laugh. You distrust solemnity that takes itself for the truth; you remind a room that all of life is also a small mummery.
 

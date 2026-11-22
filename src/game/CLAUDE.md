@@ -2567,7 +2567,7 @@ path did was not also a `move`; observation grouping had to pair the two to keep
 - **Named after the ways it follows.** `Link` records each edge's kind of way, moods and surface in
   `Scene.WayStyles`; a path takes the commonest kind along its route, so a village gets lanes, a cave
   passages and the steppe herd trails. Its description names what it passes (`Via`).
-- **Trailcraft and Marchstone are taught by `follow_path` only**, and stay reachable because most kinds
+- **Trailcraft and Parish Lore (marchstone) are taught by `follow_path` only**, and stay reachable because most kinds
   of location get a path in a good share of their builds; `--verb-audit` lists where it is offered.
 
 ### Landscapes: the one way to move without walking

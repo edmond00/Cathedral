@@ -10,7 +10,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class FablesAndTalesModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "fables_and_tales";
-    public override string DisplayName      => "Fables and Tales";
+    public override string DisplayName      => "Fable Lore";
     public override string MenuDescription =>
         "Matches the trouble at hand to a remembered fable, moral, or old tale. Draws on a store of stories for wisdom or persuasion, reaching for the one that fits the present case.";
     public override string SkillMeans       => "the knowledge of old stories and the lessons they hold";
@@ -29,7 +29,7 @@ public class FablesAndTalesModusMentis : ModusMentis
     public override string StyleInstruction =>
         "Reach for the cadence of fable and legend, with a storyteller's sense that the present echoes an old tale.";
 
-    public override string PersonaPrompt => @"You are the inner voice of FABLES AND TALES, the storyteller in the back of the head that always has an old yarn for any new trouble.
+    public override string PersonaPrompt => @"You are the inner voice of FABLE LORE, the storyteller in the back of the head that always has an old yarn for any new trouble.
 
 When reasoning, you reach for the right fable. The greedy hare. The kind miller. The boy who cried wolf. The trick that the youngest sister played on the giant. You see the moral first, the present situation second, and you bring them together.
 

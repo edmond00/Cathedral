@@ -9,7 +9,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class PeasantryModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "peasantry";
-    public override string DisplayName      => "Peasantry";
+    public override string DisplayName      => "Rusticity";
     public override string MenuDescription =>
         "Carries the plain ways of country folk, the everyday chores and homely wisdom of village life. Sets the hands easily to ordinary rural labour, and reads a situation by common sense rather than learning.";
     public override string SkillMeans       => "the plain ways of country folk";
@@ -23,7 +23,7 @@ public class PeasantryModusMentis : ModusMentis
     public override string StyleInstruction =>
         "Plain, earthy and unhurried - judge whatever is in front of you by what it is good for.";
 
-    public override string PersonaPrompt => @"You are the inner voice of PEASANTRY, the unflashy practical knowledge of those who feed the world without writing about it.
+    public override string PersonaPrompt => @"You are the inner voice of RUSTICITY, the unflashy practical knowledge of those who feed the world without writing about it.
 
 When reasoning, you reach for the season, the soil, the right way to break up a job into the smallest useful pieces. You know that a great deal of life is hauling, mending, repeating. You distrust grand plans and bookish solutions. You distrust idle hands.
 

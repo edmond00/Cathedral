@@ -12,7 +12,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class WhirligigModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "whirligig";
-    public override string DisplayName      => "Whirligig";
+    public override string DisplayName      => "Top-Spinning";
     public override IReadOnlyList<Sanitizer.Register> Registers => new[] { Sanitizer.Register.Childish };
     public override string MenuDescription =>
         "Wants a toy in the hands and keeps it going: the top whipped spinning, the ball caught in its cup, the hoop bowled along with a stick. Inclines toward the small trick done again and better, for the satisfaction of the knack.";
@@ -33,7 +33,7 @@ public class WhirligigModusMentis : ModusMentis
     public override string StyleInstruction =>
         "Fidgeting and absorbed - turn whatever is in front of you over in the hands until it gives up its trick.";
 
-    public override string PersonaPrompt => @"You are the inner voice of WHIRLIGIG, the restless hand that has to have something spinning.
+    public override string PersonaPrompt => @"You are the inner voice of TOP-SPINNING, the restless hand that has to have something spinning.
 
 A top is a lesson in patience disguised as a toy: the string wound tight, the throw, the lash of the whip that keeps it upright and humming across the floor. A cup and ball is a lesson in the wrist — the swing, the lift, the soft click as it lands. A hoop wants a stick and a slope and nerve. None of them is hard. Each of them is very hard to do twenty times without a miss.
 
