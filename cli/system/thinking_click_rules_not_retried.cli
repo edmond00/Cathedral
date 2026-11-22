@@ -18,20 +18,23 @@ wait mode WorldView 60
 travel here
 wait mode LocationInteraction 60
 advance 12 180
-expect wolf
 
 strategy succeed
 goal examine
-click keyword 0
-choose 0
+# The beast confronts whoever walks in, and so is on the map already observed.
+# The beast stands over me, but nothing is thought about before it has been looked at: it is
+# the hostile symbol on the card until a mind observes it.
+click observe hostile
+choose childhood_memory
+advance 12 180
+click think "wolf"
 choose ripelore
 advance 12 180
-expect-not That will not do, and I think again
-expect [Woodcraft
+expect-no-state texts "That will not do, and I think again"
+expect-state trees means=woodcraft
 regions
 
-click action 0
-choose 0
+click act 0
 advance 12 180
-expect while under the threat of
+expect-state texts "while under the threat of"
 quit
