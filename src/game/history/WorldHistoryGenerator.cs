@@ -10,9 +10,10 @@ namespace Cathedral.Game.History;
 ///
 /// <para>Called by <c>MicroworldInterface.GenerateWorld</c> once the regions exist, and by
 /// <c>--history-audit</c> on worlds it builds headless. Both reseed <see cref="GameRng"/> to the world's
-/// seed first, so the history is a pure function of the seed, exactly as the terrain is: two draws
-/// from two named streams (<c>history-language</c> for the names, <c>history</c> for everything else),
-/// so a change to how events are drawn never renames a world's places.</para>
+/// seed first, so the history is a pure function of the seed, exactly as the terrain is: draws
+/// from named streams (<c>history-language</c> for the names, <c>history</c> for everything else, and
+/// <c>history-library</c> with <c>history-library-language</c> for books and expeditions), so a change
+/// to how events are drawn never renames a world's places, and the library never reshapes the world.</para>
 /// </summary>
 public static class WorldHistoryGenerator
 {
@@ -38,7 +39,8 @@ public static class WorldHistoryGenerator
         var history = new WorldHistory(world, profile, geography, language);
         for (int r = 0; r < geography.Regions.Count; r++) history.RegionNames[r] = language.PlaceName();
 
-        var sim = new HistorySimulation(history, GameRng.ForWorld(seed, "history"));
+        var sim = new HistorySimulation(history, GameRng.ForWorld(seed, "history"),
+            GameRng.ForWorld(seed, "history-library"), language.Fork(GameRng.ForWorld(seed, "history-library-language")));
         profile.SowAll(sim);
         sim.Run();
 

@@ -21,7 +21,7 @@ namespace Cathedral.Game.History;
 /// the past, a history that comes out differently on the second run (which Continue would refuse, and
 /// nobody would know why). Every one is a comparison away from being caught here.</para>
 /// </summary>
-public static class HistoryAudit
+public static partial class HistoryAudit
 {
     /// <summary>Generic moons per imperial status, taken in sky order.</summary>
     private const int GenericSamplesPerStatus = 4;
@@ -45,6 +45,7 @@ public static class HistoryAudit
 
         var lore = EmpireLore.Instance;
         CheckEmpire(sb, faults, lore);
+        CheckLibrary(sb, faults, lore);
         string empireFingerprint = Fingerprint(lore);
 
         sb.AppendLine("Building the sphere...");
@@ -57,6 +58,9 @@ public static class HistoryAudit
         sb.AppendLine("------");
         sb.AppendLine("  moon  world            status     variant       regions  events  figures  realms(now)  faiths(now/hid)  orgs(now/hid)  places  wars   ms  hash");
         WorldHistory? showcase = null;
+        WorldHistory? bookShowcase = null;
+        var bookRows = new List<string>();
+        var producedKinds = new HashSet<Type>();
         var afterEmpire = new List<WorldHistory>();
         foreach (var (ordinal, expectedName, expectedVariant) in Samples())
         {
@@ -94,6 +98,11 @@ public static class HistoryAudit
             if (history.GenerationMilliseconds > SlowMilliseconds)
                 faults.Add($"{where}: generation took {history.GenerationMilliseconds} ms (ceiling {SlowMilliseconds}) - it runs on every New and Continue");
             CheckWorld(faults, where, history);
+            CheckBooks(faults, where, history);
+            bookRows.Add(BookRow(history));
+            foreach (var b in history.Books) producedKinds.Add(b.Kind.GetType());
+            if (bookShowcase == null && history.Profile is GenericWorldProfile && history.World.Status == ImperialStatus.Held)
+                bookShowcase = history;
 
             if (showcase == null && history.Profile is BeluneProfile) showcase = history;
             if (afterEmpire.Count < 3 && history.Profile is GenericWorldProfile && history.World.Status == ImperialStatus.Held)
@@ -123,6 +132,8 @@ public static class HistoryAudit
                                                                    && o.Founded.IsKnown && o.Founded.Round > HistoryCalendar.HatchingRound));
         if (afterEmpire.Count > 0 && branches > 0 && heirs == 0)
             faults.Add($"{branches} imperial branches across {afterEmpire.Count} sampled held worlds and not one survived the empire as a faction of its own");
+
+        ReportBooks(sb, faults, bookRows, producedKinds, bookShowcase);
 
         if (Fingerprint(lore) != empireFingerprint)
             faults.Add("the empire catalogue changed while worlds were generated - a world wrote into the shared lore (a death, a child, a marriage)");

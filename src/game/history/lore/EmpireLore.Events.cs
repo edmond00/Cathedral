@@ -8,11 +8,21 @@ public sealed partial class EmpireLore
 {
     public War AqilonicWars = null!, SaltWar = null!, WarOfTheRegency = null!;
 
-    private void C(int round, string title, string text, params HistoricInfo[] involved)
-        => Chronology.Record(new ChronicleEvent(At(round), E, title, text, involved));
+    // Events the empire's books refer to (EmpireLore.Books.cs).
+    private ChronicleEvent _evFourKnights = null!, _evDelivery = null!, _evVote = null!, _evGardenRiots = null!, _evQuelling = null!, _evCatapults = null!, _evDuel = null!, _evFoundation = null!, _evManAtGate = null!, _evConvocation = null!, _evSowing = null!, _evVunicMerchants = null!, _evSaltStops = null!, _evSaltMound = null!, _evSouthernThroat = null!, _evNorthernThroat = null!, _evSubmarineGalley = null!, _evOutThroat = null!, _evJosu = null!, _evRoundTrip = null!, _evBurningCouncil = null!, _evThreeChurches = null!, _evSprings = null!, _evKingdomBelune = null!, _evNightWell = null!, _evSeagull = null!, _evRedNight = null!, _evRedTribunal = null!, _evVaramHatch = null!, _evNewVaram = null!, _evNinePearls = null!, _evAssassination = null!, _evThreePillars = null!, _evSecondExpansion = null!, _evFarVoyages = null!, _evGeoantSails = null!, _evCountWorlds = null!, _evDeepExpeditions = null!, _evElfTemple = null!;
+    private BattleEvent _evTakingYr = null!, _evBurningYr = null!, _evSorvas = null!;
 
-    private void Cc(int round, string title, string text, params HistoricInfo[] involved)
-        => Chronology.Record(new ChronicleEvent(Circa(round), E, title, text, involved));
+    private ChronicleEvent C(int round, string title, string text, params HistoricInfo[] involved)
+        => Rec(new ChronicleEvent(At(round), E, title, text, involved));
+
+    private ChronicleEvent Cc(int round, string title, string text, params HistoricInfo[] involved)
+        => Rec(new ChronicleEvent(Circa(round), E, title, text, involved));
+
+    private T Rec<T>(T e) where T : HistoricEvent
+    {
+        Chronology.Record(e);
+        return e;
+    }
 
     private void Accede(int round, HistoricFigure who, HistoricFaction office, string title)
         => Chronology.Record(new AccessionEvent(At(round), E, who, office, title));
@@ -22,8 +32,8 @@ public sealed partial class EmpireLore
         if (f.Founded.IsKnown) Chronology.Record(new FactionFoundedEvent(f.Founded, E, f));
     }
 
-    private void Battle(int round, War? war, string name, HistoricFaction? victor, HistoricFaction? loser, Place? place = null)
-        => Chronology.Record(new BattleEvent(At(round), E, war, name, victor, loser, place));
+    private BattleEvent Battle(int round, War? war, string name, HistoricFaction? victor, HistoricFaction? loser, Place? place = null)
+        => Rec(new BattleEvent(At(round), E, war, name, victor, loser, place));
 
     private War MakeWar(string name, int start, int end, WarOutcome outcome, HistoricFaction[] attackers,
                         HistoricFaction[] defenders, string why)
@@ -47,8 +57,8 @@ public sealed partial class EmpireLore
         C(-1203, "The Pale Swimmer", "A blood elf drawn in through the eye of Pyr's south vortex is taken in the net of the Oskavun twins at Tavunesh Cove, and chained in their hut.", FishingHut);
         Cc(-1150, "The witches of the fishing hut", "The twins, unageing on the elf's blood, sell it as sea-physic and kill whoever comes too close.", FishingHut);
         C(-1056, "The grey waste", "Hesperine, daughter of the Baron of Ban, falls ill with a black bile corruption no physician can slow.", Hesperine, Ansedor);
-        C(-1053, "The four knights", "Ansedor sends four knights across the Sea of Vu for the witches' physic.", Ansedor, FishingHut);
-        C(-1052, "The Delivery", "The golden knight carries the chained elf to Ban. Hesperine is healed, and Ansedor drinks and is made young.", Ansedor, Hesperine, FishingHut, BanKeep);
+        _evFourKnights = C(-1053, "The four knights", "Ansedor sends four knights across the Sea of Vu for the witches' physic.", Ansedor, FishingHut);
+        _evDelivery = C(-1052, "The Delivery", "The golden knight carries the chained elf to Ban. Hesperine is healed, and Ansedor drinks and is made young.", Ansedor, Hesperine, FishingHut, BanKeep);
         C(-1051, "The marriage of Ban", "Ansedor takes his daughter Hesperine as his wife. The household is sworn to silence.", Ansedor, Hesperine);
         Cc(-980, "The half-elves", "The Ban begin to call themselves half-elves, descended from an elf prince and a princess.", HouseOfBan);
         C(-903, "The Ten Chapters", "Hesperine and Oudin complete the Ten Chapters from the elf's account.", Hesperine, Oudin, Principism);
@@ -60,9 +70,9 @@ public sealed partial class EmpireLore
 
         // ── The Eleventh Chapter ──
         C(-41, "The forgery", "Aos Ban and Aqilon Ban-Aloid write an Eleventh Chapter in the archaic hand of the Hesperine Codex.", Aos, AqilonI, EarlyQothism);
-        C(-40, "The vote on the Eleventh Chapter", "Verson Ban-Aloid, who had found out the forgery, is poisoned by his brother on the morning of the vote; the chapter fails by one vote.", VersonI, AqilonI, Benepelop);
-        C(-40, "The Garden Riots", "The devout of Avolor rise under the Awakened Prince; five Ekklesia members who voted no are killed. Aqilon is given the Mandate of Quelling.", AwakenedPrince, AqilonI, Benepelop, TheWakeful);
-        C(-39, "The Quelling", "Aqilon massacres the rioters, imprisons the Awakened Prince, purges the Ekklesia and has the chapter adopted.", AqilonI, AwakenedPrince, Benepelop, TowerOfSalts);
+        _evVote = C(-40, "The vote on the Eleventh Chapter", "Verson Ban-Aloid, who had found out the forgery, is poisoned by his brother on the morning of the vote; the chapter fails by one vote.", VersonI, AqilonI, Benepelop);
+        _evGardenRiots = C(-40, "The Garden Riots", "The devout of Avolor rise under the Awakened Prince; five Ekklesia members who voted no are killed. Aqilon is given the Mandate of Quelling.", AwakenedPrince, AqilonI, Benepelop, TheWakeful);
+        _evQuelling = C(-39, "The Quelling", "Aqilon massacres the rioters, imprisons the Awakened Prince, purges the Ekklesia and has the chapter adopted.", AqilonI, AwakenedPrince, Benepelop, TowerOfSalts);
         Accede(-39, AqilonI, Benepelop, "Warden of the Garden");
 
         // ── The Aqilonic Wars ──
@@ -70,17 +80,17 @@ public sealed partial class EmpireLore
             new[] { Napel, Penaros, Pebelos, NorthernCoalition }, new[] { Benepelop },
             "for heresy and illegitimate tyranny");
         Battle(-12, AqilonicWars, "The siege of Kalom", Benepelop, Napel, Kalom);
-        C(-12, "The corpse catapults", "Lwrash Ban-Balnus retakes Kalom by catapulting bodies and rotten meat over its walls until plague does the work.", Lwrash, Kalom);
-        Battle(-11, AqilonicWars, "The taking of Yr", Benepelop, Napel, Yr);
-        Battle(-9, AqilonicWars, "The Burning of Yr", Benepelop, NorthernCoalition, Yr);
+        _evCatapults = C(-12, "The corpse catapults", "Lwrash Ban-Balnus retakes Kalom by catapulting bodies and rotten meat over its walls until plague does the work.", Lwrash, Kalom);
+        _evTakingYr = Battle(-11, AqilonicWars, "The taking of Yr", Benepelop, Napel, Yr);
+        _evBurningYr = Battle(-9, AqilonicWars, "The Burning of Yr", Benepelop, NorthernCoalition, Yr);
         Battle(-8, AqilonicWars, "The Rain Crossing", Benepelop, Penaros, Perostro);
         Battle(-6, AqilonicWars, "The Battle of Avenas", Benepelop, Pebelos, Avenas);
-        C(-6, "The causeway duel", "Vhomanor Hask kills Lwrash in single combat on the causeway of Avenas.", Vhomanor, Lwrash, Avenas);
-        Battle(-1, AqilonicWars, "The Burial of Sorvas", Benepelop, Pebelos, Sorvas);
+        _evDuel = C(-6, "The causeway duel", "Vhomanor Hask kills Lwrash in single combat on the causeway of Avenas.", Vhomanor, Lwrash, Avenas);
+        _evSorvas = Battle(-1, AqilonicWars, "The Burial of Sorvas", Benepelop, Pebelos, Sorvas);
         C(-1, "The fall on the road", "On the road to Dokur Aqilon's horse falls on him and breaks his leg.", AqilonI);
-        C(0, "The Foundation", "Pebelos capitulates at Dokur. Aqilon is acknowledged Emperor of the Half-Elves, and his leg is cut off.", AqilonI, Empire, Dokur);
+        _evFoundation = C(0, "The Foundation", "Pebelos capitulates at Dokur. Aqilon is acknowledged Emperor of the Half-Elves, and his leg is cut off.", AqilonI, Empire, Dokur);
         Accede(0, AqilonI, Empire, "Emperor of the Half-Elves");
-        C(1, "The man at the gate", "The regent Verson II declares his returning father an impostor and imprisons him.", VersonII, AqilonI, TowerOfSalts);
+        _evManAtGate = C(1, "The man at the gate", "The regent Verson II declares his returning father an impostor and imprisons him.", VersonII, AqilonI, TowerOfSalts);
 
         // ── The imperial succession ──
         (int From, HistoricFigure Who)[] emperors =
@@ -121,35 +131,35 @@ public sealed partial class EmpireLore
         C(222, "Out of the dark", "Grizx is released after four thousand days in darkness, blinded by the daylight, and sees Rede.", Grizx);
         C(247, "The Hesitant vanishes", "Grizx walks into the Pereth at night and is not seen again.", Grizx);
         C(249, "The first burnings", "The Children of Rede begin burning people alive in Penaros and Napel.", ChildrenOfRede, RedeCult);
-        C(262, "The Convocation of Avolor", "Poeloc III convenes the Old House under Aos: Early Qothism is made official, Adswarism, Silihism and Principlurism tolerated. The First Schism.", PoelocIII, Aos, EarlyQothism, Adswarism, Silihism, Principlurism);
+        _evConvocation = C(262, "The Convocation of Avolor", "Poeloc III convenes the Old House under Aos: Early Qothism is made official, Adswarism, Silihism and Principlurism tolerated. The First Schism.", PoelocIII, Aos, EarlyQothism, Adswarism, Silihism, Principlurism);
         C(263, "The execution of the Children of Rede", "Two hundred and twelve Children of Rede are burnt at Perorigak.", ChildrenOfRede, PoelocIII);
-        Cc(590, "The sowing", "Verester II buries heretics alive so that Qoth may grow truth from their error.", VeresterII, EarlyQothism);
-        C(593, "The Vunic merchants", "Twenty-two Vunic salt merchants are buried alive in the market of Avolor for refusing the silent day.", VeresterII, KingdomOfVu);
-        C(594, "The salt stops", "Jevunavosh halts all salt shipments to the empire.", Jevunavosh, KingdomOfVu, MinesOfOsk);
+        _evSowing = Cc(590, "The sowing", "Verester II buries heretics alive so that Qoth may grow truth from their error.", VeresterII, EarlyQothism);
+        _evVunicMerchants = C(593, "The Vunic merchants", "Twenty-two Vunic salt merchants are buried alive in the market of Avolor for refusing the silent day.", VeresterII, KingdomOfVu);
+        _evSaltStops = C(594, "The salt stops", "Jevunavosh halts all salt shipments to the empire.", Jevunavosh, KingdomOfVu, MinesOfOsk);
         SaltWar = MakeWar("the Salt War", 596, 601, WarOutcome.AttackerWon, new[] { Empire }, new[] { KingdomOfVu },
             "for the salt of Osk");
         Battle(596, SaltWar, "The Straits of Omavosh", KingdomOfVu, Empire);
         Battle(597, SaltWar, "Cape Lemavosh", KingdomOfVu, Empire);
         C(598, "The semi-submerged galley", "Forje Nasrop builds a galley that rides low, decked like a turtle, that no Vunic ship can board or ram.", ForjeNasrop, IISTG);
         Battle(601, SaltWar, "The fall of Hanavun", Empire, KingdomOfVu, Hanavun);
-        C(601, "The Salt Mound", "Jevunavosh is buried alive under salt in the Garden of Lilies. The Hundred Gardens Palace becomes the Salt Palace. The empire holds all Pyr.", Jevunavosh, VeresterII, SaltPalace);
+        _evSaltMound = C(601, "The Salt Mound", "Jevunavosh is buried alive under salt in the Garden of Lilies. The Hundred Gardens Palace becomes the Salt Palace. The empire holds all Pyr.", Jevunavosh, VeresterII, SaltPalace);
 
         // ── The Pyrean Empire and the first expeditions ──
-        C(688, "The Southern Throat", "Abkelop Sortav reaches the south vortex.", AbkelopSortav, IISTG);
-        C(731, "The Northern Throat", "Loz Quintiliym reaches the north vortex.", LozQuintiliym, IISTG);
-        C(752, "The submarine galley", "Arnest Goprufid builds a galley that rows under the water.", ArnestGoprufid, IISTG);
-        C(779, "Out through the Throat", "Kaeros Lougi rides the south vortex out into the cosmic sea and returns by its eye.", KaerosLougi, IISTG);
-        C(806, "Josu reaches Belune", "Josu Exculato reaches Belune and cannot return.", JosuExculato, Belune);
-        C(833, "The round trip", "Barnoix Barnutum goes to Belune and back, carrying Josu's journal as his proof.", BarnoixBarnutum, JosuExculato, Belune);
+        _evSouthernThroat = C(688, "The Southern Throat", "Abkelop Sortav reaches the south vortex.", AbkelopSortav, IISTG);
+        _evNorthernThroat = C(731, "The Northern Throat", "Loz Quintiliym reaches the north vortex.", LozQuintiliym, IISTG);
+        _evSubmarineGalley = C(752, "The submarine galley", "Arnest Goprufid builds a galley that rows under the water.", ArnestGoprufid, IISTG);
+        _evOutThroat = C(779, "Out through the Throat", "Kaeros Lougi rides the south vortex out into the cosmic sea and returns by its eye.", KaerosLougi, IISTG);
+        _evJosu = C(806, "Josu reaches Belune", "Josu Exculato reaches Belune and cannot return.", JosuExculato, Belune);
+        _evRoundTrip = C(833, "The round trip", "Barnoix Barnutum goes to Belune and back, carrying Josu's journal as his proof.", BarnoixBarnutum, JosuExculato, Belune);
         C(851, "The first mission", "The first Qothist mission sails for Belune.", EarlyQothism, Belune);
-        C(1004, "The Burning Council", "A council called on Firaperc's thesis of the two faces of Qoth burns with the Old House and everyone in it. The Second Schism.", Firaperc, Fig("Anseau"), OldHouse, OldHouseBuilding, EarlyQothism);
+        _evBurningCouncil = C(1004, "The Burning Council", "A council called on Firaperc's thesis of the two faces of Qoth burns with the Old House and everyone in it. The Second Schism.", Firaperc, Fig("Anseau"), OldHouse, OldHouseBuilding, EarlyQothism);
         C(1004, "The Quarrel of Inheritance", "Alos and Adelim Ban-Goerim fight over the Old House's inheritance.", Alos, Adelim, BanGoerim);
         C(1009, "The Plain Church", "Dusher Polosik, priest of Lusk, founds a church without a hierarchy.", DusherPolosik, PrincipativeQothism, LuskChapel);
-        C(1011, "The three churches", "The emperor recognises the Genesive, Figurative and Principative churches.", GenesiveQothism, FigurativeQothism, PrincipativeQothism, Empire);
-        Cc(1065, "The springs of Belune", "Aqilon V plants trading posts and sanatoria at Belune's hot springs.", AqilonV, Belune);
+        _evThreeChurches = C(1011, "The three churches", "The emperor recognises the Genesive, Figurative and Principative churches.", GenesiveQothism, FigurativeQothism, PrincipativeQothism, Empire);
+        _evSprings = Cc(1065, "The springs of Belune", "Aqilon V plants trading posts and sanatoria at Belune's hot springs.", AqilonV, Belune);
         Cc(1090, "The Exchange Plagues", "The sick of Pyr bring plagues that kill nine tenths of Belune's natives, over fifty rounds.", Belune);
         C(1212, "The Imperial Thermal Sanatorium", "Polop II builds a palace-infirmary on Belune for his daughter Jelebanne.", PolopII, Jelebanne, Belune);
-        C(1321, "The Kingdom of Belune", "Belune is made a kingdom of the empire and Jelebanne crowned its queen.", Jelebanne, KingdomOfBelune, Belune);
+        _evKingdomBelune = C(1321, "The Kingdom of Belune", "Belune is made a kingdom of the empire and Jelebanne crowned its queen.", Jelebanne, KingdomOfBelune, Belune);
 
         // ── The coup ──
         C(1660, "A union of the houses", "Teosodoc II marries Clemence Ban-Balnus, daughter of Oppretitette.", TeosodocII, Fig("Clemence"));
@@ -158,11 +168,11 @@ public sealed partial class EmpireLore
         Cc(1697, "The glimpse", "Beatilda sees the chained elf in the Well-Room.", Beatilda, RedBrickHouseBuilding);
         C(1701, "The contract", "The Red Brick House commissions Beatilda's death from the Ticklers' Guild; Jhoeland Leneu enters her guard.", Beatilda, Jhoeland, RedBrickHouse, TicklersGuild);
         C(1702, "The Fire in the Lily Wing", "Beatilda's death is faked in a fire at the Salt Palace.", Beatilda, Jhoeland, SaltPalace);
-        C(1703, "The Night of the Well", "The elf is freed from the Red Brick House; the Keeper of the Well is killed at its door.", Beatilda, Jhoeland, AkilonVIII, Fig("Hamelin Moll"), RedBrickHouseBuilding);
-        C(1703, "The Seagull's price", "On the eve of sailing Jhoeland betrays Beatilda to the Guild. The elf goes back to its cell.", Jhoeland, Beatilda, TicklersGuild, Perostro);
-        C(1703, "The Red Night", "Teosodoc II is murdered and the Ban-Aloid purged. Oppretitette takes the throne.", TeosodocII, Oppretitette, Counsel, RedBrickHouse, SaltGuard);
-        C(1703, "The Red Tribunal", "Beatilda is condemned to the ice dungeon of Vaur.", Beatilda, RedTribunals, Vaur);
-        C(1703, "The hatching of Varam", "Days after Beatilda reaches Vaur, Varam hatches.", Varam, Beatilda, Beatildism);
+        _evNightWell = C(1703, "The Night of the Well", "The elf is freed from the Red Brick House; the Keeper of the Well is killed at its door.", Beatilda, Jhoeland, AkilonVIII, Fig("Hamelin Moll"), RedBrickHouseBuilding);
+        _evSeagull = C(1703, "The Seagull's price", "On the eve of sailing Jhoeland betrays Beatilda to the Guild. The elf goes back to its cell.", Jhoeland, Beatilda, TicklersGuild, Perostro);
+        _evRedNight = C(1703, "The Red Night", "Teosodoc II is murdered and the Ban-Aloid purged. Oppretitette takes the throne.", TeosodocII, Oppretitette, Counsel, RedBrickHouse, SaltGuard);
+        _evRedTribunal = C(1703, "The Red Tribunal", "Beatilda is condemned to the ice dungeon of Vaur.", Beatilda, RedTribunals, Vaur);
+        _evVaramHatch = C(1703, "The hatching of Varam", "Days after Beatilda reaches Vaur, Varam hatches.", Varam, Beatilda, Beatildism);
 
         // ── The Nine Pearls ──
         C(1704, "The Contestation", "Risings in Napel and Pebelos, riots in Avolor; the silent day is made optional.", Empire, Oppretitette, TicklersGuild);
@@ -174,18 +184,18 @@ public sealed partial class EmpireLore
         C(1760, "Golden Avoria", "Dosh Avory begins the conquest of Golden Avoria.", DoshAvory, GoldenAvoria);
         C(1780, "New Pyr", "Violann III begins the conquest of New Pyr.", ViolannIII, NewPyr);
         C(1792, "Aqilonia", "Violann III begins the conquest of Aqilonia.", ViolannIII, Aqilonia);
-        C(1811, "New Varam", "Gereston Bolish discovers New Varam.", GerestonBolish, NewVaram);
-        C(1829, "The Nine Pearls", "New Varam is taken; the empire holds nine worlds.", Empire, NewVaram);
+        _evNewVaram = C(1811, "New Varam", "Gereston Bolish discovers New Varam.", GerestonBolish, NewVaram);
+        _evNinePearls = C(1829, "The Nine Pearls", "New Varam is taken; the empire holds nine worlds.", Empire, NewVaram);
 
         // ── The Cosmic Empire ──
-        C(2530, "The Assassination", "Akilon XII is killed in his bed by the courtesan Ysme Varrocq, paid by his brother Bemakor through a Tickler cell.", AkilonXII, YsmeVarrocq, Bemakor, TicklersGuild);
+        _evAssassination = C(2530, "The Assassination", "Akilon XII is killed in his bed by the courtesan Ysme Varrocq, paid by his brother Bemakor through a Tickler cell.", AkilonXII, YsmeVarrocq, Bemakor, TicklersGuild);
         C(2530, "The broken tribunal", "Edilon III, accused by the regent Bemakor, is tried by a Red Tribunal; his brother Karmon breaks in and kills the judges.", EdilonIII, Karmon, Bemakor, RedTribunals);
         WarOfTheRegency = MakeWar("the War of the Regency", 2530, 2532, WarOutcome.DefenderWon,
             new[] { KingdomOfBelune }, new[] { Empire }, "for the regency");
         Battle(2532, WarOfTheRegency, "The Causeway of Oranse", Empire, KingdomOfBelune);
-        C(2533, "The three pillars", "Edilon III founds the Principian Inquisition and the Plebeian Tribunal; the Ticklers' Guild and the Red Tribunals are outlawed.", EdilonIII, Inquisition, PlebeianTribunal, TicklersGuild, RedTribunals);
+        _evThreePillars = C(2533, "The three pillars", "Edilon III founds the Principian Inquisition and the Plebeian Tribunal; the Ticklers' Guild and the Red Tribunals are outlawed.", EdilonIII, Inquisition, PlebeianTribunal, TicklersGuild, RedTribunals);
         C(2537, "The Obstinate", "Maelis Tourbe's first iron submarine is launched.", MaelisTourbe, IISTG, Calvassa);
-        C(2540, "The Second Expansion", "Iron submarines carry the empire out toward hundreds of worlds.", Empire, IISTG, Knights);
+        _evSecondExpansion = C(2540, "The Second Expansion", "Iron submarines carry the empire out toward hundreds of worlds.", Empire, IISTG, Knights);
         C(2561, "The broken submarine", "Oox's submarine breaks apart in the cosmic sea; he swims to Zuilkansia.", Oox, Zuilkansia);
         C(2566, "The god fallen from the sky", "Oox, worshipped on Zuilkansia, seizes the rescue submarine and begins to conquer as a god.", Oox, Zuilkansia, FallenGod);
         C(2598, "Ossomire", "Cenzus Fogun conquers his first world.", CenzusFogun, Ossomire);
@@ -193,12 +203,12 @@ public sealed partial class EmpireLore
         C(2645, "Buried twice", "Oox is buried alive in the Burial Fields of Ossomire; he digs himself out and is buried again under a stone.", Oox, Inquisition, Ossomire);
         C(2661, "Death of Fogun", "Cenzus Fogun dies of fever on Salsuge among the pilgrims' seed-graves.", CenzusFogun, Salsuge);
         Cc(2700, "The Red Pyramids", "The first Red Pyramids rise on Pyr to house the growing Balnus.", RedBrickHouse, RedPyramidsOfPyr);
-        C(2815, "The far voyages", "Arneviz Geoant begins his voyages to the farthest worlds.", ArnevizGeoant, IISTG, Ysthane);
-        C(2871, "Geoant sails", "Arneviz Geoant sails for a world beyond the star-tables and does not return.", ArnevizGeoant, GeoantsMark);
-        Cc(3100, "The Count of Worlds", "Two hundred and ninety-nine worlds visited, two hundred and twenty-nine held. The expansion stops.", Empire, IISTG);
+        _evFarVoyages = C(2815, "The far voyages", "Arneviz Geoant begins his voyages to the farthest worlds.", ArnevizGeoant, IISTG, Ysthane);
+        _evGeoantSails = C(2871, "Geoant sails", "Arneviz Geoant sails for a world beyond the star-tables and does not return.", ArnevizGeoant, GeoantsMark);
+        _evCountWorlds = Cc(3100, "The Count of Worlds", "Two hundred and ninety-nine worlds visited, two hundred and twenty-nine held. The expansion stops.", Empire, IISTG);
         C(3420, "The exile of Vesifia", "Vesifia III, twenty-five paces tall, is sent to Golden Avoria, where the Great Red Pyramid rises around her.", VesifiaIII, GoldenAvoria);
-        C(3569, "The Deep Expeditions", "Naabus VII sends four submarines to the sea floor to find elf medicine in the ruins of the Eternal Temple.", NaabusVII, IISTG, Nadirine);
-        C(3579, "The elf of the temple", "The Patience of Rhesis returns with a small, red, pig-nosed creature from the sea floor.", Idrenne, NaabusVII);
+        _evDeepExpeditions = C(3569, "The Deep Expeditions", "Naabus VII sends four submarines to the sea floor to find elf medicine in the ruins of the Eternal Temple.", NaabusVII, IISTG, Nadirine);
+        _evElfTemple = C(3579, "The elf of the temple", "The Patience of Rhesis returns with a small, red, pig-nosed creature from the sea floor.", Idrenne, NaabusVII);
         C(3579, "The Hatching", "Pyr hatches. Its light goes out of every sky, and the empire ends.", Pyr, Empire);
 
         // ── After the Hatching ──

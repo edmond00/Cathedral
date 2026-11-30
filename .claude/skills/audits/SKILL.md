@@ -573,9 +573,22 @@ Two halves:
   the imperial chapter matching the status (a held world has contact, conquest, Inquisition and
   Stranding; an unvisited one has none), the lore name and forced variant right, and generation under
   two seconds. Last, the empire catalogue's fingerprint is compared before and after all of it.
+- **The library** (`HistoryAudit.Books.cs`). The empire's handwritten books: each written in its
+  author's life, citing only empire events and earlier books, and every reference allowed by its
+  `BookKind` within the kind's counts. Per world: every event has a WHERE; every world book written by
+  a living author who lived somewhere by then, citing only world events its author's places, regions
+  and realms heard of (`Book.Reach`, the snapshot taken at writing) and only books already on the
+  world; every holding after its book; every expedition before the Hatching carrying only books
+  written before it landed; none to an unvisited world, at least one to any other. The knowledge
+  filter against itself: a realm knows exactly what its regions know together and nothing the whole
+  world does not; a deeper search loses nothing. Across the sample, every generated book kind is
+  written at least once.
 
-About forty worlds in a minute or so. It prints a table (regions, events, figures, realms ever and
-standing, faiths, places, wars, milliseconds, hash) and a sample of Belune's lore beats.
+About forty worlds in a minute or two. It prints a table (regions, events, figures, realms ever and
+standing, faiths, places, wars, milliseconds, hash), a BOOKS table (ships, empire books brought,
+books written, people with residences, holdings, events knowable on the whole world and per place),
+a sample of one held world's expeditions, one book of each kind and what can be known at its
+best-stocked place, and a sample of Belune's lore beats.
 
 Run it after touching anything under `src/game/history/`, the lore catalogue, `LoreMoons`, the region
 division, or a world variant a lore moon is forced to.

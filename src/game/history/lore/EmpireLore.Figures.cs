@@ -49,7 +49,7 @@ public sealed partial class EmpireLore
         AbkelopSortav = null!, LozQuintiliym = null!, ArnestGoprufid = null!, KaerosLougi = null!,
         JosuExculato = null!, BarnoixBarnutum = null!, MaelisTourbe = null!, AmauryChastel = null!,
         JourdainAvory = null!, Philandre = null!, Loquine = null!, AkilonVIII = null!,
-        Corvel = null!, Amaranthe = null!, OssianeII = null!;
+        Corvel = null!, Amaranthe = null!, OssianeII = null!, Imaravun = null!, ClothildeGeoant = null!;
 
     private void BuildFigures()
     {
@@ -339,7 +339,8 @@ public sealed partial class EmpireLore
         var ilavena = P("Ilavena of Osk", F, 552, 601, KingdomOfVu);
         Kin(kesunavosh, null, Jevunavosh);
         var tavosh = P("Tavosh", M, 575, 597, KingdomOfVu);
-        var imaravun = P("Imaravun", F, 580, 660, KingdomOfVu, "Sister Salt");
+        Imaravun = P("Imaravun", F, 580, 660, KingdomOfVu, "Sister Salt");
+        var imaravun = Imaravun;
         Kin(Jevunavosh, ilavena, tavosh, imaravun);
         Dies(Jevunavosh, DeathCause.BuriedAlive);
         Dies(tavosh, DeathCause.Battle);
@@ -376,6 +377,7 @@ public sealed partial class EmpireLore
         CenzusFogun = P("Cenzus Fogun", M, 2572, 2661, Inquisition, "the Inquisitor");
         Dies(CenzusFogun, DeathCause.Illness);
         ArnevizGeoant = P("Arneviz Geoant", M, 2790, null, IISTG);
+        ClothildeGeoant = P("Clothilde Geoant", F, 2818, 2902, IISTG, "the Editor");
         JourdainAvory = P("Jourdain Avory", M, 2470, 2540, HouseAvory, "the Last Governor");
         Idrenne = P("Idrenne Sauval", F, 3530, 3579, IISTG, "captain of the Patience of Rhesis");
         Dies(Idrenne, DeathCause.Hatching);

@@ -44,6 +44,15 @@ public sealed class ImperialContactSeed : HistorySeed
         sim.Record(new ImperialEvent(sim.Today, HistoryScope.World, ImperialStage.Contact, world, captain,
             Detail ?? $"An imperial submarine under {captain.Name} comes down the vortex of {world.Name}."));
 
+        // The first ship is the first expedition; more follow until the Hatching. A lore world that
+        // writes its own voyages lands them itself.
+        if (!sim.History.Profile.HandwrittenExpeditions)
+        {
+            using var library = sim.Library();
+            Expeditions.Land(sim, ExpeditionKind.Contact, captain as HistoricFigure, null, null);
+            sim.Sow(new ExpeditionPulseSeed(world.Status == ImperialStatus.Held ? sim.Later(10, 30) : sim.Later(30, 90)));
+        }
+
         // Every ship that came down the vortex could have carried something forbidden: a few of them did.
         int window = HistoryCalendar.HatchingRound - 1 - sim.Now;
         if (window > 5)
