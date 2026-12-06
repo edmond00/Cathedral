@@ -1,8 +1,8 @@
-distinct lines 134; train prompts 268; eval 0; eval_real 99
-mirror check: 136/136 rebuilt user messages identical to the game's
-personas: 499 (74 held out of training); used in train 196
-train by kind: {'Observation': 68, 'Reasoning': 100, 'Action': 48, 'Outcome': 50, 'Emotion': 2}
-eval by kind: {}
-eval unseen personas: 0
-train location types: 3
-eval location types: 
+distinct lines 1260; train prompts 3171; eval 203; eval_real 99
+mirror check: 1424/1424 rebuilt user messages identical to the game's
+personas: 499 (74 held out of training); used in train 425
+train by kind: {'Outcome': 567, 'Emotion': 108, 'Observation': 810, 'Reasoning': 1203, 'Action': 483}
+eval by kind: {'Observation': 53, 'Reasoning': 81, 'Action': 33, 'Outcome': 33, 'Emotion': 3}
+eval unseen personas: 53
+train location types: 29
+eval location types: canyon, coast, monastery, snowfield, townlet
