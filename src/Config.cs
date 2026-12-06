@@ -554,6 +554,20 @@ public static class Config
         public static bool RefuseFocus { get; set; } = false;
 
         /// <summary>
+        /// A file every persona rewrite request is appended to, as one JSON line: the same record
+        /// <c>rewrite_inputs.jsonl</c> holds (kind, neutral line, reminder, style, observed person,
+        /// place, the user message and grammar as built), and under <c>--playground</c> too, where no
+        /// model is asked and the output is null. Set by <c>--record-rewrites &lt;file&gt;</c>. Null (the
+        /// default) records nothing beyond the session log.
+        ///
+        /// <para>What it is for: the fine-tuning corpus (<c>tools/finetune/</c>). A playground run
+        /// plays the real code paths — the real descriptions, verbs, outcomes and lessons — in seconds,
+        /// so scripted runs collect thousands of real neutral lines where a playthrough on the model
+        /// collects a dozen an hour.</para>
+        /// </summary>
+        public static string? RecordRewritesPath { get; set; } = null;
+
+        /// <summary>
         /// How many willingness questions still answer "unwilling" under <c>--playground</c>, counted down
         /// as they are asked (only those that offer a refusal at all). Set by <c>--refuse-means &lt;n&gt;</c>.
         /// Zero (the default) leaves the playground answering "willing" every time.

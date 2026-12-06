@@ -93,7 +93,26 @@ public class PersonaRewriter
         if (PlaygroundMode.IsActive)
         {
             // No LLM call in playground: hand the neutral placeholder straight to the preview (real
-            // names restored) and return it.
+            // names restored) and return it. Under --record-rewrites the request is still built and
+            // recorded, with no output: that is how the fine-tuning corpus is collected.
+            if (Config.Debug.RecordRewritesPath != null)
+            {
+                string pgFooter = FooterFor(kind, personaReminder2, styleInstruction);
+                string pgPrompt = kind switch
+                {
+                    NarrationKind.DialogueReplica => BuildDialoguePrompt(neutralText, addressee, dialogueContext, speakerName, pgFooter),
+                    NarrationKind.Speaking        => BuildSpeakingPrompt(neutralText, addressee, pgFooter),
+                    _ => BuildPrompt(neutralText, InstructionFor(kind), pgFooter,
+                                     kind == NarrationKind.Observation ? observedOther : null),
+                };
+                RecordRewrite(new
+                {
+                    kind = kind.ToString(), slotId, neutralText, personaReminder2, styleInstruction, addressee,
+                    dialogueContext, speakerName, observedOther, forcedPrefix = forcedPrefix ?? DefaultForcedPrefix(kind),
+                    keepHistory, place = SceneSetting.Place, history = (object?)null, prompt = pgPrompt,
+                    gbnf = (string?)null, output = (string?)null, ms = 0.0,
+                });
+            }
             string playgroundText = NameFaking.Real(neutralText);
             preview?.OnComplete(playgroundText);
             return playgroundText;
@@ -216,17 +235,23 @@ public class PersonaRewriter
     /// <summary>
     /// Appends one rewrite's inputs, the slot's history and the raw answer to
     /// <c>rewrite_inputs.jsonl</c> in the session's log directory — the corpus
-    /// <c>tools/prompts/</c> rebuilds every rewrite prompt from. Development logging only: a null
-    /// session directory (a shipped build) writes nothing, and a failed write costs only the record.
+    /// <c>tools/prompts/</c> rebuilds every rewrite prompt from — and to <c>--record-rewrites</c>'s file
+    /// when one is named (the fine-tuning corpus). Development logging only: a null session directory
+    /// (a shipped build) and no flag writes nothing, and a failed write costs only the record.
     /// </summary>
     private void RecordRewrite(object record)
     {
         string? dir = _llm.SessionLogDir;
-        if (dir == null) return;
+        string? extra = Config.Debug.RecordRewritesPath;
+        if (dir == null && extra == null) return;
         try
         {
             string line = JsonSerializer.Serialize(record) + "\n";
-            lock (RecordLock) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "rewrite_inputs.jsonl"), line);
+            lock (RecordLock)
+            {
+                if (dir != null) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "rewrite_inputs.jsonl"), line);
+                if (extra != null) System.IO.File.AppendAllText(extra, line);
+            }
         }
         catch (Exception ex)
         {

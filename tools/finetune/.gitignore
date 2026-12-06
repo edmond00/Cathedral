@@ -1,0 +1,4 @@
+corpus/logs/
+corpus/out/*.part
+runs/*/ckpt/
+__pycache__/
