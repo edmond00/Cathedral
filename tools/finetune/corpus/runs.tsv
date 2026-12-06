@@ -1,0 +1,240 @@
+c000	--playground --debug --skip-childhood --seed 100 --no-encounters --auto-dialogue --location-type "plain" --location-id 0 --period dawn
+c001	--playground --debug --skip-childhood --seed 101 --no-encounters --auto-dialogue --location-type "forest" --location-id 1 --period morning
+c002	--playground --debug --skip-childhood --seed 102 --no-encounters --auto-dialogue --location-type "cave" --location-id 2 --period noon
+c003	--playground --debug --skip-childhood --seed 103 --no-encounters --auto-dialogue --location-type "mountain" --location-id 3 --period afternoon
+c004	--playground --debug --skip-childhood --seed 104 --no-encounters --auto-dialogue --location-type "peak" --location-id 4 --period evening
+c005	--playground --debug --skip-childhood --seed 105 --no-encounters --auto-dialogue --location-type "coast" --location-id 5 --period dusk
+c006	--playground --debug --skip-childhood --seed 106 --no-encounters --auto-dialogue --location-type "desert" --location-id 6 --period night
+c007	--playground --debug --skip-childhood --seed 107 --no-encounters --auto-dialogue --location-type "jungle" --location-id 7 --period dawn
+c008	--playground --debug --skip-childhood --seed 108 --no-encounters --auto-dialogue --location-type "canyon" --location-id 8 --period morning
+c009	--playground --debug --skip-childhood --seed 109 --no-encounters --auto-dialogue --location-type "glacier" --location-id 9 --period noon
+c010	--playground --debug --skip-childhood --seed 110 --no-encounters --auto-dialogue --location-type "snowfield" --location-id 10 --period afternoon
+c011	--playground --debug --skip-childhood --seed 111 --no-encounters --auto-dialogue --location-type "sea ice" --location-id 11 --period evening
+c012	--playground --debug --skip-childhood --seed 112 --no-encounters --auto-dialogue --location-type "hot steppe" --location-id 12 --period dusk
+c013	--playground --debug --skip-childhood --seed 113 --no-encounters --auto-dialogue --location-type "cold steppe" --location-id 13 --period night
+c014	--playground --debug --skip-childhood --seed 114 --no-encounters --auto-dialogue --location-type "farm" --location-id 14 --period dawn
+c015	--playground --debug --skip-childhood --seed 115 --no-encounters --auto-dialogue --location-type "pasture" --location-id 15 --period morning
+c016	--playground --debug --skip-childhood --seed 116 --no-encounters --auto-dialogue --location-type "ranch" --location-id 16 --period noon
+c017	--playground --debug --skip-childhood --seed 117 --no-encounters --auto-dialogue --location-type "sheepfold" --location-id 17 --period afternoon
+c018	--playground --debug --skip-childhood --seed 118 --no-encounters --auto-dialogue --location-type "stable" --location-id 18 --period evening
+c019	--playground --debug --skip-childhood --seed 119 --no-encounters --auto-dialogue --location-type "burg" --location-id 19 --period dusk
+c020	--playground --debug --skip-childhood --seed 120 --no-encounters --auto-dialogue --location-type "fort" --location-id 20 --period night
+c021	--playground --debug --skip-childhood --seed 121 --no-encounters --auto-dialogue --location-type "hamlet" --location-id 21 --period dawn
+c022	--playground --debug --skip-childhood --seed 122 --no-encounters --auto-dialogue --location-type "townlet" --location-id 22 --period morning
+c023	--playground --debug --skip-childhood --seed 123 --no-encounters --auto-dialogue --location-type "village" --location-id 23 --period noon
+c024	--playground --debug --skip-childhood --seed 124 --no-encounters --auto-dialogue --location-type "city" --location-id 24 --period afternoon
+c025	--playground --debug --skip-childhood --seed 125 --no-encounters --auto-dialogue --location-type "citadel" --location-id 25 --period evening
+c026	--playground --debug --skip-childhood --seed 126 --no-encounters --auto-dialogue --location-type "port" --location-id 26 --period dusk
+c027	--playground --debug --skip-childhood --seed 127 --no-encounters --auto-dialogue --location-type "palace" --location-id 27 --period night
+c028	--playground --debug --skip-childhood --seed 128 --no-encounters --auto-dialogue --location-type "castle" --location-id 28 --period dawn
+c029	--playground --debug --skip-childhood --seed 129 --no-encounters --auto-dialogue --location-type "fortress" --location-id 29 --period morning
+c030	--playground --debug --skip-childhood --seed 130 --no-encounters --auto-dialogue --location-type "temple" --location-id 30 --period noon
+c031	--playground --debug --skip-childhood --seed 131 --no-encounters --auto-dialogue --location-type "monastery" --location-id 31 --period afternoon
+c032	--playground --debug --skip-childhood --seed 132 --no-encounters --auto-dialogue --location-type "mine" --location-id 32 --period evening
+c033	--playground --debug --skip-childhood --seed 133 --no-encounters --auto-dialogue --location-type "sanctuary" --location-id 33 --period dusk
+c034	--playground --debug --skip-childhood --seed 134 --no-encounters --auto-dialogue --location-type "burial field" --location-id 34 --period night
+c035	--playground --debug --skip-childhood --seed 135 --no-encounters --auto-dialogue --location-type "pyramid" --location-id 35 --period dawn
+c036	--playground --debug --skip-childhood --seed 136 --no-encounters --auto-dialogue --location-type "wreck" --location-id 36 --period morning
+c037	--playground --debug --skip-childhood --seed 137 --no-encounters --auto-dialogue --location-type "ruin" --location-id 37 --period noon
+c038	--playground --debug --skip-childhood --seed 138 --no-encounters --auto-dialogue --location-type "vineyard" --location-id 38 --period afternoon
+c039	--playground --debug --skip-childhood --seed 139 --no-encounters --auto-dialogue --location-type "wheat field" --location-id 39 --period evening
+c040	--playground --debug --skip-childhood --seed 140 --no-encounters --auto-dialogue --location-type "apple orchard" --location-id 40 --period dusk
+c041	--playground --debug --skip-childhood --seed 141 --no-encounters --auto-dialogue --location-type "olive grove" --location-id 41 --period night
+c042	--playground --debug --skip-childhood --seed 142 --no-encounters --auto-dialogue --location-type "rice paddy" --location-id 42 --period dawn
+c043	--playground --debug --skip-childhood --seed 143 --no-encounters --auto-dialogue --location-type "mushroom cellar" --location-id 43 --period morning
+c044	--playground --debug --skip-childhood --seed 144 --no-encounters --auto-dialogue --location-type "tea garden" --location-id 44 --period noon
+c045	--playground --debug --skip-childhood --seed 145 --no-encounters --auto-dialogue --location-type "commandery" --location-id 45 --period afternoon
+c046	--playground --debug --skip-childhood --seed 146 --no-encounters --auto-dialogue --location-type "imperial school" --location-id 46 --period evening
+c047	--playground --debug --skip-childhood --seed 147 --no-encounters --auto-dialogue --location-type "imperial temple" --location-id 47 --period dusk
+c048	--playground --debug --skip-childhood --seed 148 --no-encounters --auto-dialogue --location-type "plain" --location-id 48 --period dawn
+c049	--playground --debug --skip-childhood --seed 149 --no-encounters --auto-dialogue --location-type "forest" --location-id 49 --period morning
+c050	--playground --debug --skip-childhood --seed 150 --no-encounters --auto-dialogue --location-type "cave" --location-id 50 --period noon
+c051	--playground --debug --skip-childhood --seed 151 --no-encounters --auto-dialogue --location-type "mountain" --location-id 51 --period afternoon
+c052	--playground --debug --skip-childhood --seed 152 --no-encounters --auto-dialogue --location-type "peak" --location-id 52 --period evening
+c053	--playground --debug --skip-childhood --seed 153 --no-encounters --auto-dialogue --location-type "coast" --location-id 53 --period dusk
+c054	--playground --debug --skip-childhood --seed 154 --no-encounters --auto-dialogue --location-type "desert" --location-id 54 --period night
+c055	--playground --debug --skip-childhood --seed 155 --no-encounters --auto-dialogue --location-type "jungle" --location-id 55 --period dawn
+c056	--playground --debug --skip-childhood --seed 156 --no-encounters --auto-dialogue --location-type "canyon" --location-id 56 --period morning
+c057	--playground --debug --skip-childhood --seed 157 --no-encounters --auto-dialogue --location-type "glacier" --location-id 57 --period noon
+c058	--playground --debug --skip-childhood --seed 158 --no-encounters --auto-dialogue --location-type "snowfield" --location-id 58 --period afternoon
+c059	--playground --debug --skip-childhood --seed 159 --no-encounters --auto-dialogue --location-type "sea ice" --location-id 59 --period evening
+c060	--playground --debug --skip-childhood --seed 160 --no-encounters --auto-dialogue --location-type "hot steppe" --location-id 60 --period dusk
+c061	--playground --debug --skip-childhood --seed 161 --no-encounters --auto-dialogue --location-type "cold steppe" --location-id 61 --period night
+c062	--playground --debug --skip-childhood --seed 162 --no-encounters --auto-dialogue --location-type "farm" --location-id 62 --period dawn
+c063	--playground --debug --skip-childhood --seed 163 --no-encounters --auto-dialogue --location-type "pasture" --location-id 63 --period morning
+c064	--playground --debug --skip-childhood --seed 164 --no-encounters --auto-dialogue --location-type "ranch" --location-id 64 --period noon
+c065	--playground --debug --skip-childhood --seed 165 --no-encounters --auto-dialogue --location-type "sheepfold" --location-id 65 --period afternoon
+c066	--playground --debug --skip-childhood --seed 166 --no-encounters --auto-dialogue --location-type "stable" --location-id 66 --period evening
+c067	--playground --debug --skip-childhood --seed 167 --no-encounters --auto-dialogue --location-type "burg" --location-id 67 --period dusk
+c068	--playground --debug --skip-childhood --seed 168 --no-encounters --auto-dialogue --location-type "fort" --location-id 68 --period night
+c069	--playground --debug --skip-childhood --seed 169 --no-encounters --auto-dialogue --location-type "hamlet" --location-id 69 --period dawn
+c070	--playground --debug --skip-childhood --seed 170 --no-encounters --auto-dialogue --location-type "townlet" --location-id 70 --period morning
+c071	--playground --debug --skip-childhood --seed 171 --no-encounters --auto-dialogue --location-type "village" --location-id 71 --period noon
+c072	--playground --debug --skip-childhood --seed 172 --no-encounters --auto-dialogue --location-type "city" --location-id 72 --period afternoon
+c073	--playground --debug --skip-childhood --seed 173 --no-encounters --auto-dialogue --location-type "citadel" --location-id 73 --period evening
+c074	--playground --debug --skip-childhood --seed 174 --no-encounters --auto-dialogue --location-type "port" --location-id 74 --period dusk
+c075	--playground --debug --skip-childhood --seed 175 --no-encounters --auto-dialogue --location-type "palace" --location-id 75 --period night
+c076	--playground --debug --skip-childhood --seed 176 --no-encounters --auto-dialogue --location-type "castle" --location-id 76 --period dawn
+c077	--playground --debug --skip-childhood --seed 177 --no-encounters --auto-dialogue --location-type "fortress" --location-id 77 --period morning
+c078	--playground --debug --skip-childhood --seed 178 --no-encounters --auto-dialogue --location-type "temple" --location-id 78 --period noon
+c079	--playground --debug --skip-childhood --seed 179 --no-encounters --auto-dialogue --location-type "monastery" --location-id 79 --period afternoon
+c080	--playground --debug --skip-childhood --seed 180 --no-encounters --auto-dialogue --location-type "mine" --location-id 80 --period evening
+c081	--playground --debug --skip-childhood --seed 181 --no-encounters --auto-dialogue --location-type "sanctuary" --location-id 81 --period dusk
+c082	--playground --debug --skip-childhood --seed 182 --no-encounters --auto-dialogue --location-type "burial field" --location-id 82 --period night
+c083	--playground --debug --skip-childhood --seed 183 --no-encounters --auto-dialogue --location-type "pyramid" --location-id 83 --period dawn
+c084	--playground --debug --skip-childhood --seed 184 --no-encounters --auto-dialogue --location-type "wreck" --location-id 84 --period morning
+c085	--playground --debug --skip-childhood --seed 185 --no-encounters --auto-dialogue --location-type "ruin" --location-id 85 --period noon
+c086	--playground --debug --skip-childhood --seed 186 --no-encounters --auto-dialogue --location-type "vineyard" --location-id 86 --period afternoon
+c087	--playground --debug --skip-childhood --seed 187 --no-encounters --auto-dialogue --location-type "wheat field" --location-id 87 --period evening
+c088	--playground --debug --skip-childhood --seed 188 --no-encounters --auto-dialogue --location-type "apple orchard" --location-id 88 --period dusk
+c089	--playground --debug --skip-childhood --seed 189 --no-encounters --auto-dialogue --location-type "olive grove" --location-id 89 --period night
+c090	--playground --debug --skip-childhood --seed 190 --no-encounters --auto-dialogue --location-type "rice paddy" --location-id 90 --period dawn
+c091	--playground --debug --skip-childhood --seed 191 --no-encounters --auto-dialogue --location-type "mushroom cellar" --location-id 91 --period morning
+c092	--playground --debug --skip-childhood --seed 192 --no-encounters --auto-dialogue --location-type "tea garden" --location-id 92 --period noon
+c093	--playground --debug --skip-childhood --seed 193 --no-encounters --auto-dialogue --location-type "commandery" --location-id 93 --period afternoon
+c094	--playground --debug --skip-childhood --seed 194 --no-encounters --auto-dialogue --location-type "imperial school" --location-id 94 --period evening
+c095	--playground --debug --skip-childhood --seed 195 --no-encounters --auto-dialogue --location-type "imperial temple" --location-id 95 --period dusk
+c096	--playground --debug --skip-childhood --seed 196 --no-encounters --auto-dialogue --location-type "plain" --location-id 96 --period dawn
+c097	--playground --debug --skip-childhood --seed 197 --no-encounters --auto-dialogue --location-type "forest" --location-id 97 --period morning
+c098	--playground --debug --skip-childhood --seed 198 --no-encounters --auto-dialogue --location-type "cave" --location-id 98 --period noon
+c099	--playground --debug --skip-childhood --seed 199 --no-encounters --auto-dialogue --location-type "mountain" --location-id 99 --period afternoon
+c100	--playground --debug --skip-childhood --seed 200 --no-encounters --auto-dialogue --location-type "peak" --location-id 100 --period evening
+c101	--playground --debug --skip-childhood --seed 201 --no-encounters --auto-dialogue --location-type "coast" --location-id 101 --period dusk
+c102	--playground --debug --skip-childhood --seed 202 --no-encounters --auto-dialogue --location-type "desert" --location-id 102 --period night
+c103	--playground --debug --skip-childhood --seed 203 --no-encounters --auto-dialogue --location-type "jungle" --location-id 103 --period dawn
+c104	--playground --debug --skip-childhood --seed 204 --no-encounters --auto-dialogue --location-type "canyon" --location-id 104 --period morning
+c105	--playground --debug --skip-childhood --seed 205 --no-encounters --auto-dialogue --location-type "glacier" --location-id 105 --period noon
+c106	--playground --debug --skip-childhood --seed 206 --no-encounters --auto-dialogue --location-type "snowfield" --location-id 106 --period afternoon
+c107	--playground --debug --skip-childhood --seed 207 --no-encounters --auto-dialogue --location-type "sea ice" --location-id 107 --period evening
+c108	--playground --debug --skip-childhood --seed 208 --no-encounters --auto-dialogue --location-type "hot steppe" --location-id 108 --period dusk
+c109	--playground --debug --skip-childhood --seed 209 --no-encounters --auto-dialogue --location-type "cold steppe" --location-id 109 --period night
+c110	--playground --debug --skip-childhood --seed 210 --no-encounters --auto-dialogue --location-type "farm" --location-id 110 --period dawn
+c111	--playground --debug --skip-childhood --seed 211 --no-encounters --auto-dialogue --location-type "pasture" --location-id 111 --period morning
+c112	--playground --debug --skip-childhood --seed 212 --no-encounters --auto-dialogue --location-type "ranch" --location-id 112 --period noon
+c113	--playground --debug --skip-childhood --seed 213 --no-encounters --auto-dialogue --location-type "sheepfold" --location-id 113 --period afternoon
+c114	--playground --debug --skip-childhood --seed 214 --no-encounters --auto-dialogue --location-type "stable" --location-id 114 --period evening
+c115	--playground --debug --skip-childhood --seed 215 --no-encounters --auto-dialogue --location-type "burg" --location-id 115 --period dusk
+c116	--playground --debug --skip-childhood --seed 216 --no-encounters --auto-dialogue --location-type "fort" --location-id 116 --period night
+c117	--playground --debug --skip-childhood --seed 217 --no-encounters --auto-dialogue --location-type "hamlet" --location-id 117 --period dawn
+c118	--playground --debug --skip-childhood --seed 218 --no-encounters --auto-dialogue --location-type "townlet" --location-id 118 --period morning
+c119	--playground --debug --skip-childhood --seed 219 --no-encounters --auto-dialogue --location-type "village" --location-id 119 --period noon
+c120	--playground --debug --skip-childhood --seed 220 --no-encounters --auto-dialogue --location-type "city" --location-id 120 --period afternoon
+c121	--playground --debug --skip-childhood --seed 221 --no-encounters --auto-dialogue --location-type "citadel" --location-id 121 --period evening
+c122	--playground --debug --skip-childhood --seed 222 --no-encounters --auto-dialogue --location-type "port" --location-id 122 --period dusk
+c123	--playground --debug --skip-childhood --seed 223 --no-encounters --auto-dialogue --location-type "palace" --location-id 123 --period night
+c124	--playground --debug --skip-childhood --seed 224 --no-encounters --auto-dialogue --location-type "castle" --location-id 124 --period dawn
+c125	--playground --debug --skip-childhood --seed 225 --no-encounters --auto-dialogue --location-type "fortress" --location-id 125 --period morning
+c126	--playground --debug --skip-childhood --seed 226 --no-encounters --auto-dialogue --location-type "temple" --location-id 126 --period noon
+c127	--playground --debug --skip-childhood --seed 227 --no-encounters --auto-dialogue --location-type "monastery" --location-id 127 --period afternoon
+c128	--playground --debug --skip-childhood --seed 228 --no-encounters --auto-dialogue --location-type "mine" --location-id 128 --period evening
+c129	--playground --debug --skip-childhood --seed 229 --no-encounters --auto-dialogue --location-type "sanctuary" --location-id 129 --period dusk
+c130	--playground --debug --skip-childhood --seed 230 --no-encounters --auto-dialogue --location-type "burial field" --location-id 130 --period night
+c131	--playground --debug --skip-childhood --seed 231 --no-encounters --auto-dialogue --location-type "pyramid" --location-id 131 --period dawn
+c132	--playground --debug --skip-childhood --seed 232 --no-encounters --auto-dialogue --location-type "wreck" --location-id 132 --period morning
+c133	--playground --debug --skip-childhood --seed 233 --no-encounters --auto-dialogue --location-type "ruin" --location-id 133 --period noon
+c134	--playground --debug --skip-childhood --seed 234 --no-encounters --auto-dialogue --location-type "vineyard" --location-id 134 --period afternoon
+c135	--playground --debug --skip-childhood --seed 235 --no-encounters --auto-dialogue --location-type "wheat field" --location-id 135 --period evening
+c136	--playground --debug --skip-childhood --seed 236 --no-encounters --auto-dialogue --location-type "apple orchard" --location-id 136 --period dusk
+c137	--playground --debug --skip-childhood --seed 237 --no-encounters --auto-dialogue --location-type "olive grove" --location-id 137 --period night
+c138	--playground --debug --skip-childhood --seed 238 --no-encounters --auto-dialogue --location-type "rice paddy" --location-id 138 --period dawn
+c139	--playground --debug --skip-childhood --seed 239 --no-encounters --auto-dialogue --location-type "mushroom cellar" --location-id 139 --period morning
+c140	--playground --debug --skip-childhood --seed 240 --no-encounters --auto-dialogue --location-type "tea garden" --location-id 140 --period noon
+c141	--playground --debug --skip-childhood --seed 241 --no-encounters --auto-dialogue --location-type "commandery" --location-id 141 --period afternoon
+c142	--playground --debug --skip-childhood --seed 242 --no-encounters --auto-dialogue --location-type "imperial school" --location-id 142 --period evening
+c143	--playground --debug --skip-childhood --seed 243 --no-encounters --auto-dialogue --location-type "imperial temple" --location-id 143 --period dusk
+c144	--playground --debug --skip-childhood --seed 244 --no-encounters --auto-dialogue --location-type "plain" --location-id 144 --period dawn
+c145	--playground --debug --skip-childhood --seed 245 --no-encounters --auto-dialogue --location-type "forest" --location-id 145 --period morning
+c146	--playground --debug --skip-childhood --seed 246 --no-encounters --auto-dialogue --location-type "cave" --location-id 146 --period noon
+c147	--playground --debug --skip-childhood --seed 247 --no-encounters --auto-dialogue --location-type "mountain" --location-id 147 --period afternoon
+c148	--playground --debug --skip-childhood --seed 248 --no-encounters --auto-dialogue --location-type "peak" --location-id 148 --period evening
+c149	--playground --debug --skip-childhood --seed 249 --no-encounters --auto-dialogue --location-type "coast" --location-id 149 --period dusk
+c150	--playground --debug --skip-childhood --seed 250 --no-encounters --auto-dialogue --location-type "desert" --location-id 150 --period night
+c151	--playground --debug --skip-childhood --seed 251 --no-encounters --auto-dialogue --location-type "jungle" --location-id 151 --period dawn
+c152	--playground --debug --skip-childhood --seed 252 --no-encounters --auto-dialogue --location-type "canyon" --location-id 152 --period morning
+c153	--playground --debug --skip-childhood --seed 253 --no-encounters --auto-dialogue --location-type "glacier" --location-id 153 --period noon
+c154	--playground --debug --skip-childhood --seed 254 --no-encounters --auto-dialogue --location-type "snowfield" --location-id 154 --period afternoon
+c155	--playground --debug --skip-childhood --seed 255 --no-encounters --auto-dialogue --location-type "sea ice" --location-id 155 --period evening
+c156	--playground --debug --skip-childhood --seed 256 --no-encounters --auto-dialogue --location-type "hot steppe" --location-id 156 --period dusk
+c157	--playground --debug --skip-childhood --seed 257 --no-encounters --auto-dialogue --location-type "cold steppe" --location-id 157 --period night
+c158	--playground --debug --skip-childhood --seed 258 --no-encounters --auto-dialogue --location-type "farm" --location-id 158 --period dawn
+c159	--playground --debug --skip-childhood --seed 259 --no-encounters --auto-dialogue --location-type "pasture" --location-id 159 --period morning
+c160	--playground --debug --skip-childhood --seed 260 --no-encounters --auto-dialogue --location-type "ranch" --location-id 160 --period noon
+c161	--playground --debug --skip-childhood --seed 261 --no-encounters --auto-dialogue --location-type "sheepfold" --location-id 161 --period afternoon
+c162	--playground --debug --skip-childhood --seed 262 --no-encounters --auto-dialogue --location-type "stable" --location-id 162 --period evening
+c163	--playground --debug --skip-childhood --seed 263 --no-encounters --auto-dialogue --location-type "burg" --location-id 163 --period dusk
+c164	--playground --debug --skip-childhood --seed 264 --no-encounters --auto-dialogue --location-type "fort" --location-id 164 --period night
+c165	--playground --debug --skip-childhood --seed 265 --no-encounters --auto-dialogue --location-type "hamlet" --location-id 165 --period dawn
+c166	--playground --debug --skip-childhood --seed 266 --no-encounters --auto-dialogue --location-type "townlet" --location-id 166 --period morning
+c167	--playground --debug --skip-childhood --seed 267 --no-encounters --auto-dialogue --location-type "village" --location-id 167 --period noon
+c168	--playground --debug --skip-childhood --seed 268 --no-encounters --auto-dialogue --location-type "city" --location-id 168 --period afternoon
+c169	--playground --debug --skip-childhood --seed 269 --no-encounters --auto-dialogue --location-type "citadel" --location-id 169 --period evening
+c170	--playground --debug --skip-childhood --seed 270 --no-encounters --auto-dialogue --location-type "port" --location-id 170 --period dusk
+c171	--playground --debug --skip-childhood --seed 271 --no-encounters --auto-dialogue --location-type "palace" --location-id 171 --period night
+c172	--playground --debug --skip-childhood --seed 272 --no-encounters --auto-dialogue --location-type "castle" --location-id 172 --period dawn
+c173	--playground --debug --skip-childhood --seed 273 --no-encounters --auto-dialogue --location-type "fortress" --location-id 173 --period morning
+c174	--playground --debug --skip-childhood --seed 274 --no-encounters --auto-dialogue --location-type "temple" --location-id 174 --period noon
+c175	--playground --debug --skip-childhood --seed 275 --no-encounters --auto-dialogue --location-type "monastery" --location-id 175 --period afternoon
+c176	--playground --debug --skip-childhood --seed 276 --no-encounters --auto-dialogue --location-type "mine" --location-id 176 --period evening
+c177	--playground --debug --skip-childhood --seed 277 --no-encounters --auto-dialogue --location-type "sanctuary" --location-id 177 --period dusk
+c178	--playground --debug --skip-childhood --seed 278 --no-encounters --auto-dialogue --location-type "burial field" --location-id 178 --period night
+c179	--playground --debug --skip-childhood --seed 279 --no-encounters --auto-dialogue --location-type "pyramid" --location-id 179 --period dawn
+c180	--playground --debug --skip-childhood --seed 280 --no-encounters --auto-dialogue --location-type "wreck" --location-id 180 --period morning
+c181	--playground --debug --skip-childhood --seed 281 --no-encounters --auto-dialogue --location-type "ruin" --location-id 181 --period noon
+c182	--playground --debug --skip-childhood --seed 282 --no-encounters --auto-dialogue --location-type "vineyard" --location-id 182 --period afternoon
+c183	--playground --debug --skip-childhood --seed 283 --no-encounters --auto-dialogue --location-type "wheat field" --location-id 183 --period evening
+c184	--playground --debug --skip-childhood --seed 284 --no-encounters --auto-dialogue --location-type "apple orchard" --location-id 184 --period dusk
+c185	--playground --debug --skip-childhood --seed 285 --no-encounters --auto-dialogue --location-type "olive grove" --location-id 185 --period night
+c186	--playground --debug --skip-childhood --seed 286 --no-encounters --auto-dialogue --location-type "rice paddy" --location-id 186 --period dawn
+c187	--playground --debug --skip-childhood --seed 287 --no-encounters --auto-dialogue --location-type "mushroom cellar" --location-id 187 --period morning
+c188	--playground --debug --skip-childhood --seed 288 --no-encounters --auto-dialogue --location-type "tea garden" --location-id 188 --period noon
+c189	--playground --debug --skip-childhood --seed 289 --no-encounters --auto-dialogue --location-type "commandery" --location-id 189 --period afternoon
+c190	--playground --debug --skip-childhood --seed 290 --no-encounters --auto-dialogue --location-type "imperial school" --location-id 190 --period evening
+c191	--playground --debug --skip-childhood --seed 291 --no-encounters --auto-dialogue --location-type "imperial temple" --location-id 191 --period dusk
+c192	--playground --debug --skip-childhood --seed 292 --no-encounters --auto-dialogue --location-type "plain" --location-id 192 --period dawn
+c193	--playground --debug --skip-childhood --seed 293 --no-encounters --auto-dialogue --location-type "forest" --location-id 193 --period morning
+c194	--playground --debug --skip-childhood --seed 294 --no-encounters --auto-dialogue --location-type "cave" --location-id 194 --period noon
+c195	--playground --debug --skip-childhood --seed 295 --no-encounters --auto-dialogue --location-type "mountain" --location-id 195 --period afternoon
+c196	--playground --debug --skip-childhood --seed 296 --no-encounters --auto-dialogue --location-type "peak" --location-id 196 --period evening
+c197	--playground --debug --skip-childhood --seed 297 --no-encounters --auto-dialogue --location-type "coast" --location-id 197 --period dusk
+c198	--playground --debug --skip-childhood --seed 298 --no-encounters --auto-dialogue --location-type "desert" --location-id 198 --period night
+c199	--playground --debug --skip-childhood --seed 299 --no-encounters --auto-dialogue --location-type "jungle" --location-id 199 --period dawn
+c200	--playground --debug --skip-childhood --seed 300 --no-encounters --auto-dialogue --location-type "canyon" --location-id 200 --period morning
+c201	--playground --debug --skip-childhood --seed 301 --no-encounters --auto-dialogue --location-type "glacier" --location-id 201 --period noon
+c202	--playground --debug --skip-childhood --seed 302 --no-encounters --auto-dialogue --location-type "snowfield" --location-id 202 --period afternoon
+c203	--playground --debug --skip-childhood --seed 303 --no-encounters --auto-dialogue --location-type "sea ice" --location-id 203 --period evening
+c204	--playground --debug --skip-childhood --seed 304 --no-encounters --auto-dialogue --location-type "hot steppe" --location-id 204 --period dusk
+c205	--playground --debug --skip-childhood --seed 305 --no-encounters --auto-dialogue --location-type "cold steppe" --location-id 205 --period night
+c206	--playground --debug --skip-childhood --seed 306 --no-encounters --auto-dialogue --location-type "farm" --location-id 206 --period dawn
+c207	--playground --debug --skip-childhood --seed 307 --no-encounters --auto-dialogue --location-type "pasture" --location-id 207 --period morning
+c208	--playground --debug --skip-childhood --seed 308 --no-encounters --auto-dialogue --location-type "ranch" --location-id 208 --period noon
+c209	--playground --debug --skip-childhood --seed 309 --no-encounters --auto-dialogue --location-type "sheepfold" --location-id 209 --period afternoon
+c210	--playground --debug --skip-childhood --seed 310 --no-encounters --auto-dialogue --location-type "stable" --location-id 210 --period evening
+c211	--playground --debug --skip-childhood --seed 311 --no-encounters --auto-dialogue --location-type "burg" --location-id 211 --period dusk
+c212	--playground --debug --skip-childhood --seed 312 --no-encounters --auto-dialogue --location-type "fort" --location-id 212 --period night
+c213	--playground --debug --skip-childhood --seed 313 --no-encounters --auto-dialogue --location-type "hamlet" --location-id 213 --period dawn
+c214	--playground --debug --skip-childhood --seed 314 --no-encounters --auto-dialogue --location-type "townlet" --location-id 214 --period morning
+c215	--playground --debug --skip-childhood --seed 315 --no-encounters --auto-dialogue --location-type "village" --location-id 215 --period noon
+c216	--playground --debug --skip-childhood --seed 316 --no-encounters --auto-dialogue --location-type "city" --location-id 216 --period afternoon
+c217	--playground --debug --skip-childhood --seed 317 --no-encounters --auto-dialogue --location-type "citadel" --location-id 217 --period evening
+c218	--playground --debug --skip-childhood --seed 318 --no-encounters --auto-dialogue --location-type "port" --location-id 218 --period dusk
+c219	--playground --debug --skip-childhood --seed 319 --no-encounters --auto-dialogue --location-type "palace" --location-id 219 --period night
+c220	--playground --debug --skip-childhood --seed 320 --no-encounters --auto-dialogue --location-type "castle" --location-id 220 --period dawn
+c221	--playground --debug --skip-childhood --seed 321 --no-encounters --auto-dialogue --location-type "fortress" --location-id 221 --period morning
+c222	--playground --debug --skip-childhood --seed 322 --no-encounters --auto-dialogue --location-type "temple" --location-id 222 --period noon
+c223	--playground --debug --skip-childhood --seed 323 --no-encounters --auto-dialogue --location-type "monastery" --location-id 223 --period afternoon
+c224	--playground --debug --skip-childhood --seed 324 --no-encounters --auto-dialogue --location-type "mine" --location-id 224 --period evening
+c225	--playground --debug --skip-childhood --seed 325 --no-encounters --auto-dialogue --location-type "sanctuary" --location-id 225 --period dusk
+c226	--playground --debug --skip-childhood --seed 326 --no-encounters --auto-dialogue --location-type "burial field" --location-id 226 --period night
+c227	--playground --debug --skip-childhood --seed 327 --no-encounters --auto-dialogue --location-type "pyramid" --location-id 227 --period dawn
+c228	--playground --debug --skip-childhood --seed 328 --no-encounters --auto-dialogue --location-type "wreck" --location-id 228 --period morning
+c229	--playground --debug --skip-childhood --seed 329 --no-encounters --auto-dialogue --location-type "ruin" --location-id 229 --period noon
+c230	--playground --debug --skip-childhood --seed 330 --no-encounters --auto-dialogue --location-type "vineyard" --location-id 230 --period afternoon
+c231	--playground --debug --skip-childhood --seed 331 --no-encounters --auto-dialogue --location-type "wheat field" --location-id 231 --period evening
+c232	--playground --debug --skip-childhood --seed 332 --no-encounters --auto-dialogue --location-type "apple orchard" --location-id 232 --period dusk
+c233	--playground --debug --skip-childhood --seed 333 --no-encounters --auto-dialogue --location-type "olive grove" --location-id 233 --period night
+c234	--playground --debug --skip-childhood --seed 334 --no-encounters --auto-dialogue --location-type "rice paddy" --location-id 234 --period dawn
+c235	--playground --debug --skip-childhood --seed 335 --no-encounters --auto-dialogue --location-type "mushroom cellar" --location-id 235 --period morning
+c236	--playground --debug --skip-childhood --seed 336 --no-encounters --auto-dialogue --location-type "tea garden" --location-id 236 --period noon
+c237	--playground --debug --skip-childhood --seed 337 --no-encounters --auto-dialogue --location-type "commandery" --location-id 237 --period afternoon
+c238	--playground --debug --skip-childhood --seed 338 --no-encounters --auto-dialogue --location-type "imperial school" --location-id 238 --period evening
+c239	--playground --debug --skip-childhood --seed 339 --no-encounters --auto-dialogue --location-type "imperial temple" --location-id 239 --period dusk

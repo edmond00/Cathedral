@@ -1,0 +1,8 @@
+distinct lines 134; train prompts 268; eval 0; eval_real 99
+mirror check: 136/136 rebuilt user messages identical to the game's
+personas: 499 (74 held out of training); used in train 196
+train by kind: {'Observation': 68, 'Reasoning': 100, 'Action': 48, 'Outcome': 50, 'Emotion': 2}
+eval by kind: {}
+eval unseen personas: 0
+train location types: 3
+eval location types: 

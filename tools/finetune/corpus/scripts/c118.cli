@@ -1,0 +1,509 @@
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+advance 12 30
+strategy succeed
+click observe thing
+choose 4
+advance 12 30
+click think last
+choose 4
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+strategy fail
+click observe hostile
+choose 1
+advance 12 30
+click think last
+choose 4
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+strategy fail
+click observe hostile
+choose 5
+advance 12 30
+click think last
+choose 4
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click exit
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+advance 12 30
+strategy fail
+click observe way
+choose 0
+advance 12 30
+click think last
+choose 0
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+strategy succeed
+click observe thing
+choose 1
+advance 12 30
+click think last
+choose 2
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+strategy succeed
+click observe person
+choose 2
+advance 12 30
+click think last
+choose 3
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click exit
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+advance 12 30
+strategy succeed
+click observe person
+choose 3
+advance 12 30
+click think last
+choose 5
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+strategy fail
+click observe hostile
+choose 3
+advance 12 30
+click think last
+choose 0
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+strategy fail
+click observe thing
+choose 4
+advance 12 30
+click think last
+choose 0
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click exit
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+advance 12 30
+strategy succeed
+click observe person
+choose 5
+advance 12 30
+click think last
+choose 2
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+strategy succeed
+click observe way
+choose 5
+advance 12 30
+click think last
+choose 2
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+strategy succeed
+click observe person
+choose 3
+advance 12 30
+click think last
+choose 0
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click exit
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+advance 12 30
+strategy succeed
+click observe hostile
+choose 5
+advance 12 30
+click think last
+choose 5
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+strategy succeed
+click observe thing
+choose 0
+advance 12 30
+click think last
+choose 2
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+strategy succeed
+click observe hostile
+choose 5
+advance 12 30
+click think last
+choose 4
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click exit
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+advance 12 30
+strategy succeed
+click observe thing
+choose 5
+advance 12 30
+click think last
+choose 4
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+strategy succeed
+click observe thing
+choose 5
+advance 12 30
+click think last
+choose 2
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+strategy fail
+click observe hostile
+choose 5
+advance 12 30
+click think last
+choose 4
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click exit
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+advance 12 30
+strategy succeed
+click observe thing
+choose 5
+advance 12 30
+click think last
+choose 0
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+strategy succeed
+click observe person
+choose 1
+advance 12 30
+click think last
+choose 0
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+strategy succeed
+click observe thing
+choose 3
+advance 12 30
+click think last
+choose 2
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click exit
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+advance 12 30
+strategy fail
+click observe hostile
+choose 3
+advance 12 30
+click think last
+choose 3
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+strategy succeed
+click observe thing
+choose 1
+advance 12 30
+click think last
+choose 5
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+strategy succeed
+click observe person
+choose 4
+advance 12 30
+click think last
+choose 4
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click exit
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+advance 12 30
+strategy succeed
+click observe thing
+choose 2
+advance 12 30
+click think last
+choose 5
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+strategy succeed
+click observe person
+choose 4
+advance 12 30
+click think last
+choose 3
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+strategy succeed
+click observe way
+choose 1
+advance 12 30
+click think last
+choose 3
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click exit
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+advance 12 30
+strategy fail
+click observe thing
+choose 4
+advance 12 30
+click think last
+choose 2
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+strategy succeed
+click observe way
+choose 1
+advance 12 30
+click think last
+choose 0
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+strategy succeed
+click observe way
+choose 2
+advance 12 30
+click think last
+choose 2
+advance 12 30
+click act 0
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click continue
+advance 12 30
+click exit
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+advance 12 30
+quit
