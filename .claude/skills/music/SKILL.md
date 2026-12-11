@@ -212,7 +212,9 @@ dotnet build
   than entered sets nothing itself.
 - **Wear** (`Effects.cs`, after the tape) is the soundtrack as a worn copy, to match the visuals:
   a third of the sample rate and 7 bits always, a converter filter at 8 kHz, and one short fault
-  every 10–30 s (dropout, warble, crunch to 5 bits, skip), crossfaded so none clicks. The rate is
+  of the tape every 10–30 s (warble, skip, drag, ghost), starting and ending smoothly so none
+  clicks. Faults are of the tape's motion, never of the sound's level or resolution: a dropout and a
+  crunch were tried and read as a bug. The rate is
   what is heard: the mix sits far below full scale, so the bits only bite in quiet tails (9 and 8
   bits measured the same). A first, subtler setting (half rate, 11 bits, faults every 20–60 s) was
   too faint to notice. It is on in the game and in every render, so the harness measures it; the
@@ -220,7 +222,7 @@ dotnet build
   once) and `--music-clean` (wins for one run) turn it off; `inspect music` ends `wear=on|off`.
   Tune the grain by ear with `--render-music … --wear-bits n --wear-hold n`. It is not composition: never
   put a fault in the composer, and judge a musical change on renders with or without it, not one
-  of each. Each fault is a mark in the score (`"marks"`: `wear:dropout 0.30s` at the moment it is
+  of each. Each fault is a mark in the score (`"marks"`: `wear:drag 0.80s` at the moment it is
   heard); the synth's seed decides them, so two moods rendered on one seed share their faults. Check a new fault for clicks: the largest sample step around it
   against the render's 99.9th percentile.
 - **The live stream reports itself** on shutdown (`[audio] music stream: … n underrun(s)`).
