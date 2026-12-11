@@ -16,7 +16,7 @@ public sealed class CliffArt : AreaArtGenerator
         float orbX = rng.R(W * 0.6f, W * 0.85f); // kept so the layout stream is unchanged
         var orb = Sky.Heavens(c, tod, horizon);
         float cover = rng.R(0.3f, 0.5f);
-        Sky.Clouds(c, tod, 1, horizon * 0.8f, tod == Tod.Night ? 0.35f : cover);
+        Sky.Clouds(c, tod, 1, horizon * 0.8f, tod == Tod.Night ? 0.35f : cover, tod == Tod.Night ? null : (orb.x, orb.y, orb.r));
 
         // A far headland across the water, paled by distance.
         var (sl, sy, sp) = Sky.At(tod, 0.95f);
@@ -126,7 +126,7 @@ public sealed class CliffArt : AreaArtGenerator
             c.Stamp(lx, (int)(horizon - 0.3f), '▪', 1f, 1f, 0);
         }
 
-        var art = Converter.Convert(c, new Converter.Grit(), $"{tod.ToString().ToLower()}");
+        var art = Converter.Convert(c, new Converter.Grit(), $"{tod.ToString().ToLower()}{Sky.Caption(orb.light, tod)}");
         if (rng.Chance(0.5f)) Converter.Mirror(art);
         return art;
     }
@@ -331,8 +331,8 @@ public sealed class CropArt : AreaArtGenerator
         Sky.Paint(c, tod, horizon);
         Sky.Stars(c, tod, horizon, 60);
         rng.R(0, 1); // kept so the layout stream is unchanged
-        Sky.Heavens(c, tod, horizon);
-        Sky.Clouds(c, tod, 1, horizon * 0.85f, rng.R(0.25f, 0.45f));
+        var sky = Sky.Heavens(c, tod, horizon);
+        Sky.Clouds(c, tod, 1, horizon * 0.85f, rng.R(0.25f, 0.45f), tod == Tod.Night ? null : (sky.x, sky.y, sky.r));
 
         // Hedges and a copse on the horizon, a farmhouse among them.
         var (sl, sy, sp) = Sky.At(tod, 1f);
@@ -441,6 +441,6 @@ public sealed class CropArt : AreaArtGenerator
         int crows = rng.I(2, 6);
         if (tod != Tod.Night) Sky.Birds(c, crows, W * 0.1f, W * 0.9f, horizon * 0.25f, horizon * 0.7f, 0.12f);
         string kindName = kind.ToString().ToLower();
-        return Converter.Convert(c, new Converter.Grit(), $"{kindName}, {tod.ToString().ToLower()}");
+        return Converter.Convert(c, new Converter.Grit(), $"{kindName}, {tod.ToString().ToLower()}{Sky.Caption(sky.light, tod)}");
     }
 }

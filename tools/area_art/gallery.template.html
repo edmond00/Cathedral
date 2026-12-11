@@ -72,6 +72,11 @@ footer{padding:40px 20px 60px;color:var(--dim);font-size:14px}
   <div class="sizes" id="sizes" role="group" aria-label="Picture size"></div>
   <nav id="nav"></nav>
 </header>
+<section id="daylight">
+  <h2>What lights the day</h2>
+  <p>No sun. Each sky's seed picks what gives its day, and it crosses the sky from dawn to dusk like any light would. Usually a <b>veil</b>: light with no disc, as if the sea were bright there, laid in thin layers. Often a <b>knot of small suns</b>, the largest leading. Rarely, about one sky in eight, a <b>hatched day-egg</b>, its shell broken open. At night the lesser eggmoons are the only lights.</p>
+  <div id="dayRows"></div>
+</section>
 <section id="compare">
   <h2>Before and after</h2>
   <p>The same seeds, drawn by the previous round (left) and this one (right). Pick a seed under each pair; the size switch at the top applies here too. Both sides go through the same page renderer, which now draws every background before any glyph, so underscores at the foot of a cell are no longer painted over in either.</p>
@@ -115,7 +120,7 @@ footer{padding:40px 20px 60px;color:var(--dim);font-size:14px}
     <li>Props now come from templates, but only a handful exist (bed, pillow, stool, chest, table). Each new kind of area needs its own, and a template is a fixed drawing: it stretches, it does not turn or foreshorten.</li>
     <li>Dark scenes are better but not solved. The night thicket gains a moon and silhouettes, yet its leaves are still a dense field of symbols; the glowing tunnel is lit in patches.</li>
     <li>The oven fire is now drawn in glyphs rather than a block, at the cost of some of its glare. Which reads better is a matter of taste.</li>
-    <li>The sky's canon is open: whether one bright eggmoon gives the day, and whether a hatched egg belongs in a living sky (Pyr's hatching put its light out). Shapes, number and tints are each a single line to change.</li>
+    <li>The sky's canon is open: what gives the day is now a veil, a knot of small suns or, rarely, a hatched day-egg. The odds and the shapes are each a line to change.</li>
     <li>Not yet tied to the game: it would take the seed from <code>GameRng.DerivedSeed</code>, and choose its generator by <code>Area</code> type, never by name.</li>
   </ul>
 </section>
@@ -123,7 +128,7 @@ footer{padding:40px 20px 60px;color:var(--dim);font-size:14px}
 <script>
 {
 const ALL = /*DATA*/[];
-const DATA = ALL.filter(d => d.set === 'gallery'), HOURS = ALL.filter(d => d.set === 'hours');
+const DATA = ALL.filter(d => d.set === 'gallery'), HOURS = ALL.filter(d => d.set === 'hours'), DAYLIGHT = ALL.filter(d => d.set === 'daylight');
 const BEFORE = (/*BEFORE*/[]).filter(d => d.set === 'gallery');
 // What changed, per area, and the seed that shows it best.
 const CHANGES = {
@@ -161,7 +166,7 @@ function draw(cv, d, cell) {
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const slug = a => 'area-' + a.toLowerCase();
 
-document.getElementById('nav').innerHTML = areas.map(a => `<a href="#${slug(a)}">${esc(a)}</a>`).join('') + '<a href="#compare">Before / after</a><a href="#hours">Four hours</a><a href="#how">How it works</a><a href="#verdict">Where it stands</a>';
+document.getElementById('nav').innerHTML = areas.map(a => `<a href="#${slug(a)}">${esc(a)}</a>`).join('') + '<a href="#daylight">Daylight</a><a href="#compare">Before / after</a><a href="#hours">Four hours</a><a href="#how">How it works</a><a href="#verdict">Where it stands</a>';
 
 function build() {
 const cur = DATA.filter(d => d.size === size);
@@ -189,6 +194,18 @@ if (BEFORE.length) {
   }).join('');
   cmpOrder.forEach(a => compare(a, cmpSeed[a] ?? CHANGES[a].seed));
 } else document.getElementById('compare').hidden = true;
+
+const dSeeds = [...new Set(DAYLIGHT.map(d => d.seed))];
+document.getElementById('dayRows').innerHTML = dSeeds.map(sd => {
+  const row = DAYLIGHT.filter(d => d.seed === sd && d.size === size);
+  const kind = row[0].caption.split(", ").slice(2).join(", ");
+  return `<div class="hrow"><h3>${esc(kind)} · field, seed ${sd}</h3><div class="hgrid">${row.map((d, k) =>
+    `<figure><canvas data-d="${sd}" data-k="${k}"></canvas><figcaption>${esc(d.caption.split(", ").slice(0, 2).join(", "))}</figcaption></figure>`).join('')}</div></div>`;
+}).join('');
+document.querySelectorAll('canvas[data-d]').forEach(cv => {
+  const d = DAYLIGHT.filter(e => e.seed === +cv.dataset.d && e.size === size)[+cv.dataset.k];
+  draw(cv, d, Math.round(600 / d.w));
+});
 
 const hAreas = [...new Set(HOURS.map(d => d.area))];
 document.getElementById('hourRows').innerHTML = hAreas.map(a => {

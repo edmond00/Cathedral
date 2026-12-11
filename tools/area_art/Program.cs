@@ -24,6 +24,16 @@ foreach (var g in gens) foreach (var seed in seeds) jobs.Add((g, seed, null, "ga
 foreach (var g in gens.Where(g => g.HasHours))
     foreach (Tod t in new[] { Tod.Dawn, Tod.Day, Tod.Dusk, Tod.Night }) jobs.Add((g, hourSeeds[g.Name], t, "hours"));
 
+// One sky for each kind of daylight, found by scanning seeds: the hatched day-egg is rare by design.
+var field = gens.First(g => g.Name == "Crop"); // a flat horizon leaves the whole sky open
+foreach (var tag in new[] { "veiled light", "a knot of suns", "hatched day-egg" })
+    for (uint sd = 1; sd < 500; sd++)
+        if (field.Generate(sd, 60, 30, Tod.Day).Caption.Contains(tag))
+        {
+            foreach (var t in new[] { Tod.Dawn, Tod.Day, Tod.Dusk }) jobs.Add((field, sd, t, "daylight"));
+            break;
+        }
+
 foreach (var (W, H) in sizes)
 foreach (var (g, seed, hour, set) in jobs)
 {

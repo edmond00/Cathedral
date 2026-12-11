@@ -131,7 +131,13 @@ public static class Sky
             {
                 // The top of the shell is gone, broken along a jagged line: a cup of a world.
                 float crack = -0.15f + 0.22f * MathF.Sin(un * 9 + crackOff * 6) + 0.1f * MathF.Sin(un * 23);
-                if (vn < crack) return;
+                if (vn < crack)
+                {
+                    // Above the break: the dark inside of the far shell wall, then empty sky.
+                    if (d2 > 0.8f || vn < crack - 0.75f) return;
+                    p.M = mat; p.L = bright * 0.06f; p.Y = MathF.Min(1, b.Yt + yBoost) * 0.5f; p.P = MathF.Min(1, b.Pt + pBoost);
+                    return;
+                }
             }
             if (striped && dy > -b.R * 0.2f)
             {
@@ -144,7 +150,7 @@ public static class Sky
             {
                 BodyKind.Banded => 0.75f + 0.25f * MathF.Sin(vn * 8 + c.N.Fbm(un * 2 + b.X, vn * 2, 2) * 4),
                 BodyKind.Pearl => 0.85f + 0.5f * MathF.Exp(-((un + 0.35f) * (un + 0.35f) + (vn + 0.35f) * (vn + 0.35f)) * 9),
-                BodyKind.Hatched => 0.5f + 0.3f * c.N.Fbm(x * 0.8f, y * 0.8f, 2),
+                BodyKind.Hatched => 0.75f + 0.25f * c.N.Fbm(x * 0.8f, y * 0.8f, 2),
                 _ => 0.7f + 0.3f * c.N.Fbm(x * 0.6f + b.X, y * 0.6f, 3),
             };
             float limb = 0.75f + 0.25f * nz;               // darker towards the edge
@@ -156,7 +162,17 @@ public static class Sky
 
     /// <summary>The sky's bodies for one place at one hour. Returns the brightest, so a sea can
     /// carry its reflection.</summary>
-    public static (float x, float y, float r) Heavens(Canvas c, Tod tod, float horizon)
+    public enum Daylight { Veil, Cluster, HatchedEgg }
+
+    public static string Caption(Daylight d, Tod tod) => tod == Tod.Night ? "" : d switch
+    {
+        Daylight.Veil => ", veiled light",
+        Daylight.Cluster => ", a knot of suns",
+        _ => ", hatched day-egg",
+    };
+
+    /// <summary>The sky's bodies. Returns where the light is (for reflections) and what gives the day.</summary>
+    public static (float x, float y, float r, Daylight light) Heavens(Canvas c, Tod tod, float horizon)
     {
         var rng = c.Sub("heavens");
         byte mat = c.Mat("body", BodyRamp, Edge.Contour, 1, bg: 1.6f);
@@ -170,6 +186,20 @@ public static class Sky
         (float x, float y) ArcAt(float t) => (W * (0.5f + dir * (t - 0.5f) * 0.8f), horizon - MathF.Sin(t * MathF.PI) * horizon * 0.72f + dr * 0.5f);
         var dayEgg = RandomBody(rng, rng.Chance(0.5f) ? BodyKind.Egg : BodyKind.Banded, 0, 0, dr);
         dayEgg.Phase = 1; dayEgg.Yt = 1; dayEgg.Pt = 0;
+        // What gives the day, from its own stream so the rest of the sky is untouched by the choice:
+        // usually a veil of light with no disc, or a knot of small suns; rarely a hatched day-egg.
+        var dl = c.Sub("daylight");
+        float roll = dl.F();
+        var light = roll < 0.5f ? Daylight.Veil : roll < 0.87f ? Daylight.Cluster : Daylight.HatchedEgg;
+        if (light == Daylight.HatchedEgg) dayEgg.Kind = BodyKind.Hatched;
+        var knot = new List<(float dx, float dy, float r)>();
+        int suns = dl.I(4, 8);
+        for (int i = 0; i < suns; i++)
+        {
+            float a = dl.R(0, MathF.Tau), d = MathF.Sqrt(dl.F()) * dr * 1.8f;
+            knot.Add((MathF.Cos(a) * d * 1.4f, MathF.Sin(a) * d * 0.7f, MathF.Max(1.1f, dl.R(1.0f, 2.0f) * W / 80f) * (i == 0 ? 1.5f : 1)));
+        }
+        float veilO = dl.R(0, 99);
         var path = new[] { ArcAt(0.1f), ArcAt(0.5f), ArcAt(0.9f) };
 
         // The lesser bodies, fixed in the sky, kept clear of the day-egg's path.
@@ -197,16 +227,54 @@ public static class Sky
         if (tod == Tod.Night)
         {
             var big = minors.Count > 0 ? minors.OrderByDescending(m => m.R).First() : new Body { X = W / 2f, Y = horizon / 2, R = 1 };
-            return (big.X, big.Y, big.R);
+            return (big.X, big.Y, big.R, light);
         }
         var (ex, ey) = tod switch { Tod.Dawn => path[0], Tod.Day => path[1], _ => path[2] };
-        dayEgg.X = ex; dayEgg.Y = ey;
-        c.Glow(ex, ey, dr * (tod == Tod.Day ? 6 : 7), tod == Tod.Day ? 0.25f : 0.45f, 0.95f, 0f, 1.2f);
-        DrawBody(c, day, ring, dayEgg, 1f, horizon, striped: tod != Tod.Day);
-        return (ex, ey, dr);
+        bool low = tod != Tod.Day;
+        switch (light)
+        {
+            case Daylight.Veil:
+            {
+                // A veil: light with no disc, as if the sea itself were bright there. It brightens the sky
+                // in a wide ragged smear laid in thin layers, so no edge ever reads as a rim.
+                float rx = dr * (low ? 6f : 5f), ry = dr * (low ? 1f : 1.4f);
+                c.Glow(ex, ey, dr * 8, low ? 0.4f : 0.22f, 0.95f, 0f, 1.6f);
+                c.Paint((float x, float y, ref Px p) =>
+                {
+                    if (y > horizon) return;
+                    float wob = c.N.Fbm(veilO + x * 0.06f, y * 0.12f, 3);
+                    float u = (x - ex) / rx, v = (y - ey + (wob - 0.5f) * ry * 1.2f) / ry;
+                    float k = MathF.Exp(-(u * u * 1.3f + v * v) * 1.8f) * (0.55f + 0.7f * wob);
+                    float layers = 0.6f + 0.4f * MathF.Sin(y * 2.6f + wob * 5);
+                    p.L = MathF.Min(1, p.L + k * layers * 0.6f); p.Y = MathF.Max(p.Y, MathF.Min(1, 1.2f * k)); p.P *= 1 - MathF.Min(1, k);
+                }, ex - rx * 2.2f, ey - ry * 2.5f, ex + rx * 2.2f, ey + ry * 2.5f);
+                break;
+            }
+            case Daylight.Cluster:
+            {
+                // A knot of small suns, the largest leading: round, not striped like the day-egg.
+                byte sun = c.Mat("sun", new[] { " ", "·", "o", "O", "@", "@" }, Edge.Contour, 1, bg: 2.2f);
+                c.Glow(ex, ey, dr * (low ? 6.5f : 5.5f), low ? 0.42f : 0.26f, 0.95f, 0f, 1.2f);
+                foreach (var (dx, dy, r) in knot)
+                {
+                    var b = new Body { X = ex + dx, Y = ey + dy, R = r, Elong = 1, Phase = 1, Yt = 1, Kind = BodyKind.Pearl };
+                    c.Glow(b.X, b.Y, r * 2.5f, 0.3f, 1, 0);
+                    DrawBody(c, sun, ring, b, 1f, horizon);
+                    if (b.Y < horizon) c.StampLit(sun, (int)b.X, (int)b.Y, r > 1.3f ? '@' : '●', 1f, 1f);
+                }
+                break;
+            }
+            default:
+                dayEgg.X = ex; dayEgg.Y = ey;
+                c.Glow(ex, ey, dr * (low ? 7 : 6), low ? 0.45f : 0.25f, 0.95f, 0f, 1.2f);
+                DrawBody(c, day, ring, dayEgg, 1f, horizon, striped: low);
+                break;
+        }
+        return (ex, ey, dr, light);
     }
 
-    public static void Clouds(Canvas c, Tod tod, float top, float bottom, float cover)
+    /// <summary>Clouds; with a hole, they part around that point (the day's light) instead of hiding it.</summary>
+    public static void Clouds(Canvas c, Tod tod, float top, float bottom, float cover, (float x, float y, float r)? hole = null)
     {
         byte cloud = c.Mat("cloud", CloudRamp, Edge.None, 1, bg: 1.7f);
         float ox = c.Rng.R(0, 100), oy = c.Rng.R(0, 100);
@@ -215,6 +283,11 @@ public static class Sky
             float t = (y - top) / (bottom - top);
             float n = c.N.Fbm(ox + x * 0.045f, oy + y * 0.22f, 5);
             float thr = 1 - cover + 0.15f * MathF.Abs(t - 0.5f) * 2;
+            if (hole is { } h)
+            {
+                float hx = (x - h.x) / (h.r * 2.2f), hy = (y - h.y) / (h.r * 1.4f);
+                thr += 0.6f * MathF.Max(0, 1 - MathF.Sqrt(hx * hx + hy * hy));
+            }
             if (n < thr) return;
             float k = MathF.Min(1, (n - thr) * 6);
             var (sl, sy, sp) = At(tod, Math.Clamp(y / bottom, 0, 1));
