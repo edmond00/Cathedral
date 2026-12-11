@@ -211,9 +211,14 @@ dotnet build
 - **The pause menu borrows the music** and `ResumeFromMenu` gives it back; a mode resumed rather
   than entered sets nothing itself.
 - **Wear** (`Effects.cs`, after the tape) is the soundtrack as a worn copy, to match the visuals:
-  half rate and 11 bits always, a converter filter at 9.5 kHz, and one short fault every 20–60 s
-  (dropout, warble, crunch, skip), crossfaded so none clicks. It is on in the game and in every
-  render, so the harness measures it; `--music-clean` turns it off. It is not composition: never
+  a third of the sample rate and 7 bits always, a converter filter at 8 kHz, and one short fault
+  every 10–30 s (dropout, warble, crunch to 5 bits, skip), crossfaded so none clicks. The rate is
+  what is heard: the mix sits far below full scale, so the bits only bite in quiet tails (9 and 8
+  bits measured the same). A first, subtler setting (half rate, 11 bits, faults every 20–60 s) was
+  too faint to notice. It is on in the game and in every render, so the harness measures it; the
+  Settings screen's WORN row (`UserSettings.MusicWear`, `AmbianceEngine.SetMusicWear`, applied at
+  once) and `--music-clean` (wins for one run) turn it off; `inspect music` ends `wear=on|off`.
+  Tune the grain by ear with `--render-music … --wear-bits n --wear-hold n`. It is not composition: never
   put a fault in the composer, and judge a musical change on renders with or without it, not one
   of each. Its faults are not in the score; to find them, render clean and worn and compare (a
   12 ms delay separates them). Check a new fault for clicks: the largest sample step around it

@@ -22,6 +22,7 @@ internal interface IMusicEngine : IDisposable
     void PlaySoundEffect(SoundEffectType sfx);
     void SetMasterMusicVolume(float v01);
     void SetMasterSfxVolume(float v01);
+    void SetMusicWear(bool on);
 }
 
 /// <summary>Which composer and instrument play the music (<c>--music-engine</c>).</summary>
@@ -152,6 +153,15 @@ public sealed class AmbianceEngine : IDisposable
 
     /// <summary>Sets the master sound-effects volume (0..1): the stings and the UI ticks.</summary>
     public void SetMasterSfxVolume(float v01) => _engine.SetMasterSfxVolume(v01);
+
+    /// <summary>
+    /// The music as a worn copy (reduced rate and bits, rare tape faults: <see cref="Music.Wear"/>)
+    /// or clean. Applies at once. The Settings screen's WORN row; <c>--music-clean</c> for a run.
+    /// </summary>
+    public void SetMusicWear(bool on) { MusicWear = on; _engine.SetMusicWear(on); }
+
+    /// <summary>Whether the music is worn now: what the Settings row shows.</summary>
+    public bool MusicWear { get; private set; } = !Config.Debug.MusicClean;
 
     public void Dispose() => _engine.Dispose();
 }

@@ -1663,6 +1663,9 @@ internal sealed class LegacyAmbianceEngine : IMusicEngine
     /// Sets the user master sound-effects volume (0..1). Scales the MIDI SFX channel and the
     /// PCM UI ticks (hover/click). Thread-safe; may be called from the UI thread.
     /// </summary>
+    /// <summary>The first engine plays through the system synth or a SoundFont: it has no wear.</summary>
+    public void SetMusicWear(bool on) { }
+
     public void SetMasterSfxVolume(float v01)
     {
         float v = Math.Clamp(v01, 0f, 1f);

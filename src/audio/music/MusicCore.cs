@@ -117,6 +117,8 @@ internal sealed class MusicCore : IScoreObserver
             _due.Enqueue(new ScoreEvent(now + at, dur, Part.Sfx, inst, midi, vel, 0f), now + at);
     });
 
+    public void SetWear(bool on) => Post(() => Synth.Wear.Enabled = on);
+
     public void SetVolumes(float music, float sfx) => Post(() => { Synth.MusicGain.Target = music; Synth.SfxGain.Target = sfx; });
 
     // ── Rendering (one thread) ───────────────────────────────────────────────

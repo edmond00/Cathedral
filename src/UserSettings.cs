@@ -51,6 +51,12 @@ public static class UserSettings
     public static bool DitherEnabled { get; set; } = true;
 
     /// <summary>
+    /// Whether the music plays as a worn copy (reduced rate and bits, rare tape faults), to match
+    /// the dither. Applies at once. <c>--music-clean</c> wins over it for one run.
+    /// </summary>
+    public static bool MusicWear { get; set; } = true;
+
+    /// <summary>
     /// Whether the game window opens borderless-fullscreen. Applied once the window exists (see
     /// <c>WindowMode</c>), and toggled either from the Settings screen or with F11 — both of which
     /// write back here, so the mode the player left in is the mode they come back to.
@@ -171,6 +177,7 @@ public static class UserSettings
             SfxVolume   = Math.Clamp(dto.SfxVolume, 0, 100);
 
             DitherEnabled = dto.DitherEnabled;
+            MusicWear     = dto.MusicWear;
             Fullscreen    = dto.Fullscreen;
 
             // Clamped to exactly the range the Settings screen offers, because this file is
@@ -218,6 +225,7 @@ public static class UserSettings
                 SfxVolume   = SfxVolume,
 
                 DitherEnabled = DitherEnabled,
+                MusicWear     = MusicWear,
                 Fullscreen    = Fullscreen,
                 GlyphWeight   = GlyphWeight,
                 GlyphScale    = GlyphScale,
@@ -248,6 +256,7 @@ public static class UserSettings
         public int MusicVolume { get; set; } = 100;
         public int SfxVolume { get; set; } = 100;
         public bool DitherEnabled { get; set; } = true;
+        public bool MusicWear { get; set; } = true;
         public bool Fullscreen { get; set; } = false;
         public int GlyphWeight { get; set; } = Config.Terminal.GlyphWeightDefaultStep;
         public float GlyphScale { get; set; } = Config.Terminal.GlyphScaleDefault;

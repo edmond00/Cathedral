@@ -231,21 +231,22 @@ internal sealed class Tape
 
 /// <summary>
 /// Wear: the soundtrack as a worn copy, to match the screen's dither and glitch. Always on, it runs
-/// the mix at half the sample rate (a faint aliased sparkle, an early sampler's) and at 11 bits (the
-/// quiet tails of the hall turn to grain as they die). Now and then (every 20 to 60 s, never two
-/// close together) one short fault, a tenth to half a second long, faded in and out so it never
-/// clicks: the tape dropping out (quieter and duller), a warble (the pitch wobbling), a crunch (the
-/// bits and the rate falling further), or a skip (a slice of 40 to 80 ms played two or three
-/// times). Everything runs through a fixed 12 ms delay so a warble or a skip can reach back
-/// without a jump. Seeded from the synthesiser's seed: the same render gets the same faults.
+/// the mix at a third of the sample rate (a cheap sampler's aliased sparkle, its converter filter
+/// at 8 kHz) and at 7 bits (the quiet tails of the hall turn to grain as they die). Every 10 to 30
+/// s, one short fault, 0.15 to 0.8 s long, faded in and out so it never clicks: the tape dropping
+/// out (quieter and duller), a warble (the pitch wobbling 40 to 70 cents), a crunch (5 bits, the
+/// rate halved again), or a skip (a slice of 40 to 80 ms played two to four times). Everything
+/// runs through a fixed 12 ms delay so a warble or a skip can reach back without a jump. Seeded
+/// from the synthesiser's seed: the same render gets the same faults. <c>--wear-bits</c> and
+/// <c>--wear-hold</c> set the grain for a render, to tune it by ear.
 /// </summary>
 internal sealed class Wear
 {
     private enum Fault { None, Dropout, Warble, Crunch, Skip }
 
     public bool Enabled = true;
-    public int Bits = 11;
-    public int Hold = 2;
+    public int Bits = 7;
+    public int Hold = 3;
 
     private const float BaseDelay = 0.012f * Dsp.SampleRate;
     private readonly DelayLine _l = new(Dsp.SampleRate / 2), _r = new(Dsp.SampleRate / 2);
@@ -261,11 +262,11 @@ internal sealed class Wear
     public Wear(int seed)
     {
         _rng = new Noise(seed ^ 0x3a7e);
-        _next = (long)((15f + 20f * _rng.Unit()) * Dsp.SampleRate);
+        _next = (long)((8f + 12f * _rng.Unit()) * Dsp.SampleRate);
         _dullL.Set(1400f);
         _dullR.Set(1400f);
-        _dacL.Set(9500f, 0.7f);
-        _dacR.Set(9500f, 0.7f);
+        _dacL.Set(8000f, 0.7f);
+        _dacR.Set(8000f, 0.7f);
     }
 
     private void Schedule()
@@ -274,21 +275,21 @@ internal sealed class Wear
         _fault = r < 0.4f ? Fault.Dropout : r < 0.65f ? Fault.Warble : r < 0.85f ? Fault.Crunch : Fault.Skip;
         float seconds = _fault switch
         {
-            Fault.Dropout => 0.08f + 0.17f * _rng.Unit(),
-            Fault.Warble => 0.25f + 0.25f * _rng.Unit(),
-            Fault.Crunch => 0.12f + 0.18f * _rng.Unit(),
+            Fault.Dropout => 0.15f + 0.3f * _rng.Unit(),
+            Fault.Warble => 0.4f + 0.4f * _rng.Unit(),
+            Fault.Crunch => 0.2f + 0.3f * _rng.Unit(),
             _ => 0f,
         };
         if (_fault == Fault.Skip)
         {
             _chunk = (0.04f + 0.04f * _rng.Unit()) * Dsp.SampleRate;
-            seconds = _chunk / Dsp.SampleRate * (2 + (int)(_rng.Unit() * 2));
+            seconds = _chunk / Dsp.SampleRate * (2 + (int)(_rng.Unit() * 3));
         }
-        _depthCents = 30f + 20f * _rng.Unit();
+        _depthCents = 40f + 30f * _rng.Unit();
         _rate = (5f + 2f * _rng.Unit()) * Dsp.TwoPi / Dsp.SampleRate;
         _start = _t;
         _len = (long)(seconds * Dsp.SampleRate);
-        _next = _t + _len + (long)((20f + 40f * _rng.Unit()) * Dsp.SampleRate);
+        _next = _t + _len + (long)((10f + 20f * _rng.Unit()) * Dsp.SampleRate);
     }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
@@ -331,8 +332,8 @@ internal sealed class Wear
             if (on && _fault == Fault.Dropout)
             {
                 float dl = _dullL.Low(a), dr = _dullR.Low(b);
-                a = (a + (dl - a) * amt) * (1f - 0.65f * amt);
-                b = (b + (dr - b) * amt) * (1f - 0.65f * amt);
+                a = (a + (dl - a) * amt) * (1f - 0.8f * amt);
+                b = (b + (dr - b) * amt) * (1f - 0.8f * amt);
             }
             else { _dullL.Low(a); _dullR.Low(b); }
 
@@ -342,7 +343,7 @@ internal sealed class Wear
             _hold--;
             if (_hold2 <= 0) { _hl2 = a; _hr2 = b; _hold2 = Hold * 2; }
             _hold2--;
-            float q = MathF.Pow(2f, Bits - 1f), q2 = 32f;
+            float q = MathF.Pow(2f, Bits - 1f), q2 = 16f;
             float ca = MathF.Round(_hl * q) / q, cb = MathF.Round(_hr * q) / q;
             if (on && _fault == Fault.Crunch)
             {
