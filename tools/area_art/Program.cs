@@ -2,21 +2,22 @@ using System.Diagnostics;
 using System.Text;
 using AreaArt;
 
-// dotnet run -- <out.html> [width] [height]
-// Generates every PoC area at several seeds, times each one, and writes a self-contained gallery.
+// dotnet run -- <out.html> [sizes, e.g. 60x30,80x40]
+// Generates every PoC area at several seeds and sizes, times each one, and writes a self-contained gallery.
 
 string outPath = args.Length > 0 ? args[0] : "gallery.html";
-int W = args.Length > 1 ? int.Parse(args[1]) : 80;
-int H = args.Length > 2 ? int.Parse(args[2]) : 40;
+var sizes = (args.Length > 1 ? args[1] : "60x30,80x40").Split(',')
+    .Select(t => t.Split('x')).Select(a => (W: int.Parse(a[0]), H: int.Parse(a[1]))).ToArray();
 
 AreaArtGenerator[] gens = { new CliffArt(), new CropArt(), new ThicketArt(), new BakeryArt(), new BedroomArt(), new TunnelArt() };
 uint[] seeds = { 1, 2, 3, 4, 6, 9, 15, 20 };
 
 // Warm the JIT so the timings measure the generator, not the first compile.
-foreach (var g in gens) g.Generate(999, W, H);
+foreach (var g in gens) g.Generate(999, sizes[0].W, sizes[0].H);
 
 var json = new StringBuilder("[");
 bool first = true;
+foreach (var (W, H) in sizes)
 foreach (var g in gens)
 {
     foreach (var seed in seeds)
@@ -31,7 +32,7 @@ foreach (var g in gens)
         }
         times.Sort();
         double ms = times[2];
-        Console.WriteLine($"{g.Name,-8} seed {seed,3}  {ms,6:F1} ms  {art.Caption}");
+        Console.WriteLine($"{W}x{H} {g.Name,-8} seed {seed,3}  {ms,6:F1} ms  {art.Caption}");
 
         var pal = new Dictionary<uint, int>();
         var palList = new List<string>();
@@ -44,7 +45,7 @@ foreach (var g in gens)
         for (int i = 0; i < art.G.Length; i++) { fg[i] = Idx(art.Fg[i]); bg[i] = Idx(art.Bg[i]); }
         if (!first) json.Append(',');
         first = false;
-        json.Append($"{{\"area\":\"{g.Name}\",\"seed\":{seed},\"caption\":\"{art.Caption}\",\"ms\":{ms:F1},\"w\":{art.W},\"h\":{art.H},");
+        json.Append($"{{\"size\":\"{W}×{H}\",\"area\":\"{g.Name}\",\"seed\":{seed},\"caption\":\"{art.Caption}\",\"ms\":{ms:F1},\"w\":{art.W},\"h\":{art.H},");
         json.Append("\"g\":").Append(System.Text.Json.JsonSerializer.Serialize(new string(art.G))).Append(',');
         json.Append("\"pal\":[").Append(string.Join(',', palList.Select(s => $"\"{s}\""))).Append("],");
         json.Append("\"fg\":[").Append(string.Join(',', fg)).Append("],");

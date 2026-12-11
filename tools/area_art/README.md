@@ -5,7 +5,7 @@ generated from a seed in pure C#, in the game's three hues. Not wired into the g
 
 ```bash
 cd tools/area_art
-dotnet run -c Release -- /path/to/out/index.html [width] [height]
+dotnet run -c Release -- /path/to/out/index.html [60x30,80x40]
 cp ../../assets/fonts/DejaVuSansMono.ttf /path/to/out/   # the gallery loads it by relative path
 ```
 
