@@ -82,7 +82,7 @@ public static class Sky
 
     public static readonly string[] BodyRamp = { " ", ".", ":", "o", "O", "@", "@" };
 
-    static Body RandomBody(Rng rng, BodyKind kind, float x, float y, float r)
+    public static Body RandomBody(Rng rng, BodyKind kind, float x, float y, float r)
     {
         int tint = rng.I(0, 3); // grey, purple or pale gold
         return new Body

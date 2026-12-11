@@ -144,6 +144,7 @@ public sealed class ThicketArt : AreaArtGenerator
         bool fog = rng.Chance(0.4f);
         float light = tod switch { Tod.Day => 1f, Tod.Dawn => 0.9f, Tod.Dusk => 0.75f, _ => 0.55f };
         float lY = tod is Tod.Dawn or Tod.Day ? 0.8f : 0.2f, lP = tod is Tod.Dusk or Tod.Night ? 0.8f : 0f;
+        bool night = tod == Tod.Night;
 
         // Deep wood: a dim gradient, with a pale opening where the canopy parts.
         byte air = c.Mat("air", Sky.SkyRamp, Edge.None, 0, bg: 1.8f);
@@ -173,6 +174,28 @@ public sealed class ThicketArt : AreaArtGenerator
             }, tx - tw - H * 0.1f, 0, tx + tw + H * 0.1f, H);
         }
 
+        if (night)
+        {
+            var mr = c.Sub("glade moon");
+            byte body = c.Mat("body", Sky.BodyRamp, Edge.Contour, 1, bg: 1.6f);
+            byte bring = c.Mat("ring", new[] { "." }, Edge.Linear, 1);
+            float br = mr.R(2.2f, 3.2f) * W / 80f;
+            // Where the trunks leave the most open sky near the gap.
+            float bestX = gapX, bestY = gapY, best = -1;
+            for (int k = 0; k < 8; k++)
+            {
+                float qx = gapX + mr.R(-W * 0.15f, W * 0.15f), qy = MathF.Max(br + 1, gapY + mr.R(-4, 2));
+                int open = 0;
+                for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) if (c.At(qx + i * br * 0.5f, qy + j * br * 0.4f).M == air) open++;
+                if (open > best) { best = open; bestX = qx; bestY = qy; }
+            }
+            var egg = Sky.RandomBody(mr, mr.Chance(0.5f) ? Sky.BodyKind.Egg : Sky.BodyKind.Ringed, bestX, bestY, br);
+            egg.Pt = 0.8f; egg.Yt = 0;
+            c.Glow(egg.X, egg.Y, br * 5, 0.25f, 0, 0.8f);
+            Sky.DrawBody(c, body, bring, egg, 1f, H);
+            for (int i = 0; i < 8; i++) c.StampLit(air, (int)(gapX + mr.R(-W * 0.18f, W * 0.18f)), (int)mr.R(0, gapY + 3), mr.Pick('·', '+', '.'), 1f, 0, 0.5f);
+        }
+
         // Foliage as clumps: each a small sphere lit from above, so every bush reads as a volume.
         // Clumps crowd the frame's edges and the ground and leave the glade open; the nearer
         // ones come later, larger and darker. Two materials alternate so clump edges draw.
@@ -189,9 +212,14 @@ public sealed class ThicketArt : AreaArtGenerator
             if (rng.F() < openness * 1.6f - 0.1f && y < H * 0.75f) continue;
             float r = rng.R(2.2f, 3.8f) * (0.8f + t * 0.8f);
             float shade = (1.25f - t * 0.6f) * light;   // far clumps lit, near ones in shadow
+            if (night) shade = (0.9f - t * 0.75f) * light; // at night the near brush is a silhouette
             float yy = lY * (1 - t) * 0.7f, pp = MathF.Max(lP * 0.7f, t * 0.35f);
             byte m = leaves[i & 1];
             float cx0 = x, cy0 = y;
+            // A second light: the glade itself. The side of each clump that faces it catches a rim.
+            float gx = gapX - x, gy = gapY - y, gl = MathF.Max(1e-3f, MathF.Sqrt(gx * gx + gy * gy));
+            gx /= gl; gy /= gl;
+            float rimK = (night ? 0.75f : 0.35f) * (1 - openness * 0.5f) * (1.1f - t * 0.5f);
             c.Paint((float px, float py, ref Px p) =>
             {
                 float u = (px - cx0) / r, v = (py - cy0) / (r * 0.8f);
@@ -200,8 +228,10 @@ public sealed class ThicketArt : AreaArtGenerator
                 if (d2 > lumpy) return;
                 float nz = MathF.Sqrt(MathF.Max(0, 1 - d2));
                 float lit = Math.Clamp(-(u * lx + v * ly) * 0.6f + nz * 0.5f, 0, 1);
-                p.M = m; p.L = 0.04f + shade * (0.25f + 0.75f * lit) * (0.8f + 0.4f * N.Value(px * 2.1f, py * 2.1f));
-                p.Y = yy * lit; p.P = pp;
+                float dl = MathF.Sqrt(d2) + 1e-3f;
+                float rim = MathF.Max(0, (u * gx + v * gy) / dl - 0.2f) * 1.25f * MathF.Pow(MathF.Min(1, dl / MathF.Sqrt(lumpy)), 1.5f);
+                p.M = m; p.L = 0.03f + shade * (0.25f + 0.75f * lit) * (0.9f + 0.2f * N.Value(px * 2.1f, py * 2.1f)) + rimK * rim;
+                p.Y = yy * lit + (night ? 0 : lY * rim * 0.5f); p.P = MathF.Max(pp, night ? rim * 0.9f : 0);
             }, x - r - 1, y - r - 1, x + r + 1, y + r + 1);
         }
 

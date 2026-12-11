@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using AreaArt;
 
-// dotnet run -- <out.html> [sizes, e.g. 60x30,80x40]
+// dotnet run -- <out.html> [sizes, e.g. 60x30,80x40] [before.json]
 // Generates every PoC area at several seeds and sizes, times each one, and writes a self-contained gallery.
 
 string outPath = args.Length > 0 ? args[0] : "gallery.html";
@@ -62,5 +62,8 @@ foreach (var (g, seed, hour, set) in jobs)
 json.Append(']');
 
 string template = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "gallery.template.html"));
-File.WriteAllText(outPath, template.Replace("/*DATA*/[]", json.ToString()));
+// The raw data goes beside the page, so a later run can show this one as its "before".
+File.WriteAllText(Path.ChangeExtension(outPath, ".json"), json.ToString());
+string before = args.Length > 2 && File.Exists(args[2]) ? File.ReadAllText(args[2]) : "[]";
+File.WriteAllText(outPath, template.Replace("/*DATA*/[]", json.ToString()).Replace("/*BEFORE*/[]", before));
 Console.WriteLine($"wrote {outPath}");

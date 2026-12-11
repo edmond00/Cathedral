@@ -50,6 +50,18 @@ ol,ul{max-width:72ch;padding-left:1.3em}
 li{margin:4px 0}
 code{color:var(--lav);overflow-wrap:anywhere}
 footer{padding:40px 20px 60px;color:var(--dim);font-size:14px}
+.cmp{margin:0 0 34px}
+.cmp .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cmp figure{margin:0}
+.cmp figure canvas{display:block;width:100%;height:auto;border:1px solid #2a2630}
+.cmp figcaption{font-size:12px;color:var(--dim);margin-top:4px}
+.cmp figcaption b{color:var(--gold);font-weight:normal}
+.cmp ul{margin:6px 0 10px;padding-left:18px;color:var(--dim);font-size:14px}
+.cmp .seeds{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cmp .seeds button{background:#000;border:1px solid #2a2630;color:var(--dim);font:12px inherit;padding:3px 8px;cursor:pointer}
+.cmp .seeds button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.cmp .seeds button:focus-visible{outline:2px solid var(--gold)}
+@media (max-width:760px){.cmp .pair{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -60,6 +72,11 @@ footer{padding:40px 20px 60px;color:var(--dim);font-size:14px}
   <div class="sizes" id="sizes" role="group" aria-label="Picture size"></div>
   <nav id="nav"></nav>
 </header>
+<section id="compare">
+  <h2>Before and after</h2>
+  <p>The same seeds, drawn by the previous round (left) and this one (right). Pick a seed under each pair; the size switch at the top applies here too. Both sides go through the same page renderer, which now draws every background before any glyph, so underscores at the foot of a cell are no longer painted over in either.</p>
+  <div id="cmpRows"></div>
+</section>
 <section id="hours">
   <h2>One place, four hours</h2>
   <p>The seed fixes the place: its horizon, the rocks, the rows, the bed and where the window is. The hour is a second input and changes only the light. The same seed at dawn, day, dusk and night gives the same picture, relit. Underground, the tunnel has no hour and is left out.</p>
@@ -87,6 +104,7 @@ footer{padding:40px 20px 60px;color:var(--dim);font-size:14px}
   <h3>Works</h3>
   <ul>
     <li>Landscapes: the cliff's shattered rock, the converging crop rows under a striped sunset, and the bush clumps framing a lit glade.</li>
+    <li>Furniture from hand-made templates, nine-sliced so each stretches to the size the scene asks for. Its glyphs take the light where they stand and give way to anything drawn in front of them.</li>
     <li>The shared converter is most of the art. A new area type is mostly composition: shapes, light and materials, about 100 to 150 lines each.</li>
     <li>The hour is an input of its own. Anything drawn only at some hours (stars, birds, fireflies, a lit window) takes its own random stream from the seed, so the layout never shifts when the light changes.</li>
     <li>Size is a parameter. The same generators draw 60×30 and 80×40 with no change, because nearly every shape is placed as a fraction of the canvas.</li>
@@ -94,9 +112,9 @@ footer{padding:40px 20px 60px;color:var(--dim);font-size:14px}
   </ul>
   <h3>Still weak</h3>
   <ul>
-    <li>Furniture and props read as blocks rather than drawn objects: the bed's headboard, the bakery table, the tunnel's far frames. Props probably want hand-made stamp templates with a few variants each, placed by the generator.</li>
-    <li>Dark scenes still lose detail. The night thicket and the flooded tunnel need a second light.</li>
-    <li>At 60×30 the few props with fixed sizes (the bakery's window and loaves, the bedroom's window) take more of the frame. They should scale with the canvas too.</li>
+    <li>Props now come from templates, but only a handful exist (bed, pillow, stool, chest, table). Each new kind of area needs its own, and a template is a fixed drawing: it stretches, it does not turn or foreshorten.</li>
+    <li>Dark scenes are better but not solved. The night thicket gains a moon and silhouettes, yet its leaves are still a dense field of symbols; the glowing tunnel is lit in patches.</li>
+    <li>The oven fire is now drawn in glyphs rather than a block, at the cost of some of its glare. Which reads better is a matter of taste.</li>
     <li>The sky's canon is open: whether one bright eggmoon gives the day, and whether a hatched egg belongs in a living sky (Pyr's hatching put its light out). Shapes, number and tints are each a single line to change.</li>
     <li>Not yet tied to the game: it would take the seed from <code>GameRng.DerivedSeed</code>, and choose its generator by <code>Area</code> type, never by name.</li>
   </ul>
@@ -106,6 +124,18 @@ footer{padding:40px 20px 60px;color:var(--dim);font-size:14px}
 {
 const ALL = /*DATA*/[];
 const DATA = ALL.filter(d => d.set === 'gallery'), HOURS = ALL.filter(d => d.set === 'hours');
+const BEFORE = (/*BEFORE*/[]).filter(d => d.set === 'gallery');
+// What changed, per area, and the seed that shows it best.
+const CHANGES = {
+  Bedroom: { seed: 3, notes: ['The bed is drawn from hand-made templates stretched to its size: turned posts, spindles, pillows, a footboard.', 'The stool and the chest are templates too; the window scales with the canvas.', 'Box frames two cells thick draw as one beam instead of a row of tees that read as IIII.'] },
+  Bakery: { seed: 1, notes: ['Flames are tongues of glyphs on a dim ground instead of a solid yellow pyramid.', 'Brick reads as staggered |___|___| courses instead of diagonal scratches.', 'The table is a template with a thick top and square legs; dough and a rolling pin sit on it.'] },
+  Thicket: { seed: 3, notes: ['A second light: the side of each bush that faces the glade catches a rim.', 'At night the near brush becomes a silhouette, and an eggmoon in the canopy gap is the light it is cut against.', 'Leaf texture is a little calmer inside each clump.'] },
+  Tunnel: { seed: 2, notes: ['The flooded tunnel has a second light: the far mouth, its reflection broken across the water.', 'Without a lamp, light reaches back along the rock from the far end.', 'Glowing fungus lights the rock around it, more for nearer patches.'] },
+  Cliff: { seed: 1, notes: ['No change of its own: shown for the shared fixes (beams, underscores) and to check nothing regressed.'] },
+  Crop: { seed: 1, notes: ['No change of its own: shown for the shared fixes and to check nothing regressed.'] },
+};
+const cmpOrder = ['Bedroom', 'Bakery', 'Thicket', 'Tunnel', 'Cliff', 'Crop'];
+const cmpSeed = {};
 const sizes = [...new Set(DATA.map(d => d.size))];
 let size = sizes[0];
 const areas = [...new Set(DATA.map(d => d.area))];
@@ -116,19 +146,22 @@ function draw(cv, d, cell) {
   cv.width = d.w * cell; cv.height = d.h * cell;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = `${Math.round(cell * 1.08)}px Glyphs, "DejaVu Sans Mono", monospace`;
-  for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) {
-    const i = y * d.w + x;
+  // Backgrounds first, then glyphs: an underscore sits at the foot of its cell and the next row's
+  // background would otherwise paint over it (the game draws each glyph inside its cell).
+  for (let i = 0; i < d.w * d.h; i++) {
     ctx.fillStyle = '#' + d.pal[d.bg[i]];
-    ctx.fillRect(x * cell, y * cell, cell, cell);
+    ctx.fillRect((i % d.w) * cell, Math.floor(i / d.w) * cell, cell, cell);
+  }
+  for (let i = 0; i < d.w * d.h; i++) {
     const g = d.g[i];
-    if (g !== ' ') { ctx.fillStyle = '#' + d.pal[d.fg[i]]; ctx.fillText(g, x * cell + cell / 2, y * cell + cell * 0.55); }
+    if (g !== ' ') { ctx.fillStyle = '#' + d.pal[d.fg[i]]; ctx.fillText(g, (i % d.w) * cell + cell / 2, Math.floor(i / d.w) * cell + cell * 0.52); }
   }
 }
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const slug = a => 'area-' + a.toLowerCase();
 
-document.getElementById('nav').innerHTML = areas.map(a => `<a href="#${slug(a)}">${esc(a)}</a>`).join('') + '<a href="#hours">Four hours</a><a href="#how">How it works</a><a href="#verdict">Where it stands</a>';
+document.getElementById('nav').innerHTML = areas.map(a => `<a href="#${slug(a)}">${esc(a)}</a>`).join('') + '<a href="#compare">Before / after</a><a href="#hours">Four hours</a><a href="#how">How it works</a><a href="#verdict">Where it stands</a>';
 
 function build() {
 const cur = DATA.filter(d => d.size === size);
@@ -145,6 +178,17 @@ document.getElementById('areas').innerHTML = areas.map(a => `
     <p class="cap" data-cap="${esc(a)}"></p>
     <div class="thumbs">${byArea(a).map((d, k) => `<button type="button" data-a="${esc(a)}" data-k="${k}" aria-pressed="${k === 0}"><canvas></canvas>seed ${d.seed} · ${esc(d.caption)}</button>`).join('')}</div>
   </section>`).join('');
+
+if (BEFORE.length) {
+  document.getElementById('cmpRows').innerHTML = cmpOrder.filter(a => CHANGES[a]).map(a => {
+    const seeds = byArea(a).map(d => d.seed);
+    return `<div class="cmp"><h3>${esc(a)}</h3><ul>${CHANGES[a].notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>
+      <div class="pair"><figure><canvas data-cb="${esc(a)}"></canvas><figcaption><b>Before</b> <span data-cbc="${esc(a)}"></span></figcaption></figure>
+      <figure><canvas data-ca="${esc(a)}"></canvas><figcaption><b>After</b> <span data-cac="${esc(a)}"></span></figcaption></figure></div>
+      <div class="seeds" role="group" aria-label="${esc(a)} seed">${seeds.map(sd => `<button type="button" data-cmp="${esc(a)}" data-seed="${sd}">seed ${sd}</button>`).join('')}</div></div>`;
+  }).join('');
+  cmpOrder.forEach(a => compare(a, cmpSeed[a] ?? CHANGES[a].seed));
+} else document.getElementById('compare').hidden = true;
 
 const hAreas = [...new Set(HOURS.map(d => d.area))];
 document.getElementById('hourRows').innerHTML = hAreas.map(a => {
@@ -163,6 +207,17 @@ document.getElementById('barsTitle').textContent = `Generation time per picture 
 render();
 }
 
+function compare(a, seed) {
+  cmpSeed[a] = seed;
+  const b = BEFORE.find(d => d.area === a && d.size === size && d.seed === seed);
+  const n = DATA.find(d => d.area === a && d.size === size && d.seed === seed);
+  if (b) draw(document.querySelector(`canvas[data-cb="${a}"]`), b, Math.round(560 / b.w));
+  if (n) draw(document.querySelector(`canvas[data-ca="${a}"]`), n, Math.round(560 / n.w));
+  document.querySelector(`[data-cbc="${a}"]`).textContent = b ? `seed ${seed} · ${b.caption}` : '';
+  document.querySelector(`[data-cac="${a}"]`).textContent = n ? `seed ${seed} · ${n.caption} · ${n.ms.toFixed(1)} ms` : '';
+  document.querySelectorAll(`button[data-cmp="${a}"]`).forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.seed === seed)));
+}
+
 function show(a, k) {
   const d = byArea(a)[k];
   draw(document.querySelector(`canvas[data-big="${a}"]`), d, Math.round(1120 / d.w));
@@ -174,10 +229,15 @@ function render() {
   document.querySelectorAll('.thumbs button').forEach(b => draw(b.querySelector('canvas'), byArea(b.dataset.a)[+b.dataset.k], Math.round(400 / byArea(b.dataset.a)[0].w)));
   areas.forEach(a => show(a, 0));
 }
-window.areaArt = { show, areas, setSize: z => { size = z; build(); } };
+window.areaArt = { show, compare, areas, setSize: z => { size = z; build(); } };
 document.getElementById('areas').addEventListener('click', e => {
   const b = e.target.closest('button[data-a]');
   if (b) show(b.dataset.a, +b.dataset.k);
+});
+
+document.getElementById('cmpRows').addEventListener('click', e => {
+  const b = e.target.closest('button[data-cmp]');
+  if (b) compare(b.dataset.cmp, +b.dataset.seed);
 });
 
 document.getElementById('sizes').addEventListener('click', e => {

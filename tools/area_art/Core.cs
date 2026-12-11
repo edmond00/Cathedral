@@ -113,7 +113,7 @@ public sealed class Material
 
 public struct Px { public float L, Y, P; public byte M; }
 
-public struct StampCell { public bool On; public char Ch; public float L, Y, P; }
+public struct StampCell { public bool On, Lit; public byte Mat; public char Ch; public float L, Y, P; }
 
 public delegate void PxFn(float x, float y, ref Px p);
 
@@ -226,10 +226,66 @@ public sealed class Canvas
         Stamps[cy * W + cx] = new StampCell { On = true, Ch = ch, L = l, Y = yT, P = pT };
     }
 
+    /// <summary>A glyph that belongs to a material: it takes the light where it stands, and it is
+    /// dropped if anything painted later covers that material in its cell.</summary>
+    public void StampLit(byte mat, int cx, int cy, char ch, float l, float yT = 0, float pT = 0)
+    {
+        if (cx < 0 || cy < 0 || cx >= W || cy >= H) return;
+        Stamps[cy * W + cx] = new StampCell { On = true, Lit = true, Mat = mat, Ch = ch, L = l, Y = yT, P = pT };
+    }
+
     public void StampText(int cx, int cy, string s, float l, float yT = 0, float pT = 0)
     {
         for (int i = 0; i < s.Length; i++)
             if (s[i] != '\0' && s[i] != '`') Stamp(cx + i, cy, s[i], l, yT, pT);
+    }
+
+    /// <summary>
+    /// A prop drawn from a hand-made template, stretched to w x h cells by nine-slicing: each row is
+    /// (left cap, fill pattern, right cap) with the fill tiled to the width, and the rows from midFrom
+    /// to midTo (exclusive) repeat to the height. A backquote is a hole; every other cell paints the
+    /// prop's material into the canvas (so contours, glows and the background treat it as a solid)
+    /// and carries a lit stamp, which takes the light falling where it stands.
+    /// </summary>
+    public void Prop(byte mat, float x0, float y0, int w, int h, string[][] rows, int midFrom, int midTo,
+        Func<char, int, int, float> shade, float yT, float pT, float baseL = 0.3f)
+    {
+        int ix = (int)MathF.Round(x0), iy = (int)MathF.Round(y0);
+        int top = midFrom, bot = rows.Length - midTo, mid = Math.Max(1, midTo - midFrom);
+        for (int j = 0; j < h; j++)
+        {
+            string[] row = j < top ? rows[j]
+                : j >= h - bot ? rows[rows.Length - (h - j)]
+                : rows[midFrom + (j - top) % mid];
+            string line = Stretch(row, w);
+            for (int i = 0; i < line.Length; i++)
+            {
+                char ch = line[i];
+                if (ch == '`') continue;
+                int cx = ix + i, cy = iy + j;
+                if (cx < 0 || cy < 0 || cx >= W || cy >= H) continue;
+                float l = shade(ch, i, j);
+                for (int sy = 0; sy < S; sy++)
+                    for (int sx = 0; sx < S; sx++)
+                    {
+                        ref Px p = ref Px[(cy * S + sy) * PW + cx * S + sx];
+                        p.M = mat; p.L = baseL * (0.6f + 0.6f * l); p.Y = yT; p.P = pT;
+                    }
+                Stamps[cy * W + cx] = new StampCell { On = true, Lit = true, Mat = mat, Ch = ch, L = l, Y = yT, P = pT };
+            }
+        }
+    }
+
+    static string Stretch(string[] row, int w)
+    {
+        string l = row[0], f = row.Length > 1 ? row[1] : " ", r = row.Length > 2 ? row[2] : "";
+        int n = Math.Max(0, w - l.Length - r.Length);
+        var sb = new System.Text.StringBuilder(l);
+        // The fill is centred, so a pattern of panels sits evenly between the caps.
+        int start = f.Length > 1 ? (f.Length - n % f.Length) / 2 % f.Length : 0;
+        for (int i = 0; i < n; i++) sb.Append(f.Length == 0 ? ' ' : f[(start + i) % f.Length]);
+        sb.Append(r);
+        return sb.ToString();
     }
 
     public ref Px At(float x, float y)
@@ -425,7 +481,14 @@ public static class Converter
                 art.G[idx] = g;
 
                 var st = c.Stamps[idx];
-                if (st.On) { art.G[idx] = st.Ch; fgL[idx] = st.L; fgY[idx] = st.Y; fgP[idx] = st.P; }
+                if (st.On && st.Lit && count[st.Mat] >= S * S / 2)
+                {
+                    // A prop's glyph keeps its drawn shade but takes the light where it stands.
+                    art.G[idx] = st.Ch;
+                    fgL[idx] = MathF.Min(1, 0.12f + st.L * (0.25f + 1.1f * MathF.Pow(L, 0.7f)));
+                    fgY[idx] = MathF.Max(Yt, st.Y * 0.6f); fgP[idx] = Pt;
+                }
+                else if (st.On && !st.Lit) { art.G[idx] = st.Ch; fgL[idx] = st.L; fgY[idx] = st.Y; fgP[idx] = st.P; }
             }
 
         ApplyGrit(c, art, grit, fgL, fgY, fgP, bgL, bgY, bgP);
@@ -493,6 +556,18 @@ public static class Converter
         bool l = Cov(c, cx - 1, cy, m) >= 6, r = Cov(c, cx + 1, cy, m) >= 6;
         int key = (u ? 1 : 0) | (d ? 2 : 0) | (l ? 4 : 0) | (r ? 8 : 0);
         string s = dbl ? "═║╔╗╚╝╠╣╦╩╬" : "─│┌┐└┘├┤┬┴┼";
+        // A band two cells thick is one beam, not a row of tees: a cell whose neighbour across the band
+        // runs the same way joins the run instead of branching into it (this is what drew "╦╦╦╦" as IIII).
+        bool Run(int x, int y) => Cov(c, x, y, m) >= 6 && Cov(c, x - 1, y, m) >= 6 && Cov(c, x + 1, y, m) >= 6;
+        bool Col(int x, int y) => Cov(c, x, y, m) >= 6 && Cov(c, x, y - 1, m) >= 6 && Cov(c, x, y + 1, m) >= 6;
+        if (l && r && (key == 14 && Run(cx, cy + 1) || key == 13 && Run(cx, cy - 1))) return s[0];
+        if (u && d && (key == 11 && Col(cx + 1, cy) || key == 7 && Col(cx - 1, cy))) return s[1];
+        if (key == 15)
+        {
+            bool hr = Run(cx, cy - 1) || Run(cx, cy + 1), vc = Col(cx - 1, cy) || Col(cx + 1, cy);
+            if (hr && !vc) return s[0];
+            if (vc && !hr) return s[1];
+        }
         return key switch
         {
             0 => '■',

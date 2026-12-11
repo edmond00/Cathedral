@@ -6,21 +6,28 @@ public static class Interior
     public static readonly string[] WoodRamp = { " ", ".", "-", "=", "≡", "▬" };
     public static readonly string[] ClothRamp = { " ", ".", ":", "-", "~", "≈", "=" };
 
-    /// <summary>Courses of brick drawn as an ASCII artist would: |___|___| staggered.</summary>
-    public static void Brick(Canvas c, byte brick, byte mortar, Func<float, float, bool> where, Func<float, float, float> lum, float yT, float pT, float courseH = 2f, float brickW = 4f)
+    /// <summary>Courses of brick drawn as an ASCII artist would: |___|___| staggered, one course a row.</summary>
+    public static void Brick(Canvas c, byte brick, byte mortar, Func<float, float, bool> where, Func<float, float, float> lum, float yT, float pT, float courseH = 1f, float brickW = 4f)
     {
         c.Paint((float x, float y, ref Px p) =>
         {
             if (!where(x, y)) return;
-            int course = (int)MathF.Floor(y / courseH);
-            float fy = y - course * courseH;
-            float off = (course & 1) * brickW * 0.5f;
-            float fx = (x + off) % brickW;
-            bool joint = fy > courseH - 0.3f || fx < 0.28f;
             float l = lum(x, y);
-            float b = c.N.H((int)((x + off) / brickW), course);
-            p.M = joint ? mortar : brick; p.L = joint ? l * 0.35f : l * (0.75f + 0.4f * b); p.Y = yT; p.P = pT;
+            int course = (int)MathF.Floor(y / courseH);
+            float b = c.N.H((int)((x + (course & 1) * brickW * 0.5f) / brickW), course);
+            p.M = brick; p.L = l * (0.75f + 0.4f * b); p.Y = yT; p.P = pT;
         });
+        int bw = (int)brickW;
+        for (int cy = 0; cy < c.H; cy++)
+            for (int cx = 0; cx < c.W; cx++)
+            {
+                if (!where(cx + 0.5f, cy + 0.5f)) continue;
+                int off = (cy & 1) * bw / 2;
+                bool joint = (cx + off) % bw == 0;
+                // The patch's ragged edge loses its mortar first, as old plaster does.
+                if (!where(cx - 0.5f, cy + 0.5f) || !where(cx + 1.5f, cy + 0.5f)) continue;
+                c.StampLit(brick, cx, cy, joint ? '|' : '_', joint ? 0.55f : 0.45f, yT, pT);
+            }
     }
 
     /// <summary>Floor boards in one-point perspective below floorY.</summary>
@@ -61,14 +68,15 @@ public sealed class BakeryArt : AreaArtGenerator
         byte mortar = c.Mat("mortar", new[] { "." }, Edge.Linear, 2);
         float po = rng.R(0, 99);
         c.Rect(plaster, 0, 0, W, floorY, (x, y) => amb * (0.35f + 0.55f * N.Fbm(x * 0.2f, y * 0.2f, 4)) + 0.03f, 0.1f, tod == Tod.Night ? 0.3f : 0);
-        Interior.Brick(c, brick, mortar, (x, y) => y < floorY && N.Fbm(po + x * 0.08f, y * 0.12f, 4) > 0.55f, (x, y) => amb * 0.8f + 0.04f, 0.2f, tod == Tod.Night ? 0.3f : 0);
+        Interior.Brick(c, brick, mortar, (x, y) => y < floorY && N.Fbm(po + x * 0.08f, y * 0.12f, 4) > 0.6f, (x, y) => amb * 0.8f + 0.04f, 0.2f, tod == Tod.Night ? 0.3f : 0);
 
         // Ceiling beam and hanging rack.
         byte beam = c.Mat("beam", Interior.WoodRamp, Edge.BoxDouble, 6);
         c.Rect(beam, 0, 1.3f, W, 2.2f, (x, y) => amb * 0.6f + 0.05f, 0.5f);
 
         // The window, showing the hour.
-        float wx = W * rng.R(0.62f, 0.78f), wy = H * 0.14f, ww = rng.R(8, 12), wh = rng.R(7, 9);
+        float k = W / 80f; // fixed sizes are set for 80 columns and scale with the canvas
+        float wx = W * rng.R(0.62f, 0.78f), wy = H * 0.14f, ww = rng.R(8, 12) * k, wh = rng.R(7, 9) * k;
         byte glass = c.Mat("glass", Sky.SkyRamp, Edge.None, 3);
         c.Paint((float x, float y, ref Px p) =>
         {
@@ -109,21 +117,22 @@ public sealed class BakeryArt : AreaArtGenerator
         // Mouth.
         float mrx = orx * 0.5f, mry = ory * 0.5f, my = baseY - 0.5f;
         byte mouth = c.Mat("mouth", new[] { " ", " ", ".", "'" }, Edge.Contour, 9);
-        byte flame = c.Mat("flame", new[] { " ", "·", "'", "^", "*", "≈", "▲" }, Edge.None, 10, bg: 2.4f);
+        byte flame = c.Mat("flame", new[] { " ", ".", "'", "'^", ")(", "(){}", "{}#", "#%" }, Edge.None, 10, bg: 1.5f);
         float of = rng.R(0, 99);
         c.Paint((float x, float y, ref Px p) =>
         {
             float u = (x - ox) / mrx, v = (my - y) / mry;
             if (v < 0 || u * u + v * v > 1) return;
             float h = 1 - v;                         // 1 at the hearth, 0 at the arch's crown
-            float f = N.Fbm(of + x * 0.45f, y * 0.35f + of, 4) * 1.2f * h + h * 0.25f - MathF.Abs(u) * 0.25f;
-            if (f * fire > 0.42f) { p.M = flame; p.L = MathF.Min(1, 0.55f + f * fire * 0.7f); p.Y = 1; p.P = 0; }
+            float tongue = 0.5f + 0.5f * MathF.Sin(x * 1.7f + of + N.Value(x * 0.6f, of) * 4); // each column its own height
+            float f = N.Fbm(of + x * 0.45f, y * 0.35f + of, 4) * 1.1f * h + h * (0.1f + 0.3f * tongue) - MathF.Abs(u) * 0.25f;
+            if (f * fire > 0.36f) { p.M = flame; p.L = MathF.Min(1, 0.6f + f * fire * 0.8f); p.Y = 1; p.P = 0; }
             else { p.M = mouth; p.L = 0.06f + 0.1f * h * fire; p.Y = 0.8f; p.P = 0; }
         }, ox - mrx, my - mry, ox + mrx, my + 0.5f);
         // Voussoirs around the arch.
-        for (int k = 0; k <= 8; k++)
+        for (int v = 0; v <= 8; v++)
         {
-            float a = MathF.PI * k / 8;
+            float a = MathF.PI * v / 8;
             float x0 = ox + MathF.Cos(a) * (mrx + 0.4f), y0 = my - MathF.Sin(a) * (mry + 0.4f);
             float x1 = ox + MathF.Cos(a) * (mrx + 2.2f), y1 = my - MathF.Sin(a) * (mry + 1.8f);
             c.Line(ovenJoint, x0, y0, x1, y1, 0.3f, 0.12f, 0.6f);
@@ -145,7 +154,7 @@ public sealed class BakeryArt : AreaArtGenerator
             {
                 int pick = rng.I(0, 4);
                 string top = pick switch { 0 => ".-~-.", 1 => "_.-._", 2 => ".---.", _ => "" };
-                string bot = pick switch { 0 => "(___)", 1 => "<===>", 2 => "(▒▒▒)", _ => "" };
+                string bot = pick switch { 0 => "(:::)", 1 => "<===>", 2 => "(▒▒▒)", _ => "" };
                 if (pick == 3) { x += rng.R(1, 3); continue; }
                 c.StampText((int)x, (int)sy - 2, top, 0.75f, 0.9f);
                 c.StampText((int)x, (int)sy - 1, bot, 0.6f, 0.95f);
@@ -155,14 +164,13 @@ public sealed class BakeryArt : AreaArtGenerator
 
         // The table, with dough and a rolling pin, and a flour sack beside it.
         float tx0 = W * 0.44f, tx1 = W * rng.R(0.72f, 0.8f), ty = floorY - rng.R(4.5f, 6f);
-        byte table = c.Mat("table", Interior.WoodRamp, Edge.Contour, 11);
-        c.Rect(table, tx0, ty, tx1, ty + 1.4f, (x, y) => 0.32f + 0.15f * N.Fbm(x * 0.6f, y, 2), 0.55f);
+        byte table = c.Mat("table", Interior.WoodRamp, Edge.None, 11);
+        c.Prop(table, tx0, ty - 1, (int)MathF.Round(tx1 - tx0), (int)MathF.Round(floorY + 2.5f - ty), Props.Table, Props.TableMid, Props.TableMid + 1, Props.Plain, 0.55f, 0, 0.3f);
         byte leg = c.Mat("leg", new[] { "." }, Edge.Linear, 11);
-        c.Line(leg, tx0 + 1, ty + 1.4f, tx0 + 1, floorY + 1.6f, 0.7f, 0.25f, 0.5f);
-        c.Line(leg, tx1 - 1, ty + 1.4f, tx1 - 1, floorY + 1.6f, 0.7f, 0.25f, 0.5f);
-        c.StampText((int)(tx0 + 3), (int)ty - 1, rng.Pick("(▓▓)", "(░░)", ".oO."), 0.8f, 0.6f);
-        c.StampText((int)(tx0 + 9), (int)ty - 1, "o═════o", 0.6f, 0.6f);
-        for (int i = 0; i < 6; i++) c.Stamp((int)rng.R(tx0, tx1), (int)ty - 1, rng.Pick('.', '·', '∙'), 0.85f, 0.2f);
+        c.StampText((int)(tx0 + 3), (int)ty - 2, rng.Pick(".--.", "_.._", ".oO."), 0.8f, 0.6f);
+        c.StampText((int)(tx0 + 2), (int)ty - 1, rng.Pick("(____)", "(::::)", "(____)"), 0.85f, 0.6f);
+        c.StampText((int)(tx0 + 9), (int)ty - 1, "o=====o", 0.7f, 0.6f);
+        for (int i = 0; i < 6; i++) c.Stamp((int)rng.R(tx0 + 17, tx1 - 1), (int)ty - 1, rng.Pick('.', '·', ',', '\''), 0.85f, 0.2f);
         byte sack = c.Mat("sack", Interior.ClothRamp, Edge.Contour, 12);
         float skx = tx1 + rng.R(2, 4), sky = floorY + 0.5f;
         if (skx + 3 < W)
@@ -223,7 +231,8 @@ public sealed class BedroomArt : AreaArtGenerator
         c.Line(brace, posts[2] - 0.5f, floorY - 1, posts[2] - 7, 3, 0.7f, tl, 0.5f, wP * 0.5f);
 
         // The window between the posts, and the light it throws on the floor.
-        float wx = rng.Chance(0.5f) ? posts[0] + 6 : posts[1] + 5, ww = rng.R(9, 12), wy = H * 0.12f, wh = rng.R(9, 12);
+        float k = W / 80f; // fixed sizes are set for 80 columns and scale with the canvas
+        float wx = rng.Chance(0.5f) ? posts[0] + 6 * k : posts[1] + 5 * k, ww = rng.R(9, 12) * k, wy = H * 0.12f, wh = rng.R(9, 12) * k;
         byte glass = c.Mat("glass", Sky.SkyRamp, Edge.None, 2);
         c.Paint((float x, float y, ref Px p) =>
         {
@@ -272,22 +281,17 @@ public sealed class BedroomArt : AreaArtGenerator
         float bx0 = W * rng.R(0.5f, 0.58f), bx1 = MathF.Min(W - 2, bx0 + W * rng.R(0.36f, 0.42f));
         if (wx > W * 0.45f) { float w = bx1 - bx0; bx0 = W * rng.R(0.04f, 0.1f); bx1 = bx0 + w; }
         float headTop = floorY - rng.R(9, 12), mattTop = floorY - 4.5f, bedBottom = H - rng.R(2, 5);
-        byte head = c.Mat("headboard", Interior.WoodRamp, Edge.Contour, 7);
-        c.Paint((float x, float y, ref Px p) =>
+        byte head = c.Mat("headboard", Interior.WoodRamp, Edge.None, 7);
+        int bw = (int)MathF.Round(bx1 - bx0);
+        int hh = (int)MathF.Round(mattTop - headTop);
+        c.Prop(head, bx0, headTop, bw, hh, Props.Headboard, Props.HeadboardMid, Props.HeadboardMid + 1, Props.Plain, 0.6f, wP * 0.3f, 0.3f);
+        // Pillows, over the headboard's foot.
+        byte pillow = c.Mat("pillow", Interior.ClothRamp, Edge.None, 8, bg: 1.6f);
+        int pw = (int)MathF.Round((bx1 - bx0) * 0.38f);
+        for (int q = 0; q < 2; q++)
         {
-            float u = (x - bx0) / (bx1 - bx0);
-            float top = headTop - MathF.Sin(u * MathF.PI) * 2.2f;
-            if (u < 0 || u > 1 || y < top || y > mattTop + 1) return;
-            bool panel = MathF.Abs(u - 0.5f) < 0.35f && y > top + 1.5f && y < mattTop - 0.5f;
-            p.M = head; p.L = 0.12f + (panel ? 0.04f : 0.14f) + 0.1f * N.Fbm(x * 0.4f, y * 2, 2); p.Y = 0.6f; p.P = wP * 0.3f;
-        }, bx0, headTop - 3, bx1, mattTop + 1);
-        // Pillows.
-        byte pillow = c.Mat("pillow", Interior.ClothRamp, Edge.Contour, 8, bg: 1.5f);
-        float pw = (bx1 - bx0) * 0.22f;
-        for (int k = 0; k < 2; k++)
-        {
-            float pcx = bx0 + (bx1 - bx0) * (k == 0 ? 0.3f : 0.7f);
-            c.Ellipse(pillow, pcx, mattTop - 0.8f, pw, 1.6f, (x, y) => 0.75f + 0.2f * (mattTop - 0.8f - y) / 1.6f, 0.05f, wP * 0.3f);
+            float pcx = bx0 + (bx1 - bx0) * (q == 0 ? 0.27f : 0.73f);
+            c.Prop(pillow, pcx - pw / 2f, mattTop - 2.4f, pw, 3, Props.Pillow, 1, 2, (ch, i, j) => ch == ' ' ? 0.3f : 0.95f, 0.05f, wP * 0.3f, 0.8f);
         }
         // Blanket in perspective: wider at the foot.
         byte blanket = c.Mat("blanket", Interior.ClothRamp, Edge.Contour, 9, bg: 1.4f);
@@ -315,20 +319,20 @@ public sealed class BedroomArt : AreaArtGenerator
             p.M = blanket; p.L = l; p.Y = yy; p.P = pp;
         }, bx0 - 4, mattTop, bx1 + 4, bedBottom);
         byte bleg = c.Mat("bedleg", new[] { "." }, Edge.Linear, 10);
-        c.Line(bleg, bx0 - 2, bedBottom, bx0 - 2, H, 0.8f, 0.25f, 0.5f);
-        c.Line(bleg, bx1 + 2, bedBottom, bx1 + 2, H, 0.8f, 0.25f, 0.5f);
+        byte foot = c.Mat("footboard", Interior.WoodRamp, Edge.None, 10);
+        float fl = bx0 - 3.5f * 0.6f - 1, fr = bx1 + 3.5f * 0.6f + 1;
+        c.Prop(foot, fl, bedBottom - 1.5f, (int)MathF.Round(fr - fl), (int)MathF.Ceiling(H - bedBottom + 1.5f), Props.Footboard, Props.FootboardMid, Props.FootboardMid + 1, Props.Plain, 0.6f, wP * 0.3f, 0.3f);
 
         // A chest, a stool, a candle.
         float stx = bx0 > W * 0.3f ? bx0 - rng.R(7, 10) : bx1 + rng.R(4, 7);
         float sty = floorY + 1;
-        byte stool = c.Mat("stool", Interior.WoodRamp, Edge.Contour, 10);
-        c.Rect(stool, stx - 2.5f, sty - 3.2f, stx + 2.5f, sty - 2.2f, (x, y) => 0.35f, 0.55f);
-        c.Line(bleg, stx - 2, sty - 2.2f, stx - 2.6f, sty + 1.5f, 0.5f, 0.25f, 0.5f);
-        c.Line(bleg, stx + 2, sty - 2.2f, stx + 2.6f, sty + 1.5f, 0.5f, 0.25f, 0.5f);
+        byte stool = c.Mat("stool", Interior.WoodRamp, Edge.None, 10);
+        c.Prop(stool, stx - 3, sty - 3, 7, 4, Props.Stool, 1, 2, Props.Plain, 0.55f, wP * 0.3f, 0.35f);
         if (candle)
         {
             c.Stamp((int)stx, (int)(sty - 4), '▐', 0.8f, 0.2f);
             c.Stamp((int)stx, (int)(sty - 5), '♦', 1f, 1f);
+            c.Stamp((int)stx - 1, (int)(sty - 4), '_', 0.6f, 0.6f); c.Stamp((int)stx + 1, (int)(sty - 4), '_', 0.6f, 0.6f);
             c.Glow(stx, sty - 5, W * 0.32f, 0.38f, 1, 0, 1.1f);
             c.Glow(stx, sty - 5, 3.5f, 0.35f, 1, 0);
         }
@@ -336,15 +340,10 @@ public sealed class BedroomArt : AreaArtGenerator
         {
             float cx0 = W * rng.R(0.02f, 0.2f);
             if (cx0 + 10 > bx0 && cx0 < bx1 + 2) cx0 = MathF.Min(W - 12, bx1 + 3);
-            byte chest = c.Mat("chest", Interior.WoodRamp, Edge.Contour, 11);
+            byte chest = c.Mat("chest", Interior.WoodRamp, Edge.None, 11);
             float cy0 = H - 6.5f;
-            c.Paint((float x, float y, ref Px p) =>
-            {
-                if (x < cx0 || x > cx0 + 10 || y < cy0 || y > H - 1.5f) return;
-                bool band = MathF.Abs(x - cx0 - 2) < 0.4f || MathF.Abs(x - cx0 - 8) < 0.4f || MathF.Abs(y - cy0 - 1.7f) < 0.3f;
-                p.M = chest; p.L = band ? 0.18f : 0.3f + 0.15f * N.Fbm(x * 0.5f, y * 2, 2); p.Y = 0.6f; p.P = wP * 0.3f;
-            }, cx0, cy0, cx0 + 10.5f, H);
-            c.Stamp((int)(cx0 + 5), (int)(cy0 + 2.5f), '◘', 0.7f, 0.9f);
+            c.Prop(chest, cx0, cy0, 11, 5, Props.Chest, Props.ChestMid, Props.ChestMid + 1, Props.Plain, 0.6f, wP * 0.3f, 0.35f);
+            c.Stamp((int)(cx0 + 5), (int)cy0 + 3, '◘', 0.8f, 0.9f);
         }
 
         // A rug before the bed.
@@ -378,6 +377,9 @@ public sealed class TunnelArt : AreaArtGenerator
         float lanZ = rng.R(1.6f, 2.6f);
         bool lamp = kind is Kind.Lantern or Kind.Collapse;
         float farP = kind == Kind.Glow ? 1f : 0.3f;
+        // The flooded tunnel has no lamp: its second light is the far mouth, grey daylight that the
+        // water carries back towards the viewer.
+        bool mouthLit = kind == Kind.Flooded;
 
         string[] rockRamp = { " ", ".", ":", ";", "=", "%", "#", "@" };
         byte[] rocks = { c.Mat("rockA", rockRamp, Edge.Contour, 3), c.Mat("rockB", rockRamp, Edge.Contour, 2), c.Mat("rockC", rockRamp, Edge.Contour, 1) };
@@ -393,9 +395,12 @@ public sealed class TunnelArt : AreaArtGenerator
             float z = 1 / MathF.Max(rho, 1e-3f);
             float light = lamp ? MathF.Max(0.06f, 1.3f / (1 + MathF.Pow(MathF.Abs(z - lanZ), 2) * 0.25f)) : 0.5f / (1 + z * 0.25f);
             float glow = kind == Kind.Glow ? MathF.Pow(MathF.Min(1, z / zMax), 2) : 0;
+            // Without a lamp the far end is the light: it reaches back along the rock, fading towards the viewer.
+            if (!lamp) light = 0.55f / (1 + z * 0.2f) + 0.45f * MathF.Pow(MathF.Min(1, z / zMax), 1.4f);
             if (z > zMax)
             {
-                p.M = end; p.L = kind == Kind.Glow ? 0.65f + 0.3f * N.Fbm(x * 0.4f, y * 0.4f, 3) : 0.02f; p.Y = 0; p.P = farP;
+                p.M = end; p.L = kind == Kind.Glow ? 0.65f + 0.3f * N.Fbm(x * 0.4f, y * 0.4f, 3) : mouthLit ? 0.45f + 0.15f * N.Fbm(x * 0.3f, y * 0.3f, 3) : 0.02f;
+                p.Y = 0; p.P = mouthLit ? 0.1f : farP;
                 return;
             }
             float ang = MathF.Atan2(dy, dx);
@@ -414,6 +419,16 @@ public sealed class TunnelArt : AreaArtGenerator
                 {
                     float w = N.Fbm(x * 0.1f * z, y * 0.9f * z * 0.4f, 3);
                     p.M = water; p.L = (0.1f + shade * 0.35f) * (0.5f + w) + glow * 0.3f; p.Y = lamp ? 0.6f : 0; p.P = 0.45f + glow * 0.4f;
+                    if (mouthLit)
+                    {
+                        // The mouth's reflection: a broken column of light down the middle, ripples across it.
+                        float lat = dx / MathF.Max(dy, 1e-3f);
+                        float ripple = N.Value(x * 0.35f, y * 1.6f);
+                        float col = MathF.Max(0, 1 - MathF.Abs(lat) / (0.22f + 0.08f * ripple));
+                        float band = (MathF.Sin(y * 2.2f + ripple * 3) * 0.5f + 0.5f);
+                        p.L += col * (0.25f + 0.45f * band) * MathF.Min(1, z / 4);
+                        p.P = MathF.Max(0.15f, p.P * (1 - col));
+                    }
                     return;
                 }
                 // Duckboards: planks laid across the wet middle of the floor, puddles either side.
@@ -447,11 +462,11 @@ public sealed class TunnelArt : AreaArtGenerator
         if (kind == Kind.Glow)
         {
             // Fungus clinging to the walls, shining.
-            for (int i = 0; i < 24; i++)
+            for (int i = 0; i < 30; i++)
             {
                 float zz = rng.R(1.2f, zMax * 0.8f), an = rng.R(-MathF.PI * 0.9f, -0.1f) * (rng.Chance(0.5f) ? 1 : -1);
                 float fx = vx + MathF.Cos(an) * a / zz * 0.95f, fy = vy + MathF.Sin(an) * b / zz * 0.95f;
-                c.Glow(fx, fy, 2.5f, 0.3f, 0, 1);
+                c.Glow(fx, fy, 2.5f + 7f / zz, 0.32f, 0, 1); // the nearer the patch, the more rock it lights
                 c.Stamp((int)fx, (int)fy, rng.Pick('°', '∙', '•', '*'), 0.95f, 0, 0.9f);
             }
         }
