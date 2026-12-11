@@ -17,17 +17,23 @@ foreach (var g in gens) g.Generate(999, sizes[0].W, sizes[0].H);
 
 var json = new StringBuilder("[");
 bool first = true;
+// Each job: one generator, one seed, maybe one forced hour. "hours" jobs show one place in four lights.
+var hourSeeds = new Dictionary<string, uint> { ["Cliff"] = 6, ["Crop"] = 1, ["Thicket"] = 4, ["Bakery"] = 2, ["Bedroom"] = 6 };
+var jobs = new List<(AreaArtGenerator g, uint seed, Tod? hour, string set)>();
+foreach (var g in gens) foreach (var seed in seeds) jobs.Add((g, seed, null, "gallery"));
+foreach (var g in gens.Where(g => g.HasHours))
+    foreach (Tod t in new[] { Tod.Dawn, Tod.Day, Tod.Dusk, Tod.Night }) jobs.Add((g, hourSeeds[g.Name], t, "hours"));
+
 foreach (var (W, H) in sizes)
-foreach (var g in gens)
+foreach (var (g, seed, hour, set) in jobs)
 {
-    foreach (var seed in seeds)
     {
         var times = new List<double>();
         Art art = null;
         for (int r = 0; r < 5; r++)
         {
             var sw = Stopwatch.StartNew();
-            art = g.Generate(seed, W, H);
+            art = g.Generate(seed, W, H, hour);
             times.Add(sw.Elapsed.TotalMilliseconds);
         }
         times.Sort();
@@ -45,7 +51,7 @@ foreach (var g in gens)
         for (int i = 0; i < art.G.Length; i++) { fg[i] = Idx(art.Fg[i]); bg[i] = Idx(art.Bg[i]); }
         if (!first) json.Append(',');
         first = false;
-        json.Append($"{{\"size\":\"{W}×{H}\",\"area\":\"{g.Name}\",\"seed\":{seed},\"caption\":\"{art.Caption}\",\"ms\":{ms:F1},\"w\":{art.W},\"h\":{art.H},");
+        json.Append($"{{\"set\":\"{set}\",\"size\":\"{W}×{H}\",\"area\":\"{g.Name}\",\"seed\":{seed},\"caption\":\"{art.Caption}\",\"ms\":{ms:F1},\"w\":{art.W},\"h\":{art.H},");
         json.Append("\"g\":").Append(System.Text.Json.JsonSerializer.Serialize(new string(art.G))).Append(',');
         json.Append("\"pal\":[").Append(string.Join(',', palList.Select(s => $"\"{s}\""))).Append("],");
         json.Append("\"fg\":[").Append(string.Join(',', fg)).Append("],");

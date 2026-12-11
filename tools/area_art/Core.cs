@@ -138,6 +138,16 @@ public sealed class Canvas
         Mat("void", new[] { " " }, Edge.None, 0);
     }
 
+    /// <summary>A random stream of its own, from the seed and a tag. Anything drawn only at some
+    /// hours (stars, birds, a lit window) takes one, so the layout stream is consumed the same way
+    /// whatever the hour, and one seed keeps one shape in every light.</summary>
+    public Rng Sub(string tag)
+    {
+        uint h = 2166136261u;
+        foreach (char ch in tag) h = (h ^ ch) * 16777619u;
+        return new Rng(((ulong)Seed << 32) ^ h);
+    }
+
     public byte Mat(string name, string[] ramp, Edge edge, int z, bool sketch = true, float bg = 1f)
     {
         Mats.Add(new Material { Name = name, Ramp = ramp, Edge = edge, Z = z, SketchLines = sketch, Bg = bg });

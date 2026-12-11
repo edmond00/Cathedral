@@ -32,6 +32,12 @@ section{padding-top:40px}
 .stage canvas{display:block;width:100%;height:auto;image-rendering:auto}
 .cap{color:var(--dim);font-size:14px;margin:4px 0 0}
 .cap b{color:var(--ink);font-weight:400}
+.hrow{margin:22px 0 6px}
+.hrow h3{margin:0 0 6px}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:8px}
+.hgrid figure{margin:0;background:#000;border:1px solid #2a2630;padding:4px}
+.hgrid canvas{display:block;width:100%;height:auto}
+.hgrid figcaption{color:var(--dim);font-size:13px;padding:4px 2px 0}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .thumbs button{background:#000;border:1px solid #2a2630;padding:4px;cursor:pointer;color:var(--dim);font:12px/1.3 inherit;text-align:left}
 .thumbs button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
@@ -54,6 +60,11 @@ footer{padding:40px 20px 60px;color:var(--dim);font-size:14px}
   <div class="sizes" id="sizes" role="group" aria-label="Picture size"></div>
   <nav id="nav"></nav>
 </header>
+<section id="hours">
+  <h2>One place, four hours</h2>
+  <p>The seed fixes the place: its horizon, the rocks, the rows, the bed and where the window is. The hour is a second input and changes only the light. The same seed at dawn, day, dusk and night gives the same picture, relit. Underground, the tunnel has no hour and is left out.</p>
+  <div id="hourRows"></div>
+</section>
 <main id="areas"></main>
 <section id="how">
   <h2>How a picture is made</h2>
@@ -76,6 +87,7 @@ footer{padding:40px 20px 60px;color:var(--dim);font-size:14px}
   <ul>
     <li>Landscapes: the cliff's shattered rock, the converging crop rows under a striped sunset, and the bush clumps framing a lit glade.</li>
     <li>The shared converter is most of the art. A new area type is mostly composition: shapes, light and materials, about 100 to 150 lines each.</li>
+    <li>The hour is an input of its own. Anything drawn only at some hours (stars, birds, fireflies, a lit window) takes its own random stream from the seed, so the layout never shifts when the light changes.</li>
     <li>Size is a parameter. The same generators draw 60×30 and 80×40 with no change, because nearly every shape is placed as a fraction of the canvas.</li>
     <li>The hour, the light source and the mood are cheap axes: dawn, day, dusk and night with mist; an oven roaring or banked; a candle; a flooded or glowing tunnel.</li>
   </ul>
@@ -90,7 +102,8 @@ footer{padding:40px 20px 60px;color:var(--dim);font-size:14px}
 <footer id="foot">PoC on branch <code>area-art-poc</code>, <code>tools/area_art/</code>. Rendered in DejaVu Sans Mono on square cells, as in the game.</footer>
 <script>
 {
-const DATA = /*DATA*/[];
+const ALL = /*DATA*/[];
+const DATA = ALL.filter(d => d.set === 'gallery'), HOURS = ALL.filter(d => d.set === 'hours');
 const sizes = [...new Set(DATA.map(d => d.size))];
 let size = sizes[0];
 const areas = [...new Set(DATA.map(d => d.area))];
@@ -113,7 +126,7 @@ function draw(cv, d, cell) {
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const slug = a => 'area-' + a.toLowerCase();
 
-document.getElementById('nav').innerHTML = areas.map(a => `<a href="#${slug(a)}">${esc(a)}</a>`).join('') + '<a href="#how">How it works</a><a href="#verdict">Where it stands</a>';
+document.getElementById('nav').innerHTML = areas.map(a => `<a href="#${slug(a)}">${esc(a)}</a>`).join('') + '<a href="#hours">Four hours</a><a href="#how">How it works</a><a href="#verdict">Where it stands</a>';
 
 function build() {
 const cur = DATA.filter(d => d.size === size);
@@ -131,6 +144,16 @@ document.getElementById('areas').innerHTML = areas.map(a => `
     <div class="thumbs">${byArea(a).map((d, k) => `<button type="button" data-a="${esc(a)}" data-k="${k}" aria-pressed="${k === 0}"><canvas></canvas>seed ${d.seed} · ${esc(d.caption)}</button>`).join('')}</div>
   </section>`).join('');
 
+const hAreas = [...new Set(HOURS.map(d => d.area))];
+document.getElementById('hourRows').innerHTML = hAreas.map(a => {
+  const row = HOURS.filter(d => d.area === a && d.size === size);
+  return `<div class="hrow"><h3>${esc(a)} · seed ${row[0].seed}</h3><div class="hgrid">${row.map((d, k) =>
+    `<figure><canvas data-h="${esc(a)}" data-k="${k}"></canvas><figcaption>${esc(d.caption)} · ${d.ms.toFixed(1)} ms</figcaption></figure>`).join('')}</div></div>`;
+}).join('');
+document.querySelectorAll('canvas[data-h]').forEach(cv => {
+  const d = HOURS.filter(e => e.area === cv.dataset.h && e.size === size)[+cv.dataset.k];
+  draw(cv, d, Math.round(600 / d.w));
+});
 const per = areas.map(a => [a, byArea(a).reduce((s, d) => s + d.ms, 0) / byArea(a).length]);
 document.getElementById('bars').innerHTML = per.map(([a, av]) =>
   `<div><span>${esc(a)}</span><i style="width:${(av / max * 100).toFixed(1)}%"></i><span>${av.toFixed(1)} ms</span></div>`).join('');

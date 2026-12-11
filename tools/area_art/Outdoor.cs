@@ -4,17 +4,18 @@ public sealed class CliffArt : AreaArtGenerator
 {
     public override string Name => "Cliff";
 
-    public override Art Generate(uint seed, int W, int H)
+    public override Art Generate(uint seed, int W, int H, Tod? hour = null)
     {
         var c = new Canvas(W, H, seed);
         var rng = c.Rng; var N = c.N;
-        var tod = TodOf(seed);
+        var tod = hour ?? TodOf(seed);
         float horizon = H * rng.R(0.52f, 0.62f);
 
         Sky.Paint(c, tod, horizon);
         Sky.Stars(c, tod, horizon, 70);
         var orb = Sky.Orb(c, tod, rng.R(W * 0.6f, W * 0.85f), horizon);
-        Sky.Clouds(c, tod, 1, horizon * 0.8f, tod == Tod.Night ? 0.35f : rng.R(0.3f, 0.5f));
+        float cover = rng.R(0.3f, 0.5f);
+        Sky.Clouds(c, tod, 1, horizon * 0.8f, tod == Tod.Night ? 0.35f : cover);
 
         // A far headland across the water, paled by distance.
         var (sl, sy, sp) = Sky.At(tod, 0.95f);
@@ -114,10 +115,12 @@ public sealed class CliffArt : AreaArtGenerator
                 if (rng.Chance(0.55f)) c.Stamp(fx + 1 + k, (int)y, rng.Pick('°', '*', '~', '·', '≈'), 0.75f - k * 0.15f, 0, tod == Tod.Night ? 0.4f : 0);
         }
 
-        if (tod != Tod.Night) Sky.Birds(c, rng.I(3, 7), W * 0.55f, W * 0.9f, horizon * 0.2f, horizon * 0.6f, tod == Tod.Day ? 0.2f : 0.1f);
-        if (tod == Tod.Night && rng.Chance(0.7f)) // a lit window on the far shore
+        int birds = rng.I(3, 7);
+        if (tod != Tod.Night) Sky.Birds(c, birds, W * 0.55f, W * 0.9f, horizon * 0.2f, horizon * 0.6f, tod == Tod.Day ? 0.2f : 0.1f);
+        var nr = c.Sub("shore window");
+        if (tod == Tod.Night && nr.Chance(0.7f)) // a lit window on the far shore
         {
-            int lx = (int)rng.R(W * 0.6f, W * 0.95f);
+            int lx = (int)nr.R(W * 0.6f, W * 0.95f);
             c.Glow(lx, horizon - 0.5f, 3, 0.35f, 1, 0);
             c.Stamp(lx, (int)(horizon - 0.3f), '▪', 1f, 1f, 0);
         }
@@ -132,11 +135,11 @@ public sealed class ThicketArt : AreaArtGenerator
 {
     public override string Name => "Thicket";
 
-    public override Art Generate(uint seed, int W, int H)
+    public override Art Generate(uint seed, int W, int H, Tod? hour = null)
     {
         var c = new Canvas(W, H, seed);
         var rng = c.Rng; var N = c.N;
-        var tod = TodOf(seed);
+        var tod = hour ?? TodOf(seed);
         bool fog = rng.Chance(0.4f);
         float light = tod switch { Tod.Day => 1f, Tod.Dawn => 0.9f, Tod.Dusk => 0.75f, _ => 0.55f };
         float lY = tod is Tod.Dawn or Tod.Day ? 0.8f : 0.2f, lP = tod is Tod.Dusk or Tod.Night ? 0.8f : 0f;
@@ -227,8 +230,10 @@ public sealed class ThicketArt : AreaArtGenerator
         }
 
         // Shafts of light falling through the gap.
+        var sr = c.Sub("shafts");
         if (tod != Tod.Night)
         {
+            var rng0 = rng; rng = sr;
             int shafts = rng.I(2, 5);
             for (int i = 0; i < shafts; i++)
             {
@@ -241,6 +246,7 @@ public sealed class ThicketArt : AreaArtGenerator
                     p.L = MathF.Min(1, p.L + k); p.Y = MathF.Max(p.Y, tod == Tod.Dusk ? 0.2f : 0.7f); if (tod == Tod.Dusk) p.P = MathF.Max(p.P, 0.6f);
                 });
             }
+            rng = rng0;
         }
 
         // Leaf litter.
@@ -262,12 +268,13 @@ public sealed class ThicketArt : AreaArtGenerator
 
         if (tod == Tod.Night || tod == Tod.Dusk)
         {
-            int flies = rng.I(6, 16);
+            var hr = c.Sub("fireflies");
+            int flies = hr.I(6, 16);
             for (int i = 0; i < flies; i++)
             {
-                float fx = rng.R(2, W - 2), fy = rng.R(H * 0.3f, H * 0.9f);
+                float fx = hr.R(2, W - 2), fy = hr.R(H * 0.3f, H * 0.9f);
                 c.Glow(fx, fy, 2.2f, 0.25f, 1, 0);
-                c.Stamp((int)fx, (int)fy, rng.Pick('·', '*', '∙'), 1f, 1f, 0);
+                c.Stamp((int)fx, (int)fy, hr.Pick('·', '*', '∙'), 1f, 1f, 0);
             }
         }
 
@@ -281,11 +288,11 @@ public sealed class CropArt : AreaArtGenerator
 
     enum Kind { Wheat, Cabbage, Stubble }
 
-    public override Art Generate(uint seed, int W, int H)
+    public override Art Generate(uint seed, int W, int H, Tod? hour = null)
     {
         var c = new Canvas(W, H, seed);
         var rng = c.Rng; var N = c.N;
-        var tod = TodOf(seed);
+        var tod = hour ?? TodOf(seed);
         var kind = (Kind)((seed / 4) % 3);
         float horizon = H * rng.R(0.34f, 0.44f);
         float light = tod switch { Tod.Day => 1f, Tod.Dawn => 0.85f, Tod.Dusk => 0.75f, _ => 0.35f };
@@ -399,7 +406,8 @@ public sealed class CropArt : AreaArtGenerator
             c.Line(post, px, py - hgt * 0.75f, px2, py2 - 5.5f * t2 * 0.75f, MathF.Max(0.3f, 0.5f * t), 0.22f * light + 0.05f, 0.3f);
         }
 
-        if (tod != Tod.Night) Sky.Birds(c, rng.I(2, 6), W * 0.1f, W * 0.9f, horizon * 0.25f, horizon * 0.7f, 0.12f);
+        int crows = rng.I(2, 6);
+        if (tod != Tod.Night) Sky.Birds(c, crows, W * 0.1f, W * 0.9f, horizon * 0.25f, horizon * 0.7f, 0.12f);
         string kindName = kind.ToString().ToLower();
         return Converter.Convert(c, new Converter.Grit(), $"{kindName}, {tod.ToString().ToLower()}");
     }

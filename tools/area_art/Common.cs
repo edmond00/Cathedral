@@ -5,7 +5,10 @@ public enum Tod { Dawn, Day, Dusk, Night }
 public abstract class AreaArtGenerator
 {
     public abstract string Name { get; }
-    public abstract Art Generate(uint seed, int w, int h);
+    /// <summary>One seed is one place: its shapes come from the seed alone. The hour only relights
+    /// it; left out, the PoC derives it from the seed so a list of seeds shows every hour.</summary>
+    public abstract Art Generate(uint seed, int w, int h, Tod? hour = null);
+    public virtual bool HasHours => true;
 
     /// <summary>The PoC shows every time of day: the seed's low bits pick it, the rest is random.</summary>
     protected static Tod TodOf(uint seed) => (Tod)(seed % 4);
@@ -50,11 +53,13 @@ public static class Sky
     public static void Stars(Canvas c, Tod tod, float horizon, int count)
     {
         if (tod != Tod.Night && tod != Tod.Dusk) return;
-        if (tod == Tod.Dusk) count /= 3;
+        var rng = c.Sub("stars");
         for (int i = 0; i < count; i++)
         {
-            int x = c.Rng.I(0, c.W), y = c.Rng.I(0, (int)(horizon * (tod == Tod.Dusk ? 0.4f : 0.85f)));
-            float b = c.Rng.F();
+            // The same stars every night; dusk shows only the brightest, high up.
+            int x = rng.I(0, c.W), y = rng.I(0, (int)(horizon * 0.85f));
+            float b = rng.F();
+            if (tod == Tod.Dusk && (b < 0.6f || y > horizon * 0.4f)) continue;
             char ch = b > 0.95f ? '*' : b > 0.85f ? '+' : b > 0.5f ? '·' : '.';
             c.Stamp(x, y, ch, 0.45f + b * 0.55f, b > 0.9f ? 0.4f : 0f, b > 0.9f ? 0f : 0.35f);
         }
@@ -63,7 +68,7 @@ public static class Sky
     /// <summary>Sun or moon. Returns its centre so callers can cast a reflection.</summary>
     public static (float x, float y, float r) Orb(Canvas c, Tod tod, float x, float horizon)
     {
-        var rng = c.Rng;
+        var rng = c.Sub("orb");
         if (tod == Tod.Night)
         {
             float r = rng.R(3.4f, 4.4f), y = rng.R(horizon * 0.25f, horizon * 0.5f);
@@ -141,9 +146,10 @@ public static class Sky
 
     public static void Birds(Canvas c, int n, float x0, float x1, float y0, float y1, float l)
     {
-        float cx = c.Rng.R(x0, x1), cy = c.Rng.R(y0, y1);
+        var rng = c.Sub("birds");
+        float cx = rng.R(x0, x1), cy = rng.R(y0, y1);
         for (int i = 0; i < n; i++)
-            c.Stamp((int)(cx + c.Rng.R(-6, 6)), (int)(cy + c.Rng.R(-2.5f, 2.5f)), c.Rng.Pick('v', 'v', 'ˇ', '^', '‿'), l);
+            c.Stamp((int)(cx + rng.R(-6, 6)), (int)(cy + rng.R(-2.5f, 2.5f)), rng.Pick('v', 'v', 'ˇ', '^', '‿'), l);
     }
 
     /// <summary>A scene-wide tint and luminance shift: the hour's light over everything already painted.</summary>

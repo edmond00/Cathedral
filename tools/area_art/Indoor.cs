@@ -45,11 +45,11 @@ public sealed class BakeryArt : AreaArtGenerator
 {
     public override string Name => "Bakery";
 
-    public override Art Generate(uint seed, int W, int H)
+    public override Art Generate(uint seed, int W, int H, Tod? hour = null)
     {
         var c = new Canvas(W, H, seed);
         var rng = c.Rng; var N = c.N;
-        var tod = TodOf(seed);
+        var tod = hour ?? TodOf(seed);
         float fire = seed % 8 < 4 ? rng.R(0.85f, 1f) : rng.R(0.45f, 0.6f); // roaring or banked
         float amb = tod switch { Tod.Day => 0.45f, Tod.Dawn => 0.35f, Tod.Dusk => 0.25f, _ => 0.12f };
         float floorY = H * rng.R(0.78f, 0.84f);
@@ -75,7 +75,8 @@ public sealed class BakeryArt : AreaArtGenerator
             var (l, yy, pp) = Sky.At(tod, (y - wy) / wh * 0.6f + 0.4f);
             p.M = glass; p.L = l; p.Y = yy; p.P = pp;
         }, wx, wy, wx + ww, wy + wh);
-        if (tod == Tod.Night) for (int i = 0; i < 4; i++) c.Stamp((int)rng.R(wx + 1, wx + ww - 1), (int)rng.R(wy + 1, wy + wh - 1), rng.Pick('·', '+', '.'), 0.8f, 0, 0.4f);
+        var st = c.Sub("window stars");
+        if (tod == Tod.Night) for (int i = 0; i < 4; i++) c.Stamp((int)st.R(wx + 1, wx + ww - 1), (int)st.R(wy + 1, wy + wh - 1), st.Pick('·', '+', '.'), 0.8f, 0, 0.4f);
         byte frame = c.Mat("frame", Interior.WoodRamp, Edge.Box, 5);
         c.Rect(frame, wx - 0.5f, wy - 0.5f, wx + ww + 0.5f, wy + 0.3f, (x, y) => 0.35f, 0.5f);
         c.Rect(frame, wx - 0.5f, wy + wh - 0.3f, wx + ww + 0.5f, wy + wh + 0.5f, (x, y) => 0.35f, 0.5f);
@@ -195,12 +196,13 @@ public sealed class BedroomArt : AreaArtGenerator
 {
     public override string Name => "Bedroom";
 
-    public override Art Generate(uint seed, int W, int H)
+    public override Art Generate(uint seed, int W, int H, Tod? hour = null)
     {
         var c = new Canvas(W, H, seed);
         var rng = c.Rng; var N = c.N;
-        var tod = TodOf(seed);
-        bool candle = tod is Tod.Night or Tod.Dusk || rng.Chance(0.3f);
+        var tod = hour ?? TodOf(seed);
+        bool candleByDay = rng.Chance(0.3f);
+        bool candle = tod is Tod.Night or Tod.Dusk || candleByDay;
         bool quilt = rng.Chance(0.5f);
         float amb = tod switch { Tod.Day => 0.42f, Tod.Dawn => 0.3f, Tod.Dusk => 0.2f, _ => 0.1f };
         float wP = tod is Tod.Night or Tod.Dusk ? 0.55f : 0.1f, wY = tod is Tod.Dawn ? 0.5f : tod == Tod.Day ? 0.25f : 0f;
@@ -230,10 +232,11 @@ public sealed class BedroomArt : AreaArtGenerator
         }, wx, wy, wx + ww, wy + wh);
         if (tod == Tod.Night)
         {
-            float mx = wx + ww * rng.R(0.25f, 0.75f), my = wy + wh * 0.3f;
+            var hr = c.Sub("window moon");
+            float mx = wx + ww * hr.R(0.25f, 0.75f), my = wy + wh * 0.3f;
             c.Glow(mx, my, 3f, 0.35f, 0, 0.6f);
             c.Ellipse(glass, mx, my, 1.4f, 1.4f, (x, y) => 0.95f, 0.05f, 0.2f);
-            for (int i = 0; i < 6; i++) c.Stamp((int)rng.R(wx + 1, wx + ww - 1), (int)rng.R(wy + 1, wy + wh - 1), rng.Pick('·', '+', '.', '*'), 0.8f, 0, 0.4f);
+            for (int i = 0; i < 6; i++) c.Stamp((int)hr.R(wx + 1, wx + ww - 1), (int)hr.R(wy + 1, wy + wh - 1), hr.Pick('·', '+', '.', '*'), 0.8f, 0, 0.4f);
         }
         byte frame = c.Mat("frame", Interior.WoodRamp, Edge.BoxDouble, 6);
         void Bar(float a, float b, float x1, float y1) => c.Rect(frame, a, b, x1, y1, (x, y) => 0.3f, 0.45f, wP * 0.4f);
@@ -355,10 +358,11 @@ public sealed class BedroomArt : AreaArtGenerator
 public sealed class TunnelArt : AreaArtGenerator
 {
     public override string Name => "Tunnel";
+    public override bool HasHours => false; // underground: no hour reaches it
 
     enum Kind { Lantern, Glow, Flooded, Collapse }
 
-    public override Art Generate(uint seed, int W, int H)
+    public override Art Generate(uint seed, int W, int H, Tod? hour = null)
     {
         var c = new Canvas(W, H, seed);
         var rng = c.Rng; var N = c.N;
