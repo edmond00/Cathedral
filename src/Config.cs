@@ -295,6 +295,12 @@ public static class Config
         public static Cathedral.Audio.MusicEngineKind MusicEngine { get; set; } = Cathedral.Audio.MusicEngineKind.Synth;
 
         /// <summary>
+        /// <c>--music-clean</c>: the synthesiser without its wear (the reduced rate and bits and the
+        /// rare faults, <see cref="Cathedral.Audio.Music.Wear"/>), for comparison.
+        /// </summary>
+        public static bool MusicClean { get; set; } = false;
+
+        /// <summary>
         /// Opens the game window but never shows it. Set by <c>--hidden</c>; <c>run_tests.sh</c>
         /// passes it on every script, for the same reason it passes <c>--silent</c>: a full run
         /// launches the game a hundred-odd times, and each launch otherwise puts a window on screen

@@ -7,7 +7,7 @@ description: The game's procedural soundtrack — the hierarchical composer, the
 
 The music is **generated**: it never loops and never plays a file. It is retro dungeon synth
 (Fief, Erang, Old Tower, early Mortiis): modal, slow, layered, repetitive in the way folk tunes
-are, drenched in reverb, through a cassette. Every instrument is synthesised in `src/audio/music/`:
+are, drenched in reverb, through a cassette, and then worn like the screen's dither (`Wear`). Every instrument is synthesised in `src/audio/music/`:
 no samples, no SoundFont, nothing to licence. Nobody working on it by machine can hear it, so every
 judgement goes through **tools/music/**, and a change to the music is not done until the harness
 has measured it. The developer listens on the published page and in `--music` mode.
@@ -27,7 +27,7 @@ AmbianceEngine (src/audio/AmbianceEngine.cs)     the game's only door: SetMood, 
  │       ├─ Composer         piece → form → sections → chords → lines → notes, bar by bar
  │       │   Theory.cs (modes, keys, chords, progressions) · Melody.cs (motifs, rhythms, periods)
  │       │   Orchestra.cs (poles → instruments, tempo, metre, part levels, trims, hall and tape)
- │       └─ Synth            voices → part buses → chorus + FDN hall → tape → limiter
+ │       └─ Synth            voices → part buses → chorus + FDN hall → tape → wear → limiter
  │           Voices.cs (33 instruments, levelled) · Effects.cs · Dsp.cs
  │   └─ PcmStream            waveOut on Windows, OpenAL elsewhere (adaptive queue, underrun report)
  └─ LegacyAmbianceEngine     --music-engine legacy: the first engine, kept for comparison
@@ -210,6 +210,14 @@ dotnet build
   silently re-levelled: it once pushed the mix up 2.7 dB).
 - **The pause menu borrows the music** and `ResumeFromMenu` gives it back; a mode resumed rather
   than entered sets nothing itself.
+- **Wear** (`Effects.cs`, after the tape) is the soundtrack as a worn copy, to match the visuals:
+  half rate and 11 bits always, a converter filter at 9.5 kHz, and one short fault every 20–60 s
+  (dropout, warble, crunch, skip), crossfaded so none clicks. It is on in the game and in every
+  render, so the harness measures it; `--music-clean` turns it off. It is not composition: never
+  put a fault in the composer, and judge a musical change on renders with or without it, not one
+  of each. Its faults are not in the score; to find them, render clean and worn and compare (a
+  12 ms delay separates them). Check a new fault for clicks: the largest sample step around it
+  against the render's 99.9th percentile.
 - **The live stream reports itself** on shutdown (`[audio] music stream: … n underrun(s)`).
 - **Don't rebuild under a running matrix** (it mixes binaries), and don't `pkill -f` a pattern
   that also matches your own shell's command line.

@@ -229,6 +229,133 @@ internal sealed class Tape
     }
 }
 
+/// <summary>
+/// Wear: the soundtrack as a worn copy, to match the screen's dither and glitch. Always on, it runs
+/// the mix at half the sample rate (a faint aliased sparkle, an early sampler's) and at 11 bits (the
+/// quiet tails of the hall turn to grain as they die). Now and then (every 20 to 60 s, never two
+/// close together) one short fault, a tenth to half a second long, faded in and out so it never
+/// clicks: the tape dropping out (quieter and duller), a warble (the pitch wobbling), a crunch (the
+/// bits and the rate falling further), or a skip (a slice of 40 to 80 ms played two or three
+/// times). Everything runs through a fixed 12 ms delay so a warble or a skip can reach back
+/// without a jump. Seeded from the synthesiser's seed: the same render gets the same faults.
+/// </summary>
+internal sealed class Wear
+{
+    private enum Fault { None, Dropout, Warble, Crunch, Skip }
+
+    public bool Enabled = true;
+    public int Bits = 11;
+    public int Hold = 2;
+
+    private const float BaseDelay = 0.012f * Dsp.SampleRate;
+    private readonly DelayLine _l = new(Dsp.SampleRate / 2), _r = new(Dsp.SampleRate / 2);
+    private Noise _rng;
+    private long _t, _next, _start, _len;
+    private Fault _fault;
+    private float _depthCents, _rate, _chunk;
+    private int _hold, _hold2;
+    private float _hl, _hr, _hl2, _hr2;
+    private OnePole _dullL, _dullR;
+    private Svf _dacL, _dacR;
+
+    public Wear(int seed)
+    {
+        _rng = new Noise(seed ^ 0x3a7e);
+        _next = (long)((15f + 20f * _rng.Unit()) * Dsp.SampleRate);
+        _dullL.Set(1400f);
+        _dullR.Set(1400f);
+        _dacL.Set(9500f, 0.7f);
+        _dacR.Set(9500f, 0.7f);
+    }
+
+    private void Schedule()
+    {
+        float r = _rng.Unit();
+        _fault = r < 0.4f ? Fault.Dropout : r < 0.65f ? Fault.Warble : r < 0.85f ? Fault.Crunch : Fault.Skip;
+        float seconds = _fault switch
+        {
+            Fault.Dropout => 0.08f + 0.17f * _rng.Unit(),
+            Fault.Warble => 0.25f + 0.25f * _rng.Unit(),
+            Fault.Crunch => 0.12f + 0.18f * _rng.Unit(),
+            _ => 0f,
+        };
+        if (_fault == Fault.Skip)
+        {
+            _chunk = (0.04f + 0.04f * _rng.Unit()) * Dsp.SampleRate;
+            seconds = _chunk / Dsp.SampleRate * (2 + (int)(_rng.Unit() * 2));
+        }
+        _depthCents = 30f + 20f * _rng.Unit();
+        _rate = (5f + 2f * _rng.Unit()) * Dsp.TwoPi / Dsp.SampleRate;
+        _start = _t;
+        _len = (long)(seconds * Dsp.SampleRate);
+        _next = _t + _len + (long)((20f + 40f * _rng.Unit()) * Dsp.SampleRate);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+    public void Process(float[] l, float[] r, int n)
+    {
+        if (!Enabled) return;
+        float ramp = 0.02f * Dsp.SampleRate, seam = 0.003f * Dsp.SampleRate;
+        for (int i = 0; i < n; i++, _t++)
+        {
+            _l.Write(l[i]);
+            _r.Write(r[i]);
+            if (_t >= _next) Schedule();
+            long k = _t - _start;
+            bool on = _fault != Fault.None && k < _len;
+            if (!on) _fault = _t >= _start + _len ? Fault.None : _fault;
+            // How far into the fault, faded at both ends: never a step.
+            float amt = on ? MathF.Min(1f, MathF.Min(k / ramp, (_len - k) / ramp)) : 0f;
+
+            float d = BaseDelay;
+            if (on && _fault == Fault.Warble)
+            {
+                // A delay swung by D sin(wt) bends the pitch by about D*w; D for the depth in cents.
+                float D = (MathF.Pow(2f, _depthCents / 1200f) - 1f) / _rate;
+                d += amt * D * MathF.Sin(_rate * k);
+            }
+            float a = _l.Read(d), b = _r.Read(d);
+            if (on && _fault == Fault.Skip)
+            {
+                // The slice before the skip, played again and again, each pass faded at its seams,
+                // and the whole crossfaded in and out of the live music over a few milliseconds.
+                float pass = MathF.Floor(k / _chunk);
+                float back = d + _chunk * (1f + pass);
+                float inPass = k - pass * _chunk;
+                float g = MathF.Min(1f, MathF.Min(inPass / seam, (_chunk - inPass) / seam));
+                float x = MathF.Min(1f, MathF.Min(k / seam, (_len - k) / seam));
+                a += (_l.Read(back) * g - a) * x;
+                b += (_r.Read(back) * g - b) * x;
+            }
+
+            if (on && _fault == Fault.Dropout)
+            {
+                float dl = _dullL.Low(a), dr = _dullR.Low(b);
+                a = (a + (dl - a) * amt) * (1f - 0.65f * amt);
+                b = (b + (dr - b) * amt) * (1f - 0.65f * amt);
+            }
+            else { _dullL.Low(a); _dullR.Low(b); }
+
+            // The sampler: hold each value for a few samples, then quantise. A crunch runs a coarser
+            // sampler beside it and is crossfaded in and out over the plain one, never switched.
+            if (_hold <= 0) { _hl = a; _hr = b; _hold = Hold; }
+            _hold--;
+            if (_hold2 <= 0) { _hl2 = a; _hr2 = b; _hold2 = Hold * 2; }
+            _hold2--;
+            float q = MathF.Pow(2f, Bits - 1f), q2 = 32f;
+            float ca = MathF.Round(_hl * q) / q, cb = MathF.Round(_hr * q) / q;
+            if (on && _fault == Fault.Crunch)
+            {
+                ca += (MathF.Round(_hl2 * q2) / q2 - ca) * amt;
+                cb += (MathF.Round(_hr2 * q2) / q2 - cb) * amt;
+            }
+            // A cheap converter's smoothing filter: some of the mirrored highs stay, as sparkle.
+            l[i] = _dacL.Low(ca);
+            r[i] = _dacR.Low(cb);
+        }
+    }
+}
+
 /// <summary>A peak limiter with 3 ms of look-ahead: never clips, rarely heard.</summary>
 internal sealed class Limiter
 {
