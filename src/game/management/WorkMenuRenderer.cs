@@ -256,7 +256,7 @@ public sealed class WorkMenuRenderer
         DrawSectionBreak(ref y, "you would earn");
 
         string coins = preview.Coins > 0
-            ? $"{preview.Coins}{CoinGlyph(preview.Coin)} ({CoinName(preview.Coin)})"
+            ? $"{preview.Coins}{CoinGlyph(preview.Coin)} ({(preview.Coins == 1 ? preview.Coin.Name : preview.Coin.Plural)})"
             : "no coin yet — work longer";
         CenteredInBox(y, coins, preview.Coins > 0 ? CoinColor(preview.Coin) : Dim, Bg);
         y += 2;   // blank row between the salary and the skill list
@@ -337,7 +337,7 @@ public sealed class WorkMenuRenderer
 
         var lines = new List<(string text, Vector4 fg)>();
         if (_result.Coins > 0)
-            lines.Add(($"Earned {_result.Coins}{CoinGlyph(_result.Coin)} ({CoinName(_result.Coin)})", CoinColor(_result.Coin)));
+            lines.Add(($"Earned {_result.Coins}{CoinGlyph(_result.Coin)} ({(_result.Coins == 1 ? _result.Coin.Name : _result.Coin.Plural)})", CoinColor(_result.Coin)));
         foreach (var s in _result.Skills)
         {
             lines.Add((ResultSkillLine(s), SkillColor(s)));
@@ -476,24 +476,7 @@ public sealed class WorkMenuRenderer
 
     private static string DaysText(int d) => d == 1 ? "1 day" : $"{d} days";
 
-    private static char CoinGlyph(CoinType c) => c switch
-    {
-        CoinType.Gold   => Config.Symbols.GoldCoinSymbol,
-        CoinType.Silver => Config.Symbols.SilverCoinSymbol,
-        _               => Config.Symbols.CopperCoinSymbol,
-    };
+    private static char CoinGlyph(Cathedral.Game.Economy.Coin c) => c.Glyph;
 
-    private static Vector4 CoinColor(CoinType c) => c switch
-    {
-        CoinType.Gold   => Config.Colors.CoinGold,
-        CoinType.Silver => Config.Colors.CoinSilver,
-        _               => Config.Colors.CoinCopper,
-    };
-
-    private static string CoinName(CoinType c) => c switch
-    {
-        CoinType.Gold   => "gold",
-        CoinType.Silver => "silver",
-        _               => "copper",
-    };
+    private static Vector4 CoinColor(Cathedral.Game.Economy.Coin c) => c.Color;
 }

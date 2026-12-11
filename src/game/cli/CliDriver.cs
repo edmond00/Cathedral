@@ -1734,12 +1734,41 @@ public sealed class CliDriver
     /// The trade menu. Only <c>leave</c>: what is bought and sold is clicked through the real menu,
     /// but a script that only needs to get out of it — to see where closing it leads — says so.
     /// </summary>
+    /// <summary>
+    /// The trade menu: <c>trade stage &lt;line&gt; &lt;n&gt;</c> puts n of a catalogue line in the basket
+    /// (pressing + and − as a player would, so the same limits apply), <c>trade coin &lt;coin&gt; &lt;n&gt;</c>
+    /// sets a coin's slider, <c>trade confirm</c> presses CONFIRM (an error when it is not lit),
+    /// <c>trade leave</c> presses LEAVE. Names may be quoted. <c>inspect trade</c> reads the price, the
+    /// offer, the word on the scale and every slider. A refusal fails the run.
+    /// </summary>
     private void CmdTrade(string[] a)
     {
         string sub = a.Length > 0 ? a[0].ToLowerInvariant() : "";
-        bool ok = sub == "leave" && _game.CliTradeLeave();
-        CliMode.Emit(ok ? $"ok: trade leave (mode={_game.CurrentMode})"
-                        : $"error: trade leave — no trade menu open (currently {_game.CurrentMode})");
+        if (sub == "leave")
+        {
+            bool ok = _game.CliTradeLeave();
+            CliMode.Emit(ok ? $"ok: trade leave (mode={_game.CurrentMode})"
+                            : $"error: trade leave — no trade menu open (currently {_game.CurrentMode})");
+            return;
+        }
+        var menu = _game.CliTrade;
+        if (menu == null) { CliMode.Emit($"error: trade {sub} — no trade menu open (currently {_game.CurrentMode})"); CliMode.HasFailedAssertion = true; return; }
+        string result;
+        switch (sub)
+        {
+            case "stage" or "coin" when a.Length >= 3 && int.TryParse(a[^1], out int n):
+                string name = string.Join(' ', a.Skip(1).Take(a.Length - 2)).Trim();
+                result = sub == "stage" ? menu.CliStage(name, n) : menu.CliCoin(name, n);
+                break;
+            case "confirm":
+                result = menu.CliConfirm() ? "ok: trade confirm" : "error: trade confirm — CONFIRM is not lit";
+                break;
+            default:
+                result = "error: trade stage <line> <n> | coin <coin> <n> | confirm | leave";
+                break;
+        }
+        CliMode.Emit(result);
+        if (result.StartsWith("error")) CliMode.HasFailedAssertion = true;
     }
 
     /// <summary>

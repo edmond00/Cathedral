@@ -59,6 +59,7 @@ from the game's (very chatty) diagnostic logging on the same stdout.
 | `--npc-static` | Pins every NPC to the area they spend most of the day in, instead of following their schedule. Where somebody stands at a given hour is drawn from the location seed across six periods, so an NPC verb's test cannot otherwise name the room — and a test that names the wrong one finds it empty. `--verb-probe` sets the same flag, so its rooms and the run's agree by construction. |
 | `--auto-dialogue` | Settles every conversation as an immediate success instead of holding one. A dozen verbs only *open* a dialogue and the tree decides what follows, so without this a **verb** test has to walk somebody else's tree to reach its own assertion — and breaks whenever that tree is re-authored. `DialogueAutoResolve` performs exactly the writes a won conversation makes, so nothing reading the world afterwards can tell. The conversation still starts on the CONTINUE of the act's result box, so assert its outcomes *after* that press. The trees themselves are covered by `cli/system/dialogue_*.cli`. |
 | `--grant-item <id[,id…]>` | Puts named items in the starting pack (`axe`, `pick`, `shovel`, `fishing_rod`, `knife`…). Seven verbs are `ToolUsage.Required` and `RequiredToolRule` refuses them outright without one; the starting kit is random, so their success test is unwritable otherwise. Note the rule accepts only `Action.CombinedItem` — **carrying** the tool is not enough, the script must combine it with the act (`click tool 0` → `choose` the item → `advance` → `click act 1`, the combined act, which waits beside the plain one; or `click act <a word of it>`). Grant the verb's own **reference tool**, which auto-passes with no critic call: under `--playground` the item critic picks its verdict at random, so a substitute makes the test a coin flip. |
+| `--grant-coins <coin=n[,coin=n…]>` | Puts coins in the party's purse once the protagonist is accepted. A coin is `low`, `middle` or `high` — a rank in the coinage spoken where the party wakes — or a coin's name, plural or id from any coinage of the world (`inspect coinage` lists them; names are generated, so a script that must survive a content change uses the ranks). The starting purse is otherwise whatever the kit rolled, and a trade script needs to know what it can offer. |
 
 A typical invocation:
 
@@ -431,6 +432,10 @@ Run `help` for the authoritative list. The essentials:
                             visible= opaque=<n>/<total>` — `dump` cannot tell an opaque-black blank from a
                             transparent one — plus `overlay-entry <Mode> world=…` per mode, the reading taken
                             as that mode was last entered (for a phase gone before any command can read it);
+                            `coins` the party's purse (`coins value=<base> kinds=`, then a `coin <id>
+                            name= system= count=` line each) and `coinage` the world's money
+                            (`coinage local=<id> systems=<n> world=yes|no`, then one `coinage system`
+                            line per coinage with its realms and coins as name:value);
                             `buttons` whether the ☰ is on screen, as `buttons menu=shown|hidden`;
                             `gather` the gathering phase's forecast and yield;
                             `music` what the game last asked of the music, as `music tracks=<0-4>
@@ -459,6 +464,14 @@ Run `help` for the authoritative list. The essentials:
                             assert an outcome of that id was applied this run. `expect <chip>`
                             proves what the player was TOLD; this proves what ran — the only way
                             to assert the outcomes that show no chip at all
+  trade stage <line|n> <k>  stage k of a basket line, by a word of its name or its index
+  trade coin <coin> <k>     set how many of a coin are offered (buying) or asked (selling): low,
+                            middle, high (the local coinage's ranks), a name or an id. Prices are
+                            hidden, so assert with `inspect trade`: `trade mode= local= price= offer=
+                            word= acceptable= confirm=lit|dim`, a `trade line` per ware and a `trade
+                            coin` per slider (local|foreign, held=, offered=, max=). price= and
+                            offer= are in base coins, which nothing on screen shows
+  trade confirm             press CONFIRM — refused (and fails the run) while it is dim
   trade leave               close the trade menu without settling anything — enough to assert
                             where closing it leads (a routine's trade returns to the world map)
   inspect avatar            the avatar's vertex against the last journey's ends:

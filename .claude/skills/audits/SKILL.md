@@ -593,6 +593,22 @@ best-stocked place, and a sample of Belune's lore beats.
 Run it after touching anything under `src/game/history/`, the lore catalogue, `LoreMoons`, the region
 division, or a world variant a lore moon is forced to.
 
+**The coinages are checked with it.** Every world it builds also goes through `CoinageAudit.Check`
+(`src/game/economy/`): every standing realm has a coinage that is among today's, the world holds
+between 3 and 10, every coinage has 2 to 6 coins ordered by value, a generated one's smallest coin is
+worth 1 to 5, and no coin id or name is used twice. For the shape of the money rather than its
+faults, run the report on its own:
+
+```bash
+dotnet run -- --coinage-audit [n] [out.json]    # the first n moons (default 60)
+```
+
+It prints one row per world (realms, regions, coinages today, imperial coinage still used, coinage
+events), then the distributions — coinages per world, coins per coinage, realms per coinage, the
+smallest coin, materials, how realms came by their money — and the same FAULTS block. The JSON holds
+every coinage with its coins and realms, and each world's coinage chronicle. Run it after touching
+`src/game/economy/` or the history passes it reads (founding, rulers, the empire's chapter).
+
 ### Checking the wilderness: diversity, layout and exploration
 
 ```bash

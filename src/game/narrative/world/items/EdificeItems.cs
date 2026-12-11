@@ -123,7 +123,6 @@ public sealed class Poultice : ConsumableItem
     public override string DisplayName => "Poultice";
     public override string Description => "A wad of bruised herbs and bran bound in a cloth, still faintly warm";
     public override List<ItemTag> Tags => new() { ItemTag.Herb };
-    public override CoinType PriceCoin => CoinType.Copper;
     public override ItemSize Size => ItemSize.Small;
     public override WeightClass Weight => WeightClass.Light;
     public override ConsumableType ConsumableType => ConsumableType.Food;

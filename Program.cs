@@ -148,6 +148,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --item-audit                       Print the item catalogue report (identity, reachability, weights, trade coverage) and exit");
     Console.WriteLine("  --building-audit                   Print the building/schedule report (section partition, locks, beds, hall staffing) and exit");
     Console.WriteLine("  --world-variant-audit              Print the world-variant report (land, fields, spawns, marooned spawns, regions) and exit");
+    Console.WriteLine("  --coinage-audit [n] [out.json]     Generate n worlds' histories and report their coinages (3 to 10 a world, one for every realm); exit");
     Console.WriteLine("  --history-audit                    Check the empire's lore history and generate world histories (lore worlds + a sample), report faults and exit");
     Console.WriteLine("  --playground                       Replace all LLM calls with instant placeholders (no server needed)");
     Console.WriteLine("  --skip-childhood                   Skip the childhood reminescence + get-up phases; randomly fill starting skills/items as if they had run");
@@ -179,6 +180,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("                                     A scene is a pure function of its id, so this is what makes --verb-probe's");
     Console.WriteLine("                                     reported rooms and objects actually exist in the run");
     Console.WriteLine("  --grant-item <id[,id…]>            DEBUG: put named items in the starting pack (e.g. axe, pick, shovel, fishing_rod).");
+    Console.WriteLine("  --grant-coins <coin=n[,…]>         DEBUG: put coins in the purse: low|middle|high of the local coinage, or a coin's name.");
     Console.WriteLine("                                     Five verbs are tool-gated and refused outright without one, and the starting");
     Console.WriteLine("                                     kit is random — so their success test is unwritable without this");
     Console.WriteLine("  --fill-party                       DEBUG: after the childhood phase, fill the party to max_companions with generated");
@@ -501,6 +503,18 @@ if (args.Length >= 1 && args[0] == "--world-variant-audit")
 // then generate the history of every lore world and a sample of the rest, twice each, and check them
 // for what fails silently - nondeterminism, a crowned corpse, a landlocked port, a realm holding
 // nothing, a lore beat that never sprouted. Headless: builds worlds through HeadlessWorld.
+// Coinage audit: the money of a sample of worlds - coinages per world, coins per coinage, what
+// they are made of - and every rule it must keep (3 to 10 coinages, a coinage for every realm).
+if (args.Length >= 1 && args[0] == "--coinage-audit")
+{
+    int count = args.Length >= 2 && int.TryParse(args[1], out var n) ? n : 40;
+    string? json = args.Length >= 3 ? args[2] : null;
+    string report = Cathedral.Game.Economy.CoinageAudit.BuildReport(count, json);
+    Console.WriteLine(report);
+    if (report.Contains("✗")) Environment.ExitCode = 1;
+    return;
+}
+
 if (args.Length >= 1 && args[0] == "--history-audit")
 {
     Console.WriteLine(Cathedral.Game.History.HistoryAudit.BuildReport());
@@ -916,6 +930,21 @@ if (args.Any(a => a == "--fill-party"))
 // --npc-static: pin every NPC to one area all day, so a test can name the room they are in.
 // --grant-item <id[,id…]>: seed the starting pack. What makes a tool-gated verb's success test
 // writable at all — see GrantItemMode.
+// --grant-coins <coin=n[,…]>: seed the purse, by rank of the local coinage (low|middle|high) or by name.
+for (int i = 0; i < args.Length - 1; i++)
+{
+    if (args[i] != "--grant-coins") continue;
+    var grants = new List<(string, int)>();
+    foreach (var part in args[i + 1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+    {
+        var kv = part.Split('=', 2);
+        if (kv.Length == 2 && int.TryParse(kv[1], out int n)) grants.Add((kv[0], n));
+        else Console.Error.WriteLine($"[debug] --grant-coins: '{part}' is not coin=n — skipped.");
+    }
+    Cathedral.Game.GrantCoinsMode.Grants = grants;
+    break;
+}
+
 for (int i = 0; i < args.Length - 1; i++)
 {
     if (args[i] != "--grant-item") continue;

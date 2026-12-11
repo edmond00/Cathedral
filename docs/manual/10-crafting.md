@@ -196,7 +196,7 @@ Each attempt to make an item is rolled on its own.
 5. **Trades**: the level of **every** trade the character holds for this kind of station, not only the one that set to work, each at the level its wounds leave it (see [Chapter II §3](02-memory.md#3-level-and-maximum-level)). A smith who knows two trades of the anvil works it with both.
 6. **Implements**: the level of use of every implement of this station's trades that the character carries, whichever trade it belongs to and whether or not that trade is held. Each kind of implement counts once, using the best one carried.
 7. **Handiwork**: 0 to 3 dice, a derived value of the hands' score (see [Chapter I §6](01-anatomy.md#6-derived-values)). Hands disabled by a High wound give 0.
-8. The difficulty is set by the made item's reference price (its value in copper; see [Chapter IV §10](04-items.md#10-coin)), which measures the skill an item holds beyond its material.
+8. The difficulty is set by the made item's reference price (its value; see [Chapter IV §10](04-items.md#10-coin)), which measures the skill an item holds beyond its material.
 
 | Hands score | 0–1 | 2–3 | 4–5 | 6 |
 |---|---|---|---|---|
@@ -239,7 +239,7 @@ A **routine** is a remembered way straight into a spot in a known place (see [Ch
 | Modus mentis | A learned skill (plural modi mentis). |
 | Noetic point | A point of a character's budget for observing and thinking in a place. |
 | Refined material | Metal, cloth or leather: made from ore, fibre or hide. |
-| Reference price | An item's value in copper; sets the difficulty of making it. |
+| Reference price | An item's value; sets the difficulty of making it. |
 | Routine | A remembered way straight into a spot in a known place. |
 | Station | A point of interest that works one material. |
 | Trade | A modus mentis that works one station with one implement. |

@@ -11,7 +11,6 @@ public sealed class Clay : ConsumableItem
     public override string DisplayName => "Clay";
     public override string Description => "A wet lump of grey-brown clay, cool and dense in the hand";
     public override List<ItemTag> Tags => new() { ItemTag.Mineral };
-    public override CoinType PriceCoin => CoinType.Copper;
     public override WeightClass Weight => WeightClass.Light;
     public override ConsumableType ConsumableType => ConsumableType.Food;
     protected override HumorRichness Richness => HumorRichness.Sparse;
@@ -26,7 +25,6 @@ public sealed class Lichen : ConsumableItem
     public override string DisplayName => "Lichen";
     public override string Description => "A papery crust of grey-green lichen prised from rock";
     public override List<ItemTag> Tags => new() { ItemTag.Mineral };
-    public override CoinType PriceCoin => CoinType.Copper;
     public override WeightClass Weight => WeightClass.Insignificant;
     public override ConsumableType ConsumableType => ConsumableType.Food;
     protected override HumorRichness Richness => HumorRichness.Sparse;

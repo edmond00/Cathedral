@@ -4121,6 +4121,9 @@ public class LocationTravelGameController : IDisposable
                 protagonist.ReinitializeHumorQueues();
                 // --humors after: rebuilding the queues would overwrite whatever was put in them.
                 StartingBodyMode.ApplyHumors(protagonist);
+                // --grant-coins here, not in ResetGameState: the world, and so the coinage spoken
+                // where the party wakes, exists by now.
+                GrantCoinsMode.ApplyIfActive(protagonist);
 
                 // --black-bile is applied HERE, not in ResetGameState. The queues are rebuilt from the
                 // organ scores the player just settled, which overwrites anything put there earlier —
@@ -4420,6 +4423,13 @@ public class LocationTravelGameController : IDisposable
         //   inspect savefile — what is actually ON DISK
         // They differ exactly when the autosave has not fired since the last change.
         if (subject == "save")     return CliSaveDump();
+
+        // The purse and the world's money are facts of the run, not of a visit: readable on the map,
+        // in a menu and in narration alike.
+        if (subject == "coins" && _protagonist != null) return _protagonist.Party.CliLines().ToList();
+        if (subject == "coinage") return Cathedral.Game.Economy.Money.CliLines().ToList();
+        if (subject == "trade")
+            return _tradeAdapter?.CliLines().ToList() ?? new List<string> { "trade menu=closed" };
 
         // The crafting menu, while it is open: station, trade, pool, what can be broken down, what made.
         if (subject == "crafting")
@@ -4783,6 +4793,9 @@ public class LocationTravelGameController : IDisposable
 
     /// <summary>Presses LEAVE without staying. False when not on the configure screen.</summary>
     public bool CliGatherLeave() => _gatherAdapter?.CliLeave() ?? false;
+
+    /// <summary>The trade menu while it is open, for <c>trade stage|coin|confirm</c>; null otherwise.</summary>
+    public TradeMenuAdapter? CliTrade => _tradeAdapter;
 
     /// <summary>Presses the trade menu's LEAVE. False when no trade menu is open.</summary>
     public bool CliTradeLeave()
@@ -7069,8 +7082,10 @@ public class LocationTravelGameController : IDisposable
         // the wallet is out of its reach the same way the trade menu is.
         if (npc.AlmsGiven > 0 && _protagonist != null)
         {
-            _protagonist.Party.Add(Cathedral.Game.Narrative.CoinType.Copper, npc.AlmsGiven);
-            Console.WriteLine($"LocationTravelGameController: {npc.DisplayName} gave {npc.AlmsGiven} copper");
+            // Alms are the smallest coin of the coinage spoken here, a coin or two of it.
+            var alms = Cathedral.Game.Economy.Money.LocalSystem.Smallest;
+            _protagonist.Party.Add(alms, npc.AlmsGiven);
+            Console.WriteLine($"LocationTravelGameController: {npc.DisplayName} gave {alms.Count(npc.AlmsGiven)}");
             npc.AlmsGiven = 0;   // consume the flag
         }
 

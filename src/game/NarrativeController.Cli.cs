@@ -579,8 +579,7 @@ public partial class NarrativeController
                 outp.Add($"item {i.ItemId}");
 
         if (All("coins"))
-            outp.Add($"coins gold={_protagonist.Party.Gold} silver={_protagonist.Party.Silver} "
-                   + $"copper={_protagonist.Party.Copper}");
+            outp.AddRange(_protagonist.Party.CliLines());
 
         // The phase's budget, and the acting body's implement band. Both appear in the `state` line
         // too, but `state` only emits — `expect` scans the rendered terminal and never sees it, so

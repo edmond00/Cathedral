@@ -1474,11 +1474,6 @@ public static class Config
         public const char MapEmotion  = '♥';   // what it stirred
         public const char MapDialogue = '«';   // a conversation held: what was said and what it came to
 
-        // Coin denomination glyphs (gold ≈ horse, silver ≈ sword, copper ≈ egg)
-        public const char GoldCoinSymbol   = '⎊'; // yellow
-        public const char SilverCoinSymbol = '◉'; // grey
-        public const char CopperCoinSymbol = '⊚'; // dark yellow
-
         /// <summary>
         /// Color for a difficulty level on the 1-10 scale:
         /// two-segment gradient: white (1) → yellow (5-6) → purple (10).
