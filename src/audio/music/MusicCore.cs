@@ -39,6 +39,7 @@ internal sealed class MusicCore : IScoreObserver
     {
         Synth = new Synth(seed);
         _composer = new Composer(pieceRng, this);
+        Synth.Wear.OnFault = (t, what) => Log?.Mark(t, what);
         Array.Fill(_level, 0f);
         Array.Fill(_gate, 1f);
         _level[(int)Part.Sfx] = 1f;

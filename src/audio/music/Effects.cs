@@ -245,6 +245,8 @@ internal sealed class Wear
     private enum Fault { None, Dropout, Warble, Crunch, Skip }
 
     public bool Enabled = true;
+    /// <summary>Told of each fault as it starts (seconds, and "wear:dropout 0.32s"): the score log's marks.</summary>
+    public Action<double, string>? OnFault;
     public int Bits = 7;
     public int Hold = 3;
 
@@ -289,6 +291,9 @@ internal sealed class Wear
         _rate = (5f + 2f * _rng.Unit()) * Dsp.TwoPi / Dsp.SampleRate;
         _start = _t;
         _len = (long)(seconds * Dsp.SampleRate);
+        // Heard 12 ms later, behind the fixed delay.
+        OnFault?.Invoke((_t + BaseDelay) / Dsp.SampleRate,
+            FormattableString.Invariant($"wear:{_fault.ToString().ToLowerInvariant()} {seconds:F2}s"));
         _next = _t + _len + (long)((10f + 20f * _rng.Unit()) * Dsp.SampleRate);
     }
 

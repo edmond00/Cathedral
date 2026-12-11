@@ -220,8 +220,8 @@ dotnet build
   once) and `--music-clean` (wins for one run) turn it off; `inspect music` ends `wear=on|off`.
   Tune the grain by ear with `--render-music … --wear-bits n --wear-hold n`. It is not composition: never
   put a fault in the composer, and judge a musical change on renders with or without it, not one
-  of each. Its faults are not in the score; to find them, render clean and worn and compare (a
-  12 ms delay separates them). Check a new fault for clicks: the largest sample step around it
+  of each. Each fault is a mark in the score (`"marks"`: `wear:dropout 0.30s` at the moment it is
+  heard); the synth's seed decides them, so two moods rendered on one seed share their faults. Check a new fault for clicks: the largest sample step around it
   against the render's 99.9th percentile.
 - **The live stream reports itself** on shutdown (`[audio] music stream: … n underrun(s)`).
 - **Don't rebuild under a running matrix** (it mixes binaries), and don't `pkill -f` a pattern
