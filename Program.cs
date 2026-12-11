@@ -146,6 +146,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --dialogue-audit                   Print the dialogue-tree shape report (reply counts, branch lengths, bad tokens) and exit");
     Console.WriteLine("  --npc-audit                        Print the NPC generation report (determinism, trait resolution, body/skill/inventory shape) and exit");
     Console.WriteLine("  --item-audit                       Print the item catalogue report (identity, reachability, weights, trade coverage) and exit");
+    Console.WriteLine("  --area-art-audit                   Every area kind has a scene picture, and every picture draws (sizes, hues) and exit");
     Console.WriteLine("  --building-audit                   Print the building/schedule report (section partition, locks, beds, hall staffing) and exit");
     Console.WriteLine("  --world-variant-audit              Print the world-variant report (land, fields, spawns, marooned spawns, regions) and exit");
     Console.WriteLine("  --coinage-audit [n] [out.json]     Generate n worlds' histories and report their coinages (3 to 10 a world, one for every realm); exit");
@@ -243,6 +244,8 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --means-only <mm-id>               DEBUG: the playground's choice of means (which action modus mentis carries the");
     Console.WriteLine("                                     goal out) must land on this one. Examining is refused by any action modus mentis");
     Console.WriteLine("                                     without Observation, so an examine script names one. CLI twin: `means`");
+    Console.WriteLine("  --scene-observation                DEBUG: under --cli, open the scene box (picture and overall observation) on arrival,");
+    Console.WriteLine("                                     on a new area or a new hour, as a player sees it. Off under --cli by default");
     Console.WriteLine("  --refuse-focus                     DEBUG: every focus observation's modus mentis turns away from the clicked object");
     Console.WriteLine("  --refuse-means <n>                 DEBUG: under --playground, the first n willingness questions answer \"unwilling\"");
     Console.WriteLine("                                     and observes another instead. --playground never declines, so this is the only");
@@ -476,6 +479,14 @@ if (args.Length >= 1 && args[0] == "--item-audit")
 if (args.Length >= 1 && args[0] == "--building-audit")
 {
     Console.WriteLine(Cathedral.Game.Scene.Building.BuildingAudit.BuildReport());
+    return;
+}
+
+// Area art audit: every concrete area kind has a picture generator, and every generator draws at every
+// light without throwing, at the right size, in the three hues. Headless.
+if (args.Length >= 1 && args[0] == "--area-art-audit")
+{
+    Console.WriteLine(Cathedral.Game.AreaArt.AreaArtAudit.BuildReport());
     return;
 }
 
@@ -1070,6 +1081,9 @@ for (int i = 0; i < args.Length; i++)
 
     if (args[i] == "--refuse-focus")
         Cathedral.Config.Debug.RefuseFocus = true;
+
+    if (args[i] == "--scene-observation")
+        Cathedral.Config.Debug.SceneObservationForced = true;
 
     if (args[i] == "--penalty-only" && i + 1 < args.Length && !args[i + 1].StartsWith("--"))
     {

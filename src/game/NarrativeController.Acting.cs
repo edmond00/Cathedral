@@ -444,6 +444,7 @@ public partial class NarrativeController
             return;
         }
         _timeBox.OnChosen = WaitChosen;
+        _timeBox.PictureOf = TimeBoxPicture();
         _timeBox.ShowChoice(from, Enumerable.Range(1, 5).Select(i => from.Advance(i)));
 
         void WaitChosen(TimePeriod chosen)
@@ -480,8 +481,20 @@ public partial class NarrativeController
     /// <summary>Plays a passage of the hours; <paramref name="then"/> runs when its Continue is pressed.</summary>
     private void ShowTimePassage(TimePeriod from, TimePeriod to, string? note = null, Action? then = null)
     {
+        _timeBox.PictureOf = TimeBoxPicture();
         _timeBox.ShowPassage(from, to, note);
         _afterTimeBox = then;
+    }
+
+    /// <summary>
+    /// The time box's picture: the played member's area at each hour, as the scene box draws it. None
+    /// in the opening phases, which have no hours to wait through.
+    /// </summary>
+    private Func<TimePeriod, Cathedral.Game.AreaArt.Art?>? TimeBoxPicture()
+    {
+        if (_scene.Phase is not NarrationPhase.Exploration) return null;
+        var area = _pov.Where;
+        return period => Cathedral.Game.AreaArt.AreaPictures.For(area, _locationId, period);
     }
 
     private void OnTimePassageContinue()

@@ -1,0 +1,139 @@
+---
+name: area-art
+description: Write or change an area picture generator — the procedural 60x30 ASCII art of a kind of area at an hour of the day, shown at the top of the scene box (the observation of the whole place on arrival, on a new area or a new period, and under the pointer on the area's name). Use whenever a new Area kind is added (it needs a generator, and --area-art-audit fails until it has one), when asked for a new picture or to rework one, to change how the pictures look in general (the converter, the palette, the grit, the sky, the light of an hour), or to show pictures as PNGs. Carries the architecture, the kits and their recipes, the registry, the rules every generator keeps, the tool and the verification loop.
+---
+
+# Area art
+
+Every area kind has a picture: 60x30 cells, drawn from a seed and an hour. The scene box shows it
+above the text a mind writes of the place (`NarrativeController.Scenery.cs`, `ScenePicture`,
+`TerminalPanelUI.RenderSceneBox`), revealing it glyph by glyph over 2.5 s with a tick each. The
+get-up opens on a picture of its own (`SleeperArt`, a body asleep under the lone tree). The time box
+(`TimePassageBox`) shows the same picture above its strip of periods and dissolves it from one hour's
+light into the next as the hours pass.
+
+**You cannot judge a picture from its characters.** Render it to a PNG and look (see "The loop").
+
+## Where things are
+
+| | |
+|---|---|
+| `src/game/art/area/` | the generators and their kits. Namespace `Cathedral.Game.AreaArt`, `#nullable disable`. Compiled by the game **and** by `tools/area_art`, so nothing in it may reference a game type |
+| `src/game/art/area/AreaArtGenerator.cs` | `Tod`, `Light` (one light per hour for every place), and the base class `AreaArtGenerator` |
+| `Core.cs` | `Rng`, `Noise`, `Material`, `Canvas` (the paint), `Art` (the glyphs), `Palette`, `Converter` |
+| `Sky.cs` | the one sky: gradient, sun or moon or the day's veil, clouds, stars, birds |
+| `Land.cs` / `Room.cs` / `Town.cs` / `Hollow.cs` | the four kits: outdoors, an interior, a street, underground. Each has its base generator (`LandArt`, `RoomArt`, `TownArt`, `HollowArt`) |
+| `Props.cs`, `Interior.cs`, `Ramps.cs` | furniture as stretchable rows, interior ramps, the shared glyph ramps |
+| `kinds/*.cs` | one generator per area kind, grouped by family (`Woods`, `Waters`, `Heights`, `Plains`, `Cold`, `Under`, `Farm`, `Settlement`, `Rooms`, `Halls`). `kinds/Kit.cs` holds the recipes most kinds are variations of |
+| `BespokeIndoor.cs`, `BespokeOutdoor.cs` | the first generators, painted straight on the canvas without a kit. Fine to keep; do not copy their style |
+| `src/game/art/AreaPictures.cs` | **the registry**: `[typeof(XArea)] = new XArt()`, the seed, the cache, `TodOf(TimePeriod)`. Lives outside `art/area/` because it names game types |
+| `src/game/art/AreaArtAudit.cs` | `--area-art-audit` |
+| `tools/area_art/` | the gallery and timing harness, and `sheet.py` for contact sheets |
+
+## The visual identity: what a generator does not decide
+
+A generator paints a `Canvas`: per sub-pixel (4x4 per cell) a **luminance**, a **yellow** and a
+**purple** tint, and a **material**. It never picks a character. The shared second half is what
+makes three hundred pictures one game:
+
+- **`Converter`** turns paint into glyphs: each material's ramp (dark to light), contours where
+  materials meet (`Edge.Contour`, `Linear`, `Box`), auto-levels, an unsharp mask, then the **grit**
+  (`Converter.Grit`: shifted bands, corrupted cells, scanlines, a purple tear, dropouts). Override
+  `Grit()` to calm or roughen one scene; never write a converter of your own.
+- **`Palette.Color(l, y, p)`** is the only way a colour is made: grey, pulled toward gold by `y` and
+  toward purple by `p`. No generator writes an RGB. This is how the root CLAUDE.md's three-hue rule
+  holds for art, and `--area-art-audit` checks every cell of every picture against it.
+- **`Light(tod)`**: `K` (brightness), `Y`/`P` (the hour's tint), `Indoor` (ambient through openings).
+  Read them (`l.Li.K`, `l.Li.Tint(y, p)`); never switch on the hour to invent a light of your own.
+- **`Sky`**: every outdoor picture has the same sky — `l.Heavens(horizon, clouds)` — with the sun,
+  the moon or the day's veil (small suns, a rare hatched day-egg) chosen by the seed.
+
+## One seed is one place
+
+`AreaPictures.For` seeds a picture with `GameRng.DerivedSeed("area-art|<location id>|<area key>")`,
+so an area looks the same on every visit and in every run of the same world, and **only the hour
+relights it**. That holds only if the layout is drawn the same way at every hour:
+
+- **Never `new Random()` and never `System.Random`.** The canvas's generators are the only ones:
+  `l.R` / `c.Rng` for the layout, `c.Sub("tag")` for a stream of its own.
+- **Anything drawn only at some hours** (stars, a lit window, fireflies, a lamp's glow) takes
+  `c.Sub("tag")`. Drawing it from `l.R` consumes the layout stream at night only, and the whole
+  place rearranges itself at dusk. The kits already do this for what they draw.
+- The base class mirrors the picture on a coin from the seed (`Mirrorable`). Override it to `false`
+  for a picture with writing in it or a layout that has a handedness.
+
+## Writing a generator
+
+1. **Pick the kit** by what the place is seen as: a view under the sky (`LandArt`), a room seen from
+   its open side (`RoomArt`), a street between two flanks (`TownArt`), a passage underground
+   (`HollowArt`). A barn is a `RoomArt`, a farmyard a `LandArt`.
+2. **Start from a recipe in `Kit`**: `Open`, `High`, `Wood`, `Coast`, `Snowfield`, `Desert`, `Rows`
+   outdoors; `Workroom` indoors; `Cave` underground. Then add **the one or two things that make
+   the kind itself**, the thing a player would name it by. If two kinds call the same recipe with
+   the same arguments, one of them is missing its thing.
+3. **Compose back to front**: the order of calls is the painter's order. Outdoors that is
+   `Heavens` → `Relief` (far, then near) → `Ground` → water → things by depth (0 at the horizon,
+   1 at the foot). Indoors, `Shell` → openings → **light sources** (`Hearth`, `Brazier`, `Candle`,
+   `Lamp`, `Flames`) → furniture: everything asks `LightAt`, so a source placed after the stool
+   leaves the stool unlit.
+4. **Size things with the kit's scale** (`l.K`, `l.Scale(d)`, `r.K`) so the picture reads the same
+   at 60x30 and 80x40. Place by fraction and depth, never by a cell number.
+5. **Add a note** for what the seed chose (`l.Notes.Add("a felled oak")`): the caption is the
+   hour plus the notes, shown in the gallery and readable by `inspect scene` (`caption=`).
+6. **Register it** in `AreaPictures.Generators`: `[typeof(XArea)] = new XArt()`. **By type, never by
+   name** (the root CLAUDE.md's rule). The class name less `Art` is the generator's `Name`; when it
+   would collide with another (`RoomArea` is drawn by `DwellingRoomArt`), override `Name`.
+
+```csharp
+public sealed class CarrArt : LandArt
+{
+    protected override void Compose(Land l)
+    {
+        Kit.Wood(l, GroundKind.Mud, 7, 0.4f, TreeKind.Alder, 0.2f, roots: true, shafts: 1);
+        l.Water(l.Pond(l.W * l.R.R(0.3f, 0.7f), 0.55f, 14, 0.4f), 0.9f, 0.4f);
+        Kit.Fringe(l, "|¦ı'", 0.25f, 0.6f);
+        l.Mist(0.35f);
+    }
+}
+```
+
+A figure or a body is drawn as **paint**, not as a sprite: a few `Line`s and `Ellipse`s in a
+material of its own, shaded by height (see `SleeperArt` in `kinds/Plains.cs`). Sprites (`Kit.Sheep`,
+`Kit.Figure`…) are for small things at a distance; at the size of a person in the foreground a
+sprite reads as letters.
+
+Glyphs: whatever a ramp, a sprite or a stamp uses must exist in one of the game's two fonts. Run
+`python3 tools/glyph_audit.py` (needs `pip install fonttools`) after adding any character outside
+ASCII; a missing one draws as a box in game and nowhere else.
+
+## The loop
+
+```bash
+cd tools/area_art
+dotnet run -c Release -- $S/x.json 60x30 '^(Carr|Fen)$' 1,2,3 day,night   # $S = your scratchpad
+python3 sheet.py $S/x.json $S/x.png 2
+```
+
+Then Read the PNG. Look at it the way a player will, at a glance: can you name the place without
+the caption? Is the one thing that makes it itself the first thing the eye finds? Does night read
+as night and stay legible? Iterate on the generator, not on the converter, unless every picture is
+wrong the same way.
+
+A picture costs 5–50 ms; the harness lists anything over 60 ms. The game draws it on the main
+thread the moment a scene opens (`TellSceneAsync`) and caches it, so a slow generator is a hitch in
+that frame: keep under the harness's limit.
+
+To show pictures to the user, render a sheet at `cell=14` or so and send it; the gallery page
+(`.html` output) is the richer form, and the published gallery artifact is built from it.
+
+## Verifying
+
+- **`--area-art-audit`** (in `run_tests.sh audits`): every concrete `Area` subclass has a
+  generator; every generator draws at all four lights and three seeds without throwing, at 60x30,
+  not almost blank, in the three hues. Notes generators nothing registers and the slowest five.
+- **`cli/system/scene_observation.cli`** and **`scene_observation_getup.cli`**: the box opens on
+  arrival, on a new area and on a new hour, shows the whole picture under `--cli`, comes back under
+  the pointer on the area's name (`point scene`), and the get-up opens on the sleeper.
+  `inspect scene` reads the box (`picture="Area · Period" caption= revealed=a/b`) and every scene
+  told this visit. The box does not open by itself under `--cli` without `--scene-observation`.
+- In the running game (`playtest`): the scene box at the top of a visit, and over the area name.

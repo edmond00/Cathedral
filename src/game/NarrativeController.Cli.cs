@@ -370,6 +370,14 @@ public partial class NarrativeController
         return _map.ScreenCellOf(cell.X, cell.Y);
     }
 
+    /// <summary>The screen cell of the name of where the played member stands, panned into view.</summary>
+    public (int X, int Y)? CliSceneNameCell()
+    {
+        if (MinimalScreen) return null;
+        _map.Reveal(_pov.Where);
+        return _map.NameCell(_pov.Where);
+    }
+
     /// <summary>The screen cell of an area's card, panned into view; null when the map has no such card.</summary>
     public (int X, int Y)? CliAreaCell(string areaName)
     {
@@ -602,7 +610,8 @@ public partial class NarrativeController
         // confrontation the actor is in (ConfrontationSelector.Current), the one the exit button reads.
         // The time box: whether it asks, is passing, or waits on Continue, and between which hours.
         if (All("time"))
-            outp.Add($"time box={CliTimeBoxState()} destination={(_timeBox.IsVisible ? _timeBox.Destination.ToString() : "-")}");
+            outp.Add($"time box={CliTimeBoxState()} destination={(_timeBox.IsVisible ? _timeBox.Destination.ToString() : "-")}"
+                   + $" picture={(_timeBox.PictureCaption is { } cap ? $"\"{cap}\"" : "none")}");
 
         // Every will the actor holds and its path from here (ActionPathPlanner): how many steps, the
         // first to take and the goal, which of its targets it reaches, or none when no target can be
@@ -628,6 +637,22 @@ public partial class NarrativeController
         // A will's targets are built afresh on every read, so the one a path reaches is found by what it is.
         static int AimOf(WillTargets will, WillTarget aim)
             => will.ToList().FindIndex(t => t.Purpose == aim.Purpose && t.Describe() == aim.Describe()) + 1;
+
+        // The scene box: whether it is up and what it shows — the picture's area and hour, how much
+        // of it has appeared, the text — and every scene told this visit. shown_again= is the box
+        // drawn over the area's name, which the pointer puts up (`point scene`).
+        if (All("scene"))
+        {
+            var snap = _previewSession.Snapshot();
+            outp.Add(SceneBoxUp
+                ? $"scene box=up picture={(snap.Picture is { } pic ? $"\"{pic.Of}\" caption=\"{pic.Art.Caption}\" revealed={pic.Shown}/{pic.Total}" : "none")} "
+                  + $"complete={(snap.Complete ? "yes" : "no")} mind=\"{snap.Title}\" text=\"{snap.DisplayText.Replace("\n", " ")}\""
+                : $"scene box=none opens_by_self={(SceneOpensBySelf ? "yes" : "no")}"
+                  + $" shown_again={(!Busy && !IsPopupVisible && SceneUnder(_lastMouseX, _lastMouseY) != null ? "yes" : "no")}");
+            foreach (var told in _scenesTold)
+                outp.Add($"scene told area=\"{told.Area.DisplayName}\" period={told.Period} mind={told.Mind.ModusMentisId} "
+                       + $"picture={(told.Picture != null ? $"{told.Picture.Art.W}x{told.Picture.Art.H} caption=\"{told.Picture.Art.Caption}\"" : "none")} text=\"{told.Text.Replace("\n", " ")}\"");
+        }
 
         if (All("where"))
         {

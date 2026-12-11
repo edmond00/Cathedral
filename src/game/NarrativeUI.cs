@@ -17,7 +17,12 @@ namespace Cathedral.Game;
 /// </summary>
 public class NarrativeUI : TerminalPanelUI
 {
-    public NarrativeUI(TerminalHUD terminal) : base(terminal) { }
+    /// <summary>
+    /// The narration fills the terminal: no padding, and neither the world nor the sky is drawn
+    /// round it (<c>LocationTravelGameController.RunModeEnter</c>). The menus opened from it keep
+    /// their paddings and are windows over this map (<see cref="MapBackdrop"/>).
+    /// </summary>
+    public NarrativeUI(TerminalHUD terminal) : base(terminal, 0, 0, 0, 0) { }
 
     /// <summary>
     /// Render the header: the member played (left), whose ground they stand on (centre) and their

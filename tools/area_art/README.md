@@ -1,22 +1,23 @@
-# Area art: proof of concept
+# Area art: the gallery and timing harness
 
-Procedural ASCII pictures for area types (thicket, cliff, crop, bakery, bedroom, tunnel), each
-generated from a seed in pure C#, in the game's three hues. Not wired into the game.
+The game's area pictures (the scene box's art, `src/game/art/area/`) drawn outside the game. The
+project compiles the game's own generators, so what it shows is exactly what the game draws. How
+to write a generator is the `area-art` skill.
 
 ```bash
 cd tools/area_art
-dotnet run -c Release -- /path/to/out/index.html [60x30,80x40] [before.json]
-cp ../../assets/fonts/DejaVuSansMono.ttf /path/to/out/   # the gallery loads it by relative path
+dotnet run -c Release -- <out.html|out.json> [sizes=60x30] [filter=.] [seeds=1,2,3] [hours=all|dawn,day,dusk,night] [before.json]
+python3 sheet.py <out.json> <out.png> [cols=4] [cell=10]    # a contact sheet to look at
 ```
 
-- `Core.cs`: the sub-pixel canvas, noise, the converter (texture ramps, contours, strokes, box
-  frames, stamps), auto-levels, the palette and the grit.
-- `Common.cs`: skies, sun and moon, clouds, ridgelines.
-- `Outdoor.cs`, `Indoor.cs`: one generator per area type.
-- `Program.cs`: renders every generator at several seeds, times them, and writes the gallery.
+- The filter is a regex on the generator's `Name` (the class name less `Art`): `'^(Kitchen|Forge)$'`.
+- Every draw is timed (the median of three); anything over 60 ms is listed at the end.
+- An `.html` output is a self-contained gallery page, from `gallery.template.html`, with the raw
+  pictures written beside it as `.json`. Copy `assets/fonts/DejaVuSansMono.ttf` next to the page:
+  it loads the font by relative path.
+- Pass an earlier run's `.json` as the last argument and the page shows a before/after section
+  comparing the two at the same seeds.
 
-The PoC uses its own seeded generator (`Rng`) because the seed is its input. An integration would
-take that seed from `GameRng.DerivedSeed` and pick the generator by `Area` type.
-
-Each run also writes `index.json` beside the page, the raw pictures. Pass an earlier run's `index.json`
-as the third argument and the page shows a before/after section comparing the two at the same seeds.
+In the game a picture's seed is `GameRng.DerivedSeed("area-art|<location id>|<area key>")` and its
+generator is looked up by the area's type in `src/game/art/AreaPictures.cs`; this harness takes the
+seed as given.

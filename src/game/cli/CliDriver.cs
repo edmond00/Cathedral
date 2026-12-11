@@ -1453,6 +1453,14 @@ public sealed class CliDriver
             CliMode.Emit("ok: pointed at the way out");
             return;
         }
+        // The name of the area where the played member stands: the scene told there is shown again.
+        if (a.Length >= 1 && a[0].Equals("scene", StringComparison.OrdinalIgnoreCase))
+        {
+            if (_game.CliNarration?.CliSceneNameCell() is not { } cell) { CliMode.Emit("error: no area name on screen"); return; }
+            _game.CliHoverCell(cell.X, cell.Y);
+            CliMode.Emit("ok: pointed at the name of where I stand");
+            return;
+        }
         if (a.Length >= 2 && a[0].Equals("card", StringComparison.OrdinalIgnoreCase))
         {
             string name = string.Join(' ', a[1..]).Trim('"');
@@ -1465,7 +1473,7 @@ public sealed class CliDriver
             return;
         }
         if (a.Length < 2 || !a[0].Equals("moon", StringComparison.OrdinalIgnoreCase))
-        { CliMode.Emit("error: point moon <name|ordinal> | point card <area> | point organ <part-id> | point <observe|think|speak|act|member> <what> | point dialogue <who|last> | point exit"); return; }
+        { CliMode.Emit("error: point moon <name|ordinal> | point card <area> | point organ <part-id> | point <observe|think|speak|act|member> <what> | point dialogue <who|last> | point exit | point scene"); return; }
 
         int ordinal = ResolveMoon(string.Join(' ', a[1..]).Trim('"'));
         if (ordinal < 0) return;

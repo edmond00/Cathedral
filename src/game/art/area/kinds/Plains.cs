@@ -1,3 +1,4 @@
+using System;
 #nullable disable
 namespace Cathedral.Game.AreaArt;
 
@@ -156,18 +157,40 @@ public sealed class TreeArt : LandArt
     }
 }
 
-/// <summary>The get-up phase: somebody asleep at the foot of the tree.</summary>
+/// <summary>
+/// The get-up phase: somebody asleep at the foot of the tree, back against the bark, head fallen on
+/// the shoulder, knees drawn up. Painted as a body and not stamped as a sprite, so it is the size of
+/// the tree it leans on and the converter outlines it like anything else in the place.
+/// </summary>
 public sealed class SleeperArt : LandArt
 {
     protected override void Compose(Land l)
     {
         Kit.Open(l, GroundKind.Grass, ReliefKind.Hills, 3, horizon: 0.5f);
-        float tx = l.W * l.R.R(0.32f, 0.42f);
-        l.Tree(TreeKind.Broadleaf, tx, 0.62f, 2.6f);
+        const float d = 0.62f, size = 2.6f;
+        float tx = l.W * l.R.R(0.3f, 0.4f);
+        l.Tree(TreeKind.Broadleaf, tx, d, size);
         l.Scatter("ψʷ\"", 0.18f, 0.55f, 0.2f, 0, 0.7f, 1f);
-        // The sleeper, curled on their side against the roots: head, shoulder, hip, knees.
-        l.Sprite(tx + 9 * l.K, 0.74f, new[] { "   _.--._", "(o/______\\__" }, 0.85f, 0.15f, 0.2f);
-        l.Scatter("z", 0.004f, 0.9f, 0.3f, 0.5f, 0.6f, 0.72f, tag: "z");
+
+        float u = l.Scale(d) * size * 0.8f, by = l.YAt(d) + 1.2f;
+        var (yt, pt) = l.Li.Tint(0.55f, l.Li.Dark ? 0.3f : 0.05f);
+        byte body = l.C.Mat("sleeper", Ramps.Cloth, Edge.Contour, 14);
+        // Lit from above and from the side of the day's light, and never as pale as the sky.
+        Func<float, float, float> shade = (x, y) => (0.3f + 0.3f * Math.Clamp((by - y) / (1.6f * u), 0, 1)) * l.Li.K;
+        // Lying on the side in the grass before the roots: head by the trunk, the long hump of the
+        // body, the hip, the knees drawn up.
+        float bx = tx + 1.6f * u;
+        l.C.Ellipse(body, bx + 2.3f * u, by - 0.65f * u, 2.2f * u, 0.7f * u, shade, yt, pt);     // the body
+        l.C.Ellipse(body, bx + 3.6f * u, by - 0.9f * u, 1.0f * u, 0.85f * u, shade, yt, pt);     // the hip
+        l.C.Line(body, bx + 4.2f * u, by - 0.8f * u, bx + 5.5f * u, by - 0.5f * u, 0.75f * u, 0.4f * l.Li.K, yt, pt); // thigh
+        l.C.Line(body, bx + 5.5f * u, by - 0.5f * u, bx + 4.8f * u, by - 0.05f * u, 0.6f * u, 0.36f * l.Li.K, yt, pt); // shin, folded back
+        l.C.Ellipse(body, bx, by - 0.85f * u, 0.7f * u, 0.62f * u, shade, yt, pt);               // the head on the arm
+        l.C.Line(body, bx - 0.4f * u, by - 0.2f * u, bx + 1.4f * u, by - 0.3f * u, 0.45f * u, 0.46f * l.Li.K, yt, pt); // the arm under it
+        // The breath of sleep, rising from the head.
+        int zx = (int)(bx + 0.6f * u), zy = (int)(by - 2.2f * u);
+        l.C.Stamp(zx, zy, 'z', 0.7f, 0.5f, 0.1f);
+        l.C.Stamp(zx + 1, zy - 1, 'z', 0.8f, 0.55f, 0.1f);
+        l.C.Stamp(zx + 2, zy - 2, 'Z', 0.9f, 0.6f, 0.1f);
         l.Notes.Add("asleep under the tree");
     }
 }

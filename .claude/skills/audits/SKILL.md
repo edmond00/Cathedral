@@ -1,6 +1,6 @@
 ---
 name: audits
-description: The eighteen headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit and --forbidden-words-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, the Layer 1 forbidden-word list, or a batch of scene content, and to find out which audit covers a change.
+description: The nineteen headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit, --forbidden-words-audit and --area-art-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, the Layer 1 forbidden-word list, an area kind or its picture generator, or a batch of scene content, and to find out which audit covers a change.
 ---
 
 # The audits
@@ -642,6 +642,27 @@ place, not reweighting, because larger places drawn from the same pool overlap m
 Before the overhaul the wilderness averaged 5% diversity (ten biomes at 0%) with two sections each;
 after, 70%, every profile honoured. Run it after touching a wilderness factory, `WildSceneFactory`, a
 wild area kind, or `OutdoorLayout`.
+
+### Checking the area pictures
+
+```bash
+dotnet run -- --area-art-audit
+```
+
+Every kind of area has a picture in the scene box (see the `area-art` skill), looked up by type in
+`src/game/art/AreaPictures.cs`. A kind with no entry, or a generator that throws, opens the box with
+no picture and says so only on stderr, so this fails (✗):
+
+- a concrete `Area` subclass with no entry in `AreaPictures.Generators` — **adding an area kind
+  means adding its generator**;
+- a generator that throws, draws another size than 60x30, or draws almost nothing, at any of the
+  four lights and three seeds;
+- a cell of a fourth hue: every foreground and background colour is read against the root
+  CLAUDE.md's three shapes (grey, yellow, purple). The palette makes this hold by construction, so a
+  failure means a generator found a way round `Palette.Color`.
+
+It notes the generator classes nothing registers and prints the five slowest draws. It draws the
+generators in parallel and takes about fifteen seconds on a debug build.
 
 ### Checking buildings, scenes and NPC schedules
 

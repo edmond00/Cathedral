@@ -233,6 +233,22 @@ public sealed class ObservationController
         return RewriteAsync(slot, mind, neutral, part, ct, observedOther);
     }
 
+    /// <summary>
+    /// The overall scene in <paramref name="mind"/>'s voice: the area as a whole at the hour, the
+    /// text under the picture of the scene box. Nothing is chosen and nothing is observed, so no
+    /// judge is asked and nothing goes on the trees; it is free. <paramref name="part"/> is the
+    /// preview part the caller has begun, carrying the picture.
+    /// </summary>
+    public async Task<string?> DescribeSceneAsync(ModusMentis mind, string neutral, PreviewPart? part, CancellationToken ct = default)
+    {
+        int slot = await _slots.GetOrCreateSlotForModusMentisPublicAsync(mind);
+        _slots.ResetSlot(slot);
+        var text = await RewriteAsync(slot, mind, neutral, part, ct, observedOther: null);
+        // The next request on this slot starts from a clear one, as an observation's does.
+        _slots.ResetSlot(slot);
+        return text;
+    }
+
     private async Task<string?> RewriteAsync(int slot, ModusMentis mind, string neutral, PreviewPart? part,
                                              CancellationToken ct, string? observedOther)
     {
