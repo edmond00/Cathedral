@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Area art proof of concept</title>
+<meta name="claude:search" content="A gallery of procedurally generated ASCII art scenes for a retro narrative RPG: a thicket, a cliff, a crop field, a bakery, a bedroom and a mine tunnel, each in several seeded variants. Click a thumbnail to enlarge it. Drawn in coloured glyphs on a dark ground in grey, gold and purple only, with glitchy scanlines.">
+<style>
+@font-face{font-family:Glyphs;src:url(DejaVuSansMono.ttf) format("truetype")}
+:root{color-scheme:dark;--bg:#0b0a0d;--panel:#141217;--ink:#d9d9d9;--dim:#8c8c8c;--gold:#ffd933;--ochre:#d9a626;--purple:#b800ff;--lav:#d98cff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Glyphs,"DejaVu Sans Mono",Consolas,monospace;overflow-x:clip}
+header,section,footer{max-width:1240px;margin:0 auto;padding:0 20px}
+header{padding-top:36px}
+h1{font-size:clamp(28px,5vw,46px);line-height:1.05;color:var(--gold);margin:0 0 12px;font-weight:700}
+h2{font-size:26px;line-height:1.1;color:var(--gold);margin:0 0 4px}
+h3{font-size:17px;color:var(--ochre);margin:24px 0 6px}
+p{max-width:70ch;margin:0 0 12px}
+.lead{color:var(--ink);font-size:17px}
+.facts{display:flex;flex-wrap:wrap;gap:12px 32px;margin:18px 0 8px}
+.facts div{font-size:14px;color:var(--dim)}
+.facts b{display:block;font-size:28px;color:var(--gold);font-weight:700}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 8px}
+nav a{color:var(--ink);text-decoration:none;border:1px solid #333;padding:8px 14px;font-size:15px}
+nav a:hover,nav a:focus-visible{color:#000;background:var(--gold);outline:none}
+section{padding-top:40px}
+.stage{background:#000;border:1px solid #2a2630;padding:10px;margin:10px 0}
+.stage canvas{display:block;width:100%;height:auto;image-rendering:auto}
+.cap{color:var(--dim);font-size:14px;margin:4px 0 0}
+.cap b{color:var(--ink);font-weight:400}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.thumbs button{background:#000;border:1px solid #2a2630;padding:4px;cursor:pointer;color:var(--dim);font:12px/1.3 inherit;text-align:left}
+.thumbs button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.thumbs button:focus-visible{outline:2px solid var(--gold)}
+.thumbs canvas{display:block;width:100%;height:auto}
+.bars div{display:grid;grid-template-columns:7em minmax(0,1fr) 5em;gap:10px;align-items:center;font-size:14px;margin:4px 0}
+.bars i{display:block;height:12px;background:var(--ochre)}
+.bars span:last-child{color:var(--dim);text-align:right}
+ol,ul{max-width:72ch;padding-left:1.3em}
+li{margin:4px 0}
+code{color:var(--lav);overflow-wrap:anywhere}
+footer{padding:40px 20px 60px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Area art: six generators, one painter</h1>
+  <p class="lead">Each area type gets its own C# generator. It takes a seed and paints a supersampled field of light, tint and material. One shared converter then turns that field into glyphs, foreground and background colours, in grey, gold and purple only.</p>
+  <div class="facts" id="facts"></div>
+  <nav id="nav"></nav>
+</header>
+<main id="areas"></main>
+<section id="how">
+  <h2>How a picture is made</h2>
+  <ol>
+    <li><b>Paint, never type.</b> A generator blocks in the scene on a 4×4 sub-pixel grid per cell: sky gradient, ridgelines, a dome, a perspective floor. Each sub-pixel holds a luminance, a yellow tint, a purple tint and a material.</li>
+    <li><b>Contours.</b> Where two materials meet inside a cell, the front one draws a line glyph oriented along the boundary (<code>_ - ‾ | / \ ▏ ▕</code>). This is what makes the result read as drawn rather than filtered.</li>
+    <li><b>Strokes.</b> Canes, cracks, rails and table legs take <code>| / \ - _</code> from the principal axis of the stroke's sub-pixels around the cell.</li>
+    <li><b>Frames.</b> Beams, window frames, shelves and pit props take box-drawing glyphs (<code>┌ ┬ ═ ╬</code>) from which neighbouring cells they reach.</li>
+    <li><b>Texture.</b> Everything else picks from its material's ramp (rock <code>.·:;=≡#▓</code>, leaves <code>.,:;*%&amp;</code>, cloth <code>.:-~≈=</code>) by luminance, Bayer-dithered.</li>
+    <li><b>Stamps.</b> Hand-chosen glyphs where a single character says it best: berries <code>●</code>, stars, a candle flame <code>♦</code>, loaves <code>(___)</code>.</li>
+    <li><b>Grit.</b> Rows shifted by one cell, a purple tear line, corrupted blocks <code>▒▓¦╌</code>, dropped glyphs and scanline dimming, the same grit the anatomy art uses.</li>
+  </ol>
+  <h3>Generation time per picture (80×40 cells, median of 5)</h3>
+  <div class="bars" id="bars"></div>
+</section>
+<section id="verdict">
+  <h2>Where it stands</h2>
+  <p><b>Feasible on all three counts.</b> Every picture is pure C# with no dependency, deterministic from its seed, and takes a few to about twenty milliseconds. That is well inside a fraction of a second, even before any optimisation.</p>
+  <h3>Works</h3>
+  <ul>
+    <li>Landscapes: the cliff's shattered rock, the converging crop rows under a striped sunset, and the bush clumps framing a lit glade.</li>
+    <li>The shared converter is most of the art. A new area type is mostly composition: shapes, light and materials, about 100 to 150 lines each.</li>
+    <li>The hour, the light source and the mood are cheap axes: dawn, day, dusk and night with mist; an oven roaring or banked; a candle; a flooded or glowing tunnel.</li>
+  </ul>
+  <h3>Still weak</h3>
+  <ul>
+    <li>Furniture and props read as blocks rather than drawn objects: the bed's headboard, the bakery table, the tunnel's far frames. Props probably want hand-made stamp templates with a few variants each, placed by the generator.</li>
+    <li>Dark scenes still lose detail. The night thicket and the flooded tunnel need a second light.</li>
+    <li>Cells are drawn square here. The game's cells are about 1.8 times wider than tall at 16:9. The generators work in cell units, so the aspect would need to be a canvas parameter before integration.</li>
+    <li>Not yet tied to the game: it would take the seed from <code>GameRng.DerivedSeed</code>, and choose its generator by <code>Area</code> type, never by name.</li>
+  </ul>
+</section>
+<footer id="foot">PoC on branch <code>area-art-poc</code>, <code>tools/area_art/</code>. Rendered here in DejaVu Sans Mono on square cells, as the anatomy art preview does.</footer>
+<script>
+{
+const DATA = /*DATA*/[];
+const areas = [...new Set(DATA.map(d => d.area))];
+const byArea = a => DATA.filter(d => d.area === a);
+
+function draw(cv, d, cell) {
+  const ctx = cv.getContext('2d');
+  cv.width = d.w * cell; cv.height = d.h * cell;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `${Math.round(cell * 1.08)}px Glyphs, "DejaVu Sans Mono", monospace`;
+  for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) {
+    const i = y * d.w + x;
+    ctx.fillStyle = '#' + d.pal[d.bg[i]];
+    ctx.fillRect(x * cell, y * cell, cell, cell);
+    const g = d.g[i];
+    if (g !== ' ') { ctx.fillStyle = '#' + d.pal[d.fg[i]]; ctx.fillText(g, x * cell + cell / 2, y * cell + cell * 0.55); }
+  }
+}
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const slug = a => 'area-' + a.toLowerCase();
+
+document.getElementById('nav').innerHTML = areas.map(a => `<a href="#${slug(a)}">${esc(a)}</a>`).join('') + '<a href="#how">How it works</a><a href="#verdict">Where it stands</a>';
+
+const max = Math.max(...DATA.map(d => d.ms)), mean = DATA.reduce((s, d) => s + d.ms, 0) / DATA.length;
+document.getElementById('facts').innerHTML =
+  `<div><b>${areas.length}</b>area types</div><div><b>${DATA.length}</b>pictures</div>` +
+  `<div><b>${mean.toFixed(1)} ms</b>mean to generate</div><div><b>${max.toFixed(1)} ms</b>slowest</div>`;
+
+document.getElementById('areas').innerHTML = areas.map(a => `
+  <section id="${slug(a)}">
+    <h2>${esc(a)}</h2>
+    <div class="stage"><canvas data-big="${esc(a)}"></canvas></div>
+    <p class="cap" data-cap="${esc(a)}"></p>
+    <div class="thumbs">${byArea(a).map((d, k) => `<button type="button" data-a="${esc(a)}" data-k="${k}" aria-pressed="${k === 0}"><canvas></canvas>seed ${d.seed} · ${esc(d.caption)}</button>`).join('')}</div>
+  </section>`).join('');
+
+function show(a, k) {
+  const d = byArea(a)[k];
+  draw(document.querySelector(`canvas[data-big="${a}"]`), d, 14);
+  document.querySelector(`[data-cap="${a}"]`).innerHTML = `<b>seed ${d.seed}</b> · ${esc(d.caption)} · ${d.ms.toFixed(1)} ms`;
+  document.querySelectorAll(`button[data-a="${a}"]`).forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.k === k)));
+}
+
+function render() {
+  document.querySelectorAll('.thumbs button').forEach(b => draw(b.querySelector('canvas'), byArea(b.dataset.a)[+b.dataset.k], 5));
+  areas.forEach(a => show(a, 0));
+}
+window.areaArt = { show, areas };
+document.getElementById('areas').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]');
+  if (b) show(b.dataset.a, +b.dataset.k);
+});
+
+const per = areas.map(a => [a, Math.max(...byArea(a).map(d => d.ms)), byArea(a).reduce((s, d) => s + d.ms, 0) / byArea(a).length]);
+document.getElementById('bars').innerHTML = per.map(([a, mx, av]) =>
+  `<div><span>${esc(a)}</span><i style="width:${(av / max * 100).toFixed(1)}%"></i><span>${av.toFixed(1)} ms</span></div>`).join('');
+
+(document.fonts ? document.fonts.load('14px Glyphs').catch(() => {}) : Promise.resolve()).then(render);
+}
+</script>
+</body>
+</html>
