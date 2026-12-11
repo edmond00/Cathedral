@@ -213,7 +213,8 @@ dotnet build
 - **Wear** (`Effects.cs`, after the tape) is the soundtrack as a worn copy, to match the visuals:
   a third of the sample rate and 7 bits always, a converter filter at 8 kHz, and one short fault
   of the tape every 10–30 s (warble, skip, drag, ghost), starting and ending smoothly so none
-  clicks. Faults are of the tape's motion, never of the sound's level or resolution: a dropout and a
+  clicks. The ghost needed two echoes, from the other side, about 4 dB under, to be heard at all:
+  at 10 dB under it vanished into the hall. Faults are of the tape's motion, never of the sound's level or resolution: a dropout and a
   crunch were tried and read as a bug. The rate is
   what is heard: the mix sits far below full scale, so the bits only bite in quiet tails (9 and 8
   bits measured the same). A first, subtler setting (half rate, 11 bits, faults every 20–60 s) was

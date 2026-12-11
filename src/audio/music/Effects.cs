@@ -236,8 +236,8 @@ internal sealed class Tape
 /// s, one short fault of the tape, never of the sound's level or resolution (those read as a bug):
 /// a warble (the pitch wobbling 40 to 70 cents), a skip (a slice of 40 to 80 ms played two to four
 /// times), a drag (the tape catching, the pitch sagging 30 to 50 cents and recovering more slowly)
-/// or a ghost (print-through: a dulled copy of the music a third of a second back drifting in,
-/// about 10 dB under, and out). Every fault starts and ends smoothly, so none clicks. Everything
+/// or a ghost (print-through: the music from a third of a second back, and fainter from twice as
+/// far, drifting in from the other side for a second or two, about 4 dB under, and out). Every fault starts and ends smoothly, so none clicks. Everything
 /// runs through a fixed 12 ms delay so a fault can reach back without a jump. Seeded from the
 /// synthesiser's seed: the same render gets the same faults. <c>--wear-bits</c> and
 /// <c>--wear-hold</c> set the grain for a render, to tune it by ear.
@@ -253,7 +253,7 @@ internal sealed class Wear
     public int Hold = 3;
 
     private const float BaseDelay = 0.012f * Dsp.SampleRate;
-    private readonly DelayLine _l = new(Dsp.SampleRate / 2), _r = new(Dsp.SampleRate / 2);
+    private readonly DelayLine _l = new(Dsp.SampleRate), _r = new(Dsp.SampleRate);
     private Noise _rng;
     private long _t, _next, _start, _len;
     private Fault _fault;
@@ -267,8 +267,8 @@ internal sealed class Wear
     {
         _rng = new Noise(seed ^ 0x3a7e);
         _next = (long)((8f + 12f * _rng.Unit()) * Dsp.SampleRate);
-        _ghostL.Set(2500f);
-        _ghostR.Set(2500f);
+        _ghostL.Set(3200f);
+        _ghostR.Set(3200f);
         _dacL.Set(8000f, 0.7f);
         _dacR.Set(8000f, 0.7f);
     }
@@ -281,7 +281,7 @@ internal sealed class Wear
         {
             Fault.Warble => 0.4f + 0.4f * _rng.Unit(),
             Fault.Drag => 0.6f + 0.4f * _rng.Unit(),
-            Fault.Ghost => 0.8f + 0.6f * _rng.Unit(),
+            Fault.Ghost => 1.2f + 0.8f * _rng.Unit(),
             _ => 0f,
         };
         if (_fault == Fault.Skip)
@@ -291,7 +291,7 @@ internal sealed class Wear
         }
         _depthCents = _fault == Fault.Drag ? 30f + 20f * _rng.Unit() : 40f + 30f * _rng.Unit();
         _rate = (5f + 2f * _rng.Unit()) * Dsp.TwoPi / Dsp.SampleRate;
-        _back = (0.25f + 0.15f * _rng.Unit()) * Dsp.SampleRate;
+        _back = (0.3f + 0.15f * _rng.Unit()) * Dsp.SampleRate;
         _start = _t;
         _len = (long)(seconds * Dsp.SampleRate);
         // Heard 12 ms later, behind the fixed delay.
@@ -304,7 +304,7 @@ internal sealed class Wear
     public void Process(float[] l, float[] r, int n)
     {
         if (!Enabled) return;
-        float ramp = 0.02f * Dsp.SampleRate, seam = 0.003f * Dsp.SampleRate, slow = 0.15f * Dsp.SampleRate;
+        float ramp = 0.02f * Dsp.SampleRate, seam = 0.003f * Dsp.SampleRate, slow = 0.2f * Dsp.SampleRate;
         for (int i = 0; i < n; i++, _t++)
         {
             _l.Write(l[i]);
@@ -348,14 +348,15 @@ internal sealed class Wear
                 a += (_l.Read(back) * g - a) * x;
                 b += (_r.Read(back) * g - b) * x;
             }
-            // Print-through: the layer of tape wound against this one, a third of a second back,
-            // dulled and faint, faded in and out slowly.
-            float ga = _ghostL.Low(_l.Read(d + _back)), gb = _ghostR.Low(_r.Read(d + _back));
+            // Print-through: the layers of tape wound against this one, a third of a second back and
+            // fainter twice as far, dulled, from the other side, faded in and out slowly.
+            float ga = _ghostL.Low(_r.Read(d + _back) + 0.5f * _r.Read(d + 2f * _back));
+            float gb = _ghostR.Low(_l.Read(d + _back) + 0.5f * _l.Read(d + 2f * _back));
             if (on && _fault == Fault.Ghost)
             {
-                float x = MathF.Min(1f, MathF.Min(k / slow, (_len - k) / slow)) * 0.32f;
-                a += ga * x;
-                b += gb * x;
+                float x = MathF.Min(1f, MathF.Min(k / slow, (_len - k) / slow));
+                a = a * (1f - 0.15f * x) + ga * 0.6f * x;
+                b = b * (1f - 0.15f * x) + gb * 0.6f * x;
             }
 
             // The sampler: hold each value for a few samples, then quantise.
