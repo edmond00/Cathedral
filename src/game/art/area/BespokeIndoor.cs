@@ -1,62 +1,13 @@
-namespace AreaArt;
-
-public static class Interior
-{
-    public static readonly string[] PlasterRamp = { " ", " ", ".", "·", ":", "∙", ";" };
-    public static readonly string[] WoodRamp = { " ", ".", "-", "=", "≡", "▬" };
-    public static readonly string[] ClothRamp = { " ", ".", ":", "-", "~", "≈", "=" };
-
-    /// <summary>Courses of brick drawn as an ASCII artist would: |___|___| staggered, one course a row.</summary>
-    public static void Brick(Canvas c, byte brick, byte mortar, Func<float, float, bool> where, Func<float, float, float> lum, float yT, float pT, float courseH = 1f, float brickW = 4f)
-    {
-        c.Paint((float x, float y, ref Px p) =>
-        {
-            if (!where(x, y)) return;
-            float l = lum(x, y);
-            int course = (int)MathF.Floor(y / courseH);
-            float b = c.N.H((int)((x + (course & 1) * brickW * 0.5f) / brickW), course);
-            p.M = brick; p.L = l * (0.75f + 0.4f * b); p.Y = yT; p.P = pT;
-        });
-        int bw = (int)brickW;
-        for (int cy = 0; cy < c.H; cy++)
-            for (int cx = 0; cx < c.W; cx++)
-            {
-                if (!where(cx + 0.5f, cy + 0.5f)) continue;
-                int off = (cy & 1) * bw / 2;
-                bool joint = (cx + off) % bw == 0;
-                // The patch's ragged edge loses its mortar first, as old plaster does.
-                if (!where(cx - 0.5f, cy + 0.5f) || !where(cx + 1.5f, cy + 0.5f)) continue;
-                c.StampLit(brick, cx, cy, joint ? '|' : '_', joint ? 0.55f : 0.45f, yT, pT);
-            }
-    }
-
-    /// <summary>Floor boards in one-point perspective below floorY.</summary>
-    public static void Boards(Canvas c, byte board, byte seam, float floorY, float vpx, float vpy, float gap, Func<float, float, float> lum, float yT, float pT)
-    {
-        c.Paint((float x, float y, ref Px p) =>
-        {
-            if (y < floorY) return;
-            float u = (x - vpx) / (y - vpy) * gap;
-            float f = u - MathF.Floor(u);
-            float z = 1 / (y - vpy) * 30;
-            float jointZ = z * 0.5f + MathF.Floor(u) * 0.37f;
-            bool end = (jointZ - MathF.Floor(jointZ)) < 0.04f;
-            bool line = f < 0.06f * (1 + (y - floorY) * 0.05f) || end;
-            float grain = c.N.Fbm(u * 3, z * 0.8f, 3);
-            p.M = line ? seam : board; p.L = lum(x, y) * (line ? 0.4f : 0.75f + 0.45f * grain); p.Y = yT; p.P = pT;
-        }, 0, floorY, c.W, c.H);
-    }
-}
+#nullable disable
+namespace Cathedral.Game.AreaArt;
 
 public sealed class BakeryArt : AreaArtGenerator
 {
-    public override string Name => "Bakery";
 
-    public override Art Generate(uint seed, int W, int H, Tod? hour = null)
+    protected override string Draw(Canvas c, Tod tod)
     {
-        var c = new Canvas(W, H, seed);
+        int W = c.W, H = c.H; uint seed = c.Seed;
         var rng = c.Rng; var N = c.N;
-        var tod = hour ?? TodOf(seed);
         float fire = seed % 8 < 4 ? rng.R(0.85f, 1f) : rng.R(0.45f, 0.6f); // roaring or banked
         float amb = tod switch { Tod.Day => 0.45f, Tod.Dawn => 0.35f, Tod.Dusk => 0.25f, _ => 0.12f };
         float floorY = H * rng.R(0.78f, 0.84f);
@@ -194,21 +145,17 @@ public sealed class BakeryArt : AreaArtGenerator
         c.Glow(ox, my - mry * 0.4f, W * 0.55f * fire, 0.45f * fire, 1, 0, 1.1f);
         c.Glow(ox, my - mry * 0.3f, mrx * 2.2f, 0.35f * fire, 1, 0);
 
-        var art = Converter.Convert(c, new Converter.Grit(), $"{(fire > 0.8f ? "oven roaring" : "oven banked")}, {tod.ToString().ToLower()}");
-        if (rng.Chance(0.5f)) Converter.Mirror(art);
-        return art;
+        return $"{(fire > 0.8f ? "oven roaring" : "oven banked")}, {tod.ToString().ToLower()}";
     }
 }
 
 public sealed class BedroomArt : AreaArtGenerator
 {
-    public override string Name => "Bedroom";
 
-    public override Art Generate(uint seed, int W, int H, Tod? hour = null)
+    protected override string Draw(Canvas c, Tod tod)
     {
-        var c = new Canvas(W, H, seed);
+        int W = c.W, H = c.H; uint seed = c.Seed;
         var rng = c.Rng; var N = c.N;
-        var tod = hour ?? TodOf(seed);
         bool candleByDay = rng.Chance(0.3f);
         bool candle = tod is Tod.Night or Tod.Dusk || candleByDay;
         bool quilt = rng.Chance(0.5f);
@@ -353,21 +300,18 @@ public sealed class BedroomArt : AreaArtGenerator
             for (int i = -9; i <= 9; i += 3) c.Stamp((int)(rx + i), (int)ry, i % 2 == 0 ? '◊' : '◇', 0.55f, 0, 0.85f);
         }
 
-        var art = Converter.Convert(c, new Converter.Grit(), $"{(quilt ? "patchwork quilt" : "wool blanket")}, {tod.ToString().ToLower()}{(candle ? ", candle" : "")}");
-        return art;
+        return $"{(quilt ? "patchwork quilt" : "wool blanket")}, {tod.ToString().ToLower()}{(candle ? ", candle" : "")}";
     }
 }
 
 public sealed class TunnelArt : AreaArtGenerator
 {
-    public override string Name => "Tunnel";
-    public override bool HasHours => false; // underground: no hour reaches it
 
     enum Kind { Lantern, Glow, Flooded, Collapse }
 
-    public override Art Generate(uint seed, int W, int H, Tod? hour = null)
+    protected override string Draw(Canvas c, Tod tod)
     {
-        var c = new Canvas(W, H, seed);
+        int W = c.W, H = c.H; uint seed = c.Seed;
         var rng = c.Rng; var N = c.N;
         var kind = (Kind)(seed % 4);
         float vx = W * rng.R(0.42f, 0.58f), vy = H * rng.R(0.4f, 0.5f);
@@ -486,6 +430,6 @@ public sealed class TunnelArt : AreaArtGenerator
         for (int i = 0; i < 10; i++) c.Stamp(rng.I(0, W), rng.I(0, (int)vy), rng.Pick('\'', '·', ','), 0.3f, 0, 0.3f); // drips
 
         string cap = kind switch { Kind.Lantern => "lantern-lit", Kind.Glow => "glowing deep", Kind.Flooded => "flooded, dark", _ => "cave-in, lantern" };
-        return Converter.Convert(c, new Converter.Grit(), cap);
+        return cap;
     }
 }

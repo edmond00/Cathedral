@@ -1,3 +1,4 @@
+#nullable disable
 // Area art proof of concept: the shared machinery every area generator paints with.
 //
 // A generator never types characters. It paints a supersampled field (4x4 sub-pixels per cell)
@@ -13,7 +14,7 @@
 // Colours are only ever grey, yellow or purple: each pixel carries a luminance and two tints,
 // and the dominant tint wins (never a mix, which would drift to pink).
 
-namespace AreaArt;
+namespace Cathedral.Game.AreaArt;
 
 public sealed class Rng
 {
@@ -531,7 +532,9 @@ public static class Converter
         for (int i = 0; i < 256; i++) { acc += hist[i]; if (acc >= total * 0.02f) { lo = i; break; } }
         acc = 0;
         for (int i = 255; i >= 0; i--) { acc += hist[i]; if (acc >= total * 0.01f) { hi = i; break; } }
-        float flo = lo / 255f, fhi = MathF.Max(hi / 255f, flo + 0.05f);
+        // The black point is capped: a scene with no shadow in it (a bright meadow) keeps its middle
+        // tones instead of having its darkest grass stretched to black.
+        float flo = MathF.Min(lo / 255f, 0.08f), fhi = MathF.Max(hi / 255f, flo + 0.05f);
         float top = Math.Clamp(fhi * 1.5f, 0.6f, 1f);
         var px = c.Px;
         for (int i = 0; i < px.Length; i++)

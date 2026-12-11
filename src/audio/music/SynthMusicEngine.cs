@@ -225,6 +225,7 @@ internal sealed class SynthMusicEngine : IMusicEngine
 
     public void PlaySoundEffect(SoundEffectType sfx)
     {
+        if (sfx == SoundEffectType.GlyphTick) { _uiSfx.PlayGlyph(); return; }
         if (_core == null) return;
         var sq = Instrument.SquareLead;
         const int root = 57;

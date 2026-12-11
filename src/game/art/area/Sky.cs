@@ -1,18 +1,5 @@
-namespace AreaArt;
-
-public enum Tod { Dawn, Day, Dusk, Night }
-
-public abstract class AreaArtGenerator
-{
-    public abstract string Name { get; }
-    /// <summary>One seed is one place: its shapes come from the seed alone. The hour only relights
-    /// it; left out, the PoC derives it from the seed so a list of seeds shows every hour.</summary>
-    public abstract Art Generate(uint seed, int w, int h, Tod? hour = null);
-    public virtual bool HasHours => true;
-
-    /// <summary>The PoC shows every time of day: the seed's low bits pick it, the rest is random.</summary>
-    protected static Tod TodOf(uint seed) => (Tod)(seed % 4);
-}
+#nullable disable
+namespace Cathedral.Game.AreaArt;
 
 /// <summary>Skies, heavenly bodies, clouds and ridgelines shared by the outdoor areas.</summary>
 public static class Sky

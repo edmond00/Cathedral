@@ -1,14 +1,13 @@
-namespace AreaArt;
+#nullable disable
+namespace Cathedral.Game.AreaArt;
 
 public sealed class CliffArt : AreaArtGenerator
 {
-    public override string Name => "Cliff";
 
-    public override Art Generate(uint seed, int W, int H, Tod? hour = null)
+    protected override string Draw(Canvas c, Tod tod)
     {
-        var c = new Canvas(W, H, seed);
+        int W = c.W, H = c.H; uint seed = c.Seed;
         var rng = c.Rng; var N = c.N;
-        var tod = hour ?? TodOf(seed);
         float horizon = H * rng.R(0.52f, 0.62f);
 
         Sky.Paint(c, tod, horizon);
@@ -126,21 +125,17 @@ public sealed class CliffArt : AreaArtGenerator
             c.Stamp(lx, (int)(horizon - 0.3f), '▪', 1f, 1f, 0);
         }
 
-        var art = Converter.Convert(c, new Converter.Grit(), $"{tod.ToString().ToLower()}{Sky.Caption(orb.light, tod)}");
-        if (rng.Chance(0.5f)) Converter.Mirror(art);
-        return art;
+        return $"{tod.ToString().ToLower()}{Sky.Caption(orb.light, tod)}";
     }
 }
 
 public sealed class ThicketArt : AreaArtGenerator
 {
-    public override string Name => "Thicket";
 
-    public override Art Generate(uint seed, int W, int H, Tod? hour = null)
+    protected override string Draw(Canvas c, Tod tod)
     {
-        var c = new Canvas(W, H, seed);
+        int W = c.W, H = c.H; uint seed = c.Seed;
         var rng = c.Rng; var N = c.N;
-        var tod = hour ?? TodOf(seed);
         bool fog = rng.Chance(0.4f);
         float light = tod switch { Tod.Day => 1f, Tod.Dawn => 0.9f, Tod.Dusk => 0.75f, _ => 0.55f };
         float lY = tod is Tod.Dawn or Tod.Day ? 0.8f : 0.2f, lP = tod is Tod.Dusk or Tod.Night ? 0.8f : 0f;
@@ -309,21 +304,19 @@ public sealed class ThicketArt : AreaArtGenerator
             }
         }
 
-        return Converter.Convert(c, new Converter.Grit(), $"{tod.ToString().ToLower()}{(fog ? ", mist" : "")}");
+        return $"{tod.ToString().ToLower()}{(fog ? ", mist" : "")}";
     }
 }
 
 public sealed class CropArt : AreaArtGenerator
 {
-    public override string Name => "Crop";
 
     enum Kind { Wheat, Cabbage, Stubble }
 
-    public override Art Generate(uint seed, int W, int H, Tod? hour = null)
+    protected override string Draw(Canvas c, Tod tod)
     {
-        var c = new Canvas(W, H, seed);
+        int W = c.W, H = c.H; uint seed = c.Seed;
         var rng = c.Rng; var N = c.N;
-        var tod = hour ?? TodOf(seed);
         var kind = (Kind)((seed / 4) % 3);
         float horizon = H * rng.R(0.34f, 0.44f);
         float light = tod switch { Tod.Day => 1f, Tod.Dawn => 0.85f, Tod.Dusk => 0.75f, _ => 0.35f };
@@ -441,6 +434,6 @@ public sealed class CropArt : AreaArtGenerator
         int crows = rng.I(2, 6);
         if (tod != Tod.Night) Sky.Birds(c, crows, W * 0.1f, W * 0.9f, horizon * 0.25f, horizon * 0.7f, 0.12f);
         string kindName = kind.ToString().ToLower();
-        return Converter.Convert(c, new Converter.Grit(), $"{kindName}, {tod.ToString().ToLower()}{Sky.Caption(sky.light, tod)}");
+        return $"{kindName}, {tod.ToString().ToLower()}{Sky.Caption(sky.light, tod)}";
     }
 }

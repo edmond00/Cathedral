@@ -1,13 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- The gallery and timing harness for the game's area pictures. It compiles the game's own
+       generators (src/game/art/area), so what it shows is exactly what the game draws. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Optimize>true</Optimize>
-    <RootNamespace>AreaArt</RootNamespace>
+    <RootNamespace>AreaArtTool</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../src/game/art/area/**/*.cs" />
     <None Update="gallery.template.html" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
