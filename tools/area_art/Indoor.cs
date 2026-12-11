@@ -233,9 +233,13 @@ public sealed class BedroomArt : AreaArtGenerator
         if (tod == Tod.Night)
         {
             var hr = c.Sub("window moon");
-            float mx = wx + ww * hr.R(0.25f, 0.75f), my = wy + wh * 0.3f;
-            c.Glow(mx, my, 3f, 0.35f, 0, 0.6f);
-            c.Ellipse(glass, mx, my, 1.4f, 1.4f, (x, y) => 0.95f, 0.05f, 0.2f);
+            // Two eggmoons in the panes: never a lone moon.
+            byte body = c.Mat("body", Sky.BodyRamp, Edge.Contour, 3, bg: 1.6f);
+            byte bring = c.Mat("ring", new[] { "." }, Edge.Linear, 3);
+            float mx = wx + ww * hr.R(0.25f, 0.45f), my = wy + wh * 0.3f;
+            c.Glow(mx, my, 3.5f, 0.35f, 0, 0.6f);
+            Sky.DrawBody(c, body, bring, new Sky.Body { X = mx, Y = my, R = 1.6f, Elong = 1.3f, Tilt = hr.R(-0.6f, 0.6f), Egg = 0.25f, Phase = hr.R(0.4f, 0.9f), PhaseAng = hr.R(0, 6.28f), Pt = 0.3f, Kind = Sky.BodyKind.Egg }, 1f, H);
+            Sky.DrawBody(c, body, bring, new Sky.Body { X = wx + ww * hr.R(0.65f, 0.85f), Y = wy + wh * hr.R(0.55f, 0.75f), R = 0.8f, Elong = 1, Phase = 1, Pt = 0.7f, Kind = Sky.BodyKind.Pearl }, 0.9f, H);
             for (int i = 0; i < 6; i++) c.Stamp((int)hr.R(wx + 1, wx + ww - 1), (int)hr.R(wy + 1, wy + wh - 1), hr.Pick('·', '+', '.', '*'), 0.8f, 0, 0.4f);
         }
         byte frame = c.Mat("frame", Interior.WoodRamp, Edge.BoxDouble, 6);
@@ -380,7 +384,6 @@ public sealed class TunnelArt : AreaArtGenerator
         byte end = c.Mat("dark", new[] { " ", " ", ".", "·", "∙" }, Edge.Contour, 0);
         byte floor = c.Mat("floor", new[] { " ", ".", ",", ":", "∙" }, Edge.None, 1);
         byte timber = c.Mat("timber", Interior.WoodRamp, Edge.Box, 4);
-        byte rail = c.Mat("rail", new[] { "." }, Edge.Linear, 5);
         byte water = c.Mat("water", Sky.WaterRamp, Edge.None, 2);
 
         c.Paint((float x, float y, ref Px p) =>
@@ -405,16 +408,21 @@ public sealed class TunnelArt : AreaArtGenerator
             if (isFloor)
             {
                 float lateral = dx / MathF.Max(dy, 1e-3f);
-                bool onRail = MathF.Abs(MathF.Abs(lateral) - 0.42f) < 0.015f + 0.008f / z + 0.004f * z;
                 float tieF = (z * 1.6f) - MathF.Floor(z * 1.6f);
-                bool tie = tieF < 0.22f && MathF.Abs(lateral) < 0.55f;
+                bool tie = tieF < 0.32f && MathF.Abs(lateral) < 0.3f + 0.03f * N.Value(z * 3, 1);
                 if (kind == Kind.Flooded && z > 1.3f)
                 {
                     float w = N.Fbm(x * 0.1f * z, y * 0.9f * z * 0.4f, 3);
                     p.M = water; p.L = (0.1f + shade * 0.35f) * (0.5f + w) + glow * 0.3f; p.Y = lamp ? 0.6f : 0; p.P = 0.45f + glow * 0.4f;
                     return;
                 }
-                if (onRail) { p.M = rail; p.L = 0.2f + shade * 0.7f; p.Y = 0.15f; p.P = glow; return; }
+                // Duckboards: planks laid across the wet middle of the floor, puddles either side.
+                float puddle = N.Fbm(lateral * 3 + 7, z * 0.9f, 3);
+                if (!tie && puddle > 0.62f && MathF.Abs(lateral) < 0.75f)
+                {
+                    p.M = water; p.L = (0.08f + shade * 0.45f) * (0.6f + 0.6f * N.Value(x * 0.7f, y * 2)) + glow * 0.3f; p.Y = lamp ? 0.6f : 0; p.P = 0.45f + glow * 0.4f;
+                    return;
+                }
                 p.M = tie ? timber : floor; p.L = shade * (tie ? 0.55f : 0.4f) + glow * 0.25f; p.Y = lamp ? 0.5f : 0.1f; p.P = MathF.Max(glow, 0.15f);
                 return;
             }

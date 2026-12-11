@@ -63,6 +63,7 @@ footer{padding:40px 20px 60px;color:var(--dim);font-size:14px}
 <section id="hours">
   <h2>One place, four hours</h2>
   <p>The seed fixes the place: its horizon, the rocks, the rows, the bed and where the window is. The hour is a second input and changes only the light. The same seed at dawn, day, dusk and night gives the same picture, relit. Underground, the tunnel has no hour and is left out.</p>
+  <p>There is no sun and no moon. The sky is the cosmic sea, with other eggmoons adrift in it: several per sky, each an egg, a pearl, a ringed or banded egg, or one already hatched with its shell broken open. Each sky's set of eggmoons is fixed by the seed. The hour shows in one bright day-egg crossing the sky: low on one side at dawn, high by day, low on the other side at dusk, gone at night. At night the lesser eggmoons glow purple among the stars.</p>
   <div id="hourRows"></div>
 </section>
 <main id="areas"></main>
@@ -71,7 +72,7 @@ footer{padding:40px 20px 60px;color:var(--dim);font-size:14px}
   <ol>
     <li><b>Paint, never type.</b> A generator blocks in the scene on a 4×4 sub-pixel grid per cell: sky gradient, ridgelines, a dome, a perspective floor. Each sub-pixel holds a luminance, a yellow tint, a purple tint and a material.</li>
     <li><b>Contours.</b> Where two materials meet inside a cell, the front one draws a line glyph oriented along the boundary (<code>_ - ‾ | / \ ▏ ▕</code>). This is what makes the result read as drawn rather than filtered.</li>
-    <li><b>Strokes.</b> Canes, cracks, rails and table legs take <code>| / \ - _</code> from the principal axis of the stroke's sub-pixels around the cell.</li>
+    <li><b>Strokes.</b> Canes, cracks, fence rails and table legs take <code>| / \ - _</code> from the principal axis of the stroke's sub-pixels around the cell.</li>
     <li><b>Frames.</b> Beams, window frames, shelves and pit props take box-drawing glyphs (<code>┌ ┬ ═ ╬</code>) from which neighbouring cells they reach.</li>
     <li><b>Texture.</b> Everything else picks from its material's ramp (rock <code>.·:;=≡#▓</code>, leaves <code>.,:;*%&amp;</code>, cloth <code>.:-~≈=</code>) by luminance, Bayer-dithered.</li>
     <li><b>Stamps.</b> Hand-chosen glyphs where a single character says it best: berries <code>●</code>, stars, a candle flame <code>♦</code>, loaves <code>(___)</code>.</li>
@@ -89,13 +90,14 @@ footer{padding:40px 20px 60px;color:var(--dim);font-size:14px}
     <li>The shared converter is most of the art. A new area type is mostly composition: shapes, light and materials, about 100 to 150 lines each.</li>
     <li>The hour is an input of its own. Anything drawn only at some hours (stars, birds, fireflies, a lit window) takes its own random stream from the seed, so the layout never shifts when the light changes.</li>
     <li>Size is a parameter. The same generators draw 60×30 and 80×40 with no change, because nearly every shape is placed as a fraction of the canvas.</li>
-    <li>The hour, the light source and the mood are cheap axes: dawn, day, dusk and night with mist; an oven roaring or banked; a candle; a flooded or glowing tunnel.</li>
+    <li>The hour, the light source and the mood are cheap axes: dawn, day, dusk and night with mist; an oven roaring or banked; a candle; a flooded or glowing tunnel, its floor of duckboards (the game has no mine rails).</li>
   </ul>
   <h3>Still weak</h3>
   <ul>
     <li>Furniture and props read as blocks rather than drawn objects: the bed's headboard, the bakery table, the tunnel's far frames. Props probably want hand-made stamp templates with a few variants each, placed by the generator.</li>
     <li>Dark scenes still lose detail. The night thicket and the flooded tunnel need a second light.</li>
     <li>At 60×30 the few props with fixed sizes (the bakery's window and loaves, the bedroom's window) take more of the frame. They should scale with the canvas too.</li>
+    <li>The sky's canon is open: whether one bright eggmoon gives the day, and whether a hatched egg belongs in a living sky (Pyr's hatching put its light out). Shapes, number and tints are each a single line to change.</li>
     <li>Not yet tied to the game: it would take the seed from <code>GameRng.DerivedSeed</code>, and choose its generator by <code>Area</code> type, never by name.</li>
   </ul>
 </section>

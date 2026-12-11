@@ -65,49 +65,145 @@ public static class Sky
         }
     }
 
-    /// <summary>Sun or moon. Returns its centre so callers can cast a reflection.</summary>
-    public static (float x, float y, float r) Orb(Canvas c, Tod tod, float x, float horizon)
+    // ── The heavens ──
+    // There is no sun and no lone moon: the worlds are eggmoons adrift in the cosmic sea, and it is
+    // their light that makes day. One bright eggmoon crosses the sky with the hours (low and gold at
+    // dawn, high by day, low again at dusk, gone at night); the lesser bodies keep their places,
+    // pale ghosts by day and the lamps of the night. All of them come from the seed alone, so the
+    // same place has the same sky at every hour.
+
+    public enum BodyKind { Egg, Pearl, Ringed, Banded, Hatched }
+
+    public struct Body
     {
-        var rng = c.Sub("orb");
+        public float X, Y, R, Elong, Tilt, Egg, Phase, PhaseAng, Yt, Pt;
+        public BodyKind Kind;
+    }
+
+    public static readonly string[] BodyRamp = { " ", ".", ":", "o", "O", "@", "@" };
+
+    static Body RandomBody(Rng rng, BodyKind kind, float x, float y, float r)
+    {
+        int tint = rng.I(0, 3); // grey, purple or pale gold
+        return new Body
+        {
+            X = x, Y = y, R = r, Kind = kind,
+            Elong = kind == BodyKind.Pearl ? 1f : rng.R(1.1f, 1.45f),
+            Tilt = rng.R(-0.9f, 0.9f),
+            Egg = kind == BodyKind.Pearl ? 0 : rng.R(0.1f, 0.3f) * (rng.Chance(0.5f) ? 1 : -1),
+            Phase = rng.R(0.15f, 1f), PhaseAng = rng.R(0, MathF.PI * 2),
+            Yt = tint == 2 ? 0.45f : 0, Pt = tint == 1 ? 0.75f : 0.1f,
+        };
+    }
+
+    /// <summary>Paint one heavenly body. bright scales its light; striped cuts it into the bars of
+    /// the retro low light.</summary>
+    public static void DrawBody(Canvas c, byte mat, byte ring, Body b, float bright, float horizon, bool striped = false, float yBoost = 0, float pBoost = 0)
+    {
+        float ca = MathF.Cos(b.Tilt), sa = MathF.Sin(b.Tilt);
+        float rx = b.R * b.Elong, ext = b.Kind == BodyKind.Ringed ? rx * 2.2f : rx * 1.4f;
+        // Light from a direction in 3D: Phase 1 lights the face, 0 leaves a thin rim.
+        float lz = b.Phase * 2 - 1, lxy = MathF.Sqrt(MathF.Max(0, 1 - lz * lz));
+        float lx = MathF.Cos(b.PhaseAng) * lxy, ly = MathF.Sin(b.PhaseAng) * lxy;
+        float crackOff = Noise.Hash((int)(b.X * 7), (int)(b.Y * 3), c.Seed) % 1000 / 1000f;
+
+        void Ring(bool front) => c.Paint((float x, float y, ref Px p) =>
+        {
+            if (y > horizon) return;
+            float dx = x - b.X, dy = y - b.Y;
+            float u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
+            if ((v > 0) != front) return;
+            float e = MathF.Sqrt((u / (rx * 2f)) * (u / (rx * 2f)) + (v / (b.R * 0.45f)) * (v / (b.R * 0.45f)));
+            if (MathF.Abs(e - 1) * rx * 2f > 0.3f) return;
+            p.M = ring; p.L = bright * 0.8f; p.Y = b.Yt + yBoost; p.P = b.Pt + pBoost;
+        }, b.X - ext, b.Y - ext, b.X + ext, b.Y + ext);
+
+        if (b.Kind == BodyKind.Ringed) Ring(false);
+        c.Paint((float x, float y, ref Px p) =>
+        {
+            if (y > horizon) return;
+            float dx = x - b.X, dy = y - b.Y;
+            float u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
+            float un = u / rx, vn = v / (b.R * (1 + b.Egg * un));
+            float d2 = un * un + vn * vn;
+            if (d2 > 1) return;
+            if (b.Kind == BodyKind.Hatched)
+            {
+                // The top of the shell is gone, broken along a jagged line: a cup of a world.
+                float crack = -0.15f + 0.22f * MathF.Sin(un * 9 + crackOff * 6) + 0.1f * MathF.Sin(un * 23);
+                if (vn < crack) return;
+            }
+            if (striped && dy > -b.R * 0.2f)
+            {
+                float band = (dy + b.R * 0.2f) / (b.R * 1.2f);
+                if ((y * 1.6f % 1.6f) / 1.6f < band * 0.75f) return;
+            }
+            float nz = MathF.Sqrt(1 - d2);
+            float lit = Math.Clamp(un * lx + vn * ly + nz * lz, 0, 1);
+            float surf = b.Kind switch
+            {
+                BodyKind.Banded => 0.75f + 0.25f * MathF.Sin(vn * 8 + c.N.Fbm(un * 2 + b.X, vn * 2, 2) * 4),
+                BodyKind.Pearl => 0.85f + 0.5f * MathF.Exp(-((un + 0.35f) * (un + 0.35f) + (vn + 0.35f) * (vn + 0.35f)) * 9),
+                BodyKind.Hatched => 0.5f + 0.3f * c.N.Fbm(x * 0.8f, y * 0.8f, 2),
+                _ => 0.7f + 0.3f * c.N.Fbm(x * 0.6f + b.X, y * 0.6f, 3),
+            };
+            float limb = 0.75f + 0.25f * nz;               // darker towards the edge
+            p.M = mat; p.L = MathF.Min(1, bright * (0.1f + 0.9f * lit) * surf * limb);
+            p.Y = MathF.Min(1, b.Yt + yBoost); p.P = MathF.Min(1, b.Pt + pBoost);
+        }, b.X - ext, b.Y - ext, b.X + ext, b.Y + ext);
+        if (b.Kind == BodyKind.Ringed) Ring(true);
+    }
+
+    /// <summary>The sky's bodies for one place at one hour. Returns the brightest, so a sea can
+    /// carry its reflection.</summary>
+    public static (float x, float y, float r) Heavens(Canvas c, Tod tod, float horizon)
+    {
+        var rng = c.Sub("heavens");
+        byte mat = c.Mat("body", BodyRamp, Edge.Contour, 1, bg: 1.6f);
+        byte day = c.Mat("dayEgg", new[] { " ", "-", "=", "≡", "≡" }, Edge.Contour, 1, bg: 2.4f);
+        byte ring = c.Mat("ring", new[] { "." }, Edge.Linear, 2);
+        int W = c.W;
+
+        // The day-egg: one large bright body on an arc across the sky.
+        float dr = rng.R(3.2f, 5f) * W / 80f;
+        float dir = rng.Chance(0.5f) ? 1 : -1;
+        (float x, float y) ArcAt(float t) => (W * (0.5f + dir * (t - 0.5f) * 0.8f), horizon - MathF.Sin(t * MathF.PI) * horizon * 0.72f + dr * 0.5f);
+        var dayEgg = RandomBody(rng, rng.Chance(0.5f) ? BodyKind.Egg : BodyKind.Banded, 0, 0, dr);
+        dayEgg.Phase = 1; dayEgg.Yt = 1; dayEgg.Pt = 0;
+        var path = new[] { ArcAt(0.1f), ArcAt(0.5f), ArcAt(0.9f) };
+
+        // The lesser bodies, fixed in the sky, kept clear of the day-egg's path.
+        var minors = new List<Body>();
+        int n = rng.I(2, 6);
+        for (int tries = 0; minors.Count < n && tries < 60; tries++)
+        {
+            var kind = (BodyKind)rng.I(0, 5);
+            float r = rng.R(1.8f, 4.2f) * W / 80f;
+            if (kind == BodyKind.Pearl) r *= 0.7f;
+            float x = rng.R(r * 2, W - r * 2), y = rng.R(1 + r, horizon * 0.7f);
+            bool clear = path.All(q => MathF.Abs(q.x - x) > dr * 1.6f + r * 2.4f + 2 || MathF.Abs(q.y - y) > dr + r * 1.6f + 1)
+                && minors.All(m => MathF.Abs(m.X - x) > m.R * 2.4f + r * 2.4f + 1 || MathF.Abs(m.Y - y) > m.R + r + 1);
+            if (clear) minors.Add(RandomBody(rng, kind, x, y, r));
+        }
+
+        float minorBright = tod switch { Tod.Day => 0.78f, Tod.Night => 1f, _ => 0.85f };
+        float pNight = tod == Tod.Night ? 0.3f : 0;
+        foreach (var m in minors)
+        {
+            if (tod == Tod.Night) c.Glow(m.X, m.Y, m.R * 3.5f, 0.2f * m.R / 2, m.Yt, MathF.Max(m.Pt, 0.5f));
+            DrawBody(c, mat, ring, m, m.Kind == BodyKind.Hatched ? minorBright * 0.55f : minorBright, horizon, false, 0, pNight);
+        }
+
         if (tod == Tod.Night)
         {
-            float r = rng.R(3.4f, 4.4f), y = rng.R(horizon * 0.25f, horizon * 0.5f);
-            byte moon = c.Mat("moon", new[] { " ", ".", ":", "o", "O", "@", "@" }, Edge.Contour, 1, bg: 1.6f);
-            float phase = rng.Chance(0.4f) ? 0 : rng.Pick(-1, 1) * rng.R(0.9f, 1.3f);
-            c.Glow(x, y, r * 4.5f, 0.22f, 0f, 0.8f);
-            c.Paint((float px, float py, ref Px p) =>
-            {
-                float dx = px - x, dy = py - y, d = MathF.Sqrt(dx * dx + dy * dy);
-                if (d > r) return;
-                // Crescent: a second, offset disc eats the shadowed side.
-                float sx = px - (x + phase * r), sd = MathF.Sqrt(sx * sx + dy * dy);
-                if (phase != 0 && sd < r) return;
-                float mare = c.N.Fbm(px * 0.6f, py * 0.6f, 3);
-                p.M = moon; p.L = 0.62f + 0.38f * mare; p.Y = 0.05f; p.P = 0.18f;
-            }, x - r, y - r, x + r, y + r);
-            return (x, y, r);
+            var big = minors.Count > 0 ? minors.OrderByDescending(m => m.R).First() : new Body { X = W / 2f, Y = horizon / 2, R = 1 };
+            return (big.X, big.Y, big.R);
         }
-        else
-        {
-            float r = tod == Tod.Day ? rng.R(2.2f, 3f) : rng.R(4.5f, 6.5f);
-            float y = tod == Tod.Day ? rng.R(horizon * 0.12f, horizon * 0.35f) : horizon - r * rng.R(0.1f, 0.6f);
-            byte sun = c.Mat("sun", new[] { " ", "-", "=", "≡", "≡" }, Edge.Contour, 1, bg: 2.4f);
-            c.Glow(x, y, r * (tod == Tod.Day ? 6 : 7), tod == Tod.Day ? 0.25f : 0.45f, 0.95f, 0f, 1.2f);
-            bool striped = tod != Tod.Day;
-            c.Paint((float px, float py, ref Px p) =>
-            {
-                float dx = px - x, dy = py - y;
-                if (dx * dx + dy * dy > r * r || py > horizon) return;
-                // The low sun is cut by bars that widen towards its foot: the retro sunset.
-                if (striped && dy > -r * 0.2f)
-                {
-                    float band = (dy + r * 0.2f) / (r * 1.2f);
-                    if ((py * 1.6f % 1.6f) / 1.6f < band * 0.75f) return;
-                }
-                p.M = sun; p.L = 0.92f + 0.08f * (1 - dy / r); p.Y = 1f; p.P = 0f;
-            }, x - r, y - r, x + r, y + r);
-            return (x, y, r);
-        }
+        var (ex, ey) = tod switch { Tod.Dawn => path[0], Tod.Day => path[1], _ => path[2] };
+        dayEgg.X = ex; dayEgg.Y = ey;
+        c.Glow(ex, ey, dr * (tod == Tod.Day ? 6 : 7), tod == Tod.Day ? 0.25f : 0.45f, 0.95f, 0f, 1.2f);
+        DrawBody(c, day, ring, dayEgg, 1f, horizon, striped: tod != Tod.Day);
+        return (ex, ey, dr);
     }
 
     public static void Clouds(Canvas c, Tod tod, float top, float bottom, float cover)

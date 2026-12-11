@@ -13,7 +13,8 @@ public sealed class CliffArt : AreaArtGenerator
 
         Sky.Paint(c, tod, horizon);
         Sky.Stars(c, tod, horizon, 70);
-        var orb = Sky.Orb(c, tod, rng.R(W * 0.6f, W * 0.85f), horizon);
+        float orbX = rng.R(W * 0.6f, W * 0.85f); // kept so the layout stream is unchanged
+        var orb = Sky.Heavens(c, tod, horizon);
         float cover = rng.R(0.3f, 0.5f);
         Sky.Clouds(c, tod, 1, horizon * 0.8f, tod == Tod.Night ? 0.35f : cover);
 
@@ -299,7 +300,8 @@ public sealed class CropArt : AreaArtGenerator
 
         Sky.Paint(c, tod, horizon);
         Sky.Stars(c, tod, horizon, 60);
-        Sky.Orb(c, tod, rng.R(W * 0.15f, W * 0.85f), horizon);
+        rng.R(0, 1); // kept so the layout stream is unchanged
+        Sky.Heavens(c, tod, horizon);
         Sky.Clouds(c, tod, 1, horizon * 0.85f, rng.R(0.25f, 0.45f));
 
         // Hedges and a copse on the horizon, a farmhouse among them.
