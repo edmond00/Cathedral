@@ -372,6 +372,11 @@ public static class Converter
     /// look the pictures were first drawn in.</summary>
     public static float Contrast = 0.5f;
 
+    /// <summary>How dark the picture is drawn, 0 to 1: the mid tones of the glyphs sink while their
+    /// lights stay (a lamp, the sun, a lit rim), the painted backgrounds sink further, and the corners
+    /// fall into a vignette. 0 is the look before it.</summary>
+    public static float Darkness = 0f;
+
     public static Art Convert(Canvas c, Grit grit, string caption)
     {
         float kC = Math.Clamp(Contrast, 0, 1);
@@ -508,6 +513,7 @@ public static class Converter
             }
 
         ApplyGrit(c, art, grit, fgL, fgY, fgP, bgL, bgY, bgP);
+        Darken(W, H, fgL, bgL);
 
         for (int i = 0; i < W * H; i++)
         {
@@ -515,6 +521,25 @@ public static class Converter
             art.Bg[i] = Palette.Color(bgL[i], bgY[i], bgP[i]);
         }
         return art;
+    }
+
+    /// <summary>The <see cref="Darkness"/> pass, on the finished luminances.</summary>
+    static void Darken(int W, int H, float[] fgL, float[] bgL)
+    {
+        float kD = Math.Clamp(Darkness, 0, 1);
+        if (kD <= 0) return;
+        float gamma = 1 + 0.9f * kD, ground = 1 - 0.6f * kD;
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++)
+            {
+                // The vignette: nothing at the middle, a share of the light gone at the corners.
+                float vx = (x + 0.5f) / W * 2 - 1, vy = (y + 0.5f) / H * 2 - 1;
+                float r2 = Math.Clamp((vx * vx + vy * vy) / 2f, 0, 1);
+                float vig = 1 - 0.55f * kD * MathF.Pow(r2, 1.3f);
+                int i = y * W + x;
+                fgL[i] = MathF.Pow(Math.Clamp(fgL[i], 0, 1), gamma) * vig;
+                bgL[i] = bgL[i] * ground * vig;
+            }
     }
 
     static bool IsOutline(char ch) => ch is >= '\u2500' and <= '\u257F' or '/' or '\\' or '|' or '_' or '-' or '=' or '[' or ']' or '(' or ')';

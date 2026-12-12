@@ -45,6 +45,9 @@ makes three hundred pictures one game:
   eggmoons drawn dark with a lit rim. Judge a generator at it, not around it: a scene painted to
   look right at another level is wrong in game. `ART_C=<0..1>` makes `tools/area_art` render
   another level, to compare.
+- **`Converter.Darkness`** (0, under trial) is a second dial, applied last: the glyphs' mid tones
+  sink while their lights stay, the painted backgrounds sink further, and the corners fall into a
+  vignette. `ART_D=<0..1>` renders another level.
 - **`Palette.Color(l, y, p)`** is the only way a colour is made: grey, pulled toward gold by `y` and
   toward purple by `p`. No generator writes an RGB. This is how the root CLAUDE.md's three-hue rule
   holds for art, and `--area-art-audit` checks every cell of every picture against it.
