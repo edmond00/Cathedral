@@ -84,6 +84,7 @@ public partial class NarrativeController
             foreach (var command in CommandsOf(acts[i]))
                 lines.Add($"click {(command == ActCommand.Tool ? "tool" : "reconsider")} {i}{On(new CommandSymbol(acts[i], command))}");
         }
+        if (!MinimalScreen && SceneHere() != null) lines.Add($"click scene{On(new SceneSymbol(_pov.Where))}");
         if (Exploring) lines.Add($"click exit  ({ExitLabel})");
         return lines;
     }
@@ -371,15 +372,17 @@ public partial class NarrativeController
     }
 
     /// <summary>
-    /// The screen cell of the eye beside the name of where the played member stands, panned into
+    /// The screen cell of the eye before the name of where the played member stands, panned into
     /// view; null when no scene was told there (no eye is drawn).
     /// </summary>
-    public (int X, int Y)? CliSceneEyeCell()
-    {
-        if (MinimalScreen) return null;
-        _map.Reveal(_pov.Where);
-        return _map.EyeCell();
-    }
+    public (int X, int Y)? CliSceneEyeCell() => MinimalScreen ? null : CliSymbolCell(new SceneSymbol(_pov.Where));
+
+    /// <summary>A click on that eye: the scene opened again. Returns an error, or null.</summary>
+    public string? CliClickScene() => MinimalScreen ? "no scene eye in this phase" : CliClickSymbol(new SceneSymbol(_pov.Where));
+
+    /// <summary>The CONTINUE of the scene opened from its eye, while it is open.</summary>
+    public (bool Present, int X, int Y, int Width) CliSceneOpenContinue() =>
+        (_sceneOpen != null && _sceneOpenRegion.Width > 0, _sceneOpenRegion.X, _sceneOpenRegion.Y, _sceneOpenRegion.Width);
 
     /// <summary>The screen cell of an area's card, panned into view; null when the map has no such card.</summary>
     public (int X, int Y)? CliAreaCell(string areaName)
@@ -642,16 +645,20 @@ public partial class NarrativeController
             => will.ToList().FindIndex(t => t.Purpose == aim.Purpose && t.Describe() == aim.Describe()) + 1;
 
         // The scene box: whether it is up and what it shows — the picture's area and hour, how much
-        // of it has appeared, the text — and every scene told this visit. shown_again= is the box
-        // drawn over the eye beside the area's name, which the pointer puts up (`point scene`).
+        // of it has appeared, the text — and every scene told this visit. box=again is the scene
+        // opened from the eye before the area's name (`click scene`); eye= whether that eye is drawn,
+        // reading= whether the pointer is on it and its text is read at the bottom (`point scene`).
         if (All("scene"))
         {
             var snap = _previewSession.Snapshot();
-            outp.Add(SceneBoxUp
+            outp.Add(_sceneOpen is { Picture: { } again }
+                ? $"scene box=again picture=\"{again.Of}\" caption=\"{again.Art.Caption}\" revealed={again.Shown}/{again.Total} text=\"{_sceneOpen.Text.Replace("\n", " ")}\""
+                : SceneBoxUp
                 ? $"scene box=up picture={(snap.Picture is { } pic ? $"\"{pic.Of}\" caption=\"{pic.Art.Caption}\" revealed={pic.Shown}/{pic.Total}" : "none")} "
                   + $"complete={(snap.Complete ? "yes" : "no")} mind=\"{snap.Title}\" text=\"{snap.DisplayText.Replace("\n", " ")}\""
                 : $"scene box=none opens_by_self={(SceneOpensBySelf ? "yes" : "no")}"
-                  + $" shown_again={(!Busy && !IsPopupVisible && SceneUnder(_lastMouseX, _lastMouseY) != null ? "yes" : "no")}");
+                  + $" eye={(!MinimalScreen && SceneHere() != null ? "yes" : "no")}"
+                  + $" reading={(!Busy && !IsPopupVisible && _hovered is SceneSymbol && SceneHere() != null ? "yes" : "no")}");
             foreach (var told in _scenesTold)
                 outp.Add($"scene told area=\"{told.Area.DisplayName}\" period={told.Period} mind={told.Mind.ModusMentisId} "
                        + $"picture={(told.Picture != null ? $"{told.Picture.Art.W}x{told.Picture.Art.H} caption=\"{told.Picture.Art.Caption}\"" : "none")} text=\"{told.Text.Replace("\n", " ")}\"");

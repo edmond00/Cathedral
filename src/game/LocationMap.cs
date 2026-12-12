@@ -523,7 +523,6 @@ public sealed class LocationMap
                                                  object? selectedIcon, bool selectedLit, IMapOverlay? overlay)
     {
         _iconCells.Clear();
-        _eyeAt = null;
         _paintedHere = here;
         var iconsOf = (icons ?? Array.Empty<MapIcon>()).GroupBy(i => i.Area)
                                                         .ToDictionary(g => g.Key, g => g.ToList());
@@ -653,24 +652,15 @@ public sealed class LocationMap
                 for (int x = bx; x < bx + BoxW; x++)
                     Put(x, y, ' ', DarkText, y < by + 2 ? band : fill);
 
-            // The overlay's tokens stand at the right of the name's first row, the eye at the right
-            // of its second.
+            // The overlay's tokens stand at the right of the name's first row, and what it puts
+            // before the name (the scene's eye) at its left.
             int tokenRoom = overlay?.BandRoom(area) ?? 0;
-            bool eye = EyeOn != null && EyeOn.Id == area.Id && known != Known.Unknown;
+            int lead = known == Known.Unknown ? 0 : overlay?.BandLead(area) ?? 0;
             var name = known == Known.Unknown ? new List<string> { "???" }
-                     : WrapName(area.DisplayName, BoxW - 2 - (tokenRoom > 0 ? tokenRoom + 1 : 0), BoxW - 2,
-                                eye ? BoxW - 2 - EyeGlyphs.Length - 1 : BoxW - 2);
+                     : WrapName(area.DisplayName, BoxW - 2 - lead - (tokenRoom > 0 ? tokenRoom + 1 : 0), BoxW - 2);
             for (int line = 0; line < name.Count; line++)
                 for (int i = 0; i < name[line].Length; i++)
-                    Put(bx + 1 + i, by + line, name[line][i], ink);
-            if (eye)
-            {
-                int ex = bx + BoxW - 1 - EyeGlyphs.Length;
-                for (int i = 0; i < EyeGlyphs.Length; i++)
-                    if (EyeLit) Put(ex + i, by + 1, EyeGlyphs[i], DarkText, Config.Colors.BrightYellow);
-                    else Put(ex + i, by + 1, EyeGlyphs[i], i == 1 ? Config.Colors.BrightYellow : Config.Colors.GoldYellow);
-                _eyeAt = (ex, by + 1);
-            }
+                    Put(bx + 1 + (line == 0 ? lead : 0) + i, by + line, name[line][i], ink);
 
             // The narration's third row is the overlay's: what stands in the area.
             if (Narration) continue;
@@ -772,31 +762,25 @@ public sealed class LocationMap
         };
     }
 
-    /// <summary>
-    /// A card's name on its two rows, the first of them only <paramref name="firstWidth"/> wide and
-    /// the second <paramref name="secondWidth"/> (the eye takes the right of it), <paramref name="width"/>
-    /// when not given.
-    /// </summary>
-    private static List<string> WrapName(string text, int firstWidth, int width, int secondWidth = -1)
+    /// <summary>A card's name on its two rows, the first of them only <paramref name="firstWidth"/> wide.</summary>
+    private static List<string> WrapName(string text, int firstWidth, int width)
     {
-        if (secondWidth < 0) secondWidth = width;
         var lines = new List<string>();
         string line = "";
         foreach (var word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
-            int limit = Math.Max(1, lines.Count == 0 ? firstWidth : secondWidth);
+            int limit = Math.Max(1, lines.Count == 0 ? firstWidth : width);
             string w = word.Length > limit ? word[..limit] : word;
             if (line.Length == 0) line = w;
             else if (line.Length + 1 + w.Length <= limit) line += " " + w;
-            else { lines.Add(line); line = word.Length > secondWidth ? word[..secondWidth] : word; }
+            else { lines.Add(line); line = word.Length > width ? word[..width] : word; }
         }
         if (line.Length > 0) lines.Add(line);
-        if (lines.Count > 1 && lines[1].Length > secondWidth) lines[1] = lines[1][..(secondWidth - 1)] + "…";
         if (lines.Count > 2)
         {
             lines = lines.Take(2).ToList();
             string last = lines[^1];
-            lines[^1] = (last.Length >= secondWidth ? last[..(secondWidth - 1)] : last) + "…";
+            lines[^1] = (last.Length >= width ? last[..(width - 1)] : last) + "…";
         }
         return lines;
     }
@@ -971,6 +955,9 @@ public sealed class LocationMap
     {
         /// <summary>How many cells at the right of <paramref name="area"/>'s name the overlay will draw on.</summary>
         int BandRoom(Area area);
+
+        /// <summary>How many cells at the left of the first row of <paramref name="area"/>'s name the overlay will draw on.</summary>
+        int BandLead(Area area);
 
         void Paint(MapCanvas canvas);
     }
@@ -1749,46 +1736,6 @@ public sealed class LocationMap
         foreach (var (area, (bx, by)) in _boxAt)
             if (cx >= bx && cx < bx + BoxW && cy >= by && cy < by + BoxH) return area;
         return null;
-    }
-
-    /// <summary>
-    /// The card that carries the eye at the right of its name's second row: where the member stands,
-    /// once a scene was told there. The pointer on the eye shows that scene again.
-    /// </summary>
-    public Area? EyeOn { get; set; }
-
-    /// <summary>The eye is under the pointer: drawn inverted.</summary>
-    public bool EyeLit { get; set; }
-
-    /// <summary>The eye, three cells wide.</summary>
-    public const string EyeGlyphs = "<⊙>";
-
-    // The canvas cell of the eye's first glyph as last drawn, or null when no card carried it.
-    private (int X, int Y)? _eyeAt;
-
-    /// <summary>
-    /// The area whose eye is under screen cell (<paramref name="x"/>, <paramref name="y"/>) as last
-    /// drawn, or null.
-    /// </summary>
-    public Area? EyeAt(int x, int y)
-    {
-        if (_eyeAt is not { } at || EyeOn == null) return null;
-        var (left, top, w, h) = _shownAt;
-        if (x < left || y < top || x >= left + w || y >= top + h) return null;
-        int cx = _viewX + x - left, cy = _viewY + y - top;
-        return cy == at.Y && cx >= at.X && cx < at.X + EyeGlyphs.Length ? EyeOn : null;
-    }
-
-    /// <summary>
-    /// The screen cell of the eye's middle glyph as last drawn, or null when no card carries it or
-    /// it is out of view. For the CLI's <c>point scene</c>.
-    /// </summary>
-    public (int X, int Y)? EyeCell()
-    {
-        if (_eyeAt is not { } at || EyeOn == null) return null;
-        var (left, top, w, h) = _shownAt;
-        int x = left + at.X + 1 - _viewX, y = top + at.Y - _viewY;
-        return x >= left && y >= top && x < left + w && y < top + h ? (x, y) : null;
     }
 
     /// <summary>The tag of the routine icon under screen cell (<paramref name="x"/>, <paramref name="y"/>) as last drawn, or null.</summary>

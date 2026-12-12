@@ -133,32 +133,39 @@ public partial class NarrativeController
         => _scenesTold.LastOrDefault(s => s.Area.Id == _pov.Where.Id && s.Period == Period)
         ?? _scenesTold.LastOrDefault(s => s.Area.Id == _pov.Where.Id);
 
-    /// <summary>The pointer is on the eye beside the name of where the member stands: its scene, when one was told.</summary>
-    private SceneTold? SceneUnder(int x, int y)
-        => !MinimalScreen && _map.EyeAt(x, y) is { } named && named.Id == _pov.Where.Id ? SceneHere() : null;
-
     /// <summary>
-    /// Puts the eye on the card of where the member stands once a scene was told there, lit while the
-    /// pointer is on it. Before the map is drawn, each frame.
+    /// The scene opened again by a click on its eye (<see cref="SceneSymbol"/>): its picture whole,
+    /// its text and a CONTINUE that closes it. Null while none is open.
     /// </summary>
-    private void PlaceSceneEye()
+    private SceneTold? _sceneOpen;
+    private (int X, int Y, int Width) _sceneOpenRegion;
+    private bool _sceneOpenHovered;
+
+    /// <summary>The scene where the member stands can be opened again: one was told there, with a picture.</summary>
+    private bool CanOpenScene => !MinimalScreen && SceneHere() is { Picture: not null };
+
+    /// <summary>A click on the eye: the scene told where the member stands, opened whole.</summary>
+    private void OpenScene()
     {
-        _map.EyeOn = !MinimalScreen && _walk == null && SceneHere() != null ? _pov.Where : null;
-        _map.EyeLit = _map.EyeOn != null && !Busy && !IsPopupVisible && SceneUnder(_lastMouseX, _lastMouseY) != null;
+        if (SceneHere() is not { Picture: { } picture } told) return;
+        picture.RevealAll();
+        _sceneOpen = told;
+        _sceneOpenHovered = false;
     }
 
-    /// <summary>Draws the scene again, whole and with no button: the pointer is on the eye beside the area's name.</summary>
-    private void RenderSceneAgain(SceneTold told)
+    /// <summary>Its CONTINUE, or Escape: back to the map.</summary>
+    private void CloseScene()
     {
-        // Shown again, the picture is whole: it was, before the CONTINUE that closed it.
-        if (told.Picture is { } picture)
-        {
-            picture.RevealAll();
-            _ui.RenderSceneBox(picture, PreviewTitles.For(told.Mind), new[] { told.Text }, writing: false, button: false,
-                               continueHovered: false, reading: true, clearOfRow: _lastMouseY);
-        }
-        else
-            _ui.RenderReadingBox(PreviewTitles.For(told.Mind), told.Text);
+        _sceneOpen = null;
+        _sceneOpenRegion = default;
+        _sceneOpenHovered = false;
+    }
+
+    /// <summary>The scene opened again, whole, with its CONTINUE.</summary>
+    private void RenderSceneOpen(SceneTold told)
+    {
+        _sceneOpenRegion = _ui.RenderSceneBox(told.Picture!, PreviewTitles.For(told.Mind), new[] { told.Text },
+                                              writing: false, button: true, continueHovered: _sceneOpenHovered);
     }
 
     /// <summary>

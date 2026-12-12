@@ -170,9 +170,12 @@ Run `help` for the authoritative list. The essentials:
                             comes back to the map under an INTERRUPTED result box, which
                             `click continue` takes down
   point exit                hover the way out: LEAVE, or RUNAWAY
-  point scene               hover the eye beside the played member's area name on the narration map: shows the last scene
-                            told there again (picture and text, no button). `inspect scene` then reads
-                            `shown_again=yes`; it also reads the scene box (`box=up picture="Area · Period"
+  point scene               hover the eye (ʘ) before the played member's area name on the narration map: the
+                            last scene told there is read at the bottom, as any symbol's text is.
+                            `inspect scene` then reads `reading=yes` (and `eye=yes|no` whether it is drawn).
+  click scene               the same eye clicked: the scene opened again, picture whole, text and
+                            CONTINUE; `inspect scene` reads `box=again`, `click continue` closes it.
+                            `inspect scene` also reads the scene box (`box=up picture="Area · Period"
                             caption=… revealed=a/b`) and one `scene told area= period= …` line per scene
   point organ <part-id>     hover an organ part on the Anatomy tab's body art (right_arm,
                             left_hand…), so the panel shows that part's derived stats — the
