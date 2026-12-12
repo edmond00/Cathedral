@@ -98,7 +98,7 @@ public sealed class Land
     /// <paramref name="height"/> cells. <paramref name="near"/> 0 is the palest and farthest, 1 a
     /// near, dark silhouette.
     /// </summary>
-    public Func<float, float> Relief(ReliefKind kind, float height, float near = 0f, float? baseY = null, float x0 = 0, float x1 = float.MaxValue, bool snow = false)
+    public Func<float, float> Relief(ReliefKind kind, float height, float near = 0f, float? baseY = null, float x0 = 0, float x1 = float.MaxValue, bool snow = false, Func<float, float> shape = null)
     {
         if (kind == ReliefKind.None) return x => Horizon;
         float b = baseY ?? Horizon + 0.3f;
@@ -115,10 +115,14 @@ public sealed class Land
             ReliefKind.Peaks => x => b - height * MathF.Pow(N.Ridged(off + x * 0.06f / K, off * 0.5f, 5), 1.4f) * 1.2f,
             ReliefKind.Mesas => x =>
             {
-                float n = N.Fbm(off + x * 0.03f / K, off, 3);
-                float s = MathF.Floor(n / step) * step;           // flat tops, sheer sides
-                float edge = Math.Clamp((n - s) / step * 6 - 5, 0, 1);
-                return b - height * Math.Clamp(s + edge * step, 0, 1.1f);
+                // Separate tables on the skyline: flat tops on sheer sides over a skirt of talus,
+                // each its own height, open plain between them.
+                float n = N.Fbm(off + x * 0.045f / K, off, 3);
+                float thr = 0.42f + step * 0.25f;
+                float top = Math.Clamp((n - thr) * 14, 0, 1);
+                float talus = Math.Clamp((n - thr + 0.07f) * 4, 0, 0.35f);
+                float tier = 0.75f + 0.35f * N.Value(MathF.Floor((off + x * 0.045f / K) * 1.5f), 3);
+                return b - height * MathF.Max(top * tier, talus);
             },
             ReliefKind.Dunes => x => b - height * (0.4f + 0.6f * MathF.Abs(MathF.Sin(off + x * 0.08f / K + N.Fbm(off + x * 0.03f, 1, 2) * 3))),
             ReliefKind.Treeline => x => b - height * (0.55f + 0.45f * N.Fbm(off + x * 0.25f / K, off, 3)),
@@ -141,6 +145,7 @@ public sealed class Land
             },
             _ => x => b,
         };
+        if (shape != null) { var raw = top; top = x => b - (b - raw(x)) * shape(x); }
         string[] ramp = kind switch
         {
             ReliefKind.Treeline or ReliefKind.Palms => Ramps.Foliage,
@@ -247,7 +252,9 @@ public sealed class Land
                     pattern = 0.6f + 0.6f * N.Fbm(o + x * 0.12f, y * 0.4f, 3);
                     break;
             }
-            float lum = l0 * bright * (0.55f + 0.6f * tex) * pattern * (0.75f + 0.4f * d);
+            // The ground rolls: broad swells and the shadows of clouds, so no plain is one flat tone.
+            float swell = N.Fbm(o * 0.7f + x * 0.03f / K, y * 0.22f / K + o, 2);
+            float lum = 1.3f * l0 * bright * (0.55f + 0.6f * tex) * pattern * (0.75f + 0.4f * d) * (0.72f + 0.56f * swell);
             lum = lum * (0.3f + 0.7f * Li.K) + 0.04f;
             // Haze: the far ground melts into the horizon's colour.
             float haze = MathF.Pow(1 - d, 3) * 0.6f;
@@ -354,7 +361,7 @@ public sealed class Land
     {
         float s = Scale(d) * size;
         float baseY = YAt(d);
-        float dk = (0.55f + 0.45f * (1 - d)) * Li.K * (1 - shadow);   // far trees paler, near darker
+        float dk = (0.55f + 0.45f * (1 - d)) * Li.K * (1 - shadow) * 1.45f;   // far trees paler, near darker
         var (fy, fp) = Li.Tint(0.15f, Li.Dark ? 0.5f : 0.05f);
         byte bark = M($"bark{C.Mats.Count}", Ramps.Bark, Edge.Contour, 6 + (int)(d * 4));
         byte leaf = M($"leaf{C.Mats.Count}", kind is TreeKind.Conifer or TreeKind.Krumm ? Ramps.Needles : Ramps.Foliage, Edge.Contour, 7 + (int)(d * 4), bg: 1.2f);
@@ -371,8 +378,8 @@ public sealed class Land
                 float lumpy = 1 + (N.Value(o + px * 1.3f / K, py * 1.3f / K) - 0.5f) * 0.5f;
                 if (d2 > lumpy) return;
                 float nz = MathF.Sqrt(MathF.Max(0, 1 - d2));
-                float l = Math.Clamp(-(u * lx + v * ly) * 0.6f + nz * 0.5f, 0, 1);
-                p.M = leaf; p.L = 0.04f + lit * dk * (0.3f + 0.7f * l) * (0.85f + 0.3f * N.Value(px * 2.1f, py * 2.1f));
+                float l = Math.Clamp((u * lx + v * ly) * 0.6f + nz * 0.5f, 0, 1);   // lit from above and the day's side
+                p.M = leaf; p.L = 0.04f + lit * dk * (0.22f + 0.78f * l) * (0.85f + 0.3f * N.Value(px * 2.1f, py * 2.1f));
                 p.Y = fy * l; p.P = fp;
             }, cx - rx - 1, cy - ry - 1, cx + rx + 1, cy + ry + 1);
         }
@@ -430,7 +437,7 @@ public sealed class Land
                     float cx = x + lean * (1 - t);
                     if (MathF.Abs(px - cx) > half) return;
                     float side = (px - cx) / half;
-                    float l = Math.Clamp(0.55f - side * lx * 0.5f + 0.25f * tier, 0, 1);
+                    float l = Math.Clamp(0.55f + side * lx * 0.5f + 0.25f * tier, 0, 1);
                     p.M = leaf; p.L = 0.04f + dk * (0.25f + 0.6f * l); p.Y = fy * l; p.P = fp;
                 }, x - r - 3, baseY - h - 1, x + r + 3 + lean, baseY);
                 break;
@@ -516,7 +523,7 @@ public sealed class Land
             if (d2 > 1 + (N.Fbm(o + px * 0.5f, py * 0.5f, 2) - 0.5f) * 0.6f) return;
             float nz = MathF.Sqrt(MathF.Max(0, 1 - d2));
             float l = Math.Clamp(u * lx - v * 0.6f + nz * 0.4f, 0, 1);
-            pp.M = m; pp.L = (0.12f + 0.75f * l) * Li.K * (0.7f + 0.3f * N.Fbm(px, py, 2)) + 0.03f; pp.Y = ty; pp.P = tp;
+            pp.M = m; pp.L = (0.3f + 0.75f * l) * Li.K * (0.7f + 0.3f * N.Fbm(px, py, 2)) + 0.03f; pp.Y = ty; pp.P = tp;
             if (snowCap && v < -0.3f) { pp.L = MathF.Min(1, pp.L + 0.45f * Li.K); pp.P = MathF.Max(pp.P, 0.15f); }
         }, x - rx - 1, cy - ry - 1, x + rx + 1, cy + ry + 1);
     }
@@ -525,6 +532,144 @@ public sealed class Land
     {
         var spots = Enumerable.Range(0, n).Select(_ => (x: R.R(-2, W + 2), d: R.R(d0, d1))).OrderBy(s => s.d).ToList();
         foreach (var (x, d) in spots) Boulder(x, d, size * R.R(0.6f, 1.3f), snow);
+    }
+
+    /// <summary>
+    /// A butte or mesa standing on the ground at (x, d): sheer banded sides under a flat (or broken)
+    /// top, a skirt of talus at its foot, lit on the side the light is. <paramref name="width"/> and
+    /// <paramref name="height"/> are in cells at the foreground scale.
+    /// </summary>
+    public void Butte(float x, float d, float width, float height, bool strata = true, float broken = 0f, float y = 0.3f, float p = 0.05f)
+    {
+        float s = Scale(d), w = width * s, h = height * s, b = YAt(d);
+        byte face = M($"butte{C.Mats.Count}", strata ? Sky.StrataRamp : Ramps.Rock, Edge.Contour, 6 + (int)(d * 4), bg: 1.2f);
+        float o = R.R(0, 100), lean = R.R(-0.12f, 0.12f);
+        float lx = Sun.x > x ? 1 : -1;
+        var (ty, tp) = Li.Tint(y, p);
+        C.Paint((float px, float py, ref Px pp) =>
+        {
+            float t = (b - py) / h;                       // 0 at the foot, 1 at the top
+            if (t < 0) return;
+            float talus = MathF.Max(0, 0.32f - t) * 1.6f;     // the skirt widens to the foot
+            float half = w * 0.5f * (1 + talus) + (N.Fbm(o + py * 0.5f, 1, 2) - 0.5f) * 1.4f * s;
+            float cx = x + lean * t * h;
+            float u = (px - cx) / half;
+            if (MathF.Abs(u) > 1) return;
+            float topY = 1 - broken * MathF.Max(0, N.Fbm(o + px * 0.25f / K, 7, 2) - 0.35f) * 1.6f;
+            if (t > topY) return;
+            float side = Math.Clamp(0.5f + u * lx * 0.55f, 0, 1);
+            float band = strata ? 0.8f + 0.25f * MathF.Sin(py * 1.6f + N.Fbm(px * 0.1f, py * 0.1f, 2) * 2) : 1;
+            float lum = (0.36f + 0.55f * side) * band * (0.8f + 0.3f * N.Fbm(px * 0.6f, py * 0.6f, 2));
+            if (t < 0.32f) lum *= 0.85f;                   // the talus in the face's shadow
+            if (topY - t < 0.06f) lum += 0.15f;           // the lit rim of the top
+            pp.M = face; pp.L = lum * Li.K + 0.04f; pp.Y = ty; pp.P = tp;
+        }, x - w - 2, b - h - 1, x + w + 2, b + 0.5f);
+    }
+
+    /// <summary>A hoodoo, a stack or a pillar of rock at (x, d): a column narrowing to a cap.</summary>
+    public void Spire(float x, float d, float width, float height, bool cap = true)
+    {
+        float s = Scale(d), w = width * s, h = height * s, b = YAt(d);
+        byte m = M($"spire{C.Mats.Count}", Sky.StrataRamp, Edge.Contour, 6 + (int)(d * 4));
+        float o = R.R(0, 100), lx = Sun.x > x ? 1 : -1;
+        var (ty, tp) = Li.Tint(0.3f, 0.05f);
+        C.Paint((float px, float py, ref Px pp) =>
+        {
+            float t = (b - py) / h;
+            if (t < 0 || t > 1) return;
+            float hw = w * 0.5f * (1.15f - 0.55f * t + 0.25f * MathF.Sin(t * 9 + o)) ;
+            if (cap && t > 0.82f) hw = w * 0.5f * 1.1f * MathF.Sqrt(MathF.Max(0, 1 - (t - 0.91f) * (t - 0.91f) * 120));
+            float u = (px - x) / MathF.Max(0.4f, hw);
+            if (MathF.Abs(u) > 1) return;
+            float lum = (0.22f + 0.6f * Math.Clamp(0.5f + u * lx * 0.6f, 0, 1)) * (0.8f + 0.25f * MathF.Sin(py * 1.8f));
+            pp.M = m; pp.L = lum * Li.K + 0.04f; pp.Y = ty; pp.P = tp;
+        }, x - w - 2, b - h - 1, x + w + 2, b + 0.5f);
+    }
+
+    /// <summary>A cairn at (x, d): flat stones piled into a cone, the top one smallest.</summary>
+    /// <summary>Jumbled blocks of ice or rock: every block its own facet and tone, dark joints between,
+    /// bigger towards the viewer. For seracs, pressure ridges, block fields. top(x) bounds them above.</summary>
+    public void Blocks(Func<float, float> top, float bottom, float size, bool ice, float bright = 1f)
+    {
+        byte[] mats = { M($"blocksA{C.Mats.Count}", ice ? Ramps.Ice : Ramps.Rock, Edge.Contour, 8, bg: 1.3f),
+                        M($"blocksB{C.Mats.Count}", ice ? Ramps.Snow : Ramps.Rock, Edge.Contour, 8, bg: 1.3f) };
+        float o = R.R(0, 100);
+        bool sunLeft = Sun.x < W / 2;
+        C.Paint((float x, float y, ref Px p) =>
+        {
+            float t = top(x);
+            if (y < t || y > bottom) return;
+            float s = size * Scale(DepthAt(y)) + 0.6f;
+            var (d1, d2, id) = N.Voronoi(o + x / (1.6f * s), y / s);
+            var (e1, _, _) = N.Voronoi(o + (x + (sunLeft ? -0.4f : 0.4f)) / (1.6f * s), (y - 0.3f) / s);
+            float face = 0.35f + 0.65f * (((id >> 5) & 0xFF) / 255f);
+            float lit = Math.Clamp(0.5f + (d1 - e1) * 6, 0, 1);             // the side towards the light
+            float joint = Math.Clamp((d2 - d1) * 5, 0, 1);
+            float crest = y - t < 0.7f ? 0.25f : 0;
+            p.M = mats[id & 1];
+            p.L = MathF.Min(1, (0.08f + (ice ? 1.35f : 1f) * bright * Li.K * (face * 0.5f + lit * 0.45f + crest)) * (0.3f + 0.7f * joint));
+            (p.Y, p.P) = Li.Tint(ice ? 0.02f : 0.1f, ice ? 0.3f : 0.08f);
+        }, 0, 0, W, bottom + 0.5f);
+    }
+
+    /// <summary>An iceberg standing in the sea at depth d: a table with sheer walls, or a broken pinnacle;
+    /// its sunward face bright, the other blue-shadowed, its image under it in the water.</summary>
+    public void Berg(float x, float d, float width, float height, bool tabular)
+    {
+        float s = Scale(d), hw = width * s / 2, h = height * s, b = YAt(d), o = R.R(0, 100);
+        byte m = M($"berg{C.Mats.Count}", Ramps.Snow, Edge.Contour, 10, bg: 1.5f);
+        Func<float, float> top = px =>
+        {
+            float u = (px - x) / hw;
+            if (MathF.Abs(u) >= 1) return b + 1;
+            float n = N.Fbm(o + px * 0.25f / K, 1, 3);
+            return tabular
+                ? b - h * Math.Clamp((1 - MathF.Abs(u)) * 7, 0, 1) * (0.85f + 0.15f * n)
+                : b - h * MathF.Pow(1 - MathF.Abs(u), 0.8f) * (0.55f + 0.6f * N.Ridged(o + px * 0.18f / K, 2, 3));
+        };
+        bool sunLeft = Sun.x < x;
+        C.Paint((float px, float py, ref Px p) =>
+        {
+            float t = top(px);
+            float u = (px - x) / hw;
+            if (py >= t && py <= b)
+            {
+                float side = sunLeft ? -u : u;
+                float slope = Math.Clamp((top(px - 0.5f) - top(px + 0.5f)) * (sunLeft ? -1 : 1) * 0.8f, -1, 1);
+                float lum = 0.78f + 0.18f * side + 0.1f * slope + 0.1f * N.Fbm(px * 0.5f, py * 0.3f, 2);
+                if (py - t < 0.6f) lum += 0.2f;
+                p.M = m; p.L = MathF.Min(1, lum * (0.3f + 0.85f * Li.K) + 0.08f);
+                p.Y = Li.Y * 0.3f; p.P = MathF.Max(Li.P, 0.2f + 0.25f * MathF.Max(0, -side));
+            }
+            else if (py > b && py < b + (b - t) * 0.6f && t < b)
+            {
+                // the reflection, broken by the swell
+                float wob = N.Fbm(px * 0.3f, py * 1.5f + o, 2);
+                if (wob < 0.4f) return;
+                p.L = MathF.Max(p.L, (0.25f + 0.2f * wob) * (0.4f + 0.6f * Li.K)); p.P = MathF.Max(p.P, 0.3f);
+            }
+        }, x - hw - 1, b - h * 1.3f - 1, x + hw + 1, b + h);
+    }
+
+    public void Cairn(float x, float d, float size = 1f)
+    {
+        float s = Scale(d) * size, b = YAt(d);
+        byte m = M($"cairn{C.Mats.Count}", Ramps.Rock, Edge.Contour, 7 + (int)(d * 4));
+        float lx = Sun.x > x ? 1 : -1;
+        int n = 5;
+        float y = b;
+        for (int i = 0; i < n; i++)
+        {
+            float rx = (2.6f - i * 0.42f) * s, ry = 0.55f * s, cx = x + R.R(-0.3f, 0.3f) * s, cy = y - ry;
+            C.Paint((float px, float py, ref Px p) =>
+            {
+                float u = (px - cx) / rx, v = (py - cy) / ry;
+                if (u * u + v * v > 1) return;
+                p.M = m; p.L = (0.22f + 0.55f * Math.Clamp(0.5f + u * lx * 0.5f - v * 0.3f, 0, 1)) * Li.K + 0.04f;
+                (p.Y, p.P) = Li.Tint(0.05f, 0.08f);
+            }, cx - rx - 1, cy - ry - 1, cx + rx + 1, cy + ry + 1);
+            y -= ry * 1.5f;
+        }
     }
 
     /// <summary>A standing stone at (x, d).</summary>
@@ -540,7 +685,7 @@ public sealed class Land
             float cx = x + lean * t * h, hw = w * (1 - 0.35f * t * t);
             float u = (px - cx) / hw;
             if (MathF.Abs(u) > 1) return;
-            p.M = m; p.L = (0.12f + 0.4f * (Sun.x > x ? 1 - u : 1 + u) * 0.5f + 0.1f * N.Fbm(px, py * 0.5f, 2)) * Li.K + 0.03f;
+            p.M = m; p.L = (0.16f + 0.6f * (Sun.x > x ? 1 + u : 1 - u) * 0.5f + 0.15f * N.Fbm(px, py * 0.5f, 2)) * Li.K + 0.03f;
             (p.Y, p.P) = Li.Tint(0.05f, 0.08f);
         }, x - w - 3, b - h - 1, x + w + 3, b + 0.3f);
     }
@@ -559,8 +704,9 @@ public sealed class Land
             float prof = pointed > 0 ? MathF.Pow(1 - MathF.Abs(u), 1 + pointed) : MathF.Sqrt(1 - u * u);
             float top = b - h * prof;
             if (py < top || py > b) return;
-            float lit = Math.Clamp(0.55f + u * lx * 0.45f, 0, 1);
-            p.M = m; p.L = l0 * (0.5f + 0.9f * lit) * (0.8f + 0.3f * N.Fbm(px * 0.5f, py * 0.5f, 2)) * Li.K + 0.04f;
+            float lit = Math.Clamp(0.5f + u * lx * 0.6f + (py - top < 0.8f ? 0.25f : 0), 0, 1);
+            float foot = 1 - 0.35f * Math.Clamp((py - (b - h * 0.25f)) / MathF.Max(0.5f, h * 0.25f), 0, 1);
+            p.M = m; p.L = l0 * (0.5f + 1.1f * lit) * foot * (0.8f + 0.3f * N.Fbm(px * 0.5f, py * 0.5f, 2)) * Li.K + 0.04f;
             (p.Y, p.P) = Li.Tint(y0, p0);
         }, x - w - 1, b - h - 1, x + w + 1, b + 0.5f);
     }
@@ -581,12 +727,12 @@ public sealed class Land
             {
                 float broken = b - h * (0.4f + 0.7f * N.Fbm(o + px * 0.4f, 1, 2));
                 if (py < broken) return;
-                p.M = wall; p.L = (0.18f + 0.25f * N.Fbm(px, py, 2)) * Li.K + 0.03f; (p.Y, p.P) = Li.Tint(0.05f, 0.1f);
+                p.M = wall; p.L = (0.26f + 0.36f * N.Fbm(px, py, 2)) * Li.K + 0.03f; (p.Y, p.P) = Li.Tint(0.05f, 0.1f);
                 return;
             }
             if (py < gable) return;
-            if (py < ry) { p.M = roof; p.L = (0.16f + 0.2f * (Sun.x > px ? 0.8f : 0.5f)) * Li.K + 0.03f; (p.Y, p.P) = Li.Tint(0.35f, 0.08f); return; }
-            p.M = wall; p.L = (0.2f + 0.25f * (Sun.x > x ? 1 : 0.6f) * N.Fbm(px * 0.6f, py, 2)) * Li.K + 0.04f; (p.Y, p.P) = Li.Tint(0.08f, 0.05f);
+            if (py < ry) { p.M = roof; p.L = (0.22f + 0.32f * (Sun.x > px ? 0.8f : 0.45f)) * Li.K + 0.03f; (p.Y, p.P) = Li.Tint(0.35f, 0.08f); return; }
+            p.M = wall; p.L = (0.3f + 0.4f * (Sun.x > x ? 1 : 0.6f) * N.Fbm(px * 0.6f, py, 2)) * Li.K + 0.04f; (p.Y, p.P) = Li.Tint(0.08f, 0.05f);
         }, x - w / 2 - 1, b - h - roofH - 1, x + w / 2 + 1, b + 0.5f);
         if (!ruined)
         {
@@ -608,11 +754,11 @@ public sealed class Land
         {
             float t = i / (float)posts;
             float d = da + (db - da) * t, x = xa + (xb - xa) * t, y = YAt(d), h = height * Scale(d);
-            C.Line(rail, x, y, x, y - h, MathF.Max(0.4f, 0.5f * Scale(d)), 0.3f * Li.K + 0.08f, Li.Y * 0.5f + 0.2f, Li.P);
+            C.Line(rail, x, y, x, y - h, MathF.Max(0.45f, 0.6f * Scale(d)), 0.5f * Li.K + 0.1f, Li.Y * 0.5f + 0.2f, Li.P);
             if (rails && i > 0)
             {
-                C.Line(rail, prevX, prevY - prevH * 0.8f, x, y - h * 0.8f, 0.35f, 0.25f * Li.K + 0.06f, 0.2f, Li.P);
-                C.Line(rail, prevX, prevY - prevH * 0.4f, x, y - h * 0.4f, 0.35f, 0.22f * Li.K + 0.06f, 0.2f, Li.P);
+                C.Line(rail, prevX, prevY - prevH * 0.8f, x, y - h * 0.8f, 0.4f, 0.45f * Li.K + 0.08f, 0.2f, Li.P);
+                C.Line(rail, prevX, prevY - prevH * 0.4f, x, y - h * 0.4f, 0.4f, 0.4f * Li.K + 0.08f, 0.2f, Li.P);
             }
             prevX = x; prevY = y; prevH = h;
         }
@@ -626,26 +772,30 @@ public sealed class Land
     }
 
     /// <summary>A sheer rock wall rising on one side of the picture, from x edge to <paramref name="inner"/>.</summary>
-    public Func<float, float> Wall(bool left, float inner, float top = 0f, float jag = 6f, float bright = 1f, bool strata = false)
+    public Func<float, float> Wall(bool left, float inner, float top = 0f, float jag = 6f, float bright = 1f, bool strata = false, float lean = 0f)
     {
         string[] rr = strata ? Sky.StrataRamp : Ramps.Rock;
         byte[] mats = { M($"wallA{C.Mats.Count}", rr, Edge.Contour, 8, bg: 1.3f), M($"wallB{C.Mats.Count}", rr, Edge.Contour, 7, bg: 1.3f) };
         float o = R.R(0, 100);
-        Func<float, float> edge = y => inner + (N.Fbm(o + y * 0.12f, 2, 4) - 0.5f) * jag * K * 2;
+        // lean > 0 brings the face further into the gap towards the top: a gully narrowing as it climbs.
+        Func<float, float> edge = y => inner + (left ? 1 : -1) * lean * W * (0.5f - y / H) + (N.Fbm(o + y * 0.12f, 2, 4) - 0.5f) * jag * K * 2;
         bool facing = left ? Sun.x > W / 2 : Sun.x < W / 2;
         C.Paint((float x, float y, ref Px p) =>
         {
             float e = edge(y);
             if (left ? x > e : x < e) return;
             if (y < top + (N.Fbm(o + x * 0.1f, 5, 2) - 0.5f) * 4) return;
-            var (d1, d2, id) = N.Voronoi(o + x / (5 * K), y / (3 * K));
-            float face = ((id >> 3) & 0xFF) / 255f;
+            var (d1, d2, id) = N.Voronoi(o + x / (6 * K), y / (2.6f * K));
+            // Blocks of rock, each its own face; the joints between them dark, the edge that faces the
+            // open air catching the light, and the whole wall lit more from the sky above.
+            float face = 0.45f + 0.55f * (((id >> 3) & 0xFF) / 255f);
             float toward = Math.Clamp(1 - MathF.Abs(x - e) / (12 * K), 0, 1);
-            float joint = Math.Clamp((d2 - d1) * 3, 0, 1);
-            float lum = 0.07f + bright * Li.K * (face * 0.45f + toward * (facing ? 0.4f : 0.15f)) * (0.55f + 0.45f * joint);
+            float joint = Math.Clamp((d2 - d1) * 4, 0, 1);
+            float sky = 0.65f + 0.35f * Math.Clamp(1 - y / H, 0, 1);
+            float lum = 0.06f + bright * Li.K * sky * (face * 0.62f + toward * (facing ? 0.4f : 0.18f)) * (0.35f + 0.65f * joint);
             if (strata) lum *= 0.8f + 0.25f * MathF.Sin(y * 1.4f + N.Fbm(x * 0.1f, y * 0.1f, 2) * 3);
             p.M = mats[id & 1]; p.L = lum; (p.Y, p.P) = Li.Tint(strata ? 0.35f : 0.05f, 0.1f);
-        }, left ? 0 : MathF.Max(0, inner - jag * K * 2), 0, left ? inner + jag * K * 2 : W, H);
+        }, left ? 0 : MathF.Max(0, inner - jag * K * 2 - lean * W * 0.5f), 0, left ? inner + jag * K * 2 + lean * W * 0.5f : W, H);
         return edge;
     }
 
@@ -748,7 +898,7 @@ public sealed class Land
         {
             float s = Scale(d), w = width * s, b = YAt(d), lean = r.R(-0.06f, 0.06f);
             byte bark = M($"trunk{C.Mats.Count}", pale ? new[] { " ", ".", ":", "|", "‖", "│" } : Ramps.Bark, Edge.Contour, 6 + (int)(d * 4));
-            float lit = (0.25f + 0.35f * (1 - d)) * Li.K * (pale ? 1.8f : 1f);
+            float lit = (0.4f + 0.3f * (1 - d)) * Li.K * (pale ? 1.6f : 1f);
             float side = Sun.x > x ? 1 : -1;
             C.Paint((float px, float py, ref Px p) =>
             {
@@ -757,7 +907,7 @@ public sealed class Land
                 float u = (px - cx) / (w * flare);
                 if (MathF.Abs(u) > 1) return;
                 float bk = N.Fbm(px * 1.5f / K, py * 0.25f / K, 3);
-                p.M = bark; p.L = 0.04f + lit * (0.55f + 0.45f * u * side) * (0.7f + 0.5f * bk);
+                p.M = bark; p.L = 0.05f + lit * (0.6f + 0.4f * u * side) * (0.7f + 0.5f * bk);
                 (p.Y, p.P) = Li.Tint(0.1f, Li.Dark ? 0.5f : 0.1f);
             }, x - w * 3.5f - H * 0.08f, 0, x + w * 3.5f + H * 0.08f, b + 0.4f);
         }

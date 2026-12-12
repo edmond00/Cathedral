@@ -72,10 +72,28 @@ public sealed class SinkholeArt : LandArt
     protected override void Compose(Land l)
     {
         Kit.Open(l, GroundKind.Grass, ReliefKind.Treeline, 4);
-        var hole = l.Pond(l.W * 0.5f, 0.55f, 26, 0.3f);
-        var dark = l.C.Mat("hole", Ramps.Dark, Edge.Contour, 9);
-        l.C.Paint((float x, float y, ref Px p) => { if (y > l.Horizon && hole(x, y)) { p.M = dark; p.L = 0.02f + 0.05f * l.N.Fbm(x, y, 2); p.P = 0.4f; p.Y = 0; } });
-        l.Scatter("♣%", 0.1f, 0.5f, 0.2f, 0, 0.3f, 1f, (x, y) => !hole(x, y), "ferns at the lip");
+        // The ground fallen in: the far wall of the shaft lit down to where the dark takes it.
+        float cx = l.W * l.R.R(0.42f, 0.58f), cy = l.YAt(0.55f), rx = 18 * l.K, ry = 5.5f * l.K, o = l.R.R(0, 100);
+        byte rock = l.C.Mat("sink wall", Ramps.Rock, Edge.Contour, 9, bg: 1.2f);
+        Func<float, float, float> rim = (x, y) =>
+        {
+            float u = (x - cx) / rx, v = (y - cy) / ry;
+            float rag = (l.N.Fbm(o + MathF.Atan2(v, u) * 2, 1, 3) - 0.5f) * 0.35f;
+            return u * u + v * v - (1 + rag);
+        };
+        l.C.Paint((float x, float y, ref Px p) =>
+        {
+            if (rim(x, y) > 0) return;
+            float v = (y - cy) / ry, u = (x - cx) / rx;
+            float top = -MathF.Sqrt(MathF.Max(0, 1 - u * u));                // the far rim at this column
+            float down = (v - top) / 1.5f;                                   // how far down the wall
+            var (d1, d2, _) = l.N.Voronoi(o + x / (3 * l.K), y / (1.3f * l.K));
+            float lum = MathF.Pow(MathF.Max(0, 1 - down * 0.85f), 1.5f);
+            lum *= 0.5f + 0.4f * Math.Clamp((d2 - d1) * 4, 0, 1);
+            p.M = rock; p.L = lum * l.Li.K + 0.01f; (p.Y, p.P) = l.Li.Tint(0.05f, 0.25f);
+        }, cx - rx * 1.4f, cy - ry * 1.4f, cx + rx * 1.4f, cy + ry * 1.4f);
+        l.Scatter("|¦'", 0.12f, 0.45f, 0.15f, 0.1f, 0.4f, 0.6f, (x, y) => { float r = rim(x, y); return r < 0 && r > -0.35f && y < cy; }, "roots hanging");
+        l.Scatter("♣%", 0.1f, 0.5f, 0.2f, 0, 0.3f, 1f, (x, y) => rim(x, y) > 0.05f, "ferns at the lip");
     }
 }
 

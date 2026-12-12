@@ -200,9 +200,15 @@ public sealed class CorralArt : LandArt
     protected override void Compose(Land l)
     {
         Kit.Open(l, GroundKind.Dust, ReliefKind.Mesas, 3);
-        l.Fence(-1, 0.3f, l.W + 1, 0.3f, 10, 2.6f);
-        l.Fence(-1, 0.95f, l.W + 1, 0.95f, 14, 2.6f);
-        Kit.Some(l, Kit.Horse, 3, 0.4f, 0.8f, 0.6f, 0.15f);
+        // A ring of rails round the trampled ground, the horses inside it, the gate standing open.
+        float cx = l.W * l.R.R(0.4f, 0.6f);
+        for (int i = 0; i < 12; i++)
+        {
+            float a0 = MathF.PI * 2 * i / 12, a1 = MathF.PI * 2 * (i + 1) / 12;
+            if (i == 3) continue;   // the gate
+            l.Fence(cx + MathF.Cos(a0) * l.W * 0.42f, 0.5f + MathF.Sin(a0) * 0.32f, cx + MathF.Cos(a1) * l.W * 0.42f, 0.5f + MathF.Sin(a1) * 0.32f, 2, 2.6f);
+        }
+        Kit.Some(l, Kit.Horse, 3, 0.35f, 0.65f, 0.75f, 0.15f);
     }
 }
 
@@ -245,9 +251,9 @@ public sealed class YardArt : LandArt
     protected override void Compose(Land l)
     {
         Kit.Open(l, GroundKind.Mud, ReliefKind.None, horizon: 0.4f);
-        l.Hut(l.W * 0.2f, 0.15f, 14, 6, lit: true);
-        l.Hut(l.W * 0.8f, 0.2f, 12, 6, thatch: false);
-        l.Sprite(l.W * l.R.R(0.4f, 0.6f), 0.5f, new[] { " _", "|_|" }, 0.6f, 0.2f);   // a well head
+        l.Hut(l.W * 0.18f, 0.25f, 16, 8, lit: true);
+        l.Hut(l.W * 0.82f, 0.3f, 14, 7, thatch: false);
+        l.Sprite(l.W * l.R.R(0.4f, 0.6f), 0.5f, new[] { " ___", "|___|", "|   |" }, 0.75f, 0.2f);   // a well head
         Kit.Some(l, Kit.Hen, 4, 0.55f, 0.9f, 0.7f, 0.2f);
         l.Fence(-1, 0.4f, l.W * 0.35f, 0.4f, 5, 2);
     }

@@ -117,7 +117,15 @@ public sealed class Hollow
             float z = DepthAt(x, y);
             float light = LightAt(z);
             var (ty, tp) = Tint(z);
-            if (z > ZMax)
+            // A far end in no light of its own is the passage going on into the dark: it is drawn on,
+            // fading, and only its last throat is black. Cut off at ZMax it read as a hole in the picture.
+            bool lightEnd = Lit is HollowLight.Mouth or HollowLight.Glow;
+            if (!lightEnd && z > ZMax)
+            {
+                light *= 1 / (1 + (z - ZMax) * 0.35f);
+                if (z > ZMax * 2.6f) { p.M = end; p.L = 0.01f; p.Y = 0; p.P = 0.3f; return; }
+            }
+            if (lightEnd && z > ZMax)
             {
                 p.M = end;
                 p.L = Lit switch

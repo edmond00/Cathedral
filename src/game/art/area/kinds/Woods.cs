@@ -128,14 +128,30 @@ public sealed class CanopyArt : LandArt
 
 public sealed class CrownArt : LandArt
 {
-    // Above the canopy: the treetops rolling away under the sky.
+    // Above the canopy: the treetops rolling away under the sky, each crown lit on its sunward shoulder.
     protected override void Compose(Land l)
     {
         l.Heavens(l.R.R(0.3f, 0.38f), 0.4f);
         l.Relief(ReliefKind.Treeline, 3, 0.05f);
-        l.Ground(GroundKind.Leaves, null, null, 1.2f);
-        l.Relief(ReliefKind.Treeline, 6, 0.3f, baseY: l.H * 0.6f);
-        l.Relief(ReliefKind.Treeline, 9, 0.6f, baseY: l.H + 1);
+        l.Ground(GroundKind.Leaves, null, null, 0.7f);
+        byte leaf = l.C.Mat("crowns", Ramps.Foliage, Edge.Contour, 9, bg: 1.3f);
+        var r = l.C.Rng;
+        var puffs = Enumerable.Range(0, 70).Select(_ => (x: r.R(-4, l.W + 4), d: MathF.Pow(r.R(0, 1), 0.8f))).OrderBy(t => t.d).ToList();
+        float sx = l.Sun.x < -50 ? l.W * 0.3f : l.Sun.x;
+        foreach (var (x, d) in puffs)
+        {
+            float s = l.Scale(d), rx = 4.5f * s * r.R(0.8f, 1.3f), ry = 2.6f * s * r.R(0.8f, 1.2f), cy = l.YAt(d) - ry * 0.4f, o = r.R(0, 100);
+            l.C.Paint((float px, float py, ref Px p) =>
+            {
+                float u = (px - x) / rx, v = (py - cy) / ry;
+                float rag = (l.N.Fbm(o + px * 0.6f / l.K, py * 0.8f / l.K, 2) - 0.5f) * 0.5f;
+                if (u * u + v * v > 1 + rag || v > 0.6f) return;
+                float lit = Math.Clamp(0.55f - 0.45f * v + 0.3f * u * (sx > x ? 1 : -1), 0, 1);
+                float leaves = l.N.Fbm(px * 1.2f / l.K + o, py * 1.6f / l.K, 3);
+                p.M = leaf; p.L = (0.1f + 0.7f * lit * (0.6f + 0.6f * leaves)) * l.Li.K + 0.03f;
+                (p.Y, p.P) = l.Li.Tint(0.3f, 0.05f);
+            }, x - rx - 2, cy - ry - 2, x + rx + 2, cy + ry);
+        }
         l.Birds(5, 0.2f, 0.55f);
     }
 }

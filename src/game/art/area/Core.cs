@@ -360,7 +360,7 @@ public static class Converter
         public int GlitchBands = 3;     // bands of rows shifted one cell sideways
         public float Corrupt = 0.012f;  // share of cells replaced by a block glyph
         public float Scan = 0.9f;       // odd rows' luminance factor
-        public float Tear = 0.5f;       // chance of one purple tear line
+        public float Tear = 0.3f;       // chance of one purple tear line
         public float Dropout = 0.04f;   // share of cells whose glyph drops to a dot
         public float BgLevel = 0.3f;
         public float Sharpen = 0.8f;    // unsharp mask on the glyph choice   // how much of the luminance the background carries
@@ -531,7 +531,7 @@ public static class Converter
         int total = c.Px.Length, acc = 0, lo = 0, hi = 255;
         for (int i = 0; i < 256; i++) { acc += hist[i]; if (acc >= total * 0.02f) { lo = i; break; } }
         acc = 0;
-        for (int i = 255; i >= 0; i--) { acc += hist[i]; if (acc >= total * 0.01f) { hi = i; break; } }
+        for (int i = 255; i >= 0; i--) { acc += hist[i]; if (acc >= total * 0.03f) { hi = i; break; } }
         // The black point is capped: a scene with no shadow in it (a bright meadow) keeps its middle
         // tones instead of having its darkest grass stretched to black.
         float flo = MathF.Min(lo / 255f, 0.08f), fhi = MathF.Max(hi / 255f, flo + 0.05f);
@@ -663,11 +663,11 @@ public static class Converter
         // One purple tear: a row whose background flares and whose glyphs smear.
         if (rng.Chance(grit.Tear))
         {
-            int y = rng.I(H / 5, H - 2), x0 = rng.I(0, W / 2), x1 = Math.Min(W, x0 + rng.I(W / 6, W / 2));
+            int y = rng.I(H / 5, H - 2), x0 = rng.I(0, W - W / 8), x1 = Math.Min(W, x0 + rng.I(W / 10, W / 4));
             for (int x = x0; x < x1; x++)
             {
                 int i = y * W + x;
-                bgP[i] = 1; bgY[i] = 0; bgL[i] = MathF.Max(bgL[i], 0.22f);
+                bgP[i] = MathF.Max(bgP[i], 0.75f); bgY[i] = 0; bgL[i] = MathF.Max(bgL[i], 0.16f);
                 if (rng.Chance(0.3f)) art.G[i] = rng.Pick('▬', '─', '═', '¬');
             }
         }

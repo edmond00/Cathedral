@@ -422,16 +422,49 @@ public sealed class BarbershopArt : ShopArt
 
 public sealed class TanneryArt : LandArt
 {
+    // The tan yard: rows of stone-lipped pits full of dark liquor, hides stretched on frames behind them.
     protected override void Compose(Land l)
     {
         Kit.Open(l, GroundKind.Mud, ReliefKind.Roofs, 5);
-        for (int i = 0; i < 6; i++)
+        // The frames: a rail on posts with hides hung from it, each pegged out square.
+        float fd = l.R.R(0.3f, 0.36f), fs = l.Scale(fd), fb = l.YAt(fd), rail = fb - 9 * fs;
+        l.Fence(l.W * 0.03f, fd, l.W * 0.97f, fd, 5, 9.5f, rails: false);
+        l.Fence(l.W * 0.03f, fd, l.W * 0.97f, fd, 1, 9.5f, rails: true);
+        byte hide = l.C.Mat("hides", Ramps.Cloth, Edge.Contour, 10, bg: 1.2f);
+        int n = l.R.I(4, 6);
+        for (int i = 0; i < n; i++)
         {
-            float x = l.W * (0.12f + (i % 3) * 0.3f), d = 0.35f + (i / 3) * 0.35f;
-            l.Water(l.Pond(x, d, 5, 0.05f), 0.95f, 0.5f);
+            float hx = l.W * (0.1f + 0.8f * (i + 0.5f) / n) + l.R.R(-1, 1), hw = l.R.R(4.5f, 6f) * fs, hh = l.R.R(6.5f, 8f) * fs, o = l.R.R(0, 100);
+            l.C.Paint((float x, float y, ref Px p) =>
+            {
+                float u = (x - hx) / hw, v = (y - rail) / hh;
+                float ragged = 0.85f + 0.2f * l.N.Fbm(o + y * 0.8f, x * 0.3f, 2);
+                if (v < 0 || v > 1 || MathF.Abs(u) > ragged * (0.75f + 0.25f * MathF.Sin(v * 3.1f))) return;
+                p.M = hide; p.L = (0.4f + 0.3f * l.N.Fbm(o + x * 0.6f, y * 0.6f, 2)) * l.Li.K + 0.05f;
+                (p.Y, p.P) = l.Li.Tint(0.55f, 0.05f);
+            }, hx - hw - 1, rail, hx + hw + 1, rail + hh + 1);
         }
-        l.Fence(0, 0.25f, l.W, 0.25f, 10, 3.5f, post: '┼');
-        l.Scatter("▬═", 0.05f, 0.6f, 0.4f, 0.1f, 0.2f, 0.27f, tag: "hides stretched");
+        byte lip = l.C.Mat("pit lip", Ramps.Stone, Edge.Box, 9, bg: 1.2f);
+        byte liquor = l.C.Mat("liquor", Ramps.Water, Edge.Contour, 10, bg: 1.3f);
+        for (int row = 0; row < 2; row++)
+            for (int i = 0; i < 3; i++)
+            {
+                float d = 0.6f + row * 0.28f, s = l.Scale(d), cx = l.W * (0.18f + i * 0.32f), cy = l.YAt(d);
+                float hw = 7 * s, hh = 1.6f * s, rim = 0.9f * s;
+                l.C.Paint((float x, float y, ref Px p) =>
+                {
+                    float ax = MathF.Abs(x - cx), ay = MathF.Abs(y - cy);
+                    if (ax > hw + rim || ay > hh + rim * 0.5f) return;
+                    if (ax < hw && ay < hh)
+                    {
+                        p.M = liquor; p.L = (0.12f + 0.2f * l.N.Fbm(x * 0.4f, y * 1.5f, 2)) * (0.4f + 0.6f * l.Li.K);
+                        (p.Y, p.P) = l.Li.Tint(0.45f, 0.2f); return;
+                    }
+                    p.M = lip; p.L = (y < cy ? 0.35f : 0.6f) * l.Li.K + 0.05f; (p.Y, p.P) = l.Li.Tint(0.1f, 0.05f);
+                }, cx - hw - rim - 1, cy - hh - rim - 1, cx + hw + rim + 1, cy + hh + rim + 1);
+            }
+        Kit.Some(l, Kit.Figure, 1, 0.5f, 0.7f, 0.6f);
         l.Mist(0.2f);
+        l.Notes.Add("hides on the frames");
     }
 }

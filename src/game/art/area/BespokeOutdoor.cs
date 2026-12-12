@@ -222,7 +222,7 @@ public sealed class ThicketArt : AreaArtGenerator
                 float lumpy = 1 + (N.Value(px * 1.3f, py * 1.3f) - 0.5f) * 0.5f;
                 if (d2 > lumpy) return;
                 float nz = MathF.Sqrt(MathF.Max(0, 1 - d2));
-                float lit = Math.Clamp(-(u * lx + v * ly) * 0.6f + nz * 0.5f, 0, 1);
+                float lit = Math.Clamp((u * lx + v * ly) * 0.6f + nz * 0.5f, 0, 1);
                 float dl = MathF.Sqrt(d2) + 1e-3f;
                 float rim = MathF.Max(0, (u * gx + v * gy) / dl - 0.2f) * 1.25f * MathF.Pow(MathF.Min(1, dl / MathF.Sqrt(lumpy)), 1.5f);
                 p.M = m; p.L = 0.03f + shade * (0.25f + 0.75f * lit) * (0.9f + 0.2f * N.Value(px * 2.1f, py * 2.1f)) + rimK * rim;

@@ -75,7 +75,7 @@ public sealed class Town
         byte roof = M($"roof{left}", Ramps.Tile, Edge.Contour, 6);
         byte timber = M($"timber{left}", Ramps.Wood, Edge.None, 7);
         byte glass = M($"win{left}", new[] { " ", ".", "▪", "■" }, Edge.None, 8, bg: 1.6f);
-        byte door = M($"door{left}", Ramps.Dark, Edge.None, 8);
+        byte door = M($"door{left}", Ramps.Wood, Edge.None, 8);
         byte water = kind == Side.Water ? L.Water((x, y) => true, 0.6f) : (byte)0;
         if (kind == Side.Water) return;
         bool facingLight = left ? L.Sun.x > Vx : L.Sun.x < Vx;
@@ -111,7 +111,13 @@ public sealed class Town
             else
             {
                 var hs = houses.FirstOrDefault(h => Z >= h.z0 && Z < h.z1);
-                if (hs.z1 == 0) return;
+                if (hs.z1 == 0)
+                {
+                    // A gap between two houses: the shadowed wall of the ginnel behind, not a hole.
+                    if (Y > height * 0.9f) return;
+                    m = walls[0]; lum = (0.1f + 0.08f * N.Fbm(o + Z, Y, 2)) * (0.35f + 0.65f * Li.K) + 0.03f;
+                    goto haze;
+                }
                 float u = (Z - hs.z0) / (hs.z1 - hs.z0);
                 float hh = hs.h;
                 // A gable end towards the street or eaves: roofs rise above the wall plate.
@@ -131,12 +137,14 @@ public sealed class Town
                     float bf = bay - MathF.Floor(bay);
                     bool isDoor = detail && storey < 1 && MathF.Floor(bay) == 0 && bf > 0.3f && bf < 0.75f && sf < 0.82f;
                     bool isWin = detail && !isDoor && sf > 0.35f && sf < 0.8f && bf > 0.3f && bf < 0.7f;
-                    if (isDoor) { m = door; lum = 0.05f; }
+                    // A door of dark wood and a window of glass that gives back the sky: darker than the
+                    // front, never black, or every near window is a hole cut in the picture.
+                    if (isDoor) { m = door; lum *= 0.45f; ty = 0.3f; }
                     else if (isWin)
                     {
                         m = glass;
                         bool on = hs.lit && (Li.Dark || Li.Low) && N.H((int)bay + (int)(storey * 7), (int)hs.z0) > 0.35f;
-                        lum = on ? 0.95f : 0.04f; ty = on ? 1 : 0; tp = on ? 0 : 0.25f;
+                        lum = on ? 0.95f : lum * (0.5f + 0.2f * tex); ty = on ? 1 : 0; tp = on ? 0 : 0.25f;
                     }
                     else if (detail && hs.timber && (bf < 0.06f || sf < 0.06f))
                     {
@@ -145,6 +153,7 @@ public sealed class Town
                 }
             }
             // Distance haze.
+            haze:
             var (fl, fy, fp) = L.Far(0.95f);
             float hz = fog * fog * 0.7f;
             p.M = m; p.L = lum + (fl * 0.85f - lum) * hz;

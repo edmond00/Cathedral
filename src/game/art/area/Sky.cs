@@ -17,7 +17,7 @@ public static class Sky
         // t: 0 at the zenith, 1 at the horizon
         return tod switch
         {
-            Tod.Day => (0.50f + 0.32f * t, 0.05f + 0.15f * t * t, 0.0f),
+            Tod.Day => (0.42f + 0.3f * t, 0.05f + 0.15f * t * t, 0.0f),
             Tod.Dawn => (0.22f + 0.70f * t * t, 0.85f * t * t, 0.75f * (1 - t)),
             Tod.Dusk => (0.12f + 0.66f * t * t * t, 0.95f * MathF.Pow(t, 4), 0.95f * (1 - MathF.Pow(t, 4))),
             _ => (0.05f + 0.18f * t * t, 0f, 0.85f),
@@ -85,7 +85,7 @@ public static class Sky
 
     /// <summary>Paint one heavenly body. bright scales its light; striped cuts it into the bars of
     /// the retro low light.</summary>
-    public static void DrawBody(Canvas c, byte mat, byte ring, Body b, float bright, float horizon, bool striped = false, float yBoost = 0, float pBoost = 0)
+    public static void DrawBody(Canvas c, byte mat, byte ring, Body b, float bright, float horizon, bool striped = false, float yBoost = 0, float pBoost = 0, float ghost = 0)
     {
         float ca = MathF.Cos(b.Tilt), sa = MathF.Sin(b.Tilt);
         float rx = b.R * b.Elong, ext = b.Kind == BodyKind.Ringed ? rx * 2.2f : rx * 1.4f;
@@ -122,7 +122,7 @@ public static class Sky
                 {
                     // Above the break: the dark inside of the far shell wall, then empty sky.
                     if (d2 > 0.8f || vn < crack - 0.75f) return;
-                    p.M = mat; p.L = bright * 0.06f; p.Y = MathF.Min(1, b.Yt + yBoost) * 0.5f; p.P = MathF.Min(1, b.Pt + pBoost);
+                    p.M = mat; p.L = MathF.Max(bright * 0.06f, p.L * (ghost > 0 ? 0.75f : 0.4f)); p.Y = MathF.Min(1, b.Yt + yBoost) * 0.5f; p.P = MathF.Min(1, b.Pt + pBoost);
                     return;
                 }
             }
@@ -141,8 +141,17 @@ public static class Sky
                 _ => 0.7f + 0.3f * c.N.Fbm(x * 0.6f + b.X, y * 0.6f, 3),
             };
             float limb = 0.75f + 0.25f * nz;               // darker towards the edge
-            p.M = mat; p.L = MathF.Min(1, bright * (0.1f + 0.9f * lit) * surf * limb);
-            p.Y = MathF.Min(1, b.Yt + yBoost); p.P = MathF.Min(1, b.Pt + pBoost);
+            float L = MathF.Min(1, bright * (0.1f + 0.9f * lit) * surf * limb);
+            float Yb = MathF.Min(1, b.Yt + yBoost), Pb = MathF.Min(1, b.Pt + pBoost);
+            if (ghost > 0)
+            {
+                // A ghost in a bright sky: the dark side is the sky itself, a shade deeper, and only
+                // the lit crescent stands out. A body's night side drawn black by day read as a hole.
+                float sk = p.L;
+                L = sk * (0.86f + 0.1f * nz) + MathF.Max(0, L - sk * 0.6f) * (1 - ghost);
+                Yb = p.Y + (Yb - p.Y) * (1 - ghost); Pb = p.P + (Pb - p.P) * (1 - ghost * 0.5f);
+            }
+            p.M = mat; p.L = MathF.Min(1, L); p.Y = Yb; p.P = Pb;
         }, b.X - ext, b.Y - ext, b.X + ext, b.Y + ext);
         if (b.Kind == BodyKind.Ringed) Ring(true);
     }
@@ -208,7 +217,8 @@ public static class Sky
         foreach (var m in minors)
         {
             if (tod == Tod.Night) c.Glow(m.X, m.Y, m.R * 3.5f, 0.2f * m.R / 2, m.Yt, MathF.Max(m.Pt, 0.5f));
-            DrawBody(c, mat, ring, m, m.Kind == BodyKind.Hatched ? minorBright * 0.55f : minorBright, horizon, false, 0, pNight);
+            float ghost = tod switch { Tod.Day => 0.6f, Tod.Night => 0f, _ => 0.3f };
+            DrawBody(c, mat, ring, m, m.Kind == BodyKind.Hatched ? minorBright * 0.55f : minorBright, horizon, false, 0, pNight, ghost);
         }
 
         if (tod == Tod.Night)

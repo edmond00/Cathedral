@@ -226,7 +226,7 @@ public sealed class Room
                 case FloorKind.Flags:
                 {
                     var (d1, d2, _) = N.Voronoi(o + u * 1.3f, z * 0.45f);
-                    pat = d2 - d1 < 0.1f ? 0.4f : 0.85f + 0.25f * N.Fbm(u, z, 2);
+                    pat = d2 - d1 < 0.05f ? 0.6f : 0.85f + 0.25f * N.Fbm(u, z, 2);   // joints thin: thick ones crossed every floor with black
                     break;
                 }
                 case FloorKind.Tiles:

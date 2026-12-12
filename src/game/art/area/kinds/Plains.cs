@@ -253,8 +253,13 @@ public sealed class TussockArt : LandArt
 {
     protected override void Compose(Land l)
     {
-        Kit.Open(l, GroundKind.Straw, ReliefKind.Mountains, 3, horizon: 0.46f, snow: true, clouds: 0.5f);
-        l.Scatter("ψΨʷ", 0.2f, 0.65f, 0.35f, 0.05f, 0.25f, 1f, tag: "tussocks");
+        Kit.Open(l, GroundKind.Straw, ReliefKind.Mountains, 5, horizon: 0.44f, snow: true, clouds: 0.5f);
+        // The tussocks themselves: hummocks of bleached grass, larger as they come near.
+        var spots = new List<(float x, float d)>();
+        for (int i = 0; i < 26; i++) spots.Add((l.R.R(-2, l.W + 2), l.R.R(0.1f, 1f)));
+        foreach (var (x, d) in spots.OrderBy(s => s.d))
+            l.Mound(x, d, l.R.R(2.2f, 3.4f), l.R.R(1.4f, 2.2f), GroundKind.Straw, 0.3f);
+        l.Scatter("ψΨʷ", 0.12f, 0.75f, 0.4f, 0.05f, 0.4f, 1f, tag: "tussocks");
         l.Scatter("\\'", 0.06f, 0.35f, 0, 0.2f, 0.2f, 1f, tag: "wind");
     }
 }
@@ -263,10 +268,19 @@ public sealed class TundraArt : LandArt
 {
     protected override void Compose(Land l)
     {
-        Kit.Open(l, GroundKind.Moss, ReliefKind.Hills, 2, horizon: 0.5f, clouds: 0.5f);
-        l.Water(l.Pond(l.W * l.R.R(0.3f, 0.7f), 0.3f, 8), 0.8f);
-        l.Scatter("*·", 0.05f, 0.6f, 0.1f, 0.5f, 0.3f, 1f, tag: "cotton");
-        if (l.R.Chance(0.5f)) Kit.Some(l, Kit.Deer, 3, 0.15f, 0.35f, 0.5f);
+        Kit.Open(l, GroundKind.Moss, ReliefKind.Hills, 2.5f, horizon: 0.46f, clouds: 0.5f);
+        // Polygon ground: the frost cracks the moss into cells, each rim a ridge.
+        float o = l.R.R(0, 100);
+        l.Ground(GroundKind.Peat, l.YAt(0.12f), (x, y) =>
+        {
+            float d = l.DepthAt(y), z = 1 / (d + 0.12f);
+            var (d1, d2, _) = l.N.Voronoi(o + x * 0.1f * z * 0.4f, y * 0.4f * z * 0.4f);
+            return d2 - d1 < 0.1f;
+        }, 0.6f);
+        for (int i = 0; i < 2; i++) l.Water(l.Pond(l.W * l.R.R(0.15f, 0.85f), l.R.R(0.25f, 0.6f), l.R.R(5, 9)), 0.9f);
+        l.Scatter("*·", 0.06f, 0.85f, 0.1f, 0.5f, 0.3f, 1f, tag: "cotton");
+        if (l.R.Chance(0.6f)) { Kit.Some(l, Kit.Deer, l.R.I(3, 6), 0.08f, 0.3f, 0.55f); l.Notes.Add("caribou"); }
+        else l.Notes.Add("polygon ground");
     }
 }
 
@@ -274,8 +288,15 @@ public sealed class BarrensArt : LandArt
 {
     protected override void Compose(Land l)
     {
-        Kit.Open(l, GroundKind.Lichen, ReliefKind.Hills, 2, horizon: 0.48f, clouds: 0.6f);
-        l.Boulders(6, 0.1f, 1f, 0.7f);
+        Kit.Open(l, GroundKind.Lichen, ReliefKind.Hills, 2, horizon: 0.44f, clouds: 0.6f);
+        l.Relief(ReliefKind.Crags, 3, 0.4f);
+        // Bare rock breaking through the lichen in slabs, and stones strewn over all of it.
+        float o = l.R.R(0, 100);
+        l.Ground(GroundKind.Rock, null, (x, y) => l.N.Fbm(o + x * 0.08f, y * 0.35f, 3) > 0.58f, 0.9f);
+        l.Boulders(l.R.I(3, 6), 0.15f, 0.9f, 1.3f);
+        l.Cairn(l.W * l.R.R(0.2f, 0.8f), l.R.R(0.35f, 0.6f), 1.3f);
+        l.Scatter("o°.", 0.08f, 0.7f, 0, 0.1f, 0.4f, 1f, tag: "stones");
+        l.Notes.Add("a cairn");
     }
 }
 
@@ -292,9 +313,19 @@ public sealed class PingoArt : LandArt
 {
     protected override void Compose(Land l)
     {
-        Kit.Open(l, GroundKind.Moss, ReliefKind.None, horizon: 0.5f);
-        l.Mound(l.W * l.R.R(0.35f, 0.65f), 0.35f, 16, 7, GroundKind.Moss, 0.4f);
-        l.Water(l.Pond(l.W * l.R.R(0.2f, 0.8f), 0.7f, 10), 0.8f);
+        Kit.Open(l, GroundKind.Moss, ReliefKind.Hills, 2, horizon: 0.5f);
+        // The ice-cored hill, its summit split open where the ice beneath pushed through.
+        float x = l.W * l.R.R(0.35f, 0.65f);
+        l.Mound(x, 0.1f, 40, 26, GroundKind.Moss, 0.35f);
+        if (l.R.Chance(0.6f))
+        {
+            float s = l.Scale(0.1f), top = l.YAt(0.1f) - 26 * s;
+            byte ice = l.C.Mat("pingo ice", Ramps.Ice, Edge.Contour, 9);
+            l.C.Ellipse(ice, x, top + 1.2f * s, 3.2f * s, 1.2f * s, (px, py) => (0.5f + 0.3f * l.N.Fbm(px, py, 2)) * l.Li.K, 0, 0.3f);
+            l.Notes.Add("its crown split to the ice");
+        }
+        l.Water(l.Pond(l.W * l.R.R(0.15f, 0.85f), 0.72f, 10), 0.8f);
+        l.Scatter("*·", 0.04f, 0.8f, 0.1f, 0.4f, 0.4f, 1f, tag: "cotton");
     }
 }
 
@@ -302,15 +333,16 @@ public sealed class EskerArt : LandArt
 {
     protected override void Compose(Land l)
     {
-        Kit.Open(l, GroundKind.Gravel, ReliefKind.Hills, 2);
-        // The ridge of gravel snaking off to the horizon.
-        for (int i = 0; i < 10; i++)
+        Kit.Open(l, GroundKind.Moss, ReliefKind.Hills, 2);
+        // The ridge of gravel snaking off to the horizon, one continuous spine.
+        float ph = l.R.R(0, 6), amp = l.R.R(0.18f, 0.3f);
+        for (int i = 0; i <= 40; i++)
         {
-            float d = i / 10f;
-            l.Mound(l.W * (0.5f + 0.25f * MathF.Sin(d * 5 + 1)), d, 6, 2.5f, GroundKind.Gravel);
+            float d = i / 40f;
+            l.Mound(l.W * (0.5f + amp * MathF.Sin(d * 4.5f + ph)), d, 7, 3.2f, GroundKind.Gravel, 0.2f);
         }
-        l.Water(l.Pond(l.W * l.R.R(0.1f, 0.3f), 0.6f, 9), 0.8f);
-        l.Trees(TreeKind.Conifer, 3, 0.1f, 0.6f, 1.2f);
+        l.Water(l.Pond(l.W * (0.5f - amp * 2.2f * MathF.Sign(MathF.Sin(ph + 2.5f))), 0.55f, 9), 0.85f);
+        l.Trees(TreeKind.Conifer, 4, 0.05f, 0.5f, 1.2f);
     }
 }
 
@@ -318,9 +350,17 @@ public sealed class TermitaryArt : LandArt
 {
     protected override void Compose(Land l)
     {
-        Kit.Open(l, GroundKind.Dust, ReliefKind.Hills, 2, horizon: 0.48f, clouds: 0.2f);
-        for (int i = 0; i < 6; i++) l.Mound(l.R.R(0, l.W), l.R.R(0.1f, 0.9f), 2.2f, 6, GroundKind.Soil, 1.5f);
-        l.Trees(TreeKind.Acacia, 2, 0.1f, 0.5f, 1.2f);
+        Kit.Open(l, GroundKind.Dust, ReliefKind.Hills, 2, horizon: 0.46f, clouds: 0.2f);
+        l.Trees(TreeKind.Acacia, 2, 0.05f, 0.3f, 1.2f);
+        // The towers: tall fluted spires of red earth, the nearest taller than a man.
+        var spots = new List<(float x, float d)>();
+        for (int i = 0; i < 7; i++) spots.Add((l.R.R(0, l.W), l.R.R(0.1f, 0.85f)));
+        foreach (var (x, d) in spots.OrderBy(s => s.d))
+        {
+            l.Spire(x, d, l.R.R(3f, 4.2f), l.R.R(9, 15), cap: false);
+            if (l.R.Chance(0.5f)) l.Spire(x + l.Scale(d) * 1.8f, d + 0.01f, 1.2f, l.R.R(3, 5), cap: false);
+        }
+        l.Scatter("·.", 0.04f, 0.5f, 0.4f, 0.05f, 0.4f, 1f, tag: "crumbs");
     }
 }
 
@@ -328,9 +368,19 @@ public sealed class InselbergArt : LandArt
 {
     protected override void Compose(Land l)
     {
-        Kit.Open(l, GroundKind.Straw, ReliefKind.None, horizon: 0.55f, clouds: 0.25f);
-        l.Mound(l.W * l.R.R(0.35f, 0.65f), 0.2f, 40, 22, GroundKind.Rock);
+        Kit.Open(l, GroundKind.Straw, ReliefKind.None, horizon: 0.58f, clouds: 0.25f);
+        // One great dome of bare rock alone on the plain, its flanks peeling in sheets.
+        float x = l.W * l.R.R(0.35f, 0.65f);
+        l.Mound(x, 0.08f, l.R.R(36, 48), l.R.R(20, 26), GroundKind.Rock);
+        float s = l.Scale(0.08f);
+        byte sheet = l.C.Mat("exfoliation", new[] { "." }, Edge.Linear, 9);
+        for (int i = 0; i < 3; i++)
+        {
+            float r = (14 + i * 5) * s;
+            l.C.Curve(sheet, x - r, l.YAt(0.08f) - 1, x - r * 0.3f, l.YAt(0.08f) - r * 1.1f, x + r * 0.5f, l.YAt(0.08f) - r * 0.95f, 0.35f, 0.35f, 0.12f * l.Li.K + 0.05f);
+        }
         l.Trees(TreeKind.Acacia, 3, 0.2f, 0.8f, 1.3f);
+        l.Scatter("'\"", 0.15f, 0.6f, 0.5f, 0, 0.6f, 1f);
     }
 }
 
@@ -352,11 +402,18 @@ public sealed class BarrowArt : LandArt
 {
     protected override void Compose(Land l)
     {
-        Kit.Open(l, GroundKind.Grass, ReliefKind.Hills, 3, clouds: 0.6f);
-        float x = l.W * l.R.R(0.4f, 0.6f);
-        l.Mound(x, 0.3f, 30, 6, GroundKind.Grass);
-        l.Menhir(x - 2 * l.K, 0.42f, 0.8f);
-        l.Menhir(x + 2 * l.K, 0.42f, 0.8f);
+        Kit.Open(l, GroundKind.Grass, ReliefKind.Hills, 3, horizon: 0.42f, clouds: 0.6f);
+        float x = l.W * l.R.R(0.35f, 0.65f), d = 0.3f, s = l.Scale(d);
+        l.Mound(x, d, 34, 11, GroundKind.Grass);
+        // The way in: two uprights and a lintel over a mouth of dark, at the foot of the mound.
+        byte stone = l.C.Mat("barrow stone", Ramps.Rock, Edge.Contour, 12);
+        byte dark = l.C.Mat("barrow mouth", Ramps.Dark, Edge.None, 11);
+        float b = l.YAt(d), w = 2.4f * s, h = 3.6f * s;
+        l.C.Rect(dark, x - w, b - h, x + w, b, (_, _) => 0.02f);
+        l.C.Rect(stone, x - w - 1.1f * s, b - h, x - w, b, (_, py) => (0.35f + 0.1f * l.N.Fbm(x, py, 2)) * l.Li.K);
+        l.C.Rect(stone, x + w, b - h, x + w + 1.1f * s, b, (_, py) => (0.3f + 0.1f * l.N.Fbm(x, py, 2)) * l.Li.K);
+        l.C.Rect(stone, x - w - 1.6f * s, b - h - 1.1f * s, x + w + 1.6f * s, b - h, (_, _) => 0.42f * l.Li.K);
+        if (l.R.Chance(0.5f)) { l.Menhir(x - 16 * s, d + 0.15f, 1f); l.Notes.Add("a stone stands guard"); }
         l.Mist(0.3f);
     }
 }
@@ -394,11 +451,28 @@ public sealed class RuinArt : LandArt
     protected override void Compose(Land l)
     {
         Kit.Open(l, GroundKind.Grass, ReliefKind.Hills, 3);
-        l.Hut(l.W * l.R.R(0.2f, 0.4f), 0.4f, 12, 6, ruined: true);
-        l.Hut(l.W * l.R.R(0.6f, 0.85f), 0.6f, 9, 5, ruined: true);
-        l.Menhir(l.W * l.R.R(0.4f, 0.6f), 0.75f, 0.8f);
-        l.Trees(TreeKind.Fig, 2, 0.3f, 0.7f, 1.2f);
+        // A broken hall: a gable end still standing, a run of wall, an arch with nothing behind it.
+        float x = l.W * l.R.R(0.25f, 0.5f), d = 0.35f, s = l.Scale(d), b = l.YAt(d);
+        byte wall = l.C.Mat("ruin wall", Ramps.Stone, Edge.Contour, 9);
+        float o = l.R.R(0, 100);
+        float w = l.R.R(22, 30) * s, h = 9 * s;
+        float sunSide = l.Sun.x > x ? 1 : -1;
+        l.C.Paint((float px, float py, ref Px p) =>
+        {
+            float u = (px - x) / w;
+            if (u < 0 || u > 1) return;
+            float broken = b - h * (0.25f + 0.85f * l.N.Fbm(o + px * 0.18f / l.K, 1, 3)) * (u < 0.18f ? 1.35f : 1);
+            if (py < broken) return;
+            // Window holes and an arch cut through the standing wall.
+            float wu = (u * 6) % 1;
+            if (u > 0.2f && wu > 0.35f && wu < 0.65f && py > b - h * 0.75f && py < b - h * 0.4f) return;
+            p.M = wall; p.L = (0.3f + 0.3f * l.N.Fbm(px * 0.7f, py * 0.9f, 2) + 0.1f * sunSide * (u - 0.5f)) * l.Li.K + 0.04f;
+            (p.Y, p.P) = l.Li.Tint(0.08f, 0.08f);
+        }, x - 1, b - h * 1.5f - 1, x + w + 1, b + 0.5f);
+        l.Hut(l.W * l.R.R(0.7f, 0.9f), 0.65f, 9, 4, ruined: true);
+        l.Trees(TreeKind.Fig, 1, 0.3f, 0.5f, 1.3f);
         l.Scatter("ψ'%", 0.1f, 0.5f, 0.2f, 0, 0.4f, 1f);
+        l.Scatter("▪■", 0.03f, 0.55f, 0.05f, 0.05f, 0.4f, 1f, tag: "fallen stones");
     }
 }
 
@@ -406,10 +480,17 @@ public sealed class BadlandsArt : LandArt
 {
     protected override void Compose(Land l)
     {
-        l.Heavens(l.R.R(0.36f, 0.42f), 0.15f);
-        l.Relief(ReliefKind.Mesas, 6, 0.1f);
+        l.Heavens(l.R.R(0.34f, 0.4f), 0.15f);
+        l.Relief(ReliefKind.Mesas, 9, 0.1f);
         l.Ground(GroundKind.Dust);
-        for (int i = 0; i < 5; i++) l.Mound(l.R.R(0, l.W), l.R.R(0.2f, 0.8f), 3, 7, GroundKind.Dust, 1.2f);
+        // Gullies cut the ground into ribs, buttes stand in it, hoodoos crowd the near ground.
+        for (int i = 0; i < 3; i++)
+            l.Ground(GroundKind.Soil, null, l.River(l.W * l.R.R(0.1f, 0.9f), l.W * l.R.R(-0.2f, 1.2f), 0.3f, 2.5f, 12), 0.5f);
+        l.Butte(l.W * l.R.R(0.15f, 0.85f), l.R.R(0.12f, 0.25f), l.R.R(12, 18), l.R.R(9, 13), broken: 0.5f);
+        var spots = new List<(float x, float d)>();
+        for (int i = 0; i < l.R.I(4, 7); i++) spots.Add((l.R.R(0, l.W), l.R.R(0.3f, 0.9f)));
+        foreach (var (x, d) in spots.OrderBy(s => s.d)) l.Spire(x, d, l.R.R(1.6f, 2.6f), l.R.R(4, 8));
+        l.Notes.Add("hoodoos");
     }
 }
 
@@ -418,9 +499,13 @@ public sealed class TablelandArt : LandArt
     protected override void Compose(Land l)
     {
         l.Heavens(l.R.R(0.36f, 0.42f), 0.2f);
-        l.Relief(ReliefKind.Mesas, 9, 0.2f);
+        l.Relief(ReliefKind.Mesas, 6, 0.05f);
         l.Ground(GroundKind.Straw);
-        l.Trees(TreeKind.Shrub, 4, 0.3f, 1f);
+        // The table itself, long and flat, its scarp running out of the picture.
+        float x = l.W * l.R.R(0.3f, 0.7f);
+        l.Butte(x, 0.08f, l.R.R(60, 80), l.R.R(10, 14));
+        l.Trees(TreeKind.Shrub, 5, 0.3f, 1f);
+        l.Scatter("'\"", 0.12f, 0.55f, 0.5f, 0, 0.5f, 1f);
     }
 }
 
@@ -429,10 +514,12 @@ public sealed class MesaArt : LandArt
     protected override void Compose(Land l)
     {
         l.Heavens(l.R.R(0.3f, 0.36f), 0.2f);
-        l.Relief(ReliefKind.Mesas, 5, 0f);
-        l.Ground(GroundKind.Rock);
-        l.Trees(TreeKind.Krumm, 3, 0.4f, 1f, 1.1f);
-        l.Boulders(2, 0.6f, 1f);
+        l.Relief(ReliefKind.Mesas, 6, 0f);
+        l.Ground(GroundKind.Dust);
+        // One mesa near and tall, sheer sides banded red and pale, its talus skirt at our feet.
+        l.Butte(l.W * l.R.R(0.3f, 0.7f), 0.15f, l.R.R(34, 44), l.R.R(26, 32));
+        l.Trees(TreeKind.Krumm, 3, 0.5f, 1f, 1.1f);
+        l.Boulders(3, 0.55f, 1f);
     }
 }
 
@@ -456,7 +543,24 @@ public sealed class YardangArt : LandArt
     protected override void Compose(Land l)
     {
         Kit.Desert(l, GroundKind.Sand, ReliefKind.None);
-        for (int i = 0; i < 6; i++) l.Mound(l.R.R(0, l.W), 0.2f + i * 0.13f, 9, 3.5f, GroundKind.Rock, 0.6f);
+        // Wind-carved ridges in ranks, blunt heads to the wind and long tails behind.
+        bool toRight = l.R.Chance(0.5f);
+        var spots = new List<(float x, float d)>();
+        for (int i = 0; i < 9; i++) spots.Add((l.R.R(-4, l.W + 4), 0.08f + i * 0.1f + l.R.R(0, 0.05f)));
+        foreach (var (x, d) in spots)
+        {
+            float s = l.Scale(d), len = l.R.R(14, 22) * s, h = l.R.R(4.5f, 7f) * s, b = l.YAt(d);
+            byte m = l.C.Mat($"yardang{l.C.Mats.Count}", Sky.StrataRamp, Edge.Contour, 6 + (int)(d * 4));
+            l.C.Paint((float px, float py, ref Px p) =>
+            {
+                float u = (px - x) / len * (toRight ? 1 : -1);    // 0 at the head, 1 at the tail
+                if (u < 0 || u > 1) return;
+                float prof = MathF.Sqrt(MathF.Min(1, u * 6)) * (1 - u * u);
+                if (py < b - h * prof || py > b) return;
+                p.M = m; p.L = (0.25f + 0.5f * (1 - u) + 0.15f * MathF.Sin(py * 2)) * l.Li.K + 0.04f;
+                (p.Y, p.P) = l.Li.Tint(0.45f, 0.03f);
+            }, x - len - 1, b - h - 1, x + len + 1, b + 0.5f);
+        }
         l.Scatter("~'", 0.05f, 0.5f, 0.4f, 0, 0.2f, 1f, tag: "sand blown");
     }
 }
@@ -465,10 +569,14 @@ public sealed class LickArt : LandArt
 {
     protected override void Compose(Land l)
     {
-        Kit.Open(l, GroundKind.Soil, ReliefKind.Treeline, 4);
-        l.Mound(l.W * l.R.R(0.3f, 0.7f), 0.5f, 14, 3, GroundKind.Salt);
-        l.Scatter("v·", 0.05f, 0.5f, 0.1f, 0, 0.4f, 1f, tag: "hoofprints");
-        Kit.Some(l, Kit.Deer, 2, 0.3f, 0.6f);
+        Kit.Open(l, GroundKind.Grass, ReliefKind.Treeline, 5);
+        // A bare scar of salt-crusted earth, trampled, with the beasts that come to lick it.
+        float x = l.W * l.R.R(0.3f, 0.7f);
+        l.Ground(GroundKind.Soil, null, l.Pond(x, 0.5f, 22, 0.5f), 0.9f);
+        l.Ground(GroundKind.Salt, null, l.Pond(x + l.R.R(-3, 3), 0.48f, 11, 0.6f), 0.85f);
+        l.Scatter("v·", 0.08f, 0.45f, 0.1f, 0, 0.35f, 0.75f, tag: "hoofprints");
+        Kit.Some(l, Kit.Deer, l.R.I(2, 4), 0.3f, 0.6f);
+        l.Notes.Add("a salt lick");
     }
 }
 
@@ -476,10 +584,13 @@ public sealed class WallowArt : LandArt
 {
     protected override void Compose(Land l)
     {
-        Kit.Open(l, GroundKind.Grass, ReliefKind.Treeline, 4);
-        l.Ground(GroundKind.Mud, null, l.Pond(l.W * l.R.R(0.35f, 0.65f), 0.6f, 14));
-        l.Water(l.Pond(l.W * l.R.R(0.4f, 0.6f), 0.55f, 6), 0.9f, 0.5f);
-        Kit.Some(l, Kit.Pig, 2, 0.5f, 0.8f, 0.5f);
+        Kit.Open(l, GroundKind.Grass, ReliefKind.Treeline, 5);
+        float x = l.W * l.R.R(0.35f, 0.65f);
+        l.Ground(GroundKind.Mud, null, l.Pond(x, 0.6f, 24, 0.4f), 1.1f);
+        l.Water(l.Pond(x + l.R.R(-4, 4), 0.58f, 10, 0.5f), 0.95f, 0.3f);
+        l.Scatter("~≈", 0.08f, 0.55f, 0.2f, 0.1f, 0.45f, 0.8f, (px, py) => MathF.Abs(px - x) < 14 * l.K, "churned");
+        if (l.R.Chance(0.5f)) { Kit.Some(l, Kit.Pig, l.R.I(2, 4), 0.5f, 0.8f, 0.65f); l.Notes.Add("boar in it"); }
+        else l.Trees(TreeKind.Dead, 1, 0.4f, 0.6f, 1.2f);
     }
 }
 
@@ -487,8 +598,12 @@ public sealed class OutwashArt : LandArt
 {
     protected override void Compose(Land l)
     {
-        Kit.Open(l, GroundKind.Gravel, ReliefKind.Peaks, 7, snow: true);
-        for (int i = 0; i < 3; i++) l.Water(l.River(l.W * l.R.R(0.3f, 0.7f), l.W * l.R.R(0, 1f), 0.3f, 3, 8), 0.5f);
+        Kit.Open(l, GroundKind.Gravel, ReliefKind.Peaks, 9, snow: true);
+        l.Relief(ReliefKind.IceWall, 3, 0.2f, x0: l.W * l.R.R(0.1f, 0.4f), x1: l.W * l.R.R(0.6f, 0.9f));
+        // The braided river: channels splitting and joining across the gravel.
+        float fx = l.W * l.R.R(0.35f, 0.65f);
+        for (int i = 0; i < 5; i++) l.Water(l.River(fx + l.R.R(-4, 4), l.W * l.R.R(-0.1f, 1.1f), 0.4f, l.R.R(3, 6), 14), 0.55f);
+        l.Notes.Add("braided channels");
     }
 }
 
@@ -496,9 +611,16 @@ public sealed class MoraineArt : LandArt
 {
     protected override void Compose(Land l)
     {
-        Kit.Open(l, GroundKind.Gravel, ReliefKind.IceWall, 5);
-        for (int i = 0; i < 4; i++) l.Mound(l.R.R(0, l.W), l.R.R(0.15f, 0.6f), 10, 3, GroundKind.Gravel, 0.5f);
-        l.Boulders(6, 0.3f, 1f, 1f);
+        Kit.Open(l, GroundKind.Gravel, ReliefKind.Peaks, 7, snow: true);
+        l.Relief(ReliefKind.IceWall, 5, 0.25f);
+        // The heaped ridge of rubble the ice pushed before it, crossing the picture.
+        float o = l.R.R(0, 100);
+        for (int i = 0; i <= 24; i++)
+        {
+            float x = l.W * (i / 24f) + l.R.R(-1, 1);
+            l.Mound(x, 0.25f + 0.12f * l.N.Fbm(o + i * 0.2f, 1, 2), 6, 5 + 3 * l.N.Fbm(o + i * 0.3f, 4, 2), GroundKind.Gravel, 0.5f);
+        }
+        l.Boulders(6, 0.35f, 1f, 1.3f);
     }
 }
 
