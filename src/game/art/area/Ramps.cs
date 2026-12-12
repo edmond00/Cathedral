@@ -40,5 +40,10 @@ public static class Ramps
     public static readonly string[] Stone = { " ", ".", "·", ":", "∙", ";", "▒" };
     public static readonly string[] Flame = { " ", ".", "'", "'^", ")(", "(){}", "{}#", "#%" };
     public static readonly string[] Dark = { " ", " ", ".", "·", ":" };
+    public static readonly string[] Wheat = { " ", ".", ",", "'", ";", "|", "ψ", "¥" };
+    public static readonly string[] Leafy = { " ", ".", "∙", "o", "ø", "◎", "@" };
+    public static readonly string[] Stubble = { " ", ".", ",", "'", ":", "¦", "|" };
+    public static readonly string[] Shoots = { " ", ".", ",", "'", "ı", "|", "ψ" };
+    public static readonly string[] Vine = { " ", ".", ":", "¦", "%", "&", "♣" };
     public static readonly string[] Crystal = { " ", ".", "'", "^", "◊", "♦", "◆" };
 }

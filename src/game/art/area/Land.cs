@@ -1,4 +1,5 @@
 #nullable disable
+using System.Linq;
 namespace Cathedral.Game.AreaArt;
 
 /// <summary>What a ground is made of: picks a ramp, a texture and a tint.</summary>
@@ -200,65 +201,109 @@ public sealed class Land
         _ => (Ramps.Grass, 0.45f, 0.1f, 0f),
     };
 
+    /// <summary>Where the lines of the ground meet on the horizon. Drawn from a stream of its own so
+    /// asking for it changes no other draw.</summary>
+    public float Vx
+    {
+        get { if (float.IsNaN(_vx)) _vx = W * C.Sub("vanish").R(0.3f, 0.7f); return _vx; }
+        set => _vx = value;
+    }
+    float _vx = float.NaN;
+
+    enum Lay { Clumps, Wind, Furrow, Ripple, Plates }
+
+    static Lay LayOf(GroundKind g) => g switch
+    {
+        GroundKind.Grass or GroundKind.Meadow or GroundKind.Reeds or GroundKind.Straw => Lay.Wind,
+        GroundKind.Soil => Lay.Furrow,
+        GroundKind.Sand or GroundKind.Dust or GroundKind.Snow or GroundKind.Ash => Lay.Ripple,
+        GroundKind.Ice or GroundKind.Salt or GroundKind.Cobble or GroundKind.Flags or GroundKind.Rock or GroundKind.Lichen => Lay.Plates,
+        _ => Lay.Clumps,
+    };
+
     /// <summary>
     /// Fill the ground below the horizon (or from <paramref name="from"/>) where <paramref name="where"/>
-    /// says, in the texture of <paramref name="g"/>. Shading grows with depth: the far ground is pale
-    /// with distance, the near ground lit by the hour.
+    /// says, in the texture of <paramref name="g"/>, as the crop field paints it: a pattern laid in perspective (clumps, wind, furrows,
+    /// ripples or plates, by kind) whose marks shrink towards the horizon and converge on
+    /// <see cref="Vx"/>, lit hard on one side and dark on the other, so the plain has a structure
+    /// the eye can travel into and not one flat tone of noise. <paramref name="streaks"/> lays grass
+    /// in lines to the vanishing point instead of tufts: a mown or sown field.
     /// </summary>
-    public byte Ground(GroundKind g, float? from = null, Func<float, float, bool> where = null, float bright = 1f)
+    public byte Ground(GroundKind g, float? from = null, Func<float, float, bool> where = null, float bright = 1f, bool streaks = false)
     {
         var (ramp, l0, y0, p0) = GroundLook(g);
         byte m = M($"ground{g}{C.Mats.Count}", ramp, Edge.None, 3, bg: g is GroundKind.Snow or GroundKind.Salt or GroundKind.Sand ? 1.4f : 1.1f);
         float top = from ?? Horizon;
         float o = R.R(0, 500);
+        float vx = Vx, depth = MathF.Max(1, H - Horizon);
+        var lay = LayOf(g);
+        float yT = MathF.Min(0.95f, y0 * 1.6f + 0.06f);
         var (fl, fy, fp) = Far(1f);
         C.Paint((float x, float y, ref Px p) =>
         {
             if (y < top || (where != null && !where(x, y))) return;
-            float d = DepthAt(y);
-            float z = 1 / (d + 0.08f);
-            float tex = N.Fbm(o + x * 0.35f * MathF.Min(z, 6) * 0.25f, y * 0.9f, 3);
-            float pattern = 1f;
-            switch (g)
+            float dy = MathF.Max(0.35f, y - Horizon);
+            float d = Math.Clamp(dy / depth, 0, 1);
+            float zf = depth / dy;                       // 1 at the foot, growing to the horizon
+            float u = (x - vx) / dy;                     // constant along a line to the vanishing point
+            float tex = N.Fbm(o + x * 0.9f, y * 1.3f, 2);
+            float wind = 0.75f + 0.35f * MathF.Sin(x * 0.18f / K + y * 0.55f / K + N.Fbm(o + x * 0.05f, y * 0.1f, 3) * 7);
+            float lit;                                   // 0 shadow .. 1 lit face
+            switch (lay)
             {
-                case GroundKind.Sand:
-                case GroundKind.Dust:
-                    pattern = 0.75f + 0.25f * MathF.Sin(y * 3.2f * z * 0.3f + N.Fbm(o + x * 0.08f, y * 0.2f, 2) * 6);
-                    break;
-                case GroundKind.Salt:
-                case GroundKind.Lichen:
+                case Lay.Wind:
                 {
-                    var (d1, d2, _) = N.Voronoi(o + x * 0.25f * z * 0.4f, y * 0.6f * z * 0.4f);
-                    pattern = d2 - d1 < 0.12f ? 0.45f : 1f;
+                    if (streaks)
+                    {
+                        // Streaks running to the vanishing point, broken into tufts along their length.
+                        float f = u * 4.2f + N.Fbm(o + x * 0.06f, y * 0.15f, 2) * 0.5f;
+                        float row = f - MathF.Floor(f);
+                        float along = N.Value(o + MathF.Floor(f) * 3.1f, zf * 0.9f);
+                        lit = (row < 0.55f + (1 - d) * 0.3f ? 0.55f + 0.45f * along : 0.12f) * wind;
+                    }
+                    else
+                    {
+                        // Tufts in perspective cells, the wind running over them in bands.
+                        var (d1, d2, id) = N.Voronoi(o + u * 3.2f, zf * 2.4f);
+                        float edge = Math.Clamp((d2 - d1) * 2.5f, 0, 1);
+                        lit = (0.55f + 0.45f * edge) * (0.55f + 0.5f * wind) * (0.9f + 0.3f * (id % 5) / 5f);
+                    }
                     break;
                 }
-                case GroundKind.Ice:
+                case Lay.Furrow:
                 {
-                    var (d1, d2, id) = N.Voronoi(o + x * 0.15f * z * 0.3f, y * 0.35f * z * 0.3f);
-                    pattern = (d2 - d1 < 0.08f ? 0.4f : 1f) * (0.85f + 0.3f * (id % 7) / 7f);
+                    float f = u * 3.5f + N.Fbm(o + x * 0.04f, y * 0.1f, 2) * 0.4f;
+                    float ridge = 0.5f + 0.5f * MathF.Sin(f * MathF.Tau);
+                    lit = 0.15f + 0.85f * MathF.Pow(ridge, 1.6f);
                     break;
                 }
-                case GroundKind.Cobble:
-                case GroundKind.Flags:
+                case Lay.Ripple:
                 {
-                    float sc = g == GroundKind.Cobble ? 0.9f : 0.45f;
-                    var (d1, d2, _) = N.Voronoi(o + x * sc * z * 0.3f, y * sc * 2.2f * z * 0.3f);
-                    pattern = d2 - d1 < 0.15f ? 0.35f : 1f;
+                    float r = zf * 2.8f + N.Fbm(o + x * 0.05f / K, y * 0.12f, 3) * 1.8f;
+                    float f = r - MathF.Floor(r);
+                    lit = f < 0.62f ? 0.62f + 0.38f * (f / 0.62f) : 0.42f + 0.2f * (1 - f);
                     break;
                 }
-                case GroundKind.Heath:
-                case GroundKind.Moss:
-                case GroundKind.Peat:
-                    pattern = 0.6f + 0.6f * N.Fbm(o + x * 0.12f, y * 0.4f, 3);
+                case Lay.Plates:
+                {
+                    var (d1, d2, id) = N.Voronoi(o + u * 2.4f, zf * 2.1f);
+                    float joint = Math.Clamp((d2 - d1) * 5f, 0, 1);
+                    lit = (0.2f + 0.8f * joint) * (0.75f + 0.35f * (id % 7) / 7f);
                     break;
+                }
+                default:
+                {
+                    var (d1, d2, id) = N.Voronoi(o + u * 2.8f, zf * 2.25f);
+                    float edge = Math.Clamp((d2 - d1) * 3f, 0, 1);
+                    lit = (0.3f + 0.7f * edge) * (0.7f + 0.5f * N.Fbm(o + x * 0.12f, y * 0.4f, 3)) * (0.85f + 0.3f * (id % 5) / 5f);
+                    break;
+                }
             }
-            // The ground rolls: broad swells and the shadows of clouds, so no plain is one flat tone.
             float swell = N.Fbm(o * 0.7f + x * 0.03f / K, y * 0.22f / K + o, 2);
-            float lum = 1.3f * l0 * bright * (0.55f + 0.6f * tex) * pattern * (0.75f + 0.4f * d) * (0.72f + 0.56f * swell);
-            lum = lum * (0.3f + 0.7f * Li.K) + 0.04f;
-            // Haze: the far ground melts into the horizon's colour.
-            float haze = MathF.Pow(1 - d, 3) * 0.6f;
-            var (ty, tp) = Li.Tint(y0, p0);
+            float lum = 1.55f * l0 * bright * (0.08f + 0.95f * lit) * (0.85f + 0.25f * tex) * (0.65f + 0.5f * d) * (0.85f + 0.3f * swell);
+            lum = lum * (0.3f + 0.7f * Li.K) + 0.03f;
+            float haze = MathF.Pow(1 - d, 4) * 0.45f;
+            var (ty, tp) = Li.Tint(yT * (0.6f + 0.4f * lit), p0);
             p.M = m;
             p.L = lum + (fl * 0.8f - lum) * haze;
             p.Y = ty + (fy - ty) * haze;
@@ -765,6 +810,135 @@ public sealed class Land
     }
 
     /// <summary>A track or path running from the horizon at fx to the foot at nx.</summary>
+    /// <summary>
+    /// Rows of a crop running to the vanishing point, painted as the crop field paints them: each row
+    /// a band of <paramref name="ramp"/> over dark soil between, wider with nearness, the wind
+    /// running over them when <paramref name="wind"/>. <paramref name="heads"/> &gt; 0 breaks each
+    /// row into plants at that spacing in depth (cabbages, vines); <paramref name="freq"/> is how many
+    /// rows, <paramref name="fill"/> how much of a row's width is crop. <paramref name="band"/>, when
+    /// given, says which ramp a row index takes (strips of several crops).
+    /// </summary>
+    public void CropRows(string[] ramp, float yT = 0.9f, float fill = 0.6f, float freq = 0.65f, bool wind = true, float heads = 0f,
+        float p = 0f, string[] soil = null, Func<float, float, bool> where = null, Func<int, int> band = null, string[][] ramps = null, float bright = 1f)
+    {
+        var mats = (ramps ?? new[] { ramp }).Select((rr, i) => M($"crop{i}{C.Mats.Count}", rr, Edge.None, 5, bg: 1.5f)).ToArray();
+        byte dirt = M($"soil{C.Mats.Count}", soil ?? Ramps.Soil, Edge.None, 4, bg: 1.2f);
+        float vx = Vx, o = R.R(0, 100), depth = MathF.Max(1, H - Horizon);
+        float nightP = Li.Dark ? 0.55f : 0f;
+        var (fl, fy, fp) = Far(1f);
+        C.Paint((float x, float y, ref Px px) =>
+        {
+            float dy = y - Horizon;
+            if (dy <= 0.4f || (where != null && !where(x, y))) return;
+            float d = dy / depth;
+            float u = (x - vx) / dy * freq * 6 * 0.75f / K;
+            float row = MathF.Floor(u), f = u - row;
+            float w = wind ? 0.75f + 0.35f * MathF.Sin(x * 0.18f / K + y * 0.55f / K + N.Fbm(o + x * 0.05f, y * 0.1f, 3) * 7) : 1f;
+            bool inRow = f < fill + (1 - d) * 0.2f;
+            if (inRow && heads > 0)
+            {
+                float z = 1 / dy * 40 * K / 0.75f * heads + row * 0.5f;
+                inRow = z - MathF.Floor(z) < 0.7f;
+            }
+            float tex = N.Fbm(x * 0.9f, y * 1.3f, 2);
+            float haze = MathF.Pow(1 - d, 4) * 0.35f;
+            if (inRow)
+            {
+                int bi = band == null ? 0 : Math.Clamp(band((int)row), 0, mats.Length - 1);
+                px.M = mats[bi];
+                px.L = (0.38f + 0.35f * d + 0.3f * tex) * w * (0.35f + 0.65f * Li.K) * bright;
+                px.Y = yT * (0.6f + 0.4f * w); px.P = MathF.Max(p, nightP);
+            }
+            else
+            {
+                px.M = dirt; px.L = (0.16f + 0.22f * tex) * (0.35f + 0.65f * Li.K) * (0.6f + 0.6f * d) + 0.03f;
+                px.Y = 0.35f; px.P = MathF.Max(p * 0.5f, nightP);
+            }
+            px.L += (fl * 0.8f - px.L) * haze; px.Y += (fy - px.Y) * haze;
+        }, 0, Horizon, W, H);
+    }
+
+    /// <summary>
+    /// A fence running from the near edge of the picture to the vanishing point, its posts closing up
+    /// with distance as the crop field's does: the line the eye follows into the picture.
+    /// <paramref name="side"/> -1 starts it off the left edge, 1 off the right.
+    /// </summary>
+    public void LeadFence(float side, int posts = 9, float height = 5.5f, float spread = 0.9f)
+    {
+        byte rail = M($"lead{C.Mats.Count}", new[] { "." }, Edge.Linear, 7);
+        float x0 = Vx + side * W * spread;
+        float hgt = height * K / 0.75f;
+        for (int k = 0; k < posts; k++)
+        {
+            float t = MathF.Pow(0.72f, k), t2 = MathF.Pow(0.72f, k + 1);
+            float py = Horizon + (H + 4 - Horizon) * t, px = Vx + (x0 - Vx) * t;
+            float py2 = Horizon + (H + 4 - Horizon) * t2, px2 = Vx + (x0 - Vx) * t2;
+            if (px < -1 || px > W + 1) continue;
+            C.Line(rail, px, py, px, py - hgt * t, MathF.Max(0.35f, 0.9f * t), 0.3f * Li.K + 0.06f, 0.3f, Li.P);
+            C.Line(rail, px, py - hgt * t * 0.75f, px2, py2 - hgt * t2 * 0.75f, MathF.Max(0.3f, 0.5f * t), 0.26f * Li.K + 0.06f, 0.3f, Li.P);
+        }
+    }
+
+    /// <summary>
+    /// The foreground as the crop field draws it: the nearest rows of the picture in big, distinct
+    /// glyphs of what the ground is made of, so the eye has a first plane to stand on.
+    /// </summary>
+    public void Near(string glyphs, float density = 0.4f, float l = 0.75f, float y = 0.6f, float p = 0f, int rows = 3, Func<float, float, bool> where = null)
+    {
+        var r = C.Sub("near" + glyphs);
+        var (ty, tp) = Li.Tint(y, p);
+        for (int cy = H - rows; cy < H; cy++)
+            for (int cx = 0; cx < W; cx++)
+            {
+                if (!r.Chance(density)) continue;
+                char ch = glyphs[r.I(0, glyphs.Length)];
+                float lum = (l * (0.8f + r.R(0, 0.4f))) * (0.3f + 0.7f * Li.K) + 0.05f;
+                if (where != null && !where(cx + 0.5f, cy + 0.5f)) continue;
+                C.Stamp(cx, cy, ch, lum, ty, tp);
+            }
+    }
+
+    /// <summary>
+    /// The crop field's skyline: a dark copse standing on the horizon and, when
+    /// <paramref name="house"/>, a farmhouse beside it whose window is lit at dusk and night.
+    /// Returns the copse's centre.
+    /// </summary>
+    public float Copse(bool house = true, float size = 1f, float? at = null)
+    {
+        var (sl, sy, sp) = Far(1f);
+        float nightP = Li.Dark ? 0.6f : 0f;
+        float cx = at ?? R.R(W * 0.1f, W * 0.9f);
+        float half = 7 * size * K / 0.75f, tall = 5.5f * size * K / 0.75f;
+        byte trees = M($"copse{C.Mats.Count}", Ramps.Foliage, Edge.Contour, 3);
+        float o = R.R(0, 100);
+        C.Paint((float x, float y, ref Px p) =>
+        {
+            float dx = (x - cx) / half;
+            float top = Horizon - tall * MathF.Max(0, 1 - dx * dx) * (0.7f + 0.5f * N.Fbm(o + x * 0.5f, 1, 2));
+            if (y < top || y > Horizon + 0.5f || MathF.Abs(dx) > 1) return;
+            p.M = trees; p.L = sl * 0.3f + 0.05f + 0.1f * N.Fbm(x, y, 2); p.Y = sy * 0.4f; p.P = MathF.Max(sp * 0.7f, nightP);
+        }, cx - half - 1, Horizon - tall - 2, cx + half + 1, Horizon + 1);
+        float hx = cx + R.Pick(-1, 1) * R.R(9, 14) * K / 0.75f;
+        if (house && hx > 4 && hx < W - 8)
+        {
+            byte hm = M($"farmhouse{C.Mats.Count}", new[] { " ", ".", ":", "▒" }, Edge.Contour, 4);
+            float hw = 5 * K / 0.75f;
+            C.Paint((float x, float y, ref Px p) =>
+            {
+                float roof = Horizon - 3.2f - MathF.Max(0, 2.2f - MathF.Abs(x - hx - hw / 2) * 0.9f);
+                if (x < hx || x > hx + hw || y < roof || y > Horizon + 0.3f) return;
+                p.M = hm; p.L = sl * 0.25f + 0.06f; p.Y = sy * 0.3f; p.P = MathF.Max(sp * 0.5f, nightP);
+            }, hx - 1, Horizon - 7, hx + hw + 1, Horizon + 1);
+            if (Tod is Tod.Night or Tod.Dusk) { C.Glow(hx + hw / 2, Horizon - 1.5f, 2.5f, 0.4f, 1, 0); C.Stamp((int)(hx + hw / 2), (int)(Horizon - 1.5f), '▪', 1, 1, 0); }
+        }
+        return cx;
+    }
+
+    /// <summary>A dark line of hedge, scrub or low trees right on the horizon, standing against the
+    /// sky as the crop field's hedges do.</summary>
+    public void Hedge(float height = 2.5f, ReliefKind kind = ReliefKind.Treeline, float x0 = 0, float x1 = float.MaxValue)
+        => Relief(kind, height, 1f, x0: x0, x1: x1);
+
     public void Track(float fx, float nx, float farW, float nearW, GroundKind g = GroundKind.Dust, float wiggle = 2f)
     {
         var on = River(fx, nx, farW, nearW, wiggle);
@@ -826,13 +1000,18 @@ public sealed class Land
 
     /// <summary>A little multi-row sprite (an animal, a figure, a boat) standing at (x, d).
     /// Rows are bottom-aligned on the ground; a space is left as it is.</summary>
-    public void Sprite(float x, float d, string[] rows, float l = 0.7f, float y = 0, float p = 0)
+    public void Sprite(float x, float d, string[] rows, float l = 0.7f, float y = 0, float p = 0, bool halo = true)
     {
         int bx = (int)x, by = (int)YAt(d);
         var (ty, tp) = Li.Tint(y, p);
         for (int j = 0; j < rows.Length; j++)
         {
             int cy = by - (rows.Length - 1 - j);
+            int first = rows[j].Length - rows[j].TrimStart().Length, last = rows[j].TrimEnd().Length - 1;
+            // A dark ground behind the figure, a cell wider each side: the ground's texture would
+            // otherwise run up to its glyphs and the eye would not find it.
+            if (halo && last >= first)
+                for (int i = first - 1; i <= last + 1; i++) C.Stamp(bx + i - rows[j].Length / 2, cy, ' ', 0f);
             for (int i = 0; i < rows[j].Length; i++)
                 if (rows[j][i] != ' ') C.Stamp(bx + i - rows[j].Length / 2, cy, rows[j][i], l * (0.45f + 0.55f * Li.K) + 0.05f, ty, tp);
         }
