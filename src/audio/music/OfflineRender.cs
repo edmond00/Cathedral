@@ -53,6 +53,9 @@ public static class OfflineRender
         // mood: render it the way the game plays it.
         if (moodName.Equals("Battle", StringComparison.OrdinalIgnoreCase)) core.SetFighting(true);
         if (moodName.EndsWith(StandoffSuffix, StringComparison.OrdinalIgnoreCase)) core.SetStandoff(true);
+        // The wear's grain, to tune it by ear: --wear-bits 7 --wear-hold 3 are the game's.
+        if (int.TryParse(Arg(args, "--wear-bits"), out var wb)) core.Synth.Wear.Bits = wb;
+        if (int.TryParse(Arg(args, "--wear-hold"), out var wh)) core.Synth.Wear.Hold = wh;
 
         var clock = Stopwatch.StartNew();
         const int chunk = 4096;
