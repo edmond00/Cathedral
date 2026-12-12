@@ -2530,12 +2530,14 @@ public class LocationTravelGameController : IDisposable
         // The childhood is remembered in the dark: no world and no sky, to the window's edges. Both
         // are first seen when it is time to get up.
         // The narration fills the screen, and so do the menus opened from it, which are windows
-        // over its map: neither the world nor the sky is drawn behind any of them. A conversation
-        // met on the road has no map under it and is drawn over the world as before.
-        bool dark = newMode is GameMode.ChildhoodReminescence or GameMode.LocationInteraction or GameMode.GetUp
-                 || (IsMenuOverMap(newMode) && _isInNarrativeMode);
+        // over its map: the world is not drawn behind any of them, but the sky is, wherever the map
+        // leaves a cell empty. A conversation met on the road has no map under it and is drawn over
+        // the world as before.
+        bool dark = newMode is GameMode.ChildhoodReminescence;
+        bool overMap = newMode is GameMode.LocationInteraction or GameMode.GetUp
+                    || (IsMenuOverMap(newMode) && _isInNarrativeMode);
         _core.SkyRenderEnabled   = !dark;
-        _core.WorldRenderEnabled = _interface.IsWorldGenerated && newMode != GameMode.WorldSelection && !dark;
+        _core.WorldRenderEnabled = _interface.IsWorldGenerated && newMode != GameMode.WorldSelection && !dark && !overMap;
         if (newMode is not (GameMode.MainMenu or GameMode.Settings or GameMode.ProtagonistManagement))
             _musicUnderMenu = null;
 
@@ -4550,7 +4552,7 @@ public class LocationTravelGameController : IDisposable
         // A second line per mode is the reading taken as that mode was last entered: a journey resumed
         // after a fight is walked within a frame under --playground, so no command can read it live.
         if (subject == "overlay")
-            return new[] { $"overlay {CliOverlayReading()}" }
+            return new[] { $"overlay {CliOverlayReading()}", CliSkyReading() }
                 .Concat(_cliOverlayOnEntry.OrderBy(e => e.Key.ToString()).Select(e => $"overlay-entry {e.Key} {e.Value}"))
                 .ToList();
 
@@ -5076,6 +5078,23 @@ public class LocationTravelGameController : IDisposable
             for (int x = 0; x < term.Width; x++)
                 if (term[x, y].BackgroundColor.W > 0f) opaque++;
         return $"world={(opaque * 2 < total ? "shown" : "hidden")} visible={(term.Visible ? "yes" : "no")} opaque={opaque}/{total}";
+    }
+
+    /// <summary>
+    /// Whether the sky shows now: <c>off</c> when it is not drawn, <c>hidden</c> when it is but every
+    /// terminal cell is fully opaque, <c>shows</c> when some cell lets it through (the narration's
+    /// veiled ground) — with how many cells do. A line of its own in <c>inspect overlay</c>, read
+    /// for the present only, so a script asserts it without matching another mode's reading.
+    /// </summary>
+    private string CliSkyReading()
+    {
+        int through = 0;
+        if (_core.Terminal is { } term)
+            for (int y = 0; y < term.Height; y++)
+                for (int x = 0; x < term.Width; x++)
+                    if (term[x, y].BackgroundColor.W < 1f) through++;
+        string state = !_core.SkyRenderEnabled ? "off" : through > 0 ? "shows" : "hidden";
+        return $"sky {state} see_through={through}";
     }
 
     /// <summary>

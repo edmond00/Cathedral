@@ -38,7 +38,7 @@ public class NarrativeUI : TerminalPanelUI
         if (Blackout) return;
         int headerY = _layout.TOP_PADDING;
         _terminal.Text(_layout.CONTENT_START_X, headerY, $"[{memberName.ToUpper()}]",
-                       Config.NarrativeUI.HeaderColor, Config.NarrativeUI.BackgroundColor);
+                       Config.NarrativeUI.HeaderColor, Ground);
 
         // Centre: the ground. Shown in both states rather than only as a warning, so its absence is
         // never mistaken for safety — the one fact that turns every act here into a crime.
@@ -48,7 +48,7 @@ public class NarrativeUI : TerminalPanelUI
             var fg = trespass ? Config.Colors.BrightPurple : Config.NarrativeUI.HistoryColor;
             int groundX = _layout.CONTENT_START_X
                         + (_layout.CONTENT_END_X - _layout.CONTENT_START_X - ground.Length) / 2;
-            _terminal.Text(groundX, headerY, ground, fg, Config.NarrativeUI.BackgroundColor);
+            _terminal.Text(groundX, headerY, ground, fg, Ground);
         }
 
         // Right: the noetic points, named. The markers alone were a row of unexplained circles — the
@@ -58,13 +58,13 @@ public class NarrativeUI : TerminalPanelUI
             const string label = "NOETIC ";
             int labelX  = _layout.CONTENT_END_X - (label.Length + 1 + maxNoeticPoints + 1);
             int markerX = labelX + label.Length + 1;
-            _terminal.Text(labelX, headerY, label, Config.NarrativeUI.HeaderColor, Config.NarrativeUI.BackgroundColor);
-            _terminal.Text(markerX - 1, headerY, "[", Config.NarrativeUI.StatusBarColor, Config.NarrativeUI.BackgroundColor);
+            _terminal.Text(labelX, headerY, label, Config.NarrativeUI.HeaderColor, Ground);
+            _terminal.Text(markerX - 1, headerY, "[", Config.NarrativeUI.StatusBarColor, Ground);
             for (int i = 0; i < maxNoeticPoints; i++)
                 _terminal.Text(markerX + i, headerY, Config.Symbols.NoeticPointMarker.ToString(),
                     i < noeticPoints ? Config.NarrativeUI.LoadingColor : Config.NarrativeUI.HistoryColor,
-                    Config.NarrativeUI.BackgroundColor);
-            _terminal.Text(markerX + maxNoeticPoints, headerY, "]", Config.NarrativeUI.StatusBarColor, Config.NarrativeUI.BackgroundColor);
+                    Ground);
+            _terminal.Text(markerX + maxNoeticPoints, headerY, "]", Config.NarrativeUI.StatusBarColor, Ground);
         }
 
         DrawHorizontalLine(_layout.TOP_PADDING + 1);
@@ -101,6 +101,10 @@ public class NarrativeUI : TerminalPanelUI
     public bool Blackout { get; set; }
 
     protected override bool Chromeless => Blackout;
+
+    // The sky is drawn behind the narration (LocationTravelGameController.RunModeEnter): an empty
+    // cell lets it show through a lighter veil than a panel's. In the blackout every cell is black.
+    protected override Vector4 Ground => Blackout ? Config.Colors.Black : Config.NarrativeUI.SkyVeil;
 
     // The map runs to the terminal's edges, so the screen is closed by a rail down each side.
     protected override bool SideRails => !Blackout;

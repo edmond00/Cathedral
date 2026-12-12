@@ -53,7 +53,7 @@ public partial class NarrativeController
 {
     // ── The screen ───────────────────────────────────────────────────────────
     private readonly NarrativeUI _ui;
-    private readonly LocationMap _map = new() { Narration = true };
+    private readonly LocationMap _map = new() { Narration = true, Canvas = Config.NarrativeUI.SkyVeil };
     private readonly MapTreeOverlay _overlay = new();
 
     /// <summary>

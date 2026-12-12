@@ -1081,15 +1081,19 @@ would stop them (see "Crime").
 #### The scene box: the picture of a place, and the look at the whole of it
 
 **The narration is the whole screen.** `NarrativeUI` has no padding: the map, its header and its
-status row fill the terminal, and `RunModeEnter` turns the sky and the world off for
-`LocationInteraction`, `ChildhoodReminescence` and `GetUp` (the terminal is square and the window is
-not, so the margins are black). A visit used to be a window with the world turning behind it.
+status row fill the terminal, closed by a rail down each side. `RunModeEnter` turns the world off for
+`LocationInteraction` and `GetUp` but keeps the sky: the terminal is square and the window is not, so
+the sky fills the margins, and inside the terminal it shows through every cell the map leaves empty,
+under a veil (`Config.NarrativeUI.SkyVeil`, black at 0.55: the narration's `Ground` and the map's
+`Canvas`). Cards, lines, sections and boxes keep their own grounds. Only `ChildhoodReminescence`
+turns the sky off too. `inspect overlay` reads `sky shows|hidden|off see_through=<cells>`. A visit used to
+be a window with the world turning behind it.
 
 **A menu a visit opens is drawn over the map, not over the world.** Dialogue, Trading, Crafting,
 Working and Gathering (`IsMenuOverMap`) are entered with the map captured first
 (`NarrativeController.RenderBackdrop`: header, map and status, no box, no hover), darkened to 0.38
 (`MapBackdrop.Capture`), and laid under every cell the menu leaves empty (`MapBackdrop.Under`, after
-each adapter's `Update`). The world and sky stay off while it lasts. Entered from the world map — a
+each adapter's `Update`). The world stays off while it lasts, and the sky stays on. Entered from the world map — a
 routine's trade or work — there is no map behind, and the world shows as it always did.
 
 **The scene box** (`NarrativeController.Scenery.cs`) opens by itself the first time the played
@@ -1099,7 +1103,7 @@ member standing elsewhere. It waits for the screen to be free (`ScenePending`: n
 popup, no out-of-points box, no phase transition). Not in the childhood, which is a memory and no
 place.
 
-- **The picture** is the area's (`AreaPictures.For`, 60x30, by the area's **type**; see the
+- **The picture** is the area's (`AreaPictures.For`, 80x40, by the area's **type**; see the
   `area-art` skill), at the hour's light, seeded from the location id and the area's key so a place
   looks the same on every visit. The get-up draws `AreaPictures.Sleeper` instead: a body asleep
   under the lone tree. `ScenePicture` reveals it glyph by glyph over 2.5 s with a `GlyphTick` per
@@ -1120,7 +1124,7 @@ place.
   as a node's is; clicked (`OpenScene`), the scene box opens again with the picture whole, the text
   and a CONTINUE (`_sceneOpen`, `RenderSceneOpen`), which holds the screen (`Busy`) until pressed.
   Escape closes it too (`ClosePopup`). Free: no point, nothing on the trees.
-- **The picture's size** is `AreaPictures.Width`/`Height`, 60x30; `--area-art-size <WxH>` draws
+- **The picture's size** is `AreaPictures.Width`/`Height`, 80x40 (60x30 until it was enlarged); `--area-art-size <WxH>` draws
   every picture at another size for a trial (the scene box and the time box take their size from
   the picture).
 
@@ -1128,7 +1132,7 @@ place.
 default, but under `--cli` it opens only when forced, or every script would have one more box to
 press through on arrival. `inspect scene` reads `scene box=up picture="Area · Period" caption=…
 revealed=a/b complete= mind= text=` (or `box=again …` while opened from the eye, or `box=none opens_by_self= eye= reading=`) and one `scene told
-area= period= mind= picture=60x30 caption= text=` line per scene told this visit; `point scene`
+area= period= mind= picture=80x40 caption= text=` line per scene told this visit; `point scene`
 puts the pointer on the eye before the played member's area name, `click scene` clicks it. The CLI's `wait` holds while a scene is pending,
 because the box takes the screen one tick after a walk or a result frees it.
 `cli/system/scene_observation.cli`, `scene_observation_getup.cli`.

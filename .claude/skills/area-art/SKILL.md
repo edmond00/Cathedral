@@ -1,11 +1,11 @@
 ---
 name: area-art
-description: Write or change an area picture generator — the procedural 60x30 ASCII art of a kind of area at an hour of the day, shown at the top of the scene box (the observation of the whole place on arrival, on a new area or a new period, and again from the eye before the area's name). Use whenever a new Area kind is added (it needs a generator, and --area-art-audit fails until it has one), when asked for a new picture or to rework one, to change how the pictures look in general (the converter, the palette, the grit, the sky, the light of an hour), or to show pictures as PNGs. Carries the architecture, the kits and their recipes, the registry, the rules every generator keeps, the tool and the verification loop.
+description: Write or change an area picture generator — the procedural 80x40 ASCII art of a kind of area at an hour of the day, shown at the top of the scene box (the observation of the whole place on arrival, on a new area or a new period, and again from the eye before the area's name). Use whenever a new Area kind is added (it needs a generator, and --area-art-audit fails until it has one), when asked for a new picture or to rework one, to change how the pictures look in general (the converter, the palette, the grit, the sky, the light of an hour), or to show pictures as PNGs. Carries the architecture, the kits and their recipes, the registry, the rules every generator keeps, the tool and the verification loop.
 ---
 
 # Area art
 
-Every area kind has a picture: 60x30 cells, drawn from a seed and an hour. The scene box shows it
+Every area kind has a picture: 80x40 cells (`AreaPictures.Width`/`Height`; `--area-art-size` tries another), drawn from a seed and an hour. The scene box shows it
 above the text a mind writes of the place (`NarrativeController.Scenery.cs`, `ScenePicture`,
 `TerminalPanelUI.RenderSceneBox`), revealing it glyph by glyph over 2.5 s with a tick each. The
 get-up opens on a picture of its own (`SleeperArt`, a body asleep under the lone tree). The time box
@@ -82,7 +82,7 @@ relights it**. That holds only if the layout is drawn the same way at every hour
    `Lamp`, `Flames`) → furniture: everything asks `LightAt`, so a source placed after the stool
    leaves the stool unlit.
 4. **Size things with the kit's scale** (`l.K`, `l.Scale(d)`, `r.K`) so the picture reads the same
-   at 60x30 and 80x40. Place by fraction and depth, never by a cell number.
+   at 80x40 and at any other size. Place by fraction and depth, never by a cell number.
 5. **Add a note** for what the seed chose (`l.Notes.Add("a felled oak")`): the caption is the
    hour plus the notes, shown in the gallery and readable by `inspect scene` (`caption=`).
 6. **Register it** in `AreaPictures.Generators`: `[typeof(XArea)] = new XArt()`. **By type, never by
@@ -115,7 +115,7 @@ ASCII; a missing one draws as a box in game and nowhere else.
 
 ```bash
 cd tools/area_art
-dotnet run -c Release -- $S/x.json 60x30 '^(Carr|Fen)$' 1,2,3 day,night   # $S = your scratchpad
+dotnet run -c Release -- $S/x.json 80x40 '^(Carr|Fen)$' 1,2,3 day,night   # $S = your scratchpad
 python3 sheet.py $S/x.json $S/x.png 2
 ```
 
@@ -134,7 +134,7 @@ To show pictures to the user, render a sheet at `cell=14` or so and send it; the
 ## Verifying
 
 - **`--area-art-audit`** (in `run_tests.sh audits`): every concrete `Area` subclass has a
-  generator; every generator draws at all four lights and three seeds without throwing, at 60x30,
+  generator; every generator draws at all four lights and three seeds without throwing, at 80x40,
   not almost blank, in the three hues. Notes generators nothing registers and the slowest five.
 - **`cli/system/scene_observation.cli`** and **`scene_observation_getup.cli`**: the box opens on
   arrival, on a new area and on a new hour, shows the whole picture under `--cli`, is read again

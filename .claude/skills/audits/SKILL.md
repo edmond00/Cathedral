@@ -655,7 +655,7 @@ no picture and says so only on stderr, so this fails (✗):
 
 - a concrete `Area` subclass with no entry in `AreaPictures.Generators` — **adding an area kind
   means adding its generator**;
-- a generator that throws, draws another size than 60x30, or draws almost nothing, at any of the
+- a generator that throws, draws another size than 80x40 (`AreaPictures.Width`/`Height`), or draws almost nothing, at any of the
   four lights and three seeds;
 - a cell of a fourth hue: every foreground and background colour is read against the root
   CLAUDE.md's three shapes (grey, yellow, purple). The palette makes this hold by construction, so a

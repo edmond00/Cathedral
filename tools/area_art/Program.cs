@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Cathedral.Game.AreaArt;
 
-// dotnet run -c Release -- <out.html> [sizes=60x30] [filter=.] [seeds=1,2,3] [hours=all|dawn,day,dusk,night] [before.json]
+// dotnet run -c Release -- <out.html> [sizes=80x40] [filter=.] [seeds=1,2,3] [hours=all|dawn,day,dusk,night] [before.json]
 // ART_C=<0..1> in the environment overrides Converter.Contrast, to compare contrast levels.
 //
 // Draws every area generator (or those whose name matches the filter) at each seed, size and hour,
@@ -11,7 +11,7 @@ using Cathedral.Game.AreaArt;
 // which a later run can show as its "before". The generators are the game's own (src/game/art/area).
 
 string outPath = args.Length > 0 ? args[0] : "gallery.html";
-var sizes = (args.Length > 1 ? args[1] : "60x30").Split(',')
+var sizes = (args.Length > 1 ? args[1] : "80x40").Split(',')
     .Select(t => t.Split('x')).Select(a => (W: int.Parse(a[0]), H: int.Parse(a[1]))).ToArray();
 var filter = new Regex(args.Length > 2 ? args[2] : ".", RegexOptions.IgnoreCase);
 uint[] seeds = (args.Length > 3 ? args[3] : "1,2,3").Split(',').Select(uint.Parse).ToArray();
