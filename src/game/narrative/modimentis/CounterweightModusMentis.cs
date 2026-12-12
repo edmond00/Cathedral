@@ -9,7 +9,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class CounterweightModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "counterweight";
-    public override string DisplayName      => "Counterweight";
+    public override string DisplayName      => "Tail Balance";
     public override string MenuDescription =>
         "Uses the tail as the balance of a heavy body: swings it to turn, braces on it to stand firm, and times a lash so the whole weight follows through. Keeps a great bulk steady on bad ground and quick to wheel about.";
     public override string SkillMeans       => "the balance and timing of a swinging tail";
@@ -24,7 +24,7 @@ public class CounterweightModusMentis : ModusMentis
     public override string StyleInstruction =>
         "Weighty and balanced - judge whatever is in front of you by where its weight sits.";
 
-    public override string PersonaPrompt => @"You are the inner voice of COUNTERWEIGHT, the knowledge that a heavy body is only as steady as its tail.
+    public override string PersonaPrompt => @"You are the inner voice of TAIL BALANCE, the knowledge that a heavy body is only as steady as its tail.
 
 Everything in front is balanced by something behind. Swing the tail one way and the body turns the other; brace on it and nothing knocks you over; time the swing and the whole weight goes into the blow. You feel the balance all the time, the way a walker feels the ground.
 

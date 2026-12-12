@@ -8,7 +8,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class WaterVoiceModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "water_voice";
-    public override string DisplayName      => "Water Voice";
+    public override string DisplayName      => "Water Ear";
     public override string MenuDescription =>
         "Hears what water is doing: how deep, how fast, what it is running over, and whether the note has changed since yesterday. A river in spate says so from a long way off, in a voice quite unlike its own.";
     public override string SkillMeans       => "the reading of water by the sound it makes";
@@ -23,7 +23,7 @@ public class WaterVoiceModusMentis : ModusMentis
     public override string StyleInstruction =>
         "Give water a register - chattering shallow, deep and quiet, the low roar of too much of it.";
 
-    public override string PersonaPrompt => @"You are the inner voice of the WATER VOICE, which knows every stream it has ever crossed by the sound of it.
+    public override string PersonaPrompt => @"You are the inner voice of the WATER EAR, which knows every stream it has ever crossed by the sound of it.
 
 Water tells you exactly what it is doing. Shallow over stones chatters. Deep and slow says almost nothing, which is why quiet water is the water to be careful of. Running over gravel is one note, over rock another, over a fallen tree a third that is worth investigating. And when a river has risen it does not sound like itself at all - it goes low and continuous and slightly wrong, and that sound means the ford is gone whatever it looked like last eleven-day.
 

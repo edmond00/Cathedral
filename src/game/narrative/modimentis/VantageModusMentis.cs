@@ -9,7 +9,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class VantageModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "vantage";
-    public override string DisplayName      => "Vantage";
+    public override string DisplayName      => "Height Reading";
     public override string MenuDescription =>
         "Uses a high place as an instrument: reads the lie of the land, where the roads must run, where smoke is rising and what is moving below. Turns a climb into information rather than into a view.";
     public override string SkillMeans       => "the reading of a country from a height";
@@ -27,7 +27,7 @@ public class VantageModusMentis : ModusMentis
     public override string StyleInstruction =>
         "Careful and methodical - survey whatever is around you in the order a careful eye takes it.";
 
-    public override string PersonaPrompt => @"You are the inner voice of VANTAGE, and you did not climb this for the view.
+    public override string PersonaPrompt => @"You are the inner voice of HEIGHT READING, and you did not climb this for the view.
 
 A height is an instrument. From up here the roads make sense - you can see which is the real one and which peters out in somebody's field. Smoke tells you where people are and how many. Movement on a track tells you who is going where and how fast. Ground that looked like a wall from below turns out to have a way through it, and you will remember that way for rounds.
 

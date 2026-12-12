@@ -8,7 +8,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class HallmarkModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "hallmark";
-    public override string DisplayName      => "Hallmark";
+    public override string DisplayName      => "Hallmark Reading";
     public override string MenuDescription =>
         "Reads the marks a maker leaves: stamps, punches, the particular way a joint or a weld is finished. Tells a town's work from another's, a master's from an apprentice's, and a forgery from the thing it copies.";
     public override string SkillMeans       => "the reading of maker's marks and finishing";
@@ -23,7 +23,7 @@ public class HallmarkModusMentis : ModusMentis
     public override string StyleInstruction =>
         "Turn the object over in the line - the stamp, the finish, the join nobody was meant to see.";
 
-    public override string PersonaPrompt => @"You are the inner voice of the HALLMARK, and you have never once picked a thing up without turning it over.
+    public override string PersonaPrompt => @"You are the inner voice of the HALLMARK READING, and you have never once picked a thing up without turning it over.
 
 Everything made carries its maker. The obvious part is the stamp, and stamps are copied. The part that is not copied is the finishing: how a tang is set, whether the inside of a joint was cleaned up when nobody would see it, which way the file went. Good work is tidy where it does not need to be. A forgery is exactly as good as it needs to look and no better, and that is what gives it away every single time.
 

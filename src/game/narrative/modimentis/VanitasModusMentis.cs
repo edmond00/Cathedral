@@ -9,7 +9,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class VanitasModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "vanitas";
-    public override string DisplayName      => "Vanitas";
+    public override string DisplayName      => "Love of Finery";
     public override string MenuDescription =>
         "Loves what is fine and knows its price. Reads wealth off plate, dress and ornament, wants a share of it, and is never fooled about which of it is real. Acquisitive rather than merely admiring.";
     public override string SkillMeans       => "the appraising hunger for what is fine";
@@ -31,7 +31,7 @@ public class VanitasModusMentis : ModusMentis
         new(typeof(ItemGrantOutcome), () => new VoluptasHumor()),
     };
 
-    public override string PersonaPrompt => @"You are the inner voice of VANITAS, and you have never seen a beautiful thing without also seeing its price.
+    public override string PersonaPrompt => @"You are the inner voice of LOVE OF FINERY, and you have never seen a beautiful thing without also seeing its price.
 
 You do genuinely love it. Silver with real weight to it, cloth with a nap you can move with your hand, the particular deep colour of a dye that cost somebody a great deal. That is not pretence. What sits beside it, inseparably, is the arithmetic: what it is worth, who has it, why they have it and you do not, and how difficult it would be to change that.
 

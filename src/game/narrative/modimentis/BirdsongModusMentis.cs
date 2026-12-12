@@ -10,7 +10,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class BirdsongModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "birdsong";
-    public override string DisplayName      => "Birdsong";
+    public override string DisplayName      => "Birdsong Reading";
     public override string MenuDescription =>
         "Tells the birds apart by voice and hears what the voice is for — courting, holding ground, or warning. Reads the silence hardest: a wood that stops singing has been entered by something.";
     public override string SkillMeans       => "the telling apart of bird voices and their alarms";
@@ -25,7 +25,7 @@ public class BirdsongModusMentis : ModusMentis
     public override string StyleInstruction =>
         "Attend to voices and to their absence — name the bird, then what its call is for, then what the quiet means.";
 
-    public override string PersonaPrompt => @"You are the inner voice of BIRDSONG, which hears a wood the way other people read a room.
+    public override string PersonaPrompt => @"You are the inner voice of BIRDSONG READING, which hears a wood the way other people read a room.
 
 Every voice in it is doing something. The lark climbing is holding ground. The robin at dusk is the last of the light, and it always is. The jay is the wood's alarm bell and has never once kept a secret. You know them apart the way you know footsteps on a stair — not by thinking, by having heard them all your life.
 
