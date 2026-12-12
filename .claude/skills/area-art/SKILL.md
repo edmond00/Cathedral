@@ -40,6 +40,11 @@ makes three hundred pictures one game:
   materials meet (`Edge.Contour`, `Linear`, `Box`), auto-levels, an unsharp mask, then the **grit**
   (`Converter.Grit`: shifted bands, corrupted cells, scanlines, a purple tear, dropouts). Override
   `Grit()` to calm or roughen one scene; never write a converter of your own.
+- **`Converter.Contrast`** (0.5) is one dial for every picture: an S-curve on the tones pivoting on
+  each picture's own middle tone, whiter edges, lines and prop outlines, and the day's lesser
+  eggmoons drawn dark with a lit rim. Judge a generator at it, not around it: a scene painted to
+  look right at another level is wrong in game. `ART_C=<0..1>` makes `tools/area_art` render
+  another level, to compare.
 - **`Palette.Color(l, y, p)`** is the only way a colour is made: grey, pulled toward gold by `y` and
   toward purple by `p`. No generator writes an RGB. This is how the root CLAUDE.md's three-hue rule
   holds for art, and `--area-art-audit` checks every cell of every picture against it.

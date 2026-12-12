@@ -368,8 +368,9 @@ public static class Converter
 
     /// <summary>How hard the picture is pushed apart, 0 to 1: a deeper black point and an S-curve on the
     /// paint, darker shadows and whiter lights in the glyphs, a stronger edge, and lit edges on
-    /// contours, lines and boxes (a table's rim, a beam).</summary>
-    public static float Contrast = 0;
+    /// contours, lines and boxes (a table's rim, a beam). 0.5 is the game's look; 0 is the softer
+    /// look the pictures were first drawn in.</summary>
+    public static float Contrast = 0.5f;
 
     public static Art Convert(Canvas c, Grit grit, string caption)
     {
