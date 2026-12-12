@@ -147,3 +147,8 @@ To show pictures to the user, render a sheet at `cell=14` or so and send it; the
   told this visit. The box does not open by itself under `--cli` without `--scene-observation`.
 - In the running game (`playtest`): the scene box at the top of a visit, and opened again from the eye before the area name.
   `--area-art-size 80x40` draws every picture at another size, for trying one in the real box.
+- `--area-art-fine` draws every picture at twice the definition (160x80 by default) in the half cells
+  of the terminal's fine layer, in the room of 80x40 (see "The scene box" in `src/game/CLAUDE.md`).
+  A generator tuned in cells rather than by `l.K` and depth shows it at once — the trees of a wood
+  nearly vanish. To preview it with the tool, render at `160x80` and sheet it at half the cell.
+  `cli/system/scene_observation_fine.cli`.

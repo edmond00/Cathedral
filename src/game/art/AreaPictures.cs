@@ -30,6 +30,13 @@ public static class AreaPictures
     public static int Width { get; set; } = 80;
     public static int Height { get; set; } = 40;
 
+    /// <summary>
+    /// Picture cells to a terminal cell, each way: 1 draws a picture in the terminal's own cells; 2
+    /// (<c>--area-art-fine</c>, a trial) draws it twice as wide and high in the half cells of the
+    /// terminal's fine layer, in the same room (<see cref="PictureCells"/>).
+    /// </summary>
+    public static int Scale { get; set; } = 1;
+
     /// <summary>Every concrete area kind, and what draws it.</summary>
     public static readonly IReadOnlyDictionary<Type, AreaArtGenerator> Generators = new Dictionary<Type, AreaArtGenerator>
     {

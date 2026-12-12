@@ -225,9 +225,11 @@ public class TimePassageBox
         // Asking has no note and no Continue, so its box ends under the line; a passage keeps its full
         // height throughout, so the box does not grow when its Continue appears.
         var shown = Shown();
-        int artH = shown != null ? shown.H + 1 : 0;   // the picture and a blank row under it
+        // The terminal cells the picture covers: its own size, or half of it in the fine layer.
+        int cellsW = shown != null ? PictureCells.CellsW(shown) : 0, cellsH = shown != null ? PictureCells.CellsH(shown) : 0;
+        int artH = shown != null ? cellsH + 1 : 0;   // the picture and a blank row under it
         // A picture wider than the box (--area-art-size) widens it, so the frame stays clear of it.
-        int bgW = Math.Max(BoxWidth, shown != null ? shown.W + 4 : 0), bgH = (IsChoosing ? 8 : 12) + artH;
+        int bgW = Math.Max(BoxWidth, shown != null ? cellsW + 4 : 0), bgH = (IsChoosing ? 8 : 12) + artH;
         int bgX = centerX - bgW / 2;
         int bgY = centerY - bgH / 2;
         terminal.FillRect(bgX, bgY, bgW, bgH, ' ', ProseInk, Bg);
@@ -239,9 +241,9 @@ public class TimePassageBox
         if (shown != null)
         {
             // A light grey frame round the picture, in the blank ring the box leaves round it.
-            terminal.DrawBox(centerX - shown.W / 2 - 1, bgY + 2, shown.W + 2, shown.H + 2, BoxStyle.Single,
+            terminal.DrawBox(centerX - cellsW / 2 - 1, bgY + 2, cellsW + 2, cellsH + 2, BoxStyle.Single,
                              Config.NarrativeUI.PictureFrameColor, Bg);
-            DrawPicture(terminal, shown, centerX - shown.W / 2, bgY + 3);
+            DrawPicture(terminal, shown, centerX - cellsW / 2, bgY + 3);
             bgY += artH;   // everything below moves down under the picture
         }
 
@@ -331,13 +333,8 @@ public class TimePassageBox
             else if (_dissolveOrder == null || _dissolveOrder.Length != art.G.Length)
                 _dissolveOrder = DissolveOrder(art.W, art.H);
         }
-        for (int j = 0; j < art.H; j++)
-        for (int i = 0; i < art.W; i++)
-        {
-            int k = j * art.W + i;
-            var from = prev != null && _dissolveOrder![k] > progress ? prev : art;
-            terminal.SetCell(x + i, y + j, from.G[k], AreaPictures.ToColor(from.Fg[k]), AreaPictures.ToColor(from.Bg[k]));
-        }
+        PictureCells.Draw(terminal, art, x, y, art.W * art.H, Bg,
+                          prev == null ? null : k => _dissolveOrder![k] > progress ? prev : art);
     }
 
     /// <summary>

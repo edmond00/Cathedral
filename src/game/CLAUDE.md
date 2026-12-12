@@ -1126,7 +1126,16 @@ place.
   Escape closes it too (`ClosePopup`). Free: no point, nothing on the trees.
 - **The picture's size** is `AreaPictures.Width`/`Height`, 80x40 (60x30 until it was enlarged); `--area-art-size <WxH>` draws
   every picture at another size for a trial (the scene box and the time box take their size from
-  the picture).
+  the picture). **`--area-art-fine`** (a trial) draws it at twice the definition, 160x80, in the
+  room of 80x40: `AreaPictures.Scale` = 2, and `PictureCells.Draw` puts it in the half cells of the
+  terminal's fine layer (`src/terminal/FineLayer.cs`, `TerminalHUD.Fine`). **The main terminal stays
+  the authority**: the layer is drawn only through cells marked `TerminalCell.Fine` (`MarkFine`), and
+  any write to such a cell takes the mark away, so a menu or a box drawn over the picture hides it
+  with nobody telling the layer. Lay a picture out by `PictureCells.CellsW`/`CellsH`, the cells it
+  covers, never by its own size. Each covered cell keeps a glyph of its own for `dump`;
+  `inspect overlay` counts the layer as `fine cells=<n>`. A 160x80 picture costs about 3.5 times an
+  80x40 one to generate (median 68 ms, slowest 165 ms in Release), on the main thread as the scene
+  opens. `cli/system/scene_observation_fine.cli`.
 
 `--scene-observation` is what opens it under `--cli`: `Config.Debug.SceneObservation` is on by
 default, but under `--cli` it opens only when forced, or every script would have one more box to

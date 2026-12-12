@@ -598,14 +598,16 @@ public abstract class TerminalPanelUI
     {
         DimContent();
         var art = picture.Art;
+        // The terminal cells the picture covers: its own size, or half of it in the fine layer.
+        int artW = Cathedral.Game.AreaArt.PictureCells.CellsW(art), artH = Cathedral.Game.AreaArt.PictureCells.CellsH(art);
         Vector4 black = Config.NarrativeUI.BackgroundColor;
-        int width = art.W + 4;
+        int width = artW + 4;
         int innerW = width - 4;
         var lines = new List<string>();
         foreach (var seg in segments) lines.AddRange(WrapText(seg, innerW));
         int textRows = SceneTextRows;
         // Border, blank, picture, blank, text, blank, button, blank — border.
-        int height = 1 + 1 + art.H + 1 + textRows + 3 + 1;
+        int height = 1 + 1 + artH + 1 + textRows + 3 + 1;
         height = Math.Min(height, _layout.TERMINAL_HEIGHT);
         int x = (_layout.TERMINAL_WIDTH - width) / 2;
         int y = Math.Max(0, _layout.CONTENT_START_Y + (_layout.NARRATIVE_HEIGHT - height) / 2);
@@ -618,13 +620,11 @@ public abstract class TerminalPanelUI
         int shown = picture.Shown;
         int artX = x + 2, artY = y + 2;
         // A light grey frame round the picture, in the blank ring between it and the box.
-        _terminal.DrawBox(artX - 1, artY - 1, art.W + 2, art.H + 2, BoxStyle.Single,
+        _terminal.DrawBox(artX - 1, artY - 1, artW + 2, artH + 2, BoxStyle.Single,
                           Config.NarrativeUI.PictureFrameColor, black);
-        for (int i = 0; i < shown; i++)
-            _terminal.SetCell(artX + i % art.W, artY + i / art.W, art.G[i],
-                Cathedral.Game.AreaArt.AreaPictures.ToColor(art.Fg[i]), Cathedral.Game.AreaArt.AreaPictures.ToColor(art.Bg[i]));
+        Cathedral.Game.AreaArt.PictureCells.Draw(_terminal, art, artX, artY, shown, black);
 
-        int textY = artY + art.H + 1;
+        int textY = artY + artH + 1;
         // The newest text stays in view while it is written.
         int first = Math.Max(0, lines.Count - textRows);
         for (int i = 0; i < textRows && first + i < lines.Count; i++)

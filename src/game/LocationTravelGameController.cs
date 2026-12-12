@@ -4552,7 +4552,7 @@ public class LocationTravelGameController : IDisposable
         // A second line per mode is the reading taken as that mode was last entered: a journey resumed
         // after a fight is walked within a frame under --playground, so no command can read it live.
         if (subject == "overlay")
-            return new[] { $"overlay {CliOverlayReading()}", CliSkyReading() }
+            return new[] { $"overlay {CliOverlayReading()}", CliSkyReading(), CliFineReading() }
                 .Concat(_cliOverlayOnEntry.OrderBy(e => e.Key.ToString()).Select(e => $"overlay-entry {e.Key} {e.Value}"))
                 .ToList();
 
@@ -5086,6 +5086,21 @@ public class LocationTravelGameController : IDisposable
     /// veiled ground) — with how many cells do. A line of its own in <c>inspect overlay</c>, read
     /// for the present only, so a script asserts it without matching another mode's reading.
     /// </summary>
+    /// <summary>
+    /// How many terminal cells the half-cell layer shows through (a picture under
+    /// <c>--area-art-fine</c>), as <c>fine cells=&lt;n&gt;</c>. What `dump` reads there is each cell's
+    /// own glyph, and a snap is a picture; this is the one assertable account of the layer.
+    /// </summary>
+    private string CliFineReading()
+    {
+        int fine = 0;
+        if (_core.Terminal is { } term)
+            for (int y = 0; y < term.Height; y++)
+                for (int x = 0; x < term.Width; x++)
+                    if (term[x, y].Fine) fine++;
+        return $"fine cells={fine}";
+    }
+
     private string CliSkyReading()
     {
         int through = 0;

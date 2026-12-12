@@ -1,0 +1,49 @@
+# scene observation, fine — the picture at twice the definition, in half-size cells
+#
+# --area-art-fine draws every area picture at 160x80 in the room of 80x40: the terminal's fine layer,
+# two by two half cells in each of its own, shows through the cells the picture covers. The main
+# terminal stays the authority over what is shown where: any write to such a cell takes the mark away,
+# so a menu drawn over the picture hides it with nobody telling the layer. `inspect overlay` counts
+# the cells it shows through (`fine cells=`), the one account of it `dump` and `expect` cannot give.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --start-area "Test Field" --period dawn --scene-observation --area-art-fine
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+wait
+
+# Arriving: the picture is twice the size and whole, and the layer shows through its 80x40 cells.
+expect-state scene box=up
+expect-state scene revealed=12800/12800
+expect-state scene picture=160x80
+expect-state overlay fine cells=3200
+
+# The pause menu is drawn over it, and the picture goes with no word to the layer.
+pause
+wait mode MainMenu 20
+expect-state overlay fine cells=0
+click menu Continue
+wait mode LocationInteraction 30
+wait
+expect-state scene box=up
+expect-state overlay fine cells=3200
+
+# Read and closed: the layer shows nowhere.
+advance 6 60
+expect-state scene box=none
+expect-state overlay fine cells=0
+
+# The eye opens it again, at the same definition.
+click scene
+wait
+expect-state scene box=again
+expect-state overlay fine cells=3200
+click continue
+wait
+expect-state overlay fine cells=0
+quit
