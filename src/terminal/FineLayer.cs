@@ -56,8 +56,16 @@ namespace Cathedral.Terminal
         public void SetCell(int fx, int fy, char c, Vector4 fg, Vector4 bg)
         {
             if (fx < 0 || fy < 0 || fx >= _view.Width || fy >= _view.Height) return;
-            _view[fx, fy].Set(c, fg, bg);
+            var cell = _view[fx, fy];
+            cell.Set(c, fg, bg);
+            // Only a real change rebuilds the instances. The view's own HasChanges is not raised by a
+            // write to a cell, and a picture revealed over 2.5 s with its covered cells all marked from
+            // the start changes nothing else: the layer kept the rows of its first rebuild until a
+            // resize. (TerminalView.SetCell would raise it on every write, a rebuild every frame.)
+            if (cell.IsDirty) _changed = true;
         }
+
+        private bool _changed = true;
 
         public TerminalCell this[int fx, int fy] => _view[fx, fy];
 
@@ -134,7 +142,7 @@ namespace Cathedral.Terminal
 
             bool sameHoles = _holes.Count == _lastHoles.Count;
             for (int i = 0; sameHoles && i < _holes.Count; i++) sameHoles = _holes[i] == _lastHoles[i];
-            if (!sameHoles || _view.HasChanges || _atlasVersion != _atlas.Version || windowSize != _lastWindow)
+            if (!sameHoles || _changed || _atlasVersion != _atlas.Version || windowSize != _lastWindow)
                 Rebuild(windowSize);
             if (_count == 0) return;
 
@@ -208,6 +216,7 @@ namespace Cathedral.Terminal
             _atlasVersion = _atlas.Version;
             _lastWindow = windowSize;
             _view.MarkAllClean();
+            _changed = false;
         }
 
         private IEnumerable<char> GlyphsUnderHoles()
