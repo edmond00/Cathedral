@@ -149,6 +149,14 @@ public static class Sky
                 // the lit crescent stands out. A body's night side drawn black by day read as a hole.
                 float sk = p.L;
                 L = sk * (0.86f + 0.1f * nz) + MathF.Max(0, L - sk * 0.6f) * (1 - ghost);
+                float kC = Converter.Contrast;
+                if (kC > 0)
+                {
+                    // With contrast: a dark body against the bright sky, its lit limb a thin bright rim.
+                    float rim = d2 > 0.5f && lit > 0.2f ? bright : 0;
+                    float dark = sk * 0.12f + 0.08f * lit;
+                    L += (MathF.Max(dark, rim) - L) * kC;
+                }
                 Yb = p.Y + (Yb - p.Y) * (1 - ghost); Pb = p.P + (Pb - p.P) * (1 - ghost * 0.5f);
             }
             p.M = mat; p.L = MathF.Min(1, L); p.Y = Yb; p.P = Pb;

@@ -366,8 +366,14 @@ public static class Converter
         public float Sharpen = 0.8f;    // unsharp mask on the glyph choice   // how much of the luminance the background carries
     }
 
+    /// <summary>How hard the picture is pushed apart, 0 to 1: a deeper black point and an S-curve on the
+    /// paint, darker shadows and whiter lights in the glyphs, a stronger edge, and lit edges on
+    /// contours, lines and boxes (a table's rim, a beam).</summary>
+    public static float Contrast = 0;
+
     public static Art Convert(Canvas c, Grit grit, string caption)
     {
+        float kC = Math.Clamp(Contrast, 0, 1);
         int W = c.W, H = c.H, S = Canvas.S, PW = c.PW;
         var art = new Art { W = W, H = H, G = new char[W * H], Fg = new uint[W * H], Bg = new uint[W * H], Caption = caption };
         var fgL = new float[W * H]; var fgY = new float[W * H]; var fgP = new float[W * H];
@@ -375,7 +381,7 @@ public static class Converter
         Span<int> count = stackalloc int[256];
         Span<float> lumBy = stackalloc float[256];
 
-        Levels(c);
+        Levels(c, kC);
         // Cell luminance and its local average: the difference sharpens edges (an unsharp mask),
         // so shapes read at a glance instead of dissolving into even texture.
         var cellL = new float[W * H];
@@ -428,7 +434,7 @@ public static class Converter
                 float bayer = Bayer(cx, cy);
 
                 // Background: a posterised, darker copy of the luminance - the painted field.
-                float bl = MathF.Pow(L, 1.5f) * grit.BgLevel * c.Mats[m1].Bg;
+                float bl = MathF.Pow(L, 1.5f + 0.7f * kC) * grit.BgLevel * c.Mats[m1].Bg;
                 bl = MathF.Round(bl * 32) / 32f;
                 bgL[idx] = bl; bgY[idx] = Yt; bgP[idx] = Pt;
 
@@ -448,11 +454,13 @@ public static class Converter
                 {
                     g = BoxGlyph(c, cx, cy, (byte)box, c.Mats[box].Edge == Edge.BoxDouble);
                     gl = lumBy[box] / count[box];
+                    gl = MathF.Min(1, gl * (1 + 0.4f * kC) + 0.3f * kC);
                 }
                 else if (lin >= 0)
                 {
                     g = LineGlyph(c, cx, cy, (byte)lin);
                     gl = lumBy[lin] / count[lin];
+                    gl = MathF.Min(1, gl * (1 + 0.4f * kC) + 0.3f * kC);
                 }
                 else if (m2 >= 0 && count[m1] <= 13 && count[m2] >= 3 && (c.Mats[m1].Edge == Edge.Contour || c.Mats[m2].Edge == Edge.Contour))
                 {
@@ -463,12 +471,12 @@ public static class Converter
                     float lf = lumBy[front] / count[front];
                     int other = front == m1 ? m2 : m1;
                     float lo = lumBy[other] / count[other];
-                    gl = MathF.Min(1, MathF.Max(lf, lo) * 1.05f + 0.06f);
+                    gl = MathF.Min(1, MathF.Max(lf, lo) * (1.05f + 0.2f * kC) + 0.06f + 0.22f * kC);
                 }
                 else
                 {
                     var ramp = mat1.Ramp;
-                    float lm = Math.Clamp(lumBy[m1] / count[m1] + grit.Sharpen * (cellL[idx] - blurL[idx]), 0, 1);
+                    float lm = Math.Clamp(lumBy[m1] / count[m1] + grit.Sharpen * (1 + 0.8f * kC) * (cellL[idx] - blurL[idx]), 0, 1);
                     float v = MathF.Pow(lm, 0.8f) * (ramp.Length - 1) + (bayer - 0.5f) * 0.6f + (c.N.H(cx * 7 + 3, cy * 5 - 11) - 0.5f) * 0.2f;
                     int k = Math.Clamp((int)MathF.Round(v), 0, ramp.Length - 1);
                     string lvl = ramp[k];
@@ -477,7 +485,7 @@ public static class Converter
                 }
 
                 // Glyph brightness: lifted so the glyph stands off its background.
-                fgL[idx] = MathF.Min(1, 0.2f + 0.95f * MathF.Pow(MathF.Max(gl, 0), 0.8f));
+                fgL[idx] = MathF.Min(1, (0.2f - 0.12f * kC) + (0.95f + 0.25f * kC) * MathF.Pow(MathF.Max(gl, 0), 0.8f + 0.1f * kC));
                 fgY[idx] = Yt; fgP[idx] = Pt;
                 art.G[idx] = g;
 
@@ -487,9 +495,15 @@ public static class Converter
                     // A prop's glyph keeps its drawn shade but takes the light where it stands.
                     art.G[idx] = st.Ch;
                     fgL[idx] = MathF.Min(1, 0.12f + st.L * (0.25f + 1.1f * MathF.Pow(L, 0.7f)));
+                    // With contrast, a prop's outline (its rails, rims and corners) is lit whiter.
+                    if (kC > 0) fgL[idx] = MathF.Min(1, fgL[idx] * (1 + 0.3f * kC) + (IsOutline(st.Ch) ? 0.28f : 0.06f) * kC);
                     fgY[idx] = MathF.Max(Yt, st.Y * 0.6f); fgP[idx] = Pt;
                 }
-                else if (st.On && !st.Lit) { art.G[idx] = st.Ch; fgL[idx] = st.L; fgY[idx] = st.Y; fgP[idx] = st.P; }
+                else if (st.On && !st.Lit)
+                {
+                    art.G[idx] = st.Ch; fgL[idx] = st.L; fgY[idx] = st.Y; fgP[idx] = st.P;
+                    if (kC > 0 && IsOutline(st.Ch)) fgL[idx] = MathF.Min(1, st.L * (1 + 0.5f * kC) + 0.25f * kC);
+                }
             }
 
         ApplyGrit(c, art, grit, fgL, fgY, fgP, bgL, bgY, bgP);
@@ -501,6 +515,8 @@ public static class Converter
         }
         return art;
     }
+
+    static bool IsOutline(char ch) => ch is >= '\u2500' and <= '\u257F' or '/' or '\\' or '|' or '_' or '-' or '=' or '[' or ']' or '(' or ')';
 
     static readonly Dictionary<char, char> MirrorMap = Build("/\\()<>┌┐└┘├┤╔╗╚╝╠╣◖◗▏▕╱╲‹›[]{}▌▐◄►▖▗▘▝");
     static Dictionary<char, char> Build(string pairs)
@@ -524,21 +540,34 @@ public static class Converter
 
     /// <summary>Auto-levels: stretch the painted luminance to use the full ramp. A dark scene keeps a
     /// lower ceiling, so night stays night.</summary>
-    static void Levels(Canvas c)
+    static void Levels(Canvas c, float k = 0)
     {
         var hist = new int[256];
         foreach (ref readonly var p in c.Px.AsSpan()) hist[Math.Clamp((int)(p.L * 255), 0, 255)]++;
         int total = c.Px.Length, acc = 0, lo = 0, hi = 255;
-        for (int i = 0; i < 256; i++) { acc += hist[i]; if (acc >= total * 0.02f) { lo = i; break; } }
+        for (int i = 0; i < 256; i++) { acc += hist[i]; if (acc >= total * (0.02f + 0.04f * k)) { lo = i; break; } }
         acc = 0;
-        for (int i = 255; i >= 0; i--) { acc += hist[i]; if (acc >= total * 0.03f) { hi = i; break; } }
+        for (int i = 255; i >= 0; i--) { acc += hist[i]; if (acc >= total * (0.03f + 0.04f * k)) { hi = i; break; } }
         // The black point is capped: a scene with no shadow in it (a bright meadow) keeps its middle
         // tones instead of having its darkest grass stretched to black.
-        float flo = MathF.Min(lo / 255f, 0.08f), fhi = MathF.Max(hi / 255f, flo + 0.05f);
+        float flo = MathF.Min(lo / 255f, 0.08f + 0.08f * k), fhi = MathF.Max(hi / 255f, flo + 0.05f);
         float top = Math.Clamp(fhi * 1.5f, 0.6f, 1f);
+        acc = 0; int med = 128;
+        for (int i = 0; i < 256; i++) { acc += hist[i]; if (acc >= total / 2) { med = i; break; } }
+        float mid = Math.Clamp((med / 255f - flo) / (fhi - flo), 0.18f, 0.7f);
         var px = c.Px;
         for (int i = 0; i < px.Length; i++)
-            px[i].L = Math.Clamp((px[i].L - flo) / (fhi - flo), 0, 1.15f) * top;
+        {
+            float v = Math.Clamp((px[i].L - flo) / (fhi - flo), 0, 1.15f);
+            if (k > 0 && v < 1)
+            {
+                // An S-curve pivoting on the picture's own middle tone: what is darker than most of it
+                // goes down, what is lighter goes up, so a dark scene is pulled apart, not darkened.
+                float g = 1 + 0.9f * k;
+                v = v < mid ? mid * MathF.Pow(v / mid, g) : 1 - (1 - mid) * MathF.Pow((1 - v) / (1 - mid), g);
+            }
+            px[i].L = v * top;
+        }
     }
 
     static int Cov(Canvas c, int cx, int cy, byte m)

@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Cathedral.Game.AreaArt;
 
 // dotnet run -c Release -- <out.html> [sizes=60x30] [filter=.] [seeds=1,2,3] [hours=all|dawn,day,dusk,night] [before.json]
+// ART_C=<0..1> in the environment overrides Converter.Contrast, to compare contrast levels.
 //
 // Draws every area generator (or those whose name matches the filter) at each seed, size and hour,
 // times each one, and writes a self-contained gallery page plus the raw data beside it (<out>.json),
@@ -20,6 +21,7 @@ var hours = hoursArg == "all"
     : hoursArg.Split(',').Select(h => Enum.Parse<Tod>(h, true)).ToArray();
 string beforePath = args.Length > 5 ? args[5] : null;
 
+if (float.TryParse(Environment.GetEnvironmentVariable("ART_C"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var artC)) Converter.Contrast = artC; // ART_C=0..1 draws at another contrast, for comparisons
 var gens = typeof(AreaArtGenerator).Assembly.GetTypes()
     .Where(t => !t.IsAbstract && typeof(AreaArtGenerator).IsAssignableFrom(t))
     .Select(t => (AreaArtGenerator)Activator.CreateInstance(t))
