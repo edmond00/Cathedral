@@ -31,6 +31,7 @@ public sealed class Town
         C = c; R = c.Rng; N = c.N; Li = L.Li; W = c.W; H = c.H; K = L.K;
         F = W * 0.55f;
         Vx = W * R.R(0.42f, 0.58f);
+        L.Vx = Vx;   // the ground's lines meet where the street's do
     }
 
     public string Caption => L.Caption;
