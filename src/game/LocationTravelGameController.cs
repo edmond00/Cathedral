@@ -154,22 +154,6 @@ public class LocationTravelGameController : IDisposable
     private TravelPlanner? _travelPlanner;
     private TravelInfoRenderer? _travelInfoRenderer;
 
-    // A will's target sought across the world map (the Memory tab's "Wants" rows): the search under
-    // way, its box, and the journey it proposed with the line that says why.
-    private WillSearch? _willSearch;
-    private WillSearchRenderer? _willSearchRenderer;
-
-    // The world map's shortcut to the same search: the corner button beside the ☰, and the box it
-    // opens, listing every will the party holds and what each wants.
-    private MenuButton? _willButton;
-    private WillPickerBox? _willPicker;
-    private string? _willProposal;
-    private int _willProposalVertex = -1;
-
-    // Which will and target the proposed trip was found for; carried by the journey that walks it
-    // (_pendingPursuit, from TRAVEL) onto the scene of the visit it ends in (Scene.WillPursuit).
-    private (string ModusMentisId, string TargetKey)? _willProposalPursuit;
-    private (int Vertex, string ModusMentisId, string TargetKey)? _pendingPursuit;
     private Cathedral.Pathfinding.AStar? _travelAStar;
     // Latest planner state cached for rendering
     private List<int>? _plannedPath;
@@ -919,9 +903,6 @@ public class LocationTravelGameController : IDisposable
     {
         if (_currentMode == GameMode.Traveling) return false;
 
-        // A will's search checks its places a few a frame: `wait` outlasts it.
-        if (_willSearch != null) return false;
-
         // A moon's history being built for the viewer is work in flight: `wait` must outlast it, or
         // `inspect world-preview` reads state=building.
         if (_currentMode == GameMode.WorldSelection && _previewTask is { IsCompleted: false }) return false;
@@ -1095,7 +1076,6 @@ public class LocationTravelGameController : IDisposable
             _travelInfoRenderer = new TravelInfoRenderer(_core.Terminal);
             _cameraArrowPad     = new CameraArrowPad(_core.Terminal);
             _menuButton         = new MenuButton(_core.Terminal);
-            _willButton         = new MenuButton(_core.Terminal, " ◎ ", rightOffset: 4);
         }
 
         // Show main menu on startup
@@ -1148,62 +1128,6 @@ public class LocationTravelGameController : IDisposable
             _menuButton.Draw(hovered: _menuButton.Contains(_mouseCellX, _mouseCellY));
         else
             _menuButton.Hide();
-
-        if (_willButton == null) return;
-        if (WillButtonShown)
-            _willButton.Draw(hovered: _willButton.Contains(_mouseCellX, _mouseCellY));
-        else
-            _willButton.Hide();
-    }
-
-    /// <summary>
-    /// The ◎ beside the ☰: on the interactive world map, with nothing modal over it and no search
-    /// already running, while somebody in the party holds a will.
-    /// </summary>
-    private bool WillButtonShown =>
-        _currentMode == GameMode.WorldView && _companionDeathBox == null && _companionRemovalRenderer == null
-        && _travelRoutinesBox == null && _willSearch == null && _willPicker == null
-        && _protagonist != null
-        && (_protagonist.LearnedModiMentis.Any(m => m.IsWill)
-            || _protagonist.CompanionParty.Any(c => c.LearnedModiMentis.Any(m => m.IsWill)));
-
-    /// <summary>
-    /// Every will the party holds, for the picker: the protagonist's first, then each companion's,
-    /// each by name, with its targets' purposes read once (a will builds its targets afresh per read).
-    /// </summary>
-    private List<WillPickerBox.Entry> PartyWills()
-    {
-        var list = new List<WillPickerBox.Entry>();
-        if (_protagonist == null) return list;
-        void Add(PartyMember member, bool own)
-        {
-            foreach (var mm in member.LearnedModiMentis.Where(m => m.IsWill).OrderBy(m => m.DisplayName, StringComparer.Ordinal))
-                if (mm.Will is { } will)
-                    list.Add(new WillPickerBox.Entry(member, mm.ModusMentisId,
-                        own ? mm.DisplayName : $"{mm.DisplayName} · {member.DisplayName}",
-                        will.Select(t => t.Purpose).ToList()));
-        }
-        Add(_protagonist, own: true);
-        foreach (var companion in _protagonist.CompanionParty) Add(companion, own: false);
-        return list;
-    }
-
-    /// <summary>The ◎ pressed: the picker goes up over the map, its first will selected.</summary>
-    private void OpenWillPicker()
-    {
-        if (_core.Terminal == null) return;
-        _interface.HandleVertexUnhovered();
-        _willPicker = new WillPickerBox(_core.Terminal, PartyWills());
-        Console.WriteLine($"LocationTravelGameController: will picker opened ({_willPicker.Entries.Count} will(s))");
-    }
-
-    /// <summary>Takes the picker down, giving the world back its clicks.</summary>
-    private void CloseWillPicker()
-    {
-        if (_willPicker == null) return;
-        _willPicker.Erase();
-        _willPicker = null;
-        Console.WriteLine("LocationTravelGameController: will picker closed");
     }
 
     private bool MenuButtonShown => PausedPhaseName(_currentMode) != null && _companionDeathBox == null;
@@ -1507,17 +1431,7 @@ public class LocationTravelGameController : IDisposable
                     _forbiddenFlashVertex = -1;
                 }
             }
-            if (_willSearch != null)
-            {
-                // The arrow pad stays usable: the world can be turned to watch the search.
-                if (CameraPadActive) _cameraArrowPad!.Draw();
-                TickWillSearch();
-            }
-            else
-            {
-                RenderWorldViewUI();
-                _willPicker?.Draw();
-            }
+            RenderWorldViewUI();
         }
 
         // Render travel progress box and advance flash animation during Traveling.
@@ -1622,10 +1536,7 @@ public class LocationTravelGameController : IDisposable
             destinationRealm: destinationRealm,
             routinesAvailable: routinesAvailable,
             // An overloaded member grounds the whole party until something is put down.
-            overloadWarning: _protagonist?.TravelWeightBlocker,
-            // Said only while the plan still ends where the will's search proposed.
-            proposal: _travelPlanner.HasWaypoints && _travelPlanner.FinalDestination == _willProposalVertex
-                ? _willProposal : null);
+            overloadWarning: _protagonist?.TravelWeightBlocker);
     }
 
     /// <summary>
@@ -1788,39 +1699,6 @@ public class LocationTravelGameController : IDisposable
             return;
         }
 
-        // The ◎ beside it: the will picker, on the world map.
-        if (WillButtonShown && _willButton!.Contains(x, y))
-        {
-            _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
-            OpenWillPicker();
-            return;
-        }
-
-        // The will picker is modal over the map: every click is its own, and one outside it does nothing.
-        if (_currentMode == GameMode.WorldView && _willPicker != null)
-        {
-            var click = _willPicker.OnClick(x, y);
-            switch (click.Kind)
-            {
-                case WillPickerBox.ClickKind.Close:
-                    _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
-                    CloseWillPicker();
-                    break;
-                case WillPickerBox.ClickKind.Selected:
-                case WillPickerBox.ClickKind.Scrolled:
-                    _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
-                    break;
-                case WillPickerBox.ClickKind.Seek when click.Entry is { } entry:
-                    _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
-                    CloseWillPicker();
-                    var mm = entry.Member.LearnedModiMentis.FirstOrDefault(m => m.ModusMentisId == entry.ModusMentisId);
-                    if (mm?.Will is { } will && click.Want >= 0 && click.Want < will.Count)
-                        StartWillSearch(entry.Member, mm, will[click.Want]);
-                    break;
-            }
-            return;
-        }
-
         // Companion-removal overlay is modal: it captures every click while shown.
         if (_currentMode == GameMode.WorldView && _companionRemovalRenderer != null)
         {
@@ -1927,15 +1805,6 @@ public class LocationTravelGameController : IDisposable
         // WorldView: only the TRAVEL and CLEAR buttons on the bottom travel info box
         // are clickable (everything else is transparent and falls through to the world
         // sphere via TerminalHUD.TransparentClickPassthrough).
-        if (_currentMode == GameMode.WorldView && _willSearch != null)
-        {
-            if (_willSearchRenderer?.IsOverCancelButton(x, y) == true)
-            {
-                _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
-                CancelWillSearch("cancelled");
-            }
-            return;
-        }
         if (_currentMode == GameMode.WorldView && _travelInfoRenderer != null)
         {
             if (_travelInfoRenderer.IsOverTravelButton(x, y))
@@ -2147,11 +2016,6 @@ public class LocationTravelGameController : IDisposable
         GameMode.ProtagonistCreation => _protagonistCreationRenderer?.GetHoveredElementId(x, y),
         // The travel box has three buttons, not two: ROUTINES was left out and so was the only one
         // of them that highlighted without a sound.
-        // The will picker and a running will search are modal over the travel box, so their buttons
-        // answer first and the box under them does not: both used to highlight without a sound.
-        GameMode.WorldView when _willPicker != null => _willPicker.HoveredControlId(x, y),
-        GameMode.WorldView when _willSearch != null => _willSearchRenderer?.IsOverCancelButton(x, y) == true
-            ? "will-search-cancel" : null,
         GameMode.WorldView => _travelInfoRenderer == null ? null
             : _travelInfoRenderer.IsOverTravelButton(x, y)   ? "travel-button"
             : _travelInfoRenderer.IsOverClearButton(x, y)    ? "travel-clear-button"
@@ -2174,8 +2038,6 @@ public class LocationTravelGameController : IDisposable
     {
         // Tracked ahead of the modal boxes below, which return early: the ☰ is drawn over them too.
         if (MenuButtonShown && _menuButton!.Contains(x, y) && !_menuButton.Contains(_mouseCellX, _mouseCellY))
-            _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
-        if (WillButtonShown && _willButton!.Contains(x, y) && !_willButton.Contains(_mouseCellX, _mouseCellY))
             _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
         _mouseCellX = x;
         _mouseCellY = y;
@@ -2206,8 +2068,6 @@ public class LocationTravelGameController : IDisposable
 
         // Track hover for the travel UI so the TRAVEL button highlights.
         _travelInfoRenderer?.SetHover(x, y);
-        _willSearchRenderer?.SetHover(x, y);
-        _willPicker?.SetHover(x, y);
         _worldSelectionRenderer?.SetHover(x, y);
         if (CameraPadActive && _cameraArrowPad!.SetHover(x, y)
             && _cameraArrowPad.Hovered != CameraArrow.None)
@@ -2361,13 +2221,6 @@ public class LocationTravelGameController : IDisposable
             return;
         }
 
-        // The will picker's list scrolls under the wheel, and the camera does not zoom behind it.
-        if (_currentMode == GameMode.WorldView && _willPicker != null)
-        {
-            if (_willPicker.OnWheel(delta)) _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
-            return;
-        }
-
         // Travel encounter fight scroll
         if (_inTravelEncounter && _currentMode == GameMode.Fighting && _fightAdapter != null)
         {
@@ -2467,10 +2320,6 @@ public class LocationTravelGameController : IDisposable
         {
             ClearTravelPlan();
         }
-        // A will's search reads the world map from the world map; leaving it ends the search.
-        if (oldMode == GameMode.WorldView && newMode != GameMode.WorldView && _willSearch != null)
-            CancelWillSearch($"left the world map for {newMode}");
-        if (oldMode == GameMode.WorldView && newMode != GameMode.WorldView) _willPicker = null;
 
         // The location name that follows the cursor on the world map lives in the mouse-following
         // popup, and only UpdatePopupTerminal clears it — which the narration branch of Update never
@@ -2635,13 +2484,6 @@ public class LocationTravelGameController : IDisposable
             return;
         }
 
-        // A will's search is under way: the world is being read, not walked. Its CANCEL ends it.
-        if (_willSearch != null || _willPicker != null)
-        {
-            Console.WriteLine("LocationTravelGameController: Ignoring world map click under a will's search or its picker");
-            return;
-        }
-
         // Check if this vertex has a location
         var (location, biome) = _interface.GetCurrentLocationInfo();
         
@@ -2692,327 +2534,6 @@ public class LocationTravelGameController : IDisposable
             // Clicked on a different vertex - toggle it as a travel waypoint.
             ToggleWaypoint(vertexIndex);
         }
-    }
-
-    // ── A will's search (the Memory tab's "Wants" rows) ─────────────────────────────────────────
-
-    /// <summary>
-    /// A will's target pressed on the Memory tab: back to the world map, and check every place
-    /// within reach for it, a few a frame behind a progress box (<see cref="TickWillSearch"/>).
-    /// </summary>
-    private void BeginWillSearch(PartyMember member, string modusMentisId, int targetIndex)
-    {
-        var mm = member.LearnedModiMentis.FirstOrDefault(m => m.ModusMentisId == modusMentisId);
-        // A modus mentis builds its targets afresh on every read, so the target is read once, here.
-        if (mm?.Will is not { } will || targetIndex < 0 || targetIndex >= will.Count) return;
-        var target = will[targetIndex];
-
-        Console.WriteLine($"LocationTravelGameController: {member.DisplayName}'s {modusMentisId} seeks "
-                        + $"\"{target.Purpose}\" across the world map");
-        _core.SetNarrationMode(true);
-        _managementMenuRenderer = null;
-        _managementBackToMenu = true;
-        ResumeFromMenu();
-        // The world map may have opened on something else first (a companion to dismiss).
-        if (_currentMode != GameMode.WorldView || _travelRoutinesBox != null) return;
-        StartWillSearch(member, mm, target);
-    }
-
-    /// <summary>
-    /// Starts the search for <paramref name="target"/> over the world map, which must be up: from the
-    /// Memory tab's "Wants" rows (<see cref="BeginWillSearch"/>) or the will picker's.
-    /// </summary>
-    private void StartWillSearch(PartyMember member, ModusMentis mm, WillTarget target)
-    {
-        if (_currentMode != GameMode.WorldView) return;
-        Console.WriteLine($"LocationTravelGameController: {member.DisplayName}'s {mm.ModusMentisId} seeks \"{target.Purpose}\"");
-        ClearTravelPlan();
-        int avatar = _interface.GetAvatarVertex();
-        var graph = _interface.GetTravelGraph();
-        if (avatar < 0 || graph == null || _core.Terminal == null) return;
-
-        // Nearest by road, not by eye: one Dijkstra over the travel graph from the avatar, on the
-        // costs the trip itself will be planned on. A place with no road is never checked at all.
-        var inReach = _interface.EnumerateReachableVertices().ToHashSet();
-        var cost = RoadCosts(graph, avatar, inReach);
-        var candidates = cost.Keys.OrderBy(v => cost[v]).ThenBy(v => v).ToList();
-        _willSearch = new WillSearch(member, mm.ModusMentisId, mm.DisplayName, target, candidates);
-        _willSearchRenderer ??= new WillSearchRenderer(_core.Terminal);
-        _travelInfoRenderer?.Erase();
-        _interface.HandleVertexUnhovered();
-        Console.WriteLine($"LocationTravelGameController: will search over {candidates.Count} place(s) with a road, "
-                        + $"of {inReach.Count} within reach");
-    }
-
-    /// <summary>
-    /// The cost of the cheapest road from <paramref name="from"/> to each of <paramref name="wanted"/>
-    /// that has one: Dijkstra over the travel graph's own move costs (the ones A* plans the trip on),
-    /// stopped once every wanted vertex is settled. Unreached vertices are absent.
-    /// </summary>
-    private static Dictionary<int, float> RoadCosts(Cathedral.Pathfinding.IPathGraph graph, int from, HashSet<int> wanted)
-    {
-        var settled = new Dictionary<int, float>();
-        var best = new Dictionary<int, float> { [from] = 0f };
-        var queue = new PriorityQueue<int, float>();
-        queue.Enqueue(from, 0f);
-        int left = wanted.Count;
-        while (left > 0 && queue.TryDequeue(out int v, out float d))
-        {
-            if (settled.ContainsKey(v)) continue;
-            settled[v] = d;
-            if (wanted.Contains(v)) left--;
-            foreach (int n in graph.GetConnectedNodes(v))
-            {
-                if (settled.ContainsKey(n)) continue;
-                float nd = d + graph.GetMoveCost(v, n);
-                if (best.TryGetValue(n, out float old) && old <= nd) continue;
-                best[n] = nd;
-                queue.Enqueue(n, nd);
-            }
-        }
-        return settled.Where(kv => wanted.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
-    }
-
-    /// <summary>
-    /// One frame of the search: checks places, nearest first, until the frame's budget is spent —
-    /// never faster than one place per <see cref="Config.TravelUI.WillSearchMinSecondsPerPlace"/>
-    /// (nothing under <c>--playground</c>) — and stops at the first that will do. The box then holds on
-    /// it for <see cref="Config.TravelUI.WillSearchFoundHoldSeconds"/> before the trip is planned.
-    /// </summary>
-    private void TickWillSearch()
-    {
-        var search = _willSearch!;
-        bool instant = Config.AnimationsAreInstant;
-
-        if (!search.IsDone)
-        {
-            double perPlace = instant ? 0 : Config.TravelUI.WillSearchMinSecondsPerPlace;
-            double elapsed = (DateTime.UtcNow - search.StartedAt).TotalSeconds;
-            int allowed = perPlace <= 0 ? search.Candidates.Count : (int)(elapsed / perPlace) + 1;
-            var budget = System.Diagnostics.Stopwatch.StartNew();
-            bool first = true;
-            while (!search.IsDone && search.Checked < allowed
-                   && (first || budget.ElapsedMilliseconds < Config.TravelUI.WillSearchFrameBudgetMs))
-            {
-                first = false;
-                int v = search.Next();
-                search.Record(v, WillTargetMetAt(search, v));
-            }
-        }
-        MarkSearchedCell(search.Current);
-
-        // Over: nothing found, or the place found has been shown long enough.
-        double hold = instant ? 0 : Config.TravelUI.WillSearchFoundHoldSeconds;
-        if (search.IsDone && (search.Found < 0 || (DateTime.UtcNow - search.FoundAt).TotalSeconds >= hold))
-        {
-            FinishWillSearch();
-            return;
-        }
-        _willSearchRenderer?.Draw(search, search.Current >= 0 ? GetLocationNameAtVertex(search.Current) : null);
-    }
-
-    /// <summary>
-    /// Whether the search's target would be met at <paramref name="vertex"/> on arrival — planned from
-    /// the entry area, at the place's own arrival hour, by the member whose will it is. The road to it
-    /// was settled when the candidates were ordered.
-    /// </summary>
-    private bool WillTargetMetAt(WillSearch search, int vertex)
-    {
-        try
-        {
-            var scene = BuildSceneForLocation(vertex, out _, applyDepletion: true, probe: true);
-            if (scene == null) return false;
-            var entry = Cathedral.Game.Scene.SceneSyntheticGraphFactory.ResolveEntryArea(scene) ?? scene.AllAreas.FirstOrDefault();
-            if (entry == null) return false;
-            var period = Config.Debug.ForcedPeriod ?? scene.ArrivalPeriod;
-            return Cathedral.Game.Scene.ActionPathPlanner.Plan(scene, new PoV(entry, period), search.Member,
-                                                               WillTargets.Of(search.Target)) != null;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"LocationTravelGameController: will search could not read vertex {vertex}: {ex.Message}");
-            return false;
-        }
-        finally
-        {
-            // Every probe is a scene of its own, and the planner's caches are keyed on the scene.
-            Cathedral.Game.Scene.ActionPathPlanner.Forget();
-        }
-    }
-
-    /// <summary>
-    /// The search is over: propose the journey to the place found — the first, so the nearest by road —
-    /// planned as though it had been clicked, with the TRAVEL box saying why; or say that nowhere
-    /// within reach will do.
-    /// </summary>
-    private void FinishWillSearch()
-    {
-        var search = _willSearch!;
-        _willSearch = null;
-        MarkSearchedCell(-1);
-        _willSearchRenderer?.Erase();
-        Console.WriteLine($"LocationTravelGameController: will search done — \"{search.Target.Purpose}\" "
-                        + (search.Found >= 0 ? $"met at vertex {search.Found}, place {search.Checked} of {search.Candidates.Count}"
-                                             : $"met nowhere in {search.Candidates.Count} place(s)")
-                        + $", in {(DateTime.UtcNow - search.StartedAt).TotalSeconds:0.00}s");
-
-        if (search.Found < 0)
-        {
-            _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
-            _travelInfoRenderer?.ShowTransientMessage($"Nowhere within reach to {search.Target.Purpose}.");
-            return;
-        }
-
-        ClearTravelPlan();
-        ToggleWaypoint(search.Found);
-        if (_travelPlanner?.FinalDestination != search.Found) return;
-        _willProposalVertex = search.Found;
-        _willProposal = $"{search.ModusMentisName}: {search.Target.Purpose}";
-        _willProposalPursuit = (search.ModusMentisId, search.Target.Describe());
-    }
-
-    /// <summary>Ends a will's search without proposing anything.</summary>
-    private void CancelWillSearch(string why)
-    {
-        if (_willSearch == null) return;
-        Console.WriteLine($"LocationTravelGameController: will search {why} after "
-                        + $"{_willSearch.Checked}/{_willSearch.Candidates.Count} place(s)");
-        _willSearch = null;
-        MarkSearchedCell(-1);
-        _willSearchRenderer?.Erase();
-        Cathedral.Game.Scene.ActionPathPlanner.Forget();
-    }
-
-    /// <summary>The cell the search last read, drawn highlighted on the sphere; -1 for none.</summary>
-    private int _searchedCell = -1;
-
-    /// <summary>
-    /// Moves the sphere's highlight to <paramref name="vertex"/> (the place just read), restoring the
-    /// one before, and beats it; -1 clears it. The avatar's own cell is never repainted.
-    /// </summary>
-    private void MarkSearchedCell(int vertex)
-    {
-        if (vertex != _searchedCell && _searchedCell >= 0) _interface.RestoreCellGlyph(_searchedCell);
-        _searchedCell = vertex;
-        if (vertex < 0) return;
-        // Repainted every frame so it beats, wall-clock paced like the bar's sweeping head.
-        const float lo = Config.GlyphSphere.SearchedCellPulseMin, hi = Config.GlyphSphere.SearchedCellPulseMax;
-        double phase = (DateTime.UtcNow - DateTime.UnixEpoch).TotalSeconds * Config.GlyphSphere.SearchedCellPulseHz * 2 * Math.PI;
-        float pulse = lo + (hi - lo) * (0.5f + 0.5f * (float)Math.Sin(phase));
-        _interface.HighlightSearchedCell(vertex, pulse);
-    }
-
-    /// <summary>
-    /// The search for <c>inspect will-search</c>: under way (how far, what), or the journey it last
-    /// proposed (`proposal vertex=… text=…`), or none.
-    /// </summary>
-    public IReadOnlyList<string> CliWillSearchLines()
-    {
-        if (_willSearch is { } w)
-            return new[] { $"will-search state=running checked={w.Checked}/{w.Candidates.Count} found={w.Found} highlighted={_searchedCell} purpose=\"{w.Target.Purpose}\"" };
-        if (_willProposal != null && _travelPlanner?.HasWaypoints == true && _travelPlanner.FinalDestination == _willProposalVertex)
-            return new[] { $"will-search state=proposed vertex={_willProposalVertex} name={GetLocationNameAtVertex(_willProposalVertex)} text={_willProposal}" };
-        return new[] { "will-search state=none" };
-    }
-
-    /// <summary>The n-th want on screen (the picker's, or the Memory tab's), pressed through the click path.</summary>
-    public string? CliClickWant(int target)
-    {
-        if (_currentMode == GameMode.WorldView && _willPicker != null)
-        {
-            _willPicker.Draw();   // the rows of the will selected since the last frame
-            return CliPress(_willPicker.WantCell(target), $"want {target} in the will picker");
-        }
-        if (_currentMode != GameMode.ProtagonistManagement || _managementMenuRenderer == null)
-            return "neither the will picker nor the protagonist screen is open (`click will-button`, or `manage Memory` then `select mm <id>`)";
-        if (_managementMenuRenderer.CliWantCell(target) is not { } cell)
-            return $"no clickable want {target} (select a will with `select mm <id>`; the rows are buttons only over the world map)";
-        CliHoverCell(cell.X, cell.Y);
-        CliClickCell(cell.X, cell.Y);
-        return null;
-    }
-
-    /// <summary>
-    /// The cell of the n-th want on screen, for <c>--cli</c> and <c>--record</c>: the will picker's
-    /// selected will on the world map, or the selected will's "Wants" row on the Memory tab.
-    /// </summary>
-    public (int X, int Y)? CliWantCell(int target)
-    {
-        if (_currentMode == GameMode.WorldView)
-        {
-            // Drawn first: a will selected since the last frame shows its own rows only once drawn.
-            _willPicker?.Draw();
-            return _willPicker?.WantCell(target);
-        }
-        return _currentMode == GameMode.ProtagonistManagement ? _managementMenuRenderer?.CliWantCell(target) : null;
-    }
-
-    /// <summary>The ◎'s cell while it is on screen.</summary>
-    public (int X, int Y)? CliWillButtonCell => WillButtonShown ? _willButton?.Cell : null;
-
-    /// <summary>A will's row in the open picker (scrolled into view first, as the wheel would), or null.</summary>
-    public (int X, int Y)? CliPickerWillCell(string modusMentisId)
-    {
-        if (_willPicker == null) return null;
-        _willPicker.Draw();   // opened this frame: not drawn yet, so nothing to hit-test
-        if (_willPicker.WillCell(modusMentisId) is { } c) return c;
-        // Off the list's view: scroll to it, and redraw so the row is where the next click lands.
-        while (_willPicker.WillCell(modusMentisId) == null && _willPicker.DownCell != null && _willPicker.OnWheel(-1)) _willPicker.Draw();
-        while (_willPicker.WillCell(modusMentisId) == null && _willPicker.UpCell != null && _willPicker.OnWheel(1)) _willPicker.Draw();
-        return _willPicker.WillCell(modusMentisId);
-    }
-
-    /// <summary>The picker's ▲ / ▼ rows and CLOSE, while each is live.</summary>
-    public (int X, int Y)? CliPickerCell(string which)
-    {
-        if (_willPicker == null) return null;
-        _willPicker.Draw();   // opened this frame: not drawn yet, so nothing to hit-test
-        return which switch
-        {
-            "down"  => _willPicker.DownCell,
-            "up"    => _willPicker.UpCell,
-            "close" => _willPicker.CloseCell,
-            _       => null,
-        };
-    }
-
-    /// <summary>The picker for <c>inspect will-picker</c>: open or not, what is listed, shown and selected.</summary>
-    public IReadOnlyList<string> CliWillPickerLines()
-    {
-        var lines = new List<string> { $"will-button {(WillButtonShown ? "shown" : "hidden")}" };
-        if (_willPicker is not { } p) { lines.Add("will-picker state=closed"); return lines; }
-        lines.Add($"will-picker state=open wills={p.Entries.Count} scroll={p.Scroll} selected={p.Selected?.ModusMentisId ?? "none"} "
-                + $"shown={string.Join(",", p.VisibleWills)}");
-        if (p.Selected is { } sel)
-            for (int i = 0; i < sel.Wants.Count; i++)
-                lines.Add($"will-picker want {i} purpose=\"{sel.Wants[i]}\"");
-        return lines;
-    }
-
-    /// <summary>Presses a cell through the player's click path (hover first), for the CLI's picker commands.</summary>
-    public string? CliPress((int X, int Y)? cell, string what)
-    {
-        if (cell is not { } c) return $"no {what} on screen";
-        CliHoverCell(c.X, c.Y);
-        CliClickCell(c.X, c.Y);
-        return null;
-    }
-
-    /// <summary>The search box's CANCEL while a will's search runs, for <c>--record</c>.</summary>
-    public (int X, int Y)? CliWillSearchCancelCell => _willSearch != null ? _willSearchRenderer?.CancelCell : null;
-
-    /// <summary>The wants that are buttons on screen now, by index (the picker's, or the Memory tab's).</summary>
-    public IReadOnlyList<int> CliWantRows
-        => _currentMode == GameMode.WorldView && _willPicker?.Selected is { } sel ? Enumerable.Range(0, sel.Wants.Count).ToList()
-         : _currentMode == GameMode.ProtagonistManagement ? _managementMenuRenderer?.CliWantRows ?? Array.Empty<int>()
-         : Array.Empty<int>();
-
-    /// <summary>The search box's CANCEL, pressed through the click path. False when no search runs.</summary>
-    public bool CliCancelWillSearch()
-    {
-        if (_willSearch == null || _willSearchRenderer?.CancelCell is not { } cell) return false;
-        CliClickCell(cell.X, cell.Y);
-        return true;
     }
 
     /// <summary>
@@ -3118,9 +2639,6 @@ public class LocationTravelGameController : IDisposable
         _interface.SetHoverPathOrigin(-1);
         _plannedPath = null;
         _plannedEstimate = null;
-        _willProposal = null;
-        _willProposalVertex = -1;
-        _willProposalPursuit = null;
 
         // Cancel any pending forbidden-cell flash.
         if (_forbiddenFlashVertex >= 0)
@@ -3172,12 +2690,6 @@ public class LocationTravelGameController : IDisposable
         var path = new Cathedral.Pathfinding.Path(pathVertices, positions, 0f);
 
         _destinationVertex = pathVertices[^1];
-
-        // A trip a will's search proposed, walked as proposed: the visit it ends in is made for that
-        // will's target. Any other journey carries no pursuit, and drops one not yet delivered.
-        _pendingPursuit = _destinationVertex == _willProposalVertex && _willProposalPursuit is { } pursuit
-            ? (_destinationVertex, pursuit.ModusMentisId, pursuit.TargetKey)
-            : null;
         _interface.ClearPlannedPath();
         _travelPlanner.Clear();
         _plannedPath = null;
@@ -4268,11 +3780,6 @@ public class LocationTravelGameController : IDisposable
 
             // A Buy/Sell/Work routine's detail shows how its person stands with you today, read
             // from the location's memory (keyed by persistent id) without building the scene.
-            // Memory tab: a will's "Wants" row seeks that target in every place within reach — only
-            // over the world map, where the search can end by planning the journey there.
-            if (MenuReturnMode == GameMode.WorldView && _interface.IsWorldGenerated)
-                _managementMenuRenderer.OnSeekWillTarget = BeginWillSearch;
-
             _managementMenuRenderer.RoutineRelationLookup = (locId, npcId) =>
             {
                 if (!_locationStates.TryGetValue(locId, out var state)) return null;
@@ -4523,10 +4030,6 @@ public class LocationTravelGameController : IDisposable
 
         // Where the avatar stands against the last journey's two ends — how a script tells that a
         // flight from an encounter on the last step fell back to where it came from.
-        // A will's search from the Memory tab: under way, the journey it proposed, or none.
-        if (subject == "will-search") return CliWillSearchLines().ToList();
-        if (subject == "will-picker") return CliWillPickerLines().ToList();
-
         if (subject == "avatar")
         {
             int v = _interface.GetAvatarVertex();
@@ -4552,7 +4055,7 @@ public class LocationTravelGameController : IDisposable
         // A second line per mode is the reading taken as that mode was last entered: a journey resumed
         // after a fight is walked within a frame under --playground, so no command can read it live.
         if (subject == "overlay")
-            return new[] { $"overlay {CliOverlayReading()}", CliSkyReading() }
+            return new[] { $"overlay {CliOverlayReading()}", CliSkyReading(), CliFineReading() }
                 .Concat(_cliOverlayOnEntry.OrderBy(e => e.Key.ToString()).Select(e => $"overlay-entry {e.Key} {e.Value}"))
                 .ToList();
 
@@ -5086,6 +4589,21 @@ public class LocationTravelGameController : IDisposable
     /// veiled ground) — with how many cells do. A line of its own in <c>inspect overlay</c>, read
     /// for the present only, so a script asserts it without matching another mode's reading.
     /// </summary>
+    /// <summary>
+    /// How many terminal cells the half-cell layer shows through (a picture under
+    /// <c>--area-art-fine</c>), as <c>fine cells=&lt;n&gt;</c>. What `dump` reads there is each cell's
+    /// own glyph, and a snap is a picture; this is the one assertable account of the layer.
+    /// </summary>
+    private string CliFineReading()
+    {
+        int fine = 0;
+        if (_core.Terminal is { } term)
+            for (int y = 0; y < term.Height; y++)
+                for (int x = 0; x < term.Width; x++)
+                    if (term[x, y].Fine) fine++;
+        return $"fine cells={fine}";
+    }
+
     private string CliSkyReading()
     {
         int through = 0;
@@ -5816,17 +5334,6 @@ public class LocationTravelGameController : IDisposable
             // menu is the only place with an Exit button, so without this there is no way to quit
             // the game from it. Nothing is lost by pausing — the allocation lives on the
             // protagonist, not in the renderer, so resuming rebuilds the same screen.
-            // The world map backs out of a will's search first, as its CANCEL does.
-            case GameMode.WorldView when _willPicker != null:
-                Console.WriteLine("ESC pressed - closed the will picker");
-                CloseWillPicker();
-                return true;
-
-            case GameMode.WorldView when _willSearch != null:
-                Console.WriteLine("ESC pressed - cancelled the will's search");
-                CancelWillSearch("cancelled");
-                return true;
-
             case GameMode.Dialogue:
             case GameMode.Working:
             case GameMode.Gathering:
@@ -6661,7 +6168,7 @@ public class LocationTravelGameController : IDisposable
     /// generator), no first-contact enmity, no name faking (which is global, and may belong to a
     /// visit the menu was opened over).</param>
     private Cathedral.Game.Scene.Scene? BuildSceneForLocation(int vertexIndex, out LocationInstanceState? lis,
-        bool applyDepletion = true, bool visit = false, bool viewOnly = false, bool probe = false)
+        bool applyDepletion = true, bool visit = false, bool viewOnly = false)
     {
         lis = null;
         if (_llamaServer == null || _protagonist == null) return null;
@@ -6711,9 +6218,7 @@ public class LocationTravelGameController : IDisposable
         if (!_locationStates.TryGetValue(vertexIndex, out var state))
         {
             state = LocationInstanceState.ForScene(vertexIndex, locationName ?? biomeName);
-            // A probe (a will's search reading a place it has not been to) keeps no state of its
-            // own: a place is remembered by being visited, not by being thought about.
-            if (!probe) _locationStates[vertexIndex] = state;
+            _locationStates[vertexIndex] = state;
         }
         lis = state;
 
@@ -6729,24 +6234,8 @@ public class LocationTravelGameController : IDisposable
         // writes into the memory and a place forgotten builds with nothing known.
         if (visit)
             _protagonist.EnterMentalMap(vertexIndex, Narrative.WorldContext.From(biomeInfo.biome, biomeInfo.location).DisplayName);
-        // The visit a will's search was walked for: that will wants its target first while it lasts.
-        // Delivered once, to the visit the journey ends in.
-        if (visit && _pendingPursuit is { } pending && pending.Vertex == vertexIndex)
-        {
-            scene.WillPursuit = (pending.ModusMentisId, pending.TargetKey);
-            _pendingPursuit = null;
-            Console.WriteLine($"LocationTravelGameController: this visit is made for {pending.ModusMentisId}'s \"{pending.TargetKey}\"");
-        }
         _protagonist.MentalMapOf(vertexIndex)?.AttachTo(scene);
         if (viewOnly) return scene;
-        // A probe reads the place as an arrival would find it — what was taken is still gone — and
-        // touches nothing else: no beasts flagged, no names faked.
-        if (probe)
-        {
-            if (applyDepletion) ApplyDepletion(scene, Cathedral.Game.Narrative.GameClock.Days);
-            return scene;
-        }
-
         // Debug: --spawn-beast puts one where the script opens. Before the first-contact pass below,
         // so it is flagged an enemy exactly like a beast the factory rolled.
         Cathedral.Game.Scene.DebugBeastSpawn.Apply(scene, vertexIndex);

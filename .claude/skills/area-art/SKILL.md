@@ -45,6 +45,9 @@ makes three hundred pictures one game:
   eggmoons drawn dark with a lit rim. Judge a generator at it, not around it: a scene painted to
   look right at another level is wrong in game. `ART_C=<0..1>` makes `tools/area_art` render
   another level, to compare.
+- **`Converter.Darkness`** (0.5) is a second dial, applied last: the glyphs' mid tones
+  sink while their lights stay, the painted backgrounds sink further, and the corners fall into a
+  vignette. `ART_D=<0..1>` renders another level.
 - **`Palette.Color(l, y, p)`** is the only way a colour is made: grey, pulled toward gold by `y` and
   toward purple by `p`. No generator writes an RGB. This is how the root CLAUDE.md's three-hue rule
   holds for art, and `--area-art-audit` checks every cell of every picture against it.
@@ -144,3 +147,8 @@ To show pictures to the user, render a sheet at `cell=14` or so and send it; the
   told this visit. The box does not open by itself under `--cli` without `--scene-observation`.
 - In the running game (`playtest`): the scene box at the top of a visit, and opened again from the eye before the area name.
   `--area-art-size 80x40` draws every picture at another size, for trying one in the real box.
+- `--area-art-fine` draws every picture at twice the definition (160x80 by default) in the half cells
+  of the terminal's fine layer, in the room of 80x40 (see "The scene box" in `src/game/CLAUDE.md`).
+  A generator tuned in cells rather than by `l.K` and depth shows it at once — the trees of a wood
+  nearly vanish. To preview it with the tool, render at `160x80` and sheet it at half the cell.
+  `cli/system/scene_observation_fine.cli`.

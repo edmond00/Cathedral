@@ -248,6 +248,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --scene-observation                DEBUG: under --cli, open the scene box (picture and overall observation) on arrival,");
     Console.WriteLine("                                     on a new area or a new hour, as a player sees it. Off under --cli by default");
     Console.WriteLine("  --area-art-size <WxH>              DEBUG: draw the area pictures at this size instead of 80x40 (e.g. 60x30)");
+    Console.WriteLine("  --area-art-fine                    DEBUG: draw the area pictures at twice the definition, in half-size cells (160x80 in the room of 80x40)");
     Console.WriteLine("  --refuse-focus                     DEBUG: every focus observation's modus mentis turns away from the clicked object");
     Console.WriteLine("  --refuse-means <n>                 DEBUG: under --playground, the first n willingness questions answer \"unwilling\"");
     Console.WriteLine("                                     and observes another instead. --playground never declines, so this is the only");
@@ -1045,6 +1046,7 @@ Console.WriteLine(Cathedral.Config.Debug.DeveloperKeys
 
 // Debug placement/time flags. Both are inert unless passed, and exist so a --cli script can reach a
 // feature directly instead of depending on where the seed happened to put the protagonist.
+bool artFine = false;   // --area-art-fine, applied once every flag is read
 for (int i = 0; i < args.Length; i++)
 {
     if (args[i] == "--start-at" && i + 1 < args.Length && !args[i + 1].StartsWith("--"))
@@ -1089,6 +1091,9 @@ for (int i = 0; i < args.Length; i++)
 
     if (args[i] == "--scene-observation")
         Cathedral.Config.Debug.SceneObservationForced = true;
+
+    if (args[i] == "--area-art-fine")
+        artFine = true;
 
     if (args[i] == "--area-art-size" && i + 1 < args.Length && !args[i + 1].StartsWith("--"))
     {
@@ -1172,6 +1177,13 @@ for (int i = 0; i < args.Length; i++)
         Cathedral.Config.Debug.Humors = args[i + 1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(t => t.Split('=') is var p && p.Length == 2 ? (p[0].ToLowerInvariant(), p[1]) : ("all", t)).ToArray();
     }
+}
+// After the loop, so it doubles whatever --area-art-size chose, in either order.
+if (artFine)
+{
+    Cathedral.Game.AreaArt.AreaPictures.Scale = 2;
+    Cathedral.Game.AreaArt.AreaPictures.Width *= 2;
+    Cathedral.Game.AreaArt.AreaPictures.Height *= 2;
 }
 
 // Check for --dither [mode[:levels[:scale]]] — turns on the final full-screen shader layer.
