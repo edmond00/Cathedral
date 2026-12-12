@@ -247,7 +247,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("                                     without Observation, so an examine script names one. CLI twin: `means`");
     Console.WriteLine("  --scene-observation                DEBUG: under --cli, open the scene box (picture and overall observation) on arrival,");
     Console.WriteLine("                                     on a new area or a new hour, as a player sees it. Off under --cli by default");
-    Console.WriteLine("  --area-art-size <WxH>              DEBUG: draw the area pictures at this size instead of 60x30 (e.g. 80x40)");
+    Console.WriteLine("  --area-art-size <WxH>              DEBUG: draw the area pictures at this size instead of 80x40 (e.g. 60x30)");
     Console.WriteLine("  --refuse-focus                     DEBUG: every focus observation's modus mentis turns away from the clicked object");
     Console.WriteLine("  --refuse-means <n>                 DEBUG: under --playground, the first n willingness questions answer \"unwilling\"");
     Console.WriteLine("                                     and observes another instead. --playground never declines, so this is the only");

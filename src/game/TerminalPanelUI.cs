@@ -116,7 +116,7 @@ public abstract class TerminalPanelUI
                 }
                 else
                 {
-                    cellChar = ' '; textColor = Config.NarrativeUI.NarrativeColor; bgColor = Config.NarrativeUI.BackgroundColor;
+                    cellChar = ' '; textColor = Config.NarrativeUI.NarrativeColor; bgColor = Ground;
                 }
 
                 _terminal.SetCell(x, y, cellChar, textColor, bgColor);
@@ -124,12 +124,18 @@ public abstract class TerminalPanelUI
         }
     }
 
+    /// <summary>
+    /// The ground of an empty cell, of the rules and of the status row: the translucent black every
+    /// panel draws over the world, unless a panel lets more of what is behind it show.
+    /// </summary>
+    protected virtual Vector4 Ground => Config.NarrativeUI.BackgroundColor;
+
     /// <summary>Clear only the scrollable content area (between header and status-bar separator).</summary>
     protected void ClearContent()
     {
         for (int y = _layout.CONTENT_START_Y; y < _layout.SEPARATOR_Y + 1; y++)
             for (int x = _layout.LEFT_PADDING; x < _layout.TERMINAL_WIDTH - _layout.RIGHT_PADDING; x++)
-                _terminal.SetCell(x, y, ' ', Config.NarrativeUI.NarrativeColor, Config.NarrativeUI.BackgroundColor);
+                _terminal.SetCell(x, y, ' ', Config.NarrativeUI.NarrativeColor, Ground);
     }
 
     // ── Separator lines ───────────────────────────────────────────────────────
@@ -139,14 +145,14 @@ public abstract class TerminalPanelUI
         if (y < 0 || y >= _layout.TERMINAL_HEIGHT) return;
         for (int x = _layout.LEFT_PADDING; x < _layout.TERMINAL_WIDTH - _layout.RIGHT_PADDING; x++)
             _terminal.SetCell(x, y, Config.Symbols.HorizontalLine,
-                Config.NarrativeUI.StatusBarColor, Config.NarrativeUI.BackgroundColor);
+                Config.NarrativeUI.StatusBarColor, Ground);
         if (!SideRails) return;
         // The rule turns down (under the header) or up (over the status row) into the side rails.
         bool bottom = y >= _layout.SEPARATOR_Y;
         _terminal.SetCell(_layout.LEFT_PADDING, y, bottom ? '└' : '┌',
-            Config.NarrativeUI.StatusBarColor, Config.NarrativeUI.BackgroundColor);
+            Config.NarrativeUI.StatusBarColor, Ground);
         _terminal.SetCell(_layout.TERMINAL_WIDTH - _layout.RIGHT_PADDING - 1, y, bottom ? '┘' : '┐',
-            Config.NarrativeUI.StatusBarColor, Config.NarrativeUI.BackgroundColor);
+            Config.NarrativeUI.StatusBarColor, Ground);
     }
 
     /// <summary>
@@ -162,8 +168,8 @@ public abstract class TerminalPanelUI
         int left = _layout.LEFT_PADDING, right = _layout.TERMINAL_WIDTH - _layout.RIGHT_PADDING - 1;
         for (int y = _layout.TOP_PADDING + 2; y < _layout.SEPARATOR_Y; y++)
         {
-            _terminal.SetCell(left, y, '│', Config.NarrativeUI.StatusBarColor, Config.NarrativeUI.BackgroundColor);
-            _terminal.SetCell(right, y, '│', Config.NarrativeUI.StatusBarColor, Config.NarrativeUI.BackgroundColor);
+            _terminal.SetCell(left, y, '│', Config.NarrativeUI.StatusBarColor, Ground);
+            _terminal.SetCell(right, y, '│', Config.NarrativeUI.StatusBarColor, Ground);
         }
     }
 
@@ -344,7 +350,7 @@ public abstract class TerminalPanelUI
         int maxW = _layout.CONTENT_WIDTH - 2;
         if (message.Length > maxW) message = message[..(maxW - 3)] + "...";
         _terminal.Text(_layout.CONTENT_START_X, _layout.STATUS_BAR_Y,
-            message, textColor, Config.NarrativeUI.BackgroundColor);
+            message, textColor, Ground);
     }
 
     // ── Text helpers ──────────────────────────────────────────────────────────

@@ -1528,6 +1528,13 @@ public static class Config
     
     public static class NarrativeUI
     {
+        /// <summary>
+        /// The narration's empty ground: the sky is drawn behind the location map, and shows through
+        /// this veil wherever the map leaves a cell empty — darker than nothing, so the map's lines
+        /// and text stay legible over a star or a moon.
+        /// </summary>
+        public static readonly Vector4 SkyVeil = new(0.0f, 0.0f, 0.0f, 0.55f);
+
         /// <summary>Half the beat of a confrontation's frame and of the confronter's symbol, in milliseconds: lit, then dark.</summary>
         public const long ConfrontationBeatMs = 450;
 

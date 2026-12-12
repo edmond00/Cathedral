@@ -24,11 +24,11 @@ namespace Cathedral.Game.AreaArt;
 public static class AreaPictures
 {
     /// <summary>
-    /// Width and height of a scene picture, in cells: 60x30, or what <c>--area-art-size</c> asks
-    /// for (a trial of a larger box). Set once at startup, before any picture is drawn and cached.
+    /// Width and height of a scene picture, in cells: 80x40, or what <c>--area-art-size</c> asks
+    /// for (a trial of another size). Set once at startup, before any picture is drawn and cached.
     /// </summary>
-    public static int Width { get; set; } = 60;
-    public static int Height { get; set; } = 30;
+    public static int Width { get; set; } = 80;
+    public static int Height { get; set; } = 40;
 
     /// <summary>Every concrete area kind, and what draws it.</summary>
     public static readonly IReadOnlyDictionary<Type, AreaArtGenerator> Generators = new Dictionary<Type, AreaArtGenerator>
