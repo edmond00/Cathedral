@@ -5,7 +5,7 @@ namespace Cathedral.Game.AreaArt;
 /// <summary>
 /// A picture as the scene box shows it: drawn glyph by glyph, as a text is written, in reading
 /// order and quickly (<see cref="RevealMs"/>), every new glyph a tick. The first time a scene opens
-/// it is revealed; shown again over the area's name it is whole at once.
+/// it is revealed; shown again over the eye beside the area's name it is whole at once.
 ///
 /// <para>The reveal runs on the clock from the first frame it is drawn, never on the frame count,
 /// so it takes as long at any frame rate. A click on the box while it runs finishes it. Under

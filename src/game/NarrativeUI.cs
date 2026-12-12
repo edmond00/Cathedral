@@ -83,6 +83,7 @@ public class NarrativeUI : TerminalPanelUI
         int width = _layout.TERMINAL_WIDTH - _layout.RIGHT_PADDING - 1 - left;
         map.Render(_terminal, scene, here, period, left, _layout.CONTENT_START_Y, width, _layout.NARRATIVE_HEIGHT,
                    walker, follow: true, withheld, overlay: overlay);
+        DrawSideRails();
     }
 
     // The map is drawn in grounds as much as in glyphs, so it is darkened in place — hue kept —
@@ -100,6 +101,9 @@ public class NarrativeUI : TerminalPanelUI
     public bool Blackout { get; set; }
 
     protected override bool Chromeless => Blackout;
+
+    // The map runs to the terminal's edges, so the screen is closed by a rail down each side.
+    protected override bool SideRails => !Blackout;
 
     public override void Clear()
     {

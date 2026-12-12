@@ -133,11 +133,21 @@ public partial class NarrativeController
         => _scenesTold.LastOrDefault(s => s.Area.Id == _pov.Where.Id && s.Period == Period)
         ?? _scenesTold.LastOrDefault(s => s.Area.Id == _pov.Where.Id);
 
-    /// <summary>The pointer is on the name of where the member stands: its scene, when one was told.</summary>
+    /// <summary>The pointer is on the eye beside the name of where the member stands: its scene, when one was told.</summary>
     private SceneTold? SceneUnder(int x, int y)
-        => !MinimalScreen && _map.NameAt(x, y) is { } named && named.Id == _pov.Where.Id ? SceneHere() : null;
+        => !MinimalScreen && _map.EyeAt(x, y) is { } named && named.Id == _pov.Where.Id ? SceneHere() : null;
 
-    /// <summary>Draws the scene again, whole and with no button: the pointer is on the area's name.</summary>
+    /// <summary>
+    /// Puts the eye on the card of where the member stands once a scene was told there, lit while the
+    /// pointer is on it. Before the map is drawn, each frame.
+    /// </summary>
+    private void PlaceSceneEye()
+    {
+        _map.EyeOn = !MinimalScreen && _walk == null && SceneHere() != null ? _pov.Where : null;
+        _map.EyeLit = _map.EyeOn != null && !Busy && !IsPopupVisible && SceneUnder(_lastMouseX, _lastMouseY) != null;
+    }
+
+    /// <summary>Draws the scene again, whole and with no button: the pointer is on the eye beside the area's name.</summary>
     private void RenderSceneAgain(SceneTold told)
     {
         // Shown again, the picture is whole: it was, before the CONTINUE that closed it.

@@ -131,6 +131,7 @@ public partial class NarrativeController
         };
 
         // The map is always what is drawn; everything else is a box over it.
+        PlaceSceneEye();
         if (_walk is { } walk)
         {
             var step = walk.Steps[walk.Shown];
@@ -213,7 +214,7 @@ public partial class NarrativeController
             return;
         }
 
-        // Idle: what the pointer is over is read again — the scene, on the name of where the member stands.
+        // Idle: what the pointer is over is read again — the scene, on the eye beside the name of where the member stands.
         if (!IsPopupVisible && SceneUnder(_lastMouseX, _lastMouseY) is { } told)
             RenderSceneAgain(told);
         else if (!IsPopupVisible && _hovered is NodeSymbol { Node: var node } && ReadingOf(node) is { } reading)
@@ -237,6 +238,8 @@ public partial class NarrativeController
         _overlay.Frame = BuildFrame();
         _hovered = hovered;
         _map.LitWay = null;
+        PlaceSceneEye();
+        _map.EyeLit = false;
         _ui.RenderMap(_map, _scene, _pov.Where, Period, _overlay);
         _ui.RenderStatusBar(SceneInfoLine());
     }
@@ -710,7 +713,7 @@ public partial class NarrativeController
     private void UpdateMapLabel()
     {
         if (IsPopupVisible) { _mapLabelShown = false; return; }
-        // On the name of where the member stands, the scene is shown again and says more than a label.
+        // On the eye beside the name of where the member stands, the scene is shown again and says more than a label.
         var label = Busy || SceneUnder(_lastMouseX, _lastMouseY) != null ? null
                   : _map.LabelAt(_lastMouseX, _lastMouseY, tag => LabelFor((MapSymbol)tag),
                                  card => CanWalkTo(card) ? new($"walk to {NeutralNarration.AreaPhrase(card.DisplayName)}", true) : null);

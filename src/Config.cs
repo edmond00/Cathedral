@@ -558,7 +558,7 @@ public static class Config
         /// hour, on a change of hour (<c>NarrativeController.Scenery</c>). On for a player. Under
         /// <c>--cli</c> it is off unless <c>--scene-observation</c> is passed, as saving is: every
         /// script written before it would otherwise meet a box at its first click and sit out its
-        /// timeout. The box is still shown again over the area's name whether or not it opened.
+        /// timeout. The box is still shown again over the eye beside the area's name whether or not it opened.
         /// </summary>
         public static bool SceneObservation { get; set; } = true;
 

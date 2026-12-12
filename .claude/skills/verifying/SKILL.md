@@ -170,7 +170,7 @@ Run `help` for the authoritative list. The essentials:
                             comes back to the map under an INTERRUPTED result box, which
                             `click continue` takes down
   point exit                hover the way out: LEAVE, or RUNAWAY
-  point scene               hover the played member's area name on the narration map: shows the last scene
+  point scene               hover the eye beside the played member's area name on the narration map: shows the last scene
                             told there again (picture and text, no button). `inspect scene` then reads
                             `shown_again=yes`; it also reads the scene box (`box=up picture="Area · Period"
                             caption=… revealed=a/b`) and one `scene told area= period= …` line per scene

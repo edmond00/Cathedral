@@ -1112,16 +1112,22 @@ place.
   `SceneWaking` in the get-up. **It costs no noetic point and puts nothing on the trees**: it is the
   look at the whole, not at any one thing, and no symbol is spent. It goes to the journal as an
   observation (`Chronicle`) on CONTINUE.
-- **Pointing at the area's name on the map shows it again** (`LocationMap.NameAt`, `SceneUnder`,
-  `RenderSceneAgain`): the same box as a reading box, the picture whole and no button, placed above
-  or below the pointer's row so the name stays visible. The map's own label is not drawn under it.
+- **Pointing at the eye beside the area's name shows it again**: once a scene was told where the
+  played member stands, their card carries `<⊙>` at the right of its name's second row
+  (`LocationMap.EyeOn`/`EyeAt`, `PlaceSceneEye`, `SceneUnder`, `RenderSceneAgain`). The eye alone
+  answers — the name itself no longer does. The same box as a reading box, the picture whole and no
+  button, placed above or below the pointer's row so the card stays visible; the eye is drawn
+  inverted while it is shown. The map's own label is not drawn under it.
+- **The picture's size** is `AreaPictures.Width`/`Height`, 60x30; `--area-art-size <WxH>` draws
+  every picture at another size for a trial (the scene box and the time box take their size from
+  the picture).
 
 `--scene-observation` is what opens it under `--cli`: `Config.Debug.SceneObservation` is on by
 default, but under `--cli` it opens only when forced, or every script would have one more box to
 press through on arrival. `inspect scene` reads `scene box=up picture="Area · Period" caption=…
 revealed=a/b complete= mind= text=` (or `box=none opens_by_self= shown_again=`) and one `scene told
 area= period= mind= picture=60x30 caption= text=` line per scene told this visit; `point scene`
-puts the pointer on the played member's area name. The CLI's `wait` holds while a scene is pending,
+puts the pointer on the eye beside the played member's area name. The CLI's `wait` holds while a scene is pending,
 because the box takes the screen one tick after a walk or a result frees it.
 `cli/system/scene_observation.cli`, `scene_observation_getup.cli`.
 
@@ -1206,7 +1212,7 @@ skill for the whole of it):
 | `inspect trees` / `texts` / `known` / `symbols` | the played member's trees node by node; what each node says; what the place remembers; what `regions` lists, for `expect-state symbols` |
 | `inspect where` | carries `confronted=`, `exit=LEAVE\|RUNAWAY` and `out_of_points=yes\|no` (the box that says the last point is spent is up) |
 | `inspect popup` | the open popup: `options=[…]` with `(disabled)` rows, or `minds=[…]` by id with `(refused)` on a mind that has already refused what is asked — `choose` reports an error for one |
-| `point scene` / `inspect scene` | the pointer on the played member's area name, which shows the scene box again; the box and every scene told (see "The scene box") |
+| `point scene` / `inspect scene` | the pointer on the eye beside the played member's area name, which shows the scene box again; the box and every scene told (see "The scene box") |
 | `inspect map` | ends on the last walk, which names the areas it went by: `walk from Test Field to Test Yard by way of Test Shore > Test Yard` |
 
 **A label and a handle are two wordings of one thing, on purpose.** Under the pointer an element

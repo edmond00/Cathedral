@@ -140,6 +140,31 @@ public abstract class TerminalPanelUI
         for (int x = _layout.LEFT_PADDING; x < _layout.TERMINAL_WIDTH - _layout.RIGHT_PADDING; x++)
             _terminal.SetCell(x, y, Config.Symbols.HorizontalLine,
                 Config.NarrativeUI.StatusBarColor, Config.NarrativeUI.BackgroundColor);
+        if (!SideRails) return;
+        // The rule turns down (under the header) or up (over the status row) into the side rails.
+        bool bottom = y >= _layout.SEPARATOR_Y;
+        _terminal.SetCell(_layout.LEFT_PADDING, y, bottom ? '└' : '┌',
+            Config.NarrativeUI.StatusBarColor, Config.NarrativeUI.BackgroundColor);
+        _terminal.SetCell(_layout.TERMINAL_WIDTH - _layout.RIGHT_PADDING - 1, y, bottom ? '┘' : '┐',
+            Config.NarrativeUI.StatusBarColor, Config.NarrativeUI.BackgroundColor);
+    }
+
+    /// <summary>
+    /// A panel whose content runs to the terminal's edges closes it with a rail down each side,
+    /// joining the rule under the header to the rule over the status row.
+    /// </summary>
+    protected virtual bool SideRails => false;
+
+    /// <summary>The two side rails, between the header's rule and the status row's.</summary>
+    protected void DrawSideRails()
+    {
+        if (!SideRails) return;
+        int left = _layout.LEFT_PADDING, right = _layout.TERMINAL_WIDTH - _layout.RIGHT_PADDING - 1;
+        for (int y = _layout.TOP_PADDING + 2; y < _layout.SEPARATOR_Y; y++)
+        {
+            _terminal.SetCell(left, y, '│', Config.NarrativeUI.StatusBarColor, Config.NarrativeUI.BackgroundColor);
+            _terminal.SetCell(right, y, '│', Config.NarrativeUI.StatusBarColor, Config.NarrativeUI.BackgroundColor);
+        }
     }
 
     // ── Scrollbar ─────────────────────────────────────────────────────────────
@@ -560,7 +585,7 @@ public abstract class TerminalPanelUI
     /// and under it the text a mind wrote of the whole place. Centred over the greyed content. The
     /// picture shows as many cells as it has revealed; while the text is <paramref name="writing"/>
     /// the dots run where the button will be, and with <paramref name="button"/> a CONTINUE is drawn
-    /// and its region returned (Width 0 otherwise). Shown again over the area's name, it has no
+    /// and its region returned (Width 0 otherwise). Shown again over the eye beside the area's name, it has no
     /// button and is as tall as its text.
     /// </summary>
     public (int X, int Y, int Width) RenderSceneBox(Cathedral.Game.AreaArt.ScenePicture picture, string title,

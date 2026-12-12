@@ -1453,12 +1453,12 @@ public sealed class CliDriver
             CliMode.Emit("ok: pointed at the way out");
             return;
         }
-        // The name of the area where the played member stands: the scene told there is shown again.
+        // The eye beside the name of the area where the played member stands: the scene told there is shown again.
         if (a.Length >= 1 && a[0].Equals("scene", StringComparison.OrdinalIgnoreCase))
         {
-            if (_game.CliNarration?.CliSceneNameCell() is not { } cell) { CliMode.Emit("error: no area name on screen"); return; }
+            if (_game.CliNarration?.CliSceneEyeCell() is not { } cell) { CliMode.Emit("error: no scene eye on screen"); return; }
             _game.CliHoverCell(cell.X, cell.Y);
-            CliMode.Emit("ok: pointed at the name of where I stand");
+            CliMode.Emit("ok: pointed at the eye beside the name of where I stand");
             return;
         }
         if (a.Length >= 2 && a[0].Equals("card", StringComparison.OrdinalIgnoreCase))

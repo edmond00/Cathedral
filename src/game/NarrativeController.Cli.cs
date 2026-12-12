@@ -370,12 +370,15 @@ public partial class NarrativeController
         return _map.ScreenCellOf(cell.X, cell.Y);
     }
 
-    /// <summary>The screen cell of the name of where the played member stands, panned into view.</summary>
-    public (int X, int Y)? CliSceneNameCell()
+    /// <summary>
+    /// The screen cell of the eye beside the name of where the played member stands, panned into
+    /// view; null when no scene was told there (no eye is drawn).
+    /// </summary>
+    public (int X, int Y)? CliSceneEyeCell()
     {
         if (MinimalScreen) return null;
         _map.Reveal(_pov.Where);
-        return _map.NameCell(_pov.Where);
+        return _map.EyeCell();
     }
 
     /// <summary>The screen cell of an area's card, panned into view; null when the map has no such card.</summary>
@@ -640,7 +643,7 @@ public partial class NarrativeController
 
         // The scene box: whether it is up and what it shows — the picture's area and hour, how much
         // of it has appeared, the text — and every scene told this visit. shown_again= is the box
-        // drawn over the area's name, which the pointer puts up (`point scene`).
+        // drawn over the eye beside the area's name, which the pointer puts up (`point scene`).
         if (All("scene"))
         {
             var snap = _previewSession.Snapshot();

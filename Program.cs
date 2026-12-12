@@ -246,6 +246,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("                                     without Observation, so an examine script names one. CLI twin: `means`");
     Console.WriteLine("  --scene-observation                DEBUG: under --cli, open the scene box (picture and overall observation) on arrival,");
     Console.WriteLine("                                     on a new area or a new hour, as a player sees it. Off under --cli by default");
+    Console.WriteLine("  --area-art-size <WxH>              DEBUG: draw the area pictures at this size instead of 60x30 (e.g. 80x40)");
     Console.WriteLine("  --refuse-focus                     DEBUG: every focus observation's modus mentis turns away from the clicked object");
     Console.WriteLine("  --refuse-means <n>                 DEBUG: under --playground, the first n willingness questions answer \"unwilling\"");
     Console.WriteLine("                                     and observes another instead. --playground never declines, so this is the only");
@@ -1084,6 +1085,19 @@ for (int i = 0; i < args.Length; i++)
 
     if (args[i] == "--scene-observation")
         Cathedral.Config.Debug.SceneObservationForced = true;
+
+    if (args[i] == "--area-art-size" && i + 1 < args.Length && !args[i + 1].StartsWith("--"))
+    {
+        var wh = args[i + 1].Split('x', 'X');
+        if (wh.Length == 2 && int.TryParse(wh[0], out var artW) && int.TryParse(wh[1], out var artH)
+            && artW is >= 20 and <= 90 && artH is >= 10 and <= 45)
+        {
+            Cathedral.Game.AreaArt.AreaPictures.Width = artW;
+            Cathedral.Game.AreaArt.AreaPictures.Height = artH;
+        }
+        else
+            Console.Error.WriteLine($"--area-art-size: expected WxH within 20x10..90x45, got '{args[i + 1]}'");
+    }
 
     if (args[i] == "--penalty-only" && i + 1 < args.Length && !args[i + 1].StartsWith("--"))
     {
