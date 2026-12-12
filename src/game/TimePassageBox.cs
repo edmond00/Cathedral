@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Cathedral.Game.AreaArt;
 using Cathedral.Game.Narrative;
 using Cathedral.Terminal;
 using Cathedral.Terminal.Utils;
@@ -23,6 +24,14 @@ namespace Cathedral.Game;
 /// <see cref="Render"/> every frame, <see cref="Hide"/> on Continue) and click regions it hit-tests.
 /// The animation is presentation only — the period itself is written elsewhere, by the one writer
 /// of it (<c>NarrativeController.ApplyTimePeriod</c>).</para>
+///
+/// <para><b>The place's picture stands above the strip</b> when the controller gives one
+/// (<see cref="PictureOf"/>): the area at the hour the marker stands on. Each step dissolves it into
+/// the next hour's light, glyph by glyph in a scattered order, so the hours are seen passing over the
+/// place. The steps are slower with a picture, for the dissolve to be watched. While choosing, the
+/// period under the pointer is shown, so the hour can be looked at before it is waited for. The
+/// pictures have four lights: morning, noon and afternoon are one day, and stepping between them
+/// changes nothing on the picture.</para>
 /// </summary>
 public class TimePassageBox
 {
@@ -30,6 +39,23 @@ public class TimePassageBox
 
     /// <summary>How long the marker rests on each period it passes through.</summary>
     private const int StepMs = 380;
+    /// <summary>The same, with a picture dissolving from one hour into the next.</summary>
+    private const int PictureStepMs = 750;
+    /// <summary>How much of a step the dissolve takes; the rest holds the new hour still.</summary>
+    private const float DissolveShare = 0.8f;
+
+    /// <summary>The place's picture at an hour, or null for none. Set before each show.</summary>
+    public Func<TimePeriod, Art?>? PictureOf { get; set; }
+
+    // The picture the marker's hour shows, the one it is dissolving from, and the order the cells
+    // change in (a fraction of the step per cell), drawn once per box size from a fixed hash.
+    private Art? _picture, _picturePrev;
+    private float[]? _dissolveOrder;
+
+    /// <summary>The caption of the picture shown, for the CLI; null when none.</summary>
+    public string? PictureCaption => IsVisible ? Shown()?.Caption : null;
+
+    private int CurrentStepMs => PictureOf != null ? PictureStepMs : StepMs;
 
     // A cell wide enough for the widest label, "Afternoon", padded, plus the one-column gap between
     // cells: a button wider than its cell overlaps the next one's, and the click goes to whichever is
@@ -86,6 +112,8 @@ public class TimePassageBox
         IsVisible   = true;
         _periodRegions.Clear();
         ContinueButtonRegion = default;
+        _picture     = PictureOf?.Invoke(from);
+        _picturePrev = null;
     }
 
     /// <summary>Asks which period to wait until; <paramref name="choosable"/> are the buttons.</summary>
@@ -100,6 +128,8 @@ public class TimePassageBox
         IsChoosing  = true;
         IsVisible   = true;
         ContinueButtonRegion = default;
+        _picture     = PictureOf?.Invoke(from);
+        _picturePrev = null;
     }
 
     /// <summary>Picks <paramref name="period"/> as if clicked. False when it is not on offer.</summary>
@@ -118,15 +148,22 @@ public class TimePassageBox
         ContinueButtonRegion = default;
         _hoveredPeriod   = null;
         _continueHovered = false;
+        _picture = _picturePrev = null;
     }
 
     /// <summary>Moves the marker on when its step has elapsed. Call every update frame.</summary>
     public void Advance()
     {
         if (!IsAnimating) return;
-        if ((DateTime.UtcNow - _lastStep).TotalMilliseconds < StepMs) return;
+        if ((DateTime.UtcNow - _lastStep).TotalMilliseconds < CurrentStepMs) return;
         _lastStep = DateTime.UtcNow;
         _stepsShown++;
+        if (PictureOf != null)
+        {
+            var next = PictureOf(_from.Advance(_stepsShown));
+            _picturePrev = ReferenceEquals(next, _picture) ? null : _picture;
+            _picture = next;
+        }
         OnTick?.Invoke();
     }
 
@@ -187,7 +224,10 @@ public class TimePassageBox
 
         // Asking has no note and no Continue, so its box ends under the line; a passage keeps its full
         // height throughout, so the box does not grow when its Continue appears.
-        int bgW = BoxWidth, bgH = IsChoosing ? 8 : 12;
+        var shown = Shown();
+        int artH = shown != null ? shown.H + 1 : 0;   // the picture and a blank row under it
+        // A picture wider than the box (--area-art-size) widens it, so the frame stays clear of it.
+        int bgW = Math.Max(BoxWidth, shown != null ? shown.W + 4 : 0), bgH = (IsChoosing ? 8 : 12) + artH;
         int bgX = centerX - bgW / 2;
         int bgY = centerY - bgH / 2;
         terminal.FillRect(bgX, bgY, bgW, bgH, ' ', ProseInk, Bg);
@@ -195,6 +235,15 @@ public class TimePassageBox
 
         string title = IsChoosing ? "── WAIT UNTIL ──" : "── TIME PASSES ──";
         terminal.Text(centerX - title.Length / 2, bgY + 1, title, TitleInk, Bg);
+
+        if (shown != null)
+        {
+            // A light grey frame round the picture, in the blank ring the box leaves round it.
+            terminal.DrawBox(centerX - shown.W / 2 - 1, bgY + 2, shown.W + 2, shown.H + 2, BoxStyle.Single,
+                             Config.NarrativeUI.PictureFrameColor, Bg);
+            DrawPicture(terminal, shown, centerX - shown.W / 2, bgY + 3);
+            bgY += artH;   // everything below moves down under the picture
+        }
 
         // The marker's position: where the walk has reached.
         var at = _from.Advance(_stepsShown);
@@ -261,6 +310,52 @@ public class TimePassageBox
         {
             ContinueButtonRegion = default;
         }
+    }
+
+    /// <summary>The picture to draw: the hovered hour while choosing, else the marker's.</summary>
+    private Art? Shown()
+        => IsChoosing && _hoveredPeriod is { } hov && PictureOf != null ? PictureOf(hov) ?? _picture : _picture;
+
+    /// <summary>
+    /// Draws <paramref name="art"/> at (x, y). During a step's dissolve each cell shows the hour before
+    /// until its turn in <see cref="_dissolveOrder"/> comes, then the hour now.
+    /// </summary>
+    private void DrawPicture(TerminalHUD terminal, Art art, int x, int y)
+    {
+        var prev = !IsChoosing && _picturePrev is { } p && p.W == art.W && p.H == art.H ? p : null;
+        float progress = 1f;
+        if (prev != null)
+        {
+            progress = (float)((DateTime.UtcNow - _lastStep).TotalMilliseconds / (CurrentStepMs * DissolveShare));
+            if (progress >= 1f) { _picturePrev = null; prev = null; }
+            else if (_dissolveOrder == null || _dissolveOrder.Length != art.G.Length)
+                _dissolveOrder = DissolveOrder(art.W, art.H);
+        }
+        for (int j = 0; j < art.H; j++)
+        for (int i = 0; i < art.W; i++)
+        {
+            int k = j * art.W + i;
+            var from = prev != null && _dissolveOrder![k] > progress ? prev : art;
+            terminal.SetCell(x + i, y + j, from.G[k], AreaPictures.ToColor(from.Fg[k]), AreaPictures.ToColor(from.Bg[k]));
+        }
+    }
+
+    /// <summary>
+    /// When in a step each cell turns: a scatter, leaning from the top down, as light comes over a
+    /// place from the sky. A fixed hash, so the same in every run.
+    /// </summary>
+    private static float[] DissolveOrder(int w, int h)
+    {
+        var order = new float[w * h];
+        for (int j = 0; j < h; j++)
+        for (int i = 0; i < w; i++)
+        {
+            uint z = (uint)(i * 73856093) ^ (uint)(j * 19349663) ^ 0x9E3779B9u;
+            z ^= z >> 13; z *= 0x5bd1e995; z ^= z >> 15;
+            float noise = (z & 0xFFFF) / 65536f;
+            order[j * w + i] = Math.Clamp(0.65f * noise + 0.35f * j / (float)h, 0f, 0.999f);
+        }
+        return order;
     }
 
     /// <summary>Whether the marker has already walked past <paramref name="p"/> on this passage.</summary>

@@ -67,7 +67,7 @@ public partial class NarrativeController
     /// passing, somebody walking, a result. Nothing on the map answers a click meanwhile.
     /// </summary>
     private bool Busy => _error != null || _loading != null || _previewSession.IsActive || _dice.IsVisible
-                      || _timeBox.IsVisible || _walk != null || _result != null;
+                      || _timeBox.IsVisible || _walk != null || _result != null || _sceneOpen != null;
 
     // ── Each tick ────────────────────────────────────────────────────────────
 
@@ -78,6 +78,7 @@ public partial class NarrativeController
         // dead of a wound — and nothing tells it so.
         if (SyncRoster()) ReconcileTrees();
         SettleSpent();
+        SettleScene();
         // A press kept on the pan pad keeps the map moving.
         _map.Hold(!Busy && !IsPopupVisible && !OutOfPoints && !_core.VirtualPointerOnly
                   && _core.MouseState.IsButtonDown(OpenTK.Windowing.GraphicsLibraryFramework.MouseButton.Left));
@@ -141,6 +142,7 @@ public partial class NarrativeController
         _previewContinueRegion = default;
         _previewAnswerRegions  = default;
         _resultContinueRegion  = default;
+        _sceneOpenRegion       = default;
         _spentRegions.Clear();
 
         if (_dice.IsVisible)
@@ -172,10 +174,12 @@ public partial class NarrativeController
         if (_previewSession.IsActive)
         {
             var snap = _previewSession.Snapshot();
-            // The hover tick, whenever new text streams in (typewriter feedback).
+            // The glyph tick while a picture appears; the hover tick whenever new text streams in
+            // (typewriter feedback) — not both at once, which is a clatter.
+            TickScenePicture(snap);
             if (snap.DisplayText != _lastPreviewText)
             {
-                PlayHoverSound();
+                if (snap.Picture is not { Revealed: false }) PlayHoverSound();
                 _lastPreviewText = snap.DisplayText;
             }
             var region = _ui.RenderPreviewBox(snap, _previewContinueHovered, _previewAnswerHovered);
@@ -201,6 +205,14 @@ public partial class NarrativeController
             return;
         }
 
+        // The scene opened again from its eye, until its CONTINUE.
+        if (_sceneOpen is { } open)
+        {
+            RenderSceneOpen(open);
+            _ui.RenderStatusBar("Click Continue");
+            return;
+        }
+
         // The last point is spent: the box says what that means and holds the only ways on.
         if (SpentBoxUp)
         {
@@ -210,9 +222,32 @@ public partial class NarrativeController
             return;
         }
 
-        // Idle: what the pointer is over is read again.
-        if (!IsPopupVisible && _hovered is NodeSymbol { Node: var node } && ReadingOf(node) is { } reading)
+        // Idle: what the pointer is over is read again — the scene's text, on its eye before the
+        // name of where the member stands.
+        if (!IsPopupVisible && _hovered is SceneSymbol && SceneHere() is { } told)
+            _ui.RenderReadingBox(PreviewTitles.For(told.Mind), told.Text);
+        else if (!IsPopupVisible && _hovered is NodeSymbol { Node: var node } && ReadingOf(node) is { } reading)
             _ui.RenderReadingBox(reading.Title, reading.Text, node.Block?.OutcomeReports ?? node.Dialogue?.Reports, reading.Odds);
+        _ui.RenderStatusBar(SceneInfoLine());
+    }
+
+    /// <summary>
+    /// The map alone, as a menu opened from the narration lies over it (<see cref="MapBackdrop"/>):
+    /// header, map and footer, with no box, no label and nothing lit under the pointer.
+    /// </summary>
+    public void RenderBackdrop()
+    {
+        HideMapLabel();
+        _ui.Blackout = MinimalScreen;
+        _ui.Clear();
+        _ui.RenderHeader(_active.DisplayName, Mind.Noetic, _active.MaxNoeticPoints,
+            showNoeticPoints: !InOpeningPhase, trespassing: Exploring ? IsTrespassing : null);
+        var hovered = _hovered;
+        _hovered = null;
+        _overlay.Frame = BuildFrame();
+        _hovered = hovered;
+        _map.LitWay = null;
+        _ui.RenderMap(_map, _scene, _pov.Where, Period, _overlay);
         _ui.RenderStatusBar(SceneInfoLine());
     }
 
@@ -306,6 +341,9 @@ public partial class NarrativeController
         foreach (var mind in _minds.Values.OrderBy(m => ReferenceEquals(m, Mind) ? 0 : 1))
             if (!walking.Contains(mind.Member))
                 Card(mind.Pov.Where).Tokens.Add(mind.Member);
+
+        // The eye before the name of where the member played stands, once a scene was told there.
+        if (!MinimalScreen && SceneHere() != null) Card(_pov.Where).Scene = true;
 
         // What is not yet observed, in every area: what stands in a place nobody has been to is
         // shown too, and answers no click until a known way leads there.
@@ -487,6 +525,10 @@ public partial class NarrativeController
             case RootSymbol:
                 return AreaRoots;
 
+            // The eye before the name: the scene told where the member stands, opened again. Free.
+            case SceneSymbol scene:
+                return scene.Area.Id == _pov.Where.Id && CanOpenScene;
+
             case StubSymbol { Kind: StubKind.Think } think:
                 return HasPoint && Locate(think.Element) is { } thought
                     && (confrontation == null || thought.Where.Id == _pov.Where.Id);
@@ -584,6 +626,7 @@ public partial class NarrativeController
             CommandSymbol { Command: ActCommand.Tool } tool => new(ToolLabel(tool.Act), enabled),
             CommandSymbol                   => new("think it over again", enabled),
             // The root of an area's tree says what a click on it does to the whole of it.
+            SceneSymbol scene               => new($"look again · {NeutralNarration.AreaPhrase(scene.Area.DisplayName)}", enabled),
             RootSymbol root                 => new($"all I made of {NeutralNarration.AreaPhrase(root.Area.DisplayName)} · "
                                                    + (Mind.FoldedAreas.Contains(root.Area.Id) ? "unfold" : "fold"), enabled),
             // An observed element says what a click on it does to its tree.
@@ -758,6 +801,7 @@ public partial class NarrativeController
         }
         Hover(ref _previewContinueHovered, Over(_previewContinueRegion, mouseX, mouseY));
         Hover(ref _resultContinueHovered, Over(_resultContinueRegion, mouseX, mouseY));
+        Hover(ref _sceneOpenHovered, Over(_sceneOpenRegion, mouseX, mouseY));
         if (Busy) return;
 
         // The out-of-points box is modal: its buttons, and nothing of the map under it.
@@ -831,6 +875,13 @@ public partial class NarrativeController
             return;
         }
 
+        // A picture still appearing: the press shows it whole.
+        if (FinishScenePicture())
+        {
+            PlayClickSound();
+            return;
+        }
+
         // The doubt of a thinking: the answer goes to the waiting thinking, and the part commits.
         if (_previewAnswerRegions.Yes.Width > 0)
         {
@@ -855,6 +906,12 @@ public partial class NarrativeController
         {
             _resultContinueHovered = false;
             OnResultContinue();
+            return;
+        }
+        if (Over(_sceneOpenRegion, mouseX, mouseY))
+        {
+            PlayClickSound();
+            CloseScene();
             return;
         }
         if (Busy) return;
@@ -945,6 +1002,10 @@ public partial class NarrativeController
                 AskMind(new SpeakPending(stub.Element, listener), _active.GetSpeakingModiMentis(), "Speak with");
                 break;
 
+            case SceneSymbol:
+                OpenScene();
+                break;
+
             // The root of an area's tree: the whole of it is folded away, or brought back.
             case RootSymbol root:
                 if (!Mind.FoldedAreas.Remove(root.Area.Id)) Mind.FoldedAreas.Add(root.Area.Id);
@@ -1014,9 +1075,10 @@ public partial class NarrativeController
     /// <summary>An arrow key pans the map. False for any other key.</summary>
     public bool PanMap(OpenTK.Windowing.GraphicsLibraryFramework.Keys key) => !IsPopupVisible && _map.HandleKey(key);
 
-    /// <summary>Closes the popup on screen, if any. Returns whether one was.</summary>
+    /// <summary>Closes the popup on screen, if any — or the scene opened from its eye. Returns whether one was.</summary>
     public bool ClosePopup()
     {
+        if (_sceneOpen != null) { CloseScene(); return true; }
         if (!IsPopupVisible) return false;
         _modusMentisPopup.Hide();
         _itemSelectionPopup.Hide();

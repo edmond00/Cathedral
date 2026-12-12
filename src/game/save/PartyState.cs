@@ -58,9 +58,12 @@ public sealed class PartyState
     /// Plain data with public setters, so stored as-is — but copied, not shared.
     /// </summary>
     public Journal Journal { get; set; } = new();
-    public int Gold { get; set; }
-    public int Silver { get; set; }
-    public int Copper { get; set; }
+    /// <summary>
+    /// The purse: a count per coin id (<c>Coin.Id</c>). Coins are the world's, regenerated with its
+    /// history, so a save names them and the world it is continued in — checked by
+    /// <c>HistoryHash</c> — strikes the same ones.
+    /// </summary>
+    public Dictionary<string, int> Coins { get; set; } = new();
     public ChildhoodDto Childhood { get; set; } = new();
 
     /// <summary>
@@ -85,9 +88,7 @@ public sealed class PartyState
             CharacterName     = protagonist.CharacterName,
             CurrentLocationId = protagonist.CurrentLocationId,
             Journal           = protagonist.Journal.Clone(),
-            Gold              = protagonist.Party.Gold,
-            Silver            = protagonist.Party.Silver,
-            Copper            = protagonist.Party.Copper,
+            Coins             = new Dictionary<string, int>(protagonist.Party.Counts),
             Childhood         = CaptureChildhood(protagonist.ChildhoodHistory),
             MentalMaps        = new List<MentalMap>(protagonist.MentalMaps),
         };
@@ -213,9 +214,8 @@ public sealed class PartyState
         protagonist.Journal = Journal.Clone();
 
         // Party is get-only and starts at zero on a fresh protagonist, so crediting is a restore.
-        if (Gold   > 0) protagonist.Party.Add(CoinType.Gold,   Gold);
-        if (Silver > 0) protagonist.Party.Add(CoinType.Silver, Silver);
-        if (Copper > 0) protagonist.Party.Add(CoinType.Copper, Copper);
+        foreach (var (coinId, count) in Coins)
+            if (count > 0) protagonist.Party.Add(coinId, count);
 
         RestoreChildhood(protagonist.ChildhoodHistory, Childhood);
 

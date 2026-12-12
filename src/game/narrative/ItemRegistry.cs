@@ -12,7 +12,7 @@ namespace Cathedral.Game.Narrative;
 /// Only items with a public parameterless constructor are included — that excludes things
 /// like corpse body-part drops that require constructor arguments, which is fine since those
 /// are never sold in shops. One prototype instance is kept per type so trade catalogues can
-/// read <see cref="Item.Tags"/>, <see cref="Item.PriceCoin"/> and <see cref="Item.PriceReference"/>.
+/// read <see cref="Item.Tags"/>, <see cref="Item.PriceReference"/>.
 /// </summary>
 public class ItemRegistry
 {

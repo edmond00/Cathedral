@@ -1,6 +1,6 @@
 ---
 name: audits
-description: The eighteen headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit and --forbidden-words-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, the Layer 1 forbidden-word list, or a batch of scene content, and to find out which audit covers a change.
+description: The nineteen headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit, --forbidden-words-audit and --area-art-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, the Layer 1 forbidden-word list, an area kind or its picture generator, or a batch of scene content, and to find out which audit covers a change.
 ---
 
 # The audits
@@ -593,6 +593,22 @@ best-stocked place, and a sample of Belune's lore beats.
 Run it after touching anything under `src/game/history/`, the lore catalogue, `LoreMoons`, the region
 division, or a world variant a lore moon is forced to.
 
+**The coinages are checked with it.** Every world it builds also goes through `CoinageAudit.Check`
+(`src/game/economy/`): every standing realm has a coinage that is among today's, the world holds
+between 3 and 10, every coinage has 2 to 6 coins ordered by value, a generated one's smallest coin is
+worth 1 to 5, and no coin id or name is used twice. For the shape of the money rather than its
+faults, run the report on its own:
+
+```bash
+dotnet run -- --coinage-audit [n] [out.json]    # the first n moons (default 60)
+```
+
+It prints one row per world (realms, regions, coinages today, imperial coinage still used, coinage
+events), then the distributions — coinages per world, coins per coinage, realms per coinage, the
+smallest coin, materials, how realms came by their money — and the same FAULTS block. The JSON holds
+every coinage with its coins and realms, and each world's coinage chronicle. Run it after touching
+`src/game/economy/` or the history passes it reads (founding, rulers, the empire's chapter).
+
 ### Checking the wilderness: diversity, layout and exploration
 
 ```bash
@@ -626,6 +642,27 @@ place, not reweighting, because larger places drawn from the same pool overlap m
 Before the overhaul the wilderness averaged 5% diversity (ten biomes at 0%) with two sections each;
 after, 70%, every profile honoured. Run it after touching a wilderness factory, `WildSceneFactory`, a
 wild area kind, or `OutdoorLayout`.
+
+### Checking the area pictures
+
+```bash
+dotnet run -- --area-art-audit
+```
+
+Every kind of area has a picture in the scene box (see the `area-art` skill), looked up by type in
+`src/game/art/AreaPictures.cs`. A kind with no entry, or a generator that throws, opens the box with
+no picture and says so only on stderr, so this fails (✗):
+
+- a concrete `Area` subclass with no entry in `AreaPictures.Generators` — **adding an area kind
+  means adding its generator**;
+- a generator that throws, draws another size than 80x40 (`AreaPictures.Width`/`Height`), or draws almost nothing, at any of the
+  four lights and three seeds;
+- a cell of a fourth hue: every foreground and background colour is read against the root
+  CLAUDE.md's three shapes (grey, yellow, purple). The palette makes this hold by construction, so a
+  failure means a generator found a way round `Palette.Color`.
+
+It notes the generator classes nothing registers and prints the five slowest draws. It draws the
+generators in parallel and takes about fifteen seconds on a debug build.
 
 ### Checking buildings, scenes and NPC schedules
 

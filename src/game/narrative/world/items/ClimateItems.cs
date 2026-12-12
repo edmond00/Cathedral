@@ -227,7 +227,6 @@ public sealed class ReindeerMoss : ConsumableItem
     public override string DisplayName => "Reindeer Moss";
     public override string Description => "A spongy grey-white tuft of lichen, branched like antler, crisp in the cold";
     public override List<ItemTag> Tags => new() { ItemTag.Forage };
-    public override CoinType PriceCoin => CoinType.Copper;
     public override ItemSize Size => ItemSize.Small;
     public override WeightClass Weight => WeightClass.Insignificant;
     public override ConsumableType ConsumableType => ConsumableType.Food;
@@ -354,7 +353,6 @@ public sealed class IceShard : ConsumableItem
     public override string DisplayName => "Ice Shard";
     public override string Description => "A clear wedge of old ice, blue at its heart, numbing the hand that holds it";
     public override List<ItemTag> Tags => new() { ItemTag.Mineral };
-    public override CoinType PriceCoin => CoinType.Copper;
     public override ItemSize Size => ItemSize.Small;
     public override WeightClass Weight => WeightClass.Light;
     public override ConsumableType ConsumableType => ConsumableType.Food;

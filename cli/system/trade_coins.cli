@@ -1,0 +1,88 @@
+# trade with coins — the basket's price is hidden, the offer is made coin by coin on sliders, and the
+# trader takes it only when it reaches the price.
+#
+# The purse is seeded with --grant-coins by rank of the coinage spoken where the party wakes, so the
+# script names no generated coin. What is asserted is the rule, read off `inspect trade`: price=
+# and offer= are in base coins, which nothing on screen shows, and word= is the vague scale's.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --npc-affinity CloseFriend --location-type test --location-id 0 --npc-static --start-area "Test Hall" --period noon --observe-only "brewer" --grant-coins low=60,high=2
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+
+inspect coinage
+expect-state coinage coinage local=
+inspect coins
+expect-no-state coins value=0
+
+travel here
+wait mode LocationInteraction 60
+
+strategy succeed
+goal propose_to_buy
+click observe "brewer"
+choose childhood_memory
+advance 12 180
+click think "brewer"
+choose ripelore
+advance 12 180
+click act 0
+advance 12 180
+click continue
+advance 12 180
+
+# The conversation is played, not settled: --auto-dialogue records the agreement but opens no menu.
+wait mode Dialogue 60
+advance 20 180
+when Dialogue click option 0
+advance 20 180
+when Dialogue click option 0
+advance 20 180
+when Dialogue click option 0
+advance 20 180
+when Dialogue click continue
+advance 20 180
+when Dialogue click button
+wait mode Trading 30
+
+# --- the menu, empty: nothing staged, so no word and no CONFIRM ---
+inspect trade
+expect-state trade trade mode=buy
+expect-state trade word=none acceptable=no confirm=dim
+expect Buying from
+expect YOUR OFFER
+expect far short
+expect lavish
+# No price is drawn anywhere: the basket has no price column and the purse shows no worth.
+expect-not Price
+
+# --- stage one of the first ware; nothing offered is far short ---
+trade stage 0 1
+inspect trade
+expect-state trade offer=0 word=far_short acceptable=no confirm=dim
+
+# --- one small coin is still far short, and CONFIRM stays dim ---
+trade coin low 1
+inspect trade
+expect-state trade word=far_short acceptable=no confirm=dim
+
+# --- every small coin held is far more than the price: the trader takes it, and keeps the rest ---
+trade coin low 60
+inspect trade
+expect-state trade word=lavish acceptable=yes confirm=lit
+wait
+expect lavish
+expect keep no change
+trade confirm
+wait mode LocationInteraction 30
+
+# Paid, with no change: every small coin is gone, and the ware is in the pack.
+inspect coins
+expect-state coins kinds=1
+inspect items
+expect-state items item mead
+save roundtrip
+quit

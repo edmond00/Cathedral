@@ -1,0 +1,106 @@
+# scene observation in the get-up — the first sight of a place is a body asleep under a tree
+#
+# The get-up opens the scene box like any arrival, but on a picture of its own: a silhouette asleep
+# at the foot of the lone tree, at the hour's light, and the text of waking. The childhood, a memory
+# in the dark, opens none. Reaching the get-up means playing the childhood out, as
+# cli/verb/get_up/success.cli does; the five reminescences below are its, unrolled.
+#
+# FLAGS: --playground --debug --seed 42 --no-encounters --scene-observation
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode ChildhoodReminescence 60
+
+# ── The five childhood reminescences ─────────────────────────────────────────
+advance 12 180
+# The childhood opens in the dark on one symbol: whoever is remembering. Looking at it says what
+# has been lost and discloses the first memory's fragments; each memory after it hangs from the
+# fragment remembered before.
+click observe person
+choose childhood_reminescence
+advance 12 180
+click observe "a scream"
+choose childhood_reminescence
+advance 12 180
+click think "a scream"
+choose childhood_reminescence
+advance 12 180
+click act 0
+advance 20 180
+click continue
+advance 12 180
+
+click observe "manure smelt"
+choose childhood_reminescence
+advance 12 180
+click think "manure smelt"
+choose childhood_reminescence
+advance 12 180
+click act 0
+advance 20 180
+click continue
+advance 12 180
+
+click observe "something kept"
+choose childhood_reminescence
+advance 12 180
+click think "something kept"
+choose childhood_reminescence
+advance 12 180
+click act 0
+advance 20 180
+click continue
+advance 12 180
+
+click observe "a dirty traveller"
+choose childhood_reminescence
+advance 12 180
+click think "a dirty traveller"
+choose childhood_reminescence
+advance 12 180
+click act 0
+advance 20 180
+click continue
+advance 12 180
+
+click observe "shelter"
+choose childhood_reminescence
+advance 12 180
+click think "shelter"
+choose childhood_reminescence
+advance 12 180
+click act 0
+advance 20 180
+# The childhood told no scene.
+expect-no-state scene scene told
+# A bare wait: an advance here would press the get-up's scene box away before it is read.
+click continue
+wait
+
+# ── The get-up phase ─────────────────────────────────────────────────────────
+wait mode GetUp 60
+wait
+expect-state scene box=up
+expect-state scene caption=
+expect-state scene asleep under the tree
+expect-state scene I wake
+expect CONTINUE
+advance 6 60
+expect-state scene box=none
+expect-state scene scene told area="Under the Tree"
+expect-state scene asleep under the tree
+
+# The eye before its name reads it again, and opens it on a click.
+point scene
+wait
+expect-state scene reading=yes
+click scene
+wait
+expect-state scene box=again
+expect-state scene asleep under the tree
+click continue
+wait
+expect-state scene box=none
+quit

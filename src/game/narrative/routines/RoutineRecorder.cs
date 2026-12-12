@@ -136,7 +136,7 @@ public class RoutineRecorder
             mode == TradeMode.Sell ? $"Sell to {npc.DisplayName}" : $"Buy from {npc.DisplayName}");
         if (catalog != null)
             routine.Catalogue = catalog.Offers
-                .Select(o => new TradeLine { Name = o.DisplayName, Price = o.UnitPrice, Coin = o.Coin })
+                .Select(o => new TradeLine { Name = o.DisplayName, Price = o.UnitPrice })
                 .ToList();
         Record(routine, pov);
     }

@@ -16,7 +16,7 @@ wait mode LocationInteraction 60
 
 # --- before ---
 inspect coins
-expect-state coins copper=0
+expect-state coins value=0
 
 strategy succeed
 goal pickpocket
@@ -41,5 +41,5 @@ expect-outcome coin_grant
 
 # --- after: the world moved ---
 inspect coins
-expect-no-state coins copper=0
+expect-no-state coins value=0
 quit

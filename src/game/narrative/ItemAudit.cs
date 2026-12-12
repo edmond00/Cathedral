@@ -655,35 +655,12 @@ public static class ItemAudit
                 sb.AppendLine($"    {line}");
         sb.AppendLine();
 
-        // Goods are priced in copper, all of them. Denominations never convert, so a single item
-        // quoted in silver would sit in a shop the copper purse cannot reach — and silver and gold
-        // are reserved for wages and larger dealings, not for things on a shelf.
-        sb.AppendLine("  coin      items   price range");
-        foreach (CoinType coin in Enum.GetValues<CoinType>())
-        {
-            var priced = items.Where(i => i.PriceCoin == coin && i.Tags.Count > 0).ToList();
-            string range = priced.Count == 0
-                ? "—"
-                : $"{priced.Min(i => i.PriceReference)}–{priced.Max(i => i.PriceReference)}";
-            string note = coin == CoinType.Copper ? "" : "   (reserved for wages)";
-            sb.AppendLine($"    {coin,-8} {priced.Count,4}   {range}{note}");
-
-            if (coin != CoinType.Copper && priced.Count > 0)
-                warnings.Add($"{priced.Count} tradeable item(s) are priced in {coin} — goods are " +
-                             $"copper-only, and no denomination converts, so these are unbuyable " +
-                             $"with a copper purse (e.g. {string.Join(", ", priced.Take(3).Select(i => i.ItemId))})");
-        }
+        // Goods are priced in base coins, the economy's hidden unit: a trader asks for coins of any
+        // coinage and counts them up against it (see Economy.Money). So there is no coin to disagree.
+        var traded = items.Where(i => i.Tags.Count > 0).ToList();
+        sb.AppendLine($"  {traded.Count} tradeable item(s), priced {(traded.Count == 0 ? "-" : $"{traded.Min(i => i.PriceReference)}-{traded.Max(i => i.PriceReference)}")} base coins");
         sb.AppendLine();
 
-        // A bundle sums the liquid's price and its vessel's, but charges the whole thing in the
-        // liquid's coin. If the two disagree the total is meaningless — 5 copper of ale in a
-        // 2 silver bottle would be billed as 7 copper.
-        var vessels = items.Where(i => i is IContainer { Kind: ContainerKind.Vessel }).ToList();
-        foreach (var liquid in items.Where(i => i.IsLiquid))
-            foreach (var vessel in vessels.Where(v => ((IContainer)v).CanContain(liquid)))
-                if (vessel.PriceCoin != liquid.PriceCoin)
-                    warnings.Add($"bundle '{vessel.ItemId}' + '{liquid.ItemId}' mixes " +
-                                 $"{vessel.PriceCoin} and {liquid.PriceCoin} — the summed price is nonsense");
         sb.AppendLine("  tag             items");
         foreach (ItemTag tag in Enum.GetValues<ItemTag>())
         {

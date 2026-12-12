@@ -90,6 +90,29 @@ public static class NeutralNarration
         => $"{ObservationAttention(simpleName, isReminescence)} {ObservationDetail(description, isReminescence, descriptionIsClause)}";
 
     /// <summary>
+    /// The overall scene, as it opens on a member who has just come into an area or whose hour has
+    /// just turned: where they stand, at what hour, and what the place is. Nothing in it is named
+    /// that a symbol stands for — a thing is named by being looked at, never before — so the text is
+    /// of the place as a whole and the picture above it.
+    /// </summary>
+    public static string SceneOverview(string where, string when, string? description)
+    {
+        var parts = new List<string> { $"I find myself {FirstPerson(where.Trim().TrimEnd('.'))}, {when}." };
+        if (!string.IsNullOrWhiteSpace(description))
+            parts.Add($"This place is {NounPhrase(FirstPerson(description))}.");
+        parts.Add("I take in the whole of it before anything in particular.");
+        return string.Join(" ", parts);
+    }
+
+    /// <summary>
+    /// The scene the get-up opens on: the body asleep under the tree, waking. Nothing of the place is
+    /// known yet, and the text says no more than the picture over it shows.
+    /// </summary>
+    public static string SceneWaking(string when)
+        => $"I wake {when}, lying in the grass at the foot of a lone tree, on a wide plain. " +
+           "My body is heavy with a long sleep and I do not yet know how I came here.";
+
+    /// <summary>
     /// Trailing sentence for a way out already known — a neighbouring place already stood in, or a
     /// door, stair, path or climb already gone by — so the narration says the way is a way back.
     /// </summary>

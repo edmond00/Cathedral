@@ -84,6 +84,7 @@ public partial class NarrativeController
             foreach (var command in CommandsOf(acts[i]))
                 lines.Add($"click {(command == ActCommand.Tool ? "tool" : "reconsider")} {i}{On(new CommandSymbol(acts[i], command))}");
         }
+        if (!MinimalScreen && SceneHere() != null) lines.Add($"click scene{On(new SceneSymbol(_pov.Where))}");
         if (Exploring) lines.Add($"click exit  ({ExitLabel})");
         return lines;
     }
@@ -370,6 +371,19 @@ public partial class NarrativeController
         return _map.ScreenCellOf(cell.X, cell.Y);
     }
 
+    /// <summary>
+    /// The screen cell of the eye before the name of where the played member stands, panned into
+    /// view; null when no scene was told there (no eye is drawn).
+    /// </summary>
+    public (int X, int Y)? CliSceneEyeCell() => MinimalScreen ? null : CliSymbolCell(new SceneSymbol(_pov.Where));
+
+    /// <summary>A click on that eye: the scene opened again. Returns an error, or null.</summary>
+    public string? CliClickScene() => MinimalScreen ? "no scene eye in this phase" : CliClickSymbol(new SceneSymbol(_pov.Where));
+
+    /// <summary>The CONTINUE of the scene opened from its eye, while it is open.</summary>
+    public (bool Present, int X, int Y, int Width) CliSceneOpenContinue() =>
+        (_sceneOpen != null && _sceneOpenRegion.Width > 0, _sceneOpenRegion.X, _sceneOpenRegion.Y, _sceneOpenRegion.Width);
+
     /// <summary>The screen cell of an area's card, panned into view; null when the map has no such card.</summary>
     public (int X, int Y)? CliAreaCell(string areaName)
     {
@@ -579,8 +593,7 @@ public partial class NarrativeController
                 outp.Add($"item {i.ItemId}");
 
         if (All("coins"))
-            outp.Add($"coins gold={_protagonist.Party.Gold} silver={_protagonist.Party.Silver} "
-                   + $"copper={_protagonist.Party.Copper}");
+            outp.AddRange(_protagonist.Party.CliLines());
 
         // The phase's budget, and the acting body's implement band. Both appear in the `state` line
         // too, but `state` only emits — `expect` scans the rendered terminal and never sees it, so
@@ -603,7 +616,8 @@ public partial class NarrativeController
         // confrontation the actor is in (ConfrontationSelector.Current), the one the exit button reads.
         // The time box: whether it asks, is passing, or waits on Continue, and between which hours.
         if (All("time"))
-            outp.Add($"time box={CliTimeBoxState()} destination={(_timeBox.IsVisible ? _timeBox.Destination.ToString() : "-")}");
+            outp.Add($"time box={CliTimeBoxState()} destination={(_timeBox.IsVisible ? _timeBox.Destination.ToString() : "-")}"
+                   + $" picture={(_timeBox.PictureCaption is { } cap ? $"\"{cap}\"" : "none")}");
 
         // Every will the actor holds and its path from here (ActionPathPlanner): how many steps, the
         // first to take and the goal, which of its targets it reaches, or none when no target can be
@@ -625,6 +639,26 @@ public partial class NarrativeController
         // A will's targets are built afresh on every read, so the one a path reaches is found by what it is.
         static int AimOf(WillTargets will, WillTarget aim)
             => will.ToList().FindIndex(t => t.Purpose == aim.Purpose && t.Describe() == aim.Describe()) + 1;
+
+        // The scene box: whether it is up and what it shows — the picture's area and hour, how much
+        // of it has appeared, the text — and every scene told this visit. box=again is the scene
+        // opened from the eye before the area's name (`click scene`); eye= whether that eye is drawn,
+        // reading= whether the pointer is on it and its text is read at the bottom (`point scene`).
+        if (All("scene"))
+        {
+            var snap = _previewSession.Snapshot();
+            outp.Add(_sceneOpen is { Picture: { } again }
+                ? $"scene box=again picture=\"{again.Of}\" caption=\"{again.Art.Caption}\" revealed={again.Shown}/{again.Total} text=\"{_sceneOpen.Text.Replace("\n", " ")}\""
+                : SceneBoxUp
+                ? $"scene box=up picture={(snap.Picture is { } pic ? $"\"{pic.Of}\" caption=\"{pic.Art.Caption}\" revealed={pic.Shown}/{pic.Total}" : "none")} "
+                  + $"complete={(snap.Complete ? "yes" : "no")} mind=\"{snap.Title}\" text=\"{snap.DisplayText.Replace("\n", " ")}\""
+                : $"scene box=none opens_by_self={(SceneOpensBySelf ? "yes" : "no")}"
+                  + $" eye={(!MinimalScreen && SceneHere() != null ? "yes" : "no")}"
+                  + $" reading={(!Busy && !IsPopupVisible && _hovered is SceneSymbol && SceneHere() != null ? "yes" : "no")}");
+            foreach (var told in _scenesTold)
+                outp.Add($"scene told area=\"{told.Area.DisplayName}\" period={told.Period} mind={told.Mind.ModusMentisId} "
+                       + $"picture={(told.Picture != null ? $"{told.Picture.Art.W}x{told.Picture.Art.H} caption=\"{told.Picture.Art.Caption}\"" : "none")} text=\"{told.Text.Replace("\n", " ")}\"");
+        }
 
         if (All("where"))
         {

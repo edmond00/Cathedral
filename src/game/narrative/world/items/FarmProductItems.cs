@@ -29,7 +29,6 @@ public sealed class Butter : ConsumableItem
     public override string Description => "A pale block of fresh butter wrapped in a leaf";
     public override WeightClass Weight => WeightClass.Light;
     public override List<ItemTag> Tags => new() { ItemTag.Foodstuff, ItemTag.Dairy };
-    public override CoinType PriceCoin => CoinType.Copper;
 
     public override ConsumableType ConsumableType => ConsumableType.Food;
     protected override HumorRichness Richness => HumorRichness.Rich;

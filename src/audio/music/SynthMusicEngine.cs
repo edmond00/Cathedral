@@ -24,6 +24,7 @@ internal sealed class SynthMusicEngine : IMusicEngine
     private bool _moodSet;
     private int _trackCount = 4;
     private MusicMoodState _mood = MusicMoodState.Neutral;
+    private volatile bool _wear = !Config.Debug.MusicClean;
     private volatile MusicFilter _filter = MusicFilter.None;
     private INoiseStream? _noise;
     private readonly object _filterLock = new();
@@ -45,6 +46,7 @@ internal sealed class SynthMusicEngine : IMusicEngine
         _core.SetVolumes(_musicVolume, _sfxVolume);
         _core.SetTrackCount(_trackCount);
         _core.SetStandoff(_standoff);
+        _core.SetWear(_wear);
         _running = true;
 
         // A quarter of a second rendered and thrown away before the stream opens: every DSP path is
@@ -225,6 +227,7 @@ internal sealed class SynthMusicEngine : IMusicEngine
 
     public void PlaySoundEffect(SoundEffectType sfx)
     {
+        if (sfx == SoundEffectType.GlyphTick) { _uiSfx.PlayGlyph(); return; }
         if (_core == null) return;
         var sq = Instrument.SquareLead;
         const int root = 57;
@@ -245,6 +248,12 @@ internal sealed class SynthMusicEngine : IMusicEngine
     {
         _musicVolume = Math.Clamp(v01, 0f, 1f);
         _core?.SetVolumes(_musicVolume, _sfxVolume);
+    }
+
+    public void SetMusicWear(bool on)
+    {
+        _wear = on;
+        _core?.SetWear(on);
     }
 
     public void SetMasterSfxVolume(float v01)

@@ -146,8 +146,10 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --dialogue-audit                   Print the dialogue-tree shape report (reply counts, branch lengths, bad tokens) and exit");
     Console.WriteLine("  --npc-audit                        Print the NPC generation report (determinism, trait resolution, body/skill/inventory shape) and exit");
     Console.WriteLine("  --item-audit                       Print the item catalogue report (identity, reachability, weights, trade coverage) and exit");
+    Console.WriteLine("  --area-art-audit                   Every area kind has a scene picture, and every picture draws (sizes, hues) and exit");
     Console.WriteLine("  --building-audit                   Print the building/schedule report (section partition, locks, beds, hall staffing) and exit");
     Console.WriteLine("  --world-variant-audit              Print the world-variant report (land, fields, spawns, marooned spawns, regions) and exit");
+    Console.WriteLine("  --coinage-audit [n] [out.json]     Generate n worlds' histories and report their coinages (3 to 10 a world, one for every realm); exit");
     Console.WriteLine("  --history-audit                    Check the empire's lore history and generate world histories (lore worlds + a sample), report faults and exit");
     Console.WriteLine("  --playground                       Replace all LLM calls with instant placeholders (no server needed)");
     Console.WriteLine("  --skip-childhood                   Skip the childhood reminescence + get-up phases; randomly fill starting skills/items as if they had run");
@@ -170,6 +172,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --audio <winmm|openal>             Audio path: WinMM + system MIDI (Windows default) or OpenAL + SoundFont (elsewhere)");
     Console.WriteLine("  --soundfont <file>                 With the OpenAL path: play music with <file> instead of assets/audio/soundfont.sf2");
     Console.WriteLine("  --music-engine <synth|legacy>      Music: the composer and synthesiser (default) or the first engine via MIDI, for comparison");
+    Console.WriteLine("  --music-clean                      Music without its wear (reduced rate and bits, rare tape faults), for comparison");
     Console.WriteLine("  --log-file <path>                  DEBUG: write the run's log to <path> instead of log.txt. Used by the test suite.");
     Console.WriteLine("  --hidden                           DEBUG: create the window without showing it — no window on screen, no focus");
     Console.WriteLine("                                     taken. The GL context and every mode still run. Used by the test suite.");
@@ -179,6 +182,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("                                     A scene is a pure function of its id, so this is what makes --verb-probe's");
     Console.WriteLine("                                     reported rooms and objects actually exist in the run");
     Console.WriteLine("  --grant-item <id[,id…]>            DEBUG: put named items in the starting pack (e.g. axe, pick, shovel, fishing_rod).");
+    Console.WriteLine("  --grant-coins <coin=n[,…]>         DEBUG: put coins in the purse: low|middle|high of the local coinage, or a coin's name.");
     Console.WriteLine("                                     Five verbs are tool-gated and refused outright without one, and the starting");
     Console.WriteLine("                                     kit is random — so their success test is unwritable without this");
     Console.WriteLine("  --fill-party                       DEBUG: after the childhood phase, fill the party to max_companions with generated");
@@ -241,6 +245,9 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --means-only <mm-id>               DEBUG: the playground's choice of means (which action modus mentis carries the");
     Console.WriteLine("                                     goal out) must land on this one. Examining is refused by any action modus mentis");
     Console.WriteLine("                                     without Observation, so an examine script names one. CLI twin: `means`");
+    Console.WriteLine("  --scene-observation                DEBUG: under --cli, open the scene box (picture and overall observation) on arrival,");
+    Console.WriteLine("                                     on a new area or a new hour, as a player sees it. Off under --cli by default");
+    Console.WriteLine("  --area-art-size <WxH>              DEBUG: draw the area pictures at this size instead of 80x40 (e.g. 60x30)");
     Console.WriteLine("  --refuse-focus                     DEBUG: every focus observation's modus mentis turns away from the clicked object");
     Console.WriteLine("  --refuse-means <n>                 DEBUG: under --playground, the first n willingness questions answer \"unwilling\"");
     Console.WriteLine("                                     and observes another instead. --playground never declines, so this is the only");
@@ -349,6 +356,9 @@ if (args.Any(a => a == "--silent")) Cathedral.Config.Debug.Silent = true;
     int i = Array.IndexOf(args, "--soundfont");
     if (i >= 0 && i + 1 < args.Length) Cathedral.Config.Debug.SoundFontPath = args[i + 1];
 }
+
+// --music-clean: the music without its wear (reduced rate and bits, rare tape faults), for comparison.
+if (args.Contains("--music-clean")) Cathedral.Config.Debug.MusicClean = true;
 
 // --music-engine <synth|legacy>: which music engine plays. The legacy engine (MIDI to the system
 // synth, or a SoundFont off Windows) is kept for comparison with the new one.
@@ -477,6 +487,14 @@ if (args.Length >= 1 && args[0] == "--building-audit")
     return;
 }
 
+// Area art audit: every concrete area kind has a picture generator, and every generator draws at every
+// light without throwing, at the right size, in the three hues. Headless.
+if (args.Length >= 1 && args[0] == "--area-art-audit")
+{
+    Console.WriteLine(Cathedral.Game.AreaArt.AreaArtAudit.BuildReport());
+    return;
+}
+
 // Biome audit: build a sample of every wilderness location and score it for diversity (three of a kind
 // should be three different places), layout coherence (the map reads as the land) and exploration (the
 // ways of moving besides a walk). Headless. An optional second argument narrows it to one biome.
@@ -501,6 +519,18 @@ if (args.Length >= 1 && args[0] == "--world-variant-audit")
 // then generate the history of every lore world and a sample of the rest, twice each, and check them
 // for what fails silently - nondeterminism, a crowned corpse, a landlocked port, a realm holding
 // nothing, a lore beat that never sprouted. Headless: builds worlds through HeadlessWorld.
+// Coinage audit: the money of a sample of worlds - coinages per world, coins per coinage, what
+// they are made of - and every rule it must keep (3 to 10 coinages, a coinage for every realm).
+if (args.Length >= 1 && args[0] == "--coinage-audit")
+{
+    int count = args.Length >= 2 && int.TryParse(args[1], out var n) ? n : 40;
+    string? json = args.Length >= 3 ? args[2] : null;
+    string report = Cathedral.Game.Economy.CoinageAudit.BuildReport(count, json);
+    Console.WriteLine(report);
+    if (report.Contains("✗")) Environment.ExitCode = 1;
+    return;
+}
+
 if (args.Length >= 1 && args[0] == "--history-audit")
 {
     Console.WriteLine(Cathedral.Game.History.HistoryAudit.BuildReport());
@@ -916,6 +946,21 @@ if (args.Any(a => a == "--fill-party"))
 // --npc-static: pin every NPC to one area all day, so a test can name the room they are in.
 // --grant-item <id[,id…]>: seed the starting pack. What makes a tool-gated verb's success test
 // writable at all — see GrantItemMode.
+// --grant-coins <coin=n[,…]>: seed the purse, by rank of the local coinage (low|middle|high) or by name.
+for (int i = 0; i < args.Length - 1; i++)
+{
+    if (args[i] != "--grant-coins") continue;
+    var grants = new List<(string, int)>();
+    foreach (var part in args[i + 1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+    {
+        var kv = part.Split('=', 2);
+        if (kv.Length == 2 && int.TryParse(kv[1], out int n)) grants.Add((kv[0], n));
+        else Console.Error.WriteLine($"[debug] --grant-coins: '{part}' is not coin=n — skipped.");
+    }
+    Cathedral.Game.GrantCoinsMode.Grants = grants;
+    break;
+}
+
 for (int i = 0; i < args.Length - 1; i++)
 {
     if (args[i] != "--grant-item") continue;
@@ -1041,6 +1086,22 @@ for (int i = 0; i < args.Length; i++)
 
     if (args[i] == "--refuse-focus")
         Cathedral.Config.Debug.RefuseFocus = true;
+
+    if (args[i] == "--scene-observation")
+        Cathedral.Config.Debug.SceneObservationForced = true;
+
+    if (args[i] == "--area-art-size" && i + 1 < args.Length && !args[i + 1].StartsWith("--"))
+    {
+        var wh = args[i + 1].Split('x', 'X');
+        if (wh.Length == 2 && int.TryParse(wh[0], out var artW) && int.TryParse(wh[1], out var artH)
+            && artW is >= 20 and <= 90 && artH is >= 10 and <= 45)
+        {
+            Cathedral.Game.AreaArt.AreaPictures.Width = artW;
+            Cathedral.Game.AreaArt.AreaPictures.Height = artH;
+        }
+        else
+            Console.Error.WriteLine($"--area-art-size: expected WxH within 20x10..90x45, got '{args[i + 1]}'");
+    }
 
     if (args[i] == "--penalty-only" && i + 1 < args.Length && !args[i + 1].StartsWith("--"))
     {

@@ -185,7 +185,7 @@ so, and says why.
 | LocationInteraction, ChildhoodReminescence, GetUp | closes the popup that is open (which mind, which implement); otherwise pauses **as an overlay**, leaving the map standing |
 | Dialogue, Working, Gathering, Trading, EncounterPrompt, WorldView | pauses. None of them is cancelled by it — walking out is the footer INTERRUPT / LEAVE / ENGAGE button's job |
 | ProtagonistCreation | pauses. Not a running phase, but a screen with no other way off it |
-| ProtagonistManagement | back where it was opened from, the same press as its Back button: the main menu, or — opened by a tab's letter (A, I, J, M, H, C, B, from any phase the menu opens over but a fight) — that phase |
+| ProtagonistManagement | back where it was opened from, the same press as its Back button: the main menu, or — opened by a tab's letter (A, I, P, J, M, H, C, B, from any phase the menu opens over but a fight) — that phase |
 | Settings | back to the main menu — the same press as its Back button |
 | MainMenu | resumes `MenuReturnMode`, or nothing at all before a run has started |
 | LLMLoading, Traveling, Death, DialogueDemo | **nothing, on purpose** — see the reasons on each case |
@@ -1076,6 +1076,65 @@ would stop them (see "Crime").
   member who won them over stands, with nothing observed; somebody dead or sent away is gone with
   their trees, and the protagonist is played if they were the one being played.
 
+#### The scene box: the picture of a place, and the look at the whole of it
+
+**The narration is the whole screen.** `NarrativeUI` has no padding: the map, its header and its
+status row fill the terminal, closed by a rail down each side. `RunModeEnter` turns the world off for
+`LocationInteraction` and `GetUp` but keeps the sky: the terminal is square and the window is not, so
+the sky fills the margins, and inside the terminal it shows through every cell the map leaves empty,
+under a veil (`Config.NarrativeUI.SkyVeil`, black at 0.55: the narration's `Ground` and the map's
+`Canvas`). Cards, lines, sections and boxes keep their own grounds. Only `ChildhoodReminescence`
+turns the sky off too. `inspect overlay` reads `sky shows|hidden|off see_through=<cells>`. A visit used to
+be a window with the world turning behind it.
+
+**A menu a visit opens is drawn over the map, not over the world.** Dialogue, Trading, Crafting,
+Working and Gathering (`IsMenuOverMap`) are entered with the map captured first
+(`NarrativeController.RenderBackdrop`: header, map and status, no box, no hover), darkened to 0.38
+(`MapBackdrop.Capture`), and laid under every cell the menu leaves empty (`MapBackdrop.Under`, after
+each adapter's `Update`). The world stays off while it lasts, and the sky stays on. Entered from the world map — a
+routine's trade or work — there is no map behind, and the world shows as it always did.
+
+**The scene box** (`NarrativeController.Scenery.cs`) opens by itself the first time the played
+member stands in an area at an hour this visit (`_scenesAsked`, keyed by area and `TimePeriod`): on
+arrival, after a walk or a move into a new area, after a wait that changes the hour, on a switch to a
+member standing elsewhere. It waits for the screen to be free (`ScenePending`: nothing busy, no
+popup, no out-of-points box, no phase transition). Not in the childhood, which is a memory and no
+place.
+
+- **The picture** is the area's (`AreaPictures.For`, 80x40, by the area's **type**; see the
+  `area-art` skill), at the hour's light, seeded from the location id and the area's key so a place
+  looks the same on every visit. The get-up draws `AreaPictures.Sleeper` instead: a body asleep
+  under the lone tree. `ScenePicture` reveals it glyph by glyph over 2.5 s with a `GlyphTick` per
+  few glyphs (`TickScenePicture`), and **CONTINUE waits for it**: `PreviewSnapshot.Ready` needs the
+  picture whole, and a click while it is appearing finishes it (`FinishScenePicture`). Whole at
+  once under `--cli` (not `--record`).
+- **The text** is written under the picture by a random observing mind of the played member
+  (`SceneMind`: a general mind before a will, none the body can no longer carry), from
+  `NeutralNarration.SceneOverview` — the area's context, the hour, one of its descriptions — or
+  `SceneWaking` in the get-up. **It costs no noetic point and puts nothing on the trees**: it is the
+  look at the whole, not at any one thing, and no symbol is spent. It goes to the journal as an
+  observation (`Chronicle`) on CONTINUE.
+- **The eye before the area's name reads it again, and opens it**: once a scene was told where the
+  played member stands, their card carries a `ʘ` (`Config.Symbols.MapScene`) at the left of its
+  name's first row, the name moved two cells right (`IMapOverlay.BandLead`). It is a map symbol like
+  the trees' (`SceneSymbol`, painted by `MapTreeOverlay.PaintCard`, gold on the lit ground and
+  inverted under the pointer): hovered, the scene's text is read in the reading box at the bottom,
+  as a node's is; clicked (`OpenScene`), the scene box opens again with the picture whole, the text
+  and a CONTINUE (`_sceneOpen`, `RenderSceneOpen`), which holds the screen (`Busy`) until pressed.
+  Escape closes it too (`ClosePopup`). Free: no point, nothing on the trees.
+- **The picture's size** is `AreaPictures.Width`/`Height`, 80x40 (60x30 until it was enlarged); `--area-art-size <WxH>` draws
+  every picture at another size for a trial (the scene box and the time box take their size from
+  the picture).
+
+`--scene-observation` is what opens it under `--cli`: `Config.Debug.SceneObservation` is on by
+default, but under `--cli` it opens only when forced, or every script would have one more box to
+press through on arrival. `inspect scene` reads `scene box=up picture="Area · Period" caption=…
+revealed=a/b complete= mind= text=` (or `box=again …` while opened from the eye, or `box=none opens_by_self= eye= reading=`) and one `scene told
+area= period= mind= picture=80x40 caption= text=` line per scene told this visit; `point scene`
+puts the pointer on the eye before the played member's area name, `click scene` clicks it. The CLI's `wait` holds while a scene is pending,
+because the box takes the screen one tick after a walk or a result frees it.
+`cli/system/scene_observation.cli`, `scene_observation_getup.cli`.
+
 #### The two opening phases
 
 Childhood and get-up are played on the same place: the `RestingPlace` (`AreaName` "Under the Tree",
@@ -1157,6 +1216,7 @@ skill for the whole of it):
 | `inspect trees` / `texts` / `known` / `symbols` | the played member's trees node by node; what each node says; what the place remembers; what `regions` lists, for `expect-state symbols` |
 | `inspect where` | carries `confronted=`, `exit=LEAVE\|RUNAWAY` and `out_of_points=yes\|no` (the box that says the last point is spent is up) |
 | `inspect popup` | the open popup: `options=[…]` with `(disabled)` rows, or `minds=[…]` by id with `(refused)` on a mind that has already refused what is asked — `choose` reports an error for one |
+| `point scene` / `click scene` / `inspect scene` | the pointer on the eye before the played member's area name, which reads the scene's text; a click on it, which opens the scene box again; the box and every scene told (see "The scene box") |
 | `inspect map` | ends on the last walk, which names the areas it went by: `walk from Test Field to Test Yard by way of Test Shore > Test Yard` |
 
 **A label and a handle are two wordings of one thing, on purpose.** Under the pointer an element
@@ -1320,9 +1380,10 @@ Things to know:
   option and spends nothing: the will is greyed until the world changes, and a general mind asked
   after it may still decline. Declines are forgotten when the pool refills (`MemberMind.Refill`): a
   success starts the member over with every mind willing to be asked.
-- **Nothing opens a visit.** The area introduction, the block that named somebody on arrival, the
-  follow-up looks and the length thresholds that paced them are gone with the scrolling text: an
-  arrival shows the map, and every text on it was asked for by a click.
+- **Only the scene box opens a visit.** The area introduction, the block that named somebody on
+  arrival, the follow-up looks and the length thresholds that paced them are gone with the scrolling
+  text. What took their place is one text per area and hour, free and about the whole place, with
+  its picture (see "The scene box" above); every other text on the map was asked for by a click.
 - **There are no observation groups.** Wholes (a building's door and wall as "the house") and
   families (three trees as "the trees") existed to shorten a choice list and to give the next look
   of a block somewhere to go; the kind on the symbol now does the first and there is no next look.
@@ -2871,6 +2932,14 @@ until evening") is woven into it. The passage then plays, its Continue starts th
 `_passagePlayed` stops the commit playing it twice. A wait chosen past night where the player is
 trespassing in a house with a householder stops at Night (`WaitStopsAt`) — see found waiting above.
 
+**The box shows the place at the hour** (`TimePassageBox.PictureOf`, set by `TimeBoxPicture` to the
+played member's area through `AreaPictures.For`; exploration only). While asking, the hour under the
+pointer is shown, so a player sees the light before choosing it. While passing, each step dissolves
+the picture into the next hour's light, scattered cells leaning from the sky down
+(`DissolveOrder`, a fixed hash), and a step lasts 750 ms instead of 380 so the dissolve is watched.
+The pictures have four lights, so morning, noon and afternoon are the same picture and a step
+between them changes nothing on it. `inspect time` carries `picture="<caption>"`.
+
 **The calendar turns when the period wraps from night into dawn** (`TurnTheDayIfWrapped`, one day per
 wrap; a passage never spans a full day). It moves `GameClock` only: healing and age are still settled
 on the return to the map. Under `--cli`, `advance` presses through the box (taking the next period when
@@ -2996,8 +3065,8 @@ price = matter × craftsmanship + labour + function + rarity       (or PriceOver
 | rarity | `Item.Rarity`, **added** (Uncommon 5, Scarce 12, Rare 30, Precious 60), so a heavy rare thing does not run away |
 
 Why it is a formula: crafting pays for a recipe in material units and breaking an item down gives
-them back, so a price written by hand turned the smithy into a money machine (an iron bar at 10 copper
-made seven daggers at 20) and the saddler into a loss. Built on the same units, an item is never worth
+them back, so a price written by hand turned the smithy into a money machine (an iron bar worth 10
+made seven daggers worth 20) and the saddler into a loss. Built on the same units, an item is never worth
 less than what it breaks down into, and a recipe always sells for more than it costs — `--item-audit`
 fails if either stops being true, and if a price runs past the cap of 90.
 
@@ -3006,6 +3075,37 @@ ale), made by hand of raw materials (an amphora, an abacus) or finer than its ki
 `Craftsmanship`; a spice, a gem or a relic declares `Rarity`; a diamond would be `Rarity.Precious`.
 `PriceOverride` is for a worth the formula cannot see at all — a promissory note is worth its debt —
 and is used once. Weight sets matter, so a price that reads wrong is often a weight label that is wrong.
+
+### Money: a hidden base coin, and the coinages of the realms
+
+**Every price, wage and purse is reckoned in base coins, and a base coin is never shown.** It is a
+unit and not a coin: no item, chip, label or line of text names it. What a player sees is coins of a
+**coinage** (`src/game/economy/`): a `CoinSystem` of 2–6 `Coin`s, each worth a whole number of base
+coins, the smallest 1–5. Write a sum for the screen through a coin (`Coin.Count(n)`,
+`Job.PayPhrase(system)`, the trade menu's vague scale), never as a number of base coins.
+
+**Coinages are history, not content.** `CoinageHistory` is a post-pass of the world history, on a
+stream of its own (`history-coinage`) and a fork of the world's language, so it moves nothing else
+the history holds; its events are folded into `WorldHistory.Hash`, so a change to how a coinage is
+named or described changes the fingerprint and every save (which is refused anyway across builds).
+The imperial coinage is written by hand from the lore (`ImperialCoinage.Create`: pellet 1, scute 12,
+aquila 240, ember 240, pearl 360). Coinages are **not saved**: the purse is a count per coin id
+(`PartyState.Coins`), and a coin id is resolved against the regenerated world on load, failing closed.
+
+**`Money` is the runtime's one door to it.** `MicroworldInterface.BuildSettlement` publishes the
+world's coinage and the avatar's vertex; `Money.LocalSystem` is the coinage of the realm under the
+avatar (vertex → region → realm), `Money.Systems` every coinage of today with the local first, and
+with no world published (a headless audit, a test of an item) it is the imperial coinage alone. Read
+the local coinage at the moment of paying, not when a scene is built: the party may have crossed a
+border since. Foreign coin is worth `Money.ForeignRate` (0.8) of itself to a trader (`Money.WorthTo`).
+
+Where coins are granted, and what each grants: alms and pickpocketing the local coinage's smallest
+coin (pickpocketing sometimes one of the second); work one coin per job and coinage, picked by
+`Job.StableHash` (FNV-1a — `string.GetHashCode` changes every process); childhood memories a coin by
+`CoinRank`, named in their text through `{coin:low|middle|high}` / `{a-coin:…}` (`CoinWords`), read
+against the coinage of the place the protagonist wakes in; the trade menu whatever coins the seller
+asks for. `--grant-coins`, `inspect coins|coinage|trade` and `trade stage|coin|confirm` are the
+script's handles (see the `verifying` skill); `--coinage-audit` reports the distributions.
 
 ### A lesson from the circumstances, not only from the act
 

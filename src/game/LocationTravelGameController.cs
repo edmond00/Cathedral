@@ -939,6 +939,8 @@ public class LocationTravelGameController : IDisposable
             if (_narrativeController.CliTimeBoxState() == "passing") return false;
             // Somebody walking on the map goes on by themselves: busy until they have arrived.
             if (_narrativeController.CliWalking) return false;
+            // The scene box opens on the tick after the screen is freed: wait for it to be up.
+            if (_narrativeController.CliScenePending) return false;
         }
         return true;
     }
@@ -951,6 +953,8 @@ public class LocationTravelGameController : IDisposable
         UserSettings.Load();
         _ambianceEngine?.SetMasterMusicVolume(UserSettings.MusicVolume01);
         _ambianceEngine?.SetMasterSfxVolume(UserSettings.SfxVolume01);
+        // The music's wear, unless --music-clean spoke for this run (as --dither does for the dither).
+        if (!Config.Debug.MusicClean) _ambianceEngine?.SetMusicWear(UserSettings.MusicWear);
         _core = core ?? throw new ArgumentNullException(nameof(core));
 
         // The journal's two questions, answered live: whose journal, and where the party stands.
@@ -1266,6 +1270,7 @@ public class LocationTravelGameController : IDisposable
             if (_currentMode == GameMode.Dialogue && _dialogueAdapter != null)
             {
                 _dialogueAdapter.Update();
+                UnderMenu();
 
                 if (_dialogueAdapter.HasRequestedExit)
                 {
@@ -1277,6 +1282,7 @@ public class LocationTravelGameController : IDisposable
             if (_currentMode == GameMode.Crafting && _craftingAdapter != null)
             {
                 _craftingAdapter.Update();
+                UnderMenu();
 
                 if (_craftingAdapter.HasRequestedExit)
                 {
@@ -1288,6 +1294,7 @@ public class LocationTravelGameController : IDisposable
             if (_currentMode == GameMode.Trading && _tradeAdapter != null)
             {
                 _tradeAdapter.Update();
+                UnderMenu();
 
                 if (_tradeAdapter.HasRequestedExit)
                 {
@@ -1299,6 +1306,7 @@ public class LocationTravelGameController : IDisposable
             if (_currentMode == GameMode.Working && _workAdapter != null)
             {
                 _workAdapter.Update();
+                UnderMenu();
 
                 if (_workAdapter.HasRequestedExit)
                 {
@@ -1310,6 +1318,7 @@ public class LocationTravelGameController : IDisposable
             if (_currentMode == GameMode.Gathering && _gatherAdapter != null)
             {
                 _gatherAdapter.Update();
+                UnderMenu();
                 if (_gatherAdapter.HasRequestedExit)
                     OnGatherCompleted();
                 return;
@@ -2268,6 +2277,19 @@ public class LocationTravelGameController : IDisposable
     /// <summary>
     /// Sets the current game mode and triggers appropriate transitions.
     /// </summary>
+    /// <summary>The map a menu opened from the narration lies over (<see cref="MapBackdrop"/>); null otherwise.</summary>
+    private MapBackdrop? _mapBackdrop;
+
+    /// <summary>The modes a menu opened from the narration is drawn in: over its map, when it was.</summary>
+    private static bool IsMenuOverMap(GameMode mode)
+        => mode is GameMode.Dialogue or GameMode.Trading or GameMode.Crafting or GameMode.Working or GameMode.Gathering;
+
+    /// <summary>Lays the narration's map under whatever the menu left transparent this frame.</summary>
+    private void UnderMenu()
+    {
+        if (_isInNarrativeMode && _core.Terminal != null) _mapBackdrop?.Under(_core.Terminal);
+    }
+
     public void SetMode(GameMode newMode)
     {
         if (_currentMode == newMode)
@@ -2276,6 +2298,15 @@ public class LocationTravelGameController : IDisposable
         var oldMode = _currentMode;
         _currentMode = newMode;
         _lastHoveredElementId = null; // reset so first hover in new mode always sounds
+
+        // A menu opened from the narration is a window over its map: the map is captured as it
+        // stands, with nothing over it, and lies under the menu until the narration is back.
+        if (!IsMenuOverMap(newMode)) _mapBackdrop = null;
+        else if (!IsMenuOverMap(oldMode) && _isInNarrativeMode && _narrativeController != null && _core.Terminal != null)
+        {
+            _narrativeController.RenderBackdrop();
+            _mapBackdrop = MapBackdrop.Capture(_core.Terminal);
+        }
 
         // The transparent-click passthrough is only meaningful in WorldView; leaving
         // it on after a transition would silently swallow clicks elsewhere.
@@ -2347,9 +2378,15 @@ public class LocationTravelGameController : IDisposable
         // screen wants the sky unobstructed even when a previous run has left a world standing.
         // The childhood is remembered in the dark: no world and no sky, to the window's edges. Both
         // are first seen when it is time to get up.
-        bool dark = newMode == GameMode.ChildhoodReminescence;
+        // The narration fills the screen, and so do the menus opened from it, which are windows
+        // over its map: the world is not drawn behind any of them, but the sky is, wherever the map
+        // leaves a cell empty. A conversation met on the road has no map under it and is drawn over
+        // the world as before.
+        bool dark = newMode is GameMode.ChildhoodReminescence;
+        bool overMap = newMode is GameMode.LocationInteraction or GameMode.GetUp
+                    || (IsMenuOverMap(newMode) && _isInNarrativeMode);
         _core.SkyRenderEnabled   = !dark;
-        _core.WorldRenderEnabled = _interface.IsWorldGenerated && newMode != GameMode.WorldSelection && !dark;
+        _core.WorldRenderEnabled = _interface.IsWorldGenerated && newMode != GameMode.WorldSelection && !dark && !overMap;
         if (newMode is not (GameMode.MainMenu or GameMode.Settings or GameMode.ProtagonistManagement))
             _musicUnderMenu = null;
 
@@ -3450,6 +3487,12 @@ public class LocationTravelGameController : IDisposable
                         _ambianceEngine?.SetMasterSfxVolume(UserSettings.SfxVolume01);
                         UserSettings.Save();
                     },
+                    OnMusicWearChanged = on =>
+                    {
+                        _ambianceEngine?.SetMusicWear(on);
+                        UserSettings.MusicWear = on;
+                        UserSettings.Save();
+                    },
                     OnDitherChanged = on =>
                     {
                         _core.PostProcess.Enabled = on;
@@ -3576,6 +3619,8 @@ public class LocationTravelGameController : IDisposable
         _settingsMenuRenderer.LlmCpuThreads = UserSettings.LlmCpuThreads;
         _settingsMenuRenderer.DitherEnabled = _core.PostProcess.Enabled;
         _settingsMenuRenderer.GlowEnabled   = _core.PostProcess.GlowEnabled;
+        // What the synthesiser obeys, not the store: --music-clean turns it off without touching it.
+        _settingsMenuRenderer.MusicWear     = _ambianceEngine?.MusicWear ?? UserSettings.MusicWear;
         _settingsMenuRenderer.Fullscreen    = Cathedral.Glyph.WindowMode.IsFullscreen;
         _settingsMenuRenderer.GlyphWeight   = Config.Terminal.GlyphWeightStep;
         _settingsMenuRenderer.GlyphScale    = Config.Terminal.GlyphScale;
@@ -3633,6 +3678,9 @@ public class LocationTravelGameController : IDisposable
                 protagonist.ReinitializeHumorQueues();
                 // --humors after: rebuilding the queues would overwrite whatever was put in them.
                 StartingBodyMode.ApplyHumors(protagonist);
+                // --grant-coins here, not in ResetGameState: the world, and so the coinage spoken
+                // where the party wakes, exists by now.
+                GrantCoinsMode.ApplyIfActive(protagonist);
 
                 // --black-bile is applied HERE, not in ResetGameState. The queues are rebuilt from the
                 // organ scores the player just settled, which overwrites anything put there earlier —
@@ -3928,6 +3976,13 @@ public class LocationTravelGameController : IDisposable
         // They differ exactly when the autosave has not fired since the last change.
         if (subject == "save")     return CliSaveDump();
 
+        // The purse and the world's money are facts of the run, not of a visit: readable on the map,
+        // in a menu and in narration alike.
+        if (subject == "coins" && _protagonist != null) return _protagonist.Party.CliLines().ToList();
+        if (subject == "coinage") return Cathedral.Game.Economy.Money.CliLines().ToList();
+        if (subject == "trade")
+            return _tradeAdapter?.CliLines().ToList() ?? new List<string> { "trade menu=closed" };
+
         // The crafting menu, while it is open: station, trade, pool, what can be broken down, what made.
         if (subject == "crafting")
             return _craftingAdapter?.Renderer.CliLines().ToList() ?? new List<string> { "crafting menu=closed" };
@@ -4000,7 +4055,7 @@ public class LocationTravelGameController : IDisposable
         // A second line per mode is the reading taken as that mode was last entered: a journey resumed
         // after a fight is walked within a frame under --playground, so no command can read it live.
         if (subject == "overlay")
-            return new[] { $"overlay {CliOverlayReading()}" }
+            return new[] { $"overlay {CliOverlayReading()}", CliSkyReading() }
                 .Concat(_cliOverlayOnEntry.OrderBy(e => e.Key.ToString()).Select(e => $"overlay-entry {e.Key} {e.Value}"))
                 .ToList();
 
@@ -4041,7 +4096,7 @@ public class LocationTravelGameController : IDisposable
             string mood = (r.Mood is { } day ? AmbianceEngine.Variant(day, r) : r.Mood) is { } m
                 ? FormattableString.Invariant($"cold={m.Coldness:0.00} fear={m.Fear:0.00} mystery={m.Mystery:0.00} intensity={m.Intensity:0.00} festivity={m.Festivity:0.00}")
                 : "mood=none";
-            return new List<string> { $"music tracks={r.Tracks} filter={r.Filter} {mood} night={(r.Night ? "yes" : "no")} sacred={(r.Mood is { } sm ? sm.Sacred : 0f):0.00} far={(r.Mood is { } fm ? fm.Far : 0f):0.00} confronted={(r.Confronted ? "yes" : "no")}" };
+            return new List<string> { $"music tracks={r.Tracks} filter={r.Filter} {mood} night={(r.Night ? "yes" : "no")} sacred={(r.Mood is { } sm ? sm.Sacred : 0f):0.00} far={(r.Mood is { } fm ? fm.Far : 0f):0.00} confronted={(r.Confronted ? "yes" : "no")} wear={(_ambianceEngine.MusicWear ? "on" : "off")}" };
         }
 
         if (_protagonist == null) return null;
@@ -4287,6 +4342,9 @@ public class LocationTravelGameController : IDisposable
     /// <summary>Presses LEAVE without staying. False when not on the configure screen.</summary>
     public bool CliGatherLeave() => _gatherAdapter?.CliLeave() ?? false;
 
+    /// <summary>The trade menu while it is open, for <c>trade stage|coin|confirm</c>; null otherwise.</summary>
+    public TradeMenuAdapter? CliTrade => _tradeAdapter;
+
     /// <summary>Presses the trade menu's LEAVE. False when no trade menu is open.</summary>
     public bool CliTradeLeave()
     {
@@ -4523,6 +4581,23 @@ public class LocationTravelGameController : IDisposable
             for (int x = 0; x < term.Width; x++)
                 if (term[x, y].BackgroundColor.W > 0f) opaque++;
         return $"world={(opaque * 2 < total ? "shown" : "hidden")} visible={(term.Visible ? "yes" : "no")} opaque={opaque}/{total}";
+    }
+
+    /// <summary>
+    /// Whether the sky shows now: <c>off</c> when it is not drawn, <c>hidden</c> when it is but every
+    /// terminal cell is fully opaque, <c>shows</c> when some cell lets it through (the narration's
+    /// veiled ground) — with how many cells do. A line of its own in <c>inspect overlay</c>, read
+    /// for the present only, so a script asserts it without matching another mode's reading.
+    /// </summary>
+    private string CliSkyReading()
+    {
+        int through = 0;
+        if (_core.Terminal is { } term)
+            for (int y = 0; y < term.Height; y++)
+                for (int x = 0; x < term.Width; x++)
+                    if (term[x, y].BackgroundColor.W < 1f) through++;
+        string state = !_core.SkyRenderEnabled ? "off" : through > 0 ? "shows" : "hidden";
+        return $"sky {state} see_through={through}";
     }
 
     /// <summary>
@@ -6543,8 +6618,10 @@ public class LocationTravelGameController : IDisposable
         // the wallet is out of its reach the same way the trade menu is.
         if (npc.AlmsGiven > 0 && _protagonist != null)
         {
-            _protagonist.Party.Add(Cathedral.Game.Narrative.CoinType.Copper, npc.AlmsGiven);
-            Console.WriteLine($"LocationTravelGameController: {npc.DisplayName} gave {npc.AlmsGiven} copper");
+            // Alms are the smallest coin of the coinage spoken here, a coin or two of it.
+            var alms = Cathedral.Game.Economy.Money.LocalSystem.Smallest;
+            _protagonist.Party.Add(alms, npc.AlmsGiven);
+            Console.WriteLine($"LocationTravelGameController: {npc.DisplayName} gave {alms.Count(npc.AlmsGiven)}");
             npc.AlmsGiven = 0;   // consume the flag
         }
 
