@@ -21,7 +21,7 @@ public sealed class MenuButton
 {
     public const char Glyph = '☰';
 
-    /// <summary>What the button shows: a glyph padded by a space either side (" ☰ ", " ◎ ").</summary>
+    /// <summary>What the button shows: a glyph padded by a space either side (" ☰ ").</summary>
     private readonly string Face;
 
     /// <summary>Cells between the button's right edge and the screen's: 0 for the ☰, more for one beside it.</summary>
@@ -32,8 +32,8 @@ public sealed class MenuButton
     private bool _drawn;
 
     /// <summary>
-    /// The ☰ by default. Another corner button (the world map's will button) passes its own face and
-    /// how far left of the screen's edge it sits, and is otherwise the same thing.
+    /// The ☰ by default. Another corner button passes its own face and how far left of the screen's
+    /// edge it sits, and is otherwise the same thing.
     /// </summary>
     public MenuButton(TerminalHUD terminal, string face = " ☰ ", int rightOffset = 0)
     {
