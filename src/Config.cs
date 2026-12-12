@@ -1528,6 +1528,9 @@ public static class Config
     
     public static class NarrativeUI
     {
+        /// <summary>The frame round an area's picture, in the ring of cells the box leaves round it.</summary>
+        public static readonly Vector4 PictureFrameColor = Colors.LightGray75;
+
         /// <summary>
         /// The narration's empty ground: the sky is drawn behind the location map, and shows through
         /// this veil wherever the map leaves a cell empty — darker than nothing, so the map's lines

@@ -617,6 +617,9 @@ public abstract class TerminalPanelUI
 
         int shown = picture.Shown;
         int artX = x + 2, artY = y + 2;
+        // A light grey frame round the picture, in the blank ring between it and the box.
+        _terminal.DrawBox(artX - 1, artY - 1, art.W + 2, art.H + 2, BoxStyle.Single,
+                          Config.NarrativeUI.PictureFrameColor, black);
         for (int i = 0; i < shown; i++)
             _terminal.SetCell(artX + i % art.W, artY + i / art.W, art.G[i],
                 Cathedral.Game.AreaArt.AreaPictures.ToColor(art.Fg[i]), Cathedral.Game.AreaArt.AreaPictures.ToColor(art.Bg[i]));

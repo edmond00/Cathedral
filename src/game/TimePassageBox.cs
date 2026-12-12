@@ -238,6 +238,9 @@ public class TimePassageBox
 
         if (shown != null)
         {
+            // A light grey frame round the picture, in the blank ring the box leaves round it.
+            terminal.DrawBox(centerX - shown.W / 2 - 1, bgY + 2, shown.W + 2, shown.H + 2, BoxStyle.Single,
+                             Config.NarrativeUI.PictureFrameColor, Bg);
             DrawPicture(terminal, shown, centerX - shown.W / 2, bgY + 3);
             bgY += artH;   // everything below moves down under the picture
         }
