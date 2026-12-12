@@ -1,6 +1,6 @@
 ---
 name: audits
-description: The eighteen headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit and --forbidden-words-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, the Layer 1 forbidden-word list, or a batch of scene content, and to find out which audit covers a change.
+description: The nineteen headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit, --forbidden-words-audit and --area-art-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, the Layer 1 forbidden-word list, an area kind or its picture generator, or a batch of scene content, and to find out which audit covers a change.
 ---
 
 # The audits
@@ -573,12 +573,41 @@ Two halves:
   the imperial chapter matching the status (a held world has contact, conquest, Inquisition and
   Stranding; an unvisited one has none), the lore name and forced variant right, and generation under
   two seconds. Last, the empire catalogue's fingerprint is compared before and after all of it.
+- **The library** (`HistoryAudit.Books.cs`). The empire's handwritten books: each written in its
+  author's life, citing only empire events and earlier books, and every reference allowed by its
+  `BookKind` within the kind's counts. Per world: every event has a WHERE; every world book written by
+  a living author who lived somewhere by then, citing only world events its author's places, regions
+  and realms heard of (`Book.Reach`, the snapshot taken at writing) and only books already on the
+  world; every holding after its book; every expedition before the Hatching carrying only books
+  written before it landed; none to an unvisited world, at least one to any other. The knowledge
+  filter against itself: a realm knows exactly what its regions know together and nothing the whole
+  world does not; a deeper search loses nothing. Across the sample, every generated book kind is
+  written at least once.
 
-About forty worlds in a minute or so. It prints a table (regions, events, figures, realms ever and
-standing, faiths, places, wars, milliseconds, hash) and a sample of Belune's lore beats.
+About forty worlds in a minute or two. It prints a table (regions, events, figures, realms ever and
+standing, faiths, places, wars, milliseconds, hash), a BOOKS table (ships, empire books brought,
+books written, people with residences, holdings, events knowable on the whole world and per place),
+a sample of one held world's expeditions, one book of each kind and what can be known at its
+best-stocked place, and a sample of Belune's lore beats.
 
 Run it after touching anything under `src/game/history/`, the lore catalogue, `LoreMoons`, the region
 division, or a world variant a lore moon is forced to.
+
+**The coinages are checked with it.** Every world it builds also goes through `CoinageAudit.Check`
+(`src/game/economy/`): every standing realm has a coinage that is among today's, the world holds
+between 3 and 10, every coinage has 2 to 6 coins ordered by value, a generated one's smallest coin is
+worth 1 to 5, and no coin id or name is used twice. For the shape of the money rather than its
+faults, run the report on its own:
+
+```bash
+dotnet run -- --coinage-audit [n] [out.json]    # the first n moons (default 60)
+```
+
+It prints one row per world (realms, regions, coinages today, imperial coinage still used, coinage
+events), then the distributions — coinages per world, coins per coinage, realms per coinage, the
+smallest coin, materials, how realms came by their money — and the same FAULTS block. The JSON holds
+every coinage with its coins and realms, and each world's coinage chronicle. Run it after touching
+`src/game/economy/` or the history passes it reads (founding, rulers, the empire's chapter).
 
 ### Checking the wilderness: diversity, layout and exploration
 
@@ -613,6 +642,27 @@ place, not reweighting, because larger places drawn from the same pool overlap m
 Before the overhaul the wilderness averaged 5% diversity (ten biomes at 0%) with two sections each;
 after, 70%, every profile honoured. Run it after touching a wilderness factory, `WildSceneFactory`, a
 wild area kind, or `OutdoorLayout`.
+
+### Checking the area pictures
+
+```bash
+dotnet run -- --area-art-audit
+```
+
+Every kind of area has a picture in the scene box (see the `area-art` skill), looked up by type in
+`src/game/art/AreaPictures.cs`. A kind with no entry, or a generator that throws, opens the box with
+no picture and says so only on stderr, so this fails (✗):
+
+- a concrete `Area` subclass with no entry in `AreaPictures.Generators` — **adding an area kind
+  means adding its generator**;
+- a generator that throws, draws another size than 60x30, or draws almost nothing, at any of the
+  four lights and three seeds;
+- a cell of a fourth hue: every foreground and background colour is read against the root
+  CLAUDE.md's three shapes (grey, yellow, purple). The palette makes this hold by construction, so a
+  failure means a generator found a way round `Palette.Color`.
+
+It notes the generator classes nothing registers and prints the five slowest draws. It draws the
+generators in parallel and takes about fifteen seconds on a debug build.
 
 ### Checking buildings, scenes and NPC schedules
 

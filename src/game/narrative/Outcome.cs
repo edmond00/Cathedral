@@ -390,17 +390,17 @@ public sealed class ItemGrantOutcome : Outcome
 }
 
 /// <summary>
-/// Credits coins to the shared party wallet (never the inventory). Used by reminescence
-/// grants such as "a gold coin you stole from a rich traveller".
+/// Credits coins to the shared purse (never the inventory). Used by pockets picked and by childhood
+/// grants such as "an aquila you stole from a rich traveller".
 /// </summary>
 public sealed class CoinGrantOutcome : Outcome
 {
-    private readonly CoinType _coin;
-    private readonly int      _amount;
+    private readonly Cathedral.Game.Economy.Coin _coin;
+    private readonly int _amount;
 
-    public CoinGrantOutcome(CoinType coin, int amount)
-        : base($"Coins received: {amount} {coin}", OutcomeSeverity.Positive,
-               $"gained {amount} {coin.ToString().ToLowerInvariant()} coin{(amount == 1 ? "" : "s")}")
+    public CoinGrantOutcome(Cathedral.Game.Economy.Coin coin, int amount)
+        : base($"Coins received: {coin.Count(amount)}", OutcomeSeverity.Positive,
+               $"gained {coin.Count(amount)}")
     {
         _coin   = coin;
         _amount = amount;

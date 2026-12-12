@@ -349,24 +349,57 @@ A **social standing** is the class of person someone belongs to. A garment can a
 
 ## 10. Coin
 
-Coin is the money of the game. Every item has a price, calculated from what it is.
+Coin is the money of the game. Every item has a price, calculated from what it is, and every coin is worth a fixed amount of the same measure.
 
-### Coins
+### Value
 
 **Rules**
 
-1. There are three coins: copper, silver and gold.
-2. Coins never convert into one another. A purchase must be paid in coins of the item's own denomination.
-3. Every item for sale is priced in copper. A copper is about the price of an egg.
-4. Silver and gold buy no goods.
+1. Prices and coins are measured in **value**, a whole number.
+2. Value is never shown in play. The character sees coins and goods, not their value.
+3. Every coin is worth a whole number of value. The smallest coin of a coinage is worth 1 to 5.
+
+### Coinages
+
+A **coinage** is a set of coins struck together, each worth a fixed multiple of the smallest.
+
+**Rules**
+
+1. A coinage has 2 to 6 coins, from the smallest to the largest.
+2. In a coinage a realm strikes, each coin is worth 2 to 25 times the coin below it, and none is worth more than 1,500.
+3. The imperial coinage is older and follows no such rule (table below).
+4. Each coin has a name, a mark, and a matter it is struck in: clay, bone, lead, iron, tin, copper, bronze, glass, salt, silver, electrum or gold.
+5. Every realm uses one coinage. It strikes its own, keeps the one it had before, or takes up a neighbour's.
+6. A realm the empire conquered uses the imperial coinage. After the empire's fall it may keep it or go back to a coinage of its own.
+7. A world has 3 to 10 coinages in use.
+8. The coinage of a place is the one used by the realm holding its region; in a region no realm holds, the one of the nearest held region.
+
+| Imperial coin | Matter | Worth |
+|---|---|---|
+| Pellet | copper | the smallest coin |
+| Scute | silver | 12 pellets |
+| Aquila | gold | 20 scutes (240 pellets) |
+| Ember | gold | 1 aquila |
+| Pearl | gold | 1½ aquilae (360 pellets) |
+
+### The purse
+
+**Rules**
+
+1. Coins have no burden and take no room.
+2. The party keeps one purse. Every member spends from it.
+3. The purse holds any coin of any coinage, in any number.
+4. Coins of the coinage of the place the party stands in are **local**. All others are **foreign**.
+5. A trader counts a foreign coin at 80 % of its worth. Paying in foreign coin takes 5 coins where 4 local ones would do.
+6. Coins are never changed into one another. Overpaying is allowed, and no change is given (see [Chapter VII §4](07-social.md#4-trade)).
 
 ### The reference price
 
 **Rules**
 
-1. Every item has a **reference price** in copper.
+1. Every item has a **reference price** in value.
 2. **Price = matter × craftsmanship multiplier + labour + function + rarity.**
-3. The result is rounded to the nearest whole copper and kept between 1 and 90.
+3. The result is rounded to the nearest whole number and kept between 1 and 90.
 4. A few items are worth something no part of the rule measures, and have a fixed price of their own. A promissory note is worth its debt.
 
 ### Matter
@@ -376,13 +409,13 @@ Coin is the money of the game. Every item has a price, calculated from what it i
 **Rules**
 
 1. An item made of crafting materials holds a number of units of each set by its burden (see [Chapter X §1](10-crafting.md#1-materials)).
-2. Its matter is that number of units × the copper value of its dearest material.
+2. Its matter is that number of units × the value per unit of its dearest material.
 3. A refined material is always dearer per unit than the raw material it is made from.
 4. An item with no crafting material (food, drink, a feather, a letter) is valued per portion, by what kind of thing it is (second table).
 5. An item with no crafting material is 1 portion when insignificant or light, 2 portions when medium, and 4 when heavy.
-6. An item whose kind is not in the second table is worth 1 copper per portion.
+6. An item whose kind is not in the second table has a value of 1 per portion.
 
-| Material | Copper per unit |
+| Material | Value per unit |
 |---|---|
 | Stone | ¼ |
 | Clay | ½ |
@@ -393,7 +426,7 @@ Coin is the money of the game. Every item has a price, calculated from what it i
 | Cloth | 3 |
 | Leather | 4 |
 
-| Copper per portion | Kind of item |
+| Value per portion | Kind of item |
 |---|---|
 | 1 | plant, flower, egg, feather, water and other plain drinks, a page of writing |
 | 2 | herb, fodder, seed, fuel, liquor |
@@ -424,7 +457,7 @@ Coin is the money of the game. Every item has a price, calculated from what it i
 
 **Function** is the value of what the item does. The parts below are added together.
 
-| Item | Copper added |
+| Item | Value added |
 |---|---|
 | Weapon (not improvised) | 8 for each level above 3 (the best bare limb; see [Chapter VIII §3](08-fighting.md#3-mediums)) |
 | Armour | 12 for each defence die |
@@ -437,7 +470,7 @@ Coin is the money of the game. Every item has a price, calculated from what it i
 
 | Rarity | Common | Uncommon | Scarce | Rare | Precious |
 |---|---|---|---|---|---|
-| Copper added | 0 | 5 | 12 | 30 | 60 |
+| Value added | 0 | 5 | 12 | 30 | 60 |
 
 ### What the rule guarantees
 
@@ -446,14 +479,14 @@ Coin is the money of the game. Every item has a price, calculated from what it i
 1. No item is worth less than the material it breaks down into at a station, because craftsmanship never multiplies matter by less than 1.
 2. Everything a trade makes is worth more than the material it costs (see [Chapter X](10-crafting.md)).
 
-**Example.** A knife is light, so it holds 2 units of metal and 2 of wood. Its dearest material is metal at 2½, so matter is 2 × 2½ = 5. It is Plain: 5 × 2 + 2 = 12. It is a tool of level of use 3, so function adds (3 − 1) × 2 = 4. It is common, so rarity adds 0. Its reference price is 16 copper.
+**Example.** A knife is light, so it holds 2 units of metal and 2 of wood. Its dearest material is metal at 2½, so matter is 2 × 2½ = 5. It is Plain: 5 × 2 + 2 = 12. It is a tool of level of use 3, so function adds (3 − 1) × 2 = 4. It is common, so rarity adds 0. Its reference price is 16.
 
 ### Merchants' prices
 
 **Rules**
 
-1. A merchant's price varies from the reference price by up to 15 % either way (rounded, and at least 1 copper either way).
-2. The result is kept between 1 and 100 copper.
+1. A merchant's price varies from the reference price by up to 15 % either way (rounded, and at least 1 either way).
+2. The result is kept between 1 and 100.
 3. The same item is therefore not priced exactly the same by two merchants.
 4. A drink is sold in a vessel, at the reference prices of drink and vessel added together.
 
@@ -464,11 +497,13 @@ Coin is the money of the game. Every item has a price, calculated from what it i
 | Anchor | A place on the body where an item can be put; there are 13. |
 | Bulk | How much room an item takes: small 3 slots, medium 6, large 9. |
 | Burden | How much carrying capacity an item uses: 0, 1, 5 or 15. |
+| Coinage | A set of coins struck together; every realm uses one. |
 | Composition | The specific humors one consumable contains. |
 | Container | An item that holds other items: a vessel or a storage. |
 | Craftsmanship | How much work an item embodies; multiplies its matter in the price. |
 | Defence dice | Dice a worn garment adds to the defender against blows on the section it covers. |
 | Fighting skill | A move in combat, carried by a weapon category. |
+| Foreign coin | A coin of another coinage than the place's; counted at 80 % of its worth. |
 | Hand Load | The heaviest burden a hand can hold, set by the arm on its side. |
 | Hepar, paunch, pulmones | The liver, the stomach and the lungs; three of the organs that keep humor queues. |
 | Hold | One of the two hands, as an anchor. |
@@ -476,17 +511,19 @@ Coin is the money of the game. Every item has a price, calculated from what it i
 | Humor Recognition | How many humors of a consumable the nose can identify. |
 | Implement | A tool or weapon combined with an act to add dice. |
 | Level of use | The bonus dice an implement adds, 1 to 10. |
+| Local coin | A coin of the coinage of the place the party stands in. |
 | Maximum Weight | The total burden a character can carry, set by the backbone. |
 | Medium | The thing a blow is struck through: a weapon or the body. |
 | Noetic point | A point spent to observe and think in a place. |
 | Queue | An organ's ordered row of 49 humors. |
 | Recipe | The weighted list of humors a consumable may contain. |
-| Reference price | An item's value in copper, from 1 to 90. |
+| Reference price | An item's value, from 1 to 90. |
 | Richness | How many humors a consumable contains. |
 | Slot | A unit of space in an anchor or container. |
 | Social standing | One of eight classes of person that a garment can appeal to. |
 | Storage | A container that holds anything except liquids. |
 | Tool Usage Proficiency | The band (None, Low, Medium, High) that decides which implements the hands can use. |
+| Value | The measure of prices and coins, never shown in play. |
 | Vessel | A container that holds one kind of liquid and nothing else. |
 
 ---

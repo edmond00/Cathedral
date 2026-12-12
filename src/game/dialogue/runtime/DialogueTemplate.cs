@@ -273,19 +273,16 @@ public static class DialogueTemplate
     }
 
     /// <summary>
-    /// The offered job's pay, phrased the way a villager would state it: "a copper a day", "a
-    /// copper for every twelve days of it". Reads <see cref="Job.DaysPerCoin"/> straight — the same
-    /// number the work menu will pay out on. The denomination is read from the job rather than
-    /// assumed, though every wage is copper today, as every price is.
+    /// The offered job's pay, phrased the way a villager would state it: "a pellet a day", "a
+    /// salt cake for every twelve days of it". The coin is the local coinage's (<see cref="Job.PayIn"/>),
+    /// the same the work menu will pay out in, and the days the same it will count.
     /// </summary>
     private static string JobPay(DialogueContext c)
     {
         var job = c.Npc.PendingJobOffer;
         if (job == null) return "whatever the work is worth";
 
-        string coin = job.PayCoin.ToString().ToLowerInvariant();
-        int days = Math.Max(1, (int)Math.Round(job.DaysPerCoin));
-        return days == 1 ? $"a {coin} a day" : $"a {coin} for every {days} days of it";
+        return job.PayPhrase(Cathedral.Game.Economy.Money.LocalSystem);
     }
 
     /// <summary>"a, b and c" — the Oxford-free list join these lines want.</summary>

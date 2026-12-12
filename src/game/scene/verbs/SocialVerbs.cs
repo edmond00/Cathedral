@@ -300,8 +300,15 @@ public class PickpocketVerb : Verb
 
         // Coins, always — everybody carries a few, and a purse with nothing in it would make the
         // whole verb pointless whenever the archetype has no pocket items authored.
-        int coins = 1 + System.Math.Abs(npc.NpcId.GetHashCode()) % 5;
-        reports.Add(new CoinGrantOutcome(CoinType.Copper, coins));
+        // Small change of the coinage spoken here, and now and then one better coin among it. Hashed
+        // stably from the person (string.GetHashCode differs between runs), so a pocket holds what it
+        // held. The coin is the one the realm's people carry, not the base coin, which is no coin.
+        uint h = Cathedral.Game.Narrative.Work.Job.StableHash(npc.NpcId);
+        var local = Cathedral.Game.Economy.Money.LocalSystem;
+        int coins = 1 + (int)(h % 5);
+        reports.Add(new CoinGrantOutcome(local.Smallest, coins));
+        if (local.Coins.Count >= 3 && (h / 5) % 4 == 0)
+            reports.Add(new CoinGrantOutcome(local.Coins[1], 1));
 
         // And whatever this sort of person keeps loose: a baker's crust, a reeve's tally stick.
         if (npc.Archetype is NamedNpcArchetype named)

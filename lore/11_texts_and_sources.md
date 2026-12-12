@@ -198,3 +198,50 @@ For every event: **what happened** (see the other files), then the versions a bo
    they want believed.
 4. Consider a **palimpsest**: a second text beneath, from an enemy of the first.
 5. Leave **gaps**. No in-world source knows everything, and most know very little.
+
+---
+
+## 6. The library as data
+
+The named texts of section 3, as the game holds them (`src/game/history/lore/EmpireLore.Books.cs`):
+each with its author (none for an anonymous text), its date, and **what it tells and how**. A book
+refers to events of the chronology, or to earlier books; each reference carries a **stance** (praise,
+blame, grief, scorn, neutral) and, where the book departs from the truth, **its version** (section 4).
+The true event is always the one referred to. A generated world holds one of these only once an
+imperial expedition has brought it; three were written on the lore's own worlds and are held there
+from the start.
+
+| text | by | date | tells |
+|---|---|---|---|
+| the Ten Chapters | Hesperine | −903 | the cosmos only; no event of the Ban |
+| the Eleventh Chapter | Aos | −41 | claims to be the Ten Chapters' lost chapter (praise) |
+| the Song of the Wakeful | anon. | c. −30 | the Garden Riots (praise: the Prince saw the Garden); the Quelling (grief) |
+| the Acts of the Convocation | Aos | 262 | the Convocation (praise: Aos the saintly restorer); the Eleventh Chapter (praise) |
+| the Deeds of the Lame Emperor | Verson II | c. 50 | the vote (Verson killed by the Chapter's enemies); the riots (blame); the Quelling (praise, a reluctant saviour); the Wars begun by Napel; the "cleansing fire" of Yr; Vhomanor kneeling at Sorvas; the Foundation (praise); the man at the gate (the emperor "withdrew from the world") |
+| the Ash Chronicle of Yr | anon. | c. 120 | the corpse catapults (blame); the taking of Yr (grief); the burning of Yr with its people (grief); the Foundation (scorn) |
+| the Lay of the Shoulder | anon. | c. 300 | the causeway duel (praise); Sorvas (grief: Vhomanor never knelt) |
+| the Ballad of the Silent King | anon. | c. 610 | the Salt Mound (grief: buried under his own salt for his silence) |
+| the Litany of the Island | Imaravun | c. 640 | the Vunic merchants (grief); the salt stops (praise); the Salt Mound (grief) |
+| On Going Under | Arnest Goprufid | 760 | the submarine galley (praise) |
+| Out Through the Throat | Kaeros Lougi | 780 | the two Throats and the way out (praise) |
+| the Journal of Josu Exculato | Josu Exculato, on Belune | c. 810 | his coming to Belune |
+| the Tables of Barnutum | Barnoix Barnutum | 840 | the round trip (praise); Josu's journal |
+| the Descent | anon. (Nemeth Oraun, oral), on Belune | c. 900 | the dwarfs' faith; no event |
+| the Two Faces | Firaperc | 1003 | the Ten Chapters and the Eleventh (neutral) |
+| On the Sole Hand | Alos Ban-Goerim | c. 1020 | the Burning Council (praise: Qoth's judgment); the Two Faces (scorn) |
+| the Mind of Qoth | Adelim Ban-Goerim | c. 1025 | the Burning Council (grief: it judged the form, not the truth); the Two Faces |
+| Plain Questions | Dusher Polosik | c. 1030 | the Burning Council (an accident); the three churches; the Eleventh Chapter (scorn) |
+| the Four Knights of Ban | anon. | c. 1500 | the four knights (sirens); the Delivery (a fountain) |
+| the Annals of the Salt Palace | anon. | 1703 | the Salt Mound, the springs of Belune, its kingdom, the three churches (praise); the Burning Council; the Red Night (grief) |
+| the Hours of the Veiled Empress | anon. | c. 1750 | the Night of the Well (praise); the Seagull's price and the Red Tribunal (blame); Varam hatched in her vengeance |
+| the Princess and the Seagull | anon. | c. 1790 | the Seagull's price (blame); the Night of the Well (the elf a sorcerer she wished to redeem) |
+| the Northern Letters | Gereston Bolish, on New Varam | c. 1830 | New Varam found; the Nine Pearls (praise) |
+| the Manual of Sowing | Amaury Chastel | 2540 | the three pillars; the sowing (praise) |
+| the Tide-Opera of Ysmé | anon. | c. 2560 | the Assassination (praise: the courtesan who killed a giant) |
+| the Testology | anon. | c. 2700 | the shells of an egg; no event |
+| the Relations of the Far Worlds | Clothilde Geoant | c. 2875 | the far voyages (praise); Geoant's last sailing (grief) |
+| the Register of Worlds | anon. | c. 3100 | the Second Expansion (praise); the count of worlds |
+| the Log of the Patience of Rhesis | Idrenne Sauval | 3579 | the Deep Expeditions; the elf of the temple |
+
+Generated worlds write books of their own (elegies, annals, war accounts, lives of a faith,
+polemics, commentaries...). Those come from the world's history, not from this file.

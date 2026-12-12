@@ -78,6 +78,7 @@ public partial class NarrativeController
         // dead of a wound — and nothing tells it so.
         if (SyncRoster()) ReconcileTrees();
         SettleSpent();
+        SettleScene();
         // A press kept on the pan pad keeps the map moving.
         _map.Hold(!Busy && !IsPopupVisible && !OutOfPoints && !_core.VirtualPointerOnly
                   && _core.MouseState.IsButtonDown(OpenTK.Windowing.GraphicsLibraryFramework.MouseButton.Left));
@@ -172,10 +173,12 @@ public partial class NarrativeController
         if (_previewSession.IsActive)
         {
             var snap = _previewSession.Snapshot();
-            // The hover tick, whenever new text streams in (typewriter feedback).
+            // The glyph tick while a picture appears; the hover tick whenever new text streams in
+            // (typewriter feedback) — not both at once, which is a clatter.
+            TickScenePicture(snap);
             if (snap.DisplayText != _lastPreviewText)
             {
-                PlayHoverSound();
+                if (snap.Picture is not { Revealed: false }) PlayHoverSound();
                 _lastPreviewText = snap.DisplayText;
             }
             var region = _ui.RenderPreviewBox(snap, _previewContinueHovered, _previewAnswerHovered);
@@ -210,9 +213,31 @@ public partial class NarrativeController
             return;
         }
 
-        // Idle: what the pointer is over is read again.
-        if (!IsPopupVisible && _hovered is NodeSymbol { Node: var node } && ReadingOf(node) is { } reading)
+        // Idle: what the pointer is over is read again — the scene, on the name of where the member stands.
+        if (!IsPopupVisible && SceneUnder(_lastMouseX, _lastMouseY) is { } told)
+            RenderSceneAgain(told);
+        else if (!IsPopupVisible && _hovered is NodeSymbol { Node: var node } && ReadingOf(node) is { } reading)
             _ui.RenderReadingBox(reading.Title, reading.Text, node.Block?.OutcomeReports ?? node.Dialogue?.Reports, reading.Odds);
+        _ui.RenderStatusBar(SceneInfoLine());
+    }
+
+    /// <summary>
+    /// The map alone, as a menu opened from the narration lies over it (<see cref="MapBackdrop"/>):
+    /// header, map and footer, with no box, no label and nothing lit under the pointer.
+    /// </summary>
+    public void RenderBackdrop()
+    {
+        HideMapLabel();
+        _ui.Blackout = MinimalScreen;
+        _ui.Clear();
+        _ui.RenderHeader(_active.DisplayName, Mind.Noetic, _active.MaxNoeticPoints,
+            showNoeticPoints: !InOpeningPhase, trespassing: Exploring ? IsTrespassing : null);
+        var hovered = _hovered;
+        _hovered = null;
+        _overlay.Frame = BuildFrame();
+        _hovered = hovered;
+        _map.LitWay = null;
+        _ui.RenderMap(_map, _scene, _pov.Where, Period, _overlay);
         _ui.RenderStatusBar(SceneInfoLine());
     }
 
@@ -685,7 +710,8 @@ public partial class NarrativeController
     private void UpdateMapLabel()
     {
         if (IsPopupVisible) { _mapLabelShown = false; return; }
-        var label = Busy ? null
+        // On the name of where the member stands, the scene is shown again and says more than a label.
+        var label = Busy || SceneUnder(_lastMouseX, _lastMouseY) != null ? null
                   : _map.LabelAt(_lastMouseX, _lastMouseY, tag => LabelFor((MapSymbol)tag),
                                  card => CanWalkTo(card) ? new($"walk to {NeutralNarration.AreaPhrase(card.DisplayName)}", true) : null);
         if (label == null && !_mapLabelShown) return;
@@ -828,6 +854,13 @@ public partial class NarrativeController
         if (_walk != null)
         {
             _walk.StepMs = 0;
+            return;
+        }
+
+        // A picture still appearing: the press shows it whole.
+        if (FinishScenePicture())
+        {
+            PlayClickSound();
             return;
         }
 

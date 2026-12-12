@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OpenTK.Mathematics;
 using Cathedral.Terminal;
+using Cathedral.Game.Economy;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Npc;
 using Cathedral.Game.Npc.Trade;
@@ -11,24 +12,46 @@ namespace Cathedral.Game.Management;
 
 /// <summary>
 /// Buy/sell menu, rendered as a centered bordered box (black interior, transparent surround so the
-/// 3D world stays visible behind it). Shows the NPC's catalogue for one direction; the player
-/// stages quantities with −/+ controls and confirms the exchange. Validates inventory space
-/// (buying) and owned quantity (selling), and enforces strict per-denomination affordability.
+/// 3D world stays visible behind it). Two halves, one payment:
+///
+/// <list type="bullet">
+/// <item><b>The basket</b>: the NPC's catalogue for one direction, a quantity staged per line with
+/// −/+. Validates inventory space (buying) and owned quantity (selling). No price is shown: what a
+/// thing costs is reckoned in base coins, which the player never sees.</item>
+/// <item><b>The coins</b>: one slider per coin type — the coins the party holds when buying (what it
+/// offers), the coins of the local coinage when selling (what it asks). The offer, in base coins, must
+/// reach the basket's price to buy; the asking must not pass it to sell. A foreign coin counts at
+/// <see cref="Money.ForeignRate"/> of its worth. What is overpaid is lost: no change is given.</item>
+/// </list>
+///
+/// <para>Between the two stands a vague scale (far short … lavish when buying, outrageous … a gift
+/// when selling): the one reading of the hidden price the player is given. It is purple while the
+/// trader would refuse and gold once they would take it, and CONFIRM is lit only then.</para>
+///
+/// <para>The coin sliders flow into two columns, grouped under their coinage, and page when they
+/// overflow — a party that has crossed half the world may hold a dozen kinds of coin.</para>
+///
 /// ESC is NOT handled here — the launcher opens the pause menu.
 /// </summary>
 public sealed class TradeMenuRenderer
 {
     // ── Layout ────────────────────────────────────────────────────
-    private const int BoxW      = 64;
+    private const int BoxW      = 78;
     private const int ButtonGap = 6;
 
-    // Column offsets relative to the box's left edge.
-    private const int NameOff  = 2;
-    private const int PriceOff = 34;
-    private const int MinusOff = 43;
-    private const int QtyOff   = 47;
-    private const int PlusOff  = 51;
-    private const int OwnedOff = 57;
+    // Basket columns, relative to the box's left edge.
+    private const int NameOff  = 3;
+    private const int MinusOff = 46;
+    private const int QtyOff   = 50;
+    private const int PlusOff  = 54;
+    private const int OwnedOff = 64;
+
+    // Coin columns: two of them, each a header or a slider row.
+    private const int ColW       = 36;
+    private static readonly int[] ColOff = { 3, 40 };
+    // Within a column: glyph, name, held, [-], bar, [+], count.
+    private const int CGlyph = 0, CName = 2, CNameW = 12, CHeld = 15, CMinus = 19, CBar = 22, BarW = 7, CPlus = 29, CCount = 33;
+    private const int MaxColRows = 10;
 
     // ── Colours ───────────────────────────────────────────────────
     private static readonly Vector4 Outside   = Config.Colors.Transparent;   // world shows through
@@ -38,6 +61,7 @@ public sealed class TradeMenuRenderer
     private static readonly Vector4 Label     = Config.Colors.MediumGray60;
     private static readonly Vector4 Value     = Config.Colors.LightGray75;
     private static readonly Vector4 Sep       = Config.Colors.DarkGray35;
+    private static readonly Vector4 Faint     = Config.Colors.DarkGray35;
     private static readonly Vector4 RowHovBg  = Config.Colors.DarkGray20;
     private static readonly Vector4 BtnFg     = Config.TravelUI.ClearButtonTextColor;
     private static readonly Vector4 BtnBg     = Config.TravelUI.ClearButtonBackgroundColor;
@@ -50,7 +74,24 @@ public sealed class TradeMenuRenderer
     private static readonly Vector4 OkBg      = Config.TravelUI.TravelButtonBackgroundColor;
     private static readonly Vector4 OkHovBg   = Config.TravelUI.TravelButtonHoverBackgroundColor;
     private static readonly Vector4 Disabled  = Config.Colors.DarkGray40;
-    private static readonly Vector4 Warning   = Config.Colors.OrangeYellow;
+    private static readonly Vector4 Warning   = Config.Colors.LightPurple;
+    private static readonly Vector4 Accept    = Config.Colors.GoldYellow;
+    private static readonly Vector4 Refuse    = Config.Colors.BrightPurple;
+    private static readonly Vector4 AcceptBg  = new(0.20f, 0.16f, 0.04f, 1f);   // a near-black with a gold cast
+    private static readonly Vector4 RefuseBg  = new(0.16f, 0.05f, 0.17f, 1f);   // a near-black with a purple cast
+    private static readonly Vector4 BarEmpty  = Config.Colors.DarkGray35;
+
+    /// <summary>The vague scale, worst to best for the player, and the ratio of offer to price each starts at.</summary>
+    private static readonly (string Word, double From)[] BuyScale =
+    {
+        ("far short", 0.0), ("short", 0.5), ("nearly", 0.9), ("fair", 1.0), ("generous", 1.2), ("lavish", 1.6),
+    };
+
+    /// <summary>The selling scale, by the ratio of asking to price; acceptable up to "fair".</summary>
+    private static readonly (string Word, double From)[] SellScale =
+    {
+        ("a gift", 0.0), ("cheap", 0.5), ("fair", 0.85), ("nearly", 1.0 + 1e-9), ("too much", 1.2), ("outrageous", 1.6),
+    };
 
     // ── Dependencies ──────────────────────────────────────────────
     private readonly TerminalHUD     _terminal;
@@ -60,10 +101,14 @@ public sealed class TradeMenuRenderer
     private readonly TradeMode       _mode;
     private readonly NpcTradeCatalog? _catalog;
     private readonly int[]           _staged;
+    private readonly CoinSystem      _local;
+    private readonly List<Coin>      _coins;
+    private readonly int[]           _offered;
 
     // ── State ─────────────────────────────────────────────────────
     private string _message = string.Empty;
     private int    _hoverMouseX = -1, _hoverMouseY = -1;
+    private int    _page;
 
     // Box geometry + hit rects, computed each Render and reused by hit-testing.
     private int _boxX, _boxY, _boxH;
@@ -71,6 +116,9 @@ public sealed class TradeMenuRenderer
     private int _buttonsRow = int.MinValue;
     private int _leaveX0, _leaveX1;
     private int _confirmX0, _confirmX1;
+    private int _pagerRow = int.MinValue, _prevX0, _prevX1, _nextX0, _nextX1;
+    /// <summary>Where each coin's slider row was drawn this frame: (coin index, x of its column, y).</summary>
+    private readonly List<(int Coin, int X, int Y)> _coinRows = new();
 
     /// <summary>Set once the player confirms or leaves the menu.</summary>
     public bool IsComplete { get; private set; }
@@ -87,9 +135,79 @@ public sealed class TradeMenuRenderer
         _mode     = mode;
         _catalog  = mode == TradeMode.Buy ? npc.BuyCatalog : npc.SellCatalog;
         _staged   = new int[_catalog?.Offers.Count ?? 0];
+        _local    = Money.LocalSystem;
+        _coins    = CoinsOnOffer();
+        _offered  = new int[_coins.Count];
     }
 
     private IReadOnlyList<TradeOffer> Offers => _catalog?.Offers ?? Array.Empty<TradeOffer>();
+
+    /// <summary>
+    /// The coins a slider is given for. Buying: every coin the party holds, the local coinage first,
+    /// then the others in the order the purse lists them. Selling: the local coinage's, since a trader
+    /// pays in their own money.
+    /// </summary>
+    private List<Coin> CoinsOnOffer()
+    {
+        if (_mode == TradeMode.Sell) return _local.Coins.ToList();
+        var order = Money.Systems.ToList();
+        int Rank(CoinSystem s) { int i = order.IndexOf(s); return s == _local ? -1 : i < 0 ? order.Count : i; }
+        return _party.Holdings()
+                     .Where(h => h.Count > 0)
+                     .Select(h => h.Coin)
+                     .OrderBy(c => Rank(c.System!)).ThenBy(c => c.System!.Name).ThenBy(c => c.Value)
+                     .ToList();
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // The reckoning — what the basket costs, what the coins are worth, and the word between them
+    // ═══════════════════════════════════════════════════════════════
+
+    /// <summary>The basket's price in base coins. Never shown.</summary>
+    public int Price => Offers.Select((o, i) => o.UnitPrice * _staged[i]).Sum();
+
+    /// <summary>The coins on the sliders, in base coins as this trader reckons them (foreign at a loss).</summary>
+    public int OfferWorth => Money.WorthTo(_coins.Select((c, i) => (c, _offered[i])), _local);
+
+    /// <summary>Whether the trader would take the exchange as it stands.</summary>
+    public bool Acceptable => Price > 0 && (_mode == TradeMode.Buy ? OfferWorth >= Price : OfferWorth <= Price);
+
+    /// <summary>The scale's word for the exchange as it stands, or null with nothing in the basket.</summary>
+    public string? Word => ScaleIndex() is int i ? Scale[i].Word : null;
+
+    private (string Word, double From)[] Scale => _mode == TradeMode.Buy ? BuyScale : SellScale;
+
+    private int? ScaleIndex()
+    {
+        int price = Price;
+        if (price <= 0) return null;
+        double r = OfferWorth / (double)price;
+        if (_mode == TradeMode.Buy && OfferWorth >= price && r < 1.0) r = 1.0;   // rounding never makes a fair offer "nearly"
+        int idx = 0;
+        for (int i = 0; i < Scale.Length; i++) if (r >= Scale[i].From) idx = i;
+        // A sale asked at exactly the price is fair, and one coin over it is not.
+        if (_mode == TradeMode.Sell && OfferWorth > price && idx < 3) idx = 3;
+        if (_mode == TradeMode.Sell && OfferWorth <= price && idx > 2) idx = 2;
+        return idx;
+    }
+
+    /// <summary>How many of a coin its slider runs to.</summary>
+    private int MaxOf(int c)
+    {
+        if (_mode == TradeMode.Buy) return Math.Min(999, _party.Get(_coins[c]));
+        // Asking runs to a little past the price, so "too much" can be reached; never further.
+        int price = Price;
+        if (price <= 0) return 0;
+        return Math.Min(999, (int)Math.Ceiling(price * 1.6 / _coins[c].Value));
+    }
+
+    /// <summary>The most this party could pay with everything it holds, as this trader reckons it.</summary>
+    private int Wealth => Money.WorthTo(_party.Holdings(), _local);
+
+    private void ClampOffer()
+    {
+        for (int c = 0; c < _coins.Count; c++) _offered[c] = Math.Clamp(_offered[c], 0, MaxOf(c));
+    }
 
     // ═══════════════════════════════════════════════════════════════
     // Input
@@ -100,9 +218,7 @@ public sealed class TradeMenuRenderer
     /// <summary>
     /// Stable identity of the clickable element under (x, y), or null when there is none — the same
     /// contract <c>SettingsMenuRenderer.GetHoveredControlId</c> has, so the controller's one
-    /// "tick when the hovered element changes" rule covers this screen too. It had no tick at all:
-    /// every button here highlighted in silence, which reads as an unresponsive screen next to the
-    /// menus either side of it.
+    /// "tick when the hovered element changes" rule covers this screen too.
     ///
     /// <para>Mirrors <see cref="OnMouseClick"/>'s regions exactly. Anything that grows a click target
     /// there needs a case here, or that target goes quiet.</para>
@@ -114,6 +230,11 @@ public sealed class TradeMenuRenderer
             if (_confirmX0 != int.MinValue && x >= _confirmX0 && x < _confirmX1) return "trade:confirm";
             if (x >= _leaveX0 && x < _leaveX1) return "trade:leave";
         }
+        if (y == _pagerRow)
+        {
+            if (x >= _prevX0 && x < _prevX1) return "trade:page-prev";
+            if (x >= _nextX0 && x < _nextX1) return "trade:page-next";
+        }
 
         for (int i = 0; i < Offers.Count; i++)
         {
@@ -122,12 +243,19 @@ public sealed class TradeMenuRenderer
             if (x >= _boxX + PlusOff  && x < _boxX + PlusOff  + 3) return $"trade:plus:{i}";
         }
 
+        foreach (var (c, cx, cy) in _coinRows)
+        {
+            if (y != cy) continue;
+            if (x >= cx + CMinus && x < cx + CMinus + 3) return $"trade:coin-minus:{c}";
+            if (x >= cx + CPlus  && x < cx + CPlus  + 3) return $"trade:coin-plus:{c}";
+            if (x >= cx + CBar   && x < cx + CBar + BarW) return $"trade:coin-bar:{c}:{x - cx - CBar}";
+        }
+
         return null;
     }
 
     public void OnMouseClick(int x, int y)
     {
-        // Buttons row.
         if (y == _buttonsRow)
         {
             if (x >= _confirmX0 && x < _confirmX1)
@@ -137,20 +265,56 @@ public sealed class TradeMenuRenderer
             }
             if (x >= _leaveX0 && x < _leaveX1) { IsComplete = true; return; }
         }
+        if (y == _pagerRow)
+        {
+            if (x >= _prevX0 && x < _prevX1) { _page = Math.Max(0, _page - 1); return; }
+            if (x >= _nextX0 && x < _nextX1) { _page++; return; }
+        }
 
-        // −/+ per row.
         for (int i = 0; i < Offers.Count; i++)
         {
             if (y != _rowY0 + i) continue;
-
             if (x >= _boxX + MinusOff && x < _boxX + MinusOff + 3) { Decrement(i); return; }
             if (x >= _boxX + PlusOff  && x < _boxX + PlusOff  + 3) { Increment(i); return; }
         }
+
+        foreach (var (c, cx, cy) in _coinRows)
+        {
+            if (y != cy) continue;
+            if (x >= cx + CMinus && x < cx + CMinus + 3) { SetOffered(c, _offered[c] - 1); return; }
+            if (x >= cx + CPlus  && x < cx + CPlus  + 3) { SetOffered(c, _offered[c] + 1); return; }
+            if (x >= cx + CBar && x < cx + CBar + BarW)
+            {
+                // A cell of the bar stands for a share of the slider's run: the last cell is all of it.
+                int k = x - cx - CBar;
+                int max = MaxOf(c);
+                SetOffered(c, (int)Math.Round((k + 1) * max / (double)BarW));
+                return;
+            }
+        }
+    }
+
+    /// <summary>The wheel over a coin's row moves its slider one coin.</summary>
+    public void OnMouseWheel(float delta)
+    {
+        foreach (var (c, cx, cy) in _coinRows)
+            if (_hoverMouseY == cy && _hoverMouseX >= cx && _hoverMouseX < cx + ColW)
+            {
+                SetOffered(c, _offered[c] + (delta > 0 ? 1 : -1));
+                return;
+            }
+    }
+
+    private void SetOffered(int c, int n)
+    {
+        _offered[c] = Math.Clamp(n, 0, MaxOf(c));
+        _message = string.Empty;
     }
 
     private void Decrement(int i)
     {
         if (_staged[i] > 0) _staged[i]--;
+        ClampOffer();
         _message = string.Empty;
     }
 
@@ -159,9 +323,9 @@ public sealed class TradeMenuRenderer
         var offer = Offers[i];
         if (_mode == TradeMode.Buy)
         {
-            if (!AffordableWith(WithExtra(i)))
+            if (Price + offer.UnitPrice > Wealth)
             {
-                _message = $"Not enough {offer.Coin.ToString().ToLowerInvariant()} coins.";
+                _message = "All your coin together would not pay for more.";
                 return;
             }
             if (!FitsWith(WithExtra(i)))
@@ -187,6 +351,71 @@ public sealed class TradeMenuRenderer
             _staged[i]++;
             _message = string.Empty;
         }
+        ClampOffer();
+    }
+
+    private bool CanIncrement(int i) => _mode == TradeMode.Buy
+        ? Price + Offers[i].UnitPrice <= Wealth && FitsWith(WithExtra(i))
+        : _staged[i] < OwnedInfo(Offers[i]).sellable;
+
+    // ═══════════════════════════════════════════════════════════════
+    // CLI
+    // ═══════════════════════════════════════════════════════════════
+
+    /// <summary>Stages <paramref name="count"/> of a catalogue line, named by its position, display name or item id, by pressing + and − as a player would.</summary>
+    public string CliStage(string name, int count)
+    {
+        int i = int.TryParse(name, out int at) && at >= 0 && at < Offers.Count ? at : Offers.ToList().FindIndex(o => string.Equals(o.DisplayName, name, StringComparison.OrdinalIgnoreCase)
+                                            || string.Equals(o.Prototype.ItemId, name, StringComparison.OrdinalIgnoreCase)
+                                            || string.Equals(o.Prototype.DisplayName, name, StringComparison.OrdinalIgnoreCase));
+        if (i < 0) return $"error: trade stage — no line \"{name}\" in the catalogue";
+        while (_staged[i] > count) Decrement(i);
+        while (_staged[i] < count && CanIncrement(i)) Increment(i);
+        if (_staged[i] < count) { Increment(i); return $"error: trade stage {name} — stopped at {_staged[i]}: {_message}"; }
+        return $"ok: trade stage {Offers[i].DisplayName} {_staged[i]}";
+    }
+
+    /// <summary>Sets a coin's slider, named by low|middle|high of the local coinage, or by the coin's name, plural or id.</summary>
+    public string CliCoin(string name, int count)
+    {
+        var ranked = name.ToLowerInvariant() switch
+        {
+            "low"    => _local.AtRank(CoinRank.Lowest),
+            "middle" => _local.AtRank(CoinRank.Middle),
+            "high"   => _local.AtRank(CoinRank.Highest),
+            _        => null,
+        };
+        int c = ranked != null ? _coins.IndexOf(ranked) : _coins.FindIndex(k => string.Equals(k.Name, name, StringComparison.OrdinalIgnoreCase)
+                                   || string.Equals(k.Plural, name, StringComparison.OrdinalIgnoreCase)
+                                   || string.Equals(k.Id, name, StringComparison.OrdinalIgnoreCase));
+        if (c < 0) return $"error: trade coin — no slider for \"{name}\"";
+        SetOffered(c, count);
+        return _offered[c] == count ? $"ok: trade coin {_coins[c].Name} {count}"
+                                    : $"error: trade coin {_coins[c].Name} — slider runs to {MaxOf(c)}, set to {_offered[c]}";
+    }
+
+    /// <summary>Presses CONFIRM; false when it is not lit.</summary>
+    public bool CliConfirm()
+    {
+        if (!CanConfirm()) return false;
+        ApplyAndClose();
+        return true;
+    }
+
+    /// <summary>
+    /// The menu by numbers, for <c>inspect trade</c>. The price and the offer's worth are printed here
+    /// because a script has to assert the rule, and nothing on screen says either.
+    /// </summary>
+    public IEnumerable<string> CliLines()
+    {
+        yield return $"trade mode={_mode.ToString().ToLowerInvariant()} local={_local.Id} price={Price} offer={OfferWorth} "
+                   + $"word={(Word ?? "none").Replace(' ', '_')} acceptable={(Acceptable ? "yes" : "no")} confirm={(CanConfirm() ? "lit" : "dim")}";
+        for (int i = 0; i < Offers.Count; i++)
+            yield return $"trade line \"{Offers[i].DisplayName}\" staged={_staged[i]}"
+                       + (_mode == TradeMode.Sell ? $" have={OwnedInfo(Offers[i]).sellable}" : "");
+        for (int c = 0; c < _coins.Count; c++)
+            yield return $"trade coin {_coins[c].Id} name={_coins[c].Name} system={_coins[c].System?.Id} "
+                       + $"{(Money.IsLocal(_coins[c], _local) ? "local" : "foreign")} held={_party.Get(_coins[c])} offered={_offered[c]} max={MaxOf(c)}";
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -198,19 +427,6 @@ public sealed class TradeMenuRenderer
         var q = (int[])_staged.Clone();
         q[i]++;
         return q;
-    }
-
-    /// <summary>True when the party can afford the staged buys, grouped by coin denomination.</summary>
-    private bool AffordableWith(int[] q)
-    {
-        var sums = new Dictionary<CoinType, int>();
-        for (int i = 0; i < Offers.Count; i++)
-        {
-            if (q[i] <= 0) continue;
-            var c = Offers[i].Coin;
-            sums[c] = sums.GetValueOrDefault(c) + q[i] * Offers[i].UnitPrice;
-        }
-        return sums.All(kv => _party.CanAfford(kv.Key, kv.Value));
     }
 
     /// <summary>True when every staged bought unit can be placed (virtual inventory simulation).</summary>
@@ -274,63 +490,43 @@ public sealed class TradeMenuRenderer
     {
         if (Offers.Count == 0) return false;
         if (_staged.All(q => q == 0)) return false;
-        if (_mode == TradeMode.Buy)
-            return AffordableWith(_staged) && FitsWith(_staged);
-        return true; // selling: capped at increment time; always valid
+        if (!Acceptable) return false;
+        if (_mode == TradeMode.Buy) return FitsWith(_staged) && _coins.Select((c, i) => _party.CanAfford(c, _offered[i])).All(b => b);
+        return true; // selling: capped at increment time
     }
 
     // ═══════════════════════════════════════════════════════════════
     // Apply
     // ═══════════════════════════════════════════════════════════════
 
-    /// <summary>
-    /// Delivers one unit of an offer. For a bundle the vessel is filled before it is handed over,
-    /// so the liquid never has to find a home on its own — placing the bottle first and pouring
-    /// afterwards would fail whenever the buyer owns no other vessel.
-    /// </summary>
-    private bool BuyOne(TradeOffer offer)
-    {
-        if (offer.VesselPrototype is null)
-            return _member.AcquireItem(ItemRegistry.NewInstance(offer.Prototype));
-
-        var vessel = ItemRegistry.NewInstance(offer.VesselPrototype);
-        var liquid = ItemRegistry.NewInstance(offer.Prototype);
-
-        if (vessel is not IContainer container || !container.TryAdd(liquid)) return false;
-        return _member.AcquireItem(vessel);
-    }
-
     private void ApplyAndClose()
     {
         if (_mode == TradeMode.Buy)
         {
+            // One payment for the whole basket, and no change: what is offered over the price is the
+            // trader's. CanConfirm has already checked every coin is held.
+            for (int c = 0; c < _coins.Count; c++)
+                if (_offered[c] > 0) _party.TrySpend(_coins[c], _offered[c]);
             for (int i = 0; i < Offers.Count; i++)
-            {
-                var offer = Offers[i];
                 for (int k = 0; k < _staged[i]; k++)
-                {
-                    if (!_party.TrySpend(offer.Coin, offer.UnitPrice)) break;        // funds guard
-                    if (!BuyOne(offer)) { _party.Add(offer.Coin, offer.UnitPrice); break; } // space guard → refund
-                }
-            }
+                    if (!BuyOne(Offers[i])) break;   // FitsWith said it would fit; a miss here is lost
         }
         else // Sell
         {
             for (int i = 0; i < Offers.Count; i++)
             {
-                var offer = Offers[i];
                 int toSell = _staged[i];
                 if (toSell <= 0) continue;
-
-                foreach (var (primary, vessel) in MatchingStock(offer).Take(toSell))
+                foreach (var (primary, vessel) in MatchingStock(Offers[i]).Take(toSell))
                 {
                     // Remove the contents first: removing the vessel first would take its contents
                     // out of GetAllItems' reach and strand the liquid.
                     if (!_member.RemoveItem(primary)) continue;
                     if (vessel != null) _member.RemoveItem(vessel);
-                    _party.Add(offer.Coin, offer.UnitPrice);
                 }
             }
+            for (int c = 0; c < _coins.Count; c++)
+                if (_offered[c] > 0) _party.Add(_coins[c], _offered[c]);
         }
 
         IsComplete = true;
@@ -340,18 +536,64 @@ public sealed class TradeMenuRenderer
     // Render
     // ═══════════════════════════════════════════════════════════════
 
+    /// <summary>One cell of the coin section: a coinage's heading or a coin's slider.</summary>
+    private readonly record struct CoinCell(CoinSystem System, int Coin, bool Continued)
+    {
+        public bool IsHeader => Coin < 0;
+    }
+
+    /// <summary>
+    /// The coin section laid out as pages of two columns. Each coinage opens with its heading; a
+    /// heading is never left alone at the foot of a column, and a coinage that runs over into the next
+    /// column is headed again there.
+    /// </summary>
+    private List<List<List<CoinCell>>> LayCoins(int rows)
+    {
+        var pages = new List<List<List<CoinCell>>>();
+        var page  = new List<List<CoinCell>> { new() };
+        void NextColumn()
+        {
+            if (page.Count == 2) { pages.Add(page); page = new List<List<CoinCell>> { new() }; }
+            else page.Add(new List<CoinCell>());
+        }
+
+        foreach (var group in _coins.Select((coin, i) => (coin, i)).GroupBy(t => t.coin.System!))
+        {
+            var col = page[^1];
+            int need = 1 + group.Count();                       // the heading and every coin
+            // A coinage starts a fresh column when it would not fit whole in what is left of this one
+            // but would in a fresh one — or when not even its heading and one coin would fit here.
+            if (col.Count > 0 && (col.Count + 1 + need > rows && need <= rows || col.Count + 3 > rows))
+            { NextColumn(); col = page[^1]; }
+            else if (col.Count > 0) col.Add(new CoinCell(group.Key, -2, false));   // a blank row between coinages
+            col.Add(new CoinCell(group.Key, -1, false));
+            foreach (var (_, i) in group)
+            {
+                if (col.Count >= rows)
+                {
+                    NextColumn();
+                    col = page[^1];
+                    col.Add(new CoinCell(group.Key, -1, true));
+                }
+                col.Add(new CoinCell(group.Key, i, false));
+            }
+        }
+        if (page[0].Count > 0) pages.Add(page);
+        return pages;
+    }
+
     public void Render()
     {
         // Transparent surround: the (dimmed) 3D world stays visible outside the box.
         _terminal.Fill(' ', Config.Colors.White, Outside);
+        _coinRows.Clear();
+        _pagerRow = int.MinValue;
 
-        string title = _mode == TradeMode.Buy
-            ? $"Buying from {Cathedral.Game.Npc.NpcLabelResolver.ShortLabel(_npc)}"
-            : $"Selling to {Cathedral.Game.Npc.NpcLabelResolver.ShortLabel(_npc)}";
+        string who = Cathedral.Game.Npc.NpcLabelResolver.ShortLabel(_npc);
+        string title = _mode == TradeMode.Buy ? $"Buying from {who}" : $"Selling to {who}";
 
         if (Offers.Count == 0)
         {
-            // (blank) title <break> notice <break> buttons (blank)
             DrawBox(11);
             int ey = _boxY + 2;
             CenteredInBox(ey++, Truncate(title, BoxW - 4), Title, Bg);
@@ -362,32 +604,58 @@ public sealed class TradeMenuRenderer
             return;
         }
 
-        // (blank) title / wallet <break> header / rule / blank / items… <break> [total] / message / rule / blank / buttons (blank)
-        bool showTotal = _mode == TradeMode.Buy;
-        DrawBox(17 + Offers.Count + (showTotal ? 1 : 0));
+        // How many rows the coin columns may take: whatever the terminal leaves, up to MaxColRows.
+        // Fixed rows: 2 border + 1 blank + title + reckoned + break(3) + head + rule + blank + break(3)
+        //            + blank + section rows + blank + pager? + break(3) + scale + message + rule + blank + buttons + blank.
+        const int fixedRows = 23;
+        int room = _terminal.Height - 2 - fixedRows - Offers.Count;
+        int colRows = Math.Clamp(room, 3, MaxColRows);
+        var pages = LayCoins(colRows);
+        // Everything fits on one page: lay it again in the shortest columns that still hold it, so the
+        // coinages are shared between the two columns rather than piled into the first.
+        if (pages.Count == 1)
+            for (int r = 3; r < colRows; r++)
+            {
+                var tighter = LayCoins(r);
+                if (tighter.Count == 1) { pages = tighter; break; }
+            }
+        _page = Math.Clamp(_page, 0, Math.Max(0, pages.Count - 1));
+        int sectionRows = pages.Count == 0 ? 1 : Math.Max(1, pages.Max(p => p.Max(c => c.Count)));
+        bool pager = pages.Count > 1;
 
-        int y = _boxY + 2;   // one blank row under the top border
+        DrawBox(fixedRows - 2 + Offers.Count + sectionRows + (pager ? 1 : 0));
+
+        int y = _boxY + 2;
         CenteredInBox(y++, Truncate(title, BoxW - 4), Title, Bg);
-        RenderWallet(y++);
+        CenteredInBox(y++, Truncate($"reckoned in the {_local.Name.ToLowerInvariant()}", BoxW - 4), Label, Bg);
         DrawSectionBreak(ref y);
 
-        // Column headers, underlined by their own rule (a table head, not a section break).
-        _terminal.Text(_boxX + NameOff,  y, "Item",  Label, Bg);
-        _terminal.Text(_boxX + PriceOff, y, "Price", Label, Bg);
+        // ── The basket ──
+        _terminal.Text(_boxX + NameOff, y, _mode == TradeMode.Buy ? "Wares" : "Your goods", Label, Bg);
         _terminal.Text(_boxX + QtyOff - 1, y, "Qty", Label, Bg);
         if (_mode == TradeMode.Sell) _terminal.Text(_boxX + OwnedOff, y, "Have", Label, Bg);
         y++;
         DrawSeparator(y++);
         y++;
-
         _rowY0 = y;
-        for (int i = 0; i < Offers.Count; i++)
-            RenderOfferRow(i, y++);
+        for (int i = 0; i < Offers.Count; i++) RenderOfferRow(i, y++);
 
+        // ── The coins ──
+        DrawSectionBreak(ref y, _mode == TradeMode.Buy ? "YOUR OFFER" : "YOUR ASKING");
+        if (pages.Count == 0)
+            CenteredInBox(y, _mode == TradeMode.Buy ? "Your purse is empty." : "Nothing to ask for.", Faint, Bg);
+        else
+            for (int col = 0; col < pages[_page].Count; col++)
+            {
+                int cy = y;
+                foreach (var cell in pages[_page][col]) RenderCoinCell(cell, _boxX + ColOff[col], cy++);
+            }
+        y += sectionRows;
+        if (pager) RenderPager(y++, pages.Count);
+
+        // ── The word, the message, the buttons ──
         DrawSectionBreak(ref y);
-        if (showTotal) RenderTotals(y++);
-        // Reserved even when empty — this row also serves as the breathing row above the rule below,
-        // so the totals never sit two blank rows away from it.
+        RenderScale(y++);
         CenteredInBox(y, Truncate(_message, BoxW - 4), Warning, Bg);
         y++;
         DrawSeparator(y++);
@@ -400,69 +668,108 @@ public sealed class TradeMenuRenderer
         var offer = Offers[i];
 
         // The row lights only while one of its −/+ buttons is under the cursor — the only clickable
-        // part of it — so the item and price the click will change are easy to read across; the button
-        // itself takes the stronger highlight (DrawStepButton). Lit from anywhere on the row, it
-        // promised a click the name and price columns never answered.
-        bool rowHov = _hoverMouseY == y
-                   && (OverStepButton(_boxX + MinusOff) || OverStepButton(_boxX + PlusOff));
+        // part of it — so the line the click will change is easy to read across.
+        bool rowHov = _hoverMouseY == y && (OverStepButton(_boxX + MinusOff) || OverStepButton(_boxX + PlusOff));
         Vector4 bg = rowHov ? RowHovBg : Bg;
         _terminal.FillRect(_boxX + 1, y, BoxW - 2, 1, ' ', Value, bg);
 
         // The offer's own name, not the item's: a bundle is sold as "bottle of ale".
-        _terminal.Text(_boxX + NameOff, y, Truncate(offer.DisplayName, PriceOff - NameOff - 1), Value, bg);
+        _terminal.Text(_boxX + NameOff, y, Truncate(offer.DisplayName, MinusOff - NameOff - 2), Value, bg);
 
-        _terminal.Text(_boxX + PriceOff, y, $"{offer.UnitPrice}", Value, bg);
-        _terminal.SetCell(_boxX + PriceOff + $"{offer.UnitPrice}".Length, y, CoinGlyph(offer.Coin), CoinColor(offer.Coin), bg);
-
-        // − qty +
-        bool canDec = _staged[i] > 0;
-        bool canInc = _mode == TradeMode.Buy
-            ? AffordableWith(WithExtra(i)) && FitsWith(WithExtra(i))
-            : _staged[i] < OwnedInfo(offer).sellable;
-
-        DrawStepButton(_boxX + MinusOff, y, "[-]", canDec, bg);
-        _terminal.Text(_boxX + QtyOff, y, $"{_staged[i]}", _staged[i] > 0 ? Title : Value, bg);
-        DrawStepButton(_boxX + PlusOff, y, "[+]", canInc, bg);
+        DrawStepButton(_boxX + MinusOff, y, "[-]", _staged[i] > 0, bg);
+        string q = $"{_staged[i]}";
+        _terminal.Text(_boxX + QtyOff + 1 - q.Length / 2, y, q, _staged[i] > 0 ? Title : Value, bg);
+        DrawStepButton(_boxX + PlusOff, y, "[+]", CanIncrement(i), bg);
 
         if (_mode == TradeMode.Sell)
             _terminal.Text(_boxX + OwnedOff, y, $"{OwnedInfo(offer).sellable}", Label, bg);
     }
 
-    private void RenderTotals(int y)
+    private void RenderCoinCell(CoinCell cell, int x, int y)
     {
-        var sums = new Dictionary<CoinType, int>();
-        for (int i = 0; i < Offers.Count; i++)
+        if (cell.Coin == -2) return;   // the blank between two coinages
+        if (cell.IsHeader)
         {
-            if (_staged[i] <= 0) continue;
-            var c = Offers[i].Coin;
-            sums[c] = sums.GetValueOrDefault(c) + _staged[i] * Offers[i].UnitPrice;
-        }
-        if (sums.Count == 0)
-        {
-            CenteredInBox(y, "Total: —", Label, Bg);
+            bool local = cell.System == _local;
+            string name = cell.System.Name + (cell.Continued ? " (cont.)" : "");
+            string tag  = local ? "" : " · foreign";
+            _terminal.Text(x, y, Truncate(name, ColW - tag.Length), local ? Value : Label, Bg);
+            if (tag.Length > 0) _terminal.Text(x + Math.Min(name.Length, ColW - tag.Length), y, tag, Faint, Bg);
             return;
         }
 
-        string total = string.Join("  ", sums.Select(kv => $"{kv.Value}{CoinGlyph(kv.Key)}"));
-        CenteredInBox(y, $"Total: {total}", Value, Bg);
+        int c = cell.Coin;
+        var coin = _coins[c];
+        _coinRows.Add((c, x, y));
+        int max = MaxOf(c);
+        bool rowHov = _hoverMouseY == y && _hoverMouseX >= x + CMinus && _hoverMouseX < x + CPlus + 3;
+        Vector4 bg = rowHov ? RowHovBg : Bg;
+        _terminal.FillRect(x - 1, y, ColW + 1, 1, ' ', Value, bg);
+
+        bool dead = max == 0;
+        _terminal.SetCell(x + CGlyph, y, coin.Glyph, dead ? Disabled : coin.Color, bg);
+        _terminal.Text(x + CName, y, Truncate(coin.Name, CNameW), dead ? Disabled : Value, bg);
+        if (_mode == TradeMode.Buy)
+        {
+            string held = $"{_party.Get(coin)}";
+            _terminal.Text(x + CHeld + 3 - held.Length, y, held, Faint, bg);
+        }
+
+        DrawStepButton(x + CMinus, y, "[-]", _offered[c] > 0, bg);
+        int filled = max <= 0 ? 0 : (int)Math.Round(_offered[c] * (double)BarW / max);
+        if (_offered[c] > 0) filled = Math.Max(1, filled);
+        bool barHov = _hoverMouseY == y && _hoverMouseX >= x + CBar && _hoverMouseX < x + CBar + BarW && !dead;
+        for (int k = 0; k < BarW; k++)
+        {
+            bool on = k < filled;
+            bool under = barHov && k == _hoverMouseX - x - CBar;
+            Vector4 fg = dead ? Faint : on ? coin.Color : BarEmpty;
+            _terminal.SetCell(x + CBar + k, y, on ? '▰' : '▱', under ? StepHovFg : fg, under ? StepHovBg : bg);
+        }
+        DrawStepButton(x + CPlus, y, "[+]", _offered[c] < max, bg);
+        string n = $"{_offered[c]}";
+        _terminal.Text(x + CCount + 3 - n.Length, y, n, _offered[c] > 0 ? Title : dead ? Disabled : Value, bg);
     }
 
-    /// <summary>Centered party purse, one colored segment per denomination.</summary>
-    private void RenderWallet(int y)
+    private void RenderPager(int y, int count)
     {
-        (string text, Vector4 color)[] segs =
-        {
-            ($"{_party.Gold}{Config.Symbols.GoldCoinSymbol}",     Config.Colors.CoinGold),
-            ($"{_party.Silver}{Config.Symbols.SilverCoinSymbol}", Config.Colors.CoinSilver),
-            ($"{_party.Copper}{Config.Symbols.CopperCoinSymbol}", Config.Colors.CoinCopper),
-        };
-        const int gap = 2;
-        int len = segs.Sum(s => s.text.Length) + gap * (segs.Length - 1);
+        const string prev = "◂ prev", next = "next ▸";
+        string mid = $"  coins {_page + 1}/{count}  ";
+        int total = prev.Length + mid.Length + next.Length;
+        int x = _boxX + (BoxW - total) / 2;
+        _pagerRow = y;
+        _prevX0 = x; _prevX1 = x + prev.Length;
+        _nextX0 = _prevX1 + mid.Length; _nextX1 = _nextX0 + next.Length;
+        bool canPrev = _page > 0, canNext = _page < count - 1;
+        bool hp = canPrev && _hoverMouseY == y && _hoverMouseX >= _prevX0 && _hoverMouseX < _prevX1;
+        bool hn = canNext && _hoverMouseY == y && _hoverMouseX >= _nextX0 && _hoverMouseX < _nextX1;
+        _terminal.Text(_prevX0, y, prev, canPrev ? (hp ? BtnHovFg : BtnFg) : Disabled, hp ? BtnHovBg : Bg);
+        _terminal.Text(_prevX1, y, mid, Label, Bg);
+        _terminal.Text(_nextX0, y, next, canNext ? (hn ? BtnHovFg : BtnFg) : Disabled, hn ? BtnHovBg : Bg);
+    }
+
+    /// <summary>
+    /// The vague scale: every word of it in a row, the one that fits the exchange lit — gold where the
+    /// trader would take it, purple where they would not. Nothing in the basket lights nothing.
+    /// </summary>
+    private void RenderScale(int y)
+    {
+        string head = _mode == TradeMode.Buy ? "Offer: " : "Asking: ";
+        const string gap = "  ";
+        var words = Scale.Select(s => s.Word).ToArray();
+        int len = head.Length + words.Sum(w => w.Length + 2) + gap.Length * (words.Length - 1);
         int x = _boxX + (BoxW - len) / 2;
-        foreach (var s in segs)
+        _terminal.Text(x, y, head, Label, Bg);
+        x += head.Length;
+        int? lit = ScaleIndex();
+        bool ok = Acceptable;
+        for (int i = 0; i < words.Length; i++)
         {
-            _terminal.Text(x, y, s.text, s.color, Bg);
-            x += s.text.Length + gap;
+            bool on = lit == i;
+            Vector4 fg = on ? (ok ? Accept : Refuse) : Faint;
+            Vector4 bg = on ? (ok ? AcceptBg : RefuseBg) : Bg;
+            _terminal.Text(x, y, $" {words[i]} ", fg, bg);
+            x += words[i].Length + 2 + (i < words.Length - 1 ? gap.Length : 0);
         }
     }
 
@@ -481,7 +788,11 @@ public sealed class TradeMenuRenderer
             return;
         }
 
-        string confirmLabel = _mode == TradeMode.Buy ? "[ Confirm purchase ]" : "[ Confirm sale ]";
+        // Overpaying is allowed and the excess is lost, so the button says so when it would be.
+        bool overpaying = _mode == TradeMode.Buy && Acceptable && OfferWorth > Price;
+        string confirmLabel = _mode == TradeMode.Buy
+            ? (overpaying ? "[ Pay, keep no change ]" : "[ Confirm purchase ]")
+            : "[ Confirm sale ]";
         int total = leaveLabel.Length + ButtonGap + confirmLabel.Length;
         int x = _boxX + (BoxW - total) / 2;
 
@@ -506,6 +817,26 @@ public sealed class TradeMenuRenderer
         Vector4 fg = enabled ? (hov ? StepHovFg : Value) : Disabled;
         Vector4 bg = hov ? StepHovBg : rowBg;
         _terminal.Text(x, y, label, fg, bg);
+    }
+
+    private static string Truncate(string s, int max) =>
+        s.Length <= max ? s : (max <= 1 ? s.Substring(0, Math.Max(0, max)) : s.Substring(0, max - 1) + "…");
+
+    /// <summary>
+    /// Delivers one unit of an offer. For a bundle the vessel is filled before it is handed over,
+    /// so the liquid never has to find a home on its own — placing the bottle first and pouring
+    /// afterwards would fail whenever the buyer owns no other vessel.
+    /// </summary>
+    private bool BuyOne(TradeOffer offer)
+    {
+        if (offer.VesselPrototype is null)
+            return _member.AcquireItem(ItemRegistry.NewInstance(offer.Prototype));
+
+        var vessel = ItemRegistry.NewInstance(offer.VesselPrototype);
+        var liquid = ItemRegistry.NewInstance(offer.Prototype);
+
+        if (vessel is not IContainer container || !container.TryAdd(liquid)) return false;
+        return _member.AcquireItem(vessel);
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -563,23 +894,6 @@ public sealed class TradeMenuRenderer
         int x = _boxX + (BoxW - text.Length) / 2;
         _terminal.Text(x, y, text, fg, bg);
     }
-
-    private static string Truncate(string s, int max) =>
-        s.Length <= max ? s : (max <= 1 ? s.Substring(0, Math.Max(0, max)) : s.Substring(0, max - 1) + "…");
-
-    private static char CoinGlyph(CoinType c) => c switch
-    {
-        CoinType.Gold   => Config.Symbols.GoldCoinSymbol,
-        CoinType.Silver => Config.Symbols.SilverCoinSymbol,
-        _               => Config.Symbols.CopperCoinSymbol,
-    };
-
-    private static Vector4 CoinColor(CoinType c) => c switch
-    {
-        CoinType.Gold   => Config.Colors.CoinGold,
-        CoinType.Silver => Config.Colors.CoinSilver,
-        _               => Config.Colors.CoinCopper,
-    };
 
     // ═══════════════════════════════════════════════════════════════
     // Virtual inventory — mirrors PartyMember.TryAcquireItem placement priority

@@ -232,7 +232,6 @@ public sealed class TradeLine
 {
     public string Name { get; set; } = "";
     public int Price { get; set; }
-    public CoinType Coin { get; set; }
 }
 
 /// <summary>

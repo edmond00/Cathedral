@@ -219,11 +219,6 @@ public sealed class InventoryMenuRenderer
     /// </summary>
     public Action? OnItemConsumed { get; set; }
 
-    /// <summary>
-    /// The party's shared coin wallet. When set, a compact "X⎊ Y◉ Z⊚" box is drawn in the
-    /// top-right corner of the body-art panel. Null hides it.
-    /// </summary>
-    public Party? Wallet { get; set; }
 
     // ── Constructor ───────────────────────────────────────────────
     public InventoryMenuRenderer(TerminalHUD terminal, BodyArtViewer bodyViewer, GearAnchorData gearData,
@@ -263,7 +258,6 @@ public sealed class InventoryMenuRenderer
             RenderAnchor(member, anchor);
 
         RenderWeightBar(member);
-        RenderWallet();
         RenderRightPanel(member);
     }
 
@@ -300,46 +294,6 @@ public sealed class InventoryMenuRenderer
             _terminal.SetCell(x0 + i, y0 + 1,
                 i < filled ? '█' : '░',
                 i < filled ? fill : Config.Colors.DarkGray35, BgColor);
-    }
-
-    /// <summary>
-    /// Draws a compact coin box ("X⎊ Y◉ Z⊚") in the <b>bottom</b>-right corner of the body-art
-    /// panel, just left of the separator — the top-left is now the weight readout, and the purse is
-    /// the thing you consult deliberately rather than monitor. Each count is in its denomination color.
-    /// </summary>
-    private void RenderWallet()
-    {
-        if (Wallet == null) return;
-
-        // Build the three "<count><symbol>" segments and lay them out right-aligned so the
-        // box hugs the separator at RightPanelX-1.
-        (string text, Vector4 color)[] segments =
-        {
-            ($"{Wallet.Gold}{Config.Symbols.GoldCoinSymbol}",   Config.Colors.CoinGold),
-            ($"{Wallet.Silver}{Config.Symbols.SilverCoinSymbol}", Config.Colors.CoinSilver),
-            ($"{Wallet.Copper}{Config.Symbols.CopperCoinSymbol}", Config.Colors.CoinCopper),
-        };
-
-        const int gap = 1;
-        int contentLen = segments.Sum(s => s.text.Length) + gap * (segments.Length - 1);
-        int boxW = contentLen + 2;                 // 1 cell padding each side
-        int boxRight = RightPanelX - 1;            // column of the separator
-        int x0 = Math.Max(ArtOffsetX, boxRight - boxW);
-        int y0 = Math.Max(0, _terminal.Height - 4);
-
-        // Background strip + single-line border.
-        for (int dy = 0; dy < 3; dy++)
-            for (int x = x0; x < x0 + boxW; x++)
-                _terminal.SetCell(x, y0 + dy, ' ', NormalTextColor, NormalBoxBg);
-        _terminal.DrawBox(x0, y0, boxW, 3, BoxStyle.Single, NormalBoxBorder, NormalBoxBg);
-
-        int cx = x0 + 1;
-        int cy = y0 + 1;
-        for (int i = 0; i < segments.Length; i++)
-        {
-            _terminal.Text(cx, cy, segments[i].text, segments[i].color, NormalBoxBg);
-            cx += segments[i].text.Length + gap;
-        }
     }
 
     /// <summary>Process a mouse hover. Returns true when displayed state changed.</summary>
@@ -1625,10 +1579,8 @@ public sealed class InventoryMenuRenderer
         DrawKV("Made of", materials.Count == 0 ? "nothing to work"
             : string.Join(", ", materials.Select(m => $"{Cathedral.Game.Narrative.Crafting.ItemMaterials.Units(item)} {m.ToString().ToLowerInvariant()}")), ref y);
 
-        // What the thing is worth, before the small per-merchant variation a catalogue applies.
-        // Shown for everything, including items no NPC currently stocks: an item without a trade
-        // tag is one nobody happens to deal in, not one without a value.
-        DrawKV("Price", $"{item.PriceReference}{CoinSymbol(item.PriceCoin)}", ref y);
+        // No price: an item's worth is reckoned in base coins, which are never shown. What a thing
+        // fetches is read off the trade menu's offer scale.
         y++;
 
         // Flavour, not fact: dimmer than the values above so the eye can skip it when scanning
@@ -1964,14 +1916,6 @@ public sealed class InventoryMenuRenderer
     /// nine characters and did exactly that at the previous width.
     /// </summary>
     private const int KvLabelW = 10;
-
-    /// <summary>The coin glyph for a denomination, matching the wallet box.</summary>
-    private static string CoinSymbol(CoinType coin) => coin switch
-    {
-        CoinType.Gold   => Config.Symbols.GoldCoinSymbol.ToString(),
-        CoinType.Silver => Config.Symbols.SilverCoinSymbol.ToString(),
-        _               => Config.Symbols.CopperCoinSymbol.ToString(),
-    };
 
     private void DrawKV(string label, string value, ref int y)
     {

@@ -61,6 +61,11 @@ Each reply is supplied by a **speaking modus mentis** (a modus mentis with the S
 5. Reason for rule 4: elsewhere such a modus mentis is offered and refuses aloud, but a reply is something said, and a refusal does not fit in it.
 6. When wounds have taken the last usable speaking modus mentis, the conversation does not open at all; the same rule that covers a damaged tongue reports which parts of the body failed.
 7. A branch is 2 to 4 replies deep.
+8. Each line of the other person allows a fixed set of **possible answers**, and each reply offered voices one of them.
+9. The speaking modi mentis that will reply are drawn at random, then each one rates every possible answer by how much it suits it.
+10. The best-rated pairing of a modus mentis with an answer not yet offered is settled first, and so on until every answer is offered; each modus mentis left over then voices the answer it rated highest.
+11. So when there are at least as many replies as possible answers, every answer is offered; when there are fewer, every reply is a different answer.
+12. Reason for rule 10: left to its own taste, every modus mentis can favour the same answer, and the other answers would never be offered.
 
 ### The dice pool
 
@@ -209,12 +214,38 @@ A conversation can open a trader's catalogue, a list of goods to buy or sell.
 2. What the trade takes in is bought at the trader's full price, as a smith buys ore.
 3. What the trade itself sells is bought back at half its reference price (rounded down, at least 1), as a smith buys ironwork.
 4. Reason for rule 3: nothing bought from a trader can be sold back to them at a profit.
-5. A trader's full price is the item's reference price changed by up to 15 % either way (at least 1 coin either way), then kept between 1 and 100.
+5. A trader's full price is the item's reference price changed by up to 15 % either way (at least 1 either way), then kept between 1 and 100. Prices are in value, which is never shown ([Chapter IV §10](04-items.md#10-coin)).
 6. Each catalogue, buying or selling, is a selection from its kinds of goods and differs from one trader to the next.
 7. A kind with 3 items or fewer is offered whole; otherwise 3 to 10 items are offered, most often about 5.
-8. Each price is in one coin denomination, and there is **no conversion** between denominations: an item must be paid for in its own kind of coin ([Chapter IV §10](04-items.md#10-coin)).
+8. Prices are kept hidden: a catalogue lists goods, not prices.
 9. A catalogue line can deliver more than one item, and can be named differently from what appears in the inventory: a bottle of ale arrives as a bottle and an ale.
 10. A liquid is sold in a vessel that can hold it, and the vessel's price is part of the line's price.
+
+### Paying
+
+Goods are chosen first, then paid for in one payment, coin by coin.
+
+**Rules**
+
+1. The price of a purchase is the sum of the prices of every item chosen.
+2. Buying, the character offers any coins the party holds. Selling, the character asks for coins of the trader's own coinage, the coinage of the place.
+3. The offer's worth is the value of its coins, a foreign coin counting at 80 % ([Chapter IV §10](04-items.md#10-coin)), rounded down.
+4. A trader sells when the offer's worth is at least the price.
+5. A trader buys when the coins asked for are worth no more than the price.
+6. Nothing is given back. An offer worth more than the price is paid in full; goods sold for less than their price are sold for that.
+7. The character is never told the price. They are told how the exchange compares to it, on the scale below.
+
+| Buying: the offer is | under ½ the price | ½ to 9⁄10 | 9⁄10 to the price | the price to 1⅕ | 1⅕ to 1⅗ | 1⅗ or more |
+|---|---|---|---|---|---|---|
+| Word | far short | short | nearly | fair | generous | lavish |
+| Trader agrees | no | no | no | yes | yes | yes |
+
+| Selling: the coins asked are | under ½ the price | ½ to 17⁄20 | 17⁄20 to the price | over the price, under 1⅕ | 1⅕ to 1⅗ | 1⅗ or more |
+|---|---|---|---|---|---|---|
+| Word | a gift | cheap | fair | nearly | too much | outrageous |
+| Trader agrees | yes | yes | yes | no | no | no |
+
+**Example.** A pot of mead is priced at 22. The local coinage's smallest coin is worth 2. One coin is far short; 11 coins are fair; 60 coins are lavish, and all 60 are spent.
 
 ## 5. Hired work
 
@@ -223,17 +254,18 @@ experience. Work is not a task or an errand.
 
 **Rules**
 
-1. Pay is given as the number of days that must be worked to earn 1 coin of the job's denomination, such as a labourer earning 1 silver every 120 days.
-2. Reason for rule 1: it keeps poorly paid trades readable without fractions.
-3. The coin earned for a stint = days worked ÷ days per coin, rounded down.
-4. Every job trains exactly 3 modi mentis, listed most important first.
-5. Experience is weighted toward the first, as shown in the table; each share is rounded down.
-6. A modus mentis already held gains that experience and rises a level each time it passes the **Experience per Level** threshold, a value derived from the pineal gland score (see [Chapter I §6](01-anatomy.md#6-derived-values)).
-7. It stops rising at its maximum level ([Chapter II §3](02-memory.md#3-level-and-maximum-level)).
-8. A modus mentis **not** held is learned at level 1 only if the stint's experience for it reaches the threshold in one go; otherwise the stint teaches it nothing.
-9. A modus mentis the character has rejected for good is never learned this way ([Chapter II §6](02-memory.md#6-learning-filing-and-losing)).
-10. A modus mentis learned this way is filed by the usual procedure of [Chapter II §6](02-memory.md#6-learning-filing-and-losing), and so can push another out.
-11. Work moves the calendar on by the days worked; with the end of a journey and the turn from night to dawn, it is one of only three things that do ([Chapter V §7](05-travel.md#7-the-calendar)).
+1. Pay is given in one coin of the local coinage, as the number of days that must be worked to earn it: a coin a day, or 1 coin every 12 days.
+2. Each job is worth a fixed value per day. The coin it pays in is one of the local coinage's coins that falls due at least once every 60 days; the same job in the same coinage always pays in the same coin.
+3. Reason for rule 2: a wage is the same worth in every realm, and it stays readable without fractions.
+4. The coins earned for a stint = days worked ÷ days per coin, rounded down.
+5. Every job trains exactly 3 modi mentis, listed most important first.
+6. Experience is weighted toward the first, as shown in the table; each share is rounded down.
+7. A modus mentis already held gains that experience and rises a level each time it passes the **Experience per Level** threshold, a value derived from the pineal gland score (see [Chapter I §6](01-anatomy.md#6-derived-values)).
+8. It stops rising at its maximum level ([Chapter II §3](02-memory.md#3-level-and-maximum-level)).
+9. A modus mentis **not** held is learned at level 1 only if the stint's experience for it reaches the threshold in one go; otherwise the stint teaches it nothing.
+10. A modus mentis the character has rejected for good is never learned this way ([Chapter II §6](02-memory.md#6-learning-filing-and-losing)).
+11. A modus mentis learned this way is filed by the usual procedure of [Chapter II §6](02-memory.md#6-learning-filing-and-losing), and so can push another out.
+12. Work moves the calendar on by the days worked; with the end of a journey and the turn from night to dawn, it is one of only three things that do ([Chapter V §7](05-travel.md#7-the-calendar)).
 
 | Modus mentis | Days per point of experience |
 |---|---|
@@ -263,6 +295,7 @@ not held; the other two are not learned.
 | Enmity | Being counted an enemy; separate from affinity |
 | Experience per Level | Pineal-gland-derived value: the experience needed for each level; lower is better |
 | Introduction | The conversation that turns a Stranger into a Distant acquaintance |
+| Possible answer | One of the fixed answers a line of conversation allows; each reply offered voices one |
 | Premises | The place where a trader keeps their goods and will trade |
 | Reference price | An item's base price, from which traders' prices are set |
 | Resolution | The single dice check at the end of a conversation branch |

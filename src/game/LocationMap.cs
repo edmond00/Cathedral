@@ -1733,6 +1733,37 @@ public sealed class LocationMap
         return null;
     }
 
+    /// <summary>
+    /// The area whose name is under screen cell (<paramref name="x"/>, <paramref name="y"/>) as last
+    /// drawn — the card's coloured band, its first two rows — or null. The narration shows the scene
+    /// again when the pointer is on the name of where the member stands.
+    /// </summary>
+    public Area? NameAt(int x, int y)
+    {
+        var (left, top, w, h) = _shownAt;
+        if (x < left || y < top || x >= left + w || y >= top + h) return null;
+        int cx = _viewX + x - left, cy = _viewY + y - top;
+        foreach (var (area, (bx, by)) in _boxAt)
+            if (cx >= bx && cx < bx + BoxW && cy >= by && cy < by + 2) return area;
+        return null;
+    }
+
+    /// <summary>
+    /// The screen cell of the first letter of <paramref name="area"/>'s name as last drawn, or null
+    /// when its card is out of view. For the CLI's <c>point scene</c>.
+    /// </summary>
+    public (int X, int Y)? NameCell(Area area)
+    {
+        var (left, top, w, h) = _shownAt;
+        foreach (var (a, (bx, by)) in _boxAt)
+        {
+            if (a.Id != area.Id) continue;
+            int x = left + bx + 1 - _viewX, y = top + by - _viewY;
+            return x >= left && y >= top && x < left + w && y < top + h ? (x, y) : null;
+        }
+        return null;
+    }
+
     /// <summary>The tag of the routine icon under screen cell (<paramref name="x"/>, <paramref name="y"/>) as last drawn, or null.</summary>
     public object? IconAt(int x, int y)
     {

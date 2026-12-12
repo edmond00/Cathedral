@@ -387,6 +387,12 @@ unafraid". She died with Pyr.
 
 ## Other figures
 
+### Clothilde Geoant, "the Editor"
+*b. 2818; d. 2902.* Daughter of Arneviz Geoant, raised in the IISTG houses of Avolor while he sailed.
+When he did not come back from the world beyond the star-tables she gathered his letters, logs and
+sketches and published them, c. 2875, as the *Relations of the Far Worlds*: all praise for the voyages,
+all grief for the last one. What she left out is not known.
+
 ### Nemeth Oraun, "the Descended", prophet of Belune
 *Lived c. −900 FC (Belunese reckoning unclear).* A Belunese herder who went down the Gullet after a
 lost goat, walked for days to the hollow layer, lived among the dwarfs of **Oggerund**, and came back

@@ -70,6 +70,12 @@ public sealed class HistoricFigure : HistoricInfo
     public List<HistoricFigure> Children { get; } = new();
     public List<HistoricFigure> Spouses { get; } = new();
 
+    /// <summary>
+    /// Where the person lived, in order: kept for authors and expeditioners only, whose places decide
+    /// what they may write about (see <see cref="Book"/>). Empty for an empire figure, always.
+    /// </summary>
+    public List<Residence> Residences { get; } = new();
+
     public string FullName => Epithet.Length == 0 ? Name : $"{Name} {Epithet}";
 
     /// <summary>Alive at <paramref name="round"/>, as far as the record can tell.</summary>

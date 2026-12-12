@@ -16,6 +16,7 @@ public enum ManagementTab
 {
     Anatomy,
     Inventory,
+    Purse,
     Journal,
     Memory,
     Humors,
@@ -45,6 +46,7 @@ public class ManagementMenuRenderer
     private readonly MentalMapsPanelRenderer _mapsPanel;
     private readonly BellicMenuRenderer _bellicMenu;
     private readonly JournalMenuRenderer _journalMenu;
+    private readonly PurseMenuRenderer _purseMenu;
 
     // ── Cached art data per anatomy type ─────────────────────────
     private readonly BodyArtData _humanArtData;
@@ -66,6 +68,7 @@ public class ManagementMenuRenderer
     {
         new TabDefinition("Anatomy",     ManagementTab.Anatomy,     AllCharacters: true),
         new TabDefinition("Inventory",   ManagementTab.Inventory,   AllCharacters: true),
+        new TabDefinition("Purse",       ManagementTab.Purse,       AllCharacters: true),  // the party's, whoever is selected
         new TabDefinition("Journal",     ManagementTab.Journal,     AllCharacters: false), // protagonist only
         new TabDefinition("Memory",      ManagementTab.Memory,      AllCharacters: true),
         new TabDefinition("Humors",      ManagementTab.Humors,      AllCharacters: true),
@@ -268,7 +271,6 @@ public class ManagementMenuRenderer
 
         _inventoryMenu = new InventoryMenuRenderer(terminal, _bodyViewer, _humanGearData, popup);
         _inventoryMenu.OnItemConsumed = () => { Render(); OnItemConsumed?.Invoke(); };
-        _inventoryMenu.Wallet = _protagonist.Party;   // shared (global) coin wallet
 
         var humorArtData = HumorArtData.Load("assets/art/humors");
         var heparMap     = HumorQueuePositionMap.Load("assets/art/humors/hepar.txt",    "hepar");
@@ -278,6 +280,7 @@ public class ManagementMenuRenderer
         _humorMenu = new HumorMenuRenderer(terminal, humorArtData, heparMap, paunchMap, pulmonesMap, spleenMap);
         _bellicMenu = new BellicMenuRenderer(terminal);
         _journalMenu = new JournalMenuRenderer(terminal);
+        _purseMenu = new PurseMenuRenderer(terminal);
     }
 
     /// <summary>
@@ -286,7 +289,7 @@ public class ManagementMenuRenderer
     /// </summary>
     private static bool OwnsWholeScreen(ManagementTab tab) =>
         tab is ManagementTab.Memory or ManagementTab.Humors or ManagementTab.Chorography or ManagementTab.Bellic
-            or ManagementTab.Journal;
+            or ManagementTab.Journal or ManagementTab.Purse;
 
     // ── Art/gear data helpers ─────────────────────────────────────
 
@@ -391,6 +394,9 @@ public class ManagementMenuRenderer
                 break;
             case ManagementTab.Journal:
                 _journalMenu.Render(_protagonist);
+                break;
+            case ManagementTab.Purse:
+                _purseMenu.Render(_protagonist.Party);
                 break;
             case ManagementTab.Memory:
                 _memoryPanel.Render(GetPartyMember(_selectedCharacterIndex));

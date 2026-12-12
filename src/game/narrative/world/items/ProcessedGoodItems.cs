@@ -44,7 +44,6 @@ public sealed class Mug : ContainerItem
     public override ContainerKind Kind => ContainerKind.Vessel;
     public override int ContentSlots   => 3;
     public override List<ItemTag> Tags => new() { ItemTag.Craftware };
-    public override CoinType PriceCoin => CoinType.Copper;
     public override ItemSize Size => ItemSize.Small;
     public override WeightClass    Weight => WeightClass.Light;
 }
@@ -57,7 +56,6 @@ public sealed class Barrel : ContainerItem
     public override ContainerKind Kind => ContainerKind.Vessel;
     public override int ContentSlots   => 15;
     public override List<ItemTag> Tags => new() { ItemTag.Craftware, ItemTag.Cooperage };
-    public override CoinType PriceCoin => CoinType.Copper;
     public override ItemSize Size => ItemSize.Large;
     public override WeightClass    Weight => WeightClass.Heavy;
 }
@@ -70,7 +68,6 @@ public sealed class Keg : ContainerItem
     public override ContainerKind Kind => ContainerKind.Vessel;
     public override int ContentSlots   => 8;
     public override List<ItemTag> Tags => new() { ItemTag.Craftware, ItemTag.Cooperage };
-    public override CoinType PriceCoin => CoinType.Copper;
     public override ItemSize Size => ItemSize.Medium;
     public override WeightClass    Weight => WeightClass.Medium;
 }
@@ -83,7 +80,6 @@ public sealed class WoodenBucket : ContainerItem
     public override ContainerKind Kind => ContainerKind.Vessel;
     public override int ContentSlots   => 6;
     public override List<ItemTag> Tags => new() { ItemTag.Craftware, ItemTag.Cooperage };
-    public override CoinType PriceCoin => CoinType.Copper;
     public override ItemSize Size => ItemSize.Medium;
     public override WeightClass    Weight => WeightClass.Light;
 }
@@ -96,7 +92,6 @@ public sealed class WashTub : ContainerItem
     public override ContainerKind Kind => ContainerKind.Storage;
     public override int ContentSlots   => 10;
     public override List<ItemTag> Tags => new() { ItemTag.Craftware, ItemTag.Cooperage };
-    public override CoinType PriceCoin => CoinType.Copper;
     public override ItemSize Size => ItemSize.Large;
     public override WeightClass    Weight => WeightClass.Medium;
 }
@@ -110,7 +105,6 @@ public sealed class Lantern : Item
     public override string Description => "A pierced-iron lantern with a stub of tallow candle inside";
     public override ItemCategory Category => ItemCategory.Tool;
     public override List<ItemTag> Tags => new() { ItemTag.Craftware, ItemTag.Chandlery };
-    public override CoinType PriceCoin => CoinType.Copper;
     public override ItemSize Size => ItemSize.Medium;
     public override WeightClass    Weight => WeightClass.Light;
     public override int      UsageLevel => 3;
@@ -124,7 +118,6 @@ public sealed class Sack : ContainerItem
     public override ContainerKind Kind => ContainerKind.Storage;
     public override int ContentSlots   => 12;
     public override List<ItemTag> Tags => new() { ItemTag.Craftware };
-    public override CoinType PriceCoin => CoinType.Copper;
     public override ItemSize Size => ItemSize.Medium;
     public override WeightClass    Weight => WeightClass.Light;
 }
@@ -138,7 +131,6 @@ public sealed class Net : Item
     public override ItemCategory Category => ItemCategory.Tool;
     public override int      UsageLevel => 4;
     public override List<ItemTag> Tags => new() { ItemTag.Craftware, ItemTag.FishingGear };
-    public override CoinType PriceCoin => CoinType.Copper;
     public override ItemSize Size => ItemSize.Medium;
     public override WeightClass    Weight => WeightClass.Medium;
 }
@@ -152,7 +144,6 @@ public sealed class Hook : Item
     public override ItemCategory Category => ItemCategory.Tool;
     public override int      UsageLevel => 2;
     public override List<ItemTag> Tags => new() { ItemTag.Craftware, ItemTag.FishingGear };
-    public override CoinType PriceCoin => CoinType.Copper;
     public override ItemSize Size => ItemSize.Small;
     public override WeightClass    Weight => WeightClass.Insignificant;
 }
@@ -166,7 +157,6 @@ public sealed class FishingLine : Item
     public override ItemCategory Category => ItemCategory.Tool;
     public override int      UsageLevel => 2;
     public override List<ItemTag> Tags => new() { ItemTag.Craftware, ItemTag.FishingGear };
-    public override CoinType PriceCoin => CoinType.Copper;
     public override ItemSize Size => ItemSize.Small;
     public override WeightClass    Weight => WeightClass.Insignificant;
 }
@@ -179,7 +169,6 @@ public sealed class Basket : ContainerItem
     public override ContainerKind Kind => ContainerKind.Storage;
     public override int ContentSlots   => 9;
     public override List<ItemTag> Tags => new() { ItemTag.Craftware };
-    public override CoinType PriceCoin => CoinType.Copper;
     public override ItemSize Size => ItemSize.Medium;
     public override WeightClass    Weight => WeightClass.Light;
 }

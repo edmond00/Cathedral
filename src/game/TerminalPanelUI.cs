@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using OpenTK.Mathematics;
 using Cathedral.Terminal;
@@ -38,15 +39,17 @@ public abstract class TerminalPanelUI
     // ── Constructor ──────────────────────────────────────────────────────────
 
     protected TerminalPanelUI(TerminalHUD terminal)
+        : this(terminal, Config.NarrativeUI.TopPadding, Config.NarrativeUI.BottomPadding,
+               Config.NarrativeUI.LeftPadding, Config.NarrativeUI.RightPadding) { }
+
+    /// <summary>
+    /// A panel with paddings of its own. The narration passes none and fills the terminal; the
+    /// menus opened from it keep <see cref="Config.NarrativeUI"/>'s and are windows over its map.
+    /// </summary>
+    protected TerminalPanelUI(TerminalHUD terminal, int top, int bottom, int left, int right)
     {
         _terminal = terminal ?? throw new ArgumentNullException(nameof(terminal));
-        _layout   = new NarrativeLayout(
-            terminal.Width,
-            terminal.Height,
-            Config.NarrativeUI.TopPadding,
-            Config.NarrativeUI.BottomPadding,
-            Config.NarrativeUI.LeftPadding,
-            Config.NarrativeUI.RightPadding);
+        _layout   = new NarrativeLayout(terminal.Width, terminal.Height, top, bottom, left, right);
         _scrollbarX = _layout.TERMINAL_WIDTH - _layout.RIGHT_PADDING - _layout.RIGHT_MARGIN;
     }
 
@@ -456,6 +459,14 @@ public abstract class TerminalPanelUI
         PreviewAnswerRegions = default;
         if (!state.Active) return (false, 0, 0, 0);
 
+        // The scene box: the picture of the place over the text written of it.
+        if (state.Picture is { } picture)
+        {
+            var region = RenderSceneBox(picture, state.Title, state.Segments.Select(seg => seg.Text).ToList(),
+                                        writing: !state.Complete, button: state.Ready, continueHovered);
+            return region.Width > 0 ? (true, region.X, region.Y, region.Width) : (false, 0, 0, 0);
+        }
+
         DimContent();
 
         Vector4 border = Config.NarrativeUI.SeparatorColor;
@@ -539,5 +550,84 @@ public abstract class TerminalPanelUI
         string dots = new string('.', 1 + (frame % 3));
         _terminal.Text(centerX - 1, buttonY, dots.PadRight(3), Config.Colors.LightGray75, black);
         return (false, 0, 0, 0);
+    }
+
+    /// <summary>Rows of text under the picture of a scene box that is being written.</summary>
+    public const int SceneTextRows = 9;
+
+    /// <summary>
+    /// The scene box: the picture of where the member stands at the hour (<see cref="ScenePicture"/>),
+    /// and under it the text a mind wrote of the whole place. Centred over the greyed content. The
+    /// picture shows as many cells as it has revealed; while the text is <paramref name="writing"/>
+    /// the dots run where the button will be, and with <paramref name="button"/> a CONTINUE is drawn
+    /// and its region returned (Width 0 otherwise). Shown again over the area's name, it has no
+    /// button and is as tall as its text.
+    /// </summary>
+    public (int X, int Y, int Width) RenderSceneBox(Cathedral.Game.AreaArt.ScenePicture picture, string title,
+        IReadOnlyList<string> segments, bool writing, bool button, bool continueHovered, bool reading = false,
+        int? clearOfRow = null)
+    {
+        DimContent();
+        var art = picture.Art;
+        Vector4 black = Config.NarrativeUI.BackgroundColor;
+        int width = art.W + 4;
+        int innerW = width - 4;
+        var lines = new List<string>();
+        foreach (var seg in segments) lines.AddRange(WrapText(seg, innerW));
+        int textRows = reading ? Math.Clamp(lines.Count, 1, SceneTextRows + 4) : SceneTextRows;
+        // Border, blank, picture, blank, text, then (live) blank, button, blank — border.
+        int height = 1 + 1 + art.H + 1 + textRows + (reading ? 1 : 3) + 1;
+        height = Math.Min(height, _layout.TERMINAL_HEIGHT);
+        int x = (_layout.TERMINAL_WIDTH - width) / 2;
+        int y = Math.Max(0, _layout.CONTENT_START_Y + (_layout.NARRATIVE_HEIGHT - height) / 2);
+        // Shown again under the pointer, the box keeps clear of the row the pointer is on — the
+        // name it was shown for — above it where there is room, else below.
+        if (clearOfRow is { } row && y <= row && row < y + height)
+        {
+            int above = row - 1 - height, below = row + 2;
+            y = above >= _layout.CONTENT_START_Y ? above
+              : below + height <= _layout.SEPARATOR_Y ? below
+              : y;
+        }
+
+        _terminal.FillRect(x, y, width, height, ' ', Config.Colors.White, black);
+        _terminal.DrawBox(x, y, width, height, BoxStyle.Single, Config.NarrativeUI.SeparatorColor, black);
+        if (!string.IsNullOrEmpty(title))
+            _terminal.Text(x + width / 2, y, $" {title} ", Config.NarrativeUI.ModusMentisHeaderColor, black, TextAlignment.Center);
+
+        int shown = picture.Shown;
+        int artX = x + 2, artY = y + 2;
+        for (int i = 0; i < shown; i++)
+            _terminal.SetCell(artX + i % art.W, artY + i / art.W, art.G[i],
+                Cathedral.Game.AreaArt.AreaPictures.ToColor(art.Fg[i]), Cathedral.Game.AreaArt.AreaPictures.ToColor(art.Bg[i]));
+
+        int textY = artY + art.H + 1;
+        // The newest text stays in view while it is written; read again, it is clipped at its end.
+        int first = reading ? 0 : Math.Max(0, lines.Count - textRows);
+        for (int i = 0; i < textRows && first + i < lines.Count; i++)
+        {
+            string line = lines[first + i];
+            if (reading && i == textRows - 1 && first + i < lines.Count - 1) line = line[..Math.Max(0, Math.Min(line.Length, innerW - 2))] + " …";
+            _terminal.Text(x + 2, textY + i, line, Config.NarrativeUI.NarrativeColor, black);
+        }
+        if (reading) return default;
+
+        int buttonY = y + height - 2;
+        int centerX = x + width / 2;
+        if (button)
+        {
+            const string btn = "[ CONTINUE ]";
+            int btnX = centerX - btn.Length / 2;
+            _terminal.Text(btnX, buttonY, btn,
+                continueHovered ? Config.NarrativeUI.ContinueButtonHoverColor : Config.NarrativeUI.ContinueButtonColor,
+                continueHovered ? Config.NarrativeUI.ContinueButtonHoverBackgroundColor : Config.NarrativeUI.ContinueButtonBackgroundColor);
+            return (btnX, buttonY, btn.Length);
+        }
+        if (writing || !picture.Revealed)
+        {
+            string dots = new string('.', 1 + AdvanceSpinnerFrame() % 3);
+            _terminal.Text(centerX - 1, buttonY, dots.PadRight(3), Config.Colors.LightGray75, black);
+        }
+        return default;
     }
 }

@@ -438,24 +438,20 @@ public class MentalMapsPanelRenderer
         row++;
 
         int last = _terminal.Height - 2;
-        foreach (var (text, fg, coin) in DetailLines(r, p))
+        foreach (var (text, fg) in DetailLines(r, p))
         {
             if (row > last) break;
             CenterText(x, row, text, fg);
-            // A price's coin keeps its own metal colour, as in the trade menu: the glyph is the line's
-            // last character, so it is repainted over the plain text.
-            if (coin is { } c && text.Length > 0 && text.Length <= CenterWidth)
-                _terminal.SetCell(x + text.Length - 1, row, CoinGlyph(c), CoinColor(c), Config.Colors.Black);
             row++;
         }
     }
 
-    private IEnumerable<(string Text, Vector4 Fg, CoinType? Coin)> DetailLines(Routine r, Protagonist p)
+    private IEnumerable<(string Text, Vector4 Fg)> DetailLines(Routine r, Protagonist p)
     {
-        foreach (var (text, fg) in PlainDetailLines(r, p)) yield return (text, fg, null);
+        foreach (var line in PlainDetailLines(r, p)) yield return line;
         if (r is TradeRoutine trade)
             foreach (var line in trade.Catalogue)
-                yield return (CatalogueLine(line), Config.Colors.MediumGray60, line.Coin);
+                yield return (CatalogueLine(line), Config.Colors.MediumGray60);
     }
 
     private IEnumerable<(string, Vector4)> PlainDetailLines(Routine r, Protagonist p)
@@ -484,7 +480,7 @@ public class MentalMapsPanelRenderer
                 if (JobRegistry.Instance.GetById(work.JobId) is { } job)
                 {
                     yield return ($"As {job.WithArticle()}", head);
-                    yield return ($"  · pay: one {CoinName(job.PayCoin)} every {job.DaysPerCoin.ToString("0.#", CultureInfo.InvariantCulture)} days", plain);
+                    yield return ($"  · pay: {job.PayPhrase(Cathedral.Game.Economy.Money.SystemAt(work.LocationId))}", plain);
                     var trains = job.ModusMentisIds
                         .Select(id => ModusMentisRegistry.Instance.GetModusMentis(id)?.DisplayName ?? id);
                     yield return ($"  · trains: {string.Join(", ", trains)}", plain);
@@ -523,34 +519,16 @@ public class MentalMapsPanelRenderer
         return $"  · relation: {known.Level.ToShortLabel()}";
     }
 
+    /// <summary>
+    /// One remembered ware. The price is in base coins, which are never shown, so the line is the
+    /// name alone: what a merchant asks is read off the trade menu's offer scale, not a figure.
+    /// </summary>
     private static string CatalogueLine(TradeLine line)
     {
-        string price = $"{line.Price}{CoinGlyph(line.Coin)}";
         const int width = 40;
-        string name = line.Name.Length > width - price.Length - 5 ? line.Name[..(width - price.Length - 6)] + "…" : line.Name;
-        return $"  · {name} {new string('.', Math.Max(1, width - 5 - name.Length - price.Length))} {price}";
+        string name = line.Name.Length > width - 4 ? line.Name[..(width - 5)] + "…" : line.Name;
+        return $"  · {name}";
     }
-
-    private static char CoinGlyph(CoinType c) => c switch
-    {
-        CoinType.Gold   => Config.Symbols.GoldCoinSymbol,
-        CoinType.Silver => Config.Symbols.SilverCoinSymbol,
-        _               => Config.Symbols.CopperCoinSymbol,
-    };
-
-    private static Vector4 CoinColor(CoinType c) => c switch
-    {
-        CoinType.Gold   => Config.Colors.CoinGold,
-        CoinType.Silver => Config.Colors.CoinSilver,
-        _               => Config.Colors.CoinCopper,
-    };
-
-    private static string CoinName(CoinType c) => c switch
-    {
-        CoinType.Gold   => "gold",
-        CoinType.Silver => "silver",
-        _               => "copper",
-    };
 
     // ═══════════════════════════════════════════════════════════════
     // Input

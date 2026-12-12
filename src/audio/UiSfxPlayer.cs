@@ -34,9 +34,11 @@ internal sealed class UiSfxPlayer : IUiSfx
     private GCHandle _hoverHandle;
     private GCHandle _clickHandle;
     private GCHandle _transitionHandle;
+    private GCHandle _glyphHandle;
     private nint _hoverPtr;
     private nint _clickPtr;
     private nint _transitionPtr;
+    private nint _glyphPtr;
     private float _volume = 1f;
     private bool _disposed;
 
@@ -64,6 +66,7 @@ internal sealed class UiSfxPlayer : IUiSfx
         if (_hoverHandle.IsAllocated) _hoverHandle.Free();
         if (_clickHandle.IsAllocated) _clickHandle.Free();
         if (_transitionHandle.IsAllocated) _transitionHandle.Free();
+        if (_glyphHandle.IsAllocated) _glyphHandle.Free();
 
         var hoverWav = BuildHoverWav(_volume);
         var clickWav = BuildClickWav(_volume);
@@ -74,6 +77,8 @@ internal sealed class UiSfxPlayer : IUiSfx
         _hoverPtr    = _hoverHandle.AddrOfPinnedObject();
         _clickPtr    = _clickHandle.AddrOfPinnedObject();
         _transitionPtr = _transitionHandle.AddrOfPinnedObject();
+        _glyphHandle = GCHandle.Alloc(BuildWav(GlyphSamples(_volume), SfxSampleRate), GCHandleType.Pinned);
+        _glyphPtr = _glyphHandle.AddrOfPinnedObject();
     }
 
     // Both ticks go through WinMM rather than the MIDI device, so --silent (which works by opening no
@@ -102,6 +107,16 @@ internal sealed class UiSfxPlayer : IUiSfx
     {
         if (Cathedral.Config.Debug.Silent) return;
         PlaySound(_transitionPtr, nint.Zero, SND_ASYNC | SND_NODEFAULT | SND_MEMORY);
+    }
+
+    /// <summary>
+    /// Play the glyph tick. WinMM plays one sound at a time, so a run of them cuts each other short,
+    /// which is what a fast typewriter sounds like anyway; the caller throttles them.
+    /// </summary>
+    public void PlayGlyph()
+    {
+        if (Cathedral.Config.Debug.Silent) return;
+        PlaySound(_glyphPtr, nint.Zero, SND_ASYNC | SND_NODEFAULT | SND_MEMORY);
     }
 
     /// <summary>
@@ -219,6 +234,34 @@ internal sealed class UiSfxPlayer : IUiSfx
         return samples;
     }
 
+    /// <summary>
+    /// The glyph tick as 16-bit mono PCM at <see cref="SfxSampleRate"/>: 7 ms of a dry, bright click,
+    /// a third of the hover's level — a needle on a page rather than a key. It plays up to forty
+    /// times a second while a picture is drawn, so it has to be almost nothing. Deterministic
+    /// (a fixed xorshift), like the other ticks.
+    /// </summary>
+    internal static short[] GlyphSamples(float amplitude = 1f)
+    {
+        const int sampleRate = SfxSampleRate;
+        const int durationMs = 7;
+        int n = sampleRate * durationMs / 1000;
+        var samples = new short[n];
+        uint noise = 0x2545F491u;
+        float prev = 0f;
+        for (int i = 0; i < n; i++)
+        {
+            float t = (float)i / n;
+            noise ^= noise << 13; noise ^= noise >> 17; noise ^= noise << 5;
+            float white = (noise & 0xFFFF) / 32767.5f - 1f;
+            float hp = white - prev * 0.85f;   // high-passed: a tick, not a thud
+            prev = white;
+            float tone = MathF.Sin(2f * MathF.PI * 3100f * i / sampleRate);
+            float decay = MathF.Exp(-t * 9f);
+            samples[i] = (short)Math.Clamp((hp * 0.6f + tone * 0.5f) * decay * 4200f * amplitude, short.MinValue, short.MaxValue);
+        }
+        return samples;
+    }
+
     private static byte[] BuildWav(short[] samples, int sampleRate)
     {
         int byteCount = samples.Length * 2;
@@ -246,6 +289,7 @@ internal sealed class UiSfxPlayer : IUiSfx
         if (_hoverHandle.IsAllocated) _hoverHandle.Free();
         if (_clickHandle.IsAllocated) _clickHandle.Free();
         if (_transitionHandle.IsAllocated) _transitionHandle.Free();
+        if (_glyphHandle.IsAllocated) _glyphHandle.Free();
     }
 }
 

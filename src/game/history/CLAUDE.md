@@ -3,7 +3,8 @@
 Every world carries a history: the empire's (the lore, hardcoded, the same everywhere) and its own
 (generated from the seed, over its regions). Nothing in the game reads it yet except the K overlay
 and the CLI; it is the source that books, chronicles and inscriptions will be written from, each one
-a deliberate distortion of it (see `lore/11_texts_and_sources.md`).
+a deliberate distortion of it (see `lore/11_texts_and_sources.md`). The books themselves now exist
+as history data, and decide what can be known where (see "Books, expeditions and what a place knows").
 
 `lore/` is the prose source of truth for the empire. `lore/EmpireLore*.cs` is that prose as objects.
 When one changes, the other must follow, and `--history-audit` checks the objects.
@@ -212,3 +213,66 @@ what a ruin was, `CitySceneFactory` names its streets after the place it grew ro
 settled factory builds in the material of the ground it stands on. With no world published (the
 audits), each falls back to a generic place of its kind. `SettledSceneFactories` is the one list of
 location key to factory, read by the launcher and every audit.
+
+## Books, expeditions and what a place knows
+
+What can be known at a location is what its **books** tell. `HistoryKnowledge.Query(world, where,
+maxDepth = 2)` takes a node (`KnowledgeWhere`: the world, a realm, a region, a place), collects every
+book held there **or under it** (a realm's regions are the ones it holds today; unclaimed regions
+belong to the world alone), and returns every event those books tell, and those the books they cite
+tell, down to `maxDepth` books from the shelf, each `KnownEvent` with its `Provenance`: the holding,
+the chain of books, and the teller's reference (stance, distortion). It runs on demand: the history is
+regenerated on every New and Continue, so a stored answer would only be the same pass made earlier.
+
+- **WHERE, not scope.** `HistoricEvent.Where` (`EventWhere`: place, region, realm or world) says where
+  on the world an event happened, **stamped once in `HistorySimulation.Record`** by `WhereRules`, a
+  rule per event type that may read the event's fields (a death is its ruler's realm's, or the whole
+  world's when that realm holds half of it or is the province). Never compute it afterwards: a
+  realm's regions and the ownership table are the present's. `Scope` is unchanged and still means
+  whose catalogue; empire events have no WHERE and reach a world only through books.
+  `WorldHistory.Index` keeps the events by WHERE as they are recorded.
+- **Books** (`Book`, `Books.cs`): an author, a date, a place, a `BookKind` and `References`, each to an
+  event or an earlier book, with a `Stance` and maybe a `Distortion` (a shifted date, blame laid
+  elsewhere, a death recast, the book's own version). The true event is always the one referred to;
+  nothing is invented. A kind is a **class** (`BookKinds.cs`, like `PoiKinds`): what it may cite, how
+  many, where it is written, how it reads its subject. Kinds that are not `Generated` exist for the
+  empire's library only.
+- **The empire's library is handwritten** (`lore/EmpireLore.Books.cs`, mirrored by the table in
+  `lore/11_texts_and_sources.md` section 6): the lore's named texts, their versions from section 4.
+  Change one, change the other.
+- **A world's own authors** are written by `BookPulseSeed`: a house of letters (a court, a cloister, a
+  school) gets a book from someone living there, an expeditioner of the region, or a new writer. An
+  author may cite an event whose WHERE is a place, region or realm they had lived in by then (the
+  realm that held the region **while they lived there**, `Residence.Realm`), or the whole world; and
+  any earlier book held anywhere on the world (`AuthorReach`, `BookWriter`). Their stance follows
+  their allegiance against the event's sides, and the kind; a partisan may distort.
+- **Residences** are given to authors and expeditioners only (`HistorySimulation.Settle`, a
+  `ResidenceEvent`), never to an empire figure. Settling somewhere brings the person's books (written
+  or carried) along: a book is then held there too.
+- **Books are never lost** (`WorldHistory.Holdings` only grows); one holding per book per place, or
+  per region for a landing where nothing stood.
+- **Expeditions** (`Expedition`, `ExpeditionSeeds.cs`): the first contact lands the first one, and
+  `ExpeditionPulseSeed` brings more until the Hatching (every 15 to 45 rounds to a held world, 40 to
+  140 to a visited one; none to an unvisited one). The crew are world figures born in the empire, who
+  settle where they land and may move on; the cargo is up to three empire books already written,
+  those suiting the errand likelier. Their books land in the arrival region (at the landing place if
+  one stood) and follow any crew who move.
+- **Lore worlds may write their voyages** (`WorldProfile.HandwrittenExpeditions`, `Voyage` in
+  `LoreWorldProfiles.cs`): Belune (Josu Exculato, Barnoix, the first mission, the springs, the
+  Sanatorium ship, Bemakor's escort, the grey ships) and New Varam (Gereston Bolish, the refugees of
+  the Wells), then the pulse takes over. A named lore leader stays an empire figure and gets no life
+  on the world; the crew always do. Books the lore wrote on a lore world (Josu's journal, the Descent,
+  the Northern Letters) are held there from their date (`WrittenHere`). The other lore worlds use the
+  pulse.
+
+- **The library draws from its own stream.** Book and expedition seeds are `ILibrarySeed`s and sprout
+  inside `HistorySimulation.Library()`, which switches `Rng` to the `history-library` stream and
+  `Names` to a fork of the world's language (same sounds, names drawn apart, never one the world
+  gave); a figure made there dies on that stream too. So adding books changed nothing else: every
+  realm, war, place and name is drawn as before, and so is the terrain sprawled from them. Keep it
+  so: anything a library seed does must be drawn inside `Library()`, and no seed of the world's
+  own may read the library (authors, holdings, expeditions) as a reason to draw differently. The
+  world-variant audit's floors sit close enough to some worlds that a reshuffled history fails them.
+
+`--history-audit` checks all of it (see the `audits` skill): who may cite what, nothing cited or
+carried before it existed, the filter against itself, every generated kind produced somewhere.

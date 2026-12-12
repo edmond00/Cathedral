@@ -554,6 +554,18 @@ public static class Config
         public static bool RefuseFocus { get; set; } = false;
 
         /// <summary>
+        /// Whether the scene box opens by itself — on arrival, on the first stand in an area at an
+        /// hour, on a change of hour (<c>NarrativeController.Scenery</c>). On for a player. Under
+        /// <c>--cli</c> it is off unless <c>--scene-observation</c> is passed, as saving is: every
+        /// script written before it would otherwise meet a box at its first click and sit out its
+        /// timeout. The box is still shown again over the area's name whether or not it opened.
+        /// </summary>
+        public static bool SceneObservation { get; set; } = true;
+
+        /// <summary><c>--scene-observation</c>: open the scene box under <c>--cli</c> too.</summary>
+        public static bool SceneObservationForced { get; set; } = false;
+
+        /// <summary>
         /// How many willingness questions still answer "unwilling" under <c>--playground</c>, counted down
         /// as they are asked (only those that offer a refusal at all). Set by <c>--refuse-means &lt;n&gt;</c>.
         /// Zero (the default) leaves the playground answering "willing" every time.
@@ -1473,11 +1485,6 @@ public static class Config
         public const char MapSuccess  = '✓';   // an act that succeeded
         public const char MapEmotion  = '♥';   // what it stirred
         public const char MapDialogue = '«';   // a conversation held: what was said and what it came to
-
-        // Coin denomination glyphs (gold ≈ horse, silver ≈ sword, copper ≈ egg)
-        public const char GoldCoinSymbol   = '⎊'; // yellow
-        public const char SilverCoinSymbol = '◉'; // grey
-        public const char CopperCoinSymbol = '⊚'; // dark yellow
 
         /// <summary>
         /// Color for a difficulty level on the 1-10 scale:

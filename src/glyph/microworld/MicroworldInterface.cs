@@ -865,6 +865,7 @@ namespace Cathedral.Glyph.Microworld
         private void BuildSettlement()
         {
             Cathedral.Game.History.WorldSites.Clear();
+            Cathedral.Game.Economy.Money.Clear();
             if (History == null) return;
 
             var map = Cathedral.Game.History.SettlementSprawl.Build(
@@ -892,6 +893,10 @@ namespace Cathedral.Glyph.Microworld
             Settlement = map;
             Cathedral.Game.History.WorldSites.Publish(map, History,
                 v => vertexData.TryGetValue(v, out var d) ? d.Biome.Name : null);
+            // The money spoken where the avatar stands is its region's holder's: read live, since the
+            // avatar moves and the coinage follows it.
+            Cathedral.Game.Economy.Money.Publish(History.Coinage,
+                v => v >= 0 && Regions != null ? Regions.RegionAt(v) : -1, () => _protagonistVertex);
             Console.WriteLine($"[Settlement] {map.Count(Cathedral.Game.History.SiteRole.Historic)} place(s), "
                             + $"{map.Count(Cathedral.Game.History.SiteRole.Ruin)} ruin(s), {map.Count(Cathedral.Game.History.SiteRole.City)} city(ies), "
                             + $"{map.Count(Cathedral.Game.History.SiteRole.Agriculture)} farmland, {map.Count(Cathedral.Game.History.SiteRole.Settlement)} settlement(s), "

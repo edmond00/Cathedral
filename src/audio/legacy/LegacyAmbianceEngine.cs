@@ -393,6 +393,7 @@ internal sealed class LegacyAmbianceEngine : IMusicEngine
     /// <summary>Fires a short sound effect asynchronously on the SFX MIDI channel.</summary>
     public void PlaySoundEffect(SoundEffectType sfx)
     {
+        if (sfx == SoundEffectType.GlyphTick) { _uiSfx.PlayGlyph(); return; }
         if (!CanSend) return;
         _ = Task.Run(() => PlaySfxInternal(sfx));
     }

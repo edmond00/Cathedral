@@ -1,0 +1,79 @@
+# scene observation — the picture and text of a place, first time per area and period
+#
+# Entering a place opens the scene box: the area's picture at the hour's light (60x30, drawn glyph by
+# glyph, whole at once under --cli) and under it what a random observation mind, free of any noetic
+# point, makes of the whole. CONTINUE waits for the picture to be whole. It opens again the first
+# time a member stands in an area, and the first time an hour comes round in one — here a move to
+# the Test Yard and a wait on its bench, three scenes in all. Pointing at the area's name on the map
+# shows the last one again, as a reading box with no button.
+#
+# --scene-observation is needed because the scene box does not open by itself under --cli: every
+# other script would have one more box to press through on arrival.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --start-area "Test Field" --period dawn --scene-observation
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+wait
+
+# Arriving: the scene box is up, with the whole picture, and nothing else answers until it is read.
+expect-state scene box=up
+expect-state scene revealed=1800/1800
+expect CONTINUE
+advance 6 60
+expect-state scene box=none
+expect-state scene scene told area="Test Field" period=Dawn
+expect-state scene picture=60x30
+
+# The area's name shows it again, under the pointer only.
+point scene
+wait
+expect-state scene shown_again=yes
+point exit
+wait
+
+# A new area: its own scene.
+strategy succeed
+goal move
+click observe "Test Yard"
+choose childhood_memory
+advance 12 180
+click think "Test Yard"
+choose ripelore
+advance 12 180
+click act 0
+advance 12 180
+click continue
+advance 12 180
+# The result box: the scene waits for it.
+expect Moved to:
+expect-state scene box=none
+click continue
+advance 6 60
+expect-state scene scene told area="Test Yard" period=Dawn
+
+# A new hour in the same area: its own scene again.
+goal sit_and_wait
+click observe "Test Bench"
+choose childhood_memory
+advance 12 180
+click think "Test Bench"
+choose ripelore
+advance 12 180
+click act 0
+# The time box shows the place at the hour (the hovered one while choosing, each hour as it passes).
+wait
+expect-state time box=choosing
+expect-state time picture="dawn
+advance 12 180
+expect Time passes:
+click continue
+advance 6 60
+expect-state scene scene told area="Test Yard" period=Morning
+expect-state scene box=none
+quit
