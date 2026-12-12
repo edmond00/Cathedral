@@ -172,6 +172,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --audio <winmm|openal>             Audio path: WinMM + system MIDI (Windows default) or OpenAL + SoundFont (elsewhere)");
     Console.WriteLine("  --soundfont <file>                 With the OpenAL path: play music with <file> instead of assets/audio/soundfont.sf2");
     Console.WriteLine("  --music-engine <synth|legacy>      Music: the composer and synthesiser (default) or the first engine via MIDI, for comparison");
+    Console.WriteLine("  --music-clean                      Music without its wear (reduced rate and bits, rare tape faults), for comparison");
     Console.WriteLine("  --log-file <path>                  DEBUG: write the run's log to <path> instead of log.txt. Used by the test suite.");
     Console.WriteLine("  --hidden                           DEBUG: create the window without showing it — no window on screen, no focus");
     Console.WriteLine("                                     taken. The GL context and every mode still run. Used by the test suite.");
@@ -355,6 +356,9 @@ if (args.Any(a => a == "--silent")) Cathedral.Config.Debug.Silent = true;
     int i = Array.IndexOf(args, "--soundfont");
     if (i >= 0 && i + 1 < args.Length) Cathedral.Config.Debug.SoundFontPath = args[i + 1];
 }
+
+// --music-clean: the music without its wear (reduced rate and bits, rare tape faults), for comparison.
+if (args.Contains("--music-clean")) Cathedral.Config.Debug.MusicClean = true;
 
 // --music-engine <synth|legacy>: which music engine plays. The legacy engine (MIDI to the system
 // synth, or a SoundFont off Windows) is kept for comparison with the new one.

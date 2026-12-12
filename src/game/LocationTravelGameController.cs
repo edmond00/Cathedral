@@ -972,6 +972,8 @@ public class LocationTravelGameController : IDisposable
         UserSettings.Load();
         _ambianceEngine?.SetMasterMusicVolume(UserSettings.MusicVolume01);
         _ambianceEngine?.SetMasterSfxVolume(UserSettings.SfxVolume01);
+        // The music's wear, unless --music-clean spoke for this run (as --dither does for the dither).
+        if (!Config.Debug.MusicClean) _ambianceEngine?.SetMusicWear(UserSettings.MusicWear);
         _core = core ?? throw new ArgumentNullException(nameof(core));
 
         // The journal's two questions, answered live: whose journal, and where the party stands.
@@ -3971,6 +3973,12 @@ public class LocationTravelGameController : IDisposable
                         _ambianceEngine?.SetMasterSfxVolume(UserSettings.SfxVolume01);
                         UserSettings.Save();
                     },
+                    OnMusicWearChanged = on =>
+                    {
+                        _ambianceEngine?.SetMusicWear(on);
+                        UserSettings.MusicWear = on;
+                        UserSettings.Save();
+                    },
                     OnDitherChanged = on =>
                     {
                         _core.PostProcess.Enabled = on;
@@ -4097,6 +4105,8 @@ public class LocationTravelGameController : IDisposable
         _settingsMenuRenderer.LlmCpuThreads = UserSettings.LlmCpuThreads;
         _settingsMenuRenderer.DitherEnabled = _core.PostProcess.Enabled;
         _settingsMenuRenderer.GlowEnabled   = _core.PostProcess.GlowEnabled;
+        // What the synthesiser obeys, not the store: --music-clean turns it off without touching it.
+        _settingsMenuRenderer.MusicWear     = _ambianceEngine?.MusicWear ?? UserSettings.MusicWear;
         _settingsMenuRenderer.Fullscreen    = Cathedral.Glyph.WindowMode.IsFullscreen;
         _settingsMenuRenderer.GlyphWeight   = Config.Terminal.GlyphWeightStep;
         _settingsMenuRenderer.GlyphScale    = Config.Terminal.GlyphScale;
@@ -4581,7 +4591,7 @@ public class LocationTravelGameController : IDisposable
             string mood = (r.Mood is { } day ? AmbianceEngine.Variant(day, r) : r.Mood) is { } m
                 ? FormattableString.Invariant($"cold={m.Coldness:0.00} fear={m.Fear:0.00} mystery={m.Mystery:0.00} intensity={m.Intensity:0.00} festivity={m.Festivity:0.00}")
                 : "mood=none";
-            return new List<string> { $"music tracks={r.Tracks} filter={r.Filter} {mood} night={(r.Night ? "yes" : "no")} sacred={(r.Mood is { } sm ? sm.Sacred : 0f):0.00} far={(r.Mood is { } fm ? fm.Far : 0f):0.00} confronted={(r.Confronted ? "yes" : "no")}" };
+            return new List<string> { $"music tracks={r.Tracks} filter={r.Filter} {mood} night={(r.Night ? "yes" : "no")} sacred={(r.Mood is { } sm ? sm.Sacred : 0f):0.00} far={(r.Mood is { } fm ? fm.Far : 0f):0.00} confronted={(r.Confronted ? "yes" : "no")} wear={(_ambianceEngine.MusicWear ? "on" : "off")}" };
         }
 
         if (_protagonist == null) return null;
