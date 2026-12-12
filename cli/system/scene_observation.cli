@@ -4,8 +4,9 @@
 # glyph, whole at once under --cli) and under it what a random observation mind, free of any noetic
 # point, makes of the whole. CONTINUE waits for the picture to be whole. It opens again the first
 # time a member stands in an area, and the first time an hour comes round in one — here a move to
-# the Test Yard and a wait on its bench, three scenes in all. Pointing at the area's name on the map
-# shows the last one again, as a reading box with no button.
+# the Test Yard and a wait on its bench, three scenes in all. Once one is told, an eye stands before
+# the area's name: pointing at it reads the last scene's text at the bottom, as any symbol's text is
+# read, and a click on it opens the scene again, picture and all, until its CONTINUE.
 #
 # --scene-observation is needed because the scene box does not open by itself under --cli: every
 # other script would have one more box to press through on arrival.
@@ -30,12 +31,24 @@ expect-state scene box=none
 expect-state scene scene told area="Test Field" period=Dawn
 expect-state scene picture=60x30
 
-# The area's name shows it again, under the pointer only.
+# The eye before the area's name: its text under the pointer, the whole scene on a click.
+expect-state scene eye=yes
+expect-state symbols click scene
 point scene
 wait
-expect-state scene shown_again=yes
+expect-state scene reading=yes
+expect-state scene box=none
+click scene
+wait
+expect-state scene box=again picture="Test Field · Dawn"
+expect-state scene revealed=1800/1800
+expect CONTINUE
+click continue
+wait
+expect-state scene box=none
 point exit
 wait
+expect-state scene reading=no
 
 # A new area: its own scene.
 strategy succeed

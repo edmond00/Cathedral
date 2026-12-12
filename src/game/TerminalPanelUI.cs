@@ -140,6 +140,31 @@ public abstract class TerminalPanelUI
         for (int x = _layout.LEFT_PADDING; x < _layout.TERMINAL_WIDTH - _layout.RIGHT_PADDING; x++)
             _terminal.SetCell(x, y, Config.Symbols.HorizontalLine,
                 Config.NarrativeUI.StatusBarColor, Config.NarrativeUI.BackgroundColor);
+        if (!SideRails) return;
+        // The rule turns down (under the header) or up (over the status row) into the side rails.
+        bool bottom = y >= _layout.SEPARATOR_Y;
+        _terminal.SetCell(_layout.LEFT_PADDING, y, bottom ? '└' : '┌',
+            Config.NarrativeUI.StatusBarColor, Config.NarrativeUI.BackgroundColor);
+        _terminal.SetCell(_layout.TERMINAL_WIDTH - _layout.RIGHT_PADDING - 1, y, bottom ? '┘' : '┐',
+            Config.NarrativeUI.StatusBarColor, Config.NarrativeUI.BackgroundColor);
+    }
+
+    /// <summary>
+    /// A panel whose content runs to the terminal's edges closes it with a rail down each side,
+    /// joining the rule under the header to the rule over the status row.
+    /// </summary>
+    protected virtual bool SideRails => false;
+
+    /// <summary>The two side rails, between the header's rule and the status row's.</summary>
+    protected void DrawSideRails()
+    {
+        if (!SideRails) return;
+        int left = _layout.LEFT_PADDING, right = _layout.TERMINAL_WIDTH - _layout.RIGHT_PADDING - 1;
+        for (int y = _layout.TOP_PADDING + 2; y < _layout.SEPARATOR_Y; y++)
+        {
+            _terminal.SetCell(left, y, '│', Config.NarrativeUI.StatusBarColor, Config.NarrativeUI.BackgroundColor);
+            _terminal.SetCell(right, y, '│', Config.NarrativeUI.StatusBarColor, Config.NarrativeUI.BackgroundColor);
+        }
     }
 
     // ── Scrollbar ─────────────────────────────────────────────────────────────
@@ -560,12 +585,10 @@ public abstract class TerminalPanelUI
     /// and under it the text a mind wrote of the whole place. Centred over the greyed content. The
     /// picture shows as many cells as it has revealed; while the text is <paramref name="writing"/>
     /// the dots run where the button will be, and with <paramref name="button"/> a CONTINUE is drawn
-    /// and its region returned (Width 0 otherwise). Shown again over the area's name, it has no
-    /// button and is as tall as its text.
+    /// and its region returned (Width 0 otherwise).
     /// </summary>
     public (int X, int Y, int Width) RenderSceneBox(Cathedral.Game.AreaArt.ScenePicture picture, string title,
-        IReadOnlyList<string> segments, bool writing, bool button, bool continueHovered, bool reading = false,
-        int? clearOfRow = null)
+        IReadOnlyList<string> segments, bool writing, bool button, bool continueHovered)
     {
         DimContent();
         var art = picture.Art;
@@ -574,21 +597,12 @@ public abstract class TerminalPanelUI
         int innerW = width - 4;
         var lines = new List<string>();
         foreach (var seg in segments) lines.AddRange(WrapText(seg, innerW));
-        int textRows = reading ? Math.Clamp(lines.Count, 1, SceneTextRows + 4) : SceneTextRows;
-        // Border, blank, picture, blank, text, then (live) blank, button, blank — border.
-        int height = 1 + 1 + art.H + 1 + textRows + (reading ? 1 : 3) + 1;
+        int textRows = SceneTextRows;
+        // Border, blank, picture, blank, text, blank, button, blank — border.
+        int height = 1 + 1 + art.H + 1 + textRows + 3 + 1;
         height = Math.Min(height, _layout.TERMINAL_HEIGHT);
         int x = (_layout.TERMINAL_WIDTH - width) / 2;
         int y = Math.Max(0, _layout.CONTENT_START_Y + (_layout.NARRATIVE_HEIGHT - height) / 2);
-        // Shown again under the pointer, the box keeps clear of the row the pointer is on — the
-        // name it was shown for — above it where there is room, else below.
-        if (clearOfRow is { } row && y <= row && row < y + height)
-        {
-            int above = row - 1 - height, below = row + 2;
-            y = above >= _layout.CONTENT_START_Y ? above
-              : below + height <= _layout.SEPARATOR_Y ? below
-              : y;
-        }
 
         _terminal.FillRect(x, y, width, height, ' ', Config.Colors.White, black);
         _terminal.DrawBox(x, y, width, height, BoxStyle.Single, Config.NarrativeUI.SeparatorColor, black);
@@ -602,15 +616,10 @@ public abstract class TerminalPanelUI
                 Cathedral.Game.AreaArt.AreaPictures.ToColor(art.Fg[i]), Cathedral.Game.AreaArt.AreaPictures.ToColor(art.Bg[i]));
 
         int textY = artY + art.H + 1;
-        // The newest text stays in view while it is written; read again, it is clipped at its end.
-        int first = reading ? 0 : Math.Max(0, lines.Count - textRows);
+        // The newest text stays in view while it is written.
+        int first = Math.Max(0, lines.Count - textRows);
         for (int i = 0; i < textRows && first + i < lines.Count; i++)
-        {
-            string line = lines[first + i];
-            if (reading && i == textRows - 1 && first + i < lines.Count - 1) line = line[..Math.Max(0, Math.Min(line.Length, innerW - 2))] + " …";
-            _terminal.Text(x + 2, textY + i, line, Config.NarrativeUI.NarrativeColor, black);
-        }
-        if (reading) return default;
+            _terminal.Text(x + 2, textY + i, lines[first + i], Config.NarrativeUI.NarrativeColor, black);
 
         int buttonY = y + height - 2;
         int centerX = x + width / 2;

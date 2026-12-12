@@ -172,6 +172,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --audio <winmm|openal>             Audio path: WinMM + system MIDI (Windows default) or OpenAL + SoundFont (elsewhere)");
     Console.WriteLine("  --soundfont <file>                 With the OpenAL path: play music with <file> instead of assets/audio/soundfont.sf2");
     Console.WriteLine("  --music-engine <synth|legacy>      Music: the composer and synthesiser (default) or the first engine via MIDI, for comparison");
+    Console.WriteLine("  --music-clean                      Music without its wear (reduced rate and bits, rare tape faults), for comparison");
     Console.WriteLine("  --log-file <path>                  DEBUG: write the run's log to <path> instead of log.txt. Used by the test suite.");
     Console.WriteLine("  --hidden                           DEBUG: create the window without showing it — no window on screen, no focus");
     Console.WriteLine("                                     taken. The GL context and every mode still run. Used by the test suite.");
@@ -246,6 +247,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("                                     without Observation, so an examine script names one. CLI twin: `means`");
     Console.WriteLine("  --scene-observation                DEBUG: under --cli, open the scene box (picture and overall observation) on arrival,");
     Console.WriteLine("                                     on a new area or a new hour, as a player sees it. Off under --cli by default");
+    Console.WriteLine("  --area-art-size <WxH>              DEBUG: draw the area pictures at this size instead of 60x30 (e.g. 80x40)");
     Console.WriteLine("  --refuse-focus                     DEBUG: every focus observation's modus mentis turns away from the clicked object");
     Console.WriteLine("  --refuse-means <n>                 DEBUG: under --playground, the first n willingness questions answer \"unwilling\"");
     Console.WriteLine("                                     and observes another instead. --playground never declines, so this is the only");
@@ -354,6 +356,9 @@ if (args.Any(a => a == "--silent")) Cathedral.Config.Debug.Silent = true;
     int i = Array.IndexOf(args, "--soundfont");
     if (i >= 0 && i + 1 < args.Length) Cathedral.Config.Debug.SoundFontPath = args[i + 1];
 }
+
+// --music-clean: the music without its wear (reduced rate and bits, rare tape faults), for comparison.
+if (args.Contains("--music-clean")) Cathedral.Config.Debug.MusicClean = true;
 
 // --music-engine <synth|legacy>: which music engine plays. The legacy engine (MIDI to the system
 // synth, or a SoundFont off Windows) is kept for comparison with the new one.
@@ -1084,6 +1089,19 @@ for (int i = 0; i < args.Length; i++)
 
     if (args[i] == "--scene-observation")
         Cathedral.Config.Debug.SceneObservationForced = true;
+
+    if (args[i] == "--area-art-size" && i + 1 < args.Length && !args[i + 1].StartsWith("--"))
+    {
+        var wh = args[i + 1].Split('x', 'X');
+        if (wh.Length == 2 && int.TryParse(wh[0], out var artW) && int.TryParse(wh[1], out var artH)
+            && artW is >= 20 and <= 90 && artH is >= 10 and <= 45)
+        {
+            Cathedral.Game.AreaArt.AreaPictures.Width = artW;
+            Cathedral.Game.AreaArt.AreaPictures.Height = artH;
+        }
+        else
+            Console.Error.WriteLine($"--area-art-size: expected WxH within 20x10..90x45, got '{args[i + 1]}'");
+    }
 
     if (args[i] == "--penalty-only" && i + 1 < args.Length && !args[i + 1].StartsWith("--"))
     {

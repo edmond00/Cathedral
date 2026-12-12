@@ -92,8 +92,15 @@ expect-state scene box=none
 expect-state scene scene told area="Under the Tree"
 expect-state scene asleep under the tree
 
-# Its name shows it again.
+# The eye before its name reads it again, and opens it on a click.
 point scene
 wait
-expect-state scene shown_again=yes
+expect-state scene reading=yes
+click scene
+wait
+expect-state scene box=again
+expect-state scene asleep under the tree
+click continue
+wait
+expect-state scene box=none
 quit

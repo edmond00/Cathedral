@@ -69,6 +69,12 @@ public sealed record ExitSymbol : MapSymbol;
 /// </summary>
 public sealed record RootSymbol(Area Area) : MapSymbol;
 
+/// <summary>
+/// The eye at the left of the name of <paramref name="Area"/>, where the member played stands, once a
+/// scene was told there: under the pointer it reads that scene again, and a click opens its picture.
+/// </summary>
+public sealed record SceneSymbol(Area Area) : MapSymbol;
+
 /// <summary>One way drawn on its line this frame: its tree once observed, and the refusals to look at it.</summary>
 public sealed class WayFrame
 {
@@ -109,6 +115,8 @@ public sealed class CardFrame
     public bool Confronted { get; set; }
     /// <summary>Refusals made here that hang on no element.</summary>
     public List<ThoughtNode> Strays { get; } = new();
+    /// <summary>A scene was told here, where the member played stands: its eye leads the name.</summary>
+    public bool Scene { get; set; }
 }
 
 /// <summary>Everything the overlay draws in one frame, as the controller reads it off the game.</summary>
@@ -218,6 +226,10 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
     public int BandRoom(Area area)
         => Frame?.Cards.FirstOrDefault(c => c.Area.Id == area.Id)?.Tokens.Count ?? 0;
 
+    // The eye, then a space before the name.
+    public int BandLead(Area area)
+        => Frame?.Cards.FirstOrDefault(c => c.Area.Id == area.Id) is { Scene: true } ? 2 : 0;
+
     public void Paint(LocationMap.MapCanvas canvas)
     {
         if (Frame == null) return;
@@ -310,6 +322,13 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
             // Every member wears the party's face, a beast as a person does.
             Symbol(canvas, x, by, Config.GlyphSphere.ProtagonistChar,
                    active ? Config.Colors.BrightYellow : Config.Colors.Ochre, symbol);
+        }
+
+        // The scene told here, at the left of the name: read again under the pointer, opened by a click.
+        if (card.Scene)
+        {
+            var eye = new SceneSymbol(card.Area);
+            Symbol(canvas, bx + 1, by, Config.Symbols.MapScene, Frame.Enabled(eye) ? Config.Colors.BrightYellow : DisabledInk, eye);
         }
 
         // A confrontation frames the card, under everything else drawn on those cells. The card

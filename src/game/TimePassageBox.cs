@@ -226,7 +226,8 @@ public class TimePassageBox
         // height throughout, so the box does not grow when its Continue appears.
         var shown = Shown();
         int artH = shown != null ? shown.H + 1 : 0;   // the picture and a blank row under it
-        int bgW = BoxWidth, bgH = (IsChoosing ? 8 : 12) + artH;
+        // A picture wider than the box (--area-art-size) widens it, so the frame stays clear of it.
+        int bgW = Math.Max(BoxWidth, shown != null ? shown.W + 4 : 0), bgH = (IsChoosing ? 8 : 12) + artH;
         int bgX = centerX - bgW / 2;
         int bgY = centerY - bgH / 2;
         terminal.FillRect(bgX, bgY, bgW, bgH, ' ', ProseInk, Bg);

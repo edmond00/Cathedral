@@ -1,6 +1,6 @@
 ---
 name: area-art
-description: Write or change an area picture generator — the procedural 60x30 ASCII art of a kind of area at an hour of the day, shown at the top of the scene box (the observation of the whole place on arrival, on a new area or a new period, and under the pointer on the area's name). Use whenever a new Area kind is added (it needs a generator, and --area-art-audit fails until it has one), when asked for a new picture or to rework one, to change how the pictures look in general (the converter, the palette, the grit, the sky, the light of an hour), or to show pictures as PNGs. Carries the architecture, the kits and their recipes, the registry, the rules every generator keeps, the tool and the verification loop.
+description: Write or change an area picture generator — the procedural 60x30 ASCII art of a kind of area at an hour of the day, shown at the top of the scene box (the observation of the whole place on arrival, on a new area or a new period, and again from the eye before the area's name). Use whenever a new Area kind is added (it needs a generator, and --area-art-audit fails until it has one), when asked for a new picture or to rework one, to change how the pictures look in general (the converter, the palette, the grit, the sky, the light of an hour), or to show pictures as PNGs. Carries the architecture, the kits and their recipes, the registry, the rules every generator keeps, the tool and the verification loop.
 ---
 
 # Area art
@@ -137,8 +137,10 @@ To show pictures to the user, render a sheet at `cell=14` or so and send it; the
   generator; every generator draws at all four lights and three seeds without throwing, at 60x30,
   not almost blank, in the three hues. Notes generators nothing registers and the slowest five.
 - **`cli/system/scene_observation.cli`** and **`scene_observation_getup.cli`**: the box opens on
-  arrival, on a new area and on a new hour, shows the whole picture under `--cli`, comes back under
-  the pointer on the area's name (`point scene`), and the get-up opens on the sleeper.
+  arrival, on a new area and on a new hour, shows the whole picture under `--cli`, is read again
+  under the pointer on the eye before the area's name (`point scene`) and opened again by a click on it
+  (`click scene`), and the get-up opens on the sleeper.
   `inspect scene` reads the box (`picture="Area · Period" caption= revealed=a/b`) and every scene
   told this visit. The box does not open by itself under `--cli` without `--scene-observation`.
-- In the running game (`playtest`): the scene box at the top of a visit, and over the area name.
+- In the running game (`playtest`): the scene box at the top of a visit, and opened again from the eye before the area name.
+  `--area-art-size 80x40` draws every picture at another size, for trying one in the real box.

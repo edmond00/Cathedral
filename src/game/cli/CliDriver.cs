@@ -465,6 +465,9 @@ public sealed class CliDriver
           click member <name>       play another member of the party (their token on the map)
           click area <name>         walk the played member to an area by ways the party knows,
                                     as a click on its card does
+          click scene               the eye before the name of where the played member stands:
+                                    the scene told there opened again, picture and text, until
+                                    `click continue` (`inspect scene` reads box=again)
           click exit                the way out of the place: LEAVE, or RUNAWAY when confronted
                                     (`inspect where` reports which, as exit=)
           click option <n>          pick a dialogue reply by index
@@ -499,6 +502,8 @@ public sealed class CliDriver
                                     that opened it), by whom it was with or `last`: the replies
                                     chosen, how it ended and its chips are then on screen
           point exit                hover the way out of the place
+          point scene               hover the eye before the played member's area name: the
+                                    scene's text is read at the bottom (`inspect scene` reading=yes)
           point organ <part-id>     hover an organ part on the Anatomy tab's body art (right_arm,
                                     left_hand…), so the panel shows that part's stats
           click world <confirm|cancel>  the world-selection screen's two buttons
@@ -1062,7 +1067,7 @@ public sealed class CliDriver
 
     private void CmdClick(string[] a)
     {
-        if (a.Length == 0) { CliMode.Emit("error: click <observe|think|speak|act|member|exit|area|option|skill|fighter|end-turn|engage|menu|menu-button|button|continue|cell> …"); return; }
+        if (a.Length == 0) { CliMode.Emit("error: click <observe|think|speak|act|member|scene|exit|area|option|skill|fighter|end-turn|engage|menu|menu-button|button|continue|cell> …"); return; }
 
         switch (a[0].ToLowerInvariant())
         {
@@ -1079,6 +1084,15 @@ public sealed class CliDriver
                 //   click member <name>                   play another member of the party
                 if (FindSymbol(a) is not { } found) return;
                 Report(found.Narration.CliClickSymbol(found.Symbol), $"clicked {found.What} \"{found.Name}\"");
+                break;
+            }
+            case "scene":
+            {
+                // The eye before the name of where the member played stands: the scene told there,
+                // opened again with its picture. `click continue` closes it.
+                var n = _game.CliNarration;
+                if (n == null) { CliMode.Emit("error: not in narration"); return; }
+                Report(n.CliClickScene(), "opened the scene again");
                 break;
             }
             case "exit":
@@ -1260,6 +1274,13 @@ public sealed class CliDriver
                 {
                     _game.CliClickCell(result.X, result.Y);
                     CliMode.Emit("ok: result continue");
+                    return;
+                }
+                var scene = n.CliSceneOpenContinue();
+                if (scene.Present)
+                {
+                    _game.CliClickCell(scene.X, scene.Y);
+                    CliMode.Emit("ok: scene continue");
                     return;
                 }
                 CliMode.Emit("error: no continue button on screen");
@@ -1453,12 +1474,12 @@ public sealed class CliDriver
             CliMode.Emit("ok: pointed at the way out");
             return;
         }
-        // The name of the area where the played member stands: the scene told there is shown again.
+        // The eye before the name of the area where the played member stands: the scene's text is read under it.
         if (a.Length >= 1 && a[0].Equals("scene", StringComparison.OrdinalIgnoreCase))
         {
-            if (_game.CliNarration?.CliSceneNameCell() is not { } cell) { CliMode.Emit("error: no area name on screen"); return; }
+            if (_game.CliNarration?.CliSceneEyeCell() is not { } cell) { CliMode.Emit("error: no scene eye on screen"); return; }
             _game.CliHoverCell(cell.X, cell.Y);
-            CliMode.Emit("ok: pointed at the name of where I stand");
+            CliMode.Emit("ok: pointed at the eye before the name of where I stand");
             return;
         }
         if (a.Length >= 2 && a[0].Equals("card", StringComparison.OrdinalIgnoreCase))

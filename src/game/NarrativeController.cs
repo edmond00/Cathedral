@@ -352,6 +352,7 @@ public partial class NarrativeController
         _requestedExit = false;
         _pending = null;
         _result = null;
+        CloseScene();
         ActionPathPlanner.Forget();
         foreach (var mind in _minds.Values)
         {

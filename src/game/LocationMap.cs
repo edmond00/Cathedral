@@ -652,13 +652,15 @@ public sealed class LocationMap
                 for (int x = bx; x < bx + BoxW; x++)
                     Put(x, y, ' ', DarkText, y < by + 2 ? band : fill);
 
-            // The overlay's tokens stand at the right of the name's first row.
+            // The overlay's tokens stand at the right of the name's first row, and what it puts
+            // before the name (the scene's eye) at its left.
             int tokenRoom = overlay?.BandRoom(area) ?? 0;
+            int lead = known == Known.Unknown ? 0 : overlay?.BandLead(area) ?? 0;
             var name = known == Known.Unknown ? new List<string> { "???" }
-                     : WrapName(area.DisplayName, BoxW - 2 - (tokenRoom > 0 ? tokenRoom + 1 : 0), BoxW - 2);
+                     : WrapName(area.DisplayName, BoxW - 2 - lead - (tokenRoom > 0 ? tokenRoom + 1 : 0), BoxW - 2);
             for (int line = 0; line < name.Count; line++)
                 for (int i = 0; i < name[line].Length; i++)
-                    Put(bx + 1 + i, by + line, name[line][i], ink);
+                    Put(bx + 1 + (line == 0 ? lead : 0) + i, by + line, name[line][i], ink);
 
             // The narration's third row is the overlay's: what stands in the area.
             if (Narration) continue;
@@ -953,6 +955,9 @@ public sealed class LocationMap
     {
         /// <summary>How many cells at the right of <paramref name="area"/>'s name the overlay will draw on.</summary>
         int BandRoom(Area area);
+
+        /// <summary>How many cells at the left of the first row of <paramref name="area"/>'s name the overlay will draw on.</summary>
+        int BandLead(Area area);
 
         void Paint(MapCanvas canvas);
     }
@@ -1730,37 +1735,6 @@ public sealed class LocationMap
         int cx = _viewX + x - left, cy = _viewY + y - top;
         foreach (var (area, (bx, by)) in _boxAt)
             if (cx >= bx && cx < bx + BoxW && cy >= by && cy < by + BoxH) return area;
-        return null;
-    }
-
-    /// <summary>
-    /// The area whose name is under screen cell (<paramref name="x"/>, <paramref name="y"/>) as last
-    /// drawn — the card's coloured band, its first two rows — or null. The narration shows the scene
-    /// again when the pointer is on the name of where the member stands.
-    /// </summary>
-    public Area? NameAt(int x, int y)
-    {
-        var (left, top, w, h) = _shownAt;
-        if (x < left || y < top || x >= left + w || y >= top + h) return null;
-        int cx = _viewX + x - left, cy = _viewY + y - top;
-        foreach (var (area, (bx, by)) in _boxAt)
-            if (cx >= bx && cx < bx + BoxW && cy >= by && cy < by + 2) return area;
-        return null;
-    }
-
-    /// <summary>
-    /// The screen cell of the first letter of <paramref name="area"/>'s name as last drawn, or null
-    /// when its card is out of view. For the CLI's <c>point scene</c>.
-    /// </summary>
-    public (int X, int Y)? NameCell(Area area)
-    {
-        var (left, top, w, h) = _shownAt;
-        foreach (var (a, (bx, by)) in _boxAt)
-        {
-            if (a.Id != area.Id) continue;
-            int x = left + bx + 1 - _viewX, y = top + by - _viewY;
-            return x >= left && y >= top && x < left + w && y < top + h ? (x, y) : null;
-        }
         return null;
     }
 
