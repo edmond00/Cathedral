@@ -247,8 +247,8 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("                                     without Observation, so an examine script names one. CLI twin: `means`");
     Console.WriteLine("  --scene-observation                DEBUG: under --cli, open the scene box (picture and overall observation) on arrival,");
     Console.WriteLine("                                     on a new area or a new hour, as a player sees it. Off under --cli by default");
-    Console.WriteLine("  --area-art-size <WxH>              DEBUG: draw the area pictures at this size instead of 80x40 (e.g. 60x30)");
-    Console.WriteLine("  --area-art-fine                    DEBUG: draw the area pictures at twice the definition, in half-size cells (160x80 in the room of 80x40)");
+    Console.WriteLine("  --area-art-size <WxH>              DEBUG: give the area pictures this room on screen instead of 80x40 cells (e.g. 60x30)");
+    Console.WriteLine("  --area-art-coarse                  DEBUG: draw the area pictures in the terminal's own cells (80x40) instead of half cells (160x80)");
     Console.WriteLine("  --refuse-focus                     DEBUG: every focus observation's modus mentis turns away from the clicked object");
     Console.WriteLine("  --refuse-means <n>                 DEBUG: under --playground, the first n willingness questions answer \"unwilling\"");
     Console.WriteLine("                                     and observes another instead. --playground never declines, so this is the only");
@@ -1046,7 +1046,6 @@ Console.WriteLine(Cathedral.Config.Debug.DeveloperKeys
 
 // Debug placement/time flags. Both are inert unless passed, and exist so a --cli script can reach a
 // feature directly instead of depending on where the seed happened to put the protagonist.
-bool artFine = false;   // --area-art-fine, applied once every flag is read
 for (int i = 0; i < args.Length; i++)
 {
     if (args[i] == "--start-at" && i + 1 < args.Length && !args[i + 1].StartsWith("--"))
@@ -1092,8 +1091,8 @@ for (int i = 0; i < args.Length; i++)
     if (args[i] == "--scene-observation")
         Cathedral.Config.Debug.SceneObservationForced = true;
 
-    if (args[i] == "--area-art-fine")
-        artFine = true;
+    if (args[i] == "--area-art-coarse")
+        Cathedral.Game.AreaArt.AreaPictures.Scale = 1;
 
     if (args[i] == "--area-art-size" && i + 1 < args.Length && !args[i + 1].StartsWith("--"))
     {
@@ -1101,8 +1100,8 @@ for (int i = 0; i < args.Length; i++)
         if (wh.Length == 2 && int.TryParse(wh[0], out var artW) && int.TryParse(wh[1], out var artH)
             && artW is >= 20 and <= 90 && artH is >= 10 and <= 45)
         {
-            Cathedral.Game.AreaArt.AreaPictures.Width = artW;
-            Cathedral.Game.AreaArt.AreaPictures.Height = artH;
+            Cathedral.Game.AreaArt.AreaPictures.CellsW = artW;
+            Cathedral.Game.AreaArt.AreaPictures.CellsH = artH;
         }
         else
             Console.Error.WriteLine($"--area-art-size: expected WxH within 20x10..90x45, got '{args[i + 1]}'");
@@ -1178,14 +1177,6 @@ for (int i = 0; i < args.Length; i++)
             .Select(t => t.Split('=') is var p && p.Length == 2 ? (p[0].ToLowerInvariant(), p[1]) : ("all", t)).ToArray();
     }
 }
-// After the loop, so it doubles whatever --area-art-size chose, in either order.
-if (artFine)
-{
-    Cathedral.Game.AreaArt.AreaPictures.Scale = 2;
-    Cathedral.Game.AreaArt.AreaPictures.Width *= 2;
-    Cathedral.Game.AreaArt.AreaPictures.Height *= 2;
-}
-
 // Check for --dither [mode[:levels[:scale]]] — turns on the final full-screen shader layer.
 // Bare --dither is bayer:4:2; F/G/H retune it live once the window is up.
 for (int i = 0; i < args.Length; i++)

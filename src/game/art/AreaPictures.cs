@@ -24,18 +24,23 @@ namespace Cathedral.Game.AreaArt;
 public static class AreaPictures
 {
     /// <summary>
-    /// Width and height of a scene picture, in cells: 80x40, or what <c>--area-art-size</c> asks
-    /// for (a trial of another size). Set once at startup, before any picture is drawn and cached.
+    /// The room a scene picture takes on the terminal, in the terminal's cells: 80x40, or what
+    /// <c>--area-art-size</c> asks for (a trial of another size). Set once at startup, before any
+    /// picture is drawn and cached.
     /// </summary>
-    public static int Width { get; set; } = 80;
-    public static int Height { get; set; } = 40;
+    public static int CellsW { get; set; } = 80;
+    public static int CellsH { get; set; } = 40;
 
     /// <summary>
-    /// Picture cells to a terminal cell, each way: 1 draws a picture in the terminal's own cells; 2
-    /// (<c>--area-art-fine</c>, a trial) draws it twice as wide and high in the half cells of the
-    /// terminal's fine layer, in the same room (<see cref="PictureCells"/>).
+    /// Picture cells to a terminal cell, each way. 2, the default, draws a picture twice as wide and
+    /// high as its room, in the half cells of the terminal's fine layer (<see cref="PictureCells"/>);
+    /// 1 (<c>--area-art-coarse</c>) draws it in the terminal's own cells, as pictures were first drawn.
     /// </summary>
-    public static int Scale { get; set; } = 1;
+    public static int Scale { get; set; } = 2;
+
+    /// <summary>Width and height of a scene picture in its own cells: the room times the scale, 160x80.</summary>
+    public static int Width => CellsW * Scale;
+    public static int Height => CellsH * Scale;
 
     /// <summary>Every concrete area kind, and what draws it.</summary>
     public static readonly IReadOnlyDictionary<Type, AreaArtGenerator> Generators = new Dictionary<Type, AreaArtGenerator>

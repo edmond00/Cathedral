@@ -427,7 +427,7 @@ Run `help` for the authoritative list. The essentials:
                             visible= opaque=<n>/<total>` — `dump` cannot tell an opaque-black blank from a
                             transparent one — then `sky shows|hidden|off see_through=<n>` (now only: the
                             narration's sky shows through its veiled empty cells), then `fine cells=<n>` (the terminal cells the half-cell layer
-                            shows through: a picture under `--area-art-fine`), plus `overlay-entry <Mode> world=…` per mode, the reading taken
+                            shows through: a scene picture, unless `--area-art-coarse`), plus `overlay-entry <Mode> world=…` per mode, the reading taken
                             as that mode was last entered (for a phase gone before any command can read it);
                             `coins` the party's purse (`coins value=<base> kinds=`, then a `coin <id>
                             name= system= count=` line each) and `coinage` the world's money

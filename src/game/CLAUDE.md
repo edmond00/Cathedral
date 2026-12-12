@@ -1101,7 +1101,7 @@ member standing elsewhere. It waits for the screen to be free (`ScenePending`: n
 popup, no out-of-points box, no phase transition). Not in the childhood, which is a memory and no
 place.
 
-- **The picture** is the area's (`AreaPictures.For`, 80x40, by the area's **type**; see the
+- **The picture** is the area's (`AreaPictures.For`, 160x80 in the room of 80x40, by the area's **type**; see the
   `area-art` skill), at the hour's light, seeded from the location id and the area's key so a place
   looks the same on every visit. The get-up draws `AreaPictures.Sleeper` instead: a body asleep
   under the lone tree. `ScenePicture` reveals it glyph by glyph over 2.5 s with a `GlyphTick` per
@@ -1122,24 +1122,32 @@ place.
   as a node's is; clicked (`OpenScene`), the scene box opens again with the picture whole, the text
   and a CONTINUE (`_sceneOpen`, `RenderSceneOpen`), which holds the screen (`Busy`) until pressed.
   Escape closes it too (`ClosePopup`). Free: no point, nothing on the trees.
-- **The picture's size** is `AreaPictures.Width`/`Height`, 80x40 (60x30 until it was enlarged); `--area-art-size <WxH>` draws
-  every picture at another size for a trial (the scene box and the time box take their size from
-  the picture). **`--area-art-fine`** (a trial) draws it at twice the definition, 160x80, in the
-  room of 80x40: `AreaPictures.Scale` = 2, and `PictureCells.Draw` puts it in the half cells of the
-  terminal's fine layer (`src/terminal/FineLayer.cs`, `TerminalHUD.Fine`). **The main terminal stays
-  the authority**: the layer is drawn only through cells marked `TerminalCell.Fine` (`MarkFine`), and
-  any write to such a cell takes the mark away, so a menu or a box drawn over the picture hides it
-  with nobody telling the layer. Lay a picture out by `PictureCells.CellsW`/`CellsH`, the cells it
+- **The picture's size**: it takes `AreaPictures.CellsW`x`CellsH` terminal cells, 80x40, and is
+  drawn at `Scale` = 2 picture cells to a terminal cell each way: 160x80 (`Width`/`Height`), twice
+  the definition in the same room. It was 60x30, then 80x40 in the terminal's own cells; the half
+  cells are the default since the trial `--area-art-fine`. `--area-art-size <WxH>` gives it another
+  room for a trial, and `--area-art-coarse` draws it in the terminal's own cells as before (the
+  scene box and the time box take their size from the room).
+- **The half cells are a second layer** (`src/terminal/FineLayer.cs`, `TerminalHUD.Fine`), drawn
+  after the main grid and before the pointer's popup, one instanced draw of the half cells under
+  marked cells only. `PictureCells.Draw` puts a picture there. **The main terminal stays the
+  authority**: the layer shows only through cells marked `TerminalCell.Fine` (`MarkFine`), and any
+  write to such a cell takes the mark away, so a menu or a box drawn over the picture hides it with
+  nobody telling the layer. Lay a picture out by `PictureCells.CellsW`/`CellsH`, the cells it
   covers, never by its own size. Each covered cell keeps a glyph of its own for `dump`;
-  `inspect overlay` counts the layer as `fine cells=<n>`. A 160x80 picture costs about 3.5 times an
-  80x40 one to generate (median 68 ms, slowest 165 ms in Release), on the main thread as the scene
-  opens. `cli/system/scene_observation_fine.cli`.
+  `inspect overlay` counts the layer as `fine cells=<n>`. The layer rebuilds its instances when a
+  half cell really changes, a mark moves, the atlas grows or the window is resized: a write that
+  raised no change once left a picture drawn to the row its reveal had reached.
+- **A picture costs about 3.5 times what an 80x40 one did to generate** (median 68 ms, slowest
+  165 ms in Release), on the main thread as the scene opens, and while the wait box is hovered over
+  an hour not drawn yet. Each is cached for the run. `cli/system/scene_observation_fine.cli`,
+  `scene_observation_coarse.cli`.
 
 `--scene-observation` is what opens it under `--cli`: `Config.Debug.SceneObservation` is on by
 default, but under `--cli` it opens only when forced, or every script would have one more box to
 press through on arrival. `inspect scene` reads `scene box=up picture="Area · Period" caption=…
 revealed=a/b complete= mind= text=` (or `box=again …` while opened from the eye, or `box=none opens_by_self= eye= reading=`) and one `scene told
-area= period= mind= picture=80x40 caption= text=` line per scene told this visit; `point scene`
+area= period= mind= picture=160x80 caption= text=` line per scene told this visit; `point scene`
 puts the pointer on the eye before the played member's area name, `click scene` clicks it. The CLI's `wait` holds while a scene is pending,
 because the box takes the screen one tick after a walk or a result frees it.
 `cli/system/scene_observation.cli`, `scene_observation_getup.cli`.

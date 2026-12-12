@@ -655,14 +655,15 @@ no picture and says so only on stderr, so this fails (✗):
 
 - a concrete `Area` subclass with no entry in `AreaPictures.Generators` — **adding an area kind
   means adding its generator**;
-- a generator that throws, draws another size than 80x40 (`AreaPictures.Width`/`Height`), or draws almost nothing, at any of the
+- a generator that throws, draws another size than 160x80 (`AreaPictures.Width`/`Height`, the room of 80x40 in half cells), or draws almost nothing, at any of the
   four lights and three seeds;
 - a cell of a fourth hue: every foreground and background colour is read against the root
   CLAUDE.md's three shapes (grey, yellow, purple). The palette makes this hold by construction, so a
   failure means a generator found a way round `Palette.Color`.
 
 It notes the generator classes nothing registers and prints the five slowest draws. It draws the
-generators in parallel and takes about fifteen seconds on a debug build.
+generators in parallel and takes about three minutes on a debug build at 160x80 (it took
+fifteen seconds at 80x40); its "slowest" times are inflated by drawing in parallel.
 
 ### Checking buildings, scenes and NPC schedules
 

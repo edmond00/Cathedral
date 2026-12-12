@@ -22,7 +22,7 @@ public enum TreeKind { Broadleaf, Conifer, Palm, Acacia, Dead, Willow, Birch, Sh
 ///
 /// <para>A <see cref="LandArt"/> composes a place from these calls; the order of the calls is the
 /// painter's order. Everything scales with the canvas (<see cref="K"/> is 1 at 80 columns), so a
-/// place reads the same at 60x30 and 80x40.</para>
+/// place reads the same at 80x40 and at 160x80, the size the game draws.</para>
 /// </summary>
 public sealed class Land
 {

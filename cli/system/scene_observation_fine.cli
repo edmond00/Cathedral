@@ -1,12 +1,12 @@
 # scene observation, fine — the picture at twice the definition, in half-size cells
 #
-# --area-art-fine draws every area picture at 160x80 in the room of 80x40: the terminal's fine layer,
-# two by two half cells in each of its own, shows through the cells the picture covers. The main
+# Every area picture is drawn at 160x80 in the room of 80x40: the terminal's fine layer, two by two
+# half cells in each of its own, shows through the cells the picture covers. The main
 # terminal stays the authority over what is shown where: any write to such a cell takes the mark away,
 # so a menu drawn over the picture hides it with nobody telling the layer. `inspect overlay` counts
 # the cells it shows through (`fine cells=`), the one account of it `dump` and `expect` cannot give.
 #
-# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --start-area "Test Field" --period dawn --scene-observation --area-art-fine
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --start-area "Test Field" --period dawn --scene-observation
 
 wait
 click menu New

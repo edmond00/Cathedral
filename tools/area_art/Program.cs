@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Cathedral.Game.AreaArt;
 
-// dotnet run -c Release -- <out.html> [sizes=80x40] [filter=.] [seeds=1,2,3] [hours=all|dawn,day,dusk,night] [before.json]
+// dotnet run -c Release -- <out.html> [sizes=160x80] [filter=.] [seeds=1,2,3] [hours=all|dawn,day,dusk,night] [before.json]
 // ART_C=<0..1> in the environment overrides Converter.Contrast, to compare contrast levels.
 // ART_D=<0..1> overrides Converter.Darkness, to compare how dark the pictures are drawn.
 //
@@ -12,7 +12,8 @@ using Cathedral.Game.AreaArt;
 // which a later run can show as its "before". The generators are the game's own (src/game/art/area).
 
 string outPath = args.Length > 0 ? args[0] : "gallery.html";
-var sizes = (args.Length > 1 ? args[1] : "80x40").Split(',')
+// 160x80 is the game's size: the room of 80x40 terminal cells, drawn in half cells.
+var sizes = (args.Length > 1 ? args[1] : "160x80").Split(',')
     .Select(t => t.Split('x')).Select(a => (W: int.Parse(a[0]), H: int.Parse(a[1]))).ToArray();
 var filter = new Regex(args.Length > 2 ? args[2] : ".", RegexOptions.IgnoreCase);
 uint[] seeds = (args.Length > 3 ? args[3] : "1,2,3").Split(',').Select(uint.Parse).ToArray();
@@ -51,7 +52,9 @@ foreach (var hour in hours)
     }
     times.Sort();
     double ms = times[1];
-    if (ms > 60) slow.Add($"{g.Name} {seed} {hour} {ms:F0} ms");
+    // The game draws a picture on the main thread as a scene opens: 60 ms was the limit at 80x40,
+    // 200 at the 160x80 the game now draws (most take 40-110 ms there, the slowest about 165).
+    if (ms > (W * H <= 3200 ? 60 : 200)) slow.Add($"{g.Name} {seed} {hour} {ms:F0} ms");
     Console.WriteLine($"{W}x{H} {g.Name,-14} seed {seed,3} {hour,-5} {ms,6:F1} ms  {art.Caption}");
 
     var pal = new Dictionary<uint, int>();

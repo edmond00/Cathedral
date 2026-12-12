@@ -1,11 +1,11 @@
 ---
 name: area-art
-description: Write or change an area picture generator — the procedural 80x40 ASCII art of a kind of area at an hour of the day, shown at the top of the scene box (the observation of the whole place on arrival, on a new area or a new period, and again from the eye before the area's name). Use whenever a new Area kind is added (it needs a generator, and --area-art-audit fails until it has one), when asked for a new picture or to rework one, to change how the pictures look in general (the converter, the palette, the grit, the sky, the light of an hour), or to show pictures as PNGs. Carries the architecture, the kits and their recipes, the registry, the rules every generator keeps, the tool and the verification loop.
+description: Write or change an area picture generator — the procedural 160x80 ASCII art (drawn in half cells, in the room of 80x40) of a kind of area at an hour of the day, shown at the top of the scene box (the observation of the whole place on arrival, on a new area or a new period, and again from the eye before the area's name). Use whenever a new Area kind is added (it needs a generator, and --area-art-audit fails until it has one), when asked for a new picture or to rework one, to change how the pictures look in general (the converter, the palette, the grit, the sky, the light of an hour), or to show pictures as PNGs. Carries the architecture, the kits and their recipes, the registry, the rules every generator keeps, the tool and the verification loop.
 ---
 
 # Area art
 
-Every area kind has a picture: 80x40 cells (`AreaPictures.Width`/`Height`; `--area-art-size` tries another), drawn from a seed and an hour. The scene box shows it
+Every area kind has a picture: 160x80 cells (`AreaPictures.Width`/`Height`), drawn in the terminal's half cells so it takes 80x40 of its own (`CellsW`/`CellsH`; `--area-art-size` tries another room, `--area-art-coarse` the terminal's own cells), drawn from a seed and an hour. The scene box shows it
 above the text a mind writes of the place (`NarrativeController.Scenery.cs`, `ScenePicture`,
 `TerminalPanelUI.RenderSceneBox`), revealing it glyph by glyph over 2.5 s with a tick each. The
 get-up opens on a picture of its own (`SleeperArt`, a body asleep under the lone tree). The time box
@@ -85,7 +85,7 @@ relights it**. That holds only if the layout is drawn the same way at every hour
    `Lamp`, `Flames`) → furniture: everything asks `LightAt`, so a source placed after the stool
    leaves the stool unlit.
 4. **Size things with the kit's scale** (`l.K`, `l.Scale(d)`, `r.K`) so the picture reads the same
-   at 80x40 and at any other size. Place by fraction and depth, never by a cell number.
+   at 80x40 and 160x80 and at any other size. Place by fraction and depth, never by a cell number.
 5. **Add a note** for what the seed chose (`l.Notes.Add("a felled oak")`): the caption is the
    hour plus the notes, shown in the gallery and readable by `inspect scene` (`caption=`).
 6. **Register it** in `AreaPictures.Generators`: `[typeof(XArea)] = new XArt()`. **By type, never by
@@ -118,8 +118,8 @@ ASCII; a missing one draws as a box in game and nowhere else.
 
 ```bash
 cd tools/area_art
-dotnet run -c Release -- $S/x.json 80x40 '^(Carr|Fen)$' 1,2,3 day,night   # $S = your scratchpad
-python3 sheet.py $S/x.json $S/x.png 2
+dotnet run -c Release -- $S/x.json 160x80 '^(Carr|Fen)$' 1,2,3 day,night  # $S = your scratchpad
+python3 sheet.py $S/x.json $S/x.png 2 6     # half the cell of an 80x40 sheet: the size it is seen
 ```
 
 Then Read the PNG. Look at it the way a player will, at a glance: can you name the place without
@@ -127,17 +127,18 @@ the caption? Is the one thing that makes it itself the first thing the eye finds
 as night and stay legible? Iterate on the generator, not on the converter, unless every picture is
 wrong the same way.
 
-A picture costs 5–50 ms; the harness lists anything over 60 ms. The game draws it on the main
+At 160x80 a picture costs 40–110 ms (the slowest about 165); the harness lists anything over
+200 ms (60 ms at 80x40). The game draws it on the main
 thread the moment a scene opens (`TellSceneAsync`) and caches it, so a slow generator is a hitch in
 that frame: keep under the harness's limit.
 
-To show pictures to the user, render a sheet at `cell=14` or so and send it; the gallery page
+To show pictures to the user, render a sheet at `cell=7` or so (14 for an 80x40 run) and send it; the gallery page
 (`.html` output) is the richer form, and the published gallery artifact is built from it.
 
 ## Verifying
 
 - **`--area-art-audit`** (in `run_tests.sh audits`): every concrete `Area` subclass has a
-  generator; every generator draws at all four lights and three seeds without throwing, at 80x40,
+  generator; every generator draws at all four lights and three seeds without throwing, at 160x80,
   not almost blank, in the three hues. Notes generators nothing registers and the slowest five.
 - **`cli/system/scene_observation.cli`** and **`scene_observation_getup.cli`**: the box opens on
   arrival, on a new area and on a new hour, shows the whole picture under `--cli`, is read again
@@ -146,9 +147,10 @@ To show pictures to the user, render a sheet at `cell=14` or so and send it; the
   `inspect scene` reads the box (`picture="Area · Period" caption= revealed=a/b`) and every scene
   told this visit. The box does not open by itself under `--cli` without `--scene-observation`.
 - In the running game (`playtest`): the scene box at the top of a visit, and opened again from the eye before the area name.
-  `--area-art-size 80x40` draws every picture at another size, for trying one in the real box.
-- `--area-art-fine` draws every picture at twice the definition (160x80 by default) in the half cells
-  of the terminal's fine layer, in the room of 80x40 (see "The scene box" in `src/game/CLAUDE.md`).
-  A generator tuned in cells rather than by `l.K` and depth shows it at once — the trees of a wood
-  nearly vanish. To preview it with the tool, render at `160x80` and sheet it at half the cell.
-  `cli/system/scene_observation_fine.cli`.
+  `--area-art-size 60x30` gives every picture another room on screen, for trying one in the real box.
+- The pictures are drawn at 160x80 in the half cells of the terminal's fine layer, in the room of
+  80x40 (see "The scene box" in `src/game/CLAUDE.md`); `--area-art-coarse` draws them at 80x40 in
+  the terminal's own cells. A generator tuned in cells rather than by `l.K` and depth shows it at
+  once at 160x80 — the trees of a wood nearly vanished. Sheet a 160x80 run at half the cell you
+  would give an 80x40 one (`sheet.py … 2 6`), so it is seen at the size it is played.
+  `cli/system/scene_observation_fine.cli`, `scene_observation_coarse.cli`.

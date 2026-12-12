@@ -4591,7 +4591,7 @@ public class LocationTravelGameController : IDisposable
     /// </summary>
     /// <summary>
     /// How many terminal cells the half-cell layer shows through (a picture under
-    /// <c>--area-art-fine</c>), as <c>fine cells=&lt;n&gt;</c>. What `dump` reads there is each cell's
+    /// every picture but under <c>--area-art-coarse</c>), as <c>fine cells=&lt;n&gt;</c>. What `dump` reads there is each cell's
     /// own glyph, and a snap is a picture; this is the one assertable account of the layer.
     /// </summary>
     private string CliFineReading()
