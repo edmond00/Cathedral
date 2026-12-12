@@ -374,8 +374,8 @@ public static class Converter
 
     /// <summary>How dark the picture is drawn, 0 to 1: the mid tones of the glyphs sink while their
     /// lights stay (a lamp, the sun, a lit rim), the painted backgrounds sink further, and the corners
-    /// fall into a vignette. 0 is the look before it.</summary>
-    public static float Darkness = 0f;
+    /// fall into a vignette. 0.5 is the game's look; 0 is the brighter look before it.</summary>
+    public static float Darkness = 0.5f;
 
     public static Art Convert(Canvas c, Grit grit, string caption)
     {
