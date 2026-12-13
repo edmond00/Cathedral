@@ -379,7 +379,8 @@ public partial class NarrativeController
         IReadOnlyList<(Area To, string? Link)> hops =
               from.Id == entry.Id ? Array.Empty<(Area, string?)>()
             : Reach(group[0]).TryGetValue(entry, out var route) ? ThroughPaths(from, route)
-            : new[] { (entry, (string?)null) };
+            : (IReadOnlyList<(Area To, string? Link)>?)AreaVisits.VisitedRoute(_scene, from, entry, Period)
+              ?? Array.Empty<(Area, string?)>();
 
         // Standing where they are, and then each area on the way: is one of them stopped?
         MemberMind? stopped = group.FirstOrDefault(m => ConfrontationOf(m) != null);
@@ -467,7 +468,8 @@ public partial class NarrativeController
         IReadOnlyList<(Area To, string? Link)> hops =
               here.Id == entry.Id ? Array.Empty<(Area, string?)>()
             : Reach(who[0]).TryGetValue(entry, out var route) ? ThroughPaths(here, route)
-            : new[] { (entry, (string?)null) };
+            : (IReadOnlyList<(Area To, string? Link)>?)AreaVisits.VisitedRoute(_scene, here, entry, Period)
+              ?? Array.Empty<(Area, string?)>();
         return new EscapeRoute { Who = who, Hops = hops };
     }
 

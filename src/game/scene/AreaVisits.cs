@@ -170,6 +170,46 @@ public static class AreaVisits
     }
 
     /// <summary>
+    /// The fewest steps from <paramref name="from"/> to <paramref name="to"/> through areas the party
+    /// has stood in, by any way between two of them that is open at <paramref name="when"/>, gone by
+    /// or not: how somebody finds their way back across ground they know when no single known way
+    /// joins it up. Null when the ground stood in does not join the two.
+    /// </summary>
+    public static List<(Area To, string? Link)>? VisitedRoute(Scene scene, Area from, Area to, TimePeriod when)
+    {
+        if (from.Id == to.Id) return new();
+        bool Visited(Area a) => a.Id == from.Id || scene.VisitedAreas.Contains(a.StableKey);
+        if (!Visited(to)) return null;
+        var routes = new Dictionary<Area, List<(Area To, string? Link)>> { [from] = new() };
+        var queue = new Queue<Area>();
+        queue.Enqueue(from);
+        while (queue.Count > 0)
+        {
+            var area = queue.Dequeue();
+            var steps = new List<(Area To, string Key)>();
+            if (scene.AreaGraph.TryGetValue(area.Id, out var outs))
+                foreach (var id in outs)
+                    if (scene.GetArea(id) is { } next) steps.Add((next, LinkKey(area, next)));
+            foreach (var (fromId, tos) in scene.AreaGraph)
+                if (tos.Contains(area.Id) && scene.GetArea(fromId) is { } prior) steps.Add((prior, LinkKey(area, prior)));
+            foreach (var c in area.PointsOfInterest.OfType<ConnectorPointOfInterest>())
+            {
+                if (c is LandscapePointOfInterest || c is PathPointOfInterest || c.AreaA.Id == c.AreaB.Id || !c.Touches(area)) continue;
+                if (c is DoorPointOfInterest door && area.Id != door.BackArea.Id && door.EffectiveState(when) == DoorState.Locked) continue;
+                steps.Add((c.Other(area), c.StableKey));
+            }
+            foreach (var (next, key) in steps)
+            {
+                if (routes.ContainsKey(next) || !Visited(next) || (!area.IsPrivate && next.IsPrivate)) continue;
+                routes[next] = new List<(Area, string?)>(routes[area]) { (next, key) };
+                if (next.Id == to.Id) return routes[next];
+                queue.Enqueue(next);
+            }
+        }
+        return null;
+    }
+
+    /// <summary>
     /// The party went back from <paramref name="from"/> to <paramref name="to"/> by ways it knew:
     /// the way taken, as <see cref="Move"/> returns one, and nothing new to record but the two ends.
     /// </summary>

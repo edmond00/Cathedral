@@ -576,8 +576,10 @@ Two kinds of presence in the area restrict the character, and they work alike on
 
 1. A place is left the way it was entered: by its one entrance, which lies beyond the area the place was entered by.
 2. Leaving means walking there: from the current area, back along known ways, to that area and out.
-3. Every party member leaves, each from where it stands. Members standing together go together.
-4. The departure is a walk like any other (§1): a member who would be confronted on the way is stopped there. The party is then split between those already out and those still inside.
+3. Where no chain of known ways reaches that area, the walk takes any open way between two areas already stood in, and passes through no other area.
+4. Where even those do not join up, the member leaves at once, passing through no other area.
+5. Every party member leaves, each from where it stands. Members standing together go together.
+6. The departure is a walk like any other (§1): a member who would be confronted on the way is stopped there. The party is then split between those already out and those still inside.
 
 ### Running away
 
