@@ -784,9 +784,9 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         Path(path, open, E, ink);
     }
 
-    // The trunk's half cells, drawn solid — a half cell wide on each side, a whole cell where both
-    // sides' branches still leave it; and the half cells a branch is growing at this moment.
-    private readonly HashSet<(int X, int Y)> _heavy = new();
+    // The trunk's half cells, each with the bar it is drawn with (flush against the other half, so
+    // the two make one trunk); and the half cells a branch is growing at this moment.
+    private readonly Dictionary<(int X, int Y), char> _heavy = new();
     private readonly HashSet<(int X, int Y)> _sparks = new();
     // The roots run on to the ways' lines, drawn dotted: they reach for the map, they are not of the tree.
     private readonly HashSet<(int X, int Y)> _dotted = new();
@@ -825,7 +825,9 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
                 Took(cell.Item1, cell.Item2);
             }
             bool spark = _sparks.Contains((hx, hy));
-            canvas.PutHalf(hx, hy, _heavy.Contains((hx, hy)) ? '█'
+            // Where a branch leaves the trunk its half is the branch's: a bar stands flush against
+            // the other half and the branch's line would stop short of it.
+            canvas.PutHalf(hx, hy, _heavy.TryGetValue((hx, hy), out var bar) ? ((mask & (E | W)) != 0 ? '─' : bar)
                                    : _dotted.Contains((hx, hy)) && mask is (E | W) or E or W ? '┄'
                                    : _dotted.Contains((hx, hy)) && mask is (N | S) or N or S ? '┆'
                                    : StrokeGlyph(mask),

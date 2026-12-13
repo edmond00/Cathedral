@@ -811,8 +811,11 @@ they want, without sorting the list into two kinds.
 described in places below; their layout engine is the same, turned upward.
 
 - **The root is the member's avatar** (`ProtagonistChar`, gold) standing on the card's top edge,
-  and it is the `RootSymbol` while trees can fold. **The trunk goes up** from it, two solid half
-  columns (`█`, `_heavy`), and every observed element of the area **and every observed way that
+  and it is the `RootSymbol` while trees can fold. **The trunk goes up** from it, tapering: a
+  bar in each half column flush against the other, so the two stand centred on the avatar —
+  `▐▌` over the base, then `▕▍`, then `▕▏` (`_heavy`, the bar of each half; where a branch leaves,
+  its half is the branch's `─`). It was two solid halves (`█`), a whole cell wide, which made a post
+  of it beside lines a hair wide. Every observed element of the area **and every observed way that
   leaves it** branches off the trunk, sides alternating (`PaintBranches`, `LayChildren`'s `dir`):
   the layout of `Layout.cs` mirrored by `Spot.Dir` and laid upward (`_upward`: a first child climbs
   a row, the others fan up and out). A way's branch carries the way's own glyph (`D`, `S`…).

@@ -131,13 +131,20 @@ public sealed partial class MapTreeOverlay
         }
         // Lay out done: what follows draws it.
 
-        // The trunk, heavy: the half column of each side up to its highest branch, the two
-        // together a thick trunk that thins where one side's branches end. A bare trunk is short.
+        // The trunk: the half column of each side up to its highest branch, the two together a
+        // trunk that thins where one side's branches end. A bare trunk is short.
         int leftTop = spots.Where(s => s.Dir < 0).Select(s => s.Y).DefaultIfEmpty(ty - 2).Min();
         int rightTop = spots.Where(s => s.Dir > 0).Select(s => s.Y).DefaultIfEmpty(ty - 2).Min();
         object below = "base";
+        int height = Math.Max(1, ty - top);
         for (int r = ty - 1; r >= top; r--)
         {
+            // Tapering as it climbs: a flare over the base, then a quarter of a cell, then an eighth.
+            // Each half column draws its bar against the other, so the trunk stands centred on the
+            // avatar (the bars of the right half are a shade wider: the fonts have no wider bar
+            // flush right but ▐, and the offset is a sixteenth of a cell).
+            int k = ty - 1 - r;
+            (char Left, char Right) bar = k == 0 ? ('▐', '▌') : k * 2 < height ? ('▕', '▍') : ('▕', '▏');
             var key = ("trunk", r);
             int grown = Grown(key, below, 2);
             below = key;
@@ -148,7 +155,7 @@ public sealed partial class MapTreeOverlay
                 for (int i = 0; i < grown; i++)
                 {
                     var half = (hx, 2 * r + 1 - i);
-                    _heavy.Add(half);
+                    _heavy[half] = side == 0 ? bar.Left : bar.Right;
                     // The bottom half opens to the base below it; each half to the one above.
                     if (r == ty - 1 && i == 0) Mark(half, S, TrunkInk);
                     else Join(i == 0 ? (hx, 2 * r + 2) : (hx, 2 * r + 1), half, TrunkInk);
