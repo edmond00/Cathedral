@@ -125,6 +125,10 @@ public partial class NarrativeController
         }
     }
 
+    /// <summary>Whether a scene of <paramref name="area"/> was shown this visit with its picture whole: its card may carry it.</summary>
+    private bool StripShown(Area area)
+        => _scenesTold.Any(s => s.Area.Id == area.Id && s.Picture is { Revealed: true });
+
     /// <summary>
     /// The scene told of where the played member stands, to be shown again: of this hour if it was
     /// told, else the last told there.

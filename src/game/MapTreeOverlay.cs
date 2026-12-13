@@ -251,11 +251,8 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         _glyphOf.Clear();
         BeginGrowth();
         BeginLayout(canvas);
-        // The ways first: on their lines each is the concrete way, and answers nothing there. The
-        // ways leaving where the member stands are part of that area's tree, drawn with it.
-        foreach (var way in Frame.Ways)
-            foreach (var spot in canvas.WaySpots(way.Key))
-                if (!canvas.IsCard(spot.X, spot.Y)) canvas.Put(spot.X, spot.Y, way.Glyph, WaySpotInk);
+        // A way has no symbol on its line: it stands on the frame of the card it leaves, where its
+        // line begins, and is reached from there.
 
         foreach (var card in Frame.Cards)
             if (canvas.CardOf(card.Area) is { } at)
@@ -297,7 +294,8 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         {
             var here = Frame.Here != null ? canvas.CardOf(Frame.Here) : null;
             canvas.Tint((x, y) =>
-                _taken.Contains((x, y)) || _keepTint.Contains((x, y)) ? -1f
+                // The pictures on the cards are faded by the map itself, and keep their own hues.
+                _taken.Contains((x, y)) || _keepTint.Contains((x, y)) || canvas.InStrip(x, y) || canvas.IsLitLine(x, y) ? -1f
                 : here is { } h && x >= h.X && x < h.X + canvas.CardWidth && y >= h.Y && y < h.Y + canvas.CardHeight ? HereLight
                 : MapLight);
         }
@@ -346,14 +344,16 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
     }
 
     /// <summary>What every card carries whoever is drawn on it: the tokens, the eye before the name, the confrontation's frame.</summary>
-    private void PaintCardMarks(LocationMap.MapCanvas canvas, CardFrame card, int bx, int by, bool alarm = true)
+    private void PaintCardMarks(LocationMap.MapCanvas canvas, CardFrame card, int bx, int by, bool alarm = true, bool here = false)
     {
-        // Tokens, right-aligned on the name's first row.
-        for (int i = 0; i < card.Tokens.Count; i++)
+        // Tokens, right-aligned on the name's first row. Where the tree stands the member played is
+        // its base, in the middle of the card, and is not drawn a second time on the name's row.
+        var tokens = here && !HoldTree ? card.Tokens.Where(t => !ReferenceEquals(t, Frame.Active)).ToList() : card.Tokens.ToList();
+        for (int i = 0; i < tokens.Count; i++)
         {
-            var symbol = new TokenSymbol(card.Tokens[i]);
-            int x = bx + canvas.CardWidth - 1 - card.Tokens.Count + i;
-            bool active = ReferenceEquals(card.Tokens[i], Frame.Active);
+            var symbol = new TokenSymbol(tokens[i]);
+            int x = bx + canvas.CardWidth - 1 - tokens.Count + i;
+            bool active = ReferenceEquals(tokens[i], Frame.Active);
             // Every member wears the party's face, a beast as a person does.
             Symbol(canvas, x, by + canvas.CardNameRow, Config.GlyphSphere.ProtagonistChar,
                    active ? Config.Colors.BrightYellow : Config.Colors.Ochre, symbol);
@@ -530,7 +530,10 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
                 shelf.AddRange(Frame.Stubs(node));
                 break;
         }
-        if (shelf.Count > 0) items.Add(shelf);
+        // In the tree of thoughts every leaf is a child of its own, joined to the node by a branch
+        // of its own; on a shelf each hung from the one before it, as though that were its parent.
+        if (_upward) foreach (var leaf in shelf) items.Add(new List<MapSymbol> { leaf });
+        else if (shelf.Count > 0) items.Add(shelf);
         items.AddRange(node.Children);
         return items;
     }

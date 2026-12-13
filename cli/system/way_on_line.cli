@@ -28,10 +28,11 @@ expect-state symbols click observe hostile in "Test Den" x1 (disabled)
 # Nor can a way neither of whose ends can be walked to.
 expect-state symbols click observe "the way to Test Den" in "Test Wood" (way) (disabled)
 
-# Under the pointer an unknown way says no more than that, on the clickable ground.
+# Under the pointer an unknown way is named by nothing but the mind that would look at it, on
+# the clickable ground: its symbol says what it is.
 point observe "Test Field"
 wait
-expect-state pointer-label ground=yellow text=observe · an unknown way
+expect-state pointer-label ground=yellow text=Childhood Reminescence
 # A way that leaves another area is only a mark on its line, and draws no symbol to point at:
 # it is looked at from the roots of that area's own tree, once the member stands there.
 
@@ -44,7 +45,7 @@ expect-state trees element "the way to Test Field"
 expect-no-state symbols click observe "the way to Test Field"
 point think "Test Field"
 wait
-expect-state pointer-label text=think about the way to the test field
+expect-state pointer-label text=Butchery
 
 # Walked, the member stands at its other end, and the same tree is the way back to the yard: one
 # way, seen from where the member stands.

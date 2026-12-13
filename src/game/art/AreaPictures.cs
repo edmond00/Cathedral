@@ -359,47 +359,113 @@ public static class AreaPictures
         }
     }
 
-    private static readonly Dictionary<(uint Seed, Tod Tod, string Generator, int W, int H, Cover Cover), Art> _strips = new();
+    private static readonly Dictionary<(Art Full, int W, int H), Art> _strips = new();
 
     /// <summary>
     /// A small picture of <paramref name="area"/> for its card on the narration's map,
-    /// <paramref name="w"/> by <paramref name="h"/> picture cells: drawn taller than that and the
-    /// middle band kept, the horizon and what stands on it. The same seed as the scene box's, so it
-    /// is the same place. Null where <see cref="For"/> would be.
+    /// <paramref name="w"/> by <paramref name="h"/> cells, each cell a 2x2 image written in the
+    /// middle dots of a braille character (<see cref="Terminal.MiddleDots"/>) on a ground. It is
+    /// the scene box's own picture brought down, not a second one drawn small: the full picture is
+    /// read back into light (each glyph's ink in its four quarters, <see cref="Terminal.GlyphInk"/>,
+    /// laid between its ground and its ink), its middle band kept, averaged down to twice the
+    /// card's cells each way, and every cell given the pattern of dots and the two colours that
+    /// keep its four quarters best — the brighter as the dots. Null where <see cref="For"/> is.
     /// </summary>
     public static Art? Strip(Area area, int locationId, TimePeriod period, int w, int h, Cover cover = Cover.Open)
     {
-        if (!Generators.TryGetValue(area.GetType(), out var generator)) return null;
-        var tod = TodOf(period);
-        string place = area.StableKey.Length > 0 ? area.StableKey : area.DisplayName;
-        uint seed = unchecked((uint)GameRng.DerivedSeed($"area-art|{locationId}|{place}"));
-        var key = (seed, tod, generator.Name, w, h, cover);
+        var full = For(area, locationId, period, null, cover);
+        if (full == null) return null;
         lock (_lock)
         {
-            if (_strips.TryGetValue(key, out var kept)) return kept;
-            try
-            {
-                int tall = Math.Max(h, h * 8 / 5);
-                var full = generator.Generate(seed, w, tall, tod, cover);
-                int top = Math.Max(0, (tall - h) / 2 + 1);
-                if (top + h > full.H) top = Math.Max(0, full.H - h);
-                var strip = new Art { W = w, H = h, G = new char[w * h], Fg = new uint[w * h], Bg = new uint[w * h], Caption = full.Caption };
-                for (int y = 0; y < h; y++)
-                    for (int x = 0; x < w; x++)
-                    {
-                        int k = (top + y) * full.W + x, j = y * w + x;
-                        strip.G[j] = full.G[k]; strip.Fg[j] = full.Fg[k]; strip.Bg[j] = full.Bg[k];
-                    }
-                _strips[key] = strip;
-                return strip;
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"[area-art] {generator.Name} strip failed: {ex.Message}");
-                return null;
-            }
+            if (_strips.TryGetValue((full, w, h), out var kept)) return kept;
+            var strip = Reduce(full, w, h);
+            _strips[(full, w, h)] = strip;
+            return strip;
         }
     }
+
+    /// <summary>How the light read back is lifted: a picture in glyphs is mostly dark ground between thin strokes.</summary>
+    private const float StripGamma = 0.62f;
+
+    private static Art Reduce(Art full, int w, int h)
+    {
+        // The picture as light, a quarter of a cell to a pixel.
+        int rw = 2 * full.W, rh = 2 * full.H;
+        var light = new Vector3[rw * rh];
+        for (int y = 0; y < full.H; y++)
+            for (int x = 0; x < full.W; x++)
+            {
+                int k = y * full.W + x;
+                var fg = Rgb(full.Fg[k]);
+                var bg = Rgb(full.Bg[k]);
+                var ink = Terminal.GlyphInk.Quarters(full.G[k]);
+                for (int q = 0; q < 4; q++)
+                    light[(2 * y + q / 2) * rw + 2 * x + q % 2] = bg + (fg - bg) * ink[q];
+            }
+
+        // The band kept: the whole width, as high as the card's proportions leave, a little below the middle.
+        int pw = 2 * w, ph = 2 * h;
+        float band = Math.Min(rh, (float)rw * ph / pw);
+        float top = Math.Clamp((rh - band) / 2f + rh / 40f, 0, rh - band);
+        var px = new Vector3[pw * ph];
+        for (int j = 0; j < ph; j++)
+        {
+            int y0 = (int)(top + j * band / ph), y1 = Math.Max(y0 + 1, (int)(top + (j + 1) * band / ph));
+            for (int i = 0; i < pw; i++)
+            {
+                int x0 = i * rw / pw, x1 = Math.Max(x0 + 1, (i + 1) * rw / pw);
+                var sum = Vector3.Zero;
+                int n = 0;
+                for (int y = y0; y < y1 && y < rh; y++)
+                    for (int x = x0; x < x1 && x < rw; x++) { sum += light[y * rw + x]; n++; }
+                var c = n > 0 ? sum / n : Vector3.Zero;
+                px[j * pw + i] = new Vector3(MathF.Pow(c.X, StripGamma), MathF.Pow(c.Y, StripGamma), MathF.Pow(c.Z, StripGamma));
+            }
+        }
+
+        var strip = new Art { W = w, H = h, G = new char[w * h], Fg = new uint[w * h], Bg = new uint[w * h], Caption = full.Caption };
+        Span<Vector3> four = stackalloc Vector3[4];
+        for (int cy = 0; cy < h; cy++)
+            for (int cx = 0; cx < w; cx++)
+            {
+                for (int q = 0; q < 4; q++) four[q] = px[(2 * cy + q / 2) * pw + 2 * cx + q % 2];
+                var (mask, on, off) = Fit(four);
+                int k = cy * w + cx;
+                strip.G[k] = Terminal.MiddleDots.Of(mask);
+                strip.Fg[k] = Pack(on);
+                strip.Bg[k] = Pack(off);
+            }
+        return strip;
+    }
+
+    /// <summary>The dots (bit q for quarter q) and the two colours that keep four quarters best: the dots the brighter.</summary>
+    private static (int Mask, Vector3 On, Vector3 Off) Fit(ReadOnlySpan<Vector3> four)
+    {
+        float best = float.MaxValue;
+        int mask = 15;
+        Vector3 on = Vector3.Zero, off = Vector3.Zero;
+        for (int k = 1; k < 16; k++)
+        {
+            Vector3 a = Vector3.Zero, z = Vector3.Zero;
+            int na = 0, nz = 0;
+            for (int q = 0; q < 4; q++)
+                if ((k >> q & 1) != 0) { a += four[q]; na++; } else { z += four[q]; nz++; }
+            a /= na;
+            z = nz > 0 ? z / nz : a;
+            float err = 0;
+            for (int q = 0; q < 4; q++) err += ((k >> q & 1) != 0 ? four[q] - a : four[q] - z).LengthSquared;
+            if (err < best) { best = err; mask = k; on = a; off = z; }
+        }
+        if (mask != 15 && Luma(on) < Luma(off)) (mask, on, off) = (15 - mask, off, on);
+        return (mask, on, off);
+    }
+
+    private static float Luma(Vector3 c) => 0.299f * c.X + 0.587f * c.Y + 0.114f * c.Z;
+
+    private static Vector3 Rgb(uint rgb) => new(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f);
+
+    private static uint Pack(Vector3 c)
+        => ((uint)Math.Clamp(c.X * 255 + 0.5f, 0, 255) << 16) | ((uint)Math.Clamp(c.Y * 255 + 0.5f, 0, 255) << 8) | (uint)Math.Clamp(c.Z * 255 + 0.5f, 0, 255);
 
     /// <summary>A packed 0xRRGGBB colour of a picture, as the terminal draws it.</summary>
     public static Vector4 ToColor(uint rgb)

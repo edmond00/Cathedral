@@ -81,6 +81,9 @@ public sealed class LocationMap
     /// </summary>
     public string? LitWay { get; set; }
 
+    // The cells of the way lit at the last paint: an overlay's shade does not take them.
+    private readonly HashSet<int> _litCells = new();
+
     /// <summary>
     /// The ground under everything drawn: the narration's translucent black by default, which lets the
     /// world show faintly through; a modal box over the world sets it opaque.
@@ -99,13 +102,13 @@ public sealed class LocationMap
 
     // Box and spacing, in cells. An area is a card: two rows of name on a coloured band, one of
     // detail under it. The gaps leave a lane or two for lines between the margin a box keeps clear.
-    private int BoxW => Narration ? 24 : 18;
+    private int BoxW => Narration ? 26 : 18;
     /// <summary>
     /// A card's rows. The narration's cards carry a picture of the place above the name
     /// (<see cref="StripRows"/>); every other map keeps the plain three.
     /// </summary>
     private int BoxH => 3 + StripRows;
-    private int StripRows => Narration ? 8 : 0;
+    private int StripRows => Narration ? 9 : 0;
     private int AreaPitchX => BoxW + (Narration ? 8 : 10);
     /// <summary>Rows left above a card of the narration's map for the tree growing from it.</summary>
     private const int TreeRoom = 9;
@@ -725,9 +728,10 @@ public sealed class LocationMap
         }
 
         // The way pointed at, lit from card to card over whatever trunk it shares.
+        _litCells.Clear();
         if (LitWay is { } lit && _links.Concat(_overlayLinks).FirstOrDefault(l => l.Key == lit) is { } litLink)
             foreach (int c in litLink.Path.Count > 0 ? litLink.Path : litLink.Cells)
-                if (grid.NetA[c] != -1) fgs[c] = LitLine;
+                if (grid.NetA[c] != -1) { fgs[c] = LitLine; _litCells.Add(c); }
 
         PaintExit(Put);
 
@@ -860,14 +864,17 @@ public sealed class LocationMap
     }
 
     /// <summary>
-    /// The picture on a card of the narration's map, in half cells above its name: where the party
-    /// stands in its own colours, anywhere else they have been scraped back to a dim purple, as on an
-    /// old map written over. A card nobody has stood in has none: three dots where it would be.
+    /// The picture on a card of the narration's map, above its name: the scene box's picture
+    /// brought down to the card in braille dots (<see cref="Cathedral.Game.AreaArt.AreaPictures.Strip"/>),
+    /// once that picture has been shown whole there (<see cref="StripShown"/>). Where the party
+    /// stands it keeps its colours, a little darkened; anywhere else it is greyed and dark, as on an
+    /// old map written over — never pulled toward a hue it did not have. A card nobody has stood in,
+    /// or whose picture was not shown yet, has none: three dots where it would be.
     /// </summary>
     private void PaintStrip(MapCanvas canvas, Area area, int bx, int by, bool isHere, Known known, TimePeriod period,
         Cathedral.Game.AreaArt.Cover cover)
     {
-        var art = known == Known.Visited
+        var art = known == Known.Visited && (StripShown?.Invoke(area) ?? true)
             ? Cathedral.Game.AreaArt.AreaPictures.Strip(area, LocationId, period, 2 * BoxW, 2 * StripRows, cover)
             : null;
         if (art == null)
@@ -883,18 +890,36 @@ public sealed class LocationMap
             for (int i = 0; i < art.W; i++)
             {
                 int k = j * art.W + i;
-                var fg = Cathedral.Game.AreaArt.AreaPictures.ToColor(art.Fg[k]);
-                var bg = Cathedral.Game.AreaArt.AreaPictures.ToColor(art.Bg[k]);
-                if (!isHere) { fg = Scraped(fg, 0.55f); bg = Scraped(bg, 0.40f); }
+                var fg = Faded(Cathedral.Game.AreaArt.AreaPictures.ToColor(art.Fg[k]), isHere);
+                var bg = Faded(Cathedral.Game.AreaArt.AreaPictures.ToColor(art.Bg[k]), isHere);
                 canvas.PutHalf(2 * bx + i, 2 * by + j, art.G[k], fg, bg);
             }
 
-        // Grey, and a little purple: what is left of a picture written over.
-        static Vector4 Scraped(Vector4 c, float light)
+        // Darker, and greyer away from where the party stands: never a hue the picture had not.
+        static Vector4 Faded(Vector4 c, bool here)
         {
-            float l = (0.299f * c.X + 0.587f * c.Y + 0.114f * c.Z) * light;
-            return new Vector4(l * 0.92f, l * 0.74f, l * 1.08f, 1f);
+            float grey = here ? 0.15f : 0.65f, light = here ? StripHereLight : StripAwayLight;
+            float l = 0.299f * c.X + 0.587f * c.Y + 0.114f * c.Z;
+            return new Vector4((c.X + (l - c.X) * grey) * light, (c.Y + (l - c.Y) * grey) * light, (c.Z + (l - c.Z) * grey) * light, 1f);
         }
+    }
+
+    /// <summary>How much light a card's picture keeps where the party stands, and anywhere else.</summary>
+    private const float StripHereLight = 0.85f, StripAwayLight = 0.55f;
+
+    /// <summary>
+    /// Whether <paramref name="area"/>'s picture may be drawn on its card: the narration answers
+    /// once the scene box has shown it whole. Unset, every visited card has its picture.
+    /// </summary>
+    public Func<Area, bool>? StripShown { get; set; }
+
+    /// <summary>Whether the cell is in a card's picture, which the overlay leaves in its own colours.</summary>
+    private bool InStrip(int x, int y)
+    {
+        if (StripRows == 0) return false;
+        foreach (var (bx, by) in _boxAt.Values)
+            if (x >= bx && x < bx + BoxW && y >= by && y < by + StripRows) return true;
+        return false;
     }
 
     /// <summary>
@@ -1144,6 +1169,12 @@ public sealed class LocationMap
             => _map._waySymbols.TryGetValue(key, out var link)
                ? (link.Path.Count > 0 ? link.Path : link.Cells).Select(c => (c % Width, c / Width)).ToList()
                : Array.Empty<(int, int)>();
+
+        /// <summary>Whether the cell is on the way lit (<see cref="LitWay"/>).</summary>
+        public bool IsLitLine(int x, int y) => InBounds(x, y) && _map._litCells.Contains(y * Width + x);
+
+        /// <summary>Whether the cell is in the picture of a card, above its name.</summary>
+        public bool InStrip(int x, int y) => _map.InStrip(x, y);
 
         /// <summary>Whether a card stands on the cell: nothing hung from a line is drawn over one.</summary>
         public bool IsCard(int x, int y) => InBounds(x, y) && _map._grid.Kind[y * Width + x] == Cell.Box;

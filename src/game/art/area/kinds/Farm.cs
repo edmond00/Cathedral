@@ -202,7 +202,8 @@ public sealed class OrchardArt : LandArt
                 float d = 0.1f + 0.85f * MathF.Pow(k / (n - 1f), 1.7f);
                 spots.Add((l.Vx + side * gap * l.W * (0.25f + 0.75f * d), d));
             }
-        foreach (var (x, d) in spots.OrderBy(s => s.d)) if (x > -10 && x < l.W + 10) l.Tree(TreeKind.Fig, x, d, 1f, 0.2f);
+        // Fruit trees at the size of trees: at 1 they stood knee-high to the avenue they line.
+        foreach (var (x, d) in spots.OrderBy(s => s.d)) if (x > -10 && x < l.W + 10) l.Tree(TreeKind.Fig, x, d, 1.7f, 0.2f);
         l.Near("ó●'", 0.12f, 0.8f, 0.6f, 0.3f);
         l.Sprite(l.Vx + l.R.R(-0.1f, 0.1f) * l.W, 0.7f, new[] { "|\\", "| \\", "|  \\" }, 0.6f, 0.4f);   // a ladder
     }

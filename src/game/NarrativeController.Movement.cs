@@ -96,6 +96,9 @@ public partial class NarrativeController
     private void AdvanceWalk()
     {
         if (_walk is not { } walk) return;
+        // The tree that stood where the walk sets out goes back into its base first: the walker
+        // leaves once it is in.
+        if (_overlay.Withering && walk.Shown == 0) { walk.Start = DateTime.UtcNow; return; }
         if (!walk.Settled)
         {
             int last = walk.Steps.Count - 1;

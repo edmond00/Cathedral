@@ -515,7 +515,12 @@ public sealed class WadiArt : LandArt
         var g = HeightsKit.Corridor(l, 1.1f, 2.2f, l.R.R(-0.3f, 0.3f));
         g.ZEnd = g.F * l.R.R(0.3f, 0.45f); g.SunLine = 0.2f; g.Wander = 0.3f; g.Gold = 1f; g.StrataF = 0.9f;
         g.Paint();
-        l.Trees(TreeKind.Acacia, 2, 0.3f, 0.8f, 1.1f, x0: l.W * 0.3f, x1: l.W * 0.7f);
+        // The acacias of the dry bed, at the size of a tree beside those walls: the one the eye finds
+        // after the cliffs, near enough to stand above the floor's far end.
+        int acacias = l.R.Chance(0.5f) ? 1 : 2;
+        var spots = Enumerable.Range(0, acacias).Select(i => (x: l.W * l.R.R(0.32f, 0.68f), d: l.R.R(0.5f, 0.85f)))
+                              .OrderBy(q => q.d).ToList();
+        foreach (var (x, d) in spots) PlainsAKit.Lone(l, TreeKind.Acacia, x, d, acacias == 1 ? 1.9f : 1.5f);
         l.Scatter("oO", 0.04f, 0.5f, 0.2f, 0, 0.4f, 1f, tag: "stones");
         HeightsKit.Rubble(l, 0.25f, 2, null, "oO°.");
     }

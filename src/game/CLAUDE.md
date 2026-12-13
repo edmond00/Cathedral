@@ -794,48 +794,74 @@ is paired". A script may name another mind (`with <mm-id>`, `_cliMind`), which a
 (`MapTreeOverlay.Tree.cs`, `MapFrame.Here`). This supersedes the per-card and per-way trees
 described in places below; their layout engine is the same, turned upward.
 
-- **The root is the member's avatar** (`ProtagonistChar`, gold) standing on the card's top edge,
-  and it is the `RootSymbol` while trees can fold. **The trunk goes up** from it, tapering: a
-  bar in each half column flush against the other, so the two stand centred on the avatar —
-  `▐▌` over the base, then `▕▍`, then `▕▏` (`_heavy`, the bar of each half; where a branch leaves,
-  its half is the branch's `─`). It was two solid halves (`█`), a whole cell wide, which made a post
-  of it beside lines a hair wide. Every observed element of the area **and every observed way that
-  leaves it** branches off the trunk, sides alternating (`PaintBranches`, `LayChildren`'s `dir`):
-  the layout of `Layout.cs` mirrored by `Spot.Dir` and laid upward (`_upward`: a first child climbs
-  a row, the others fan up and out). A way's branch carries the way's own glyph (`D`, `S`…).
-- **What is not yet observed hangs from the roots** (`PaintRoots`): from the avatar's foot a root
-  runs down each flank of the card, and the tray's symbols (one a thing, each with its mind; those
-  one mind would look at fold into one with a count when the roots run out of room, `FoldTips`), the unobserved ways leaving the area
-  (their `WaySymbol`) and a knot (`•`) for each observed way are its tips, two rows apart. A way's
-  tip goes on the side its line leaves the card by, and a dotted far root (`RouteRoot`, a Dijkstra
-  from the tip out and round) joins it to the way's line, crossing lines only at right angles. The
-  roots leave the base downward, so whatever they reach — the line of a way above the card too —
-  is reached from below, like a root.
-- **Every other card shows its tray and nothing else**, plain and dim (`_plain`, no lit ground),
-  and **a way's symbol on its line is only a mark** now (`WaySpotInk`, no hit): the way is reached
-  from the tree's roots. **Only the current area answers**: `IsEnabled(WaySymbol)` needs the way's
-  end to be the member's area, and `FoldedAway` asks `Elsewhere` — an element, a stray or a way's
-  tree whose area is not the member's is not drawn and answers no click while exploring. Walking
-  (`click area`) to a known area is still free; it changes the tree shown.
+- **The root is the member's avatar** (`ProtagonistChar`, gold) standing **in the middle of the
+  card**, where a walk brings them, and it is the `RootSymbol` while trees can fold. The member
+  played has no second token on the name's row there (`PaintCardMarks`, `here`). **The trunk goes
+  up** from it, out through the card's top edge, and stands a row clear of the frame before it
+  branches (the rows start at `by - 3`; the row over the frame is the trunk's alone). It tapers: a
+  bar in each half column flush against the other — `▕▏` inside the card, `▐▌` where it leaves it,
+  then `▕▍`, then `▕▏` (`_heavy`). Every observed element of the area **and every observed way
+  that leaves it** branches off the trunk, sides alternating (`LayChildren`'s `dir`), laid upward
+  (`_upward`). A way's branch carries the way's own glyph (`D`, `S`…).
+- **Every leaf has a branch of its own.** A node's children off its row each climb (or fall) by a
+  half column of their own beside it (`Spot.StemH`, `AssignStems`: the furthest nearest the node),
+  so each is joined to its true parent and none looks hung from its sibling. In the tree of
+  thoughts there is no shelf: each `?`, `❝`, `◇`, `⟐` and implement is a child of its own
+  (`Hanging`, a one-symbol list keyed `(parent, "leaf", symbol)`), and fans off its node the same
+  way. The shelf (`└◇─◇─?`) is only the older flat layout's.
+- **What is not yet observed stands on the card's frame** (`PaintRoots`): the tray's symbols (one a
+  thing, each with its mind; folded with a count outside the frame when the ring runs out,
+  `FoldTips`) down the sides a cell apart, then along the foot, then in the cells between — never on
+  the top, where the trunk leaves, nor on a line. **A way stands where its line meets the frame**
+  (`canvas.WayCells`), so the line runs on from it; there is no way symbol on a line any more, and
+  no far root. Each keeps its cell for the visit (`_slots`, by element or way key, while the card
+  does not move). Once observed it is a knot (`•`) there, and **a root runs to it inside the card**
+  over the picture (`PaintInnerRoots`): out of the base along its row, then along or up and down a
+  turn column of its own (the furthest turning nearest the base) and on to the knot, in half cells
+  on a dark ground. Pointed at, an unobserved tip shows the root it would have, dotted and gold
+  (`PreviewRootInk`), without moving the roots already there (`Rank`).
+- **Pointing lights the whole branch** (`LitChain`, `Lit`): the node or leaf under the pointer, every
+  branch down to the trunk, the trunk from that height down (`HoverStroke`), the root inside the card
+  to that element's knot, and — for anything of a way's tree — the way's line to the next card
+  (`LocationMap.LitWay`, set from a `WaySymbol` and from a node, stub, means, implement or content
+  of a way's tree). The violet tint does not take a lit line (`MapCanvas.IsLitLine`).
+- **The labels are short while exploring** (`LabelFor`): a symbol says the mind it would ask and no
+  more — its glyph says what a click does. An unknown thing or way: `Hunt`; a known one:
+  `the cart · Hunt`; a `?` or `⟐`: the mind; a speech: `Mind · to Listener`; an implement: the item's
+  name; a refused symbol: `Mind · refused`; the root: `fold all` / `unfold all`; the eye:
+  `look again`. The two opening phases keep their whole sentences (`observe · a memory`), which teach.
+- **Every other card shows its tray and nothing else**, plain and dim (`_plain`, no lit ground).
+  **Only the current area answers**: `IsEnabled(WaySymbol)` needs the way's end to be the member's
+  area, and `FoldedAway` asks `Elsewhere`. Walking (`click area`) to a known area is still free; it
+  changes the tree shown.
+- **The card's picture** (`LocationMap.PaintStrip`, the card's first `StripRows` = 9 rows of 12, the
+  card 26 wide): the area's scene picture (`AreaPictures.Strip`) reduced by its light to the four
+  middle dots of braille (`MiddleDots`: one char per cell, a dot a quarter, drawn as discs by the
+  atlas, `GlyphAtlas.RenderDots`), the brighter colour as the dots. Each picture cell's light is read
+  off its glyph's ink (`GlyphInk.Quarters`), boxed down to the strip, put through `StripGamma` and
+  fitted with the best of the 15 masks. It is drawn only for a visited area, and — where the scene
+  box opens by itself — only once its scene has been shown whole (`StripShown`,
+  `NarrativeController.StripShown`); before that, three dots. Darkened and greyed by the map
+  (`Faded`), never made more purple. Tree, roots and tips are drawn over it.
 - **Contrast**: once painted the map is tinted (`MapCanvas.Tint`): every cell not taken by the tree
-  or the roots (`_taken`, `_keepTint`) is pulled toward a violet at `MapLight`, the current card at
-  `HereLight`. The map is dark and purplish; the tree, its roots and what answers stay gold.
+  or the roots (`_taken`, `_keepTint`), not in a card's picture and not on the lit way is pulled
+  toward a violet at `MapLight`, the current card at `HereLight`.
 - **The tree grows.** Every stroke is a keyed path (`Grown(key, parent, length)`), drawn half cell
   by half cell at `GrowRate` per second once its parent is whole, with a bright spark at its tip;
   a node's symbol shows when its stroke arrives. A `GlyphTick` sounds while halves appear
   (`TakeTick`, no closer than `TickGapMs`). New growth starts on a new node; the whole tree grows
-  again when the member or the area changes (`BeginGrowth`). The clock stops while a box,
-  the dice or a walk holds the screen (`GrowthPaused`).
-- **And goes back in.** When the area or the member changes, or the tree is folded by its root,
-  the tree drawn a frame ago goes back into its base before anything new grows
-  (`StartWither`, `PaintWither`): everything the tree draws is recorded each frame
-  (`MapCanvas.Recorder`), each cell ranked by its distance from the base along the tree, and the
-  cells furthest out vanish first, at `WitherRate` steps a second, ticking as growth does. The
-  replay is paint only: it answers no click, and it stands only where the tree now drawn does not.
-  An element folded on its own is not animated — its subtree is not told apart in the recording,
-  and the rest of the tree may be laid out afresh round it. Instant under `--cli` unless
-  `--tree-growth` (`Config.Debug.TreeGrowthForced`) — a `snap` after `--tree-growth` catches it
-  mid-growth.
+  again when the member or the area changes (`BeginGrowth`). The clock stops while a box or the
+  dice hold the screen (`GrowthPaused`) — but runs while a walk waits for the tree to go back in.
+- **And goes back in, before the walk.** When the area or the member changes, or the tree is folded
+  by its root, or **a walk sets out** (`HoldTree`, set while `_walk` stands), the tree drawn a frame
+  ago goes back into its base (`StartWither`, `PaintWither`): everything the tree draws is recorded
+  each frame (`MapCanvas.Recorder`), each cell ranked by its distance from the base along the tree,
+  and the cells furthest out vanish first, at `WitherRate` steps a second, ticking as growth does.
+  **The walker waits for it** (`AdvanceWalk` holds its first step while `Withering`), and the tree
+  where the walk ends grows once the member stands there. The replay is paint only: it answers no
+  click, and it stands only where the tree now drawn does not. An element folded on its own is not
+  animated. Instant under `--cli` unless `--tree-growth` (`Config.Debug.TreeGrowthForced`) — a
+  `snap` after `--tree-growth` catches it mid-growth.
 
 **The trees are laid out, every frame, where there is room** (`MapTreeOverlay.Layout.cs`). Rows of
 cards stand `TreeRoom` apart (the map's layout is routed once and does not move as trees grow), but
@@ -892,7 +918,7 @@ and `regions` in step with the screen. The area is the one the element stands in
 (`Locate`), so somebody who walks out of a folded area is seen again on the card they walked to. A
 way's tree hangs from its line and is no area's; what is not yet observed is the card's, not the
 tree's, and still answers. Per member, the screen's only, and not in the two opening phases
-(`AreaRoots`). Its label is "all I made of the test yard · fold". `cli/system/tree_root_fold.cli`.
+(`AreaRoots`). Its label is "fold all" (once "all I made of the test yard · fold"). `cli/system/tree_root_fold.cli`.
 
 #### One reconciler keeps the trees true
 
@@ -1405,8 +1431,8 @@ a refusal still leaves another to ask. The two opening phases never refuse: thei
 only way onward.
 
 **What is asked of whom is on the symbol.** Pointing at a symbol names the mind that would answer
-("observe · a thing · Keen Eye", "think about the cart · Greed", "carry it out · Finesse"), so the
-persona is the hint of what the text will be. A thinking symbol names the mind only: the act is
+— while exploring the mind's name alone ("Keen Eye", "the cart · Greed" once the cart is known),
+the symbol's glyph saying what a click does — so the persona is the hint of what the text will be. A thinking symbol names the mind only: the act is
 learned when the thought is written.
 
 **Two checks, neither an LLM.** `--fit-audit` (rows present, balance) runs with the audits.

@@ -98,6 +98,8 @@ public partial class NarrativeController
 
         AdvanceWalk();
         _map.Bare = MinimalScreen;
+        // A card's picture is drawn once the scene box has shown it whole, when the box opens at all.
+        _map.StripShown = SceneOpensBySelf ? StripShown : null;
         _overlay.Frame = BuildFrame();
         // The way pointed at — by its symbol, by a node of its tree, or along its line — is lit whole.
         // Only a way that answers: a symbol a click would observe, or the tree of an observed one.
@@ -105,12 +107,23 @@ public partial class NarrativeController
         {
             WaySymbol way when IsEnabled(way) => way.Key,
             NodeSymbol { Node: var over } => WayKeyOf(over.ElementNode),
+            // What a node of a way's tree offers lights the way too: the light runs from it down
+            // the branch and the trunk, through the root to where the line leaves the card, and on.
+            StubSymbol stub => WayKeyOf(stub.Element.ElementNode),
+            MeansSymbol means => WayKeyOf(means.Thought.ElementNode),
+            ToolSymbol tool => WayKeyOf(tool.Act.ElementNode),
+            ContentSymbol content => WayKeyOf(content.Container.ElementNode),
             _ => null,
         };
 
-        // The tree grows while the map has the screen, and waits under any box held over it.
-        _overlay.GrowthPaused = Busy || _dice.IsVisible || _timeBox.IsVisible || _walk != null
-                                || _previewSession.IsActive || _loading != null;
+        // A walk to another area waits for the tree that stood here to go back into its base, and
+        // the tree there grows once the member stands in it.
+        _overlay.HoldTree = _walk != null;
+        // The tree grows while the map has the screen, and waits under any box held over it — but
+        // goes back in while a walk waits for it.
+        _overlay.GrowthPaused = (Busy || _dice.IsVisible || _timeBox.IsVisible || _walk != null
+                                 || _previewSession.IsActive || _loading != null)
+                                && !(_walk != null && _overlay.Withering && !_previewSession.IsActive && !_dice.IsVisible);
 
         // The map is always what is drawn; everything else is a box over it.
         if (_walk is { } walk)
@@ -567,11 +580,17 @@ public partial class NarrativeController
         {
             // What stands where no known way leads is told, and cannot be looked at from here.
             TraySymbol tray when Exploring && !_frameReach.ContainsKey(tray.Area.Id)
-                                            => new($"{ElementKinds.Word(tray.Kind)} · no known way there", false),
+                                            => new("no known way there", false),
             // The one symbol the childhood opens on is whoever is remembering.
             TraySymbol when MinimalScreen   => new("observe · myself", enabled),
             // A thing is named once it is known, and by its kind before; the mind that would look
             // at it is named with it — or the one that turned from it, or that there is none.
+            // Exploring, a symbol says only the mind it would ask, and the name of what is known:
+            // the symbol itself says what kind of thing it is and what a click does.
+            TraySymbol { Spent: true } tray when Exploring => new($"{tray.Mind?.DisplayName} · refused", false),
+            TraySymbol { Mind: null } when Exploring       => new(NoMindLooks, false),
+            TraySymbol { Known: false } tray when Exploring => new(tray.Mind!.DisplayName, enabled),
+            TraySymbol tray when Exploring                 => new($"{NameOf(tray.Anchor)} · {tray.Mind!.DisplayName}", enabled),
             TraySymbol { Spent: true } tray => new($"{TrayName(tray)} · {tray.Mind?.DisplayName} turned from it", false),
             TraySymbol { Mind: null } tray  => new($"{TrayName(tray)} · {NoMindLooks}", false),
             TraySymbol { Known: false } tray => new($"observe · {ElementKinds.Word(tray.Kind)} · {tray.Mind!.DisplayName}", enabled),
@@ -589,14 +608,15 @@ public partial class NarrativeController
             TokenSymbol token when _frameConfronted.Count > 0 && !_frameConfronted.Contains(token.Member)
                                             => new($"{token.Member.DisplayName} · waits: confrontation", false),
             TokenSymbol token               => new($"play {token.Member.DisplayName}", enabled),
+            StubSymbol { Kind: StubKind.Think } stub when Exploring => new(stub.Mind.DisplayName, enabled),
+            StubSymbol stub when Exploring  => new($"{stub.Mind.DisplayName} · to {stub.Listener?.DisplayName}", enabled),
             StubSymbol { Kind: StubKind.Think } stub => new($"think about {NameOf(stub.Element)} · {stub.Mind.DisplayName}", enabled),
             StubSymbol stub                 => new($"speak of {NameOf(stub.Element)} to {stub.Listener?.DisplayName} · {stub.Mind.DisplayName}", enabled),
-            MeansSymbol means               => new($"carry it out · {means.Mind.DisplayName}", enabled),
-            ToolSymbol tool                 => new($"do it with {tool.Item.WithArticle()}", enabled),
+            MeansSymbol means               => new(Exploring ? means.Mind.DisplayName : $"carry it out · {means.Mind.DisplayName}", enabled),
+            ToolSymbol tool                 => new(Exploring ? tool.Item.DisplayName : $"do it with {tool.Item.WithArticle()}", enabled),
             // The root of an area's tree says what a click on it does to the whole of it.
-            SceneSymbol scene               => new($"look again · {NeutralNarration.AreaPhrase(scene.Area.DisplayName)}", enabled),
-            RootSymbol root                 => new($"all I made of {NeutralNarration.AreaPhrase(root.Area.DisplayName)} · "
-                                                   + (Mind.FoldedAreas.Contains(root.Area.Id) ? "unfold" : "fold"), enabled),
+            SceneSymbol                     => new("look again", enabled),
+            RootSymbol root                 => new(Mind.FoldedAreas.Contains(root.Area.Id) ? "unfold all" : "fold all", enabled),
             // An observed element says what a click on it does to its tree.
             NodeSymbol { Node: { Kind: ThoughtNodeKind.Element } element } when CanFold(element)
                                             => new($"{NameOf(element)} · {(element.Folded ? "unfold" : "fold")}", enabled),
@@ -624,20 +644,24 @@ public partial class NarrativeController
     private string WayLabel(WaySymbol way)
     {
         if (!_frameWays.TryGetValue(way.Key, out var side)) return "a way";
-        if (!_frameReach.ContainsKey(side.From.Id)) return "a way · no known way there";
+        if (!_frameReach.ContainsKey(side.From.Id)) return Exploring ? "no known way there" : "a way · no known way there";
         bool known = ElementMemory.IsKnown(_scene, side.From, side.Anchor, _active);
         return ByLook(known ? $"observe {NameOf(side.Anchor)}" : "observe · an unknown way",
-                      (RefusedLook(side.From, side.Anchor), LookOf(side.From, side.Anchor)?.Mind));
+                      (RefusedLook(side.From, side.Anchor), LookOf(side.From, side.Anchor)?.Mind),
+                      known ? NameOf(side.Anchor) : null);
     }
 
-    private const string NoMindLooks = "no mind of mine attends to this";
+    private const string NoMindLooks = "no mind attends";
 
     /// <summary>A thing in the tray as its label names it: itself once known, its kind before.</summary>
     private string TrayName(TraySymbol tray) => tray.Known ? NameOf(tray.Anchor) : ElementKinds.Word(tray.Kind);
 
     /// <summary>A look's label with who would look: the mind that turned from it, the mind on its symbol, or that there is none.</summary>
-    private static string ByLook(string label, (ModusMentis? Turned, ModusMentis? Paired) minds)
-        => minds.Turned != null ? $"{label} · {minds.Turned.DisplayName} turned from it"
+    private string ByLook(string label, (ModusMentis? Turned, ModusMentis? Paired) minds, string? name = null)
+        => Exploring ? (minds.Turned != null ? $"{minds.Turned.DisplayName} · refused"
+                        : minds.Paired != null ? (name != null ? $"{name} · {minds.Paired.DisplayName}" : minds.Paired.DisplayName)
+                        : NoMindLooks)
+         : minds.Turned != null ? $"{label} · {minds.Turned.DisplayName} turned from it"
          : minds.Paired != null ? $"{label} · {minds.Paired.DisplayName}"
          : $"{label} · {NoMindLooks}";
 

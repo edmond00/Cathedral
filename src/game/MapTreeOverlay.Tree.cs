@@ -27,10 +27,8 @@ public sealed partial class MapTreeOverlay
     private static readonly Vector4 TrunkInk   = new(0.900f, 0.760f, 0.400f, 1f);
     /// <summary>A root: a shade darker than a branch.</summary>
     private static readonly Vector4 RootInk    = new(0.640f, 0.520f, 0.280f, 1f);
-    /// <summary>The root that runs on from a way's tip to its line.</summary>
-    private static readonly Vector4 FarRootInk = new(0.500f, 0.400f, 0.220f, 1f);
-    /// <summary>A way on its line: the concrete way, part of the map.</summary>
-    private static readonly Vector4 WaySpotInk = new(0.560f, 0.470f, 0.620f, 1f);
+    /// <summary>A root to come, while the pointer is on what it would reach: dotted, and brighter than a root.</summary>
+    private static readonly Vector4 PreviewRootInk = Config.Colors.GoldYellow;
     /// <summary>How much light the map keeps under its violet, and the card the tree stands on.</summary>
     private const float MapLight = 0.74f, HereLight = 0.95f;
 
@@ -50,50 +48,103 @@ public sealed partial class MapTreeOverlay
 
     private void PaintTreeOfThoughts(LocationMap.MapCanvas canvas, CardFrame card, int bx, int by)
     {
-        PaintCardMarks(canvas, card, bx, by, alarm: false);
+        PaintCardMarks(canvas, card, bx, by, alarm: false, here: true);
         int w = canvas.CardWidth, h = canvas.CardHeight;
-        // The base stands a row above the card's edge: its roots flare down to the edge and along it.
-        int tx = bx + w / 2, ty = by - 2;
+        // The base stands in the middle of the card, where a walk brings the member: the trunk goes
+        // up out of the card and branches above it; the roots spread inside it, over its picture.
+        int tx = bx + w / 2, ty = by + h / 2;
         _litTree = card.Confronted;
         // Folded by its root: what was drawn a frame ago goes back into the base, tips first.
         if (card.Folded && _wasFolded == false) StartWither();
         _wasFolded = card.Folded;
         _recBase = (tx, ty);
+        // While a walk is under way nothing of the tree is drawn: the tree that stood goes back into
+        // its base as the walk sets out (the walk waits for it), and the tree where it ends grows once
+        // the member stands there.
+        if (HoldTree)
+        {
+            if (!_held) StartWither();
+            _held = true;
+            return;
+        }
+        _held = false;
         canvas.Recorder = RecordOp;
         try
         {
-            // The base: the member's own glyph, on the card's top edge. A click on it folds the
-            // whole tree away, or brings it back.
+            // The base: the member's own glyph. A click on it folds the whole tree away, or brings it back.
             Grown("base", null, 1);
             var root = new RootSymbol(card.Area);
             if (Frame.AreaRoots) Symbol(canvas, tx, ty, Config.GlyphSphere.ProtagonistChar, Config.Colors.BrightYellow, root);
             else { canvas.Put(tx, ty, Config.GlyphSphere.ProtagonistChar, Config.Colors.BrightYellow); Took(tx, ty); }
-            for (int dx = -1; dx <= 1; dx++) Take(tx + dx, ty, Solid);
             if (card.Folded)
-            {
                 Symbol(canvas, tx + 1, ty, Config.Symbols.MapFolded, Config.Colors.BrightYellow, root);
-                Take(tx + 2, ty, Solid);
-            }
 
-            // The roots and what hangs at their tips, before the branches: the trunk keeps clear of them.
             var ways = Frame.Ways.Where(x => x.Here).ToList();
-            PaintRoots(canvas, card, ways, bx, by, w, h, tx, ty);
-
-            if (!card.Folded) PaintBranches(canvas, card, ways, tx, ty);
+            var spots = new List<Spot>();
+            if (!card.Folded) spots = LayBranches(canvas, card, ways, tx, ty, by);
+            // What the pointer is over, and everything it hangs from down to the base.
+            var lit = LitChain(spots);
+            // The tips on the card's frame, and the roots inside it.
+            PaintRoots(canvas, card, ways, bx, by, w, h, tx, ty, lit.Root);
+            if (!card.Folded) PaintTrunkAndBranches(canvas, spots, tx, ty, by, lit);
             Flush(canvas);
             canvas.Recorder = null;
-            // The frame of a confrontation goes over the roots that cross it, so it stays whole.
+            // The frame of a confrontation goes over the tips standing on it, so it stays whole.
             if (card.Confronted) PaintAlarm(canvas, bx, by);
         }
         finally { _litTree = false; canvas.Recorder = null; }
     }
 
+    /// <summary>Set while the member played walks to another area: the tree waits for them to stand there.</summary>
+    public bool HoldTree { get; set; }
+    private bool _held;
+
+    /// <summary>Whether the tree that was is still going back into its base.</summary>
+    public bool Withering => _wither != null;
+
+    /// <summary>The pointer's light on the tree: the spots from what it is over down to the trunk, the trunk's row it leaves at, and the root of that branch.</summary>
+    private readonly record struct Lit(HashSet<Spot> Spots, int Row, object? Root);
+
+    /// <summary>The light the hovered symbol casts on the tree: its spot and every spot it hangs from, the trunk below them, its root.</summary>
+    private Lit LitChain(List<Spot> spots)
+    {
+        var chain = new HashSet<Spot>();
+        if (Frame.Hovered is not { } hovered) return new Lit(chain, int.MaxValue, null);
+        Spot? top = null;
+        bool Find(Spot s, Spot trunkChild)
+        {
+            bool here = s.Item switch
+            {
+                ThoughtNode n => Equals(new NodeSymbol(n), hovered),
+                List<MapSymbol> shelf => shelf.Any(x => Equals(x, hovered)),
+                _ => false,
+            };
+            if (!here)
+                foreach (var kid in s.Kids)
+                    if (Find(kid, trunkChild)) { here = true; break; }
+            if (here) { chain.Add(s); top = trunkChild; }
+            return here;
+        }
+        foreach (var s in spots)
+            if (Find(s, s)) break;
+        if (top == null) return new Lit(chain, int.MaxValue, null);
+        return new Lit(chain, top.Y, top.Item is ThoughtNode n ? RootKeyOf(n) : null);
+    }
+
+    /// <summary>What a branch off the trunk is rooted by in the card: the element it is about, or the way's key.</summary>
+    private object? RootKeyOf(ThoughtNode node)
+    {
+        foreach (var way in Frame.Ways)
+            if (ReferenceEquals(way.Root, node)) return way.Key;
+        return node.Kind == ThoughtNodeKind.Element ? node.Element : null;
+    }
+
     /// <summary>
-    /// The trunk and its branches: everything observed in the area, the ways leaving it once looked
-    /// at, and the refusals standing there — each off the trunk at a height of its own, a side each
-    /// in turn, growing out and up.
+    /// The branches off the trunk, laid: everything observed in the area, the ways leaving it once
+    /// looked at, and the refusals standing there — each off the trunk at a height of its own above
+    /// the card, a side each in turn, growing out and up.
     /// </summary>
-    private void PaintBranches(LocationMap.MapCanvas canvas, CardFrame card, List<WayFrame> ways, int tx, int ty)
+    private List<Spot> LayBranches(LocationMap.MapCanvas canvas, CardFrame card, List<WayFrame> ways, int tx, int ty, int by)
     {
         var items = new List<object>();
         items.AddRange(card.Roots);
@@ -104,315 +155,338 @@ public sealed partial class MapTreeOverlay
         }
         items.AddRange(card.Strays);
         foreach (var way in ways.Where(x => x.Root is not { Folded: true })) items.AddRange(way.Strays);
+        if (items.Count == 0) return new List<Spot>();
 
-        int top = ty - 2;
-        var spots = new List<Spot>();
-        if (items.Count > 0)
+        // The branches leave the trunk above the card: it stands a row clear of the frame first,
+        // a trunk before it is a crown.
+        var rows = Enumerable.Range(0, MaxTreeRows).Select(i => by - 3 - i).ToList();
+        var port = (Stem: 2 * tx, From: 2 * (by - 3) + 1, Open: S);
+        int missed = 0;
+        // The trunk's own row over the frame is no branch's.
+        if (canvas.InBounds(tx, by - 2)) Take(tx, by - 2, Solid);
+        _budget = LayBudget;
+        _upward = true;
+        _notesOn = false;
+        try
         {
-            var rows = Enumerable.Range(0, MaxTreeRows).Select(i => ty - 2 - i).ToList();
-            var port = (Stem: 2 * tx, From: 2 * ty - 1, Open: S);
-            int missed = 0;
-            _budget = LayBudget;
-            _upward = true;
-            _notesOn = false;
-            try
-            {
-                // The first branch to the side with more room for it, then each side in turn.
-                int first = Hash(tx, ty, 11) % 2 == 0 ? -1 : 1;
-                spots = LayChildren(items, tx, ty, live: true, said: null, lit: true, noteRow: false,
+            // The first branch to the side with more room for it, then each side in turn.
+            int first = Hash(tx, ty, 11) % 2 == 0 ? -1 : 1;
+            var spots = LayChildren(items, tx, ty, live: true, said: null, lit: true, noteRow: false,
                                     fromElement: false, port, tx + 2, rows,
                                     item => item is ThoughtNode n && HasBusiness(n), ref missed,
                                     dirOf: i => i % 2 == 0 ? first : -first);
-            }
-            finally
-            {
-                _upward = false;
-                _notesOn = true;
-            }
-            foreach (var s in spots)
-            {
-                s.ParentKey = ("trunk", s.Y);
-                top = Math.Min(top, s.Y);
-            }
+            foreach (var s in spots) s.ParentKey = ("trunk", s.Y);
+            return spots;
         }
-        // Lay out done: what follows draws it.
+        finally
+        {
+            _upward = false;
+            _notesOn = true;
+        }
+    }
 
+    /// <summary>The trunk, from the base up out of the card to its highest branch, and the branches laid off it.</summary>
+    private void PaintTrunkAndBranches(LocationMap.MapCanvas canvas, List<Spot> spots, int tx, int ty, int by, Lit lit)
+    {
         // The trunk: the half column of each side up to its highest branch, the two together a
-        // trunk that thins where one side's branches end. A bare trunk is short.
-        int leftTop = spots.Where(s => s.Dir < 0).Select(s => s.Y).DefaultIfEmpty(ty - 2).Min();
-        int rightTop = spots.Where(s => s.Dir > 0).Select(s => s.Y).DefaultIfEmpty(ty - 2).Min();
+        // trunk that thins where one side's branches end. A bare trunk stands just over the card.
+        int bare = by - 3;
+        int top = spots.Select(s => s.Y).DefaultIfEmpty(bare).Min();
+        int leftTop = spots.Where(s => s.Dir < 0).Select(s => s.Y).DefaultIfEmpty(bare).Min();
+        int rightTop = spots.Where(s => s.Dir > 0).Select(s => s.Y).DefaultIfEmpty(bare).Min();
         object below = "base";
-        int height = Math.Max(1, ty - top);
+        int height = Math.Max(1, by - 1 - top);
         for (int r = ty - 1; r >= top; r--)
         {
-            // Tapering as it climbs: a flare over the base, then a quarter of a cell, then an eighth.
-            // Each half column draws its bar against the other, so the trunk stands centred on the
-            // avatar (the bars of the right half are a shade wider: the fonts have no wider bar
-            // flush right but ▐, and the offset is a sixteenth of a cell).
-            int k = ty - 1 - r;
-            (char Left, char Right) bar = k == 0 ? ('▐', '▌') : k * 2 < height ? ('▕', '▍') : ('▕', '▏');
+            // Inside the card the trunk is a stem over the picture, a flare where it leaves the card,
+            // then tapering as it climbs: a quarter of a cell, then an eighth. Each half column draws
+            // its bar against the other, so the trunk stands centred on the base.
+            int k = by - 1 - r;
+            (char Left, char Right) bar = r >= by ? ('▕', '▏') : k <= 1 ? ('▐', '▌') : k * 2 < height ? ('▕', '▍') : ('▕', '▏');
             var key = ("trunk", r);
             int grown = Grown(key, below, 2);
             below = key;
+            var ink = r >= lit.Row ? HoverStroke : TrunkInk;
             for (int side = 0; side < 2; side++)
             {
                 int hx = 2 * tx + side, sideTop = side == 0 ? leftTop : rightTop;
-                if (r < sideTop) continue;
+                if (r < by - 1 && r < sideTop) continue;
                 for (int i = 0; i < grown; i++)
                 {
                     var half = (hx, 2 * r + 1 - i);
                     _heavy[half] = side == 0 ? bar.Left : bar.Right;
                     // The bottom half opens to the base below it; each half to the one above.
-                    if (r == ty - 1 && i == 0) Mark(half, S, TrunkInk);
-                    else Join(i == 0 ? (hx, 2 * r + 2) : (hx, 2 * r + 1), half, TrunkInk);
+                    if (r == ty - 1 && i == 0) Mark(half, S, ink);
+                    else Join(i == 0 ? (hx, 2 * r + 2) : (hx, 2 * r + 1), half, ink);
                     if (grown < 2 && !Instant) _sparks.Add(half);
                 }
             }
             if (canvas.InBounds(tx, r)) Take(tx, r, Solid);
         }
         _upward = true;
+        _litSpots = lit.Spots;
         try { DrawSpots(canvas, spots); }
-        finally { _upward = false; }
+        finally { _upward = false; _litSpots = null; }
     }
 
-    /// <summary>
-    /// The roots: from the base along the card's top edge to each corner, and down the flanks; at
-    /// their tips what is not yet observed in the area, kind by kind, and the ways leaving it. A
-    /// way's root runs on from its tip to the way on its line — always from below the base, so it
-    /// reads as a root whatever side of the card the line leaves by.
-    /// </summary>
+    /// <summary>The spots the pointer's light runs through while a tree is drawn.</summary>
+    private HashSet<Spot>? _litSpots;
+
+    /// <summary>A stroke the pointer's light runs along: from what it is over down to the base, and on along its way.</summary>
+    private static readonly Vector4 HoverStroke = Config.Colors.BrightYellow;
+
+    // ── The roots ────────────────────────────────────────────────────────────
+    //
+    // What is not yet observed stands on the card's frame, a symbol a cell: down its sides, then
+    // along its foot, a cell apart while there is room and side by side once there is not. A way
+    // stands where its line meets the frame, so the line runs on from it. Each keeps its cell for
+    // the visit (_slots): once observed it is a knot there, and a root runs to it inside the card,
+    // from the base over the picture, as the branch about it runs off the trunk above.
+
+    /// <summary>Where each thing of an area stands on its card's frame, kept while the card stands where it does.</summary>
+    private readonly Dictionary<Guid, ((int X, int Y) Card, Dictionary<object, (int X, int Y)> At)> _slots = new();
+
+    /// <summary>What a tip is kept under: the element a symbol stands for, or the way's key.</summary>
+    private static object? SlotKey(Tip tip) => tip.Way != null ? tip.Way.Key
+        : tip.Symbol is TraySymbol t ? ElementKinds.ElementOf(t.Anchor) : null;
+
     private void PaintRoots(LocationMap.MapCanvas canvas, CardFrame card, List<WayFrame> ways,
-                            int bx, int by, int w, int h, int tx, int ty)
+                            int bx, int by, int w, int h, int tx, int ty, object? litRoot)
     {
+        int x0 = bx - 1, x1 = bx + w, y0 = by - 1, y1 = by + h;
+        bool OnRing(int x, int y) => (x == x0 || x == x1) && y > y0 && y < y1 || (y == y0 || y == y1) && x > x0 && x < x1;
+
+        // The cells of the frame a symbol may take, best first: a cell apart down the sides, then
+        // along the foot, then the cells between. Never the top, where the trunk leaves, nor a cell a
+        // line runs through: that is a way's.
+        var gaps = new List<(int X, int Y)>();
+        var between = new List<(int X, int Y)>();
+        foreach (int x in new[] { x0, x1 })
+            for (int y = by; y < y1; y++) ((y - by) % 2 == 1 ? gaps : between).Add((x, y));
+        for (int x = bx; x < x1; x++) ((x - bx) % 2 == 1 ? gaps : between).Add((x, y1));
+        var order = gaps.Concat(between).Where(c => canvas.InBounds(c.X, c.Y) && !canvas.IsLine(c.X, c.Y)).ToList();
+
         var tips = Tips(card, ways);
-        // The rows a tip may hang at on each side, a row apart: where nothing of the map stands.
-        List<int> Slots(int x)
+        // Where a way's line meets the frame: its symbol stands there, on the line's end.
+        (int X, int Y)? PortOf(WayFrame way)
         {
-            var rows = new List<int>();
-            for (int r = by + 1; r <= by + h - 2; r++)
-                if (FreeForTip(canvas, x, r) && (rows.Count == 0 || r - rows[^1] >= 2)) rows.Add(r);
-            return rows;
+            foreach (var c in canvas.WayCells(way.Key))
+                if (OnRing(c.X, c.Y)) return c;
+            return null;
         }
-        int lx = bx - 2, rx = bx + w + 1;
-        var free = new Dictionary<int, List<int>> { [-1] = Slots(lx), [1] = Slots(rx) };
-        int room = free[-1].Count + free[1].Count;
 
-        // Too many to hang: the anonymous symbols of the fullest kinds fold into one with a count.
-        tips = FoldTips(card, ways, tips, room);
+        // The cells kept from earlier frames, while the card has not moved.
+        if (!_slots.TryGetValue(card.Area.Id, out var kept) || kept.Card != (bx, by))
+            _slots[card.Area.Id] = kept = ((bx, by), new Dictionary<object, (int X, int Y)>());
+        var at = kept.At;
+        // The things observed here keep their cell as a knot, for their root.
+        var observed = card.Roots.Where(n => n.Element != null).Select(n => (object)n.Element!).ToHashSet();
+        foreach (var way in ways.Where(x => x.Root != null)) observed.Add(way.Key);
 
-        // A way hangs on the side its line leaves the card by, at the row nearest where it leaves:
-        // its root then meets the line a step or two away. The rest share what is left, top first.
-        var hung = new Dictionary<int, List<(int Row, Tip Tip)>> { [-1] = new(), [1] = new() };
-        foreach (var t in tips.Where(t => t.Way != null))
+        int room = order.Count + tips.Count(t => t.Way != null && PortOf(t.Way) != null) - observed.Count(o => o is not string);
+        tips = FoldTips(card, ways, tips, Math.Max(1, room));
+        var present = tips.Select(SlotKey).Where(k => k != null).Concat(observed).ToHashSet();
+        foreach (var gone in at.Keys.Where(k => !present.Contains(k)).ToList()) at.Remove(gone);
+
+        var taken = new HashSet<(int X, int Y)>();
+        (int X, int Y)? Place(object key, WayFrame? way)
         {
-            var cells = canvas.WayCells(t.Way!.Key);
-            int side, want;
-            if (cells.Count == 0) { side = hung[-1].Count <= hung[1].Count ? -1 : 1; want = by + h / 2; }
-            else
+            if (way != null && PortOf(way) is { } port)
             {
-                var exit = cells.OrderBy(c => Math.Max(0, Math.Max(bx - c.X, c.X - (bx + w - 1)))
-                                            + Math.Max(0, Math.Max(by - c.Y, c.Y - (by + h - 1)))).First();
-                side = exit.X < bx ? -1 : exit.X > bx + w - 1 ? 1 : exit.X < tx ? -1 : 1;
-                want = Math.Clamp(exit.Y, by + 1, by + h - 2);
+                // Two ways on one line stand side by side along the frame.
+                var cell = taken.Contains(port) ? order.Where(c => !taken.Contains(c))
+                    .OrderBy(c => Math.Abs(c.X - port.X) + Math.Abs(c.Y - port.Y)).Cast<(int X, int Y)?>().FirstOrDefault() : port;
+                if (cell is { } c0) { taken.Add(c0); at[key] = c0; }
+                return cell;
             }
-            if (free[side].Count == 0) side = -side;
-            if (free[side].Count == 0) continue;
-            int row = free[side].OrderBy(r => Math.Abs(r - want)).First();
-            free[side].Remove(row);
-            hung[side].Add((row, t));
+            if (at.TryGetValue(key, out var was) && order.Contains(was) && !taken.Contains(was))
+            {
+                taken.Add(was);
+                return was;
+            }
+            foreach (var c in order)
+                if (!taken.Contains(c) && !at.ContainsValue(c))
+                {
+                    taken.Add(c);
+                    at[key] = c;
+                    return c;
+                }
+            return null;
         }
+
+        // The ways first, at their lines; then what was observed and is kept; then the rest in order.
+        var placed = new List<(Tip Tip, (int X, int Y) Cell)>();
+        foreach (var t in tips.Where(t => t.Way != null))
+            if (Place(t.Way!.Key, t.Way) is { } c) placed.Add((t, c));
+        var knots = new List<(object Key, (int X, int Y) Cell)>();
+        foreach (var key in observed.Where(o => o is not string))
+            if (Place(key, null) is { } c) knots.Add((key, c));
         foreach (var t in tips.Where(t => t.Way == null))
+            if (SlotKey(t) is { } key && Place(key, null) is { } c) placed.Add((t, c));
+        foreach (var (t, c) in placed.Where(p => p.Tip.Symbol == null)) knots.Add((t.Way!.Key, c));
+
+        // The roots to what was observed, inside the card from the base; the one the pointer's
+        // branch grows from lit; and a root to come, dotted, from the base to a symbol pointed at.
+        var preview = placed.FirstOrDefault(p => p.Tip.Symbol != null && Equals(p.Tip.Symbol, Frame.Hovered) && Frame.Enabled(p.Tip.Symbol));
+        var roots = knots.Select(k => (k.Key, k.Cell, Dotted: false)).ToList();
+        if (preview.Tip != null) roots.Add((preview.Tip.Symbol!, preview.Cell, true));
+        PaintInnerRoots(canvas, roots, bx, by, w, h, tx, ty, litRoot);
+
+        foreach (var (tip, (x, y)) in placed)
         {
-            int side = free[-1].Count == 0 ? 1 : free[1].Count == 0 ? -1 : hung[-1].Count <= hung[1].Count ? -1 : 1;
-            if (free[side].Count == 0) break;
-            int row = free[side].Min();
-            free[side].Remove(row);
-            hung[side].Add((row, t));
-        }
-
-        PaintRootSide(canvas, hung[-1].OrderBy(x => x.Row).ToList(), -1, bx, tx, ty, lx);
-        PaintRootSide(canvas, hung[1].OrderBy(x => x.Row).ToList(), 1, bx + w - 1, tx, ty, rx);
-    }
-
-    /// <summary>One side's root, its tips, and the roots run on from them to the ways.</summary>
-    private void PaintRootSide(LocationMap.MapCanvas canvas, List<(int Row, Tip Tip)> hung, int dir,
-                               int edgeX, int tx, int ty, int tipX)
-    {
-        if (hung.Count == 0) return;
-        var tips = hung.Select(x => x.Tip).ToList();
-        var rows = hung.Select(x => x.Row).ToList();
-        // The corner's half column: the outer half of the ring cell beside the card.
-        int flank = dir < 0 ? 2 * (edgeX - 1) : 2 * (edgeX + 1) + 1;
-        // Out of the base a half cell, down to the card's edge, and along it: the foot of the trunk flares.
-        int lane = 2 * ty + 3;
-        int foot = dir < 0 ? 2 * tx - 1 : 2 * tx + 2;
-        var path = new List<(int X, int Y)> { (foot, 2 * ty + 1), (foot, 2 * ty + 2) };
-        for (int hx = foot; hx != flank + dir; hx += dir) path.Add((hx, lane));
-        int lastRow = rows[tips.Count - 1];
-        for (int hy = lane + 1; hy <= 2 * lastRow + 1; hy++) path.Add((flank, hy));
-        // A little further down than the last tip, and out: the root's own end, not a corner.
-        // The root's own end: on down a little, and out — a root, not a corner.
-        path.Add((flank, 2 * lastRow + 2));
-        path.Add((flank, 2 * lastRow + 3));
-        path.Add((flank + dir, 2 * lastRow + 3));
-        var rootKey = ("root", dir);
-        int grown = Grown(rootKey, "base", path.Count);
-        DrawPath(path, grown, RootInk, dir < 0 ? E : W, 0);
-        foreach (var half in path.Take(grown)) TakeCell(half);
-        bool rooted = grown >= path.Count;
-
-        for (int i = 0; i < tips.Count; i++)
-        {
-            var tip = tips[i];
-            int r = rows[i];
-            int shown = rooted ? Grown(tip.Symbol ?? (object)("knot", tip.Way!.Key), rootKey, 1) : 0;
-            Take(tipX, r, Solid);
-            for (int c = 1; c <= tip.Count.Length; c++) Take(tipX + dir * c, r, Solid);
-            if (shown == 0) continue;
-            Mark((flank, 2 * r + 1), dir < 0 ? W : E, RootInk);
-            // Its count, read left to right whichever side it hangs on.
-            int countX = dir < 0 ? tipX - tip.Count.Length : tipX + 1;
+            Grown(tip.Symbol ?? (object)("knot", tip.Way!.Key), "base", 1);
             if (tip.Symbol is { } symbol)
             {
-                Symbol(canvas, tipX, r, tip.Glyph, tip.Ink, symbol);
-                for (int c = 0; c < tip.Count.Length; c++) Symbol(canvas, countX + c, r, tip.Count[c], tip.Ink, symbol);
-            }
-            else
-            {
-                canvas.Put(tipX, r, tip.Glyph, RootInk);
-                Took(tipX, r);
-            }
-            if (tip.Way != null) PaintFarRoot(canvas, tip, tipX, r, dir);
-        }
-    }
-
-    /// <summary>
-    /// The root run on from a way's tip to the way on its line: out from the tip, then round
-    /// whatever stands between, crossing the map's lines at right angles and never running along one.
-    /// </summary>
-    private void PaintFarRoot(LocationMap.MapCanvas canvas, Tip tip, int x, int y, int dir)
-    {
-        var line = canvas.WayCells(tip.Way!.Key).ToHashSet();
-        if (line.Count == 0) return;
-        var cells = RouteRoot(canvas, (x, y), dir, line);
-        if (cells == null || cells.Count < 2) return;
-        // Half cells on the lower lane of each row and the outer lane of each column, a step between cells.
-        var path = new List<(int X, int Y)>();
-        (int, int) HalfOf((int X, int Y) c) => (2 * c.X + (dir < 0 ? 0 : 1), 2 * c.Y + 1);
-        for (int i = 1; i < cells.Count; i++)
-        {
-            var a = HalfOf(cells[i - 1]);
-            var b = HalfOf(cells[i]);
-            if (i == 1) path.Add(a);
-            // The half between two cells' lanes: one step along, then the other.
-            int mx = a.Item1 + Math.Sign(b.Item1 - a.Item1), my = a.Item2 + Math.Sign(b.Item2 - a.Item2);
-            if (a.Item1 != b.Item1 && Math.Abs(b.Item1 - a.Item1) > 1) path.Add((mx, a.Item2));
-            else if (a.Item2 != b.Item2 && Math.Abs(b.Item2 - a.Item2) > 1) path.Add((a.Item1, my));
-            path.Add(b);
-        }
-        // The tip's own cell holds its symbol: the root leaves from its edge.
-        if (path.Count > 0 && path[0].X >> 1 == x && path[0].Y >> 1 == y) path.RemoveAt(0);
-        var last = cells[^1];
-        var touch = new[] { (last.X + 1, last.Y, E), (last.X - 1, last.Y, W), (last.X, last.Y + 1, S), (last.X, last.Y - 1, N) }
-                    .First(t => line.Contains((t.Item1, t.Item2)));
-        int toward = touch.Item3;
-        var key = ("far", tip.Way!.Key);
-        int grown = Grown(key, tip.Symbol ?? (object)("knot", tip.Way.Key), path.Count + 1);
-        foreach (var half in path) _dotted.Add(half);
-        DrawPath(path, grown, FarRootInk, dir < 0 ? E : W, toward);
-        foreach (var c in cells.Skip(1)) Take(c.X, c.Y, Solid);
-    }
-
-    /// <summary>
-    /// A root's way through the map, cell by cell, from <paramref name="from"/> (leaving it going
-    /// <paramref name="dir"/>) to a cell beside the way's <paramref name="line"/>: round cards,
-    /// trees and symbols, across other lines and section edges at right angles. Null where none is
-    /// short enough.
-    /// </summary>
-    private List<(int X, int Y)>? RouteRoot(LocationMap.MapCanvas canvas, (int X, int Y) from, int dir, HashSet<(int X, int Y)> line)
-    {
-        const int Reach = 16;
-        int x0 = from.X - Reach, x1 = from.X + Reach, y0 = from.Y - Reach, y1 = from.Y + Reach;
-        // A state is a cell and the way it was entered (0 E, 1 S, 2 W, 3 N); a step costs 10 and a turn 4.
-        int[] ddx = { 1, 0, -1, 0 }, ddy = { 0, 1, 0, -1 };
-        var cost = new Dictionary<(int, int, int), int>();
-        var back = new Dictionary<(int, int, int), (int, int, int)>();
-        var queue = new PriorityQueue<(int X, int Y, int D), int>();
-        var start = (from.X, from.Y, dir < 0 ? 2 : 0);
-        cost[start] = 0;
-        queue.Enqueue(start, 0);
-        // Beside the way's own line, and not on any line: the root meets it, it does not join it.
-        bool Beside((int X, int Y) c) => canvas.LineSides(c.X, c.Y) == 0
-            && (line.Contains((c.X + 1, c.Y)) || line.Contains((c.X - 1, c.Y)) || line.Contains((c.X, c.Y + 1)) || line.Contains((c.X, c.Y - 1)));
-        while (queue.TryDequeue(out var s, out int c))
-        {
-            if (c != cost[s]) continue;
-            if ((s.X, s.Y) != from && Beside((s.X, s.Y)))
-            {
-                var cells = new List<(int, int)>();
-                for (var k = s; ; k = back[k])
+                Symbol(canvas, x, y, tip.Glyph, tip.Ink, symbol);
+                // A folded group says how many, outside the frame, read left to right.
+                int n = tip.Count.Length;
+                for (int c = 0; c < n; c++)
                 {
-                    cells.Add((k.X, k.Y));
-                    if (!back.ContainsKey(k)) break;
+                    var (cx, cy) = x == x0 ? (x - n + c, y) : x == x1 ? (x + 1 + c, y) : (x + c, y + 1);
+                    Symbol(canvas, cx, cy, tip.Count[c], tip.Ink, symbol);
                 }
-                cells.Reverse();
-                return cells;
             }
-            if (c > 10 * 60) break;
-            bool straight = (s.X, s.Y) != from && RootStraight(canvas, s.X, s.Y);
-            for (int d = 0; d < 4; d++)
+            else Knot(canvas, x, y, Equals(tip.Way!.Key, litRoot));
+        }
+        foreach (var (key, (x, y)) in knots.Where(k => k.Key is not string)) Knot(canvas, x, y, Equals(key, litRoot));
+    }
+
+    /// <summary>Where a root reaches the frame: the thing observed is a knot there.</summary>
+    private void Knot(LocationMap.MapCanvas canvas, int x, int y, bool lit)
+    {
+        canvas.Put(x, y, '•', lit ? HoverStroke : RootInk);
+        Took(x, y);
+    }
+
+    /// <summary>A root's ink inside the card, and the dark it is drawn on over the picture.</summary>
+    private static readonly Vector4 RootGround = new(0.045f, 0.040f, 0.030f, 1f);
+
+    /// <summary>
+    /// The roots inside the card: from the base to each knot on the frame, over the picture, in
+    /// half cells on a dark ground. A root leaves the base along its row, turns once toward its knot
+    /// and runs straight to it; those reaching further turn nearer the base, so no two cross. Each
+    /// grows from the base. The name is not written over: a root passes under its letters.
+    /// </summary>
+    private void PaintInnerRoots(LocationMap.MapCanvas canvas, List<(object Key, (int X, int Y) Cell, bool Dotted)> roots,
+                                 int bx, int by, int w, int h, int tx, int ty, object? litRoot)
+    {
+        if (roots.Count == 0) return;
+        int hx0 = 2 * bx, hx1 = 2 * (bx + w) - 1, hy0 = 2 * by, hy1 = 2 * (by + h) - 1;
+        var paths = new List<(List<(int X, int Y)> Path, object Key, bool Dotted, int Open)>();
+
+        // The sides: by side and by way up or down, those reaching further from the base's row turning nearer it.
+        foreach (int dir in new[] { -1, 1 })
+            foreach (int vert in new[] { -1, 1 })
             {
-                // The first step leaves the tip outward; through a line or an edge a root goes straight.
-                if ((s.X, s.Y) == from && d != s.D) continue;
-                if (straight && d != s.D) continue;
-                int nx = s.X + ddx[d], ny = s.Y + ddy[d];
-                if (nx < x0 || nx > x1 || ny < y0 || ny > y1) continue;
-                if (!RootOpen(canvas, nx, ny, d)) continue;
-                var n = (nx, ny, d);
-                int nc = c + 10 + (d != s.D ? 4 : 0);
-                if (cost.TryGetValue(n, out int was) && was <= nc) continue;
-                cost[n] = nc;
-                back[n] = s;
-                queue.Enqueue(n, nc);
+                var group = roots.Where(r => (r.Cell.X < bx ? -1 : r.Cell.X >= bx + w ? 1 : 0) == dir
+                                          && Math.Sign(r.Cell.Y - ty) == vert)
+                                 .OrderByDescending(r => Math.Abs(r.Cell.Y - ty)).ToList();
+                int inner = dir > 0 ? 2 * tx + 3 : 2 * tx - 2, outer = dir > 0 ? hx1 - 1 : hx0 + 1;
+                for (int g = 0; g < group.Count; g++)
+                {
+                    var (key, (kx, ky), dotted) = group[g];
+                    var (i, count) = Rank(group, g);
+                    int turn = count == 1 ? (inner + outer) / 2 : inner + (outer - inner) * i / Math.Max(1, count - 1);
+                    int lane = 2 * ty + (vert < 0 ? 0 : 1), end = 2 * ky + 1;
+                    var path = new List<(int, int)>();
+                    for (int hx = dir > 0 ? 2 * tx + 2 : 2 * tx - 1; hx != turn + dir; hx += dir) path.Add((hx, lane));
+                    for (int hy = lane + vert; hy != end + vert; hy += vert) path.Add((turn, hy));
+                    for (int hx = turn + dir; hx != (dir > 0 ? hx1 + 1 : hx0 - 1); hx += dir) path.Add((hx, end));
+                    paths.Add((path, key, dotted, dir > 0 ? E : W));
+                }
             }
-        }
-        return null;
-    }
-
-    /// <summary>Whether a root may step into the cell going <paramref name="d"/> (0 E, 1 S, 2 W, 3 N).</summary>
-    private bool RootOpen(LocationMap.MapCanvas canvas, int x, int y, int d)
-    {
-        if (!canvas.InBounds(x, y) || canvas.IsCard(x, y) || canvas.BesideCard(x, y) || _occ.ContainsKey((x, y))) return false;
-        bool across = d is 0 or 2;
-        switch (canvas.BorderAxis(x, y))
+        // On the base's own row: straight out.
+        foreach (var (key, (kx, ky), dotted) in roots.Where(r => r.Cell.Y == ty && (r.Cell.X < bx || r.Cell.X >= bx + w)))
         {
-            case 1: return !across;
-            case 2: return across;
-            case 3: return false;
+            int dir = kx < bx ? -1 : 1;
+            var path = new List<(int, int)>();
+            for (int hx = dir > 0 ? 2 * tx + 2 : 2 * tx - 1; hx != (dir > 0 ? hx1 + 1 : hx0 - 1); hx += dir) path.Add((hx, 2 * ty + 1));
+            paths.Add((path, key, dotted, dir > 0 ? E : W));
         }
-        int sides = canvas.LineSides(x, y);
-        if (sides != 0) return across ? sides == (1 | 4) : sides == (2 | 8);
-        char g = canvas.GlyphAt(x, y);
-        return g == ' ' || canvas.IsGround(x, y) || LineGlyphs.Contains(g);
+        // The foot and the top: down (or up) from the base, along to the knot's column, and on to it.
+        foreach (int vert in new[] { -1, 1 })
+            foreach (int dir in new[] { -1, 1 })
+            {
+                var group = roots.Where(r => r.Cell.X >= bx && r.Cell.X < bx + w && (vert > 0 ? r.Cell.Y >= by + h : r.Cell.Y < by)
+                                          && (r.Cell.X == tx ? dir > 0 : Math.Sign(r.Cell.X - tx) == dir))
+                                 .OrderByDescending(r => Math.Abs(r.Cell.X - tx)).ToList();
+                for (int g = 0; g < group.Count; g++)
+                {
+                    var (key, (kx, ky), dotted) = group[g];
+                    var (i, count) = Rank(group, g);
+                    int column = 2 * kx + (dir > 0 ? 0 : 1);
+                    var path = new List<(int, int)>();
+                    if (vert > 0)
+                    {
+                        int inner = 2 * ty + 3, outer = hy1 - 1;
+                        int turn = count == 1 ? (inner + outer) / 2 : inner + (outer - inner) * i / Math.Max(1, count - 1);
+                        int stem = 2 * tx + (dir > 0 ? 1 : 0);
+                        for (int hy = 2 * ty + 2; hy <= turn; hy++) path.Add((stem, hy));
+                        for (int hx = stem + dir; hx != column + dir; hx += dir) path.Add((hx, turn));
+                        for (int hy = turn + 1; hy <= hy1; hy++) path.Add((column, hy));
+                    }
+                    else
+                    {
+                        // Up to the top: out along the base's row, then straight up beside the trunk.
+                        int lane = 2 * ty;
+                        for (int hx = dir > 0 ? 2 * tx + 2 : 2 * tx - 1; hx != column + dir; hx += dir) path.Add((hx, lane));
+                        for (int hy = lane - 1; hy >= hy0; hy--) path.Add((column, hy));
+                    }
+                    paths.Add((path, key, dotted, vert > 0 ? S : N));
+                }
+            }
+
+        var strokes = new Dictionary<(int X, int Y), (int Mask, Vector4 Ink, bool Dotted)>();
+        foreach (var (path, key, dotted, open) in paths)
+        {
+            if (path.Count == 0) continue;
+            int grown = dotted ? path.Count : Grown(("inroot", key), "base", path.Count);
+            var ink = Equals(key, litRoot) ? HoverStroke : dotted ? PreviewRootInk : RootInk;
+            void Add((int X, int Y) half, int side)
+            {
+                strokes.TryGetValue(half, out var was);
+                strokes[half] = (was.Mask | side, was.Mask == 0 ? ink : Brighter(was.Ink, ink), was.Mask == 0 ? dotted : was.Dotted && dotted);
+            }
+            int n = Math.Min(grown, path.Count);
+            // Out of the base, on to the knot once whole.
+            Add(path[0], path[0].X < 2 * tx ? E : path[0].X > 2 * tx + 1 ? W : path[0].Y > 2 * ty + 1 ? N : S);
+            for (int i = 1; i < n; i++)
+            {
+                var (a, b) = (path[i - 1], path[i]);
+                int ab = b.X > a.X ? E : b.X < a.X ? W : b.Y > a.Y ? S : N;
+                Add(a, ab);
+                Add(b, ab switch { E => W, W => E, S => N, _ => S });
+            }
+            if (n >= path.Count) Add(path[^1], open);
+        }
+        foreach (var ((hx, hy), (mask, ink, dotted)) in strokes)
+        {
+            int x = hx >> 1, y = hy >> 1;
+            // Under the name's letters and the symbols on the card, the root passes unseen.
+            if (!canvas.IsFine(x, y) && canvas.GlyphAt(x, y) != ' ') continue;
+            if (_symbolCells.Contains((x, y))) continue;
+            // A root to come is dotted: every other half cell of it, where it runs alone.
+            if (dotted && ((hx + hy) & 1) == 1 && mask is (E | W) or (N | S)) continue;
+            canvas.PutHalf(hx, hy, StrokeGlyph(mask), ink, RootGround);
+            _keepTint.Add((x, y));
+        }
     }
 
-    /// <summary>Whether a root must go straight through the cell: a line or a section's edge runs there.</summary>
-    private static bool RootStraight(LocationMap.MapCanvas canvas, int x, int y)
-        => canvas.LineSides(x, y) != 0 || canvas.BorderAxis(x, y) != 0;
-
-    private bool FreeForTip(LocationMap.MapCanvas canvas, int x, int y)
-        => canvas.InBounds(x, y) && !canvas.IsCard(x, y) && !canvas.BesideCard(x, y) && canvas.LineSides(x, y) == 0
-           && canvas.BorderAxis(x, y) == 0 && !_occ.ContainsKey((x, y))
-           && (canvas.GlyphAt(x, y) == ' ' || canvas.IsGround(x, y));
-
-    private void TakeCell((int X, int Y) half) => Take(half.X >> 1, half.Y >> 1, Solid);
-
-    /// <summary>The spot of a way on its line nearest the area the tree stands in.</summary>
-    private LocationMap.WaySpot? SpotOf(LocationMap.MapCanvas canvas, WayFrame way)
+    /// <summary>
+    /// A root's place among those turning in one group: the roots already there keep theirs whatever
+    /// the pointer is over, and a root to come takes the place it will have once it is drawn.
+    /// </summary>
+    private static (int Index, int Count) Rank(List<(object Key, (int X, int Y) Cell, bool Dotted)> group, int g)
     {
-        var spots = canvas.WaySpots(way.Key);
-        if (spots.Count == 0) return null;
-        return spots.FirstOrDefault(p => p.Near != null && Frame.Here != null && p.Near.Id == Frame.Here.Id, spots[0]);
+        if (group[g].Dotted) return (g, group.Count);
+        int index = 0, count = 0;
+        for (int j = 0; j < group.Count; j++)
+        {
+            if (group[j].Dotted) continue;
+            if (j < g) index++;
+            count++;
+        }
+        return (index, count);
     }
 
     /// <summary>What hangs at the roots' tips: one symbol for each thing not yet observed, and the ways leaving the area.</summary>

@@ -616,11 +616,12 @@ public sealed class Land
             }
             case TreeKind.Acacia:
             {
-                float h = 8 * s, r = 6 * s;
-                Trunk(x, baseY, x - 0.8f * s, baseY - h * 0.6f, 0.8f * s);
-                Trunk(x - 0.8f * s, baseY - h * 0.6f, x - 2.5f * s, baseY - h * 0.85f, 0.5f * s);
-                Trunk(x - 0.8f * s, baseY - h * 0.6f, x + 1.8f * s, baseY - h * 0.88f, 0.5f * s);
-                Blob(x, baseY - h * 0.95f, r, r * 0.22f, 1f);
+                // A flat crown, but a crown: a thin plate on a short trunk read as a mushroom.
+                float h = 10 * s, r = 6 * s;
+                Trunk(x, baseY, x - 0.8f * s, baseY - h * 0.6f, 1f * s);
+                Trunk(x - 0.8f * s, baseY - h * 0.6f, x - 2.8f * s, baseY - h * 0.88f, 0.6f * s);
+                Trunk(x - 0.8f * s, baseY - h * 0.6f, x + 2.2f * s, baseY - h * 0.9f, 0.6f * s);
+                Blob(x, baseY - h * 0.95f, r, r * 0.32f, 1f);
                 break;
             }
             case TreeKind.Dead:
