@@ -462,6 +462,15 @@ if (args.Length >= 1 && args[0] == "--craft-audit")
     return;
 }
 
+// Fit audit: every mind, kind, archetype, implement, verb and dialogue reply has a row in the fit
+// tables, every row keeps its rules, and the rows are balanced. Headless.
+if (args.Length >= 1 && args[0] == "--fit-audit")
+{
+    Console.WriteLine(Cathedral.Game.Narrative.Fit.FitAudit.BuildReport(
+        args.Length >= 2 && !args[1].StartsWith("--") ? args[1] : null));
+    return;
+}
+
 if (args.Length >= 1 && args[0] == "--item-audit")
 {
     Console.WriteLine(Cathedral.Game.Narrative.ItemAudit.BuildReport());

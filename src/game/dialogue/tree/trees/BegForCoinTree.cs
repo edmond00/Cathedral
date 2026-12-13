@@ -7,6 +7,7 @@ using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.ModiMentis;
 
 namespace Cathedral.Game.Dialogue.Tree.Trees;
+using static Cathedral.Game.Narrative.Fit.Aspect;
 
 /// <summary>
 /// "Beg" — asking a stranger for a coin you have no claim to.
@@ -86,7 +87,7 @@ public class BegForCoinTree : DialogueTree
                 "I give them a little and ask them not to tell anyone.",
                 "Then you understand why the answer is no.",
                 "I tell them they understand why the answer is no.",
-                accepted)),
+                accepted)).As((Plea, 3), (Wealth, 2)),
 
         new PlayerOption($"{prefix}_say_hungry", "tell them plainly that I have not eaten",
             "I have not eaten today.",
@@ -96,7 +97,7 @@ public class BegForCoinTree : DialogueTree
                 "I tell them that much I can do something about, and give them a coin.",
                 "Nor have half the people in this place.",
                 "I tell them half the people here have not eaten either.",
-                hungry)));
+                hungry)).As((Candor, 3), (Food, 3)));
 
     private static readonly NpcLineNode Approach = new(
         nodeId:          "approach",
@@ -107,17 +108,17 @@ public class BegForCoinTree : DialogueTree
         new PlayerOption("ask_plain", "ask plainly for a coin",
             "A coin, if you have one to spare.",
             "I ask them plainly for a coin if they have one to spare.",
-            Pressed("plain", typeof(HumilityModusMentis), typeof(WeepingModusMentis))),
+            Pressed("plain", typeof(HumilityModusMentis), typeof(WeepingModusMentis))).As((Plea, 3), (Wealth, 2), (Outcast, 1)),
 
         new PlayerOption("ask_for_work_first", "offer to do something for it first",
             "I will carry or fetch for you. A coin for the work.",
             "I offer to carry or fetch for them in return for a coin.",
-            Pressed("work", typeof(EnterpriseModusMentis), typeof(HardLaborModusMentis))),
+            Pressed("work", typeof(EnterpriseModusMentis), typeof(HardLaborModusMentis))).As((Trade, 3), (Might, 2), (Wealth, 1)),
 
         new PlayerOption("say_nothing_much", "make little of it and ask anyway",
             "Nothing much. A coin, if it is no trouble.",
             "I make little of it and ask for a coin if it is no trouble.",
-            Pressed("light", typeof(MasqueradeModusMentis), typeof(DramaturgyModusMentis))));
+            Pressed("light", typeof(MasqueradeModusMentis), typeof(DramaturgyModusMentis))).As((Charm, 3), (Wealth, 2)));
 
     public override NpcLineNode EntryNode => Approach;
 

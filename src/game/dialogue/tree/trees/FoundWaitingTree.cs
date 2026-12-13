@@ -4,6 +4,7 @@ using Cathedral.Game.Narrative.ModiMentis;
 using Cathedral.Game.Npc;
 
 namespace Cathedral.Game.Dialogue.Tree.Trees;
+using static Cathedral.Game.Narrative.Fit.Aspect;
 
 /// <summary>
 /// The householder comes in at nightfall and finds the player sitting in their house — the one
@@ -106,11 +107,11 @@ public sealed class FoundWaitingTree : DialogueTree
             new PlayerOption("road_pilgrim", "name a holy place you are bound for",
                 "There is a shrine I mean to reach before the season turns. I only need the night.",
                 "I tell {npc:name} I mean to reach a shrine before the season turns, and only need the night.",
-                roadPilgrimResult),
+                roadPilgrimResult).As((Sacred, 3), (Plea, 2), (Passage, 1)),
             new PlayerOption("road_honest", "admit you do not know",
                 "I do not know. Wherever the road goes next. Tonight it went here.",
                 "I tell {npc:name} I do not know where I am bound, and that tonight the road went here.",
-                roadHonestResult));
+                roadHonestResult).As((Candor, 3), (Passage, 3)));
 
         var shelterWhy = new NpcLineNode(
             nodeId:          "shelter_why",
@@ -120,15 +121,15 @@ public sealed class FoundWaitingTree : DialogueTree
             new PlayerOption("shelter_need", "say you had nowhere else to go",
                 "Because I had nowhere else, and the night was coming down.",
                 "I tell {npc:name} I had nowhere else, and that the night was coming down.",
-                shelterNeedResult),
+                shelterNeedResult).As((Plea, 3), (Outcast, 2), (Dark, 1)),
             new PlayerOption("shelter_road", "tell them where you have come from",
                 "I have been on the road since before dawn. Let me tell you where from.",
                 "I tell {npc:name} I have been on the road since before dawn.",
-                shelterRoad),
+                shelterRoad).As((Candor, 3), (Passage, 3)),
             new PlayerOption("shelter_work", "offer to work for your keep at first light",
                 "Keep me tonight and I will work for it in the morning, whatever you need done.",
                 "I offer {npc:name} to work for my keep in the morning, whatever they need done.",
-                shelterWorkResult));
+                shelterWorkResult).As((Candor, 3), (Might, 2), (Trade, 1)));
 
         // ══════════════════════════════════════════════════════════════
         //  B — claim somebody let you in
@@ -156,11 +157,11 @@ public sealed class FoundWaitingTree : DialogueTree
             new PlayerOption("leave_name", "say one of the household told you to wait",
                 "One of your household told me to wait here for you. I took them at their word.",
                 "I tell {npc:name} one of their household told me to wait here for them.",
-                leaveNameResult),
+                leaveNameResult).As((Deceit, 3), (Folk, 2), (Home, 1)),
             new PlayerOption("leave_door", "say the door stood open and nobody answered",
                 "The door stood open and nobody answered. I thought it was meant.",
                 "I tell {npc:name} the door stood open, nobody answered, and I thought it was meant.",
-                leaveDoorResult));
+                leaveDoorResult).As((Deceit, 3), (Passage, 2), (Home, 1)));
 
         // ══════════════════════════════════════════════════════════════
         //  C — beg their pardon
@@ -188,11 +189,11 @@ public sealed class FoundWaitingTree : DialogueTree
             new PlayerOption("pardon_flatter", "praise the house and the one who keeps it",
                 "Only to rest a little longer in the best-kept house I have seen on the road.",
                 "I tell {npc:name} I only want to rest in the best-kept house I have seen on the road.",
-                pardonFlatterResult),
+                pardonFlatterResult).As((Charm, 3), (Home, 3)),
             new PlayerOption("pardon_defer", "put yourself entirely at their mercy",
                 "Nothing I have a right to. Whatever you decide, I will abide by it.",
                 "I tell {npc:name} I want nothing I have a right to, and will abide by whatever they decide.",
-                pardonDeferResult));
+                pardonDeferResult).As((Plea, 3), (Rule, 3)));
 
         // ══════════════════════════════════════════════════════════════
         //  Entry: the householder finds the player
@@ -206,15 +207,15 @@ public sealed class FoundWaitingTree : DialogueTree
             new PlayerOption("shelter", "ask to be kept the night",
                 "I need a roof for the night. I ask you for this one.",
                 "I ask {npc:name} for a roof for the night, theirs.",
-                shelterWhy),
+                shelterWhy).As((Plea, 3), (Home, 2), (Dark, 1)),
             new PlayerOption("leave", "say somebody let you in",
                 "I was let in. I did not think I was unwelcome.",
                 "I tell {npc:name} I was let in and did not think I was unwelcome.",
-                leaveWho),
+                leaveWho).As((Deceit, 3), (Home, 2), (Folk, 1)),
             new PlayerOption("pardon", "beg their pardon",
                 "I beg your pardon. I should not have stayed so long.",
                 "I beg {npc:name}'s pardon, and say I should not have stayed so long.",
-                pardon),
+                pardon).As((Plea, 3), (Home, 1), (Rule, 1)),
             new PlayerOption("go", "say you will go",
                 "I am going. I will not trouble you further.",
                 "I tell {npc:name} I am going and will not trouble them further.",
@@ -233,6 +234,6 @@ public sealed class FoundWaitingTree : DialogueTree
                             successReplicaIndirect: "I tell {you:name} to go, and not to come back tonight.",
                             failureReplica:         "Then go, and do not come back tonight.",
                             failureReplicaIndirect: "I tell {you:name} to go, and not to come back tonight.",
-                            mode:                   ResolutionMode.ForceFailure)))));
+                            mode:                   ResolutionMode.ForceFailure)).As((Candor, 3), (Passage, 3)))).As((Candor, 3), (Passage, 2)));
     }
 }

@@ -7,6 +7,7 @@ using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.ModiMentis;
 
 namespace Cathedral.Game.Dialogue.Tree.Trees;
+using static Cathedral.Game.Narrative.Fit.Aspect;
 
 /// <summary>
 /// "Request job" — the player asks a master or reeve to take them on for work.
@@ -97,17 +98,17 @@ public class RequestJobTree : DialogueTree
                 "I tell {you:name} they look like a worker, and that there is work for willing hands.",
                 "I have nothing for you today. Try elsewhere.",
                 "I tell {you:name} I have nothing for them today.",
-                typeof(BearingModusMentis))),
+                typeof(BearingModusMentis))).As((Plea, 3), (Wealth, 2), (Rule, 1)),
 
         new PlayerOption("plain_ask_days", "ask what the days actually look like",
             "What does a day of it involve?",
             "I ask {npc:name} what a day of it involves.",
-            PlainDays()),
+            PlainDays()).As((Inquiry, 3), (Craft, 3)),
 
         new PlayerOption("plain_ask_why_open", "ask why the post is going begging",
             "Why is it still open? A post open this long is open for a reason.",
             "I ask {npc:name} why the post is still open.",
-            PlainWhyOpen()));
+            PlainWhyOpen()).As((Inquiry, 3), (Secret, 2), (Craft, 1)));
 
     private static NpcLineNode PlainDays() => new(
         nodeId:          "plain_days",
@@ -123,7 +124,7 @@ public class RequestJobTree : DialogueTree
                 "I tell {you:name} they will do, since I would rather have a hand who is used to it.",
                 "Everyone claims to have worked worse. I have heard it too often.",
                 "I tell {you:name} everyone claims to have worked worse.",
-                typeof(EnduranceModusMentis))),
+                typeof(EnduranceModusMentis))).As((Pride, 3), (Might, 2), (Craft, 1)),
 
         new PlayerOption("days_ask_learn", "ask whether you would learn anything from it",
             "Would I learn anything from it that I do not already know?",
@@ -133,7 +134,7 @@ public class RequestJobTree : DialogueTree
                 "I tell {you:name} they would, and that nobody asks me that but only about the pay.",
                 "You would come out of it tired. That is all I promise.",
                 "I tell {you:name} they would come out of it tired, and that is all I promise.",
-                typeof(RoteModusMentis))));
+                typeof(RoteModusMentis))).As((Inquiry, 3), (Craft, 2)));
 
     private static NpcLineNode PlainWhyOpen() => new(
         nodeId:          "plain_why_open",
@@ -149,12 +150,12 @@ public class RequestJobTree : DialogueTree
                 "I tell {you:name} we will see whether the work matches the promise.",
                 "So did he, until the morning he was not there.",
                 "I tell {you:name} that so did he, until the morning he was not there.",
-                typeof(LoyaltyModusMentis))),
+                typeof(LoyaltyModusMentis))).As((Pride, 3), (Craft, 2)),
 
         new PlayerOption("why_ask_what_broke", "ask what drove them off",
             "What drove him off? I would rather know before I take it on.",
             "I ask {npc:name} what drove him off.",
-            WhyWhatBroke()));
+            WhyWhatBroke()).As((Inquiry, 3), (Folk, 2), (Past, 1)));
 
     private static NpcLineNode WhyWhatBroke() => new(
         nodeId:          "why_what_broke",
@@ -170,7 +171,7 @@ public class RequestJobTree : DialogueTree
                 "I tell {you:name} I have had time to think about it, and will try to do better this time.",
                 "Fairly told, and none of your business. Are you working or judging?",
                 "I ask {you:name} whether they are working or judging.",
-                typeof(PlainDealingModusMentis))),
+                typeof(PlainDealingModusMentis))).As((Candor, 3), (Rule, 2), (Folk, 1)),
 
         new PlayerOption("broke_ask_patience", "ask whether the patience is there now",
             "Is the patience there now? I would rather know what I am walking into.",
@@ -180,7 +181,7 @@ public class RequestJobTree : DialogueTree
                 "I tell {you:name} it is there some days, and to start tomorrow.",
                 "You will take the post as it is or leave it. I will not be questioned in my own yard.",
                 "I tell {you:name} I will not be questioned in my own yard.",
-                typeof(PatienceModusMentis))));
+                typeof(PatienceModusMentis))).As((Inquiry, 3), (Rule, 2), (Stillness, 1)));
 
     // ══════════════════════════════════════════════════════════════════════════
     //  B — show you are willing and able (rich)
@@ -200,17 +201,17 @@ public class RequestJobTree : DialogueTree
                 "I tell {you:name} we will see whether the work matches the promise.",
                 "Willing or not, I have nothing for you just now.",
                 "I tell {you:name} I have nothing for them just now.",
-                typeof(DiligenceModusMentis))),
+                typeof(DiligenceModusMentis))).As((Pride, 3), (Craft, 2)),
 
         new PlayerOption("willing_name_experience", "name what you have actually done",
             "Then I will be plainer. This is the work I have actually done.",
             "I tell {npc:name} what work I have actually done.",
-            WillingExperience()),
+            WillingExperience()).As((Candor, 3), (Craft, 2), (Past, 1)),
 
         new PlayerOption("willing_admit_green", "admit you are new to this kind of work",
             "I have not done this work before. I learn quickly.",
             "I tell {npc:name} I have not done this work before but learn quickly.",
-            WillingGreen()));
+            WillingGreen()).As((Plea, 3), (Craft, 2)));
 
     private static NpcLineNode WillingExperience() => new(
         nodeId:          "willing_experience",
@@ -226,7 +227,7 @@ public class RequestJobTree : DialogueTree
                 "I tell {you:name} that is the answer I wanted, and to start when they like.",
                 "No pride and no standards. I will pass.",
                 "I tell {you:name} that no pride means no standards.",
-                typeof(PrideModusMentis))),
+                typeof(PrideModusMentis))).As((Plea, 3), (Craft, 2)),
 
         new PlayerOption("exp_want_foot_in", "say you want a foot in the door here",
             "I would take it to get a start here. I will not pretend otherwise.",
@@ -236,7 +237,7 @@ public class RequestJobTree : DialogueTree
                 "I tell {you:name} the post is theirs, since I can work with honest scheming.",
                 "A start here, and gone the moment something better comes. No.",
                 "I tell {you:name} they would be gone the moment something better came.",
-                typeof(HumilityModusMentis))));
+                typeof(HumilityModusMentis))).As((Candor, 3), (Craft, 2)));
 
     private static NpcLineNode WillingGreen() => new(
         nodeId:          "willing_green",
@@ -252,7 +253,7 @@ public class RequestJobTree : DialogueTree
                 "I tell {you:name} that is a wager I will take.",
                 "I have no time to teach. Come back when someone else has trained you.",
                 "I tell {you:name} I have no time to teach.",
-                typeof(OpenMindednessModusMentis))),
+                typeof(OpenMindednessModusMentis))).As((Pride, 3), (Craft, 2), (Wealth, 1)),
 
         new PlayerOption("green_offer_low", "offer to be paid less until you are worth it",
             "Pay me under the rate until I am worth it. I will not argue the difference.",
@@ -262,7 +263,7 @@ public class RequestJobTree : DialogueTree
                 "I tell {you:name} they will be on full pay sooner than they think.",
                 "If you will work for under, you will work for anyone. That tells me what you are worth.",
                 "I tell {you:name} that someone who will work for under will work for anyone.",
-                typeof(ObedienceModusMentis))));
+                typeof(ObedienceModusMentis))).As((Plea, 3), (Wealth, 2), (Craft, 1)));
 
     // ══════════════════════════════════════════════════════════════════════════
     //  C — ask about the post itself (short)
@@ -282,12 +283,12 @@ public class RequestJobTree : DialogueTree
                 "I tell {you:name} as long as they will give, and no less than a few days.",
                 "Longer than you would give, by the sound of you. Off with you.",
                 "I tell {you:name} it would be longer than they would give.",
-                typeof(HardLaborModusMentis))),
+                typeof(HardLaborModusMentis))).As((Inquiry, 3), (Craft, 2), (Measure, 1)),
 
         new PlayerOption("post_ask_pay_fair", "ask whether the pay is what others get",
             "Is that what the others get, or is that the newcomer's rate?",
             "I ask {npc:name} whether that is the rate or the newcomer's rate.",
-            PostPayFair()),
+            PostPayFair()).As((Inquiry, 3), (Wealth, 2), (Folk, 1)),
 
         new PlayerOption("post_say_suits", "say it suits you and ask to start",
             "That suits me. When can I start?",
@@ -297,7 +298,7 @@ public class RequestJobTree : DialogueTree
                 "I tell {you:name} they may start now if they are up to it.",
                 "You can start looking elsewhere. I have nothing.",
                 "I tell {you:name} they can start looking elsewhere.",
-                typeof(ForesightModusMentis))));
+                typeof(ForesightModusMentis))).As((Candor, 3), (Craft, 2)));
 
     private static NpcLineNode PostPayFair() => new(
         nodeId:          "post_pay_fair",
@@ -313,7 +314,7 @@ public class RequestJobTree : DialogueTree
                 "I tell {you:name} they will find that I keep it.",
                 "You take my word and question it in the same breath. No.",
                 "I tell {you:name} they take my word and question it in the same breath.",
-                typeof(OathmakingModusMentis))),
+                typeof(OathmakingModusMentis))).As((Plea, 3), (Rule, 2), (Wealth, 1)),
 
         new PlayerOption("pay_say_why_ask", "explain why you asked",
             "I ask because I was paid the newcomer's rate for a round once.",
@@ -323,7 +324,7 @@ public class RequestJobTree : DialogueTree
                 "I tell {you:name} someone used them badly, and that the rate is the rate here.",
                 "Then take it up with whoever did that, not with me.",
                 "I tell {you:name} to take it up with whoever did that.",
-                typeof(ThriftModusMentis))));
+                typeof(ThriftModusMentis))).As((Candor, 3), (Wealth, 2), (Past, 1)));
 
     // ══════════════════════════════════════════════════════════════════════════
     //  D — offer a day for nothing (short)
@@ -343,12 +344,12 @@ public class RequestJobTree : DialogueTree
                 "I tell {you:name} to come at first light and not be late, since that is the whole test.",
                 "I have seen confidence. It is endurance I am short of. Move along.",
                 "I tell {you:name} it is endurance I am short of, not confidence.",
-                typeof(BoastingModusMentis))),
+                typeof(BoastingModusMentis))).As((Pride, 3), (Craft, 2)),
 
         new PlayerOption("trial_admit_need", "admit you need the work",
             "Desperation, then. I need the work and I would rather earn it than beg.",
             "I tell {npc:name} I need the work and would rather earn it than beg.",
-            TrialNeed()),
+            TrialNeed()).As((Candor, 3), (Craft, 2)),
 
         new PlayerOption("trial_no_obligation", "make clear they would owe you nothing",
             "If I am no good, you owe me nothing and I will go without argument.",
@@ -358,7 +359,7 @@ public class RequestJobTree : DialogueTree
                 "I tell {you:name} I can agree to no argument either way.",
                 "You say that now. They always find something to say afterwards.",
                 "I tell {you:name} they always find something to say afterwards.",
-                typeof(CourtesyModusMentis))));
+                typeof(CourtesyModusMentis))).As((Charm, 3), (Wealth, 2), (Craft, 1)));
 
     private static NpcLineNode TrialNeed() => new(
         nodeId:          "trial_need",
@@ -374,7 +375,7 @@ public class RequestJobTree : DialogueTree
                 "I tell {you:name} the work is theirs, and that we will say no more about how it started.",
                 "Knowing it does not oblige me. I have a holding to run.",
                 "I tell {you:name} that knowing it does not oblige me.",
-                typeof(GregariousnessModusMentis))),
+                typeof(GregariousnessModusMentis))).As((Charm, 3), (Folk, 2)),
 
         new PlayerOption("need_press_case", "press your case while they are listening",
             "Then take me on. Nobody will work harder for the first season.",
@@ -384,7 +385,7 @@ public class RequestJobTree : DialogueTree
                 "I tell {you:name} we will see about the second season, and that they are taken on.",
                 "The first season, and then what? I need hands, not enthusiasm.",
                 "I tell {you:name} I need hands, not enthusiasm.",
-                typeof(WheedlingModusMentis))));
+                typeof(WheedlingModusMentis))).As((Plea, 3), (Craft, 2), (Might, 1)));
 
     // ══════════════════════════════════════════════════════════════════════════
     //  Entry
@@ -399,22 +400,22 @@ public class RequestJobTree : DialogueTree
         new PlayerOption("ask_plainly", "ask plainly for the work and its pay",
             "I am after work as {npc:job_offer}, {npc:name}. What does it pay?",
             "I ask {npc:name} for work as {npc:job_offer}, and what it pays.",
-            AskPlainly()),
+            AskPlainly()).As((Candor, 3), (Craft, 2), (Wealth, 1)),
 
         new PlayerOption("show_willing", "show you are willing and able",
             "I am strong and willing. Put me to any task you like.",
             "I tell {npc:name} I am strong and willing, and to put me to any task.",
-            ShowWilling()),
+            ShowWilling()).As((Pride, 3), (Might, 2), (Craft, 1)),
 
         new PlayerOption("ask_about_post", "ask what the post involves before asking for it",
             "Before I ask for it, what does {npc:job_offer} involve here?",
             "I ask {npc:name} what {npc:job_offer} involves here.",
-            AskAboutPost()),
+            AskAboutPost()).As((Inquiry, 3), (Craft, 3)),
 
         new PlayerOption("offer_trial", "offer to work a day for nothing first",
             "Give me a day of it for nothing. Judge me on that.",
             "I offer {npc:name} a day of the work for nothing, to be judged on it.",
-            OfferTrial()));
+            OfferTrial()).As((Plea, 3), (Craft, 2), (Wealth, 1)));
 
     public override NpcLineNode EntryNode => Opening;
 
