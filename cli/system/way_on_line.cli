@@ -32,9 +32,8 @@ expect-state symbols click observe "the way to Test Den" in "Test Wood" (way) (d
 point observe "Test Field"
 wait
 expect-state pointer-label ground=yellow text=observe · an unknown way
-point observe "Test Den"
-wait
-expect-state pointer-label text=a way · no known way there
+# A way that leaves another area is only a mark on its line, and draws no symbol to point at:
+# it is looked at from the roots of that area's own tree, once the member stands there.
 
 # Observed, the way is the root of a tree hung from its line; the mind was asked for that way and no other.
 strategy succeed

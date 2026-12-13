@@ -335,7 +335,7 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
     }
 
     /// <summary>What every card carries whoever is drawn on it: the tokens, the eye before the name, the confrontation's frame.</summary>
-    private void PaintCardMarks(LocationMap.MapCanvas canvas, CardFrame card, int bx, int by)
+    private void PaintCardMarks(LocationMap.MapCanvas canvas, CardFrame card, int bx, int by, bool alarm = true)
     {
         // Tokens, right-aligned on the name's first row.
         for (int i = 0; i < card.Tokens.Count; i++)
@@ -359,7 +359,7 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         // and its frame stay lit while the rest of the map is shaded.
         if (card.Confronted)
         {
-            PaintAlarm(canvas, bx, by);
+            if (alarm) PaintAlarm(canvas, bx, by);
             for (int y = by - 1; y <= by + canvas.CardHeight; y++)
                 for (int x = bx - 1; x <= bx + canvas.CardWidth; x++)
                     _lit.Add((x, y));

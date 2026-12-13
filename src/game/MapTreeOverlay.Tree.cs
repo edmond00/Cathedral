@@ -50,7 +50,7 @@ public sealed partial class MapTreeOverlay
 
     private void PaintTreeOfThoughts(LocationMap.MapCanvas canvas, CardFrame card, int bx, int by)
     {
-        PaintCardMarks(canvas, card, bx, by);
+        PaintCardMarks(canvas, card, bx, by, alarm: false);
         int w = canvas.CardWidth, h = canvas.CardHeight;
         // The base stands a row above the card's edge: its roots flare down to the edge and along it.
         int tx = bx + w / 2, ty = by - 2;
@@ -76,6 +76,8 @@ public sealed partial class MapTreeOverlay
 
             if (!card.Folded) PaintBranches(canvas, card, ways, tx, ty);
             Flush(canvas);
+            // The frame of a confrontation goes over the roots that cross it, so it stays whole.
+            if (card.Confronted) PaintAlarm(canvas, bx, by);
         }
         finally { _litTree = false; }
     }
