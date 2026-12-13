@@ -431,6 +431,9 @@ public partial class NarrativeController
         if (SpentBoxUp && symbol is TokenSymbol { Member: var member } && MembersWithPoints.IndexOf(member) is >= 0 and var i
             && i + 1 < _spentRegions.Count)
             return (_spentRegions[i + 1].X + 2, _spentRegions[i + 1].Y);
+        // The symbols are found where the last paint put them, and a command just run (a fold, a
+        // walk) may have moved them since: paint now, or the pointer lands where a symbol was.
+        RenderPanel();
         if (_map.CellOf(tag => Equals(tag, symbol)) is not { } cell) return null;
         if (_map.ScreenCellOf(cell.X, cell.Y) == null) _map.CentreOnCell(cell.X, cell.Y);
         return _map.ScreenCellOf(cell.X, cell.Y);
