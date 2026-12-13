@@ -494,7 +494,7 @@ public partial class NarrativeController
     {
         if (_scene.Phase is not NarrationPhase.Exploration) return null;
         var area = _pov.Where;
-        return period => Cathedral.Game.AreaArt.AreaPictures.For(area, _locationId, period);
+        return period => Cathedral.Game.AreaArt.AreaPictures.For(area, _locationId, period, null, _scene.Cover);
     }
 
     private void OnTimePassageContinue()

@@ -128,26 +128,79 @@ public static class SettlementKit
         float shadeH = height * 0.45f;                // how far up the opposite roofs' shadow climbs
         var (fl, fy, fp) = t.L.Far(0.95f);
         float evening = Li.Dark ? 1 : Li.Low ? 0.75f : 0;
+        // Not every front stands on the line of the row: some come forward into the street, and the
+        // end of one that stands out further than its neighbour is a wall of its own, facing down the
+        // street, lit otherwise than the fronts. That return is what tells one house from the next.
+        var jr = C.Sub("juts" + left + kind);
+        var jut = new float[houses.Count];
+        for (int i = 0; i < jut.Length; i++) jut[i] = kind == Front.Wall ? 0 : jr.Chance(0.5f) ? jr.R(0.25f, 0.9f) : 0;
+        float ax = MathF.Abs(X);
+        float Top(House h, float u) => (h.Gable ? h.H + 2.4f * (1 - MathF.Abs(u - 0.5f) * 2) : h.H + 1.6f)
+            + (h.Chimney && MathF.Abs(u - 0.3f) < 0.07f ? 1.3f : 0) + (kind == Front.Wall ? 0.9f : 0);
         C.Paint((float x, float y, ref Px p) =>
         {
             float dx = x - t.Vx;
             if (left ? dx > -0.05f : dx < 0.05f) return;
-            float Z = t.F * MathF.Abs(X) / MathF.Abs(dx);
-            if (Z < 0.6f || Z > zEnd) return;
-            float Y = t.Eye - (y - t.Vy) * Z / t.F;
-            if (Y < 0) return;
+            float adx = MathF.Abs(dx);
+            // The nearest surface on this line of sight: a front, or a return.
+            float Z = float.MaxValue, Y = 0, retLat = 0;
+            int hi = -1; bool ret = false;
+            float zMin = t.F * (ax - 0.9f) / adx, zMax = t.F * ax / adx;   // a front stands at most 0.9 out
+            for (int i = 0; i < houses.Count; i++)
+            {
+                var h = houses[i];
+                if (h.Z1 < zMin) continue;
+                if (h.Z0 > Z || h.Z0 > zMax) break;
+                float zf = t.F * (ax - jut[i]) / adx;
+                if (zf >= h.Z0 && zf < h.Z1 && zf < Z && zf >= 0.6f)
+                {
+                    float yy = t.Eye - (y - t.Vy) * zf / t.F;
+                    if (yy >= 0 && yy <= Top(h, (zf - h.Z0) / (h.Z1 - h.Z0))) { Z = zf; Y = yy; hi = i; ret = false; }
+                }
+                float prev = i > 0 && houses[i - 1].Z1 >= h.Z0 - 0.01f ? jut[i - 1] : 0;
+                if (jut[i] > prev && h.Z0 < Z && h.Z0 >= 0.6f)
+                {
+                    float lat = adx * h.Z0 / t.F;
+                    float yy = t.Eye - (y - t.Vy) * h.Z0 / t.F;
+                    if (lat >= ax - jut[i] && lat <= ax - prev && yy >= 0 && yy <= h.H + (h.Gable ? 0 : 0.5f) + 0.25f)
+                    { Z = h.Z0; Y = yy; hi = i; ret = true; retLat = (lat - (ax - jut[i])) / MathF.Max(0.01f, jut[i] - prev); }
+                }
+            }
+            bool found = hi >= 0;
+            if (!found)
+            {
+                Z = t.F * ax / adx;
+                if (Z < 0.6f || Z > zEnd) return;
+                Y = t.Eye - (y - t.Vy) * Z / t.F;
+                if (Y < 0) return;
+            }
+            if (Z > zEnd) return;
             float fog = MathF.Pow(Math.Clamp(Z / zEnd, 0, 1), 1.6f) * 0.8f;
-            House hs = default; bool found = false;
-            foreach (var h in houses) if (Z >= h.Z0 && Z < h.Z1) { hs = h; found = true; break; }
+            House hs = found ? houses[hi] : default;
             byte m; float lum, ty = 0.05f, tp = 0.05f;
             float sunLine = shadeH * (0.75f + 0.5f * Frac(Z / 5f + o)) ;
             bool inSun = day && facing && Y > sunLine;
             float faceL = inSun ? 0.9f : facing && day ? 0.52f : 0.44f;
+            float big = t.F / Z;                           // cells to a world unit here
             if (!found)
             {
                 // A gap: the ginnel between two houses, deep in shade.
                 if (Y > height * 0.85f) return;
                 m = dark; lum = 0.05f + 0.04f * N.Fbm(o + Z, Y, 2);
+                goto done;
+            }
+            if (ret)
+            {
+                // The end of a front standing forward: square to the street, in the other light from
+                // the fronts, its corner picked out in quoins, its foot in the shadow of the street.
+                m = wall;
+                lum = (facing ? 0.5f : 0.74f) * (0.9f + 0.2f * N.Fbm(o + Y * 0.8f, retLat * 3, 2));
+                if (Y > hs.H - 0.2f) lum *= 0.35f;
+                bool quoin = retLat < 0.22f && (int)MathF.Floor(Y / 0.45f) % 2 == 0;
+                if (quoin) lum *= 1.25f;
+                if (big > 3 && Frac(Y / 0.45f) < 0.08f) lum *= 0.6f;
+                lum *= 0.8f + 0.2f * MathF.Min(1, Y / 1.2f);
+                ty = facing ? 0.1f : 0.35f; tp = facing ? 0.12f : 0.03f;
                 goto done;
             }
             float u = (Z - hs.Z0) / (hs.Z1 - hs.Z0);
@@ -174,7 +227,6 @@ public static class SettlementKit
             }
             float ridge = hs.Gable ? hh + 2.4f * (1 - MathF.Abs(u - 0.5f) * 2) : hh + 1.6f;
             bool chim = hs.Chimney && MathF.Abs(u - 0.3f) < 0.07f;
-            if (Y > ridge && !(chim && Y < ridge + 1.3f)) return;
             if (Y > hh - 0.3f)
             {
                 // The roof and the dark eaves under it: the saw-edge against the sky.
@@ -191,7 +243,26 @@ public static class SettlementKit
             float wtex = N.Fbm(o + Z * 0.6f, Y * 0.8f, 3);
             lum = faceL * tone * (0.92f + 0.14f * wtex);
             ty = inSun ? 0.45f : 0.1f; tp = inSun ? 0.02f : 0.12f;
-            bool detail = Z < 20 && t.F / Z < 11f;
+            // What the front is built of, seen as near as it is: ashlar in courses, plaster with
+            // the stone showing where it has fallen, or brick. Each block its own tone.
+            {
+                int mat = hs.Tone;
+                if (mat == 1 && N.Fbm(o * 1.7f + Z * 0.9f, Y * 0.7f, 3) > 0.66f) mat = 0;
+                float ch = mat == 2 ? 0.24f : 0.55f, cl = mat == 2 ? 0.52f : 1.15f;
+                if (mat != 1 && big * ch > 1.6f)
+                {
+                    int course = (int)MathF.Floor(Y / ch);
+                    float b = (Z + (course & 1) * cl * 0.5f) / cl;
+                    bool joint = Frac(Y / ch) < MathF.Max(0.08f, 0.6f / (big * ch)) || Frac(b) < MathF.Max(0.05f, 0.5f / (big * cl));
+                    lum *= joint ? 0.55f : 0.86f + 0.28f * N.H(course, (int)MathF.Floor(b) + 31 * hs.Tone);
+                }
+                else if (mat == 1) lum *= 0.84f + 0.32f * wtex;
+                // a plinth of darker stone, grime at the foot, the shade under the eaves
+                if (Y < 0.65f) lum *= 0.72f;
+                lum *= 0.82f + 0.18f * MathF.Min(1, Y / 1.6f);
+                lum *= 0.5f + 0.5f * Math.Clamp((hh - 0.3f - Y) / 0.8f, 0, 1);
+            }
+            bool detail = Z < 20 && big < 30;
             float storey = Y / 2.7f, sf = Frac(storey);
             float bays = MathF.Max(1, MathF.Round((hs.Z1 - hs.Z0) / 2.8f));
             float bay = u * bays, bf = Frac(bay);
@@ -213,7 +284,6 @@ public static class SettlementKit
             {
                 bool on = hs.Lit && evening > 0 && N.H(bi + si * 7, (int)(hs.Z0 * 3)) > (Li.Dark ? 0.15f : 0.35f);
                 float wx = (bf - 0.34f) / 0.32f, wy = (sf - 0.38f) / 0.42f;
-                float big = t.F / Z;                       // cells to a world unit here
                 float rim = 0.09f * MathF.Max(1, big / 4);
                 bool frame = big > 3.5f && (wx < rim || wx > 1 - rim || wy < rim * 1.4f || wy > 1 - rim * 1.4f);
                 bool mull = big > 2.2f && (MathF.Abs(wx - 0.5f) < rim * 0.6f || MathF.Abs(wy - 0.45f) < rim * 0.7f);
@@ -230,6 +300,11 @@ public static class SettlementKit
                 m = beam; lum = 0.07f; ty = 0.25f; tp = 0.08f;
             }
             else if (sf > 0.94f || sf < 0.02f) lum *= 0.6f;     // a string course between storeys
+            else if (detail && kind != Front.Warehouse && sf > 0.33f && sf <= 0.38f && bf > 0.31f && bf < 0.69f && si > 0)
+            { lum = MathF.Min(1, lum * 1.3f); }                 // a sill, catching the light
+            else if (detail && sf > 0.38f && sf < 0.8f && ((bf > 0.2f && bf <= 0.34f) || (bf >= 0.66f && bf < 0.8f))
+                && N.H(bi + 3, (int)(hs.Z0 * 5) + si) > 0.55f && !(si == 0 && bi == 0))
+            { m = beam; lum = faceL * 0.4f * (Frac(Y * 3.5f) < 0.2f ? 0.6f : 1f); ty = 0.3f; tp = 0.08f; }   // shutters
             done:
             lum = lum * (0.35f + 0.65f * Li.K) + 0.02f;
             p.M = m; p.L = lum + (fl * 0.85f - lum) * fog;

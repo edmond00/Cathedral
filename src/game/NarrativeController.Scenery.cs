@@ -86,7 +86,7 @@ public partial class NarrativeController
             var mind = SceneMind();
             if (mind == null) return;
             bool waking = _scene.Phase == NarrationPhase.GetUp;
-            var art = AreaPictures.For(area, _locationId, period, waking ? AreaPictures.Sleeper : null);
+            var art = AreaPictures.For(area, _locationId, period, waking ? AreaPictures.Sleeper : null, _scene.Cover);
             var picture = art != null ? new ScenePicture(art, $"{area.DisplayName} · {period}") : null;
 
             _previewSession.Reset();

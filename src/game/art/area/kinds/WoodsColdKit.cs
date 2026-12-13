@@ -61,6 +61,7 @@ public static class WoodsColdKit
     public static void Ranks(Land l, float vx, float gap, int n, float width, float ratio = 0.7f, float jitter = 0.25f,
         bool roots = false, bool pale = false, float top = -2, Action<float, float> crown = null)
     {
+        l.UnderTrees = true;
         var spots = new List<(float x, float d)>();
         float span = l.H + 3 - l.Horizon, depth = MathF.Max(1, l.H - l.Horizon);
         for (int side = -1; side <= 1; side += 2)
@@ -87,6 +88,7 @@ public static class WoodsColdKit
     public static void Stand(Land l, int n, float d0, float d1, float width, float x0 = -3, float x1 = float.NaN,
         bool roots = false, bool pale = false, float top = -2, (float x, float w)? avoid = null)
     {
+        l.UnderTrees = true;
         if (float.IsNaN(x1)) x1 = l.W + 3;
         var spots = new List<(float x, float d)>();
         for (int i = 0; i < n; i++)
@@ -111,6 +113,7 @@ public static class WoodsColdKit
     /// <summary>A roof of leaves down to <paramref name="edge"/>(x), ragged, almost black with flecks of lit leaf.</summary>
     public static void Vault(Land l, Func<float, float> edgeAt, float lowest, bool needles = false, float flecks = 0.25f)
     {
+        l.UnderTrees = true;
         byte leaf = l.C.Mat($"wc-vault{l.C.Mats.Count}", needles ? Ramps.Needles : Ramps.Foliage, Edge.Contour, 11, bg: 1.1f);
         float o = l.R.R(0, 100);
         var (fy, fp) = l.Li.Tint(0.75f, l.Li.Dark ? 0.55f : 0.08f);
@@ -221,6 +224,7 @@ public static class WoodsColdKit
         float crown = 1f, float bright = 1f)
     {
         if (float.IsNaN(x1)) x1 = l.W + 4;
+        if (x1 - x0 > l.W * 0.6f) l.Treeline = true;
         float b = baseY ?? l.Horizon + 0.5f, h = height * l.K / 0.75f;
         var cs = new List<(float x, float r, float t)>();
         for (float x = x0; x < x1;)
@@ -305,6 +309,7 @@ public static class WoodsColdKit
     /// </summary>
     public static void Roof(Land l, float d0 = 0f, bool pine = false, float bright = 1f)
     {
+        l.UnderTrees = true;
         byte leaf = l.C.Mat($"wc-roof{l.C.Mats.Count}", pine ? Ramps.Needles : Ramps.Foliage, Edge.Contour, 9, bg: 1.3f);
         var r = l.C.Rng;
         float sx = l.Sun.x < -50 ? l.W * 0.3f : l.Sun.x;

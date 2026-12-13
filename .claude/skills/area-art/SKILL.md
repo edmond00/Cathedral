@@ -110,6 +110,26 @@ material of its own, shaded by height (see `SleeperArt` in `kinds/Plains.cs`). S
 `Kit.Figure`…) are for small things at a distance; at the size of a person in the foreground a
 sprite reads as letters.
 
+**A kind shared between biomes is drawn in the biome it stands in.** A pond, a stream, a slope or
+a riverbank is one area type whether a forest, a jungle or a plain built it, and one generator
+draws it. The scene factory says which country it is (`SceneFactory.Cover`: `Open`, `Wooded`,
+`Jungle`; the forest and jungle factories override it), the scene carries it (`Scene.Cover`), and
+`AreaPictures.For(…, cover)` hands it to `Generate`, so a picture's cache key is (type, seed,
+hour, cover). A `LandArt` reads it as `l.Cover` and the kit does the rest by itself: the first
+`Ground` call puts the wood's wall on the horizon (`CoverWall`), unless the generator already drew
+a treeline (`Land.Treeline`), and after `Compose` `CoverFrame` stands trees at the sides — near and
+dark, and in the middle distance — with undergrowth, and lianas in the jungle; never in water, and
+not where the view is already under trees (`Land.UnderTrees`, set by the woods kit's canopy,
+ranks and stands). A generator need do nothing for it. Before, a pond in a forest was a pond on a
+plain. `tools/area_art` takes `ART_COVER=open|wooded|jungle`.
+
+**Far relief is drawn as what it is.** `Relief(ReliefKind.Dunes, …)` is sand (`SandRelief`: lit
+windward slopes, slip faces in shade, a crest line, ripples), not the grey rock every other kind
+of relief is; a near dune is `l.Dune`, asymmetric, not a `Mound`. A street front (`SettlementKit.
+Fronts`) sets some houses back from their neighbours with a return wall between, and keeps its
+detail (courses, doors, sills, shutters) on the nearest walls too: a wall with nothing on it reads
+as a flat board.
+
 Glyphs: whatever a ramp, a sprite or a stamp uses must exist in one of the game's two fonts. Run
 `python3 tools/glyph_audit.py` (needs `pip install fonttools`) after adding any character outside
 ASCII; a missing one draws as a box in game and nowhere else.

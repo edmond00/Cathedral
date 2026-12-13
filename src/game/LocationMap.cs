@@ -752,7 +752,7 @@ public sealed class LocationMap
             for (int y = by; y < by + BoxH; y++)
                 for (int x = bx; x < bx + BoxW; x++)
                     Put(x, y, ' ', DarkText, y < nameRow ? UnknownFill : y < nameRow + 2 ? band : fill);
-            if (StripRows > 0) PaintStrip(new MapCanvas(this, glyphs, fgs, bgs), area, bx, by, isHere, known, period);
+            if (StripRows > 0) PaintStrip(new MapCanvas(this, glyphs, fgs, bgs), area, bx, by, isHere, known, period, scene.Cover);
 
             // The overlay's tokens stand at the right of the name's first row, and what it puts
             // before the name (the scene's eye) at its left.
@@ -864,10 +864,11 @@ public sealed class LocationMap
     /// stands in its own colours, anywhere else they have been scraped back to a dim purple, as on an
     /// old map written over. A card nobody has stood in has none: three dots where it would be.
     /// </summary>
-    private void PaintStrip(MapCanvas canvas, Area area, int bx, int by, bool isHere, Known known, TimePeriod period)
+    private void PaintStrip(MapCanvas canvas, Area area, int bx, int by, bool isHere, Known known, TimePeriod period,
+        Cathedral.Game.AreaArt.Cover cover)
     {
         var art = known == Known.Visited
-            ? Cathedral.Game.AreaArt.AreaPictures.Strip(area, LocationId, period, 2 * BoxW, 2 * StripRows)
+            ? Cathedral.Game.AreaArt.AreaPictures.Strip(area, LocationId, period, 2 * BoxW, 2 * StripRows, cover)
             : null;
         if (art == null)
         {

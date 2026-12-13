@@ -33,7 +33,7 @@ public abstract class SceneFactory
     public Scene Build(int locationId)
     {
         var rng   = CreateSeededRandom(locationId);
-        var scene = new Scene { ArrivalPeriod = ArrivalPeriodFor(locationId) };
+        var scene = new Scene { ArrivalPeriod = ArrivalPeriodFor(locationId), Cover = Cover };
 
         // Hand the location's persistent stores to the scene before anything is built: the departed
         // list is read a few lines down, and depletion is read as items are placed.
@@ -267,6 +267,14 @@ public abstract class SceneFactory
     /// test: the test location lays its one path by hand.
     /// </summary>
     protected virtual bool LaysPaths => true;
+
+    /// <summary>
+    /// What grows over the country this factory's places stand in. The area pictures draw a pond,
+    /// a stream or a riverbank by its kind alone, and that kind is shared between the open country
+    /// and the woods; a forest or a jungle says so here, and its places' pictures are closed by
+    /// trees. Open unless a factory says otherwise.
+    /// </summary>
+    public virtual Cathedral.Game.AreaArt.Cover Cover => Cathedral.Game.AreaArt.Cover.Open;
 
     /// <summary>
     /// The generator paths are drawn from: the location id alone, and a stream of its own. Drawing them

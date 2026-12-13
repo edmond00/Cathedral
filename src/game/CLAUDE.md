@@ -1154,7 +1154,8 @@ place.
 
 - **The picture** is the area's (`AreaPictures.For`, 160x80 in the room of 80x40, by the area's **type**; see the
   `area-art` skill), at the hour's light, seeded from the location id and the area's key so a place
-  looks the same on every visit. The get-up draws `AreaPictures.Sleeper` instead: a body asleep
+  looks the same on every visit, and in the country the factory built (`Scene.Cover`: a pond in a
+  forest or a jungle is drawn among trees, the same pond on a plain is not). The get-up draws `AreaPictures.Sleeper` instead: a body asleep
   under the lone tree. `ScenePicture` reveals it glyph by glyph over 2.5 s with a `GlyphTick` per
   few glyphs (`TickScenePicture`), and **CONTINUE waits for it**: `PreviewSnapshot.Ready` needs the
   picture whole, and a click while it is appearing finishes it (`FinishScenePicture`). Whole at

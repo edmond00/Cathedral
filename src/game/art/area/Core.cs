@@ -128,6 +128,8 @@ public sealed class Canvas
     public readonly Rng Rng;
     public readonly Noise N;
     public readonly uint Seed;
+    /// <summary>What grows over the country the place stands in (<see cref="AreaArt.Cover"/>).</summary>
+    public Cover Cover { get; init; }
 
     public Canvas(int w, int h, uint seed)
     {

@@ -56,6 +56,11 @@ public class Scene
     /// </summary>
     public Narrative.TimePeriod ArrivalPeriod { get; set; } = Narrative.TimePeriod.Morning;
 
+    /// <summary>What grows over the country the place stands in, from its factory
+    /// (<see cref="SceneFactory.Cover"/>): read by the area pictures, which know only the area's
+    /// kind otherwise.</summary>
+    public Cathedral.Game.AreaArt.Cover Cover { get; set; }
+
     /// <summary>Verbs applicable in this scene (subset from global VerbRegistry).</summary>
     public List<Verb> Verbs { get; } = new();
 

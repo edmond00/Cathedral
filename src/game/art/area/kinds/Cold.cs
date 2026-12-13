@@ -316,7 +316,14 @@ public sealed class DuneArt : LandArt
     {
         Kit.Desert(l, GroundKind.Sand, ReliefKind.Dunes, 6);
         WoodsColdKit.Crests(l, GroundKind.Sand, 0.8f, 1.1f, 0.8f, -1, 0.95f);
-        for (int i = 0; i < 2; i++) l.Mound(l.R.R(0, l.W), l.R.R(0.3f, 0.8f), l.R.R(14, 24), l.R.R(4, 7), GroundKind.Sand, 0.4f);
+        // One great dune across the middle distance and a lesser one nearer, off to a side: the
+        // crests on the ground run up to them.
+        var dunes = new List<(float x, float d, float w, float h)>();
+        for (int i = 0; i < 2; i++) dunes.Add((l.R.R(0, l.W), l.R.R(0.3f, 0.8f), l.R.R(14, 24), l.R.R(4, 7)));
+        var (gx, _, _, _) = dunes[0];
+        l.Dune(gx, 0.18f, 46, 11);
+        var (nx, nd, nw, nh) = dunes[1];
+        l.Dune(nx < l.W / 2 ? l.W * 0.08f : l.W * 0.92f, 0.62f + nd * 0.3f, nw * 1.2f, nh * 1.4f);
         if (l.R.Chance(0.5f))
         {
             l.Herd(new[] { " _/\\_", "/|  |\\" }, l.R.I(3, 6), l.W * 0.2f, l.W * 0.8f, 0.03f, 0.08f, 0.15f, 0.2f, 0);

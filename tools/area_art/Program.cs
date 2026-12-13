@@ -6,6 +6,7 @@ using Cathedral.Game.AreaArt;
 // dotnet run -c Release -- <out.html> [sizes=160x80] [filter=.] [seeds=1,2,3] [hours=all|dawn,day,dusk,night] [before.json]
 // ART_C=<0..1> in the environment overrides Converter.Contrast, to compare contrast levels.
 // ART_D=<0..1> overrides Converter.Darkness, to compare how dark the pictures are drawn.
+// ART_COVER=open|wooded|jungle draws every picture as standing in that country (Cover).
 //
 // Draws every area generator (or those whose name matches the filter) at each seed, size and hour,
 // times each one, and writes a self-contained gallery page plus the raw data beside it (<out>.json),
@@ -25,6 +26,7 @@ string beforePath = args.Length > 5 ? args[5] : null;
 
 if (float.TryParse(Environment.GetEnvironmentVariable("ART_C"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var artC)) Converter.Contrast = artC; // ART_C=0..1 draws at another contrast, for comparisons
 if (float.TryParse(Environment.GetEnvironmentVariable("ART_D"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var artD)) Converter.Darkness = artD; // ART_D=0..1 draws darker, for comparisons
+var cover = Enum.TryParse<Cover>(Environment.GetEnvironmentVariable("ART_COVER") ?? "", true, out var cv) ? cv : Cover.Open;
 var gens = typeof(AreaArtGenerator).Assembly.GetTypes()
     .Where(t => !t.IsAbstract && typeof(AreaArtGenerator).IsAssignableFrom(t))
     .Select(t => (AreaArtGenerator)Activator.CreateInstance(t))
@@ -47,7 +49,7 @@ foreach (var hour in hours)
     for (int r = 0; r < 3; r++)
     {
         var sw = Stopwatch.StartNew();
-        art = g.Generate(seed, W, H, hour);
+        art = g.Generate(seed, W, H, hour, cover);
         times.Add(sw.Elapsed.TotalMilliseconds);
     }
     times.Sort();

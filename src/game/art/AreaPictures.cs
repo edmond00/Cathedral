@@ -321,7 +321,7 @@ public static class AreaPictures
     };
 
     // Keyed by the seed, which carries the master seed: a new world draws its own pictures.
-    private static readonly Dictionary<(uint Seed, Tod Tod, string Generator), Art> _cache = new();
+    private static readonly Dictionary<(uint Seed, Tod Tod, string Generator, Cover Cover), Art> _cache = new();
     private static readonly object _lock = new();
 
     /// <summary>
@@ -330,7 +330,7 @@ public static class AreaPictures
     /// area's own (the get-up's sleeper). Null for an area kind with no generator — which the audit
     /// forbids — or a generator that threw; the scene box then opens without a picture.
     /// </summary>
-    public static Art? For(Area area, int locationId, TimePeriod period, AreaArtGenerator? generator = null)
+    public static Art? For(Area area, int locationId, TimePeriod period, AreaArtGenerator? generator = null, Cover cover = Cover.Open)
     {
         generator ??= Generators.TryGetValue(area.GetType(), out var own) ? own : null;
         if (generator == null)
@@ -341,13 +341,13 @@ public static class AreaPictures
         var tod = TodOf(period);
         string place = area.StableKey.Length > 0 ? area.StableKey : area.DisplayName;
         uint seed = unchecked((uint)GameRng.DerivedSeed($"area-art|{locationId}|{place}"));
-        var key = (seed, tod, generator.Name);
+        var key = (seed, tod, generator.Name, cover);
         lock (_lock)
         {
             if (_cache.TryGetValue(key, out var kept)) return kept;
             try
             {
-                var art = generator.Generate(seed, Width, Height, tod);
+                var art = generator.Generate(seed, Width, Height, tod, cover);
                 _cache[key] = art;
                 return art;
             }
@@ -359,7 +359,7 @@ public static class AreaPictures
         }
     }
 
-    private static readonly Dictionary<(uint Seed, Tod Tod, string Generator, int W, int H), Art> _strips = new();
+    private static readonly Dictionary<(uint Seed, Tod Tod, string Generator, int W, int H, Cover Cover), Art> _strips = new();
 
     /// <summary>
     /// A small picture of <paramref name="area"/> for its card on the narration's map,
@@ -367,20 +367,20 @@ public static class AreaPictures
     /// middle band kept, the horizon and what stands on it. The same seed as the scene box's, so it
     /// is the same place. Null where <see cref="For"/> would be.
     /// </summary>
-    public static Art? Strip(Area area, int locationId, TimePeriod period, int w, int h)
+    public static Art? Strip(Area area, int locationId, TimePeriod period, int w, int h, Cover cover = Cover.Open)
     {
         if (!Generators.TryGetValue(area.GetType(), out var generator)) return null;
         var tod = TodOf(period);
         string place = area.StableKey.Length > 0 ? area.StableKey : area.DisplayName;
         uint seed = unchecked((uint)GameRng.DerivedSeed($"area-art|{locationId}|{place}"));
-        var key = (seed, tod, generator.Name, w, h);
+        var key = (seed, tod, generator.Name, w, h, cover);
         lock (_lock)
         {
             if (_strips.TryGetValue(key, out var kept)) return kept;
             try
             {
                 int tall = Math.Max(h, h * 8 / 5);
-                var full = generator.Generate(seed, w, tall, tod);
+                var full = generator.Generate(seed, w, tall, tod, cover);
                 int top = Math.Max(0, (tall - h) / 2 + 1);
                 if (top + h > full.H) top = Math.Max(0, full.H - h);
                 var strip = new Art { W = w, H = h, G = new char[w * h], Fg = new uint[w * h], Bg = new uint[w * h], Caption = full.Caption };
