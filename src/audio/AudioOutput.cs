@@ -31,6 +31,8 @@ internal interface IUiSfx : IDisposable
     void PlayHover();
     void PlayClick();
     void PlayTransition();
+    /// <summary>The glyph tick: one cell of a picture appearing (<see cref="SoundEffectType.GlyphTick"/>).</summary>
+    void PlayGlyph();
 }
 
 /// <summary>The looping brown-noise wash under a model call, a dice roll or a journey.</summary>

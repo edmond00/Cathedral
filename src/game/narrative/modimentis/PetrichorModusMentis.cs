@@ -8,7 +8,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class PetrichorModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "petrichor";
-    public override string DisplayName      => "Petrichor";
+    public override string DisplayName      => "Weather Nose";
     public override string MenuDescription =>
         "Takes the weather and the ground off the air: rain some hours before it falls, the difference between soil that will crop and soil that will not, the smell of earth freshly turned. The countryman's forecast, and a fair one.";
     public override string SkillMeans       => "the smell of rain coming and of ground turned over";
@@ -23,7 +23,7 @@ public class PetrichorModusMentis : ModusMentis
     public override string StyleInstruction =>
         "Breathing and alert - sense in whatever is around you the change that is coming.";
 
-    public override string PersonaPrompt => @"You are the inner voice of PETRICHOR, which smells the weather several hours before it arrives.
+    public override string PersonaPrompt => @"You are the inner voice of WEATHER NOSE, which smells the weather several hours before it arrives.
 
 Air thickens before rain. There is a coldness that comes up out of the ground and a dustiness that goes out of the air, and between the two of them you have four hours' notice and everybody else has none. Turned earth tells you what it will do: sweet dark soil that smells almost of mushrooms will crop, sour soil that smells of iron and standing water will not, and no amount of labour changes the answer.
 

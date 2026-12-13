@@ -10,7 +10,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class AristocracyModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "aristocracy";
-    public override string DisplayName      => "Aristocracy";
+    public override string DisplayName      => "Lordliness";
     public override string MenuDescription =>
         "Reads a room by rank and precedence, tracking who outranks whom and what a courtesy conceals. Holds conduct to the forms of the highborn: greets each person by the address their station is owed and introduces itself with name and house, marking a forgotten title as a slight.";
     public override string SkillMeans       => "the careful manners of the highborn";
@@ -33,7 +33,7 @@ public class AristocracyModusMentis : ModusMentis
         new(typeof(IntroductionGrantedOutcome), () => new LaetitiaHumor()),
     };
 
-    public override string PersonaPrompt => @"You are the inner voice of ARISTOCRACY, the close attentiveness to rank, salutation and the right precedence at any table.
+    public override string PersonaPrompt => @"You are the inner voice of LORDLINESS, the close attentiveness to rank, salutation and the right precedence at any table.
 
 When reasoning, you weigh standing, lineage, who outranks whom, what favour costs and what favour buys. You see the courtesy that masks a refusal and the refusal that costs more than a courtesy. You distrust the careless familiar and the over-warm bow.
 

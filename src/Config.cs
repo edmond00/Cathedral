@@ -300,6 +300,12 @@ public static class Config
         public static Cathedral.Audio.MusicEngineKind MusicEngine { get; set; } = Cathedral.Audio.MusicEngineKind.Synth;
 
         /// <summary>
+        /// <c>--music-clean</c>: the synthesiser without its wear (the reduced rate and bits and the
+        /// rare faults, <see cref="Cathedral.Audio.Music.Wear"/>), for comparison.
+        /// </summary>
+        public static bool MusicClean { get; set; } = false;
+
+        /// <summary>
         /// Opens the game window but never shows it. Set by <c>--hidden</c>; <c>run_tests.sh</c>
         /// passes it on every script, for the same reason it passes <c>--silent</c>: a full run
         /// launches the game a hundred-odd times, and each launch otherwise puts a window on screen
@@ -554,6 +560,18 @@ public static class Config
         public static bool RefuseFocus { get; set; } = false;
 
         /// <summary>
+        /// Whether the scene box opens by itself — on arrival, on the first stand in an area at an
+        /// hour, on a change of hour (<c>NarrativeController.Scenery</c>). On for a player. Under
+        /// <c>--cli</c> it is off unless <c>--scene-observation</c> is passed, as saving is: every
+        /// script written before it would otherwise meet a box at its first click and sit out its
+        /// timeout. The scene can still be opened again from the eye before the area's name whether or not it opened.
+        /// </summary>
+        public static bool SceneObservation { get; set; } = true;
+
+        /// <summary><c>--scene-observation</c>: open the scene box under <c>--cli</c> too.</summary>
+        public static bool SceneObservationForced { get; set; } = false;
+
+        /// <summary>
         /// How many willingness questions still answer "unwilling" under <c>--playground</c>, counted down
         /// as they are asked (only those that offer a refusal at all). Set by <c>--refuse-means &lt;n&gt;</c>.
         /// Zero (the default) leaves the playground answering "willing" every time.
@@ -617,8 +635,8 @@ public static class Config
             "Proscribed Palimpsest";
 #endif
 
-        public const string Chapter = "Volume 7";
-        public const string ChapterSubtitle = "Cuir Bouilli and Pattern Welding";
+        public const string Chapter = "Volume 8";
+        public const string ChapterSubtitle = "About Cogitographia";
     }
 
     /// <summary>
@@ -976,12 +994,6 @@ public static class Config
         public const char PathWaypointChar = '.'; // Dot for waypoints
         public const char PathDestinationChar = '+'; // Plus for destination
         public const char ForbiddenDestinationChar = '⨯'; // Cross for impassable tiles (sea/ocean on foot)
-
-        /// <summary>How much larger the place a will's search is reading is drawn than its own glyph.</summary>
-        public const float SearchedCellScale = 2.2f;
-
-        /// <summary>The searched place's glyph beats between these multiples of its size, this many times a second.</summary>
-        public const float SearchedCellPulseMin = 0.8f, SearchedCellPulseMax = 1.25f, SearchedCellPulseHz = 3f;
 
         // Numbered glyphs used to mark waypoints in click-order on the world map.
         // Falls back to PathDestinationChar past the array length.
@@ -1473,11 +1485,7 @@ public static class Config
         public const char MapSuccess  = '✓';   // an act that succeeded
         public const char MapEmotion  = '♥';   // what it stirred
         public const char MapDialogue = '«';   // a conversation held: what was said and what it came to
-
-        // Coin denomination glyphs (gold ≈ horse, silver ≈ sword, copper ≈ egg)
-        public const char GoldCoinSymbol   = '⎊'; // yellow
-        public const char SilverCoinSymbol = '◉'; // grey
-        public const char CopperCoinSymbol = '⊚'; // dark yellow
+        public const char MapScene    = 'ʘ';   // before the name of where the member stands: the scene told there
 
         /// <summary>
         /// Color for a difficulty level on the 1-10 scale:
@@ -1514,6 +1522,16 @@ public static class Config
     
     public static class NarrativeUI
     {
+        /// <summary>The frame round an area's picture, in the ring of cells the box leaves round it.</summary>
+        public static readonly Vector4 PictureFrameColor = Colors.LightGray75;
+
+        /// <summary>
+        /// The narration's empty ground: the sky is drawn behind the location map, and shows through
+        /// this veil wherever the map leaves a cell empty — darker than nothing, so the map's lines
+        /// and text stay legible over a star or a moon.
+        /// </summary>
+        public static readonly Vector4 SkyVeil = new(0.0f, 0.0f, 0.0f, 0.55f);
+
         /// <summary>Half the beat of a confrontation's frame and of the confronter's symbol, in milliseconds: lit, then dark.</summary>
         public const long ConfrontationBeatMs = 450;
 
@@ -1668,19 +1686,6 @@ public static class Config
 
         /// <summary>How long a transient world-map notice stays on screen.</summary>
         public const double NoticeSeconds = 4.0;
-
-        /// <summary>
-        /// A will's search (the Memory tab's "Wants" rows) reads at most one place per this many
-        /// seconds, however quickly the places are read, so the place under check can be seen beating
-        /// on the sphere. Nothing under <c>--playground</c> (<see cref="AnimationsAreInstant"/>).
-        /// </summary>
-        public const double WillSearchMinSecondsPerPlace = 0.08;
-
-        /// <summary>How long the box holds on the place found before the trip to it is planned.</summary>
-        public const double WillSearchFoundHoldSeconds = 0.8;
-
-        /// <summary>Milliseconds a frame may spend reading places for a will's search (at least one a frame).</summary>
-        public const int WillSearchFrameBudgetMs = 12;
 
         // Colors
         public static readonly Vector4 BorderColor      = Colors.DarkYellowGrey;

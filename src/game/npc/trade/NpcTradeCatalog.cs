@@ -35,11 +35,10 @@ public sealed class TradeOffer
     /// </summary>
     public Item? VesselPrototype { get; }
 
-    /// <summary>Unit price in <see cref="Coin"/>, after catalogue variation (1..100).</summary>
+    /// <summary>Unit price in hidden base coins, after catalogue variation. Never shown to the player.</summary>
     public int UnitPrice { get; }
 
-    public CoinType Coin => Prototype.PriceCoin;
-
+    
     /// <summary>True when this line delivers two items rather than one.</summary>
     public bool IsBundle => VesselPrototype is not null;
 

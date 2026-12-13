@@ -111,6 +111,7 @@ observed and what it has decided to do waits to be done. The limit is its budget
 12. In a party, a member with no noetic point left cannot be played until its budget refills. When the member being played spends its last point, play passes to a member who still has one, a member standing in the same area first (§10).
 13. Leaving is blocked only by someone with a reason to stop the character: an enemy, or a confronting witness (§7).
 14. Nothing costs a noetic point in the two opening scenes of a run: the childhood recollection, and getting up after it.
+15. The look at the whole place (§5) costs nothing.
 
 **Each of these costs 1 noetic point:**
 
@@ -198,8 +199,17 @@ carries it out.
 5. A way is asked for by the 2 areas it joins: the open way between them, a door, a stair, a path, a climb or a crossing. The modus mentis does not choose among the ways out of an area.
 6. When 2 or more ways that the character neither knows nor has observed join the same 2 areas, the modus mentis chooses which of them to observe. A way that is known, or the only one between its 2 areas, is asked for by itself.
 7. A way is the same way from both its ends. It is observed once, from the end the character stands at.
-8. Nothing is described of the area as a whole, and nothing is observed unasked. Arriving in a place observes nothing.
+8. Nothing is observed unasked. Arriving in a place observes no thing; the area as a whole is described for free instead (below).
 9. Observing needs presence. The character first walks to the area by known ways (§1), and cannot observe what it cannot reach that way.
+
+### The look at the whole place
+
+1. The first time the played character stands in an area at a period of the day during a visit, the area as a whole is described.
+2. This happens on arrival, on first entering another area, when the period changes, and when play passes to a member standing in an area not yet described at that period in this visit.
+3. The description is made by 1 observing modus mentis of the character, drawn at random among those it can use. A will is drawn only when the character has no other observing modus mentis.
+4. It costs no noetic point and is not an observation: no thing in the area becomes observed or known, and nothing is added to the record (§4).
+5. An area is described at most once per period of the day in one visit.
+6. In the childhood recollection nothing is described. In getting up after it, the description is of waking under the tree.
 
 ### Declining to observe
 
@@ -741,6 +751,7 @@ a place to enter.
 | Effective proximity | Proximity after discretion is applied; decides what a failure costs. |
 | Encephalon | The brain region; its score sets the noetic points. |
 | Declining | An observing modus mentis's answer that nothing asked for draws it; costs 1 noetic point, and each question can be declined once. |
+| Look at the whole place | The free description of an area, once per area and period of the day in a visit; it observes no thing. |
 | Location | A place on the world map, made of areas. |
 | Known thing | A thing a character observed on an earlier visit, or was told of, in a place still remembered; it has its name for that character only. |
 | Known way | A way already used; walking by known ways is free and is not an act. |

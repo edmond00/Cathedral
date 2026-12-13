@@ -44,6 +44,11 @@ public static class WorldHistoryGenerator
         profile.SowAll(sim);
         sim.Run();
 
+        // Money is told afterwards, off the finished chronology and on streams of its own, so it can
+        // move nothing the history drew (see CoinageHistory).
+        history.Coinage = Economy.CoinageHistory.Build(history, GameRng.ForWorld(seed, "history-coinage"),
+            language.Fork(GameRng.ForWorld(seed, "history-coinage-language")));
+
         history.Hash = WorldHistory.ComputeHash(history.Chronology, history);
         history.GenerationMilliseconds = sw.ElapsedMilliseconds;
         return history;

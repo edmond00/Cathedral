@@ -31,6 +31,11 @@ public class TradeMenuAdapter
         _renderer = new TradeMenuRenderer(terminal, protagonist, npc, mode);
     }
 
+    public System.Collections.Generic.IEnumerable<string> CliLines() => _renderer.CliLines();
+    public string CliStage(string name, int count) => _renderer.CliStage(name, count);
+    public string CliCoin(string name, int count)  => _renderer.CliCoin(name, count);
+    public bool CliConfirm() => _renderer.CliConfirm();
+
     public void Start() { /* synchronous menu — nothing to set up */ }
 
     public void Update() => _renderer.Render();
@@ -40,6 +45,6 @@ public class TradeMenuAdapter
     /// <summary>Identity of the hovered clickable, for the controller's hover tick.</summary>
     public string? GetHoveredControlId(int mx, int my) => _renderer.GetHoveredControlId(mx, my);
     public void OnMouseClick(int mx, int my) => _renderer.OnMouseClick(mx, my);
-    public void OnMouseWheel(float delta)    { /* no scrolling */ }
+    public void OnMouseWheel(float delta)    => _renderer.OnMouseWheel(delta);
     public void OnKeyPress(Keys key)         { /* ESC opens the pause menu (handled by the launcher) */ }
 }

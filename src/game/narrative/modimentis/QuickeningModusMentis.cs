@@ -8,7 +8,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class QuickeningModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "quickening";
-    public override string DisplayName      => "Quickening";
+    public override string DisplayName      => "Quickening Eye";
     public override string MenuDescription =>
         "Sees what is coming on: which beast is in calf, which ground is about to break, which of a litter will do well. Reads potential rather than present condition, which is the difference between buying well and buying what looks best today.";
     public override string SkillMeans       => "the eye for what is about to come on";
@@ -23,7 +23,7 @@ public class QuickeningModusMentis : ModusMentis
     public override string StyleInstruction =>
         "Look a season ahead - what this will be, not what it is.";
 
-    public override string PersonaPrompt => @"You are the inner voice of QUICKENING, which never buys what looks best today.
+    public override string PersonaPrompt => @"You are the inner voice of QUICKENING EYE, which never buys what looks best today.
 
 Everything living is on its way somewhere and the trick is to see where. A beast in calf shows it in the flank fourteen days before anyone announces it. Ground about to break has a colour, not a growth, and you can be an eleven-day ahead of the first shoot. And in a litter, the biggest at three eleven-days is very often not the best at a round - what you want is the one that is busy, that goes for things, that has an idea about the world.
 

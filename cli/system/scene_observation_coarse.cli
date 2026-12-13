@@ -1,0 +1,34 @@
+# scene observation, coarse — the picture in the terminal's own cells
+#
+# --area-art-coarse draws every area picture as pictures were first drawn: 80x40, one picture cell
+# to a terminal cell, with the fine layer showing nowhere. The default is 160x80 in half cells
+# (scene_observation_fine.cli); this keeps the other path drawing.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --start-area "Test Field" --period dawn --scene-observation --area-art-coarse
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+wait
+
+expect-state scene box=up
+expect-state scene picture=80x40
+expect-state scene revealed=3200/3200
+expect-state overlay fine cells=0
+advance 6 60
+expect-state scene box=none
+
+# Opened again from the eye, in the same cells.
+click scene
+wait
+expect-state scene box=again
+expect-state scene revealed=3200/3200
+expect-state overlay fine cells=0
+click continue
+wait
+expect-state scene box=none
+quit

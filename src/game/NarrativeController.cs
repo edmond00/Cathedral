@@ -53,7 +53,7 @@ public partial class NarrativeController
 {
     // ── The screen ───────────────────────────────────────────────────────────
     private readonly NarrativeUI _ui;
-    private readonly LocationMap _map = new() { Narration = true };
+    private readonly LocationMap _map = new() { Narration = true, Canvas = Config.NarrativeUI.SkyVeil };
     private readonly MapTreeOverlay _overlay = new();
 
     /// <summary>
@@ -352,6 +352,7 @@ public partial class NarrativeController
         _requestedExit = false;
         _pending = null;
         _result = null;
+        CloseScene();
         ActionPathPlanner.Forget();
         foreach (var mind in _minds.Values)
         {

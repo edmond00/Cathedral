@@ -39,6 +39,7 @@ internal sealed class MusicCore : IScoreObserver
     {
         Synth = new Synth(seed);
         _composer = new Composer(pieceRng, this);
+        Synth.Wear.OnFault = (t, what) => Log?.Mark(t, what);
         Array.Fill(_level, 0f);
         Array.Fill(_gate, 1f);
         _level[(int)Part.Sfx] = 1f;
@@ -132,6 +133,8 @@ internal sealed class MusicCore : IScoreObserver
         foreach (var (at, inst, midi, dur, vel) in notes)
             _due.Enqueue(new ScoreEvent(now + at, dur, Part.Sfx, inst, midi, vel, 0f), now + at);
     });
+
+    public void SetWear(bool on) => Post(() => Synth.Wear.Enabled = on);
 
     public void SetVolumes(float music, float sfx) => Post(() => { Synth.MusicGain.Target = music; Synth.SfxGain.Target = sfx; });
 

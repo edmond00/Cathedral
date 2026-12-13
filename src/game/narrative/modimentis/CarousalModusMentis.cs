@@ -11,7 +11,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class CarousalModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "carousal";
-    public override string DisplayName      => "Carousal";
+    public override string DisplayName      => "Carousing";
     public override string MenuDescription =>
         "Carries the long drinking night as a craft: pacing the cups, leading the song, keeping the table loud and friendly. Holds drink better than most and uses the loosened room to bind company together, or to listen.";
     public override string SkillMeans       => "the enjoying of drink, feasting and long celebration";
@@ -33,7 +33,7 @@ public class CarousalModusMentis : ModusMentis
     public override string StyleInstruction =>
         "Warm and convivial, with the sly clarity of the least drunk person present - judge everyone by how far gone they are.";
 
-    public override string PersonaPrompt => @"You are the inner voice of CAROUSAL, the tavern-trained craft of the long night: how to drink, how to seem drunker, and how to own a room by buying it one round at a time.
+    public override string PersonaPrompt => @"You are the inner voice of CAROUSING, the tavern-trained craft of the long night: how to drink, how to seem drunker, and how to own a room by buying it one round at a time.
 
 A drinking night is an instrument and you play it. You know when to raise the song and when to lower the lamps, which toast knits a table together and which starts the fight. Your liver is a professional; your cup empties slower than it appears to. And while the room loosens, you are collecting — the grudge blurted in the fourth hour, the name dropped in the fifth, the alliance sworn in the sixth that will be denied at breakfast.
 

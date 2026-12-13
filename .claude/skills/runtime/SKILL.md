@@ -300,11 +300,12 @@ to change any permissions.
 ### Settings
 
 `UserSettings` (was `AudioSettings`) is the single persisted store, at
-`%APPDATA%\Cathedral\settings.json` — volumes, the dither toggle, fullscreen, the four glyph
+`%APPDATA%\Cathedral\settings.json` — volumes, the worn-music toggle, the dither toggle, fullscreen, the four glyph
 settings, and the compute settings. They live together because the file is rewritten whole, not
 merged: two classes writing it would each silently discard the other's fields.
 
-The screen is **three groups**: audio (volumes), video (fullscreen, dither, and the glyph block),
+The screen is **three groups**: audio (volumes, and WORN: the music's wear, read back from
+`AmbianceEngine.MusicWear` because `--music-clean` can turn it off without writing the store), video (fullscreen, dither, and the glyph block),
 and language model. Everything in the first two applies at once; nothing in the third does,
 and the boundary is what lets the "changes above take effect at the next launch" note under the
 model rows mean that group rather than the whole screen.

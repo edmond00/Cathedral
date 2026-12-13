@@ -1,0 +1,188 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Cathedral.Audio;
+using Cathedral.Game.AreaArt;
+using Cathedral.Game.Narrative;
+using Cathedral.Game.Narrative.Preview;
+using Cathedral.Game.Scene;
+
+namespace Cathedral.Game;
+
+// The scene box: the picture of where the played member stands at the hour, and the text a mind
+// writes of the whole place under it.
+public partial class NarrativeController
+{
+    /// <summary>A scene told: its picture, the mind that wrote it, and what it wrote.</summary>
+    private sealed record SceneTold(Area Area, TimePeriod Period, ScenePicture? Picture, ModusMentis Mind, string Text);
+
+    // The (area, hour) whose scene has been asked for this visit, and the scenes told, newest last.
+    private readonly HashSet<(Guid Area, TimePeriod Period)> _scenesAsked = new();
+    private readonly List<SceneTold> _scenesTold = new();
+    private readonly Random _sceneRandom = GameRng.Stream("scene-observation");
+    // The preview part the scene box is, while it is up.
+    private PreviewPart? _scenePart;
+
+    /// <summary>Whether the box on screen is the scene box.</summary>
+    private bool SceneBoxUp => _scenePart != null && _previewSession.IsActive && _previewSession.Snapshot().Title == _scenePart.Title;
+
+    /// <summary>
+    /// Whether the scene box opens by itself. Not under <c>--cli</c> unless asked
+    /// (<see cref="Config.Debug.SceneObservationForced"/>), and never in the childhood, which is a
+    /// memory in the dark and no place.
+    /// </summary>
+    private bool SceneOpensBySelf
+        => Config.Debug.SceneObservation
+        && (!Cli.CliMode.IsActive || Config.Debug.SceneObservationForced)
+        && _scene.Phase is NarrationPhase.Exploration or NarrationPhase.GetUp;
+
+    /// <summary>
+    /// Opens the scene box when the played member stands somewhere at an hour whose scene they have
+    /// not been told this visit: on arrival, on a first stand in an area, on a change of hour, on a
+    /// switch to a member standing elsewhere. Asked every tick, and only while nothing else holds
+    /// the screen, so it waits for a walk, a result or a time box to end.
+    /// </summary>
+    private void SettleScene()
+    {
+        if (!ScenePending) return;
+        _scenesAsked.Add((_pov.Where.Id, Period));
+        _ = TellSceneAsync(_pov.Where, Period);
+    }
+
+    /// <summary>
+    /// Whether the scene box would open on the next tick. The CLI's <c>wait</c> holds while it is:
+    /// a walk or a result ending frees the screen one tick before the box takes it.
+    /// </summary>
+    private bool ScenePending
+        => SceneOpensBySelf && !Busy && !IsPopupVisible && !SpentBoxUp && PendingPhaseTransition == null
+        && !_scenesAsked.Contains((_pov.Where.Id, Period));
+
+    /// <summary><see cref="ScenePending"/>, for the CLI's idle test.</summary>
+    public bool CliScenePending => ScenePending;
+
+    /// <summary>
+    /// The mind that tells a scene: one of the played member's observing minds, drawn at random —
+    /// a general one when there is one, a will looking only toward what it wants. None that the
+    /// body can no longer carry.
+    /// </summary>
+    private ModusMentis? SceneMind()
+    {
+        var usable = _active.GetObservationModiMentis().Where(m => !_active.IsModusMentisBroken(m)).ToList();
+        var general = usable.Where(m => !m.IsWill).ToList();
+        var pool = general.Count > 0 ? general : usable;
+        return pool.Count == 0 ? null : pool[_sceneRandom.Next(pool.Count)];
+    }
+
+    /// <summary>
+    /// Tells the scene of <paramref name="area"/> at <paramref name="period"/>: the picture appears
+    /// glyph by glyph while the text is written under it. Free — no noetic point, nothing on the
+    /// trees — and gated by CONTINUE like every text. The get-up opens on the sleeper under the tree.
+    /// </summary>
+    private async Task TellSceneAsync(Area area, TimePeriod period)
+    {
+        try
+        {
+            var mind = SceneMind();
+            if (mind == null) return;
+            bool waking = _scene.Phase == NarrationPhase.GetUp;
+            var art = AreaPictures.For(area, _locationId, period, waking ? AreaPictures.Sleeper : null);
+            var picture = art != null ? new ScenePicture(art, $"{area.DisplayName} · {period}") : null;
+
+            _previewSession.Reset();
+            var part = _previewSession.BeginAccumulatingPart(PreviewTitles.For(mind));
+            part.Picture = picture;
+            _scenePart = part;
+
+            string? description = null;
+            if (area.Descriptions.Count > 0)
+                description = area.Descriptions[SceneViewAdapter.DescriptionRng(area, _locationId).Next(area.Descriptions.Count)];
+            string neutral = waking ? NeutralNarration.SceneWaking(period.Phrase())
+                                    : NeutralNarration.SceneOverview(area.ContextDescription, period.Phrase(), description);
+
+            var text = await _observationController.DescribeSceneAsync(mind, neutral, part);
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                Console.Error.WriteLine($"NarrativeController: the scene of '{area.DisplayName}' {period.Phrase()} could not be written");
+                _previewSession.Reset();
+                return;
+            }
+            var told = new SceneTold(area, period, picture, mind, text);
+            _scenesTold.Add(told);
+            Console.WriteLine($"NarrativeController: [{mind.DisplayName}] told the scene of '{area.DisplayName}' {period.Phrase()}"
+                            + (art != null ? $" under {art.Caption}" : " with no picture"));
+            CommitOnContinue(part, () =>
+            {
+                _scenePart = null;
+                Chronicle(new NarrationBlock(NarrationBlockType.Observation, mind, text, Actions: null));
+                _ambianceEngine?.PlaySoundEffect(SoundEffectType.NarrativeReveal);
+            });
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"NarrativeController: telling the scene failed: {ex.Message}");
+            _previewSession.Reset();
+        }
+    }
+
+    /// <summary>
+    /// The scene told of where the played member stands, to be shown again: of this hour if it was
+    /// told, else the last told there.
+    /// </summary>
+    private SceneTold? SceneHere()
+        => _scenesTold.LastOrDefault(s => s.Area.Id == _pov.Where.Id && s.Period == Period)
+        ?? _scenesTold.LastOrDefault(s => s.Area.Id == _pov.Where.Id);
+
+    /// <summary>
+    /// The scene opened again by a click on its eye (<see cref="SceneSymbol"/>): its picture whole,
+    /// its text and a CONTINUE that closes it. Null while none is open.
+    /// </summary>
+    private SceneTold? _sceneOpen;
+    private (int X, int Y, int Width) _sceneOpenRegion;
+    private bool _sceneOpenHovered;
+
+    /// <summary>The scene where the member stands can be opened again: one was told there, with a picture.</summary>
+    private bool CanOpenScene => !MinimalScreen && SceneHere() is { Picture: not null };
+
+    /// <summary>A click on the eye: the scene told where the member stands, opened whole.</summary>
+    private void OpenScene()
+    {
+        if (SceneHere() is not { Picture: { } picture } told) return;
+        picture.RevealAll();
+        _sceneOpen = told;
+        _sceneOpenHovered = false;
+    }
+
+    /// <summary>Its CONTINUE, or Escape: back to the map.</summary>
+    private void CloseScene()
+    {
+        _sceneOpen = null;
+        _sceneOpenRegion = default;
+        _sceneOpenHovered = false;
+    }
+
+    /// <summary>The scene opened again, whole, with its CONTINUE.</summary>
+    private void RenderSceneOpen(SceneTold told)
+    {
+        _sceneOpenRegion = _ui.RenderSceneBox(told.Picture!, PreviewTitles.For(told.Mind), new[] { told.Text },
+                                              writing: false, button: true, continueHovered: _sceneOpenHovered);
+    }
+
+    /// <summary>
+    /// While a picture is appearing, a glyph tick each time new glyphs come, throttled; and the
+    /// press on the box finishes it.
+    /// </summary>
+    private void TickScenePicture(PreviewSnapshot snap)
+    {
+        if (snap.Picture is { } picture && picture.TickDue())
+            _ambianceEngine?.PlaySoundEffect(SoundEffectType.GlyphTick);
+    }
+
+    /// <summary>A press while a picture is still appearing shows it whole. True when it did.</summary>
+    private bool FinishScenePicture()
+    {
+        if (_previewSession.Snapshot().Picture is not { Revealed: false } picture) return false;
+        picture.RevealAll();
+        return true;
+    }
+}

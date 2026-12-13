@@ -652,13 +652,15 @@ public sealed class LocationMap
                 for (int x = bx; x < bx + BoxW; x++)
                     Put(x, y, ' ', DarkText, y < by + 2 ? band : fill);
 
-            // The overlay's tokens stand at the right of the name's first row.
+            // The overlay's tokens stand at the right of the name's first row, and what it puts
+            // before the name (the scene's eye) at its left.
             int tokenRoom = overlay?.BandRoom(area) ?? 0;
+            int lead = known == Known.Unknown ? 0 : overlay?.BandLead(area) ?? 0;
             var name = known == Known.Unknown ? new List<string> { "???" }
-                     : WrapName(area.DisplayName, BoxW - 2 - (tokenRoom > 0 ? tokenRoom + 1 : 0), BoxW - 2);
+                     : WrapName(area.DisplayName, BoxW - 2 - lead - (tokenRoom > 0 ? tokenRoom + 1 : 0), BoxW - 2);
             for (int line = 0; line < name.Count; line++)
                 for (int i = 0; i < name[line].Length; i++)
-                    Put(bx + 1 + i, by + line, name[line][i], ink);
+                    Put(bx + 1 + (line == 0 ? lead : 0) + i, by + line, name[line][i], ink);
 
             // The narration's third row is the overlay's: what stands in the area.
             if (Narration) continue;
@@ -953,6 +955,9 @@ public sealed class LocationMap
     {
         /// <summary>How many cells at the right of <paramref name="area"/>'s name the overlay will draw on.</summary>
         int BandRoom(Area area);
+
+        /// <summary>How many cells at the left of the first row of <paramref name="area"/>'s name the overlay will draw on.</summary>
+        int BandLead(Area area);
 
         void Paint(MapCanvas canvas);
     }

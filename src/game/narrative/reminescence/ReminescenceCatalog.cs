@@ -29,23 +29,23 @@ internal static class ReminescenceCatalog
     private static FragmentOutcome End(
         IEnumerable<Type>? skills = null,
         IEnumerable<Func<Item>>? items = null,
-        IEnumerable<(CoinType Type, int Amount)>? coins = null)
+        IEnumerable<(Cathedral.Game.Economy.CoinRank Rank, int Amount)>? coins = null)
         => new(
             skillTypes:         skills == null ? Array.Empty<Type>() : new List<Type>(skills),
             items:              items == null  ? Array.Empty<Func<Item>>() : new List<Func<Item>>(items),
-            coins:              coins == null  ? Array.Empty<(CoinType, int)>() : new List<(CoinType, int)>(coins),
+            coins:              coins == null  ? Array.Empty<(Cathedral.Game.Economy.CoinRank, int)>() : new List<(Cathedral.Game.Economy.CoinRank, int)>(coins),
             nextReminescenceId: ReminescenceRegistry.EndSentinel);
 
     private static FragmentOutcome To(
         string nextId,
         IEnumerable<Type>? skills = null,
         IEnumerable<Func<Item>>? items = null,
-        IEnumerable<(CoinType Type, int Amount)>? coins = null,
+        IEnumerable<(Cathedral.Game.Economy.CoinRank Rank, int Amount)>? coins = null,
         string? setLocation = null)
         => new(
             skillTypes:           skills == null ? Array.Empty<Type>() : new List<Type>(skills),
             items:                items == null  ? Array.Empty<Func<Item>>() : new List<Func<Item>>(items),
-            coins:                coins == null  ? Array.Empty<(CoinType, int)>() : new List<(CoinType, int)>(coins),
+            coins:                coins == null  ? Array.Empty<(Cathedral.Game.Economy.CoinRank, int)>() : new List<(Cathedral.Game.Economy.CoinRank, int)>(coins),
             setChildhoodLocation: setLocation,
             nextReminescenceId:   nextId);
 
@@ -301,12 +301,12 @@ internal static class ReminescenceCatalog
                     outcome: To("pillage", skills: new[] { typeof(PugilitasModusMentis), typeof(BrawlingModusMentis) }),
                     contextSummary:   "fighting other children in the streets"),
 
-                new("a gold coin",
+                new("{a-coin:high}",
                     observationText:  "a bright disc, warm and heavy in a palm that was not yours",
-                    outcomeText:      "a gold coin you stole from a rich traveller at a fair",
+                    outcomeText:      "{a-coin:high} you stole from a rich traveller at a fair",
                     outcome: To("gold_thirst",
                         skills: new[] { typeof(PettyThiefModusMentis), typeof(AssessmentModusMentis) },
-                        coins:  new[] { (CoinType.Gold, 1) }),
+                        coins:  new[] { (Cathedral.Game.Economy.CoinRank.Highest, 1) }),
                     contextSummary:   "stealing from a rich traveller"),
 
                 new("a glass of wine",
@@ -381,13 +381,13 @@ internal static class ReminescenceCatalog
             contentLines: new List<string>
             {
                 "you remember the effort and fatigue of your difficult labour",
-                "you remember the first silver coin you received for your work",
+                "you remember the first {coin:middle} you received for your work",
             },
             fragments: new List<FragmentData>
             {
                 new("something unlucky",
                     observationText:  "the clatter of dice on wood, and a silence that meant you had lost",
-                    outcomeText:      "gambling your first silver coin and losing it in one throw",
+                    outcomeText:      "gambling your first {coin:middle} and losing it in one throw",
                     outcome: To("gold_thirst", skills: new[] { typeof(GamblingModusMentis), typeof(SuperstitionModusMentis) }),
                     contextSummary:   "gambling your first earned coin away"),
 
@@ -401,10 +401,10 @@ internal static class ReminescenceCatalog
 
                 new("something kept",
                     observationText:  "a closed fist, and the plain satisfaction of keeping it closed",
-                    outcomeText:      "choosing to keep your silver coin rather than spend or gamble it",
+                    outcomeText:      "choosing to keep your {coin:middle} rather than spend or gamble it",
                     outcome: To("gold_thirst",
                         skills: new[] { typeof(AvariceModusMentis), typeof(ThriftModusMentis) },
-                        coins:  new[] { (CoinType.Silver, 1) }),
+                        coins:  new[] { (Cathedral.Game.Economy.CoinRank.Middle, 1) }),
                     contextSummary:   "saving every coin you earned"),
             });
 

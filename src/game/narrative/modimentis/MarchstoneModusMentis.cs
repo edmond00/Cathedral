@@ -8,7 +8,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class MarchstoneModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "marchstone";
-    public override string DisplayName      => "Marchstone";
+    public override string DisplayName      => "Parish Lore";
     public override string MenuDescription =>
         "Holds a district in the head: whose land is whose, which mill grinds for whom, what the customs are and where the boundaries run. Local knowledge, worth more than any map inside its bounds and nothing at all outside them.";
     public override string SkillMeans       => "the holding of a district and its arrangements in the head";

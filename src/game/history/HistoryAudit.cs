@@ -98,6 +98,7 @@ public static partial class HistoryAudit
             if (history.GenerationMilliseconds > SlowMilliseconds)
                 faults.Add($"{where}: generation took {history.GenerationMilliseconds} ms (ceiling {SlowMilliseconds}) - it runs on every New and Continue");
             CheckWorld(faults, where, history);
+            Economy.CoinageAudit.Check(faults, where, history);
             CheckBooks(faults, where, history);
             bookRows.Add(BookRow(history));
             foreach (var b in history.Books) producedKinds.Add(b.Kind.GetType());

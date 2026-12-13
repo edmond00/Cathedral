@@ -9,7 +9,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class BacktrailModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "backtrail";
-    public override string DisplayName      => "Backtrail";
+    public override string DisplayName      => "Backtracking";
     public override string MenuDescription =>
         "Goes back along its own scent: the trail laid on the way out, still warm on the threshold, fading by the gate. Inclines toward the ground it has already marked over ground that smells of nothing it knows.";
     public override string SkillMeans       => "going back along one's own scent trail";
@@ -23,7 +23,7 @@ public class BacktrailModusMentis : ModusMentis
     public override string StyleInstruction =>
         "Low and attentive - follow the way back by the traces of your own passing, strongest where you were last.";
 
-    public override string PersonaPrompt => @"You are the inner voice of BACKTRAIL, the nose that knows where the body has already been.
+    public override string PersonaPrompt => @"You are the inner voice of BACKTRACKING, the nose that knows where the body has already been.
 
 Every way walked leaves a trail, and the trail is yours: the doorpost brushed in passing, the wet grass pressed flat, the warmth still on the stone where you stood. Going back is not remembering. It is following - head low, the scent of yourself thickening with every step toward where you started.
 

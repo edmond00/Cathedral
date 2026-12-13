@@ -106,11 +106,10 @@ public abstract class Item
     /// </summary>
     public virtual string TradeName => DisplayName;
 
-    /// <summary>The single coin denomination this item is priced in. Denominations are never mixed.</summary>
-    public virtual CoinType PriceCoin => CoinType.Copper;
-
     /// <summary>
-    /// Reference price of one unit, expressed in <see cref="PriceCoin"/>, in the range 1..90 — NPC
+    /// Reference price of one unit, in <b>base coins</b> (the hidden unit every coin is worth a whole
+    /// number of, see <c>Economy.Coin</c>), in the range 1..90. <b>Never shown to the player</b>: a
+    /// trader counts the coins offered against it, and guessing it is the haggling. NPC
     /// catalogues apply a small variation on top, clamped to [1, 100]. <b>Never written by hand</b>:
     /// it is worked out from what the item is made of, the work in it, what it does and how rare it is
     /// (<see cref="ItemPricing"/>). To move a price, move one of those — <see cref="Craftsmanship"/>,

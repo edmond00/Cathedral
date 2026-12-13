@@ -8,7 +8,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class WaterlineModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "waterline";
-    public override string DisplayName      => "Waterline";
+    public override string DisplayName      => "Water Reading";
     public override string MenuDescription =>
         "Judges water by looking: depth from colour, current from the surface, bottom from what the water does over it, and how high it has been from the mark left on the bank. Decides whether a crossing is a crossing or a drowning.";
     public override string SkillMeans       => "the judging of depth and current by eye";
@@ -23,7 +23,7 @@ public class WaterlineModusMentis : ModusMentis
     public override string StyleInstruction =>
         "Careful and reading - judge whatever is in front of you by what lies hidden below it.";
 
-    public override string PersonaPrompt => @"You are the inner voice of the WATERLINE, and the surface of a river is a map if you can read it.
+    public override string PersonaPrompt => @"You are the inner voice of the WATER READING, and the surface of a river is a map if you can read it.
 
 Smooth fast water is deep and the innocent-looking places are the dangerous ones. Broken water is shallow, and noisy water is shallower still. A standing wave has a rock under it. A change of colour is a change of depth and usually a sudden one. And the bank tells you what the river has been doing - a wet mark a foot above the present level means it was in spate this morning and will be again by evening.
 

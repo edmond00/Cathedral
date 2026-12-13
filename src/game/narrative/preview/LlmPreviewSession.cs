@@ -16,8 +16,14 @@ public readonly record struct PreviewSegment(string Text);
 /// (<see cref="PreviewPart.AskAsync"/>) rather than on CONTINUE.
 /// </summary>
 public readonly record struct PreviewSnapshot(bool Active, string Title, IReadOnlyList<PreviewSegment> Segments, bool Complete,
-                                              bool Asking = false)
+                                              bool Asking = false, Cathedral.Game.AreaArt.ScenePicture? Picture = null)
 {
+    /// <summary>
+    /// Whether CONTINUE may be offered: the text is written, and a picture over it — the scene box —
+    /// has finished appearing.
+    /// </summary>
+    public bool Ready => Complete && (Picture?.Revealed ?? true);
+
     /// <summary>Flat text (segments joined by newlines) — used by the CLI `preview` report.</summary>
     public string DisplayText => string.Join("\n", Segments.Select(s => s.Text));
     public static readonly PreviewSnapshot Inactive = new(false, "", System.Array.Empty<PreviewSegment>(), false);
@@ -57,7 +63,7 @@ public sealed class LlmPreviewSession
             if (!_active) return PreviewSnapshot.Inactive;
             if (_current != null)
                 return new PreviewSnapshot(true, _current.Title, _current.Segments, _current.IsComplete,
-                                           _current.IsComplete && _current.IsAsking);
+                                           _current.IsComplete && _current.IsAsking, _current.Picture);
             // Committed the last shown part but the next one hasn't been begun yet → dots, keep last title.
             return new PreviewSnapshot(true, _lastTitle, System.Array.Empty<PreviewSegment>(), false);
         }
@@ -140,6 +146,8 @@ public sealed class LlmPreviewSession
         lock (_lock)
         {
             if (_current == null || !_current.IsComplete) return false;
+            // A picture still appearing is not continued past: the press finishes it.
+            if (_current.Picture is { Revealed: false } drawing) { drawing.RevealAll(); return false; }
             // A question is answered, not continued past: CONTINUE would leave the asker waiting.
             if (_current.IsAsking) return false;
             commit = _current.CommitAction;
@@ -237,6 +245,13 @@ public sealed class PreviewPart
     }
 
     public string Title { get { lock (_lock) return _title; } }
+
+    /// <summary>
+    /// The picture the part is written under: the scene box's, drawn above the text. Null for every
+    /// other part.
+    /// </summary>
+    public Cathedral.Game.AreaArt.ScenePicture? Picture { get; set; }
+
     public bool IsComplete { get { lock (_lock) return _complete; } }
     internal Action? CommitAction { get { lock (_lock) return _commit; } }
 

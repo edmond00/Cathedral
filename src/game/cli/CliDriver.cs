@@ -465,6 +465,9 @@ public sealed class CliDriver
           click member <name>       play another member of the party (their token on the map)
           click area <name>         walk the played member to an area by ways the party knows,
                                     as a click on its card does
+          click scene               the eye before the name of where the played member stands:
+                                    the scene told there opened again, picture and text, until
+                                    `click continue` (`inspect scene` reads box=again)
           click exit                the way out of the place: LEAVE, or RUNAWAY when confronted
                                     (`inspect where` reports which, as exit=)
           click option <n>          pick a dialogue reply by index
@@ -499,6 +502,8 @@ public sealed class CliDriver
                                     that opened it), by whom it was with or `last`: the replies
                                     chosen, how it ended and its chips are then on screen
           point exit                hover the way out of the place
+          point scene               hover the eye before the played member's area name: the
+                                    scene's text is read at the bottom (`inspect scene` reading=yes)
           point organ <part-id>     hover an organ part on the Anatomy tab's body art (right_arm,
                                     left_hand…), so the panel shows that part's stats
           click world <confirm|cancel>  the world-selection screen's two buttons
@@ -805,28 +810,6 @@ public sealed class CliDriver
             return;
         }
 
-        // A will's "Wants" rows on the Memory tab, while they are buttons (over the world map).
-        foreach (var want in _game.CliWantRows)
-        {
-            CliMode.Emit($"  click want {want}  (seek this target in every place within reach)");
-            any = true;
-        }
-        if (_game.CliWillButtonCell != null)
-        {
-            CliMode.Emit("  click will-button  (the ◎: every will the party holds, and what each wants)");
-            any = true;
-        }
-        if (_game.CliWillPickerLines() is { Count: > 1 } picker && picker[1].Contains("state=open"))
-        {
-            CliMode.Emit("  click will <mm-id>  (select a will in the picker)  ·  click picker up|down|close");
-            any = true;
-        }
-        if (_game.CurrentMode == GameMode.WorldView && _game.CliWillSearchLines()[0].Contains("state=running"))
-        {
-            CliMode.Emit("  click search-cancel  (end the will's search)");
-            any = true;
-        }
-
         if (_game.CliMenuButtons() is { } menu)
         {
             foreach (var (label, enabled, _, _) in menu)
@@ -1062,7 +1045,7 @@ public sealed class CliDriver
 
     private void CmdClick(string[] a)
     {
-        if (a.Length == 0) { CliMode.Emit("error: click <observe|think|speak|act|member|exit|area|option|skill|fighter|end-turn|engage|menu|menu-button|button|continue|cell> …"); return; }
+        if (a.Length == 0) { CliMode.Emit("error: click <observe|think|speak|act|member|scene|exit|area|option|skill|fighter|end-turn|engage|menu|menu-button|button|continue|cell> …"); return; }
 
         switch (a[0].ToLowerInvariant())
         {
@@ -1079,6 +1062,15 @@ public sealed class CliDriver
                 //   click member <name>                   play another member of the party
                 if (FindSymbol(a) is not { } found) return;
                 Report(found.Narration.CliClickSymbol(found.Symbol), $"clicked {found.What} \"{found.Name}\"");
+                break;
+            }
+            case "scene":
+            {
+                // The eye before the name of where the member played stands: the scene told there,
+                // opened again with its picture. `click continue` closes it.
+                var n = _game.CliNarration;
+                if (n == null) { CliMode.Emit("error: not in narration"); return; }
+                Report(n.CliClickScene(), "opened the scene again");
                 break;
             }
             case "exit":
@@ -1106,38 +1098,6 @@ public sealed class CliDriver
                 string name = string.Join(' ', a[1..]).Trim('"');
                 Report(f.CliClickSkill(name), $"used skill \"{name}\"");
                 break;
-            }
-            case "want":
-            {
-                // A will's "Wants" row on the Memory tab (after `select mm <id>`): seeks that target in
-                // every place within reach, and proposes the journey to the nearest.
-                if (a.Length < 2 || !int.TryParse(a[1], out int want)) { CliMode.Emit("error: click want <n>"); return; }
-                Report(_game.CliClickWant(want), $"pressed want {want}");
-                return;
-            }
-            case "will-button":
-                // The ◎ beside the ☰ on the world map: the will picker.
-                Report(_game.CliPress(_game.CliWillButtonCell, "will button"), "pressed the will button");
-                return;
-            case "will":
-            {
-                // A will's row in the open picker, by id (scrolled into view first).
-                if (a.Length < 2) { CliMode.Emit("error: click will <mm-id>"); return; }
-                Report(_game.CliPress(_game.CliPickerWillCell(a[1]), $"will \"{a[1]}\" in the picker"), $"selected will {a[1]}");
-                return;
-            }
-            case "picker":
-            {
-                // The picker's ▲ / ▼ rows and its CLOSE.
-                string which = a.Length > 1 ? a[1].ToLowerInvariant() : "";
-                if (which is not ("up" or "down" or "close")) { CliMode.Emit("error: click picker up|down|close"); return; }
-                Report(_game.CliPress(_game.CliPickerCell(which), $"picker {which}"), $"pressed picker {which}");
-                return;
-            }
-            case "search-cancel":
-            {
-                Report(_game.CliCancelWillSearch() ? null : "no will's search under way", "cancelled the will's search");
-                return;
             }
             case "menu-button":
             {
@@ -1260,6 +1220,13 @@ public sealed class CliDriver
                 {
                     _game.CliClickCell(result.X, result.Y);
                     CliMode.Emit("ok: result continue");
+                    return;
+                }
+                var scene = n.CliSceneOpenContinue();
+                if (scene.Present)
+                {
+                    _game.CliClickCell(scene.X, scene.Y);
+                    CliMode.Emit("ok: scene continue");
                     return;
                 }
                 CliMode.Emit("error: no continue button on screen");
@@ -1453,6 +1420,14 @@ public sealed class CliDriver
             CliMode.Emit("ok: pointed at the way out");
             return;
         }
+        // The eye before the name of the area where the played member stands: the scene's text is read under it.
+        if (a.Length >= 1 && a[0].Equals("scene", StringComparison.OrdinalIgnoreCase))
+        {
+            if (_game.CliNarration?.CliSceneEyeCell() is not { } cell) { CliMode.Emit("error: no scene eye on screen"); return; }
+            _game.CliHoverCell(cell.X, cell.Y);
+            CliMode.Emit("ok: pointed at the eye before the name of where I stand");
+            return;
+        }
         if (a.Length >= 2 && a[0].Equals("card", StringComparison.OrdinalIgnoreCase))
         {
             string name = string.Join(' ', a[1..]).Trim('"');
@@ -1465,7 +1440,7 @@ public sealed class CliDriver
             return;
         }
         if (a.Length < 2 || !a[0].Equals("moon", StringComparison.OrdinalIgnoreCase))
-        { CliMode.Emit("error: point moon <name|ordinal> | point card <area> | point organ <part-id> | point <observe|think|speak|act|member> <what> | point dialogue <who|last> | point exit"); return; }
+        { CliMode.Emit("error: point moon <name|ordinal> | point card <area> | point organ <part-id> | point <observe|think|speak|act|member> <what> | point dialogue <who|last> | point exit | point scene"); return; }
 
         int ordinal = ResolveMoon(string.Join(' ', a[1..]).Trim('"'));
         if (ordinal < 0) return;
@@ -1734,12 +1709,41 @@ public sealed class CliDriver
     /// The trade menu. Only <c>leave</c>: what is bought and sold is clicked through the real menu,
     /// but a script that only needs to get out of it — to see where closing it leads — says so.
     /// </summary>
+    /// <summary>
+    /// The trade menu: <c>trade stage &lt;line&gt; &lt;n&gt;</c> puts n of a catalogue line in the basket
+    /// (pressing + and − as a player would, so the same limits apply), <c>trade coin &lt;coin&gt; &lt;n&gt;</c>
+    /// sets a coin's slider, <c>trade confirm</c> presses CONFIRM (an error when it is not lit),
+    /// <c>trade leave</c> presses LEAVE. Names may be quoted. <c>inspect trade</c> reads the price, the
+    /// offer, the word on the scale and every slider. A refusal fails the run.
+    /// </summary>
     private void CmdTrade(string[] a)
     {
         string sub = a.Length > 0 ? a[0].ToLowerInvariant() : "";
-        bool ok = sub == "leave" && _game.CliTradeLeave();
-        CliMode.Emit(ok ? $"ok: trade leave (mode={_game.CurrentMode})"
-                        : $"error: trade leave — no trade menu open (currently {_game.CurrentMode})");
+        if (sub == "leave")
+        {
+            bool ok = _game.CliTradeLeave();
+            CliMode.Emit(ok ? $"ok: trade leave (mode={_game.CurrentMode})"
+                            : $"error: trade leave — no trade menu open (currently {_game.CurrentMode})");
+            return;
+        }
+        var menu = _game.CliTrade;
+        if (menu == null) { CliMode.Emit($"error: trade {sub} — no trade menu open (currently {_game.CurrentMode})"); CliMode.HasFailedAssertion = true; return; }
+        string result;
+        switch (sub)
+        {
+            case "stage" or "coin" when a.Length >= 3 && int.TryParse(a[^1], out int n):
+                string name = string.Join(' ', a.Skip(1).Take(a.Length - 2)).Trim();
+                result = sub == "stage" ? menu.CliStage(name, n) : menu.CliCoin(name, n);
+                break;
+            case "confirm":
+                result = menu.CliConfirm() ? "ok: trade confirm" : "error: trade confirm — CONFIRM is not lit";
+                break;
+            default:
+                result = "error: trade stage <line> <n> | coin <coin> <n> | confirm | leave";
+                break;
+        }
+        CliMode.Emit(result);
+        if (result.StartsWith("error")) CliMode.HasFailedAssertion = true;
     }
 
     /// <summary>

@@ -141,7 +141,7 @@ from the game's (very chatty) diagnostic logging on the same stdout.
 **Invoke the `verifying` skill before writing or running any `.cli` script.** It carries the
 reproducibility flags, the full command vocabulary, `--debug`'s forced outcomes, the test-suite
 layout, `--verb-probe`, and what `--cli` cannot check. **Invoke `audits` after touching content**
-— it carries the seventeen headless audits and says which one covers which change.
+— it carries the nineteen headless audits and says which one covers which change.
 
 **The full suite is the release gate, not the check for a change.** `./run_tests.sh` launches the game
 once per script, two hundred times, a dozen at once, and takes about a quarter of an hour. Run it only when preparing a
@@ -174,7 +174,7 @@ every line that left is the same text, moved.
 | `src/game/history/CLAUDE.md` | when working with files under `src/game/history/` | the world history generator: the empire's lore as data, sow and sprout, the rules that keep a generated past coherent, lore moons and their profiles, realms over regions, why history is regenerated and not saved |
 | `verifying` skill | on invocation | `--cli`, the reproducibility flags, the command vocabulary, forcing outcomes, the test suite and `cli/` layout, `--verb-probe`, extending the CLI, adding a debug flag, what `--cli` cannot check |
 | `playtest` skill | on invocation | launching the game for the user to play by hand: the baseline command, which debug flags reach which feature, the CPU/GPU rule, when `--playground` belongs on |
-| `audits` skill | on invocation | `--outcome-audit`, `--play-audit`, `--crime-audit`, `--dialogue-audit`, `--npc-audit`, `--mm-audit`, `--will-audit`, `--will-lesson-audit`, `--item-audit`, `--verb-audit`, `--world-variant-audit`, `--history-audit`, `--mm-grant-csv`, `--mm-reach-csv`, `--llm-probe-audit`, `--building-audit`, `--biome-audit` |
+| `audits` skill | on invocation | `--outcome-audit`, `--play-audit`, `--crime-audit`, `--dialogue-audit`, `--npc-audit`, `--mm-audit`, `--will-audit`, `--will-lesson-audit`, `--item-audit`, `--verb-audit`, `--world-variant-audit`, `--history-audit`, `--mm-grant-csv`, `--mm-reach-csv`, `--llm-probe-audit`, `--building-audit`, `--biome-audit`, `--forbidden-words-audit`, `--area-art-audit` |
 | `runtime` skill | on invocation | `models/model.gguf` and the llama.cpp backends, `-ngl`, the first-run probe, the connection-pool and streaming contracts, server-start fallback, `log.txt` and the `logs/` tree, the crash report, the Settings screen |
 | `release` skill | on invocation | the ten release steps, and now the packaging, publishing, naming and shipped-build-verification reference behind them; the demo build (`-Demo`, its channel, the run limit and its limits as protection) |
 | `manual` skill | on invocation | the player manual's style guide, chapter map and procedure |
@@ -183,6 +183,7 @@ every line that left is the same text, moved.
 | `mm-grants` skill | on invocation | writing the modus mentis grant audit by hand |
 | `choice-judge` skill | on invocation | how a modus mentis's bounded decisions are judged; the rules for writing a modus mentis's description, manner and means, and a judge's prompt; `tools/judge/`, the benchmark and audit that measure them against the shipped model |
 | `music` skill | on invocation | the procedural soundtrack: the composer, the synthesiser, the seven mood gauges and the idioms they lead to (dances, chant, far music, fights, night), the live streams and the legacy engine (`--music-engine legacy`); recipes for each kind of change and how to verify it; the evaluation harness in `tools/music/` (`--render-music`, `--music-census`, metrics, sheets, reading the score) and the rules for changing the music |
+| `area-art` skill | on invocation | the procedural pictures of each kind of area at each hour, shown in the scene box: the kits and recipes, the registry by area type, the one-seed-one-place rule, `tools/area_art/` and the PNG loop, `--area-art-audit` |
 | `anatomy-art` skill | on invocation | generating body ASCII art (`assets/art/body/<name>/`) from labelled shapes with `tools/art/`, sharing proposals as PNGs, and the art direction: anatomical, retro/glitchy, the organ glyph vocabulary |
 
 **When a change alters a rule a player is subject to, invoke the `manual` skill** — that has not moved

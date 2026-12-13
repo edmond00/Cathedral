@@ -21,7 +21,7 @@ namespace Cathedral.Game.Narrative.Sanitizer;
 /// <para><b>Replacements follow the lore</b> (<c>lore/</c>): the year is a <i>round</i>, the week
 /// eleven days, a moon an <i>eggmoon</i>, the sky's light the <i>Eye of Day</i>, the stars embers,
 /// the universe the <i>cosmic sea</i>, a flying or space-going craft a <i>submarine</i>, money
-/// <i>aquilae, scutes and pellets</i>, a real god the principium of its domain, a real conqueror
+/// <i>aquilae, pearls, embers, scutes and pellets</i>, a real god the principium of its domain, a real conqueror
 /// Aqilon. Where the lore has no word, the plainest word of the period.</para>
 ///
 /// <para><b>Every form is listed.</b> <see cref="N"/> adds a noun's plural, <see cref="V"/> takes a
@@ -889,15 +889,58 @@ internal sealed class ForbiddenWords : LexiconBuilder
         N("farthing", "pellet");
         N("ducat", "aquila", replacementPlural: "aquilae");
         N("florin", "aquila", replacementPlural: "aquilae");
-        N("doubloon", "aquila", replacementPlural: "aquilae");
+        N("doubloon", "pearl");
         N("denarius", "scute", "denarii", "scutes");
         N("drachma", "scute");
+        W("drachmae", "scutes");
         N("rupee", "scute");
         N("rouble", "scute");
         N("ruble", "scute");
         N("peso", "scute");
         N("franc", "scute");
         N("lira", "scute");
+        W("lire", "scutes");
+        // The rest of the world's money, by what it was worth: small change is the pellet, the
+        // everyday silver piece the scute, a gold piece the aquila, the heavier gold the pearl
+        // (an aquila and a half) or the ember (an aquila). Words with a second sense stay out —
+        // mark, pound, crown, sovereign, noble, nickel, quarter, buck, real, talent, and guinea,
+        // which is also a fowl the farms keep.
+        N("sesterce", "pellet");
+        N("sestertius", "pellet", "sestertii", "pellets");
+        N("obol", "pellet");
+        N("obolus", "pellet", "oboli", "pellets");
+        N("nummus", "pellet", "nummi", "pellets");
+        N("halfpenny", "pellet", "halfpennies", "pellets");
+        N("kopek", "pellet");
+        N("kopeck", "pellet");
+        N("copeck", "pellet");
+        N("pfennig", "pellet");
+        N("groat", "pellet");
+        N("centime", "pellet");
+        N("centavo", "pellet");
+        N("dinar", "scute");
+        N("dirham", "scute");
+        N("shekel", "scute");
+        N("krona", "scute", "kronor", "scutes");
+        N("krone", "scute", "kroner", "scutes");
+        N("zloty", "scute", "zlotys", "scutes");
+        N("forint", "scute");
+        N("guilder", "scute");
+        N("thaler", "scute");
+        N("taler", "scute");
+        N("livre", "scute");
+        N("escudo", "scute");
+        N("ecu", "scute");
+        N("écu", "scute");
+        N("rial", "scute");
+        N("riyal", "scute");
+        N("aureus", "aquila", "aurei", "aquilae");
+        N("solidus", "aquila", "solidi", "aquilae");
+        N("bezant", "aquila", replacementPlural: "aquilae");
+        N("pound sterling", "aquila", "pounds sterling", "aquilae");
+        N("pistole", "ember");
+        N("wallet", "purse");
+        N("piggy bank", "money box", replacementPlural: "money boxes");
         N("bitcoin", "coin");
         N("credit card", "letter of credit", replacementPlural: "letters of credit");
         N("debit card", "letter of credit", replacementPlural: "letters of credit");

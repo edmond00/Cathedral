@@ -23,4 +23,11 @@ public enum SoundEffectType
 
     /// <summary>Low resonant note — a childhood memory surfaces.</summary>
     MemoryFragment,
+
+    /// <summary>
+    /// The faintest tick there is: one glyph of an area's picture appearing, as the picture is drawn
+    /// glyph by glyph at the head of a scene. PCM, outside the music, and with no visual pulse —
+    /// it comes dozens of times a second and the picture itself is what is seen.
+    /// </summary>
+    GlyphTick,
 }

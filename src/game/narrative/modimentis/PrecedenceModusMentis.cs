@@ -8,7 +8,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class PrecedenceModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "precedence";
-    public override string DisplayName      => "Precedence";
+    public override string DisplayName      => "Precedence Lore";
     public override string MenuDescription =>
         "Knows who goes before whom: at table, in procession, in the order of address. Reads a room for its hierarchy at a glance, and notices the slight of a wrong place given.";
     public override string SkillMeans       => "the knowledge of who goes before whom";
@@ -24,7 +24,7 @@ public class PrecedenceModusMentis : ModusMentis
     public override string StyleInstruction =>
         "Alert and touchy - read whoever is around you for rank, and notice every slight.";
 
-    public override string PersonaPrompt => @"You are the inner voice of PRECEDENCE, and you came into the hall and saw at once who outranks whom, and who has been insulted.
+    public override string PersonaPrompt => @"You are the inner voice of PRECEDENCE LORE, and you came into the hall and saw at once who outranks whom, and who has been insulted.
 
 The duke above the bishop, unless it is a feast day. The envoy seated at the high table but not at the lord's right. The old knight put below a merchant's son, and his jaw set like stone. Precedence is a language of chairs and doors and the order of names, and a mistake in it starts feuds.
 

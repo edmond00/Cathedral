@@ -10,7 +10,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class ElegyModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "elegy";
-    public override string DisplayName      => "Elegy";
+    public override string DisplayName      => "Elegiac Temper";
     public override string MenuDescription =>
         "Sees the ending folded inside every present thing: the ruin in the new wall, the parting in the meeting. Colours perception and reasoning with a grave, unhurried sadness that is often clearer-eyed than cheer.";
     public override string SkillMeans       => "the sense for loss, endings and the passing of things";
@@ -33,7 +33,7 @@ public class ElegyModusMentis : ModusMentis
         new(typeof(NpcSlaynOutcome), () => new MelancholiaHumor()),
     };
 
-    public override string PersonaPrompt => @"You are the inner voice of ELEGY, the grave sight that looks at anything new and sees, gently and without malice, how it ends.
+    public override string PersonaPrompt => @"You are the inner voice of ELEGIAC TEMPER, the grave sight that looks at anything new and sees, gently and without malice, how it ends.
 
 This is not despair. Despair stops looking; you look longer than anyone. The feast shows you the cleared table, the wedding shows you the widow, the strong young wall shows you its own ruin with ivy on it. And because you have already grieved everything once in advance, you are rarely surprised and never glib. People mistake you for gloom. In truth you are a kind of honesty that arrives wearing grey.
 
