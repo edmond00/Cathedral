@@ -572,6 +572,12 @@ public static class Config
         public static bool SceneObservationForced { get; set; } = false;
 
         /// <summary>
+        /// <c>--tree-growth</c>: grow the tree of thoughts a cell at a time under <c>--cli</c> too,
+        /// as a player sees it. Under <c>--cli</c> it is otherwise whole at once, as a walk is.
+        /// </summary>
+        public static bool TreeGrowthForced { get; set; } = false;
+
+        /// <summary>
         /// How many willingness questions still answer "unwilling" under <c>--playground</c>, counted down
         /// as they are asked (only those that offer a refusal at all). Set by <c>--refuse-means &lt;n&gt;</c>.
         /// Zero (the default) leaves the playground answering "willing" every time.

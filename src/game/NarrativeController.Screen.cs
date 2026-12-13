@@ -130,6 +130,10 @@ public partial class NarrativeController
             _ => null,
         };
 
+        // The tree grows while the map has the screen, and waits under any box held over it.
+        _overlay.GrowthPaused = Busy || IsPopupVisible || _dice.IsVisible || _timeBox.IsVisible || _walk != null
+                                || _previewSession.IsActive || _loading != null;
+
         // The map is always what is drawn; everything else is a box over it.
         if (_walk is { } walk)
         {
@@ -138,6 +142,8 @@ public partial class NarrativeController
         }
         else
             _ui.RenderMap(_map, _scene, _pov.Where, Period, _overlay);
+        // A tick as the tree's cells grow.
+        if (_overlay.TakeTick()) _ambianceEngine?.PlaySoundEffect(SoundEffectType.GlyphTick);
 
         _previewContinueRegion = default;
         _previewAnswerRegions  = default;
@@ -311,6 +317,7 @@ public partial class NarrativeController
         var frame = new MapFrame
         {
             Active       = _active,
+            Here         = MinimalScreen ? null : _pov.Where,
             Hovered      = Busy || IsPopupVisible ? null : _hovered,
             // "Myself" is drawn as the protagonist is everywhere else.
             ElementGlyph = node => node.Element is Scene.GetUp.SelfPointOfInterest ? Config.GlyphSphere.ProtagonistChar
@@ -371,6 +378,9 @@ public partial class NarrativeController
                             ? LocationMap.KindLetter(connector) : Config.Symbols.MapWay,
                 From  = root?.SeenFrom,
                 LookedFrom = root == null && _frameWays.TryGetValue(key, out var looked) ? looked.From : null,
+                // Its tree is the tree of the area it leaves where the member stands.
+                Here  = root != null ? Locate(root) is { } seen && seen.Where.Id == _pov.Where.Id
+                                     : _frameWays.TryGetValue(key, out var end) && end.From.Id == _pov.Where.Id,
             };
             way.Strays.AddRange(Mind.WayStrays.Where(s => s.Way == key).Select(s => s.Node));
             frame.Ways.Add(way);
@@ -379,12 +389,14 @@ public partial class NarrativeController
         // The played member's other trees, each under the card of where its element now is. The
         // childhood's one tree is drawn whole wherever its elements were: most are of memories
         // whose scenes are gone.
+        // Only the tree of where the member stands is drawn: the others are not shown, and are
+        // found again by walking there.
         foreach (var root in Mind.Roots)
             if (MinimalScreen) Card(_pov.Where).Roots.Add(root);
-            else if (WayKeyOf(root) == null && Locate(root) is { } at)
+            else if (WayKeyOf(root) == null && Locate(root) is { } at && at.Where.Id == _pov.Where.Id)
                 Card(at.Where).Roots.Add(root);
         foreach (var (area, refusal) in Mind.Strays)
-            Card(area).Strays.Add(refusal);
+            if (MinimalScreen || area.Id == _pov.Where.Id) Card(area).Strays.Add(refusal);
         foreach (var card in frame.Cards)
             card.Folded = Mind.FoldedAreas.Contains(card.Area.Id);
 
@@ -513,10 +525,11 @@ public partial class NarrativeController
                 return HasPoint && ObservingMinds.Count > 0 && Locate(content.Container) is { } held
                     && (confrontation == null ? _frameReach.ContainsKey(held.Where.Id) : held.Where.Id == _pov.Where.Id);
 
-            // A way is looked at from one of its ends: the member must be able to walk to it.
+            // A way is a root tip of the tree of where the member stands: only the ways leaving
+            // that area are offered. On its line it is the concrete way and answers nothing.
             case WaySymbol way:
                 return HasPoint && ObservingMinds.Count > 0 && _frameWays.TryGetValue(way.Key, out var side)
-                    && (confrontation == null ? _frameReach.ContainsKey(side.From.Id) : side.From.Id == _pov.Where.Id);
+                    && side.From.Id == _pov.Where.Id;
 
             case ExitSymbol:
                 return Exploring;

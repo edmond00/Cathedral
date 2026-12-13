@@ -58,9 +58,9 @@ namespace Cathedral.Game;
 public sealed class LocationMap
 {
     /// <summary>
-    /// The narration's map: the card's third row and the ground under each card are left to the
+    /// The narration's map: the card's third row and the ground above each card are left to the
     /// <see cref="IMapOverlay"/>, and the rows of cards stand <see cref="TreeRoom"/> apart for the
-    /// thought trees that hang there.
+    /// tree of thoughts that grows up from the card the member stands on.
     /// </summary>
     public bool Narration { get; init; }
 
@@ -107,7 +107,7 @@ public sealed class LocationMap
     private int BoxH => 3 + StripRows;
     private int StripRows => Narration ? 8 : 0;
     private int AreaPitchX => BoxW + (Narration ? 8 : 10);
-    /// <summary>Rows left under a card of the narration's map for the trees hanging from it.</summary>
+    /// <summary>Rows left above a card of the narration's map for the tree growing from it.</summary>
     private const int TreeRoom = 9;
     private int AreaPitchY => BoxH + (Narration ? TreeRoom : 4);
     private int SectionPadX => Narration ? 2 : 4;
@@ -1105,6 +1105,19 @@ public sealed class LocationMap
         public bool IsBorder(int x, int y)
             => InBounds(x, y) && _map._grid.Kind[y * Width + x] is Cell.HBorder or Cell.VBorder or Cell.Hard;
 
+        /// <summary>
+        /// Which section edge stands on the cell: 0 none, 1 a top or bottom edge (crossed going
+        /// down), 2 a side (crossed going across), 3 a corner or a title (never crossed).
+        /// </summary>
+        public int BorderAxis(int x, int y)
+            => !InBounds(x, y) ? 3 : _map._grid.Kind[y * Width + x] switch
+            {
+                Cell.HBorder => 1,
+                Cell.VBorder => 2,
+                Cell.Hard    => 3,
+                _            => 0,
+            };
+
         /// <summary>Whether the cell is in the ring round a card, where its frame is drawn.</summary>
         public bool BesideCard(int x, int y) => InBounds(x, y) && _map._grid.Kind[y * Width + x] == Cell.BesideBox;
 
@@ -1124,6 +1137,12 @@ public sealed class LocationMap
         /// </summary>
         public IReadOnlyList<WaySpot> WaySpots(string key)
             => _map._waySymbols.TryGetValue(key, out var link) ? link.Spots : Array.Empty<WaySpot>();
+
+        /// <summary>The cells of the line the way recorded as <paramref name="key"/> runs on, card to card; empty when it has none.</summary>
+        public IReadOnlyList<(int X, int Y)> WayCells(string key)
+            => _map._waySymbols.TryGetValue(key, out var link)
+               ? (link.Path.Count > 0 ? link.Path : link.Cells).Select(c => (c % Width, c / Width)).ToList()
+               : Array.Empty<(int, int)>();
 
         /// <summary>Whether a card stands on the cell: nothing hung from a line is drawn over one.</summary>
         public bool IsCard(int x, int y) => InBounds(x, y) && _map._grid.Kind[y * Width + x] == Cell.Box;
@@ -1263,6 +1282,37 @@ public sealed class LocationMap
             }
         }
 
+        /// <summary>
+        /// Casts every cell <paramref name="light"/> answers for (a value of zero or more) into a
+        /// dark violet: ink and ground keep their light, times that value, and take the purplish
+        /// hue — half cells too, so a card's picture is cast with the rest. A negative value leaves
+        /// the cell as it is. The tree of thoughts is drawn over a map in this one hue.
+        /// </summary>
+        public void Tint(Func<int, int, float> light)
+        {
+            for (int y = 0; y < Height; y++)
+                for (int x = 0; x < Width; x++)
+                {
+                    float k = light(x, y);
+                    if (k < 0) continue;
+                    int c = y * Width + x;
+                    _fgs[c] = Violet(_fgs[c], k);
+                    _bgs[c] = Violet(_bgs[c], k);
+                    if (_map._fineOn[c])
+                        for (int q = 0; q < 4; q++)
+                        {
+                            _map._fineFg[c * 4 + q] = Violet(_map._fineFg[c * 4 + q], k);
+                            _map._fineBg[c * 4 + q] = Violet(_map._fineBg[c * 4 + q], k);
+                        }
+                }
+
+            static Vector4 Violet(Vector4 colour, float light)
+            {
+                float l = (0.299f * colour.X + 0.587f * colour.Y + 0.114f * colour.Z) * light;
+                return new Vector4(l * 0.84f, l * 0.62f, l * 1.0f, colour.W);
+            }
+        }
+
         /// <summary>Names what stands on a cell, for <see cref="IconAt"/>.</summary>
         public void Hit(int x, int y, object tag)
         {
@@ -1395,7 +1445,7 @@ public sealed class LocationMap
         {
             int cols = cells.Values.Max(c => c.C) + 1, rows = cells.Values.Max(c => c.R) + 1;
             int innerW = cols * AreaPitchX - (AreaPitchX - BoxW);
-            // The narration hangs its trees under every card, the last row's too: the panel holds them.
+            // The narration grows its tree above every card, the first row's too: the panel holds them.
             int innerH = rows * AreaPitchY - (Narration ? 0 : AreaPitchY - BoxH);
             string title = $" {section.DisplayName}{(section.IsInterior ? " · interior" : "")} ";
             int w = Math.Max(innerW + 2 * SectionPadX, title.Length + 6);
@@ -1442,7 +1492,9 @@ public sealed class LocationMap
             int cols = cells.Values.Max(v => v.C) + 1;
             int innerW = cols * AreaPitchX - (AreaPitchX - BoxW);
             int ox = sx + (w - innerW) / 2;
-            int oy = sy + 1 + SectionPadTop;
+            // In the narration the room a tree grows in is above each row of cards: a tree stands on
+            // its card and grows up.
+            int oy = sy + 1 + SectionPadTop + (Narration ? TreeRoom : 0);
             foreach (var (area, (ac, ar)) in cells)
                 _boxAt[area] = (ox + ac * AreaPitchX, oy + ar * AreaPitchY);
         }
@@ -1754,8 +1806,9 @@ public sealed class LocationMap
                 if (g.Kind[c] == Cell.Box) { cost += 10; continue; }
                 if (g.NetA[c] != -1) cost += 1;
                 foreach (var (bx, by) in _boxAt.Values)
-                    if (cx >= bx && cx < bx + BoxW && cy >= by + BoxH && cy < by + BoxH + TreeRoom)
-                        cost += 2f * (TreeRoom - (cy - by - BoxH)) / TreeRoom;
+                    // The room a tree grows in, above the card: nearest the card, where the trunk stands, costs most.
+                    if (cx >= bx && cx < bx + BoxW && cy >= by - TreeRoom && cy < by)
+                        cost += 2f * (TreeRoom - (by - 1 - cy)) / TreeRoom;
             }
         return cost;
     }
@@ -2293,7 +2346,8 @@ public sealed class LocationMap
         for (int x = bx + 2; x <= bx + BoxW - 3; x++)
         {
             float off = Math.Abs(x - midX) * PortOffCentreCost;
-            if (g.InBounds(x, by - 1))   yield return ((by - 1) * g.W + x, S, off);
+            // In the narration the middle of a card's top is where its tree's trunk stands.
+            if (g.InBounds(x, by - 1) && !(Narration && Math.Abs(x - midX) <= 2)) yield return ((by - 1) * g.W + x, S, off);
             if (g.InBounds(x, by + BoxH)) yield return ((by + BoxH) * g.W + x, N, off);
         }
         for (int y = by + 1; y <= by + BoxH - 2; y++)

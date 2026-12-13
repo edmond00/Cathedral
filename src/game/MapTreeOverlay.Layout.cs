@@ -30,9 +30,23 @@ public sealed partial class MapTreeOverlay
         public int Px, Py;
         public (int Stem, int From, int Open)? Port;
         public readonly List<Spot> Kids = new();
+        /// <summary>Which way the branch grows: +1 to the right of the trunk, -1 to the left. A spot's cells run that way from X.</summary>
+        public int Dir = 1;
+        /// <summary>Its place among its parent's children: on a trunk, the height it aims to branch at.</summary>
+        public int Order;
+        /// <summary>What its growth is kept under, from frame to frame, and what it grows after.</summary>
+        public object Key = null!;
+        public object? ParentKey;
         public int Width => Item is List<MapSymbol> shelf ? 2 * shelf.Count - 1
                           : Item is ThoughtNode { Folded: true } ? 2 : 1;
+        /// <summary>The outer cell: where its children leave from.</summary>
+        public int Tip => X + Dir * (Width - 1);
     }
+
+    /// <summary>The words trailing a branch: off for the tree of thoughts, whose leaves are read under the pointer.</summary>
+    private bool _notesOn = true;
+    /// <summary>The way children grow off a node: upward, as a tree's branches do, rather than down a page.</summary>
+    private bool _upward;
 
     // Owner of a taken cell: Solid for a node, a note, a run; a parent's id for its own stem, which
     // its other children may share.
@@ -82,8 +96,15 @@ public sealed partial class MapTreeOverlay
     private bool Open(int x, int y, int dir, int owner = -1)
     {
         var c = _layCanvas!;
-        if (!c.InBounds(x, y) || c.IsCard(x, y) || c.BesideCard(x, y) || c.IsBorder(x, y)) return false;
+        if (!c.InBounds(x, y) || c.IsCard(x, y) || c.BesideCard(x, y)) return false;
         if (_occ.TryGetValue((x, y), out var who)) return owner > 0 && who == owner;
+        // A section's edge is crossed at right angles, as a line is, and nothing stands on one.
+        switch (c.BorderAxis(x, y))
+        {
+            case 1: return dir == V;
+            case 2: return dir == H;
+            case 3: return false;
+        }
         int sides = c.LineSides(x, y);
         if (sides != 0)
         {
@@ -104,13 +125,15 @@ public sealed partial class MapTreeOverlay
     /// </summary>
     private List<Spot> LayChildren(List<object> items, int px, int py, bool live, string? said, bool lit, bool noteRow,
                                    bool fromElement, (int Stem, int From, int Open)? port, int childX,
-                                   IReadOnlyList<int>? rows, Func<object, bool> mustShow, ref int missed)
+                                   IReadOnlyList<int>? rows, Func<object, bool> mustShow, ref int missed,
+                                   int dir = 1, object? parentKey = null, Func<int, int>? dirOf = null)
     {
         var spots = new List<Spot>();
         int owner = ++_owners;
         for (int i = 0; i < items.Count; i++)
         {
             var item = items[i];
+            int d = dirOf?.Invoke(i) ?? dir;
             bool childLive = item is ThoughtNode c
                 ? (port != null ? c.Kind == ThoughtNodeKind.Element || c.IsLive
                    : fromElement ? c.IsLive || c.Kind == ThoughtNodeKind.Element : live)
@@ -121,9 +144,14 @@ public sealed partial class MapTreeOverlay
                 Item = item, Live = childLive, Lit = lit, Ink = ink, Px = px, Py = py, Port = port,
                 NoteRow = port != null || (noteRow && i == 0),
                 Said = said,
+                Dir = d,
+                Key = item is ThoughtNode keyed ? keyed : (parentKey ?? (object)"tree", "shelf"),
+                ParentKey = parentKey,
+                Order = i,
             };
-            if (Lay(spot, owner, first: i == 0 && port == null, childX, rows)) spots.Add(spot);
-            else if (mustShow(item) && Force(spot, owner, childX, rows)) spots.Add(spot);
+            int cx = port != null && dirOf != null ? px + d * Math.Abs(childX - px) : childX;
+            if (Lay(spot, owner, first: i == 0 && port == null, cx, rows)) spots.Add(spot);
+            else if (mustShow(item) && Force(spot, owner, cx, rows)) spots.Add(spot);
             else missed++;
         }
         return spots;
@@ -133,12 +161,31 @@ public sealed partial class MapTreeOverlay
     private IEnumerable<(int X, int Y)> Candidates(Spot s, bool first, int childX, IReadOnlyList<int>? rows)
     {
         var list = new List<(int X, int Y, float Cost)>();
+        int d = s.Dir;
         if (s.Port != null)
         {
+            // Off a trunk each branch aims at a height of its own, the next one up the other side.
+            float aim = _upward ? s.Order : 0;
             for (int i = 0; i < rows!.Count; i++)
                 for (int dx = 0; dx <= 2; dx++)
-                    list.Add((childX + dx, rows[i], i * 0.9f + dx * 1.2f + Crowd(childX + dx, rows[i])));
+                {
+                    int x = childX + d * dx;
+                    float cost = (_upward ? Math.Abs(i - aim) : i) * 0.9f + dx * 1.2f;
+                    list.Add((x, rows[i], cost + Crowd(x, rows[i])));
+                }
         }
+        else if (_upward)
+            // A branch grows out and up: the first child a step out and a row higher, the others
+            // further up still, and down only where up is taken.
+            for (int dx = 3; dx <= 6; dx++)
+                for (int dy = -5; dy <= 3; dy++)
+                {
+                    int x = s.Px + d * dx, y = s.Py + dy;
+                    float cost = first ? (dy == -1 ? 0f : dy == 0 ? 0.5f : 0.4f + Math.Abs(dy + 1) * 0.9f)
+                                       : Math.Abs(dy + 2) * 0.7f + (dy > 0 ? 1.4f : 0f);
+                    cost += (dx - 3) * 1.0f;
+                    list.Add((x, y, cost + Crowd(x, y)));
+                }
         else
             for (int dx = 4; dx <= 7; dx++)
                 for (int dy = -6; dy <= 6; dy++)
@@ -166,26 +213,27 @@ public sealed partial class MapTreeOverlay
     /// <summary>The cells a child's link takes, with the way the stroke runs through each.</summary>
     private static IEnumerable<(int X, int Y, int Dir, bool Stem)> LinkCells(Spot s, int cx, int cy)
     {
+        int d = s.Dir;
         if (s.Port is { } p)
         {
             int sx = p.Stem >> 1, r0 = p.From >> 1;
             int step = cy >= r0 ? 1 : -1;
             for (int y = r0; y != cy; y += step) yield return (sx, y, V, true);
             yield return (sx, cy, H | V, true);
-            for (int x = sx + 1; x < cx; x++) yield return (x, cy, H, false);
+            for (int x = sx + d; x != cx; x += d) yield return (x, cy, H, false);
             yield break;
         }
         if (cy == s.Py)
         {
             // The first cell is the stem's: the siblings off other rows fork from it.
-            for (int x = s.Px + 1; x < cx; x++) yield return (x, cy, H, x == s.Px + 1);
+            for (int x = s.Px + d; x != cx; x += d) yield return (x, cy, H, x == s.Px + d);
             yield break;
         }
-        int stem = s.Px + 1, dir = cy > s.Py ? 1 : -1;
+        int stem = s.Px + d, dir = cy > s.Py ? 1 : -1;
         yield return (stem, s.Py, H | V, true);
         for (int y = s.Py + dir; y != cy; y += dir) yield return (stem, y, V, true);
         yield return (stem, cy, H | V, true);
-        for (int x = stem + 1; x < cx; x++) yield return (x, cy, H, false);
+        for (int x = stem + d; x != cx; x += d) yield return (x, cy, H, false);
     }
 
     private bool LinkOpen(Spot s, int cx, int cy, int owner)
@@ -210,13 +258,13 @@ public sealed partial class MapTreeOverlay
         foreach (var (cx, cy) in Candidates(s, first, childX, rows))
         {
             bool fits = true;
-            for (int i = 0; i < width && fits; i++) fits = Open(cx + i, cy, i % 2 == 1 && s.Item is List<MapSymbol> ? H : 0);
+            for (int i = 0; i < width && fits; i++) fits = Open(cx + s.Dir * i, cy, i % 2 == 1 && s.Item is List<MapSymbol> ? H : 0);
             if (!fits || !LinkOpen(s, cx, cy, owner)) continue;
 
             int mark = _occLog.Count;
             s.X = cx; s.Y = cy;
             TakeLink(s, cx, cy, owner);
-            for (int i = 0; i < width; i++) Take(cx + i, cy, Solid);
+            for (int i = 0; i < width; i++) Take(cx + s.Dir * i, cy, Solid);
             s.Kids.Clear();
             if (LaySubtree(s, strict: _budget > 0)) return true;
             Undo(mark);
@@ -233,9 +281,9 @@ public sealed partial class MapTreeOverlay
             if (rows == null || rows.Count == 0) return false;
             s.X = childX; s.Y = rows[^1];
         }
-        else { s.X = s.Px + 3; s.Y = s.Py + 1; }
+        else { s.X = s.Px + 3 * s.Dir; s.Y = s.Py + (_upward ? -1 : 1); }
         TakeLink(s, s.X, s.Y, owner);
-        for (int i = 0; i < s.Width; i++) Take(s.X + i, s.Y, Solid);
+        for (int i = 0; i < s.Width; i++) Take(s.X + s.Dir * i, s.Y, Solid);
         s.Kids.Clear();
         LaySubtree(s, strict: false);
         return true;
@@ -261,9 +309,9 @@ public sealed partial class MapTreeOverlay
         }
         int missed = 0;
         bool anyFirstOnRow = false;
-        var kids = LayChildren(hanging, s.X + s.Width - 1, s.Y, s.Live, said, lit, s.NoteRow,
+        var kids = LayChildren(hanging, s.Tip, s.Y, s.Live, said, lit, s.NoteRow,
                                node.Kind == ThoughtNodeKind.Element, null, 0, null,
-                               item => !strict, ref missed);
+                               item => !strict, ref missed, s.Dir, s.Key);
         if (strict && missed > 0) return false;
         s.Kids.AddRange(kids);
         // The note trails the row's tip: when the first child left the row, it trails the node itself.
@@ -280,7 +328,7 @@ public sealed partial class MapTreeOverlay
     /// <summary>The cells after a spot on its row its note may take, held so no later tree covers them.</summary>
     private void ReserveNote(Spot s)
     {
-        if (!s.NoteRow || string.IsNullOrWhiteSpace(s.Said)) return;
+        if (!_notesOn || !s.NoteRow || string.IsNullOrWhiteSpace(s.Said)) return;
         int x = s.X + s.Width, n = 0;
         while (n < MaxNoteCells && Open(x + n, s.Y, 0)) n++;
         if (n < MinNoteCells) return;
@@ -295,15 +343,19 @@ public sealed partial class MapTreeOverlay
     {
         foreach (var s in spots)
         {
-            DrawLink(s);
+            // A spot grows after what it hangs from: its link first, then its symbol at the end of it.
+            var link = LinkHalves(s);
+            int grown = Grown(s.Key, s.ParentKey, link.Count + 1);
+            DrawPath(link, grown, s.Ink, s.Port is { } port ? port.Open : (s.Dir > 0 ? W : E), s.Dir > 0 ? E : W);
+            if (grown <= link.Count) continue;
             switch (s.Item)
             {
                 case ThoughtNode node:
-                    Symbol(canvas, s.X, s.Y, NodeGlyph(node), NodeInk(node, s.Live), new NodeSymbol(node));
-                    if (node.Folded) FoldMark(canvas, node, s.X + 1, s.Y);
+                    Symbol(canvas, s.X, s.Y, NodeGlyphOf(node), NodeInk(node, s.Live), new NodeSymbol(node));
+                    if (node.Folded) FoldMark(canvas, node, s.X + s.Dir, s.Y);
                     break;
                 case List<MapSymbol> shelf:
-                    PaintShelf(canvas, shelf, s.X, s.Y);
+                    PaintShelf(canvas, shelf, s.X, s.Y, s.Dir);
                     break;
             }
             if (s.NoteCells > 0 && s.Said != null)
@@ -312,19 +364,51 @@ public sealed partial class MapTreeOverlay
         }
     }
 
-    private void DrawLink(Spot s)
+    /// <summary>
+    /// The half cells of a spot's link, from what it hangs from to the spot, in the order it grows.
+    /// On a trunk only the run out from the stem: the trunk itself is drawn on its own.
+    /// </summary>
+    private List<(int X, int Y)> LinkHalves(Spot s)
     {
+        int d = s.Dir;
+        // The half next to the spot's own cell, on the side it is reached from.
+        int end = d > 0 ? 2 * s.X - 1 : 2 * s.X + 2;
+        var path = new List<(int, int)>();
         if (s.Port is { } p)
         {
-            Branch(p.Stem, p.From, p.Open, 2 * s.Y + Lane(s.X, s.Y), 2 * s.X - 1, s.Ink);
-            return;
+            int to = 2 * s.Y + Lane(s.X, s.Y);
+            // A trunk is two half columns, one for each side's branches.
+            int stemH = _upward ? 2 * (p.Stem >> 1) + (d > 0 ? 1 : 0) : p.Stem;
+            if (!_upward)
+            {
+                int dy = to >= p.From ? 1 : -1;
+                for (int hy = p.From; hy != to; hy += dy) path.Add((stemH, hy));
+            }
+            path.Add((stemH, to));
+            for (int hx = stemH + d; hx != end + d; hx += d) path.Add((hx, to));
+            return path;
         }
         int lane = Hash(s.Px, s.Py, 5) & 1;
         if (s.Y == s.Py)
         {
-            Run(2 * s.Px + 2, 2 * s.X - 1, s.Py, s.Ink, wiggle: true);
-            return;
+            // Along the row, stepping once to the other half partway: a hand's line, not a rule's.
+            int start = d > 0 ? 2 * s.Px + 2 : 2 * s.Px - 1;
+            int h = Hash(start, s.Py, 3), row = 2 * s.Py + (h & 1);
+            int n = Math.Abs(end - start) + 1;
+            int step = n >= 4 && h % 3 != 0 ? 1 + (h >> 2) % (n - 2) : -1;
+            for (int i = 0, hx = start; i < n; i++, hx += d)
+            {
+                path.Add((hx, row));
+                if (i == step) { row = row % 2 == 0 ? row + 1 : row - 1; path.Add((hx, row)); }
+            }
+            return path;
         }
-        Branch(2 * s.Px + 2, 2 * s.Py + lane, W, 2 * s.Y + Lane(s.X, s.Y), 2 * s.X - 1, s.Ink);
+        int stem = d > 0 ? 2 * s.Px + 2 : 2 * s.Px - 1;
+        int from = 2 * s.Py + lane, target = 2 * s.Y + Lane(s.X, s.Y);
+        int dir = target >= from ? 1 : -1;
+        for (int hy = from; hy != target; hy += dir) path.Add((stem, hy));
+        path.Add((stem, target));
+        for (int hx = stem + d; hx != end + d; hx += d) path.Add((hx, target));
+        return path;
     }
 }

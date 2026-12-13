@@ -97,6 +97,12 @@ public sealed class WayFrame
     /// <summary>The observed way's tree, or null while it is only a symbol.</summary>
     public ThoughtNode? Root { get; init; }
     public List<ThoughtNode> Strays { get; } = new();
+    /// <summary>
+    /// The way leaves the area the member played stands in: it is part of that area's tree — a
+    /// root tip while unobserved, a branch of the trunk once it is — and a root runs from the tree
+    /// to its line.
+    /// </summary>
+    public bool Here { get; init; }
 }
 
 /// <summary>What stands on, and hangs under, one card this frame.</summary>
@@ -143,6 +149,8 @@ public sealed class MapFrame
     /// <summary>Which half of the beat this frame is drawn on: the frame and the confronters are lit, or dark.</summary>
     public bool BeatLit { get; set; }
     public PartyMember? Active { get; set; }
+    /// <summary>Where the member played stands: the one area whose tree is drawn.</summary>
+    public Area? Here { get; set; }
 
     /// <summary>The symbol an element node is drawn with (its kind's).</summary>
     public required Func<ThoughtNode, char> ElementGlyph { get; init; }
@@ -230,41 +238,23 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         _strokeCells.Clear();
         _notes.Clear();
         _alarm = Frame.Cards.Any(c => c.Confronted);
+        _keepTint.Clear();
+        _glyphOf.Clear();
+        BeginGrowth();
         BeginLayout(canvas);
+        // The ways first: on their lines each is the concrete way, and answers nothing there. The
+        // ways leaving where the member stands are part of that area's tree, drawn with it.
+        foreach (var way in Frame.Ways)
+            foreach (var spot in canvas.WaySpots(way.Key))
+                if (!canvas.IsCard(spot.X, spot.Y)) canvas.Put(spot.X, spot.Y, way.Glyph, WaySpotInk);
+
         foreach (var card in Frame.Cards)
             if (canvas.CardOf(card.Area) is { } at)
             {
                 if (Frame.Minimal) PaintMinimal(canvas, card, at.X, at.Y);
+                else if (Frame.Here != null && card.Area.Id == Frame.Here.Id) PaintTreeOfThoughts(canvas, card, at.X, at.Y);
                 else PaintCard(canvas, card, at.X, at.Y);
             }
-
-        // The ways after the cards' trees: theirs are the smaller, and where the pointer goes for one.
-        _keepOffCards = true;
-        foreach (var way in Frame.Ways)
-        {
-            var spots = canvas.WaySpots(way.Key);
-            if (spots.Count == 0) continue;
-            // A long line carries the symbol near each card while the way is unobserved, so it is
-            // marked wherever it is looked at from. Observed, it is drawn once, where it was
-            // observed from, and its tree does not move.
-            var hung = spots.FirstOrDefault(p => p.Near != null && p.Near.Id == way.From?.Id, spots[0]);
-            foreach (var spot in spots)
-                if (way.Root == null || spot == hung)
-                {
-                    // Under a confrontation a way is looked at from where the member is held, and
-                    // only its symbol at that end answers. The copy a long line carries near its
-                    // far card stayed lit and gold in the middle of a greyed map, as though
-                    // something over there could be clicked: it is drawn spent, and tagged nothing.
-                    if (_alarm && way.Root == null && way.LookedFrom != null && spot.Near != null
-                        && spot.Near.Id != way.LookedFrom.Id)
-                    {
-                        if (!canvas.IsCard(spot.X, spot.Y)) canvas.Put(spot.X, spot.Y, way.Glyph, DisabledInk);
-                        continue;
-                    }
-                    PaintWay(canvas, way, spot.X, spot.Y, spot.Vertical, spot.Up, hang: spot == hung);
-                }
-        }
-        _keepOffCards = false;
 
         // The way out is the map's own glyph; under the pointer it is drawn as any symbol is.
         if (Frame.Exit && canvas.Exit is { } exit)
@@ -272,6 +262,7 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
             canvas.Hit(exit.X, exit.Y, new ExitSymbol());
             if (Frame.Hovered is ExitSymbol) canvas.Put(exit.X, exit.Y, LocationMap.ExitGlyph, HoverInk, HoverGround);
             _lit.Add((exit.X, exit.Y));
+            _keepTint.Add((exit.X, exit.Y));
         }
 
         PaintNotes(canvas);
@@ -287,6 +278,19 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
                     canvas.ClearGround(n.Item1, n.Item2);
                 }
         _inked.Clear();
+
+        // The map under the tree is cast in a dark violet, the card the tree stands on a shade
+        // lighter: the tree is the light thing on the screen, and the pictures on the cards do not
+        // compete with it.
+        if (!Frame.Minimal)
+        {
+            var here = Frame.Here != null ? canvas.CardOf(Frame.Here) : null;
+            canvas.Tint((x, y) =>
+                _taken.Contains((x, y)) || _keepTint.Contains((x, y)) ? -1f
+                : here is { } h && x >= h.X && x < h.X + canvas.CardWidth && y >= h.Y && y < h.Y + canvas.CardHeight ? HereLight
+                : MapLight);
+        }
+        EndGrowth();
 
         // A confrontation takes the rest of the map out of the light: only the framed cards, what
         // hangs under them and what a click still acts on keep their colours. Nothing else answers
@@ -322,6 +326,17 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
 
     private void PaintCard(LocationMap.MapCanvas canvas, CardFrame card, int bx, int by)
     {
+        PaintCardMarks(canvas, card, bx, by);
+        // What stands in another area is shown, dimmed into the map: a click on it still walks
+        // there and looks, but the light of the screen is the tree's.
+        _plain = true;
+        try { PaintTray(canvas, card, bx + 1, by + canvas.CardNameRow + 2, canvas.CardWidth - 2); }
+        finally { _plain = false; }
+    }
+
+    /// <summary>What every card carries whoever is drawn on it: the tokens, the eye before the name, the confrontation's frame.</summary>
+    private void PaintCardMarks(LocationMap.MapCanvas canvas, CardFrame card, int bx, int by)
+    {
         // Tokens, right-aligned on the name's first row.
         for (int i = 0; i < card.Tokens.Count; i++)
         {
@@ -349,76 +364,10 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
                 for (int x = bx - 1; x <= bx + canvas.CardWidth; x++)
                     _lit.Add((x, y));
         }
-
-        PaintTray(canvas, card, bx + 1, by + canvas.CardNameRow + 2, canvas.CardWidth - 2);
-
-        // The trunk, and each observed element on a row of its own under the card.
-        var hanging = card.Roots.Concat(card.Strays).ToList();
-        if (hanging.Count == 0) return;
-        _litTree = card.Confronted;
-        try { PaintTrees(canvas, card, hanging, bx, by); }
-        finally { _litTree = false; }
     }
 
-    /// <summary>
-    /// The trees under a card: its root symbol, then each observed element on rows of its own, every
-    /// one a branch off the stem that runs down from the root.
-    /// </summary>
-    private void PaintTrees(LocationMap.MapCanvas canvas, CardFrame card, List<ThoughtNode> hanging, int bx, int by)
-    {
-        int y = by + canvas.CardHeight, trunk = bx;
-        var port = (Stem: 2 * trunk, From: 2 * y, Open: N);
-        // The tree's own root, over everything observed here: the elements branch from under it,
-        // and a click on it folds the whole tree away. Folded, it stands alone with the mark that
-        // there is more.
-        if (Frame.AreaRoots)
-        {
-            var root = new RootSymbol(card.Area);
-            // In the trunk's own ink: the root is where the tree's lines start, not one more thing
-            // standing in the place. What says it can be clicked is the pointer over it.
-            Symbol(canvas, trunk, y, Config.Symbols.MapRoot, StemInk, root);
-            Take(trunk, y, Solid);
-            if (card.Folded)
-            {
-                Symbol(canvas, trunk + 1, y, Config.Symbols.MapFolded, Config.Colors.BrightYellow, root);
-                Take(trunk + 1, y, Solid);
-                return;
-            }
-            port = (2 * trunk, 2 * y + 2, N);
-        }
-        var rows = Enumerable.Range(y + 1, MaxTreeRows).ToList();
-
-        // Everything observed here, each on a row of its own off the stem, and its tree sprawling
-        // to the right wherever there is room. What does not fit is what is finished: the elements
-        // with something left to do are always drawn.
-        int missed = 0;
-        _budget = LayBudget;
-        var spots = LayChildren(hanging.Cast<object>().ToList(), trunk, y, live: true, said: null, lit: true, noteRow: true,
-                                fromElement: false, port, trunk + 2, rows,
-                                item => item is ThoughtNode n && HasBusiness(n), ref missed);
-        DrawSpots(canvas, spots);
-        if (missed > 0)
-        {
-            string more = $"+{missed}";
-            foreach (int r in rows)
-            {
-                bool fits = Enumerable.Range(trunk + 1, more.Length + 1).All(x => Open(x, r, 0) || (x == trunk + 1 && Open(x, r, H)));
-                if (!fits || !Enumerable.Range(y + 1, r - y).All(rr => Open(trunk, rr, V, -1) || _occ.ContainsKey((trunk, rr)))) continue;
-                Branch(port.Stem, port.From, port.Open, 2 * r + Lane(trunk, r), 2 * (trunk + 2) - 1, DoneStemInk);
-                for (int i = 0; i < more.Length; i++)
-                {
-                    canvas.Put(trunk + 2 + i, r, more[i], DeadInk);
-                    Took(trunk + 2 + i, r);
-                    Take(trunk + 2 + i, r, Solid);
-                }
-                break;
-            }
-        }
-        Flush(canvas);
-    }
-
-    /// <summary>How far down under its card a tree may reach, in rows.</summary>
-    private const int MaxTreeRows = 16;
+    /// <summary>How far up from its base the tree's trunk may branch, in rows.</summary>
+    private const int MaxTreeRows = 18;
     /// <summary>How many subtrees a tree may try and give up before it lays the rest where they first fit.</summary>
     private const int LayBudget = 400;
 
@@ -437,6 +386,7 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
             if (!canvas.InBounds(x, y) || canvas.IsCard(x, y)) return;
             if (!canvas.IsLine(x, y)) canvas.Put(x, y, glyph, ink);
             else canvas.Ink(x, y, ink);
+            _keepTint.Add((x, y));
         }
         for (int x = x0 + 1; x < x1; x++) { Edge(x, y0, '═'); Edge(x, y1, '═'); }
         for (int y = y0 + 1; y < y1; y++) { Edge(x0, y, '║'); Edge(x1, y, '║'); }
@@ -522,64 +472,13 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
     private Vector4 TrayInk(TraySymbol symbol)
     {
         bool enabled = Frame.Enabled(symbol);
+        // Dimmed into the map, on a card the tree does not stand on.
+        if (_plain)
+            return symbol.Kind == ElementKind.Hostile ? Config.Colors.Purple
+                 : enabled ? Config.Colors.DarkYellow : Config.Colors.DarkGray40;
         if (symbol.Kind == ElementKind.Hostile)
             return !enabled ? Config.Colors.DarkPurple : symbol.Known != null ? Config.Colors.BrightPurple : Config.Colors.LightPurple;
         return !enabled ? DisabledInk : symbol.Known != null ? Config.Colors.BrightYellow : Config.Colors.GoldYellow;
-    }
-
-    // ── A way ────────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// A way's symbol on its line and what hangs from it: its tree once observed, and any refusal to
-    /// look at it. Under the symbol where the line runs across — every row a branch off a trunk down
-    /// from it — and beside it where the line runs down, the first branch on the symbol's own row.
-    /// Above instead of below when <paramref name="up"/>. Only the symbol when not <paramref name="hang"/>:
-    /// the far one of a long line's two.
-    /// </summary>
-    private void PaintWay(LocationMap.MapCanvas canvas, WayFrame way, int x, int y, bool vertical, bool up, bool hang)
-    {
-        var items = new List<object>();
-        if (way.Root is { } root)
-        {
-            Symbol(canvas, x, y, way.Glyph, NodeInk(root, live: true), new NodeSymbol(root));
-            if (root.Folded) FoldMark(canvas, root, x + 1, y);
-            items.AddRange(Hanging(root));
-        }
-        else
-        {
-            var symbol = new WaySymbol(way.Key);
-            Symbol(canvas, x, y, way.Glyph, Frame.Enabled(symbol) ? Config.Colors.BrightYellow : DisabledInk, symbol);
-        }
-        // The refusals to look at the way hang from the same symbol as its tree, and are folded
-        // away with it: folding left them standing, a tree put away with its refusals still out.
-        if (way.Root is not { Folded: true }) items.AddRange(way.Strays);
-        if (!hang || items.Count == 0) return;
-
-        // Its own place on the line is free to it, and the stem leaves from there.
-        for (int dx = -1; dx <= 1; dx++) _occ.Remove((x + dx, y));
-        Take(x, y, Solid);
-        (int Stem, int From, int Open) port;
-        int childX;
-        List<int> rows;
-        if (vertical)
-        {
-            port = (2 * x + 2, 2 * y + Lane(x, y), W);
-            childX = x + 3;
-            rows = new List<int> { y };
-            for (int d = 1; d <= 7; d++) { rows.Add(y + d); rows.Add(y - d); }
-        }
-        else
-        {
-            port = up ? (2 * x, 2 * y - 1, S) : (2 * x, 2 * y + 2, N);
-            childX = x + 2;
-            rows = Enumerable.Range(1, 9).Select(d => up ? y - d : y + d).ToList();
-        }
-        int missed = 0;
-        _budget = LayBudget;
-        var spots = LayChildren(items, x, y, live: true, said: null, lit: true, noteRow: true,
-                                fromElement: false, port, childX, rows, _ => true, ref missed);
-        DrawSpots(canvas, spots);
-        Flush(canvas);
     }
 
     // ── A tree ───────────────────────────────────────────────────────────────
@@ -675,7 +574,7 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
     /// holds, then what it offers; a waiting act's is what may be done with it besides carrying it
     /// out. Returns the cell of the last symbol.
     /// </summary>
-    private int PaintShelf(LocationMap.MapCanvas canvas, List<MapSymbol> shelf, int x, int y)
+    private int PaintShelf(LocationMap.MapCanvas canvas, List<MapSymbol> shelf, int x, int y, int dir = 1)
     {
         MapSymbol? before = null;
         int last = x;
@@ -685,7 +584,11 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
             // are: what a container holds, what an element offers, what may be done with a waiting
             // act. A gap left a symbol standing beside the tree and not on it — the mark that has an
             // act thought over again read as belonging to nothing.
-            if (before != null) Run(2 * x - 2, 2 * x - 1, y, StemInk, wiggle: false);
+            if (before != null)
+            {
+                if (dir > 0) Run(2 * x - 2, 2 * x - 1, y, StemInk, wiggle: false);
+                else Run(2 * x + 2, 2 * x + 3, y, StemInk, wiggle: false);
+            }
             before = symbol;
             char glyph = symbol switch
             {
@@ -699,7 +602,7 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
                     : symbol is ContentSymbol ? Config.Colors.GoldYellow : Config.Colors.BrightYellow;
             Symbol(canvas, x, y, glyph, ink, symbol);
             last = x;
-            x += 2;
+            x += 2 * dir;
         }
         return last;
     }
@@ -759,7 +662,7 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         // The root of an area's tree is drawn as the trunk is, with no ground of its own: on the
         // lit ground its line-coloured glyph was a brown square with nothing legible in it. It
         // still answers the pointer (inverted above) and the click.
-        else canvas.Put(x, y, glyph, ink, enabled && symbol is not RootSymbol ? ClickGround : null);
+        else canvas.Put(x, y, glyph, ink, enabled && !_plain && symbol is not RootSymbol ? ClickGround : null);
         canvas.Hit(x, y, symbol);
         _symbolCells.Add((x, y));
         Took(x, y);
@@ -881,6 +784,13 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         Path(path, open, E, ink);
     }
 
+    // The trunk's half cells, drawn solid — a half cell wide on each side, a whole cell where both
+    // sides' branches still leave it; and the half cells a branch is growing at this moment.
+    private readonly HashSet<(int X, int Y)> _heavy = new();
+    private readonly HashSet<(int X, int Y)> _sparks = new();
+    // The roots run on to the ways' lines, drawn dotted: they reach for the map, they are not of the tree.
+    private readonly HashSet<(int X, int Y)> _dotted = new();
+
     private static char StrokeGlyph(int mask) => mask switch
     {
         E or W or (E | W)   => '─',
@@ -914,10 +824,18 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
                 _strokeCells.Add(cell);
                 Took(cell.Item1, cell.Item2);
             }
-            canvas.PutHalf(hx, hy, StrokeGlyph(mask), ink);
+            bool spark = _sparks.Contains((hx, hy));
+            canvas.PutHalf(hx, hy, _heavy.Contains((hx, hy)) ? '█'
+                                   : _dotted.Contains((hx, hy)) && mask is (E | W) or E or W ? '┄'
+                                   : _dotted.Contains((hx, hy)) && mask is (N | S) or N or S ? '┆'
+                                   : StrokeGlyph(mask),
+                           spark ? Config.Colors.BrightYellow : ink);
         }
         _strokes.Clear();
         _symbolCells.Clear();
+        _heavy.Clear();
+        _dotted.Clear();
+        _sparks.Clear();
     }
 
     // Cells already given to a stroke this frame: a second tree's stroke through one is added to

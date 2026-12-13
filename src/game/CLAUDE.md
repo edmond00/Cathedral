@@ -806,6 +806,41 @@ listed in a pale straw where a general mind is white** (`Config.ThinkingModusMen
 ModusMentisWillColor`): one shade apart, enough to see which minds look and think only toward what
 they want, without sorting the list into two kinds.
 
+**One tree is drawn: the tree of thoughts of the area the played member stands in**
+(`MapTreeOverlay.Tree.cs`, `MapFrame.Here`). This supersedes the per-card and per-way trees
+described in places below; their layout engine is the same, turned upward.
+
+- **The root is the member's avatar** (`ProtagonistChar`, gold) standing on the card's top edge,
+  and it is the `RootSymbol` while trees can fold. **The trunk goes up** from it, two solid half
+  columns (`█`, `_heavy`), and every observed element of the area **and every observed way that
+  leaves it** branches off the trunk, sides alternating (`PaintBranches`, `LayChildren`'s `dir`):
+  the layout of `Layout.cs` mirrored by `Spot.Dir` and laid upward (`_upward`: a first child climbs
+  a row, the others fan up and out). A way's branch carries the way's own glyph (`D`, `S`…).
+- **What is not yet observed hangs from the roots** (`PaintRoots`): from the avatar's foot a root
+  runs down each flank of the card, and the tray's kinds, the unobserved ways leaving the area
+  (their `WaySymbol`) and a knot (`•`) for each observed way are its tips, two rows apart. A way's
+  tip goes on the side its line leaves the card by, and a dotted far root (`RouteRoot`, a Dijkstra
+  from the tip out and round) joins it to the way's line, crossing lines only at right angles. The
+  roots leave the base downward, so whatever they reach — the line of a way above the card too —
+  is reached from below, like a root.
+- **Every other card shows its tray and nothing else**, plain and dim (`_plain`, no lit ground),
+  and **a way's symbol on its line is only a mark** now (`WaySpotInk`, no hit): the way is reached
+  from the tree's roots. **Only the current area answers**: `IsEnabled(WaySymbol)` needs the way's
+  end to be the member's area, and `FoldedAway` asks `Elsewhere` — an element, a stray or a way's
+  tree whose area is not the member's is not drawn and answers no click while exploring. Walking
+  (`click area`) to a known area is still free; it changes the tree shown.
+- **Contrast**: once painted the map is tinted (`MapCanvas.Tint`): every cell not taken by the tree
+  or the roots (`_taken`, `_keepTint`) is pulled toward a violet at `MapLight`, the current card at
+  `HereLight`. The map is dark and purplish; the tree, its roots and what answers stay gold.
+- **The tree grows.** Every stroke is a keyed path (`Grown(key, parent, length)`), drawn half cell
+  by half cell at `GrowRate` per second once its parent is whole, with a bright spark at its tip;
+  a node's symbol shows when its stroke arrives. A `GlyphTick` sounds while halves appear
+  (`TakeTick`, no closer than `TickGapMs`). New growth starts on a new node; the whole tree grows
+  again when the member or the area changes (`BeginGrowth`). The clock stops while a box, a popup,
+  the dice or a walk holds the screen (`GrowthPaused`). Instant under `--cli` unless
+  `--tree-growth` (`Config.Debug.TreeGrowthForced`) — a `snap` after `--tree-growth` catches it
+  mid-growth.
+
 **The trees are laid out, every frame, where there is room** (`MapTreeOverlay.Layout.cs`). Rows of
 cards stand `TreeRoom` apart (the map's layout is routed once and does not move as trees grow), but
 a tree is not confined to a box under its card: each node tries a few places off its parent — on its
@@ -846,7 +881,8 @@ under the new element, so it is drawn, folded and read as part of it. A refusal 
 thing in an area is about no element and stays on the card, where the area's own root folds it.
 `cli/system/way_refused.cli`, `refusal_folds_with_element.cli`.
 
-**An area's tree has a root of its own, and a click on it folds the whole tree** (`RootSymbol`,
+**An area's tree has a root of its own, and a click on it folds the whole tree** (now the avatar at
+the tree's foot, see "One tree is drawn" above; what follows describes the older `⨀`) (`RootSymbol`,
 `Config.Symbols.MapRoot` `⨀`, `MemberMind.FoldedAreas`). It is drawn **in the trunk's own ink
 (`LineInk`) and on no lit ground** — the one clickable symbol without one (`Symbol`'s `RootSymbol`
 case): it is where the tree's lines start, not one more thing standing in the place. It was a gold

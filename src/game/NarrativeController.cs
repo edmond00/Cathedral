@@ -640,7 +640,30 @@ public partial class NarrativeController
     {
         for (var n = self ? node : node.Parent; n != null; n = n.Parent)
             if (n.Folded) return true;
-        return AreaFolded(node);
+        return AreaFolded(node) || Elsewhere(node);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="node"/> belongs to the tree of an area the member played does not
+    /// stand in. Only the tree of where they stand is drawn, and what is not drawn answers nothing:
+    /// walking there brings the tree back. A way's tree is the tree of either of its ends the
+    /// member stands at.
+    /// </summary>
+    private bool Elsewhere(ThoughtNode node)
+    {
+        if (!Exploring) return false;
+        var top = node;
+        while (top.Parent != null) top = top.Parent;
+        if (top.Kind != ThoughtNodeKind.Element)
+        {
+            if (Mind.Strays.FirstOrDefault(s => ReferenceEquals(s.Node, top)) is { Node: not null } stray)
+                return stray.Area.Id != _pov.Where.Id;
+            if (Mind.WayStrays.FirstOrDefault(s => ReferenceEquals(s.Node, top)) is { Node: not null } wayStray)
+                return !AreaVisits.AllLinks(_scene).Any(l => l.Key == wayStray.Way
+                                                             && (l.A.Id == _pov.Where.Id || l.B.Id == _pov.Where.Id));
+            return false;
+        }
+        return Locate(top) is not { } at || at.Where.Id != _pov.Where.Id;
     }
 
     /// <summary>
