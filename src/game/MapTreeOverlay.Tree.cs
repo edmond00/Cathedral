@@ -55,6 +55,11 @@ public sealed partial class MapTreeOverlay
         // The base stands a row above the card's edge: its roots flare down to the edge and along it.
         int tx = bx + w / 2, ty = by - 2;
         _litTree = card.Confronted;
+        // Folded by its root: what was drawn a frame ago goes back into the base, tips first.
+        if (card.Folded && _wasFolded == false) StartWither();
+        _wasFolded = card.Folded;
+        _recBase = (tx, ty);
+        canvas.Recorder = RecordOp;
         try
         {
             // The base: the member's own glyph, on the card's top edge. A click on it folds the
@@ -76,10 +81,11 @@ public sealed partial class MapTreeOverlay
 
             if (!card.Folded) PaintBranches(canvas, card, ways, tx, ty);
             Flush(canvas);
+            canvas.Recorder = null;
             // The frame of a confrontation goes over the roots that cross it, so it stays whole.
             if (card.Confronted) PaintAlarm(canvas, bx, by);
         }
-        finally { _litTree = false; }
+        finally { _litTree = false; canvas.Recorder = null; }
     }
 
     /// <summary>
@@ -503,12 +509,19 @@ public sealed partial class MapTreeOverlay
         _lastPaintMs = now;
         _growthSeen.Clear();
         _freshHalves = 0;
-        // Another area or another member: the tree there grows from its base again.
+        // What the tree drew last frame is kept, to be drawn going back in if it is put away now.
+        (_prevRec, _rec) = (_rec, _prevRec);
+        _rec.Clear();
+        _prevBase = _recBase;
+        // Another area or another member: the tree that was goes back into its base, and the tree
+        // there grows from its base again once it has.
         var key = Frame.Here is { } here ? (here.Id, Frame.Active) : ((Guid, PartyMember?)?)null;
         if (key != _growthFor)
         {
+            if (_growthFor != null) StartWither();
             _growth.Clear();
             _growthFor = key;
+            _wasFolded = null;
         }
     }
 
@@ -528,6 +541,8 @@ public sealed partial class MapTreeOverlay
     {
         _growthSeen.Add(key);
         if (Instant) return length;
+        // Nothing grows while the tree that was is still going back in.
+        if (_wither != null) return 0;
         if (!_growth.TryGetValue(key, out var g)) _growth[key] = g = new Growth();
         if (g.Done) return length;
         if (parent != null && (!_growth.TryGetValue(parent, out var p) || !p.Done)) return 0;
@@ -540,6 +555,91 @@ public sealed partial class MapTreeOverlay
         }
         if (shown >= length) g.Done = true;
         return shown;
+    }
+
+    // ── Withering: the tree going back into its base ─────────────────────────
+
+    private readonly record struct Op(bool Half, int X, int Y, char Ch, Vector4 Fg, Vector4? Bg)
+    {
+        public (int X, int Y) Cell => Half ? (X >> 1, Y >> 1) : (X, Y);
+    }
+
+    private sealed class Wither
+    {
+        public readonly List<(Op Op, int Dist)> Ops = new();
+        public int Max;
+        public double Start;
+        public int Shown = -1;
+    }
+
+    // Everything the tree drew this frame and the frame before, and where its base stood.
+    private List<Op> _rec = new(), _prevRec = new();
+    private (int X, int Y) _recBase, _prevBase;
+    private Wither? _wither;
+    // Whether the tree here was folded by its root last frame; null when it was not drawn.
+    private bool? _wasFolded;
+
+    /// <summary>Steps away from the base a second the tree goes back in by: faster than it grows.</summary>
+    private const double WitherRate = 30;
+
+    private void RecordOp(bool half, int x, int y, char ch, Vector4 fg, Vector4? bg) => _rec.Add(new Op(half, x, y, ch, fg, bg));
+
+    /// <summary>
+    /// Puts away the tree drawn a frame ago: each of its cells is ranked by how far from the base it
+    /// is along the tree (a step to a touching cell, or two across a gap), and the cells furthest out go first. A cell
+    /// nothing joins to the base goes with the first.
+    /// </summary>
+    private void StartWither()
+    {
+        if (Instant || _prevRec.Count == 0) { _wither = null; return; }
+        var cells = _prevRec.Select(o => o.Cell).ToHashSet();
+        var dist = new Dictionary<(int, int), int>();
+        var queue = new PriorityQueue<(int X, int Y), int>();
+        var start = cells.Contains(_prevBase) ? _prevBase
+                  : cells.OrderBy(c => Math.Abs(c.Item1 - _prevBase.X) + Math.Abs(c.Item2 - _prevBase.Y)).First();
+        dist[start] = 0;
+        queue.Enqueue(start, 0);
+        while (queue.TryDequeue(out var c, out int at))
+        {
+            if (at > dist[c]) continue;
+            // A step to a touching cell is one; across a gap (a line the branch passes under) two.
+            for (int dy = -2; dy <= 2; dy++)
+                for (int dx = -2; dx <= 2; dx++)
+                {
+                    var n = (c.X + dx, c.Y + dy);
+                    if (!cells.Contains(n)) continue;
+                    int d = at + (Math.Abs(dx) <= 1 && Math.Abs(dy) <= 1 ? 1 : 2);
+                    if (dist.TryGetValue(n, out var old) && old <= d) continue;
+                    dist[n] = d;
+                    queue.Enqueue(n, d);
+                }
+        }
+        int max = dist.Values.DefaultIfEmpty(0).Max();
+        var w = new Wither { Max = max + 1, Start = _clock };
+        foreach (var op in _prevRec) w.Ops.Add((op, dist.TryGetValue(op.Cell, out var d) ? d : max + 1));
+        _wither = w;
+    }
+
+    /// <summary>
+    /// Draws what is left of the tree going back in, where nothing of the tree now drawn stands, and
+    /// ends it once it is all in. Each step back ticks as a step of growth does.
+    /// </summary>
+    private void PaintWither(LocationMap.MapCanvas canvas)
+    {
+        if (_wither is not { } w) return;
+        if (Instant) { _wither = null; return; }
+        int cutoff = w.Max - (int)((_clock - w.Start) * WitherRate / 1000.0);
+        if (cutoff < 0) { _wither = null; return; }
+        if (w.Shown >= 0 && cutoff < w.Shown) _freshHalves += w.Shown - cutoff;
+        w.Shown = cutoff;
+        var now = _rec.Select(o => o.Cell).ToHashSet();
+        foreach (var (op, d) in w.Ops)
+        {
+            if (d > cutoff || now.Contains(op.Cell)) continue;
+            if (op.Half) canvas.PutHalf(op.X, op.Y, op.Ch, op.Fg, op.Bg);
+            else canvas.Put(op.X, op.Y, op.Ch, op.Fg, op.Bg);
+            _keepTint.Add(op.Cell);
+        }
     }
 
     /// <summary>

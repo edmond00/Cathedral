@@ -266,6 +266,8 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         }
 
         PaintNotes(canvas);
+        // The tree that was, going back into its base, over the map but under nothing of the tree now.
+        PaintWither(canvas);
 
         // The ink clears its own ground: no mark of the old map within a cell of a tree or its words.
         foreach (var (x, y) in _taken.Concat(_inked).ToList())

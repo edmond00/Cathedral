@@ -840,7 +840,15 @@ described in places below; their layout engine is the same, turned upward.
   a node's symbol shows when its stroke arrives. A `GlyphTick` sounds while halves appear
   (`TakeTick`, no closer than `TickGapMs`). New growth starts on a new node; the whole tree grows
   again when the member or the area changes (`BeginGrowth`). The clock stops while a box, a popup,
-  the dice or a walk holds the screen (`GrowthPaused`). Instant under `--cli` unless
+  the dice or a walk holds the screen (`GrowthPaused`).
+- **And goes back in.** When the area or the member changes, or the tree is folded by its root,
+  the tree drawn a frame ago goes back into its base before anything new grows
+  (`StartWither`, `PaintWither`): everything the tree draws is recorded each frame
+  (`MapCanvas.Recorder`), each cell ranked by its distance from the base along the tree, and the
+  cells furthest out vanish first, at `WitherRate` steps a second, ticking as growth does. The
+  replay is paint only: it answers no click, and it stands only where the tree now drawn does not.
+  An element folded on its own is not animated — its subtree is not told apart in the recording,
+  and the rest of the tree may be laid out afresh round it. Instant under `--cli` unless
   `--tree-growth` (`Config.Debug.TreeGrowthForced`) — a `snap` after `--tree-growth` catches it
   mid-growth.
 

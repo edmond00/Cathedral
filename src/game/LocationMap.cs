@@ -1149,10 +1149,17 @@ public sealed class LocationMap
 
         public bool InBounds(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height;
 
+        /// <summary>
+        /// While set, told of every <see cref="Put"/> (half false, the cell) and <see cref="PutHalf"/>
+        /// (half true, the half cell) — what an overlay draws, kept so it can be drawn again.
+        /// </summary>
+        public Action<bool, int, int, char, Vector4, Vector4?>? Recorder { get; set; }
+
         /// <summary>Draws a glyph; <paramref name="bg"/> null keeps the ground under it.</summary>
         public void Put(int x, int y, char ch, Vector4 fg, Vector4? bg = null)
         {
             if (!InBounds(x, y)) return;
+            Recorder?.Invoke(false, x, y, ch, fg, bg);
             int c = y * Width + x;
             _glyphs[c] = ch; _fgs[c] = fg;
             _map._fineOn[c] = false;
@@ -1170,6 +1177,7 @@ public sealed class LocationMap
             if (hx < 0 || hy < 0) return;
             int x = hx / 2, y = hy / 2;
             if (!InBounds(x, y)) return;
+            Recorder?.Invoke(true, hx, hy, ch, fg, bg);
             int c = y * Width + x;
             if (!_map._fineOn[c])
             {
