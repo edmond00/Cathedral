@@ -30,8 +30,9 @@ expect CONTINUE
 advance 6 60
 expect-state scene box=none
 expect-state scene scene told area="Test Field" period=Dawn
-# The world is not drawn behind the narration, but the sky is, and shows round the map.
-expect-state overlay sky shows
+# The world is not drawn behind the narration, but the sky is: it shows in the window's margins,
+# beside the terminal, and never through the narration's own black ground.
+expect-state overlay sky hidden
 expect-state scene picture=160x80
 
 # The eye before the area's name: its text under the pointer, the whole scene on a click.

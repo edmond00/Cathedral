@@ -1526,11 +1526,10 @@ public static class Config
         public static readonly Vector4 PictureFrameColor = Colors.LightGray75;
 
         /// <summary>
-        /// The narration's empty ground: the sky is drawn behind the location map, and shows through
-        /// this veil wherever the map leaves a cell empty — darker than nothing, so the map's lines
-        /// and text stay legible over a star or a moon.
+        /// The narration's empty ground: black and opaque. The sky is drawn behind the terminal and
+        /// shows in the window's margins beside it, never through the map.
         /// </summary>
-        public static readonly Vector4 SkyVeil = new(0.0f, 0.0f, 0.0f, 0.55f);
+        public static readonly Vector4 SkyVeil = new(0.0f, 0.0f, 0.0f, 1f);
 
         /// <summary>Half the beat of a confrontation's frame and of the confronter's symbol, in milliseconds: lit, then dark.</summary>
         public const long ConfrontationBeatMs = 450;

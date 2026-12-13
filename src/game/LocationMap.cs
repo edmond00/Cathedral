@@ -99,19 +99,22 @@ public sealed class LocationMap
 
     // Box and spacing, in cells. An area is a card: two rows of name on a coloured band, one of
     // detail under it. The gaps leave a lane or two for lines between the margin a box keeps clear.
-    private const int BoxW = 18;
+    private int BoxW => Narration ? 24 : 18;
     /// <summary>
     /// A card's rows. The narration's cards carry a picture of the place above the name
     /// (<see cref="StripRows"/>); every other map keeps the plain three.
     /// </summary>
     private int BoxH => 3 + StripRows;
-    private int StripRows => Narration ? 5 : 0;
-    private const int AreaPitchX = BoxW + 10;
+    private int StripRows => Narration ? 8 : 0;
+    private int AreaPitchX => BoxW + (Narration ? 8 : 10);
     /// <summary>Rows left under a card of the narration's map for the trees hanging from it.</summary>
-    private const int TreeRoom = 12;
+    private const int TreeRoom = 9;
     private int AreaPitchY => BoxH + (Narration ? TreeRoom : 4);
-    private const int SectionPadX = 4, SectionPadTop = 3, SectionPadBottom = 3;
-    private const int SectionGapX = 8, SectionGapY = 4;
+    private int SectionPadX => Narration ? 2 : 4;
+    private int SectionPadTop => Narration ? 2 : 3;
+    private int SectionPadBottom => Narration ? 1 : 3;
+    private int SectionGapX => Narration ? 4 : 8;
+    private int SectionGapY => Narration ? 2 : 4;
     private const int CanvasMargin = 4;
     private const int PanStepX = 12, PanStepY = 6;
     private const int KeyStepX = 4,  KeyStepY = 2;
@@ -267,6 +270,8 @@ public sealed class LocationMap
     private Vector4[] _fineFg = Array.Empty<Vector4>();
     private Vector4[] _fineBg = Array.Empty<Vector4>();
     private bool[] _fineOn = Array.Empty<bool>();
+    // The cells the ground's marks are on: anything else drawn there takes the mark away.
+    private bool[] _groundOn = Array.Empty<bool>();
     private static readonly Vector4 NoGround = Config.Colors.Transparent;
 
     /// <summary>How much the party knows of an area or a way, which is how it is drawn.</summary>
@@ -582,6 +587,8 @@ public sealed class LocationMap
             _fineBg = new Vector4[w * h * 4];
         }
         else Array.Clear(_fineOn);
+        if (_groundOn.Length != w * h) _groundOn = new bool[w * h];
+        else Array.Clear(_groundOn);
 
         void Put(int x, int y, char ch, Vector4 fg, Vector4? bg = null)
         {
@@ -589,6 +596,7 @@ public sealed class LocationMap
             int c = y * w + x;
             glyphs[c] = ch; fgs[c] = fg;
             _fineOn[c] = false;
+            _groundOn[c] = false;
             if (bg is { } b) bgs[c] = b;
         }
 
@@ -905,27 +913,42 @@ public sealed class LocationMap
             var tex = MapGround.For(area, panel.Section.IsInterior);
             int salt = area.StableKey.Aggregate(17, (h, ch) => unchecked(h * 31 + ch));
             float cx = at.X + BoxW / 2f, cy = at.Y + BoxH / 2f;
-            const int ReachX = 13, ReachY = 6;
+            const int ReachX = 14, ReachY = 7;
             int x0 = Math.Max(panel.X + 1, at.X - ReachX), x1 = Math.Min(panel.X + panel.W - 2, at.X + BoxW + ReachX);
             int y0 = Math.Max(panel.Y + 1, at.Y - ReachY), y1 = Math.Min(panel.Y + panel.H - 2, at.Y + BoxH + ReachY);
-            for (int y = y0; y <= y1; y++)
-                for (int x = x0; x <= x1; x++)
+            bool Ground(int x, int y)
+            {
+                if (x < x0 || x > x1 || y < y0 || y > y1) return false;
+                int c = y * canvas.Width + x;
+                return grid.Kind[c] is not (Cell.Box or Cell.BesideBox or Cell.HBorder or Cell.VBorder or Cell.Hard)
+                    && grid.NetA[c] == -1 && grid.NetB[c] == -1;
+            }
+            // Motifs on a loose lattice, each jittered and each one of the kind's few, set more
+            // thickly beside the card and thinning out away from it.
+            const int StepX = 6, StepY = 3;
+            for (int ly = y0; ly <= y1; ly += StepY)
+                for (int lx = x0 + (ly / StepY % 2) * StepX / 2; lx <= x1; lx += StepX)
                 {
-                    int c = y * canvas.Width + x;
-                    if (grid.Kind[c] is Cell.Box or Cell.BesideBox || grid.NetA[c] != -1) continue;
-                    float dx = Math.Max(0f, Math.Abs(x + 0.5f - cx) - BoxW / 2f) / 1.7f;
-                    float dy = Math.Max(0f, Math.Abs(y + 0.5f - cy) - BoxH / 2f);
-                    float near = 1f - MathF.Sqrt(dx * dx + dy * dy) / 7.5f;
+                    int mx0 = lx + (int)(MapGround.Hash(lx, ly, salt + 3) * 3) - 1;
+                    int my0 = ly + (int)(MapGround.Hash(lx, ly, salt + 4) * 2);
+                    float dx = Math.Max(0f, Math.Abs(mx0 + 1 - cx) - BoxW / 2f) / 1.8f;
+                    float dy = Math.Max(0f, Math.Abs(my0 + 0.5f - cy) - BoxH / 2f);
+                    float near = 1f - MathF.Sqrt(dx * dx + dy * dy) / 8f;
                     if (near <= 0f) continue;
-                    for (int q = 0; q < 4; q++)
-                    {
-                        int hx = 2 * x + q % 2, hy = 2 * y + q / 2;
-                        float patch = MapGround.Noise(hx * 0.11f, hy * 0.11f, salt);
-                        float chance = tex.Density * MathF.Pow(near, 1.4f) * (0.25f + 0.9f * patch) * 0.42f;
-                        if (MapGround.Hash(hx, hy, salt) >= chance) continue;
-                        char mark = tex.Marks[(int)(MapGround.Hash(hx, hy, salt + 1) * tex.Marks.Length)];
-                        canvas.PutHalf(hx, hy, mark, MapGround.Ink(tex.Hue, near * (0.6f + 0.4f * patch)));
-                    }
+                    if (MapGround.Hash(lx, ly, salt) >= tex.Density * MathF.Pow(near, 0.7f)) continue;
+                    var motif = tex.Motifs[(int)(MapGround.Hash(lx, ly, salt + 1) * tex.Motifs.Length)];
+                    var ink = MapGround.Ink(tex.Hue, near);
+                    for (int r = 0; r < motif.Length; r++)
+                        for (int i = 0; i < motif[r].Length; i++)
+                        {
+                            char mark = motif[r][i];
+                            if (mark == ' ') continue;
+                            int mx = mx0 + i, my = my0 + r;
+                            // A mark or two missing: a hand drew it, not a stamp.
+                            if (MapGround.Hash(mx, my, salt + 2) < 0.12f) continue;
+                            if (!Ground(mx, my) || canvas.GlyphAt(mx, my) != ' ') continue;
+                            canvas.PutGround(mx, my, mark, ink);
+                        }
                 }
         }
     }
@@ -1051,7 +1074,7 @@ public sealed class LocationMap
         public int Height => _map._canvasH;
 
         /// <summary>A card's width and height in cells.</summary>
-        public int CardWidth => BoxW;
+        public int CardWidth => _map.BoxW;
         public int CardHeight => _map.BoxH;
 
         /// <summary>The row of a card its name starts on, counted from its top: under its picture, if it has one.</summary>
@@ -1059,6 +1082,31 @@ public sealed class LocationMap
 
         /// <summary>Whether one of the map's lines runs through the cell.</summary>
         public bool IsLine(int x, int y) => InBounds(x, y) && (_map._overlay ?? _map._grid).NetA[y * Width + x] != -1;
+
+        /// <summary>
+        /// Which sides the map's lines leave the cell by (1 north, 2 east, 4 south, 8 west), 0 where
+        /// no line runs: a tree's stroke may cross a line, never run along one.
+        /// </summary>
+        public int LineSides(int x, int y)
+        {
+            if (!InBounds(x, y)) return 0;
+            var g = _map._overlay ?? _map._grid;
+            int c = y * Width + x;
+            int m = (g.NetA[c] != -1 ? g.MaskA[c] : 0) | (g.NetB[c] != -1 ? g.MaskB[c] : 0);
+            int sides = 0;
+            if ((m & (1 << N)) != 0) sides |= 1;
+            if ((m & (1 << E)) != 0) sides |= 2;
+            if ((m & (1 << S)) != 0) sides |= 4;
+            if ((m & (1 << W)) != 0) sides |= 8;
+            return sides;
+        }
+
+        /// <summary>Whether a section's edge or its title stands on the cell.</summary>
+        public bool IsBorder(int x, int y)
+            => InBounds(x, y) && _map._grid.Kind[y * Width + x] is Cell.HBorder or Cell.VBorder or Cell.Hard;
+
+        /// <summary>Whether the cell is in the ring round a card, where its frame is drawn.</summary>
+        public bool BesideCard(int x, int y) => InBounds(x, y) && _map._grid.Kind[y * Width + x] == Cell.BesideBox;
 
         /// <summary>The rows under a card an overlay may hang its trees on, a blank one left above the next card.</summary>
         public int TreeRows => TreeRoom - 1;
@@ -1089,6 +1137,7 @@ public sealed class LocationMap
             int c = y * Width + x;
             _glyphs[c] = ch; _fgs[c] = fg;
             _map._fineOn[c] = false;
+            _map._groundOn[c] = false;
             if (bg is { } b) _bgs[c] = b;
         }
 
@@ -1150,6 +1199,25 @@ public sealed class LocationMap
         /// Takes the map's own glyph off a cell — a line running through a tree — and leaves its
         /// ground. Never a card's: a card is not something a tree is drawn over.
         /// </summary>
+        /// <summary>Whether the cell holds only a mark of the ground, which a tree may draw over.</summary>
+        public bool IsGround(int x, int y) => InBounds(x, y) && _map._groundOn[y * Width + x];
+
+        /// <summary>Takes a mark of the ground off the cell, if that is all it holds.</summary>
+        public void ClearGround(int x, int y)
+        {
+            if (!IsGround(x, y)) return;
+            _glyphs[y * Width + x] = ' ';
+            _map._groundOn[y * Width + x] = false;
+        }
+
+        /// <summary>Puts a mark of the ground on the cell.</summary>
+        public void PutGround(int x, int y, char ch, Vector4 fg)
+        {
+            if (!InBounds(x, y)) return;
+            Put(x, y, ch, fg);
+            _map._groundOn[y * Width + x] = true;
+        }
+
         public void Blank(int x, int y)
         {
             if (!InBounds(x, y) || IsCard(x, y)) return;

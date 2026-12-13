@@ -18,25 +18,33 @@ namespace Cathedral.Game;
 /// </summary>
 public static class MapGround
 {
-    /// <summary>The marks of one kind of ground, and the hue they are drawn in.</summary>
-    public sealed record Texture(string Marks, Hue Hue, float Density);
+    /// <summary>
+    /// The motifs of one kind of ground — each a few rows of half-cell marks, a space being no mark
+    /// — the hue they are drawn in, and how thickly they are set round the card.
+    /// </summary>
+    public sealed record Texture(string[][] Motifs, Hue Hue, float Density);
 
     /// <summary>The game's three hues: grey for nature, gold for what is worked and built, purple for water and the underground.</summary>
     public enum Hue { Grey, Gold, Purple }
 
-    private static readonly Texture Wood     = new("♣♠♣'", Hue.Grey, 0.55f);
-    private static readonly Texture Grass    = new("\"\",'", Hue.Grey, 0.50f);
-    private static readonly Texture Field    = new("--=-,", Hue.Gold, 0.60f);
-    private static readonly Texture Wet      = new("~,~'", Hue.Purple, 0.45f);
-    private static readonly Texture Water    = new("≈~≈~", Hue.Purple, 0.55f);
-    private static readonly Texture Rock     = new("∧^∧.", Hue.Grey, 0.45f);
-    private static readonly Texture Sand     = new(".:·.", Hue.Gold, 0.45f);
-    private static readonly Texture Ice      = new("*·.·", Hue.Grey, 0.40f);
-    private static readonly Texture Cave     = new("·∘·.", Hue.Purple, 0.40f);
-    private static readonly Texture Ruin     = new("▚···", Hue.Grey, 0.40f);
-    private static readonly Texture Street   = new("∘··∘", Hue.Gold, 0.45f);
-    private static readonly Texture Indoors  = new("·.··", Hue.Purple, 0.35f);
-    private static readonly Texture Open     = new("\",\"'", Hue.Grey, 0.45f);
+    private static Texture T(Hue hue, float density, params string[] motifs)
+        => new(motifs.Select(m => m.Split('/')).ToArray(), hue, density);
+
+    // A clump of crowns; a parcel of furrows; a reach of waves; a range of peaks. What an old map
+    // draws a place's ground with, so the eye reads it as a kind of country and not as dust.
+    private static readonly Texture Wood    = T(Hue.Grey, 0.95f, "♣♠/ ♣", "♠♣♣", " ♠/♣♠");
+    private static readonly Texture Grass   = T(Hue.Grey, 0.80f, "\" \"", "\",", " ,/\"");
+    private static readonly Texture Field   = T(Hue.Gold, 0.90f, "===/===", "====", "---/---");
+    private static readonly Texture Wet     = T(Hue.Purple, 0.80f, "~,~", ",~", "~ ,");
+    private static readonly Texture Water   = T(Hue.Purple, 0.90f, "~≈~", "≈~/ ~≈", "~~");
+    private static readonly Texture Rock    = T(Hue.Grey, 0.80f, " ^/∧∧", "∧^∧", "^∧");
+    private static readonly Texture Sand    = T(Hue.Gold, 0.75f, ". :", ":.", " ·/. ");
+    private static readonly Texture Ice     = T(Hue.Grey, 0.70f, "* ·", "·*", "*");
+    private static readonly Texture Cave    = T(Hue.Purple, 0.70f, "∘ ·", "·∘", "∘");
+    private static readonly Texture Ruin    = T(Hue.Grey, 0.70f, "▚ ▚", "·▚", "▚");
+    private static readonly Texture Street  = T(Hue.Gold, 0.75f, "∘∘∘", "∘ ∘/ ∘", "∘∘");
+    private static readonly Texture Indoors = T(Hue.Purple, 0.65f, "· ·", "·", "·  ·");
+    private static readonly Texture Open    = T(Hue.Grey, 0.75f, "\" ,", "'\"", "\"");
 
     /// <summary>The texture of <paramref name="area"/>'s ground, by what kind of area it is.</summary>
     public static Texture For(Area area, bool interior)
@@ -60,7 +68,7 @@ public static class MapGround
     /// <summary>A mark's ink at a strength of 0 (barely there) to 1 (beside its card).</summary>
     public static Vector4 Ink(Hue hue, float strength)
     {
-        float l = 0.15f + 0.19f * strength;
+        float l = 0.18f + 0.24f * strength;
         return hue switch
         {
             Hue.Gold   => new Vector4(l * 1.10f, l * 0.98f, l * 0.62f, 1f),

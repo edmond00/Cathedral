@@ -806,21 +806,24 @@ listed in a pale straw where a general mind is white** (`Config.ThinkingModusMen
 ModusMentisWillColor`): one shade apart, enough to see which minds look and think only toward what
 they want, without sorting the list into two kinds.
 
-**The trees hang in a fixed room.** Rows of cards stand `TreeRoom` apart (the map's layout is
-routed once and does not move as trees grow), which leaves `canvas.TreeRows` = 11 rows under a card.
-A tree takes from the map only the cells it is drawn on: there was a panel the card's width behind
-it, which hid a line running under a card behind a tree two cells wide. A way's tree hangs in the
-open map and is never drawn over a card (`MapCanvas.IsCard`). When a card's trees need more, the
-elements with something left to do — an act waiting, a `?`, a content — are drawn first and the last
-row reads `+N` for the finished ones not shown. Nothing clickable is ever what is cut.
+**The trees are laid out, every frame, where there is room** (`MapTreeOverlay.Layout.cs`). Rows of
+cards stand `TreeRoom` apart (the map's layout is routed once and does not move as trees grow), but
+a tree is not confined to a box under its card: each node tries a few places off its parent — on its
+row first, then rows above and below, a little further out — and keeps the first where the node,
+the stroke joining it and its whole subtree fit (`Lay`, with a budget past which the rest is laid
+where it first fits). What is taken is a grid (`_occ`): the cards and the ring round them, the
+sections' edges and titles, the ways' symbols, the way out, and every tree laid before, notes
+included (`ReserveNote` holds the cells a note will be written in). A place among other nodes costs
+more (`Crowd`), so branches keep air between them. A card's elements branch off the stem under its
+root, rows downward; a way's tree off a stem from its symbol. When an element fits nowhere it is
+left out and the stem ends on `+N` — unless something under it still answers a click, in which case
+it is put where it must stand (`Force`). Nothing clickable is ever what is cut.
 
-**A tree is drawn over the map's lines, gaps included.** The overlay paints last, so a tree's own
-cells always covered a line — but a line still showed through the cells *between* them, and the way
-out's line running down between an act and its `↺` read as the line drawn over the tree. The overlay
-notes the cells of each tree as it draws them (`Track` / `Took`) and, once it is down, takes the
-map's glyph off whatever lies between the first and the last of them on each row (`Settle`,
-`MapCanvas.Blank` — never a card's cell). Only between: a line beside a tree, or under a card where
-no tree reaches, is left alone, which is what the old card-wide panel got wrong.
+**A tree crosses the map's lines and never runs along them.** `Open` lets a stroke through a cell
+of a line only at right angles (`MapCanvas.LineSides`), and no node stands on one. Where a branch
+crosses a line the line is kept and the branch passes under it (`Flush` draws nothing there). The
+marks of the ground (`MapGround`, `MapCanvas.IsGround`) are not obstacles: a tree draws over them,
+and clears a cell of them round itself.
 
 **A click on an observed element folds its tree away, and another brings it back**
 (`ThoughtNode.Folded`, `CanFold`). Folded, the element is drawn alone with `…` beside it
@@ -1081,9 +1084,10 @@ would stop them (see "Crime").
 **The narration is the whole screen.** `NarrativeUI` has no padding: the map, its header and its
 status row fill the terminal, closed by a rail down each side. `RunModeEnter` turns the world off for
 `LocationInteraction` and `GetUp` but keeps the sky: the terminal is square and the window is not, so
-the sky fills the margins, and inside the terminal it shows through every cell the map leaves empty,
-under a veil (`Config.NarrativeUI.SkyVeil`, black at 0.55: the narration's `Ground` and the map's
-`Canvas`). Cards, lines, sections and boxes keep their own grounds. Only `ChildhoodReminescence`
+the sky fills the margins. Inside the terminal the ground is opaque black
+(`Config.NarrativeUI.SkyVeil`: the narration's `Ground` and the map's `Canvas`), so the sky is seen
+round the map and never behind it; it was a veil at 0.55 once, and the stars read as noise under the
+trees. Cards, lines, sections and boxes keep their own grounds. Only `ChildhoodReminescence`
 turns the sky off too. `inspect overlay` reads `sky shows|hidden|off see_through=<cells>`. A visit used to
 be a window with the world turning behind it.
 

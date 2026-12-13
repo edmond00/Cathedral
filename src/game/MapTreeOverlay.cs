@@ -188,7 +188,7 @@ public sealed class MapFrame
 /// through the middle of one. An element the player folded away (<see cref="ThoughtNode.Folded"/>)
 /// is drawn alone, with a mark that there is more.</para>
 /// </summary>
-public sealed class MapTreeOverlay : LocationMap.IMapOverlay
+public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
 {
     // The game's three hues: grey for what is told, yellow for what a click acts on and for gain,
     // purple for enemies and for what failed.
@@ -207,12 +207,6 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
     // Set while a way's tree is drawn: it hangs in the open map, and stops at a card.
     private bool _keepOffCards;
 
-    // The cells of the tree being drawn, and on each of its rows the first and the last of them.
-    // A tree is drawn over the map's lines: once it is down, whatever the map had between two of
-    // its cells on a row is taken off (Settle), so a line never runs through the middle of one.
-    private readonly HashSet<(int X, int Y)> _treeCells = new();
-    private readonly Dictionary<int, (int Min, int Max)> _treeSpans = new();
-
     // While somebody is confronted, the cells left lit: the framed cards, the trees under them and
     // whatever still answers a click. Everything else on the map goes into the shade.
     private readonly HashSet<(int X, int Y)> _lit = new();
@@ -220,7 +214,6 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
     // The tree being drawn hangs under a confronted card: all of it stays lit, records included.
     private bool _litTree;
     private const float ShadeInk = 0.42f, ShadeGround = 0.55f;
-    private bool _tracking;
 
     public int BandRoom(Area area)
         => Frame?.Cards.FirstOrDefault(c => c.Area.Id == area.Id)?.Tokens.Count ?? 0;
@@ -237,6 +230,7 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
         _strokeCells.Clear();
         _notes.Clear();
         _alarm = Frame.Cards.Any(c => c.Confronted);
+        BeginLayout(canvas);
         foreach (var card in Frame.Cards)
             if (canvas.CardOf(card.Area) is { } at)
             {
@@ -267,9 +261,7 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
                         if (!canvas.IsCard(spot.X, spot.Y)) canvas.Put(spot.X, spot.Y, way.Glyph, DisabledInk);
                         continue;
                     }
-                    Track();
                     PaintWay(canvas, way, spot.X, spot.Y, spot.Vertical, spot.Up, hang: spot == hung);
-                    Settle(canvas);
                 }
         }
         _keepOffCards = false;
@@ -290,7 +282,9 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
                 for (int dx = -1; dx <= 1; dx++)
                 {
                     var n = (x + dx, y + dy);
+                    if (canvas.IsCard(n.Item1, n.Item2)) continue;
                     if (!_strokeCells.Contains(n) && !_inked.Contains(n)) canvas.ClearHalves(n.Item1, n.Item2);
+                    canvas.ClearGround(n.Item1, n.Item2);
                 }
         _inked.Clear();
 
@@ -372,9 +366,8 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
     /// </summary>
     private void PaintTrees(LocationMap.MapCanvas canvas, CardFrame card, List<ThoughtNode> hanging, int bx, int by)
     {
-        Track();
         int y = by + canvas.CardHeight, trunk = bx;
-        int stem = 2 * trunk, top = 2 * y, open = N;
+        var port = (Stem: 2 * trunk, From: 2 * y, Open: N);
         // The tree's own root, over everything observed here: the elements branch from under it,
         // and a click on it folds the whole tree away. Folded, it stands alone with the mark that
         // there is more.
@@ -384,48 +377,50 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
             // In the trunk's own ink: the root is where the tree's lines start, not one more thing
             // standing in the place. What says it can be clicked is the pointer over it.
             Symbol(canvas, trunk, y, Config.Symbols.MapRoot, StemInk, root);
+            Take(trunk, y, Solid);
             if (card.Folded)
             {
                 Symbol(canvas, trunk + 1, y, Config.Symbols.MapFolded, Config.Colors.BrightYellow, root);
-                Flush(canvas);
-                Settle(canvas);
+                Take(trunk + 1, y, Solid);
                 return;
             }
-            top = 2 * y + 2;
-            y++;
+            port = (2 * trunk, 2 * y + 2, N);
         }
-        // What does not fit is what is finished: the elements with something left to do come first.
-        int room = canvas.TreeRows - (Frame.AreaRoots ? 1 : 0);
-        int shown = hanging.Count, used = hanging.Sum(Rows);
-        if (used > room)
-        {
-            hanging = hanging.OrderBy(n => HasBusiness(n) ? 0 : 1).ToList();
-            // One row is kept to say how many are not shown.
-            shown = 0; used = 0;
-            while (shown < hanging.Count && used + Rows(hanging[shown]) <= room - 1)
-                used += Rows(hanging[shown++]);
-        }
-        int hidden = hanging.Count - shown;
+        var rows = Enumerable.Range(y + 1, MaxTreeRows).ToList();
 
-        for (int i = 0; i < shown; i++)
+        // Everything observed here, each on a row of its own off the stem, and its tree sprawling
+        // to the right wherever there is room. What does not fit is what is finished: the elements
+        // with something left to do are always drawn.
+        int missed = 0;
+        _budget = LayBudget;
+        var spots = LayChildren(hanging.Cast<object>().ToList(), trunk, y, live: true, said: null, lit: true, noteRow: true,
+                                fromElement: false, port, trunk + 2, rows,
+                                item => item is ThoughtNode n && HasBusiness(n), ref missed);
+        DrawSpots(canvas, spots);
+        if (missed > 0)
         {
-            bool live = hanging[i].Kind == ThoughtNodeKind.Element || hanging[i].IsLive;
-            Branch(stem, top, open, 2 * y + Lane(trunk, y), 2 * (trunk + 2) - 1, BranchInk(hanging[i], live));
-            Place(canvas, hanging[i], trunk + 2, ref y, live, noteRow: true);
-        }
-        if (hidden > 0)
-        {
-            Branch(stem, top, open, 2 * y + Lane(trunk, y), 2 * (trunk + 2) - 1, DoneStemInk);
-            string more = $"+{hidden}";
-            for (int i = 0; i < more.Length; i++)
+            string more = $"+{missed}";
+            foreach (int r in rows)
             {
-                canvas.Put(trunk + 2 + i, y, more[i], DeadInk);
-                Took(trunk + 2 + i, y);
+                bool fits = Enumerable.Range(trunk + 1, more.Length + 1).All(x => Open(x, r, 0) || (x == trunk + 1 && Open(x, r, H)));
+                if (!fits || !Enumerable.Range(y + 1, r - y).All(rr => Open(trunk, rr, V, -1) || _occ.ContainsKey((trunk, rr)))) continue;
+                Branch(port.Stem, port.From, port.Open, 2 * r + Lane(trunk, r), 2 * (trunk + 2) - 1, DoneStemInk);
+                for (int i = 0; i < more.Length; i++)
+                {
+                    canvas.Put(trunk + 2 + i, r, more[i], DeadInk);
+                    Took(trunk + 2 + i, r);
+                    Take(trunk + 2 + i, r, Solid);
+                }
+                break;
             }
         }
         Flush(canvas);
-        Settle(canvas);
     }
+
+    /// <summary>How far down under its card a tree may reach, in rows.</summary>
+    private const int MaxTreeRows = 16;
+    /// <summary>How many subtrees a tree may try and give up before it lays the rest where they first fit.</summary>
+    private const int LayBudget = 400;
 
     /// <summary>
     /// The frame round a card somebody is confronted on: a double line one cell outside it, in the
@@ -448,35 +443,10 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
         Edge(x0, y0, '╔'); Edge(x1, y0, '╗'); Edge(x0, y1, '╚'); Edge(x1, y1, '╝');
     }
 
-    /// <summary>Starts taking note of the cells a tree is drawn on.</summary>
-    private void Track()
-    {
-        _treeCells.Clear();
-        _treeSpans.Clear();
-        _tracking = true;
-        _symbolCells.Clear();
-    }
-
     private void Took(int x, int y)
     {
         _taken.Add((x, y));
         if (_litTree) _lit.Add((x, y));
-        if (!_tracking) return;
-        _treeCells.Add((x, y));
-        _treeSpans[y] = _treeSpans.TryGetValue(y, out var span) ? (Math.Min(span.Min, x), Math.Max(span.Max, x)) : (x, x);
-    }
-
-    /// <summary>
-    /// The tree is down: on each of its rows, what the map had between its first and its last cell
-    /// is taken off. Only there — a line beside a tree, or under a card where no tree reaches, is
-    /// left as it was.
-    /// </summary>
-    private void Settle(LocationMap.MapCanvas canvas)
-    {
-        _tracking = false;
-        foreach (var (y, (min, max)) in _treeSpans)
-            for (int x = min + 1; x < max; x++)
-                if (!_treeCells.Contains((x, y))) canvas.Blank(x, y);
     }
 
     /// <summary>The rows <paramref name="node"/> and everything under it are drawn on.</summary>
@@ -585,34 +555,30 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
         if (way.Root is not { Folded: true }) items.AddRange(way.Strays);
         if (!hang || items.Count == 0) return;
 
-        // Where each branch starts: one under another, from the top.
-        int total = items.Sum(RowsOf);
-        int top = vertical ? (up ? y - total + 1 : y) : (up ? y - total : y + 1);
-        var starts = new List<int>();
-        for (int i = 0, r = top; i < items.Count; r += RowsOf(items[i]), i++) starts.Add(r);
-
-        // The stem: down (or up) from under the symbol where the line runs across, and from its
-        // right where the line runs down, every branch an elbow off it.
-        int stem, from, open, childX;
-        if (vertical) { stem = 2 * x + 2; from = 2 * y + Lane(x, y); open = W; childX = x + 3; }
-        else { stem = 2 * x; from = up ? 2 * y - 1 : 2 * y + 2; open = up ? S : N; childX = x + 2; }
-
-        for (int i = 0; i < items.Count; i++)
+        // Its own place on the line is free to it, and the stem leaves from there.
+        for (int dx = -1; dx <= 1; dx++) _occ.Remove((x + dx, y));
+        Take(x, y, Solid);
+        (int Stem, int From, int Open) port;
+        int childX;
+        List<int> rows;
+        if (vertical)
         {
-            int row = starts[i];
-            bool live = items[i] is not ThoughtNode n || n.IsLive || n.Kind == ThoughtNodeKind.Element;
-            Branch(stem, from, open, 2 * row + Lane(stem, row), 2 * childX - 1,
-                   items[i] is ThoughtNode node ? BranchInk(node, live) : StemInk);
-            switch (items[i])
-            {
-                case ThoughtNode child:
-                    Place(canvas, child, childX, ref row, live, noteRow: true);
-                    break;
-                case List<MapSymbol> shelf:
-                    PaintShelf(canvas, shelf, childX, row);
-                    break;
-            }
+            port = (2 * x + 2, 2 * y + Lane(x, y), W);
+            childX = x + 3;
+            rows = new List<int> { y };
+            for (int d = 1; d <= 7; d++) { rows.Add(y + d); rows.Add(y - d); }
         }
+        else
+        {
+            port = up ? (2 * x, 2 * y - 1, S) : (2 * x, 2 * y + 2, N);
+            childX = x + 2;
+            rows = Enumerable.Range(1, 9).Select(d => up ? y - d : y + d).ToList();
+        }
+        int missed = 0;
+        _budget = LayBudget;
+        var spots = LayChildren(items, x, y, live: true, said: null, lit: true, noteRow: true,
+                                fromElement: false, port, childX, rows, _ => true, ref missed);
+        DrawSpots(canvas, spots);
         Flush(canvas);
     }
 
@@ -829,7 +795,7 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
     private readonly HashSet<(int X, int Y)> _symbolCells = new();
     // Every cell a tree took this frame, and the notes to trail once every tree is down.
     private readonly HashSet<(int X, int Y)> _taken = new();
-    private readonly List<(int Hx, int Hy, string Text, Vector4 Ink, bool Lit)> _notes = new();
+    private readonly List<(int Hx, int Hy, string Text, Vector4 Ink, bool Lit, int Max)> _notes = new();
 
     private static Vector4 BranchInk(ThoughtNode node, bool live) => live ? StemInk : DoneStemInk;
 
@@ -939,6 +905,8 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
             var cell = (hx >> 1, hy >> 1);
             if (_symbolCells.Contains(cell) || !canvas.InBounds(cell.Item1, cell.Item2)) continue;
             if (_keepOffCards && canvas.IsCard(cell.Item1, cell.Item2)) continue;
+            // Where a tree crosses a line of the map the line is kept: the branch passes under it.
+            if (canvas.LineSides(cell.Item1, cell.Item2) != 0) continue;
             if (cleared.Add(cell))
             {
                 if (!canvas.IsFine(cell.Item1, cell.Item2) || !_strokeCells.Contains(cell))
@@ -964,7 +932,7 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
     private void Note(int tip, int row, string? said, bool live)
     {
         if (string.IsNullOrWhiteSpace(said)) return;
-        _notes.Add((2 * (tip + 1) + 1, 2 * row + 1, said, live ? NoteInk : DoneNoteInk, _litTree));
+        _notes.Add((2 * (tip + 1) + 1, 2 * row + 1, said, live ? NoteInk : DoneNoteInk, _litTree, 34));
     }
 
     /// <summary>
@@ -974,12 +942,11 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
     /// </summary>
     private void PaintNotes(LocationMap.MapCanvas canvas)
     {
-        const int MaxHalves = 34;
-        foreach (var (hx, hy, said, ink, lit) in _notes)
+        foreach (var (hx, hy, said, ink, lit, maxHalves) in _notes)
         {
             string text = Clause(said);
             int room = 0;
-            while (room < Math.Min(MaxHalves, text.Length) && Free(canvas, (hx + room) >> 1, hy >> 1)) room++;
+            while (room < Math.Min(maxHalves, text.Length) && Free(canvas, (hx + room) >> 1, hy >> 1)) room++;
             // A cell of margin before whatever stopped it.
             if (room < text.Length) room = Math.Max(0, room - 2);
             if (room < text.Length)
@@ -1014,7 +981,7 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
     {
         if (!canvas.InBounds(x, y) || canvas.IsCard(x, y) || _taken.Contains((x, y))) return false;
         char g = canvas.GlyphAt(x, y);
-        return g == ' ' || LineGlyphs.Contains(g);
+        return g == ' ' || canvas.IsGround(x, y) || LineGlyphs.Contains(g);
     }
 
     private const string LineGlyphs = "━┃┏┓┗┛┣┫┳┻╋┿┅┇─│╭╮╰╯├┤┬┴┼┄┆┈┊";
