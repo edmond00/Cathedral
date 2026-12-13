@@ -5,7 +5,7 @@ namespace Cathedral.Game.Narrative.Rules.Choice;
 /// <summary>
 /// A <see cref="MoralLevel.High"/> action modus mentis asked to carry out a crime refuses, with no
 /// question put to it — the refusal is the rule's, as <see cref="ExamineActionNeedsObservationRule"/>'s
-/// is, so the judge is not asked for one it might not give.
+/// is, so it does not hang on how well the mind happens to fit the act.
 ///
 /// <para>The action-side half of the morality design, mirroring <see cref="HighMoralityAvoidsCrimeRule"/>
 /// on the thinking side and <see cref="LowMoralityNeverRefusesCrimeRule"/> on this one. It used to be

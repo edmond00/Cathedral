@@ -24,23 +24,25 @@ wait mode LocationInteraction 60
 advance 12 180
 expect-state will "will bargaining steps=2 first="
 
-click observe "poultry_keeper"
-choose childhood_memory
+click observe "poultry_keeper" with childhood_memory
 advance 12 180
-click think "poultry_keeper"
-choose bargaining
+click think "poultry_keeper" with bargaining
+advance 12 180
+click means
 advance 12 180
 expect-state texts "I must first"
 
-click think "poultry_keeper"
-choose bargaining
+click think "poultry_keeper" with bargaining
+advance 12 180
+click means
 advance 12 180
 expect-state trees ask him to take me to the coop
 expect-state trees follow him at a distance
 expect-no-state texts "nothing else comes to mind"
 
-click think "poultry_keeper"
-choose bargaining
+click think "poultry_keeper" with bargaining
+advance 12 180
+click means
 advance 12 180
 expect-state texts "nothing else comes to mind"
 expect-no-state texts "that does nothing for it"

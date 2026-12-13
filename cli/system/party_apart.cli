@@ -29,11 +29,11 @@ wait
 expect [BRINDLETAIL]
 strategy succeed
 goal move
-click observe "Test Field"
-choose birdsong
+click observe "Test Field" with birdsong
 advance 12 180
-click think "Test Field"
-choose birdsong
+click think "Test Field" with birdsong
+advance 12 180
+click means
 advance 12 180
 click act move
 advance 12 180
@@ -55,11 +55,11 @@ expect-state where Test Yard
 goal attack
 # The plowman is watching: only a discreet means may try a blow in front of him.
 means stealth
-click observe "farmer"
-choose childhood_memory
+click observe "farmer" with childhood_memory
 advance 12 180
-click think "farmer"
-choose ripelore
+click think "farmer" with ripelore
+advance 12 180
+click means
 advance 12 180
 click act attack
 advance 12 180

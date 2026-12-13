@@ -66,7 +66,7 @@ public sealed record ActionPath(IReadOnlyList<PathStep> Steps, int ToolStep, Wil
 /// (<see cref="ActionPath.Unarmed"/>), goal and tool-required steps alike, whatever the body carries; and
 /// an act the will wants that is offered right here is taken as it stands, even while the plan means to
 /// fetch something for it (<see cref="PathThrough"/>, <see cref="WaysThrough"/>). The implement is
-/// settled on the click: <c>RequiredToolRule</c> asks for it, and the critic judges what is handed over.</para>
+/// settled on the click: <c>RequiredToolRule</c> asks for it, and the fit (<c>ToolFit</c>) scores what is handed over.</para>
 ///
 /// <para><b>Cost.</b> Measured over every location factory: a path is found in under a millisecond
 /// on average and 16 ms at worst, and an exhausted search — the will has nothing to do in this place —

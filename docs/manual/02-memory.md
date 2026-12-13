@@ -33,16 +33,16 @@ A modus mentis is defined by a fixed set of properties, listed below.
 7. It has a **kind of memory**: procedural, semantic or sensory. This decides which long-term module
    can store it (see §5).
 8. It has a **moral level**: low, medium or high.
-9. It has a **readiness to doubt** if it has the Thinking function (see the subsection below).
+9. It has **leanings**: what it is drawn to and what it is averse to (see the subsection below).
 10. It may be **discreet**: it acts quietly, out of sight. A discreet modus mentis is one degree
     harder to notice (see [Chapter VI](06-narration.md)).
 11. It has a **level**, and progress in experience points toward the next level.
 
 | Function | What it does |
 |---|---|
-| **Observation** | Perceives: chooses what in the scene to attend to, and describes what it finds. |
-| **Thinking** | Deliberates: chooses a goal and proposes acts that might reach it. |
-| **Action** | Performs: it is consulted when an act is carried out, and may refuse. |
+| **Observation** | Perceives: it observes the things it is paired with, and describes what it finds. |
+| **Thinking** | Deliberates: it thinks of an act that an observed thing allows. |
+| **Action** | Performs: it is asked to carry out an act, and accepts more or less willingly, or refuses. |
 | **Speaking** | Speaks: it supplies the replies in a conversation. |
 | **Fighting** | Unlocks fighting skills. It does nothing else by itself. |
 | **Emotion** | Feels: it reacts to the result of an act and produces a humor in the spleen. |
@@ -96,15 +96,16 @@ A **will** is a modus mentis with the Will function: a desire for particular, re
 3. A modus mentis with neither Thinking nor Action always has a medium moral level.
 4. Reason: a principled way of perceiving would be a claim nothing in the game could honour.
 
-### Readiness to doubt
+### Leanings
 
-1. Every modus mentis with the Thinking function has a readiness to doubt: low, medium or high.
-2. It matches the modus mentis's temper. One that questions, weighs and checks is high. One that
-   knows at a glance, trusts a sense, a feeling or an instinct, or follows a fixed code is low.
-3. It sets how often a thought can be tried again when its proposal comes to nothing, and whether
-   that proposal can be doubted (see
-   [Chapter VI §5](06-narration.md#5-observing-thinking-and-acting)).
-4. A will declares no readiness to doubt, and counts as medium.
+1. Every modus mentis has leanings: a fixed set of subjects it is drawn to, each more or less strongly, and sometimes subjects it is averse to.
+2. The leanings follow from what the modus mentis is, as its description gives it. They never change, and they are the same for every function it has.
+3. Every thing, every manner of acting, every implement and every reply in a conversation has fixed properties of the same sort: what it is about.
+4. Setting the leanings of a modus mentis against what a thing or an act is about gives its **fit** for it (see [Chapter VI §5](06-narration.md#5-observing-thinking-and-acting)).
+5. Fit decides which modus mentis observes a thing, which thinks of an act, which may carry it out and how willingly, and which reply a speaking modus mentis gives.
+6. No chance enters fit. The same modus mentis set against the same thing always gives the same result.
+7. A modus mentis is either of one province or broad. A broad one has weaker leanings, and suits moderately anything it has no leaning about.
+8. An aversion is what a modus mentis would refuse, not merely what it lacks.
 
 ## 2. Who can learn a modus mentis
 
@@ -270,15 +271,16 @@ mentis is content and is not listed here.
 **Rules**
 
 1. A modus mentis with several functions is consulted in each role.
-2. An **observation** modus mentis is asked what is worth attending to, and describes what it finds.
-   It chooses among the things of the kind asked for that the character has not yet observed.
-3. A **thinking** modus mentis is asked what to want. It picks a goal from what the observed object
-   allows. Its moral level decides whether crimes are offered to it at all.
-4. An **action** modus mentis is asked whether it is willing, and how willingly. Its moral level
-   decides whether it refuses a crime outright or cannot refuse one at all. Whether it is discreet
-   decides what a failure costs.
+2. An **observation** modus mentis observes the things it is paired with: those it fits best among
+   the character's observing modi mentis. It describes what it finds, or refuses when its fit is too
+   poor.
+3. A **thinking** modus mentis thinks of an act that an observed thing allows: one it fits best among
+   the character's thinking modi mentis. Its moral level decides whether it thinks of crimes at all.
+4. An **action** modus mentis is asked to carry out an act a thought produced. Its fit decides
+   whether it is eager, willing or reluctant, or refuses. Its moral level decides whether it refuses
+   a crime outright or cannot refuse one at all. Whether it is discreet decides what a failure costs.
 5. A **speaking** modus mentis supplies a reply in a conversation, and its level joins the pool that
-   decides the exchange.
+   decides the exchange. It also speaks of an observed thing to a companion.
 6. A **fighting** modus mentis unlocks a fighting skill and adds its level to that skill's dice. It
    is never consulted directly.
 7. An **emotion** modus mentis is asked nothing. It declares in advance which kinds of result move
@@ -287,15 +289,16 @@ mentis is content and is not listed here.
 
 ### How a will chooses
 
-A will is asked nothing either. It is told the shortest course of acts from where the character
+A will does not go by fit alone. It follows the shortest course of acts from where the character
 stands to an act it wants.
 
-1. In observation, a will attends only to the first act of such a course.
+1. In observation, a will attends only to the first act of such a course: it is paired with a thing
+   that allows that act, and with nothing else.
 2. Wants are weighed by distance alone: the nearest is pursued, whichever it is.
 3. Between wants equally near, the will pursues the one listed first.
 4. If several courses are equally short (two people to strike, two bushes to pick), the first act of
    any of them will do.
-5. In deliberation a will is less strict. It proposes the first act of any course of at most 3 acts,
+5. In deliberation a will is less strict. It thinks of the first act of any course of at most 3 acts,
    the wanted act included, or of any course as short as the shortest in the place (see
    [Chapter VI §6](06-narration.md#6-rules-of-action-and-rules-of-choice)).
 6. A course is worked out through the place itself: walking, climbing, crossing, opening doors,
@@ -306,8 +309,8 @@ stands to an act it wants.
    a lock.
 9. An implement is never a condition of the course. If none can be had in the place, the course is
    worked out without one, whatever the character carries.
-10. A wanted act offered where the character stands is proposed even if an implement could be fetched
-    first. The implement is asked for only when the act is carried out (see
+10. A wanted act allowed where the character stands is thought of even if an implement could be
+    fetched first. The implement is needed only when the act is rolled (see
     [Chapter VI](06-narration.md)).
 11. A course cannot pass through anything whose result is not known in advance: a fight, a roll, a
     conversation.
@@ -316,12 +319,12 @@ stands to an act it wants.
 13. A want is either to buy or to sell, never both.
 14. A will to sell accepts as its goal only a trader who would buy something the character carries,
     and looks for nothing else in a place.
-15. If no course to any of its wants exists in the place, the will refuses everything there, and says
-    it would have to leave to find what it wants.
-16. A will with the Action function carries out the act it wants itself, and never refuses an act of
-    its own course.
-17. The acts that lead up to the wanted act are chosen like any goal's means: the will is one of the
-    candidates, and if the chosen modus mentis refuses, the same act can be tried with another.
+15. If no course to any of its wants exists in the place, the will is paired with nothing there and
+    thinks of nothing. Only leaving offers what it wants.
+16. A will with the Action function is a means for the act it wants: it is always eager for it, and
+    it never refuses an act of its own course.
+17. The acts that lead up to the wanted act have their means ranked like any act's: the will is one
+    of the candidates, and if one means refuses, another can be asked.
 18. A will does not narrow speech. A will with the Speaking function replies in any conversation,
     whatever it wants. A will without it replies in none.
 19. Nearly every will whose wanted act is a conversation has the Speaking function.
@@ -338,7 +341,8 @@ stands to an act it wants.
 | Source | An organ or region a modus mentis rests on: one region, or two organs. |
 | Capability | Speech, handcraft or abstraction; what an anatomy has and a modus mentis may require. |
 | Moral level | Low, medium or high; how readily a thinking or action modus mentis accepts deception and violence. |
-| Readiness to doubt | Low, medium or high; how often a thinking modus mentis retries or doubts a proposal. |
+| Leanings | What a modus mentis is drawn to and averse to; fixed, and what its fit for a thing or an act is worked out from. |
+| Fit | How well a modus mentis suits a thing, an act or a reply; it decides which modus mentis answers. |
 | Discreet | Acting quietly; one degree harder to notice. |
 | Maximum level | 1 + the contributions of a modus mentis's sources; lowered by wounds. |
 | Contribution | What one source adds to a maximum level: 0 to +3 for an organ, 0 to +6 for a region, −1 or −2 when wounded. |

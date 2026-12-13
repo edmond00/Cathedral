@@ -24,11 +24,11 @@ strategy fail-dice
 goal examine
 advance 12 180
 
-click observe "Test Giant Tree"
-choose childhood_memory
+click observe "Test Giant Tree" with childhood_memory
 advance 12 180
-click think "Test Giant Tree"
-choose ripelore
+click think "Test Giant Tree" with ripelore
+advance 12 180
+click means
 advance 12 180
 
 # --- one point left: the act is offered ---

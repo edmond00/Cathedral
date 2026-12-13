@@ -19,11 +19,11 @@ strategy fail-dice
 goal move
 advance 12 180
 
-click observe "Test Yard"
-choose childhood_memory
+click observe "Test Yard" with childhood_memory
 advance 12 180
-click think "Test Yard"
-choose ripelore
+click think "Test Yard" with ripelore
+advance 12 180
+click means
 advance 12 180
 
 expect ○

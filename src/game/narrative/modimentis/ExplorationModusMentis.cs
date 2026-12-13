@@ -19,7 +19,6 @@ public class ExplorationModusMentis : ModusMentis
     /// An ordinary mind, not a will. As a will it wanted to follow paths and refused the scouting, the water and the shelter its description reads country for; working out unknown ground is a manner of moving anywhere wild, so no list of targets could make it a desire.
     /// </summary>
     public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking, ModusMentisFunction.Emotion };
-    public override DoubtLevel? Doubt => DoubtLevel.Medium;
     public override string[] Organs        => new[] { "eyes", "feet" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
 

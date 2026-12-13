@@ -21,11 +21,11 @@ strategy fail-dice
 goal hide_and_wait
 advance 12 180
 
-click observe "Test Hay Pile"
-choose childhood_memory
+click observe "Test Hay Pile" with childhood_memory
 advance 12 180
-click think "Test Hay Pile"
-choose ripelore
+click think "Test Hay Pile" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 

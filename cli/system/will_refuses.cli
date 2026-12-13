@@ -28,11 +28,11 @@ expect-state will "will lockpicking steps=2"
 expect-state will "will winnowing steps=none"
 
 # Not this way: no action, and the way named.
-click observe "Test Berry Bush"
-choose childhood_memory
+click observe "Test Berry Bush" with childhood_memory
 advance 12 180
-click think "Test Berry Bush"
-choose lockpicking
+click think "Test Berry Bush" with lockpicking
+advance 12 180
+click means
 advance 12 180
 expect-state texts "I want to pick a lock: to unlock"
 expect-state texts "but that does nothing for it, and I leave it be"
@@ -44,9 +44,8 @@ expect-state trees refusal mind=lockpicking
 expect-state noetic points=6/8
 
 # Not this way, with a person at the end of it: named, not pronounced.
-click think "Test Berry Bush"
+click think "Test Berry Bush" with lockpicking
 expect-state popup lockpicking(refused)
-choose lockpicking
 expect-state noetic points=6/8
 choose pugilitas
 advance 12 180
@@ -54,8 +53,7 @@ expect-state texts ": to attack the"
 expect-no-state texts "attack him"
 
 # Not in this place: the focus is refused, and why.
-click observe thing
-choose winnowing
+click observe thing with winnowing
 advance 12 180
 expect-state texts "have to leave it"
 quit

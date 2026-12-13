@@ -447,7 +447,7 @@ public abstract class SceneFactory
 
             // Named by the kind, never the individual: a beast is "the triceratops" to the player
             // (NpcLabelResolver), and tracks named after its generated name ("Torntread Tracks") told
-            // the player a name nobody gave and told the choice judge nothing at all. Shallow
+            // the player a name nobody gave. Shallow
             // wildlife is already named by its kind. Two of a kind in one area leave one sign.
             string kind = npc.Entity is Npc.NpcEntity named ? named.SpeciesName : npc.Entity.DisplayName;
             string species = kind.ToLowerInvariant();

@@ -19,11 +19,11 @@ advance 12 180
 
 strategy succeed
 goal move
-click observe "Test Field"
-choose childhood_memory
+click observe "Test Field" with childhood_memory
 advance 12 180
-click think "Test Field"
-choose ripelore
+click think "Test Field" with ripelore
+advance 12 180
+click means
 advance 12 180
 
 # --- unfolded: the element offers its fold, and its act waits ---

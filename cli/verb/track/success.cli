@@ -21,11 +21,11 @@ strategy succeed
 goal track
 advance 12 180
 
-click observe "Test Wolf Print"
-choose childhood_memory
+click observe "Test Wolf Print" with childhood_memory
 advance 12 180
-click think "Test Wolf Print"
-choose ripelore
+click think "Test Wolf Print" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 

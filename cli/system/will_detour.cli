@@ -20,11 +20,11 @@ wait mode LocationInteraction 60
 advance 12 180
 expect-state will "will lockpicking steps=2"
 
-click observe "Field–Rock Track"
-choose childhood_memory
+click observe "Field–Rock Track" with childhood_memory
 advance 12 180
-click think "Field–Rock Track"
-choose lockpicking
+click think "Field–Rock Track" with lockpicking
+advance 12 180
+click means
 advance 12 180
 regions
 expect-not but that does nothing for it

@@ -20,11 +20,9 @@ travel here
 wait mode LocationInteraction 60
 advance 12 180
 
-click observe "Test Field"
-choose childhood_memory
+click observe "Test Field" with childhood_memory
 advance 12 180
-click observe "Test Rock"
-choose childhood_memory
+click observe "Test Rock" with childhood_memory
 advance 12 180
 
 # --- one point left: the map answers, and no box is up ---
@@ -32,8 +30,7 @@ expect-state noetic points=1/3
 expect-state where out_of_points=no
 expect-not NO NOETIC POINT LEFT
 
-click observe thing
-choose childhood_memory
+click observe thing with childhood_memory
 advance 12 180
 
 # --- none left: the box, what it says, and the one way on ---

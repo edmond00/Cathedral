@@ -24,8 +24,7 @@ expect-no-state map visited Test Rock
 expect-no-state map taken
 
 # A look at the mud, the crossing to the wood: the way is seen, and the wood at its far end with it.
-click observe "Test Mud"
-choose childhood_memory
+click observe "Test Mud" with childhood_memory
 advance 12 180
 expect-state map seen Test Wood
 
@@ -33,11 +32,11 @@ strategy succeed
 goal follow_path
 advance 12 180
 
-click observe "Field–Rock Track"
-choose childhood_memory
+click observe "Field–Rock Track" with childhood_memory
 advance 12 180
-click think "Field–Rock Track"
-choose ripelore
+click think "Field–Rock Track" with ripelore
+advance 12 180
+click means
 advance 12 180
 
 click act 0

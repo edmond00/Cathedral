@@ -24,11 +24,11 @@ strategy fail-dice
 goal sit_and_wait
 advance 12 180
 
-click observe "Test Bench"
-choose childhood_memory
+click observe "Test Bench" with childhood_memory
 advance 12 180
-click think "Test Bench"
-choose ripelore
+click think "Test Bench" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 

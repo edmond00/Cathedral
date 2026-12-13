@@ -25,8 +25,7 @@ advance 12 180
 
 # Banter is asked to look at somebody. A speaking mind does not turn away from a person: the
 # declining --refuse-focus forces on every other observation is not open to it here.
-click observe person
-choose banter
+click observe person with banter
 advance 12 180
 expect-state trees observer=banter
 expect-no-state trees refusal
@@ -34,8 +33,9 @@ expect-no-state trees refusal
 # Rhetoric thinks about them: of what a person affords it wants the conversation, and a speaking
 # means carries that out — Boasting, not the Knack.
 strategy succeed
-click think last
-choose rhetoric
+click think last with rhetoric
+advance 12 180
+click means
 advance 12 180
 expect-state trees means=boasting
 expect-no-state trees verb=attack

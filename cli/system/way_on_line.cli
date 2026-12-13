@@ -39,8 +39,7 @@ expect-state pointer-label text=a way · no known way there
 # Observed, the way is the root of a tree hung from its line; the mind was asked for that way and no other.
 strategy succeed
 goal move
-click observe "Test Field"
-choose childhood_memory
+click observe "Test Field" with childhood_memory
 advance 12 180
 expect-state trees element "the way to Test Field"
 expect-no-state symbols click observe "the way to Test Field"
@@ -50,8 +49,9 @@ expect-state pointer-label text=think about the way to the test field
 
 # Walked, the member stands at its other end, and the same tree is the way back to the yard: one
 # way, seen from where the member stands.
-click think "Test Field"
-choose ripelore
+click think "Test Field" with ripelore
+advance 12 180
+click means
 advance 12 180
 click act 0
 advance 12 180

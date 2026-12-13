@@ -291,8 +291,8 @@ public class LlamaServerManager : IDisposable
     ///
     /// <para>The distinction that matters: a fallback <i>invents an answer</i>, a retry <i>re-asks the
     /// question</i>. Nothing was processed, so there is no state to be inconsistent with and no
-    /// substituted result to mistake for a real one. That is why this is not the kind of silent
-    /// recovery <see cref="Cathedral.Game.Narrative.ChoiceJudge"/> refuses to make.</para>
+    /// substituted result to mistake for a real one. That is why this is not a silent recovery of
+    /// the kind that passes an invented answer off as the model's.</para>
     ///
     /// <para><b>`.NET` already does this for us — but only for verbs it may safely replay, and every
     /// request we make is a POST.</b> That asymmetry is the whole shape of the bug and is why it took
@@ -1019,7 +1019,7 @@ public class LlamaServerManager : IDisposable
     /// Every system prompt is closed with <see cref="Cathedral.Game.Narrative.SceneSetting.Rule"/>,
     /// so the world's register holds for every request the slot will ever serve. Applied here rather
     /// than at each call site because that is the only way a slot added later cannot forget it —
-    /// personas, dialogue NPCs, critics and the sanitizer all come through this one door.
+    /// personas, dialogue NPCs and the sanitizer all come through this one door.
     /// </para>
     /// </summary>
     /// <param name="systemPrompt">The system prompt for this instance</param>
@@ -1336,64 +1336,6 @@ public class LlamaServerManager : IDisposable
         if (Cathedral.Game.PlaygroundMode.IsActive)
             return string.Empty;
         return (await SendOneShotAsync(slotId, userMessage, gbnfGrammar, maxTokens, skipReset, topLogprobs: 0)).Text;
-    }
-
-    /// <summary>
-    /// The log-probabilities of the <paramref name="topN"/> likeliest FIRST tokens of the reply, as
-    /// the server reports them (raw model scores, before any sampler or grammar), most likely first.
-    /// One forward pass and no grammar: a caller that wants one of a few tokens reads their scores
-    /// here rather than sampling one, which is what lets a decision use a threshold instead of
-    /// whatever token happened to come out (<see cref="Cathedral.Game.Narrative.ChoiceJudge"/>).
-    /// Tokens are returned verbatim — "A" and " A" are distinct entries; merging them is the caller's
-    /// business, and averaging them (as <see cref="GetNextTokenProbabilitiesAsync"/> does) would be wrong.
-    /// Resets the instance afterwards, like <see cref="GenerateConstrainedStringAsync"/>.
-    /// </summary>
-    public async Task<IReadOnlyList<(string Token, double LogProb)>> GetFirstTokenLogProbsAsync(
-        int slotId, string userMessage, int topN = 40)
-    {
-        if (Cathedral.Game.PlaygroundMode.IsActive)
-            return Array.Empty<(string, double)>();
-        return (await SendOneShotAsync(slotId, userMessage, null, maxTokens: 1, skipReset: false, topLogprobs: topN)).Top;
-    }
-
-    /// <summary>
-    /// The reply the model would write at temperature 0 (greedy, no grammar), with the log-probabilities
-    /// of the <paramref name="topN"/> likeliest FIRST tokens as <see cref="GetFirstTokenLogProbsAsync"/>
-    /// reports them. One request: a caller choosing among a few ids reads which side of a decision the
-    /// first token's mass falls on, and the greedy text says which id on that side was meant — needed
-    /// when two ids share a first token (<c>serves_well</c>, <c>serves_poorly</c>). Resets the instance
-    /// afterwards. Used by <see cref="Cathedral.Game.ItemUseCritic"/>.
-    /// </summary>
-    public async Task<(string Text, IReadOnlyList<(string Token, double LogProb)> Top)> GetGreedyReplyWithLogProbsAsync(
-        int slotId, string userMessage, int maxTokens = 8, int topN = 40)
-    {
-        if (Cathedral.Game.PlaygroundMode.IsActive)
-            return (string.Empty, Array.Empty<(string, double)>());
-        var (text, top) = await SendOneShotAsync(slotId, userMessage, null, maxTokens, skipReset: false,
-                                                 topLogprobs: topN, temperature: 0);
-        return (text, top);
-    }
-
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _firstPieces = new();
-
-    /// <summary>
-    /// The first token of <paramref name="text"/> as the loaded model's tokenizer splits it ("clear" for
-    /// "clearly_helps"), from the server's <c>/tokenize</c>. Cached per text, since a model is never
-    /// swapped under a running server.
-    /// </summary>
-    public async Task<string> FirstTokenPieceAsync(string text)
-    {
-        if (_firstPieces.TryGetValue(text, out var cached)) return cached;
-        using var response = await _httpClient.PostAsJsonAsync("tokenize",
-            new Dictionary<string, object> { ["content"] = text, ["with_pieces"] = true });
-        response.EnsureSuccessStatusCode();
-        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        var tokens = doc.RootElement.GetProperty("tokens");
-        string piece = tokens.GetArrayLength() > 0 && tokens[0].TryGetProperty("piece", out var p)
-            ? (p.GetString() ?? "").Trim()
-            : "";
-        _firstPieces[text] = piece;
-        return piece;
     }
 
     private async Task<(string Text, List<(string Token, double LogProb)> Top)> SendOneShotAsync(

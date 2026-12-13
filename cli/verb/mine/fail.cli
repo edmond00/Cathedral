@@ -21,16 +21,15 @@ strategy fail-dice
 goal mine
 advance 12 180
 
-click observe "Test Ore Seam"
-choose childhood_memory
+click observe "Test Ore Seam" with childhood_memory
 advance 12 180
-click think "Test Ore Seam"
-choose ripelore
+click think "Test Ore Seam" with ripelore
+advance 12 180
+click means
 advance 12 180
 
-click tool 0
+click tool
 regions
-choose 0
 advance 12 180
 
 # Combining does not execute: it rewrites the action to include the tool and offers THAT as a new

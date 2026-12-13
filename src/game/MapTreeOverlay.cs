@@ -18,10 +18,13 @@ namespace Cathedral.Game;
 public abstract record MapSymbol;
 
 /// <summary>
-/// One thing not yet observed in <paramref name="Area"/>: of a kind only, or — once remembered —
-/// <paramref name="Known"/>. <paramref name="Index"/> tells one anonymous symbol of a kind from the next.
+/// One thing not yet observed in <paramref name="Area"/>: <paramref name="Anchor"/>, of a kind only
+/// to the player until it is <paramref name="Known"/>. <paramref name="Mind"/> is the modus mentis
+/// that would look at it — the one that fits it best among those the member holds — or null when
+/// none attends to it. <paramref name="Spent"/>: that mind was asked and refused; the symbol stays
+/// where the thing stands and answers nothing more.
 /// </summary>
-public sealed record TraySymbol(Area Area, ElementKind Kind, NarrativeAnchor? Known, int Index) : MapSymbol;
+public sealed record TraySymbol(Area Area, ElementKind Kind, NarrativeAnchor Anchor, bool Known, ModusMentis? Mind, bool Spent = false) : MapSymbol;
 
 /// <summary>A party member's token.</summary>
 public sealed record TokenSymbol(PartyMember Member) : MapSymbol;
@@ -33,22 +36,25 @@ public sealed record NodeSymbol(ThoughtNode Node) : MapSymbol;
 public enum StubKind { Think, Speak }
 
 /// <summary>
-/// Think about the element of <paramref name="Element"/>, or speak of it to <paramref name="Listener"/>:
-/// there is one speech mark for each companion within hearing, so whom is said by the symbol clicked.
+/// Think about the element of <paramref name="Element"/> with <paramref name="Mind"/> — what it
+/// would think of doing there is its own, and is read when the thought is written — or speak of it
+/// to <paramref name="Listener"/>, with the speaking mind that fits it best: there is one speech
+/// mark for each companion within hearing, so whom is said by the symbol clicked.
 /// </summary>
-public sealed record StubSymbol(ThoughtNode Element, StubKind Kind, PartyMember? Listener = null) : MapSymbol;
+public sealed record StubSymbol(ThoughtNode Element, StubKind Kind, ModusMentis Mind, PartyMember? Listener = null) : MapSymbol;
 
-/// <summary>What may be done with an act still waiting, besides carrying it out (a click on the act itself).</summary>
-public enum ActCommand
-{
-    /// <summary>Reach for an implement: the act combined with something carried.</summary>
-    Tool,
-    /// <summary>Think it over again: another mind may keep it and hand it to another means.</summary>
-    Reconsider,
-}
+/// <summary>
+/// Beside the thought of an act: <paramref name="Mind"/> as the means to carry it out, one of the
+/// few that fit it best. A click asks it, and it takes the act on — at a difficulty its willingness
+/// sets — or refuses.
+/// </summary>
+public sealed record MeansSymbol(ThoughtNode Thought, ModusMentis Mind) : MapSymbol;
 
-/// <summary>A command on the waiting act of <paramref name="Act"/>, standing beside it on its row.</summary>
-public sealed record CommandSymbol(ThoughtNode Act, ActCommand Command) : MapSymbol;
+/// <summary>
+/// Beside an act still waiting: <paramref name="Item"/>, something carried that could serve it, one
+/// of the few that fit it best. A click reaches for it.
+/// </summary>
+public sealed record ToolSymbol(ThoughtNode Act, Item Item) : MapSymbol;
 
 /// <summary>Something an observed container holds, disclosed and not yet observed itself.</summary>
 public sealed record ContentSymbol(ThoughtNode Container, int Index) : MapSymbol;
@@ -152,8 +158,10 @@ public sealed class MapFrame
     public required Func<ThoughtNode, IReadOnlyList<NarrativeAnchor>> Contents { get; init; }
     /// <summary>Which stubs an element node shows.</summary>
     public required Func<ThoughtNode, IReadOnlyList<StubSymbol>> Stubs { get; init; }
-    /// <summary>Which commands a waiting act shows beside it.</summary>
-    public required Func<ThoughtNode, IReadOnlyList<ActCommand>> Commands { get; init; }
+    /// <summary>Which means the thought of an act shows beside it.</summary>
+    public required Func<ThoughtNode, IReadOnlyList<MeansSymbol>> Means { get; init; }
+    /// <summary>Which things carried a waiting act shows beside it.</summary>
+    public required Func<ThoughtNode, IReadOnlyList<ToolSymbol>> Tools { get; init; }
     /// <summary>Whether a click on the symbol would act now. What would not is drawn grey.</summary>
     public required Func<MapSymbol, bool> Enabled { get; init; }
 }
@@ -166,9 +174,11 @@ public sealed class MapFrame
 /// shown once with a count — the symbols of a kind are interchangeable until one is observed.</para>
 ///
 /// <para><b>A tree.</b> Observed elements hang from a trunk down the card's left side, one under
-/// another. A node's first child follows it on the same row; its other children each start a row of
-/// their own under it, joined by a line down from the node. So a root reads left to right as
-/// observation, thought, act, outcome, and a second thought about the same thing is the next row.
+/// another. What a node offers next — the minds that would think of an element, the means that
+/// would carry a thought out, the things carried that would serve an act — stands beside it on its
+/// own row, joined by a line, as the tray stands on a card. What was clicked takes a row of its own
+/// under the node. A node that offers nothing more is followed on its row by its first child, so a
+/// chain that is finished reads left to right as thought, act, outcome.
 /// Only the cells a tree is drawn on are taken from the map: a line running under a card shows
 /// wherever the tree does not reach.</para>
 ///
@@ -471,60 +481,69 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
     /// <summary>Whether anything under <paramref name="root"/> still answers a click: an act waiting, something to think of, something held.</summary>
     private bool HasBusiness(ThoughtNode root)
         => root.SelfAndDescendants().Any(n => n.IsWaitingAct
+               || (n.Kind == ThoughtNodeKind.Thought && Frame.Means(n).Count > 0)
                || (n.Kind == ThoughtNodeKind.Element && (Frame.Stubs(n).Count > 0 || Frame.Contents(n).Count > 0)));
 
     // ── The tray ─────────────────────────────────────────────────────────────
 
+    /// <summary>
+    /// The tray: one symbol for each thing not yet observed, kind by kind, a space between kinds.
+    /// Within a kind the remembered come first, each named; then the unknown, those the same mind
+    /// would look at side by side; then those a mind refused. When they do not fit, the unknown
+    /// ones one mind would look at fold into one symbol with a count — it stands for the first of
+    /// them, the one that fits the mind best — the fullest first, until they do.
+    /// </summary>
     private void PaintTray(LocationMap.MapCanvas canvas, CardFrame card, int x0, int y, int room)
     {
-        var byKind = ElementKinds.All
-            .Select(k => card.Tray.Where(t => t.Kind == k).ToList())
-            .Where(l => l.Count > 0).ToList();
-        if (byKind.Count == 0) return;
+        var units = new List<(ElementKind Kind, List<TraySymbol> Symbols, bool Folds)>();
+        foreach (var kind in ElementKinds.All)
+        {
+            var ofKind = card.Tray.Where(t => t.Kind == kind).ToList();
+            foreach (var known in ofKind.Where(t => t.Known && !t.Spent))
+                units.Add((kind, new List<TraySymbol> { known }, false));
+            foreach (var group in ofKind.Where(t => !t.Known && !t.Spent).GroupBy(t => t.Mind))
+                units.Add((kind, group.ToList(), true));
+            if (ofKind.Where(t => t.Spent).ToList() is { Count: > 0 } spent)
+                units.Add((kind, spent, true));
+        }
+        if (units.Count == 0) return;
 
-        // One symbol each while they fit, a space between kinds. When they do not, the anonymous
-        // symbols of the fullest kinds fold into one with a count, fullest first, until they do.
-        var folded = new HashSet<ElementKind>();
-        int Width() => byKind.Sum(l => WidthOf(l, folded.Contains(l[0].Kind))) + byKind.Count - 1;
+        var folded = new HashSet<int>();
+        int kinds = units.Select(u => u.Kind).Distinct().Count();
+        int Width() => units.Select((u, i) => folded.Contains(i) ? 1 + u.Symbols.Count.ToString().Length : u.Symbols.Count).Sum() + kinds - 1;
         while (Width() > room)
         {
-            var fullest = byKind.Where(l => !folded.Contains(l[0].Kind) && l.Count(t => t.Known == null) > 1)
-                                .OrderByDescending(l => l.Count(t => t.Known == null)).FirstOrDefault();
-            if (fullest == null) break;
-            folded.Add(fullest[0].Kind);
+            int fullest = -1;
+            for (int i = 0; i < units.Count; i++)
+                if (units[i].Folds && !folded.Contains(i) && units[i].Symbols.Count > 1
+                    && (fullest < 0 || units[i].Symbols.Count > units[fullest].Symbols.Count))
+                    fullest = i;
+            if (fullest < 0) break;
+            folded.Add(fullest);
         }
 
         int x = x0;
-        foreach (var group in byKind)
+        ElementKind? last = null;
+        for (int i = 0; i < units.Count; i++)
         {
-            if (x > x0) x++;
-            bool fold = folded.Contains(group[0].Kind);
-            // The remembered first: each is its own symbol, a shade brighter than the anonymous.
-            foreach (var known in group.Where(t => t.Known != null))
-                if (x < x0 + room) Symbol(canvas, x++, y, ElementKinds.Glyph(known.Kind), TrayInk(known), known);
-            var anonymous = group.Where(t => t.Known == null).ToList();
-            if (anonymous.Count == 0) continue;
-            if (!fold)
+            var (kind, symbols, _) = units[i];
+            if (last != null && last != kind) x++;
+            last = kind;
+            if (!folded.Contains(i))
             {
-                foreach (var t in anonymous)
+                foreach (var t in symbols)
                     if (x < x0 + room) Symbol(canvas, x++, y, ElementKinds.Glyph(t.Kind), TrayInk(t), t);
                 continue;
             }
             // Folded: the symbol, then how many. Every cell of it is the first of them.
-            string count = anonymous.Count.ToString();
+            string count = symbols.Count.ToString();
             if (x + count.Length < x0 + room)
             {
-                Symbol(canvas, x++, y, ElementKinds.Glyph(anonymous[0].Kind), TrayInk(anonymous[0]), anonymous[0]);
+                Symbol(canvas, x++, y, ElementKinds.Glyph(kind), TrayInk(symbols[0]), symbols[0]);
                 foreach (char digit in count)
-                    Symbol(canvas, x++, y, digit, TrayInk(anonymous[0]), anonymous[0]);
+                    Symbol(canvas, x++, y, digit, TrayInk(symbols[0]), symbols[0]);
             }
         }
-    }
-
-    private static int WidthOf(List<TraySymbol> group, bool folded)
-    {
-        int known = group.Count(t => t.Known != null), anonymous = group.Count - known;
-        return !folded || anonymous <= 1 ? group.Count : known + 1 + anonymous.ToString().Length;
     }
 
     /// <summary>An enemy is purple whether or not it can be looked at from here; the rest are gold, or grey out of reach.</summary>
@@ -532,8 +551,8 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
     {
         bool enabled = Frame.Enabled(symbol);
         if (symbol.Kind == ElementKind.Hostile)
-            return !enabled ? Config.Colors.DarkPurple : symbol.Known != null ? Config.Colors.BrightPurple : Config.Colors.LightPurple;
-        return !enabled ? DisabledInk : symbol.Known != null ? Config.Colors.BrightYellow : Config.Colors.GoldYellow;
+            return !enabled ? Config.Colors.DarkPurple : symbol.Known ? Config.Colors.BrightPurple : Config.Colors.LightPurple;
+        return !enabled ? DisabledInk : symbol.Known ? Config.Colors.BrightYellow : Config.Colors.GoldYellow;
     }
 
     // ── A way ────────────────────────────────────────────────────────────────
@@ -603,10 +622,11 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
     // ── A tree ───────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// What hangs under a node: its children, and for an element one last row — its shelf — of what
-    /// it holds and what it offers: a symbol for each thing in it not yet looked at, then the stubs.
-    /// A waiting act's commands come first instead, so they stand beside it on its own row: the act
-    /// is what a click carries out, and what else may be done with it is at its elbow.
+    /// What hangs from a node, the first of it on the node's own row: its shelf when it has one —
+    /// what it offers next, every symbol of it joined to the last — and then its children, each on
+    /// a row of its own. An element's shelf is what it holds not yet looked at, the minds that
+    /// would think of it and the companions it may be spoken of to; the thought of an act's, the
+    /// means that would carry it out; a waiting act's, the things carried that would serve it.
     /// </summary>
     private List<object> Hanging(ThoughtNode node)
     {
@@ -614,20 +634,22 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
         // Folded away: the element alone, whatever it holds and whatever was made of it.
         if (node.Folded) return items;
         var shelf = new List<MapSymbol>();
-        if (node.IsWaitingAct)
+        switch (node.Kind)
         {
-            foreach (var command in Frame.Commands(node)) shelf.Add(new CommandSymbol(node, command));
-            if (shelf.Count > 0) items.Add(shelf);
-            items.AddRange(node.Children);
-            return items;
+            case ThoughtNodeKind.Act when node.IsWaitingAct:
+                shelf.AddRange(Frame.Tools(node));
+                break;
+            case ThoughtNodeKind.Thought:
+                shelf.AddRange(Frame.Means(node));
+                break;
+            case ThoughtNodeKind.Element:
+                // One symbol for each thing it holds not yet looked at.
+                for (int i = 0, held = Frame.Contents(node).Count; i < held; i++) shelf.Add(new ContentSymbol(node, i));
+                shelf.AddRange(Frame.Stubs(node));
+                break;
         }
-        items.AddRange(node.Children);
-        if (node.Kind != ThoughtNodeKind.Element) return items;
-        // One symbol for each thing it holds not yet looked at, and none of them any one of them:
-        // which is looked at is the observing mind's to choose.
-        for (int i = 0, held = Frame.Contents(node).Count; i < held; i++) shelf.Add(new ContentSymbol(node, i));
-        shelf.AddRange(Frame.Stubs(node));
         if (shelf.Count > 0) items.Add(shelf);
+        items.AddRange(node.Children);
         return items;
     }
 
@@ -680,9 +702,7 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
     }
 
     /// <summary>
-    /// A shelf: one row, every symbol on it joined to the next by a line. An element's is what it
-    /// holds, then what it offers; a waiting act's is what may be done with it besides carrying it
-    /// out.
+    /// A shelf: one row, every symbol on it joined to the next by a line — what a node offers next.
     /// </summary>
     private void PaintShelf(LocationMap.MapCanvas canvas, List<MapSymbol> shelf, int x, int y)
     {
@@ -690,17 +710,15 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
         foreach (var symbol in shelf)
         {
             // Everything on a shelf is joined by a line, one symbol to the next, as a tree's nodes
-            // are: what a container holds, what an element offers, what may be done with a waiting
-            // act. A gap left a symbol standing beside the tree and not on it — the mark that has an
-            // act thought over again read as belonging to nothing.
+            // are. A gap left a symbol standing beside the tree and not on it.
             if (before != null) Line(canvas, x - 1, y, '─');
             before = symbol;
             char glyph = symbol switch
             {
                 StubSymbol { Kind: StubKind.Think }             => Config.Symbols.MapThink,
                 StubSymbol                                      => Config.Symbols.MapSpeak,
-                CommandSymbol { Command: ActCommand.Tool }      => Config.Symbols.MapTool,
-                CommandSymbol                                   => Config.Symbols.MapReconsider,
+                MeansSymbol                                     => Config.Symbols.MapMeans,
+                ToolSymbol                                      => Config.Symbols.MapTool,
                 _                                               => Config.Symbols.MapContent,
             };
             var ink = !Frame.Enabled(symbol) ? DisabledInk

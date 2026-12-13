@@ -43,8 +43,8 @@ public class UnlockDoorVerb : Verb
     /// <summary>
     /// Two, so the verb is not gated on one item's luck: a hairpin is bent into a pick and comes out
     /// of a childhood or off a farmhand, while a bone needle can simply be bought. Anything else
-    /// slim enough — a nail, the point of a knife — still gets its hearing from the substitution
-    /// critic, which is exactly what a reference tool is for.
+    /// slim enough — a nail, the point of a knife — still gets its hearing from the tool fit,
+    /// which is exactly what a reference tool is for.
     /// </summary>
     public override IReadOnlyList<string> ReferenceToolIds => new[] { "hairpin", "bone_needle" };
 

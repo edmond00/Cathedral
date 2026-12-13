@@ -21,11 +21,11 @@ strategy succeed
 goal catch
 advance 12 180
 
-click observe "Butterfly"
-choose childhood_memory
+click observe "Butterfly" with childhood_memory
 advance 12 180
-click think "Butterfly"
-choose ripelore
+click think "Butterfly" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 

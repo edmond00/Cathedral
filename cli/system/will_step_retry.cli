@@ -11,7 +11,7 @@
 # --means-only bushcraft cannot hold on the retry, whose pool has Bushcraft crossed off; that miss is
 # the point, hence allow-flag-miss.
 #
-# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --grant-mm lockpicking,bushcraft --grant-item hairpin --location-type test --location-id 0 --start-area "Test Field" --period dawn --means-only bushcraft --refuse-means 1 --doubt medium
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --grant-mm lockpicking,bushcraft --grant-item hairpin --location-type test --location-id 0 --start-area "Test Field" --period dawn --means-only bushcraft --refuse-means 1
 
 wait
 click menu New
@@ -24,11 +24,11 @@ wait mode LocationInteraction 60
 advance 12 180
 expect-state will "will lockpicking steps=2 first="
 
-click observe "Test Yard"
-choose childhood_memory
+click observe "Test Yard" with childhood_memory
 advance 12 180
-click think "Test Yard"
-choose lockpicking
+click think "Test Yard" with lockpicking
+advance 12 180
+click means
 advance 12 180
 expect-state texts "To get there I must first"
 expect-state texts "That will not do, and I think again"

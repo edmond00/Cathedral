@@ -21,11 +21,11 @@ strategy fail-dice
 goal listen
 advance 12 180
 
-click observe "Test Bell"
-choose childhood_memory
+click observe "Test Bell" with childhood_memory
 advance 12 180
-click think "Test Bell"
-choose ripelore
+click think "Test Bell" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 

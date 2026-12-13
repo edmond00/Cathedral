@@ -9,23 +9,23 @@ namespace Cathedral.Game;
 /// </summary>
 public enum DebugStrategy
 {
-    /// <summary>Auto-fail a plausibility check (answers "no" to first plausibility node).</summary>
+    /// <summary>A leftover of the item critic, whose plausibility check it failed. Nothing checks plausibility now; the dice are passed.</summary>
     FailPlausibility,
-    /// <summary>Auto-pass plausibility + difficulty, then force dice failure.</summary>
+    /// <summary>Force dice failure.</summary>
     FailDiceRoll,
-    /// <summary>Auto-pass everything (plausibility, difficulty, dice roll).</summary>
+    /// <summary>Force dice success.</summary>
     Succeed,
-    /// <summary>Prompt each critic node individually (original behavior).</summary>
+    /// <summary>Prompt for each dice roll individually (original behavior).</summary>
     Custom,
-    /// <summary>Run LLM and RNG normally with no override; debug mode stays active for the next decision.</summary>
+    /// <summary>Run the RNG normally with no override; debug mode stays active for the next decision.</summary>
     Auto
 }
 
 /// <summary>
-/// Global debug mode that overrides LLM and RNG decisions with console prompts.
+/// Global debug mode that overrides dice rolls with console prompts.
 /// Activated by the --debug CLI flag.
-/// When active, all critic tree evaluations and dice rolls prompt the user
-/// via the system console to choose the outcome.
+/// When active, dice rolls prompt the user via the system console to choose the outcome.
+/// (It once overrode the item critic's evaluations too; no model decides anything now.)
 /// </summary>
 public static class DebugMode
 {
@@ -63,11 +63,11 @@ public static class DebugMode
     /// driver, so a blocking <see cref="Console.ReadLine"/> from a background LLM task would steal
     /// commands and deadlock the run. In that case the preset <see cref="CurrentStrategy"/> answers
     /// every decision instead, and <see cref="DebugStrategy.Custom"/> degrades to letting the
-    /// LLM/RNG decide.
+    /// RNG decide.
     /// </summary>
     private static bool NonInteractive => Cli.CliMode.IsActive;
 
-    /// <summary>True when the current strategy is Auto — LLM and RNG run normally, no override.</summary>
+    /// <summary>True when the current strategy is Auto — the RNG runs normally, no override.</summary>
     public static bool IsAutoStrategy => CurrentStrategy == DebugStrategy.Auto;
 
     /// <summary>
@@ -110,10 +110,10 @@ public static class DebugMode
         Console.WriteLine($"  Action:  {actionText}");
         Console.WriteLine($"  Outcome: {outcomeSummary}");
         Console.WriteLine();
-        Console.WriteLine($"  1) Fail plausibility  (auto-reject at first plausibility check)");
-        Console.WriteLine($"  2) Fail dice roll     (pass checks, then force dice failure)");
-        Console.WriteLine($"  3) Succeed            (pass everything, dice succeeds)");
-        Console.WriteLine($"  4) Custom             (answer each critic node individually)");
+        Console.WriteLine($"  1) Fail plausibility  (leftover: nothing checks plausibility now, the dice pass)");
+        Console.WriteLine($"  2) Fail dice roll     (force dice failure)");
+        Console.WriteLine($"  3) Succeed            (dice succeeds)");
+        Console.WriteLine($"  4) Custom             (answer each dice roll individually)");
         Console.WriteLine($"  5) Auto               (run normally, no override)");
         Console.Write($"  Choice [1-5]: ");
         Console.ResetColor();
@@ -159,66 +159,6 @@ public static class DebugMode
                     Console.ResetColor();
                     break;
             }
-        }
-    }
-
-    /// <summary>
-    /// Prompt the user to choose from a list of critic choices.
-    /// Returns the chosen choice id, or null if the user chose "auto" (let the LLM decide).
-    /// Only called when CurrentStrategy is Custom.
-    /// </summary>
-    public static string? PromptCriticNode(string nodeName, string question, List<CriticChoice> choices)
-    {
-        // Custom (per-node prompting) is interactive by nature; under --cli fall back to the LLM.
-        if (NonInteractive)
-        {
-            Cli.CliMode.Emit($"critic-node {nodeName} → auto (custom prompts disabled under --cli)");
-            return null;
-        }
-
-        Console.ForegroundColor = ConsoleColor.Yellow;
-        Console.WriteLine();
-        Console.WriteLine($"[DEBUG] Critic Node: {nodeName}");
-        Console.WriteLine($"  Question: {question}");
-        for (int i = 0; i < choices.Count; i++)
-        {
-            var c = choices[i];
-            var desc = c.Description != null ? $": {c.Description}" : "";
-            Console.WriteLine($"  {i + 1}) {c.Id}{desc}");
-        }
-        Console.WriteLine($"  0) auto (let the LLM decide)");
-        Console.Write($"  Choice [0-{choices.Count}]: ");
-        Console.ResetColor();
-
-        while (true)
-        {
-            var input = Console.ReadLine()?.Trim();
-            if (input == "0" || input?.Equals("auto", StringComparison.OrdinalIgnoreCase) == true)
-            {
-                Console.ForegroundColor = ConsoleColor.Cyan;
-                Console.WriteLine($"  → auto (LLM decides)");
-                Console.ResetColor();
-                return null;
-            }
-            if (int.TryParse(input, out int idx) && idx >= 1 && idx <= choices.Count)
-            {
-                var chosen = choices[idx - 1];
-                Console.ForegroundColor = chosen.IsFailure ? ConsoleColor.Red : ConsoleColor.Green;
-                Console.WriteLine($"  → {chosen.Id} (forced)");
-                Console.ResetColor();
-                return chosen.Id;
-            }
-            var match = choices.FirstOrDefault(c => c.Id.Equals(input, StringComparison.OrdinalIgnoreCase));
-            if (match != null)
-            {
-                Console.ForegroundColor = match.IsFailure ? ConsoleColor.Red : ConsoleColor.Green;
-                Console.WriteLine($"  → {match.Id} (forced)");
-                Console.ResetColor();
-                return match.Id;
-            }
-            Console.ForegroundColor = ConsoleColor.Yellow;
-            Console.Write($"  Invalid. Enter 0-{choices.Count}: ");
-            Console.ResetColor();
         }
     }
 
@@ -276,46 +216,6 @@ public static class DebugMode
             Console.ForegroundColor = ConsoleColor.Cyan;
             Console.Write($"  Invalid. Enter 1 or 2: ");
             Console.ResetColor();
-        }
-    }
-
-    /// <summary>
-    /// Returns the choice id override for a critic node based on the current strategy,
-    /// or null if the LLM should decide (user selected "auto" in Custom mode).
-    /// For non-Custom strategies, returns the auto-answer without prompting.
-    /// For Custom, prompts interactively.
-    /// </summary>
-    public static string? GetCriticOverride(string nodeName, string question, List<CriticChoice> choices, bool isPlausibilityNode)
-    {
-        var failureChoice = choices.FirstOrDefault(c => c.IsFailure);
-        var passChoice = choices.FirstOrDefault(c => !c.IsFailure);
-
-        switch (CurrentStrategy)
-        {
-            case DebugStrategy.FailPlausibility when isPlausibilityNode:
-            {
-                var id = failureChoice?.Id ?? choices[0].Id;
-                Console.ForegroundColor = ConsoleColor.Red;
-                Console.WriteLine($"  [AUTO] {nodeName}: {id} (fail plausibility strategy)");
-                Console.ResetColor();
-                return id;
-            }
-
-            case DebugStrategy.FailPlausibility:
-            case DebugStrategy.FailDiceRoll:
-            case DebugStrategy.Succeed:
-            {
-                // For the Difficulty node, prefer "moderate" so success probability is reasonable
-                string id = nodeName == "Difficulty" ? "moderate" : (passChoice?.Id ?? choices[0].Id);
-                Console.ForegroundColor = ConsoleColor.Green;
-                Console.WriteLine($"  [AUTO] {nodeName}: {id} (auto-pass)");
-                Console.ResetColor();
-                return id;
-            }
-
-            case DebugStrategy.Custom:
-            default:
-                return PromptCriticNode(nodeName, question, choices);
         }
     }
 

@@ -19,7 +19,6 @@ public class GreedModusMentis : ModusMentis
     /// An ordinary mind, not a will. As a will it wanted to steal and refused every honest gain its description covers; the want of more is a bent toward any gain, and theft alone is offered almost everywhere, so no list of targets could make it a desire.
     /// </summary>
     public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking, ModusMentisFunction.Emotion };
-    public override DoubtLevel? Doubt => DoubtLevel.Low;
     public override string[] Organs        => new[] { "heart", "eyes" };
 
     /// <summary>Stands on letters, number or institutions.</summary>

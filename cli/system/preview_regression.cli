@@ -15,8 +15,7 @@ strategy succeed
 # Observation preview: the text streams into ONE box (the opener names "attention"), one CONTINUE.
 # The bush is pinned, with gathering from it as the goal: an act no means of the kit refuses.
 goal gather
-click observe "Test Berry Bush"
-choose childhood_memory
+click observe "Test Berry Bush" with childhood_memory
 wait 45
 expect CONTINUE
 expect attention
@@ -28,8 +27,7 @@ wait
 expect-not CONTINUE
 expect-state texts "attention"
 
-click think "Test Berry Bush"
-choose ripelore
+click think "Test Berry Bush" with ripelore
 wait 45
 
 # Thinking preview: reasoning part first, gated by CONTINUE.

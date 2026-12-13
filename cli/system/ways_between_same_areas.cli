@@ -29,26 +29,23 @@ wait
 expect-state pointer-label ground=yellow text=observe · an unknown way
 
 # --- asked about one of them, Childhood Memory turns the pair down ---
-click observe "Test Stair"
-choose childhood_memory
+click observe "Test Stair" with childhood_memory
 advance 12 180
 expect-state trees refusal way="Test Stair" mind=childhood_memory
 expect-no-state trees element
 
 # --- and is not asked again about the other either: it is the same question ---
-click observe "Test Chimney"
+click observe "Test Chimney" with comradeship
 expect-state popup childhood_memory(refused)
 
 # --- the next mind asked must look at one of the two: the declining is spent ---
-choose comradeship
 advance 12 180
 expect-state trees element "Test Chimney"
 expect-no-state symbols click observe "Test Chimney"
 
 # --- the one left is alone on its question: Childhood Memory may be asked about it ---
-click observe "Test Stair"
+click observe "Test Stair" with childhood_memory
 expect-no-state popup (refused)
-choose childhood_memory
 advance 12 180
 expect-state trees refusal way="Test Stair" mind=childhood_memory
 quit

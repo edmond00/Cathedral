@@ -185,22 +185,25 @@ public partial class NarrativeController
     /// What stands in <paramref name="area"/> that the played member has not observed and that is
     /// shown on its card: each with its kind, and whether it is remembered — named, and a click's to
     /// choose — or anonymous. The ways drawn as lines are not among them (<see cref="WaySide"/>).
+    /// With <paramref name="all"/>, what the member has observed there is listed too: minds are
+    /// paired with everything in a place at once, so that looking at one thing does not change
+    /// which mind stands on the next (<see cref="PairLooks"/>).
     /// </summary>
-    private IEnumerable<(NarrativeAnchor Anchor, ElementKind Kind, bool Known)> Unobserved(Area area)
+    private IEnumerable<(NarrativeAnchor Anchor, ElementKind Kind, bool Known)> Unobserved(Area area, bool all = false)
     {
         foreach (var anchor in NodeForArea(area).PossibleOutcomes.OfType<ObservationObject>())
         {
             if (ElementKinds.ElementOf(anchor) is not { } element) continue;
             // A way drawn as a line has its symbol there.
             if (WayKeyOf(area, anchor) != null) continue;
-            if (Mind.NodeOf(element, area) != null) continue;
+            if (!all && Mind.NodeOf(element, area) != null) continue;
             // What "myself" holds — a memory's fragments, the body's exhaustion — is looked at from
             // there (ContentsOf).
             if (SelfPointOfInterest.Holds(element)) continue;
             // "Myself" is looked at once in a childhood: every memory's scene has one, and the one
             // on the tree is all of them.
             if (element is SelfPointOfInterest && _scene.Phase == NarrationPhase.ChildhoodReminescence
-                && Mind.Roots.Any(r => r.Element is SelfPointOfInterest)) continue;
+                && !all && Mind.Roots.Any(r => r.Element is SelfPointOfInterest)) continue;
             // The plain way to ground already stood on is walked on the map and offers nothing to
             // look at: its line is drawn, and a click on the card goes there.
             if (anchor is SyntheticAreaObservationObject { Area: var to } && AreaVisits.IsWayBack(_scene, area, to, Period)) continue;
@@ -211,6 +214,22 @@ public partial class NarrativeController
     /// <summary>What an observed container holds that the played member has not observed in its turn.</summary>
     private IReadOnlyList<NarrativeAnchor> ContentsOf(ThoughtNode element)
     {
+        if (Locate(element) is not { } held) return Array.Empty<NarrativeAnchor>();
+        return AllContentsOf(element).Where(part => part switch
+        {
+            SyntheticItemObservationObject item
+                => !element.Children.Any(c => c.Kind == ThoughtNodeKind.Element && ReferenceEquals(c.Element, item.Item)),
+            SyntheticObservationObject thing => Mind.NodeOf(thing.PointOfInterest, held.Where) == null,
+            _ => true,
+        }).ToList();
+    }
+
+    /// <summary>
+    /// Everything an observed container holds, looked at already or not: minds are paired with
+    /// the whole of it at once (<see cref="PairLooks"/>).
+    /// </summary>
+    private IReadOnlyList<NarrativeAnchor> AllContentsOf(ThoughtNode element)
+    {
         if (Locate(element) is not { Anchor: SyntheticObservationObject container } held) return Array.Empty<NarrativeAnchor>();
         // "Myself" holds what its phase is about, as a chest holds what is in it — and in the
         // childhood, whatever now holds the memory at hand does. An older holder holds nothing more.
@@ -218,12 +237,9 @@ public partial class NarrativeController
             return Array.Empty<NarrativeAnchor>();
         if (element.Element is SelfPointOfInterest || ReferenceEquals(element, MemoryHolder))
             return NodeForArea(held.Where).PossibleOutcomes.OfType<SyntheticObservationObject>()
-                .Where(o => SelfPointOfInterest.Holds(o.PointOfInterest) && Mind.NodeOf(o.PointOfInterest, held.Where) == null)
+                .Where(o => SelfPointOfInterest.Holds(o.PointOfInterest))
                 .ToList<NarrativeAnchor>();
-        return container.Parts
-            .Where(p => p is SyntheticItemObservationObject item
-                     && !element.Children.Any(c => c.Kind == ThoughtNodeKind.Element && ReferenceEquals(c.Element, item.Item)))
-            .ToList();
+        return container.Parts.Where(p => p is SyntheticItemObservationObject).ToList();
     }
 
     /// <summary>The acts <paramref name="anchor"/> affords as the world now stands.</summary>
@@ -295,14 +311,14 @@ public partial class NarrativeController
         ActionPathPlanner.Forget();
         RefreshSceneVerbs();
 
-        // A will's refusal was its course through the place as it stood: it may be asked again.
-        foreach (var mind in _minds.Values) mind.ForgetWillRefusals();
-
         foreach (var mind in _minds.Values)
             foreach (var dead in mind.Roots.Where(r => r.Element is SceneNpc { IsAlive: false }).ToList())
             {
-                foreach (var act in dead.SelfAndDescendants().Where(n => n.IsWaitingAct))
-                    mind.Proposals.Withdraw(act.Action!.PreselectedOutcome);
+                foreach (var node in dead.SelfAndDescendants())
+                {
+                    if (node.IsWaitingAct) mind.Proposals.Withdraw(node.Action!.PreselectedOutcome);
+                    if (node.About != null) mind.Proposals.Withdraw(node.About);
+                }
                 mind.Roots.Remove(dead);
             }
 
@@ -314,9 +330,20 @@ public partial class NarrativeController
             var identity = ActionProposalLedger.IdentityOf(goal);
             if (GoalsOf(at.Anchor).Any(g => ActionProposalLedger.IdentityOf(g).Equals(identity))) continue;
             act.State = ActState.Lapsed;
-            Mind.Proposals.Withdraw(goal);
+            CloseThought(act, Mind);
             Console.WriteLine($"NarrativeController: '{act.Action.ActionText}' is no longer possible — withdrawn");
         }
+
+        // And so are the thoughts still waiting for a means: one about an act the world no longer
+        // allows is done with, and the act may be thought of afresh when it comes back. A thought
+        // about something only out of sight is kept, like its tree.
+        foreach (var thought in Mind.AllNodes.Where(n => n.Kind == ThoughtNodeKind.Thought && n.About != null && !n.Closed).ToList())
+        {
+            if (Locate(thought.ElementNode) == null || ActOf(thought) != null) continue;
+            thought.Closed = true;
+            Mind.Proposals.Withdraw(thought.About!);
+        }
+        ForgetPairings();
 
         AdoptCorpses();
         AdoptArrivals();

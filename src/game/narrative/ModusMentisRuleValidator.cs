@@ -34,7 +34,6 @@ namespace Cathedral.Game.Narrative;
 ///   R20 MM has Craft ⇔ it is a CraftingModusMentis, whose station, tool and 1–5 recipes are real
 ///   R21 no two crafting MMs share a station and a tool
 ///   R22 every crafting station kind is worked by at least one crafting MM
-///   R23 MM has Thinking ⇔ it declares a DoubtLevel; a Will MM is Medium (it does not declare one)
 ///   R24 a will target wants to buy or to sell, never both: a will wanting both declares two targets
 ///
 /// Soft targets (reported by the audit, never fatal):
@@ -284,18 +283,6 @@ public static class ModusMentisRuleValidator
                 foreach (var r in craft.Recipes.Where(r => !ItemRegistry.Instance.All.Any(i => i.GetType() == r)))
                     violations.Add($"[R20] {mm.ModusMentisId}: recipe {r.Name} is not a registered item");
             }
-
-            // R23 — a thinking mind says how readily it thinks again (iterative thinking and doubt), as
-            // R15 makes the Emotion function and its triggers imply each other. A will is Medium by the
-            // base class and may not change it: its goal is set by its course, and nothing reads a level
-            // off a mind that cannot think.
-            bool thinks = fns.Contains(ModusMentisFunction.Thinking);
-            if (thinks && mm.Doubt == null)
-                violations.Add($"[R23] {mm.ModusMentisId}: has the Thinking function but declares no Doubt level");
-            else if (!thinks && !mm.IsWill && mm.Doubt != null)
-                violations.Add($"[R23] {mm.ModusMentisId}: declares a Doubt level ({mm.Doubt}) but cannot think");
-            else if (mm.IsWill && mm.Doubt != DoubtLevel.Medium)
-                violations.Add($"[R23] {mm.ModusMentisId}: a will is Medium doubt; it declares {mm.Doubt}");
 
             // R5 — exactly 1 region XOR exactly 2 distinct organs, canonical ids only
             var organs = mm.Organs;

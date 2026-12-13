@@ -21,11 +21,11 @@ strategy succeed
 goal cross
 advance 12 180
 
-click observe "Test Mud"
-choose childhood_memory
+click observe "Test Mud" with childhood_memory
 advance 12 180
-click think "Test Mud"
-choose ripelore
+click think "Test Mud" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 

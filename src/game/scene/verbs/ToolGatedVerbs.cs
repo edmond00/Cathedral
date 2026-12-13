@@ -13,9 +13,9 @@ namespace Cathedral.Game.Scene.Verbs;
 ///
 /// <para>The gate is two-stage and both halves matter. <c>RequiredToolRule</c> refuses the attempt
 /// outright when nothing is combined — no amount of resolve gets ore out of rock with fingernails —
-/// and the item-use critic then judges whatever <i>was</i> combined against the reference tool, so a
+/// and the fit then scores whatever <i>was</i> combined against what the verb needs done, so a
 /// player who reaches for a rock hammer instead of a pickaxe gets a hearing rather than a rejection.
-/// See <c>CriticTrees.BuildToolSubstitutionTree</c>.</para>
+/// See <c>ToolCombinationRules.Resolve</c> and <c>ToolFit</c>.</para>
 ///
 /// <para>Each yields one of the items its target holds, through the same depletion and regeneration
 /// path as GATHER, so a worked-out seam stays worked out across visits.</para>

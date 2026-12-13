@@ -24,8 +24,6 @@ public partial class NarrativeController
     // Buttons of the boxes drawn over the map, as last rendered (Width 0: not shown this frame).
     private (int X, int Y, int Width) _previewContinueRegion;
     private bool _previewContinueHovered;
-    private ((int X, int Y, int Width) Yes, (int X, int Y, int Width) No) _previewAnswerRegions;
-    private bool? _previewAnswerHovered;
     private string _lastPreviewText = "";
     private (int X, int Y, int Width) _resultContinueRegion;
     private bool _resultContinueHovered;
@@ -42,25 +40,9 @@ public partial class NarrativeController
     /// <summary>The areas the played member may walk to by known ways, each with how many steps away; where they stand is 0.</summary>
     private Dictionary<Guid, int> _frameReach = new();
     /// <summary>The unobserved ways drawn on their lines: the end each is looked at from, and its observation object there.</summary>
-    private readonly Dictionary<string, (Area From, NarrativeAnchor Anchor, string Pair)> _frameWays = new();
-
-    /// <summary>
-    /// The ways nothing is known of that join the same two areas as the way recorded as
-    /// <paramref name="key"/>, seen from the same end, that way among them — or none when it is
-    /// itself known. Several of them are one line on the map and one question to a mind: which of
-    /// them it looks at is its own to choose, as with the things of a kind on a card.
-    /// </summary>
-    private List<NarrativeAnchor> SiblingWays(string key)
-    {
-        if (!_frameWays.TryGetValue(key, out var mine) || ElementMemory.IsKnown(_scene, mine.From, mine.Anchor, _active))
-            return new List<NarrativeAnchor>();
-        return _frameWays.Values
-            .Where(w => w.Pair == mine.Pair && w.From.Id == mine.From.Id && !ElementMemory.IsKnown(_scene, w.From, w.Anchor, _active))
-            .Select(w => w.Anchor).ToList();
-    }
-
-    /// <summary>What a question about the unknown ways between two areas is remembered under.</summary>
-    private string PairKey(string key) => _frameWays.TryGetValue(key, out var way) ? $"ways|{way.Pair}" : key;
+    private readonly Dictionary<string, (Area From, NarrativeAnchor Anchor)> _frameWays = new();
+    /// <summary>The same for every way drawn on a line, looked at already or not: what the ways of an area are paired among.</summary>
+    private readonly Dictionary<string, (Area From, NarrativeAnchor Anchor)> _frameSides = new();
 
     /// <summary>
     /// Whether something holds the screen: a mind at work, a text being read, a roll, the hours
@@ -80,13 +62,9 @@ public partial class NarrativeController
         SettleSpent();
         SettleScene();
         // A press kept on the pan pad keeps the map moving.
-        _map.Hold(!Busy && !IsPopupVisible && !OutOfPoints && !_core.VirtualPointerOnly
+        _map.Hold(!Busy && !OutOfPoints && !_core.VirtualPointerOnly
                   && _core.MouseState.IsButtonDown(OpenTK.Windowing.GraphicsLibraryFramework.MouseButton.Left));
         RenderPanel();
-        // A popup is a modal choice, so the panel behind it is greyed the way the preview box greys
-        // it: recolouring what is drawn rather than darkening the whole HUD, so the popup itself (a
-        // separate terminal) stays at full strength.
-        if (IsPopupVisible) _ui.DimContent();
         UpdateMapLabel();
     }
 
@@ -123,7 +101,7 @@ public partial class NarrativeController
         _overlay.Frame = BuildFrame();
         // The way pointed at — by its symbol, by a node of its tree, or along its line — is lit whole.
         // Only a way that answers: a symbol a click would observe, or the tree of an observed one.
-        _map.LitWay = Busy || IsPopupVisible ? null : _hovered switch
+        _map.LitWay = Busy ? null : _hovered switch
         {
             WaySymbol way when IsEnabled(way) => way.Key,
             NodeSymbol { Node: var over } => WayKeyOf(over.ElementNode),
@@ -140,7 +118,6 @@ public partial class NarrativeController
             _ui.RenderMap(_map, _scene, _pov.Where, Period, _overlay);
 
         _previewContinueRegion = default;
-        _previewAnswerRegions  = default;
         _resultContinueRegion  = default;
         _sceneOpenRegion       = default;
         _spentRegions.Clear();
@@ -182,9 +159,8 @@ public partial class NarrativeController
                 if (snap.Picture is not { Revealed: false }) PlayHoverSound();
                 _lastPreviewText = snap.DisplayText;
             }
-            var region = _ui.RenderPreviewBox(snap, _previewContinueHovered, _previewAnswerHovered);
+            var region = _ui.RenderPreviewBox(snap, _previewContinueHovered);
             _previewContinueRegion = region.Present ? (region.X, region.Y, region.Width) : default;
-            _previewAnswerRegions  = _ui.PreviewAnswerRegions;
             _ui.RenderWaitingStatus(_loading ?? "");
             return;
         }
@@ -224,9 +200,9 @@ public partial class NarrativeController
 
         // Idle: what the pointer is over is read again — the scene's text, on its eye before the
         // name of where the member stands.
-        if (!IsPopupVisible && _hovered is SceneSymbol && SceneHere() is { } told)
+        if (_hovered is SceneSymbol && SceneHere() is { } told)
             _ui.RenderReadingBox(PreviewTitles.For(told.Mind), told.Text);
-        else if (!IsPopupVisible && _hovered is NodeSymbol { Node: var node } && ReadingOf(node) is { } reading)
+        else if (_hovered is NodeSymbol { Node: var node } && ReadingOf(node) is { } reading)
             _ui.RenderReadingBox(reading.Title, reading.Text, node.Block?.OutcomeReports ?? node.Dialogue?.Reports, reading.Odds);
         _ui.RenderStatusBar(SceneInfoLine());
     }
@@ -311,14 +287,15 @@ public partial class NarrativeController
         var frame = new MapFrame
         {
             Active       = _active,
-            Hovered      = Busy || IsPopupVisible ? null : _hovered,
+            Hovered      = Busy ? null : _hovered,
             // "Myself" is drawn as the protagonist is everywhere else.
             ElementGlyph = node => node.Element is Scene.GetUp.SelfPointOfInterest ? Config.GlyphSphere.ProtagonistChar
                                                                                     : ElementKinds.Glyph(KindOf(node)),
             IsHostile    = node => KindOf(node) == ElementKind.Hostile,
             Contents     = ContentsOf,
             Stubs        = StubsOf,
-            Commands     = CommandsOf,
+            Means        = MeansOf,
+            Tools        = ToolsOf,
             Enabled      = symbol => !Busy && IsEnabled(symbol),
             Exit         = Exploring,
             Minimal      = MinimalScreen,
@@ -345,23 +322,22 @@ public partial class NarrativeController
         // The eye before the name of where the member played stands, once a scene was told there.
         if (!MinimalScreen && SceneHere() != null) Card(_pov.Where).Scene = true;
 
-        // What is not yet observed, in every area: what stands in a place nobody has been to is
-        // shown too, and answers no click until a known way leads there.
-        foreach (var area in _scene.AllAreas)
-        {
-            var tray = Card(area).Tray;
-            foreach (var (anchor, kind, known) in Unobserved(area))
-                tray.Add(new TraySymbol(area, kind, known ? anchor : null, tray.Count));
-        }
-
-        // The ways, each on its line: its tree once observed, its symbol before.
+        // The ways, each on its line: its tree once observed, its symbol before. Which end each is
+        // looked at from is read first, for every way: the ways of an area are paired with the
+        // minds together.
         _frameWays.Clear();
+        _frameSides.Clear();
         foreach (var (a, b, key, connector) in AreaVisits.AllLinks(_scene))
         {
             if (a.Id == b.Id || connector is LandscapePointOfInterest || !_map.DrawsWay(_scene, key)) continue;
             var root = WayRoot(Mind, key);
-            if (root == null && WaySide(a, b, connector) is { } side) _frameWays[key] = (side.From, side.Anchor, AreaVisits.LinkKey(a, b));
-            else if (root == null || Locate(root) == null) continue;
+            if (WaySide(a, b, connector) is { } side)
+            {
+                _frameSides[key] = side;
+                if (root == null) _frameWays[key] = side;
+            }
+            else if (root == null) continue;
+            if (root != null && Locate(root) == null) continue;
             var way = new WayFrame
             {
                 Key   = key,
@@ -374,6 +350,18 @@ public partial class NarrativeController
             };
             way.Strays.AddRange(Mind.WayStrays.Where(s => s.Way == key).Select(s => s.Node));
             frame.Ways.Add(way);
+        }
+
+        // What is not yet observed, in every area, each thing with the mind that would look at it:
+        // what stands in a place nobody has been to is shown too, and answers no click until a
+        // known way leads there. What a mind turned from stays, spent.
+        foreach (var area in _scene.AllAreas)
+        {
+            var tray = Card(area).Tray;
+            foreach (var (anchor, kind, known) in Unobserved(area))
+                tray.Add(RefusedLook(area, anchor) is { } turned
+                    ? new TraySymbol(area, kind, anchor, known, turned, Spent: true)
+                    : new TraySymbol(area, kind, anchor, known, LookOf(area, anchor)?.Mind));
         }
 
         // The played member's other trees, each under the card of where its element now is. The
@@ -389,8 +377,7 @@ public partial class NarrativeController
             card.Folded = Mind.FoldedAreas.Contains(card.Area.Id);
 
         // A confrontation is framed where it stands, and whoever confronts beats with the frame:
-        // their tree's root once looked at, else their symbol in the tray — every anonymous one of
-        // their kind there, since a look at that kind lands on them first.
+        // their tree's root once looked at, else their symbol in the tray.
         frame.BeatLit = Environment.TickCount64 / Config.NarrativeUI.ConfrontationBeatMs % 2 == 0;
         foreach (var mind in ConfrontedMinds)
         {
@@ -399,10 +386,8 @@ public partial class NarrativeController
             card.Confronted = true;
             foreach (var root in card.Roots.Where(r => Locate(r) is { } at && IsConfronter(at.Anchor, confrontation)))
                 frame.Confronters.Add(new NodeSymbol(root));
-            var unobserved = Unobserved(card.Area).Where(u => IsConfronter(u.Anchor, confrontation)).ToList();
             foreach (var tray in card.Tray)
-                if (tray.Known != null ? unobserved.Any(u => ReferenceEquals(u.Anchor, tray.Known))
-                                       : unobserved.Any(u => !u.Known && u.Kind == tray.Kind))
+                if (IsConfronter(tray.Anchor, confrontation))
                     frame.Confronters.Add(tray);
         }
 
@@ -421,42 +406,6 @@ public partial class NarrativeController
     };
 
     /// <summary>
-    /// What an observed element offers to do next: to think about it, and to speak of it to each
-    /// companion within hearing — one speech mark a listener, so the symbol says to whom.
-    /// </summary>
-    private IReadOnlyList<StubSymbol> StubsOf(ThoughtNode element)
-    {
-        var stubs = new List<StubSymbol>();
-        // Thinking is offered about what affords an act now: a way since walked, a thing emptied
-        // or a person asleep keeps its tree and has nothing to be thought into. Confronted, that is
-        // what the rules of choice would leave a mind to choose from (ConfrontedOffersOnlyAnswersRule):
-        // the acts that answer the confronter, or any act while a discreet means is held. A thought
-        // about a chest under a wolf's eyes would otherwise cost a point to find nothing to do.
-        if (ThinkingMinds.Count > 0 && Locate(element) is { } at)
-        {
-            var confrontation = ConfrontationOf(Mind);
-            bool anyAct = confrontation == null || _active.GetActionModiMentis().Any(m => m.ActsDiscretely);
-            if (GoalsOf(at.Anchor).Any(g => g.Verb is not IgnoreVerb
-                    && (anyAct || Narrative.Rules.Choice.ConfrontedOffersOnlyAnswersRule.Answers(g.Verb, confrontation!))))
-                stubs.Add(new StubSymbol(element, StubKind.Think));
-        }
-        if (Exploring && _active.GetSpeakingModiMentis().Count > 0)
-            foreach (var listener in WithinSpeech())
-                stubs.Add(new StubSymbol(element, StubKind.Speak, listener));
-        return stubs;
-    }
-
-    /// <summary>
-    /// What may be done with a waiting act besides carrying it out, each a symbol beside it: reach
-    /// for an implement, think it over again. Neither in the two opening phases, whose one act has
-    /// one means and no implement.
-    /// </summary>
-    private IReadOnlyList<ActCommand> CommandsOf(ThoughtNode act)
-        => !act.IsWaitingAct || InOpeningPhase ? Array.Empty<ActCommand>() : AllCommands;
-
-    private static readonly ActCommand[] AllCommands = { ActCommand.Tool, ActCommand.Reconsider };
-
-    /// <summary>
     /// Whether the played member can get to where a waiting act is done: there already, or by ways
     /// the party knows while nobody holds them where they stand.
     /// </summary>
@@ -467,18 +416,18 @@ public partial class NarrativeController
     /// <summary>
     /// Whether a click on <paramref name="symbol"/> would act now.
     ///
-    /// <para>Observing, thinking and acting each cost a point and are withheld without one — with
-    /// none left, only the way out and another member answer (<see cref="OutOfPoints"/>). Observing
-    /// and acting need the member there, and are withheld where no known way leads. Confronted, a
-    /// member cannot walk away: only what stands in their own area answers. Everything there may
-    /// still be looked at and thought about — the rules of choice then offer only the acts that
-    /// answer the confronter, unless a discreet means is held (<see cref="StubsOf"/>), and the
-    /// rules of action judge whatever is attempted on the click.</para>
+    /// <para>Looking, thinking, asking a means and reaching for an implement each write a thought
+    /// and cost a point: they are withheld without one. The roll writes none and costs none — a
+    /// waiting act answers with the pool empty, and while one does the member is not out of
+    /// points (<see cref="OutOfPoints"/>). Looking and acting need the member there, and are
+    /// withheld where no known way leads. Confronted, a member cannot walk away: only what stands
+    /// in their own area answers. A thing a mind turned from answers nothing for the rest of the
+    /// visit.</para>
     /// </summary>
     private bool IsEnabled(MapSymbol symbol)
     {
         var confrontation = _frameConfrontation;
-        // With the last point spent only the way out and another member answer.
+        // With the last point spent and nothing left to roll, only the way out and another member answer.
         if (OutOfPoints && symbol is not (ExitSymbol or TokenSymbol)) return false;
         // Somebody else is confronted: the member played waits, and only one of the confronted answers.
         if (_frameConfronted.Count > 0 && !_frameConfronted.Contains(_active) && symbol is not TokenSymbol) return false;
@@ -488,35 +437,37 @@ public partial class NarrativeController
                 NodeSymbol { Node: var under }       => FoldedAway(under),
                 StubSymbol { Element: var of }       => FoldedAway(of, self: true),
                 ContentSymbol { Container: var box } => FoldedAway(box, self: true),
-                CommandSymbol { Act: var beside }    => FoldedAway(beside),
+                MeansSymbol { Thought: var thought } => FoldedAway(thought),
+                ToolSymbol { Act: var beside }       => FoldedAway(beside),
                 _ => false,
             }) return false;
+        bool Within(Area where) => confrontation == null ? _frameReach.ContainsKey(where.Id) : where.Id == _pov.Where.Id;
         switch (symbol)
         {
-            // Another member is played by a click on their token — one who has a point to spend:
-            // there is nothing to play a member with none for.
+            // Another member is played by a click on their token — one who can still do something:
+            // a point to spend, or an act waiting to be rolled.
             // And, while somebody is confronted, one of those who are: the rest wait.
             case TokenSymbol token:
                 return !ReferenceEquals(token.Member, _active)
-                    && (!Exploring || (_minds.TryGetValue(token.Member, out var theirs) && theirs.Noetic > 0))
+                    && (!Exploring || (_minds.TryGetValue(token.Member, out var theirs) && CanStillAct(theirs)))
                     && (_frameConfronted.Count == 0 || _frameConfronted.Contains(token.Member));
 
             // An observed element: a click folds its tree away, or brings it back.
             case NodeSymbol { Node: { Kind: ThoughtNodeKind.Element } element }:
                 return CanFold(element);
 
+            // A thing in the tray: looked at by the mind on its symbol, unless one turned from it.
             case TraySymbol tray:
-                if (!HasPoint || ObservingMinds.Count == 0) return false;
-                return confrontation == null ? _frameReach.ContainsKey(tray.Area.Id) : tray.Area.Id == _pov.Where.Id;
+                return HasPoint && !tray.Spent && (tray.Mind ?? _cliMind) != null && Within(tray.Area);
 
             case ContentSymbol content:
-                return HasPoint && ObservingMinds.Count > 0 && Locate(content.Container) is { } held
-                    && (confrontation == null ? _frameReach.ContainsKey(held.Where.Id) : held.Where.Id == _pov.Where.Id);
+                return HasPoint && Locate(content.Container) is { } held && ContentAt(content) is { } part
+                    && RefusedLook(held.Where, part) == null && (LookOf(content.Container, part)?.Mind ?? _cliMind) != null && Within(held.Where);
 
             // A way is looked at from one of its ends: the member must be able to walk to it.
             case WaySymbol way:
-                return HasPoint && ObservingMinds.Count > 0 && _frameWays.TryGetValue(way.Key, out var side)
-                    && (confrontation == null ? _frameReach.ContainsKey(side.From.Id) : side.From.Id == _pov.Where.Id);
+                return HasPoint && _frameWays.TryGetValue(way.Key, out var side)
+                    && RefusedLook(side.From, side.Anchor) == null && (LookOf(side.From, side.Anchor)?.Mind ?? _cliMind) != null && Within(side.From);
 
             case ExitSymbol:
                 return Exploring;
@@ -537,25 +488,26 @@ public partial class NarrativeController
                 return Mind.Noetic > 0 && confrontation == null && Locate(speak.Element) != null
                     && WithinSpeech().Contains(listener);
 
-            // An act refused for want of an implement is not carried out bare-handed: reaching for
-            // one is then the only way on.
-            // Carrying it out costs a point.
+            // A means is asked from anywhere: taking an act on is a thought, not the act.
+            case MeansSymbol means:
+                return HasPoint && ActOf(means.Thought) is { } meant
+                    && (confrontation == null || meant.Where.Id == _pov.Where.Id);
+
+            // The roll: free. An act that cannot be done bare-handed is not carried out without
+            // an implement: reaching for one is then the only way on.
             case NodeSymbol { Node: { IsWaitingAct: true } act }:
-                return HasPoint && !act.Action!.NeedsTool && CanReachAct(act);
+                return !act.Action!.NeedsTool && CanReachAct(act);
 
-            // Reaching for an implement is part of the act already proposed: it costs nothing when
-            // it serves — but the act it is for costs a point, and so does reaching for the wrong
-            // thing — only one thing may ever be combined with it, and something combinable must be
-            // carried.
-            case CommandSymbol { Command: ActCommand.Tool, Act: { IsWaitingAct: true } act }:
-                return HasPoint && act.Action!.CombinedItem == null && CanReachAct(act) && GetCombinableItems().Count > 0;
-
-            // Reconsidering is a thinking, and costs its point.
-            case CommandSymbol { Command: ActCommand.Reconsider, Act: { IsWaitingAct: true } act }:
-                return CanReconsider() && CanReachAct(act);
+            // Reaching for an implement costs a point, whether it serves or not.
+            case ToolSymbol { Act: { IsWaitingAct: true } act }:
+                return HasPoint && CanReachAct(act);
         }
         return false;
     }
+
+    /// <summary>What a content symbol stands for now: the thing of that place among what its container holds.</summary>
+    private NarrativeAnchor? ContentAt(ContentSymbol content)
+        => ContentsOf(content.Container) is var held && content.Index < held.Count ? held[content.Index] : null;
 
     // ── Names and texts ──────────────────────────────────────────────────────
 
@@ -605,14 +557,17 @@ public partial class NarrativeController
                                             => new($"{ElementKinds.Word(tray.Kind)} · no known way there", false),
             // The one symbol the childhood opens on is whoever is remembering.
             TraySymbol when MinimalScreen   => new("observe · myself", enabled),
-            TraySymbol { Known: null } tray => new($"observe · {ElementKinds.Word(tray.Kind)}", enabled),
-            TraySymbol { Known: { } known } => new($"observe {NameOf(known)}", enabled),
-            // What "myself" holds is not named before it is looked at: a memory, a sensation —
-            // whatever it hangs from. In the childhood that is the fragment remembered last, once
-            // the first memory is behind.
-            // Nothing a container holds is named before it is looked at, and which is looked at
-            // is the mind's to choose.
-            ContentSymbol content           => new(ContentLabel(content.Container), enabled),
+            // A thing is named once it is known, and by its kind before; the mind that would look
+            // at it is named with it — or the one that turned from it, or that there is none.
+            TraySymbol { Spent: true } tray => new($"{TrayName(tray)} · {tray.Mind?.DisplayName} turned from it", false),
+            TraySymbol { Mind: null } tray  => new($"{TrayName(tray)} · {NoMindLooks}", false),
+            TraySymbol { Known: false } tray => new($"observe · {ElementKinds.Word(tray.Kind)} · {tray.Mind!.DisplayName}", enabled),
+            TraySymbol tray                 => new($"observe {NameOf(tray.Anchor)} · {tray.Mind!.DisplayName}", enabled),
+            // Nothing a container holds is named before it is looked at — a memory, a sensation,
+            // something in a chest — but the mind that would look at it is.
+            ContentSymbol content           => new(ByLook(ContentLabel(content.Container),
+                                                   Locate(content.Container) is { } box && ContentAt(content) is { } part
+                                                       ? (RefusedLook(box.Where, part), LookOf(content.Container, part)?.Mind) : (null, null)), enabled),
             WaySymbol way                   => new(WayLabel(way), enabled),
             ExitSymbol                      => new(ExitLabel, enabled),
             TokenSymbol token when ReferenceEquals(token.Member, _active) => new(token.Member.DisplayName, enabled),
@@ -621,10 +576,10 @@ public partial class NarrativeController
             TokenSymbol token when _frameConfronted.Count > 0 && !_frameConfronted.Contains(token.Member)
                                             => new($"{token.Member.DisplayName} · waits: confrontation", false),
             TokenSymbol token               => new($"play {token.Member.DisplayName}", enabled),
-            StubSymbol { Kind: StubKind.Think } stub => new($"think about {NameOf(stub.Element)}", enabled),
-            StubSymbol stub                 => new($"speak of {NameOf(stub.Element)} to {stub.Listener?.DisplayName}", enabled),
-            CommandSymbol { Command: ActCommand.Tool } tool => new(ToolLabel(tool.Act), enabled),
-            CommandSymbol                   => new("think it over again", enabled),
+            StubSymbol { Kind: StubKind.Think } stub => new($"think about {NameOf(stub.Element)} · {stub.Mind.DisplayName}", enabled),
+            StubSymbol stub                 => new($"speak of {NameOf(stub.Element)} to {stub.Listener?.DisplayName} · {stub.Mind.DisplayName}", enabled),
+            MeansSymbol means               => new($"carry it out · {means.Mind.DisplayName}", enabled),
+            ToolSymbol tool                 => new($"do it with {tool.Item.WithArticle()}", enabled),
             // The root of an area's tree says what a click on it does to the whole of it.
             SceneSymbol scene               => new($"look again · {NeutralNarration.AreaPhrase(scene.Area.DisplayName)}", enabled),
             RootSymbol root                 => new($"all I made of {NeutralNarration.AreaPhrase(root.Area.DisplayName)} · "
@@ -657,14 +612,21 @@ public partial class NarrativeController
     {
         if (!_frameWays.TryGetValue(way.Key, out var side)) return "a way";
         if (!_frameReach.ContainsKey(side.From.Id)) return "a way · no known way there";
-        return ElementMemory.IsKnown(_scene, side.From, side.Anchor, _active) ? $"observe {NameOf(side.Anchor)}" : "observe · an unknown way";
+        bool known = ElementMemory.IsKnown(_scene, side.From, side.Anchor, _active);
+        return ByLook(known ? $"observe {NameOf(side.Anchor)}" : "observe · an unknown way",
+                      (RefusedLook(side.From, side.Anchor), LookOf(side.From, side.Anchor)?.Mind));
     }
 
-    /// <summary>The implement command under the pointer, and when it cannot be used, why.</summary>
-    private string ToolLabel(ThoughtNode act)
-        => act.Action!.CombinedItem is { } held ? $"already with {held.WithArticle()}"
-         : GetCombinableItems().Count == 0     ? "nothing carried to do it with"
-         : "do it with an implement";
+    private const string NoMindLooks = "no mind of mine attends to this";
+
+    /// <summary>A thing in the tray as its label names it: itself once known, its kind before.</summary>
+    private string TrayName(TraySymbol tray) => tray.Known ? NameOf(tray.Anchor) : ElementKinds.Word(tray.Kind);
+
+    /// <summary>A look's label with who would look: the mind that turned from it, the mind on its symbol, or that there is none.</summary>
+    private static string ByLook(string label, (ModusMentis? Turned, ModusMentis? Paired) minds)
+        => minds.Turned != null ? $"{label} · {minds.Turned.DisplayName} turned from it"
+         : minds.Paired != null ? $"{label} · {minds.Paired.DisplayName}"
+         : $"{label} · {NoMindLooks}";
 
     /// <summary>A card a click would walk the played member to, by ways the party knows.</summary>
     private bool CanWalkTo(Area card)
@@ -675,9 +637,9 @@ public partial class NarrativeController
         ThoughtNodeKind.Element => NameOf(node),
         ThoughtNodeKind.Act     => node.State switch
         {
-            ActState.Waiting    => node.Action!.DisplayText,
+            ActState.Waiting    => node.Action!.NeedsTool ? $"{node.Action.DisplayText} · not without an implement" : node.Action!.DisplayText,
             ActState.Done       => $"done · {node.Action!.DisplayText}",
-            ActState.Superseded => $"reconsidered · {node.Action!.DisplayText}",
+            ActState.Refused    => $"refused · {node.Action!.DisplayText}",
             _                   => $"no longer possible · {node.Action!.DisplayText}",
         },
         ThoughtNodeKind.Thought => $"a thought · {node.Mind?.DisplayName}",
@@ -722,12 +684,10 @@ public partial class NarrativeController
     }
 
     /// <summary>
-    /// The label above the pointer for what it is over on the map, while nothing sits over it. Left
-    /// alone while a modal popup holds the shared popup.
+    /// The label above the pointer for what it is over on the map, while nothing sits over it.
     /// </summary>
     private void UpdateMapLabel()
     {
-        if (IsPopupVisible) { _mapLabelShown = false; return; }
         var label = Busy ? null
                   : _map.LabelAt(_lastMouseX, _lastMouseY, tag => LabelFor((MapSymbol)tag),
                                  card => CanWalkTo(card) ? new($"walk to {NeutralNarration.AreaPhrase(card.DisplayName)}", true) : null);
@@ -749,32 +709,14 @@ public partial class NarrativeController
 
     // ── The pointer ──────────────────────────────────────────────────────────
 
-    /// <summary>Where a popup opens: at the pointer.</summary>
-    private Vector2 PopupAnchor() => _terminalInputHandler.CellToScreen(_lastMouseX, _lastMouseY, _core.ClientSize);
-
-    private float CellPixels => _terminalInputHandler.GetLayoutInfo(_core.ClientSize).CellSize.X;
-
     private static bool Over((int X, int Y, int Width) region, int x, int y)
         => region.Width > 0 && y == region.Y && x >= region.X && x < region.X + region.Width;
-
-    /// <summary>
-    /// The pointer moved, in screen pixels. Used while a popup is up, which is a terminal of its own.
-    /// </summary>
-    public void OnRawMouseMove(Vector2 screenPosition)
-    {
-        // UpdateHover returns true when the highlighted option changed — a tick then, as elsewhere.
-        bool changed = false;
-        if (_modusMentisPopup.IsVisible)   changed |= _modusMentisPopup.UpdateHover(screenPosition.X, screenPosition.Y, _core.ClientSize, CellPixels);
-        if (_itemSelectionPopup.IsVisible) changed |= _itemSelectionPopup.UpdateHover(screenPosition.X, screenPosition.Y, _core.ClientSize, CellPixels);
-        if (changed) PlayHoverSound();
-    }
 
     /// <summary>The pointer moved, in terminal cells.</summary>
     public void OnMouseMove(int mouseX, int mouseY)
     {
         _lastMouseX = mouseX;
         _lastMouseY = mouseY;
-        if (IsPopupVisible) return;
 
         if (_dice.IsVisible)
         {
@@ -789,16 +731,6 @@ public partial class NarrativeController
             return;
         }
 
-        if (_previewAnswerRegions.Yes.Width > 0)
-        {
-            bool? over = Over(_previewAnswerRegions.Yes, mouseX, mouseY) ? true
-                       : Over(_previewAnswerRegions.No, mouseX, mouseY) ? false : null;
-            if (over != _previewAnswerHovered)
-            {
-                _previewAnswerHovered = over;
-                if (over != null) PlayHoverSound();
-            }
-        }
         Hover(ref _previewContinueHovered, Over(_previewContinueRegion, mouseX, mouseY));
         Hover(ref _resultContinueHovered, Over(_resultContinueRegion, mouseX, mouseY));
         Hover(ref _sceneOpenHovered, Over(_sceneOpenRegion, mouseX, mouseY));
@@ -832,13 +764,6 @@ public partial class NarrativeController
         if (over == state) return;
         state = over;
         if (over) PlayHoverSound();
-    }
-
-    /// <summary>A click, in screen pixels: a popup's, which takes every click while it is up.</summary>
-    public void OnRawMouseClick(Vector2 screenPosition)
-    {
-        PlayClickSound();
-        ClickPopup(screenPosition);
     }
 
     /// <summary>A click, in terminal cells.</summary>
@@ -882,19 +807,6 @@ public partial class NarrativeController
             return;
         }
 
-        // The doubt of a thinking: the answer goes to the waiting thinking, and the part commits.
-        if (_previewAnswerRegions.Yes.Width > 0)
-        {
-            bool? answer = Over(_previewAnswerRegions.Yes, mouseX, mouseY) ? true
-                         : Over(_previewAnswerRegions.No, mouseX, mouseY) ? false : null;
-            if (answer is { } yes)
-            {
-                PlayClickSound();
-                _previewAnswerHovered = null;
-                _previewSession.TryAnswer(yes);
-                return;
-            }
-        }
         if (Over(_previewContinueRegion, mouseX, mouseY))
         {
             PlayClickSound();
@@ -915,12 +827,6 @@ public partial class NarrativeController
             return;
         }
         if (Busy) return;
-
-        if (IsPopupVisible)
-        {
-            ClickPopup(_terminalInputHandler.GetCorrectedMousePosition());
-            return;
-        }
 
         // The out-of-points box takes every click: one of its buttons, or nothing.
         if (SpentBoxUp)
@@ -952,13 +858,18 @@ public partial class NarrativeController
     }
 
     /// <summary>
-    /// A symbol was clicked: what kind of thing to observe, which element to think about or speak of
-    /// and to whom, which act to carry out or to do something else with, whom to play. What is done
-    /// is said by the symbol; a popup only ever asks by which mind, or with which thing carried.
+    /// A symbol was clicked. What is done, and by which mind, is said by the symbol: a thing to
+    /// look at carries the mind that looks at it, a thought to have the mind that has it, a means
+    /// the mind that would carry the act out, an implement the thing reached for. Nothing is asked
+    /// after the click.
     /// </summary>
     private void ClickSymbol(MapSymbol symbol)
     {
-        if (!IsEnabled(symbol)) return;
+        // A script may name the mind in place of the one paired (click observe X with <mm-id>).
+        var named = _cliMind;
+        bool answers = IsEnabled(symbol);
+        _cliMind = null;
+        if (!answers) return;
         PlayClickSound();
         _hovered = symbol;
 
@@ -972,34 +883,33 @@ public partial class NarrativeController
                 OnExitClicked();
                 break;
 
-            case TraySymbol tray:
-                AskMind(new ObservePending(tray.Area, tray.Kind, tray.Known, Container: null), ObservingMinds, "Observe with");
+            case TraySymbol tray when (named ?? tray.Mind) is { } mind:
+                Look(new LookAsk(tray.Area, tray.Anchor, mind));
                 break;
 
-            // A way nothing is known of, with others like it between the same two areas: they are
-            // one line and the mind chooses which of them it looks at. A way alone on its line, or
-            // one already seen or gone by, is that way and no other.
-            case WaySymbol way when _frameWays.TryGetValue(way.Key, out var side):
-                var alike = SiblingWays(way.Key);
-                AskMind(alike.Count > 1
-                            ? new ObservePending(side.From, ElementKind.Way, Named: null, Container: null, Way: way.Key,
-                                                 Among: alike, Pair: PairKey(way.Key))
-                            : new ObservePending(side.From, ElementKind.Way, side.Anchor, Container: null, Way: way.Key),
-                        ObservingMinds, "Observe with");
+            case WaySymbol way when _frameWays.TryGetValue(way.Key, out var side)
+                                    && (named ?? LookOf(side.From, side.Anchor)?.Mind) is { } mind:
+                Look(new LookAsk(side.From, side.Anchor, mind, Way: way.Key));
                 break;
 
-            // Something a container holds: which, the mind chooses.
-            case ContentSymbol content when Locate(content.Container) is { } held:
-                AskMind(new ObservePending(held.Where, ElementKind.Thing, Named: null, content.Container),
-                        ObservingMinds, "Observe with");
+            case ContentSymbol content when Locate(content.Container) is { } held && ContentAt(content) is { } part
+                                            && (named ?? LookOf(content.Container, part)?.Mind) is { } mind:
+                Look(new LookAsk(held.Where, part, mind, content.Container));
                 break;
 
             case StubSymbol { Kind: StubKind.Think } stub:
-                AskMind(new ThinkPending(stub.Element), ThinkingMinds, "Think with");
+                _loading = Config.LoadingMessages.ThinkingDeeply;
+                _ = ThinkAsync(stub.Element, named ?? stub.Mind);
                 break;
 
             case StubSymbol { Listener: { } listener } stub:
-                AskMind(new SpeakPending(stub.Element, listener), _active.GetSpeakingModiMentis(), "Speak with");
+                _loading = Config.LoadingMessages.ThinkingDeeply;
+                _ = SpeakAsync(stub.Element, named ?? stub.Mind, listener);
+                break;
+
+            case MeansSymbol means:
+                _loading = Config.LoadingMessages.ThinkingDeeply;
+                _ = MeansAsync(means.Thought, means.Mind);
                 break;
 
             case SceneSymbol:
@@ -1016,73 +926,28 @@ public partial class NarrativeController
                 element.Folded = !element.Folded;
                 break;
 
-            // The act itself: carried out. Acting needs presence, so the member goes to where it
-            // is to be done.
+            // The act itself: rolled. Acting needs presence, so the member goes to where it is
+            // to be done.
             case NodeSymbol { Node: { IsWaitingAct: true } act }:
                 if (LocateAct(act) is { } target)
                     WalkTo(target.Where, then: () => _ = ActAsync(act));
                 break;
 
-            case CommandSymbol { Command: ActCommand.Tool } tool:
-                _pending = new ToolPending(tool.Act);
-                _itemSelectionPopup.Show(PopupAnchor(), GetCombinableItems(), "Use with this action");
-                break;
-
-            case CommandSymbol { Command: ActCommand.Reconsider } reconsider:
-                AskMind(new ReconsiderPending(reconsider.Act), ThinkingMinds, "Reconsider with");
+            case ToolSymbol tool:
+                if (LocateAct(tool.Act) is { } at)
+                    WalkTo(at.Where, then: () => _ = CombineItemAsync(tool.Act, tool.Item));
                 break;
         }
-    }
-
-    /// <summary>
-    /// Opens the popup that asks which mind does what was clicked. A mind that has already refused
-    /// this very thing is listed greyed and cannot be picked: asked again it would refuse again, and
-    /// the point would be spent to hear it twice.
-    /// </summary>
-    private void AskMind(Pending pending, List<ModusMentis> minds, string title)
-    {
-        _pending = pending;
-        var (office, about) = AskedOf(pending);
-        _modusMentisPopup.Show(PopupAnchor(), minds, title, minds.Where(m => Mind.HasRefused(m, office, about)).ToHashSet());
-    }
-
-    /// <summary>A click while a popup is up: its choice, or — outside it — its dismissal.</summary>
-    private void ClickPopup(Vector2 screen)
-    {
-        if (_itemSelectionPopup.IsVisible)
-        {
-            var item = _itemSelectionPopup.HandleClick(screen.X, screen.Y, _core.ClientSize, CellPixels);
-            var pending = _pending as ToolPending;
-            _pending = null;
-            if (item != null && pending != null) _ = CombineItemAsync(pending.Act, item);
-        }
-        else if (_modusMentisPopup.IsVisible)
-        {
-            var mind = _modusMentisPopup.HandleClick(screen.X, screen.Y, _core.ClientSize, CellPixels);
-            if (mind != null) ApplyModusMentisSelection(mind);
-            // A click on a mind that refused already picks nothing and leaves the popup up.
-            else if (!_modusMentisPopup.IsVisible) _pending = null;
-        }
-    }
-
-    /// <summary>The mouse wheel scrolls a popup that overflows its box.</summary>
-    public void OnMouseWheel(float delta)
-    {
-        if (_modusMentisPopup.IsVisible) _modusMentisPopup.Scroll(delta > 0 ? -3 : 3);
-        else if (_itemSelectionPopup.IsVisible) _itemSelectionPopup.Scroll(delta > 0 ? -3 : 3);
     }
 
     /// <summary>An arrow key pans the map. False for any other key.</summary>
-    public bool PanMap(OpenTK.Windowing.GraphicsLibraryFramework.Keys key) => !IsPopupVisible && _map.HandleKey(key);
+    public bool PanMap(OpenTK.Windowing.GraphicsLibraryFramework.Keys key) => _map.HandleKey(key);
 
-    /// <summary>Closes the popup on screen, if any — or the scene opened from its eye. Returns whether one was.</summary>
+    /// <summary>Closes the scene opened from its eye, if it is up. Returns whether it was.</summary>
     public bool ClosePopup()
     {
-        if (_sceneOpen != null) { CloseScene(); return true; }
-        if (!IsPopupVisible) return false;
-        _modusMentisPopup.Hide();
-        _itemSelectionPopup.Hide();
-        _pending = null;
+        if (_sceneOpen == null) return false;
+        CloseScene();
         return true;
     }
 }

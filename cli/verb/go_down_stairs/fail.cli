@@ -24,11 +24,11 @@ strategy fail-dice
 goal go_down_stairs
 advance 12 180
 
-click observe "Test Stair"
-choose childhood_memory
+click observe "Test Stair" with childhood_memory
 advance 12 180
-click think "Test Stair"
-choose ripelore
+click think "Test Stair" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 

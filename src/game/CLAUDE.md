@@ -182,7 +182,7 @@ so, and says why.
 | | Escape |
 |---|---|
 | Fighting | cancels the armed skill or move target; pauses when nothing is armed |
-| LocationInteraction, ChildhoodReminescence, GetUp | closes the popup that is open (which mind, which implement); otherwise pauses **as an overlay**, leaving the map standing |
+| LocationInteraction, ChildhoodReminescence, GetUp | closes the scene box when it is open; otherwise pauses **as an overlay**, leaving the map standing |
 | Dialogue, Working, Gathering, Trading, EncounterPrompt, WorldView | pauses. None of them is cancelled by it — walking out is the footer INTERRUPT / LEAVE / ENGAGE button's job |
 | ProtagonistCreation | pauses. Not a running phase, but a screen with no other way off it |
 | ProtagonistManagement | back where it was opened from, the same press as its Back button: the main menu, or — opened by a tab's letter (A, I, P, J, M, H, C, B, from any phase the menu opens over but a fight) — that phase |
@@ -557,7 +557,7 @@ with no account of where they went. It costs a noetic point, like every other re
 | where | what happens |
 |---|---|
 | **action** | `BrokenModusMentisRule`, **first** in `ActionRulesChecker` — ahead of every circumstantial rule, because a player told a witness is watching will walk to another room and one told their arm is ruined will not |
-| **observation / thinking / reconsidering / speaking to a companion** | `ApplyModusMentisSelection` is the one place every player-chosen faculty passes through, so the guard is written once; `RefuseBrokenModusMentisAsync` narrates it, and the refusal hangs as a node under the element it was about (or stands alone on the area's card when it was about none) |
+| **observation / thinking / speaking to a companion / a means** | a broken mind is still paired and still shown; asked, it refuses (`RefuseBrokenModusMentisAsync`, and `BrokenModusMentisRule` bars it in `MindRules`), and the refusal hangs as a node under the element it was about (or stands alone on the area's card when it was about none) |
 | **dialogue replies** | **dropped** (`GetUsableSpeakingModiMentis`). A reply is written straight into the option list with no narration frame to carry a refusal — it would have to be worded as something the character says, which is the thing they cannot do. Emptying the list falls through to `ZeroRepliesDialogueRule`, which now answers *two* questions: no voice (fluency 0) and no means (every speaking modus mentis broken), with a different sentence for each |
 | **fighting** | `FightingSkill.IsBrokenFor` is the modus-mentis sum **below zero**, tested inside `IsUnlocked` so the fight AI is gated by construction. Broken skills leave `GetUnlockedSkills` and appear greyed through `GetUnusableKnownSkills` |
 | **emotions** | untouched. A disposition needs no organ to be moved by something, so a broken one still fires |
@@ -661,8 +661,7 @@ line on the map, and their symbols stand **side by side** on it, a cell between
 each hanging its tree on the other side of the line from its neighbour's). They used to be kept
 apart by the crowding rule; they are together now because **they are one question**: while nothing
 is known of them, a click on any of them asks a mind to look at one of the ways between those two
-areas, and the mind chooses which (`SiblingWays`, `ObservePending.Among`, declined and refused
-under `PairKey`). A way already seen or gone by is itself and no other, and so is the last one left.
+areas (`SiblingWays`); each is paired with its own mind like any other symbol. A way already seen or gone by is itself and no other, and so is the last one left.
 
 **The symbol is `∩` while nothing is known of the way and the letter of what it is once it is**
 (`WayFrame.Glyph`, `LocationMap.KindLetter`: D door, S stair, P path, C cliff, W water crossing,
@@ -687,16 +686,15 @@ aim exactly, and a symbol on the line says which way it is without a word. Three
   way with no line, which it was not. Only a way whose line could not be routed at all is still a
   `∩` in the tray (`LocationMap.DrawsWay` is the test).
 
-**The mind chooses, the player aims.** A click on an anonymous symbol names an area and a kind; the
-observation modus mentis then picked from the popup chooses which unobserved element of that kind it
-attends to (`ObservationController.ObserveAsync`, the Focus judge). That keeps the old game's rule —
-what a faculty notices is the faculty's — while giving the player the one lever the old screen
-lacked. When a kind holds more symbols than the tray has room for they fold into one with a count:
-the symbols of a kind are interchangeable until one is observed. **The same rule holds wherever
-several unknown things are offered together**: what an observed container holds (`ContentSymbol`
-is an index, not a part — a chest's contents, a body's parts, a memory's fragments, the body's
-sensations) and the unknown ways between the same two areas. Each used to be a named symbol the
-player picked; a thing is now named by being looked at, never before.
+**Every symbol is one element, with its mind on it.** An unknown thing is anonymous — the symbol
+of its kind, "observe · a thing" — but it is already a particular thing, paired with the mind that
+fits it best (`LookOf`; see "How a mind is paired"), and the label names that mind: the persona is
+the player's hint of what will be looked at. The player aims by choosing the symbol; nobody chooses a
+mind from a list. It replaced a click on a kind that opened a popup of minds, the mind picked then
+choosing which thing of that kind it attended to. When a kind holds more symbols than the tray has
+room for they fold into one with a count. The same holds for what an observed container holds
+(`ContentSymbol` is an index, not a part) and for the unknown ways between the same two areas: a
+thing is named by being looked at, never before.
 
 **Known is what a member remembers of a place.** An observation of a thing or a person writes
 `ElementMemory.KeyOf(element)` — `npc|<PersistentId>`, `poi|<StableKey>` — under the observing
@@ -725,7 +723,7 @@ is `ThoughtNode`s:
 | `Element` | its kind's | the observation's `NarrationBlock`, or a `Note` for what nobody observed |
 | `Thought` | `¶` | a thinking's text; a tool's reasoning |
 | `Refusal` | `⊘` | every refusal, whoever refused and whatever was asked: a mind that declined to look or to think, a will with no way through the thing, a means that refused, a broken faculty, a refused implement |
-| `Act` | its difficulty glyph | a `ParsedNarrativeAction`, in an `ActState`: `Waiting` (the one state a click executes), `Done`, `Superseded` (reconsidered), `Lapsed` (no longer possible) |
+| `Act` | its difficulty glyph | a `ParsedNarrativeAction`, in an `ActState`: `Waiting` (the one state a click rolls), `Done`, `Refused` (a rule of the moment refused it on the roll), `Lapsed` (no longer possible) |
 | `Success` / `Failure` | `✓` / `✗` | the outcome's block, with its chips. A failure is not a refusal and no longer shares its glyph |
 | `Emotion` | `♥` | what the outcome stirred |
 | `Speech` | `❝` | what was said of the element to a companion |
@@ -736,8 +734,8 @@ nothing the tree does not hold: observation → thinking → act is still the po
 chain drawn. A node's first child follows it on its row; the others each start a row under it. An
 element's contents (`◇`, one per part) and its stubs (`?`, `❝`) share **one last row**, its shelf,
 and **every symbol on a shelf is joined to the next by a line**: `└◇─◇─?─❝`, and beside a waiting
-act `①─⚒─↺` (`PaintShelf`). A gap left a symbol standing beside the tree and not on it: the
-contents read as unrelated symbols, and the `↺` as belonging to nothing.
+thought its means `¶─⟐─⟐─⟐`, beside a waiting act its implements (`PaintShelf`). A gap left a
+symbol standing beside the tree and not on it.
 A branch with no act left waiting is the record of a thought and is drawn dimmed, never removed —
 trees last the visit and are thrown away with it.
 
@@ -764,7 +762,7 @@ refusals to look at it), plus delegates for what only the controller knows
 (`ElementGlyph`, `IsHostile`, `Contents`, `Stubs`, `Enabled`). The overlay is a painter and decides
 nothing. It reaches the map through `LocationMap.IMapOverlay` and a `MapCanvas`
 (`CardOf`, `Put`, `Hit`, `TreeRows`), and every cell it draws is tagged with a `MapSymbol` record —
-`TraySymbol`, `ContentSymbol`, `StubSymbol`, `NodeSymbol`, `CommandSymbol`, `TokenSymbol`,
+`TraySymbol`, `ContentSymbol`, `StubSymbol`, `MeansSymbol`, `ToolSymbol`, `NodeSymbol`, `TokenSymbol`,
 `WaySymbol`, `ExitSymbol`. **The record is the hit
 tag, the hover key and what the CLI clicks**, compared by value, so there is no second table of
 regions to keep in step with what was painted — which is the bug class the keyword renderer's
@@ -780,31 +778,17 @@ Under the pointer a symbol is inverted **when a click would act on it or it has 
 label says why. The way out is inverted like the rest — it is tagged as an `ExitSymbol`, so
 it ticks, highlights and labels as every other symbol does rather than through a path of its own.
 
-**What is done is said by the symbol clicked; a popup only ever asks by which mind** — or, for an
-implement, with which thing carried. There is no menu of commands anywhere on the screen. A waiting
-act is carried out by a click on the act itself, and what else may be done with it stands beside
-it on its row as two symbols of their own (`CommandSymbol`, from `CommandsOf`): `⚒` reaches for an
-implement, `↺` has it thought over again. A speech mark is to one companion — there is one `❝` for
-each within hearing (`StubSymbol.Listener`) — so nobody is asked whom. This replaced a popup that
-opened on an act with Execute / Use Tool / Reconsider and a second one that asked whom to address:
-the one screen of the game drawn as a tree had two places where the next step was a list of words.
+**What is done, and by which mind, is said by the symbol clicked.** There is no popup and no menu
+anywhere on the screen. A look is a click on the element's symbol; a thought a click on one of its
+`?`, one for each mind with something to think of; a means a click on one of the three `⟐` beside a
+thought; an implement a click on one of the three beside a waiting act; the roll a click on the act.
+A speech mark is to one companion — there is one `❝` for each within hearing
+(`StubSymbol.Listener`), spoken by the speaking mind that fits the element best (`SpeakerOf`). The
+label under the pointer names the mind each would ask. This replaced a popup of every held mind
+after each click, greyed row by row for the minds that had refused.
 
-A click that needs a mind stores a `Pending` record (`ObservePending`, `ThinkPending`,
-`SpeakPending`, `ReconsiderPending`; `ToolPending` for the implement) and opens the popup;
-`ApplyModusMentisSelection` is the one place every player-chosen faculty comes back through, which
-is where a broken modus mentis is refused.
-
-**A mind that refused is greyed in the popup the next time the same is asked about the same
-thing** (`AskMind`, `MemberMind.Refuse` / `HasRefused`, keyed by `MindOffice` — Observe, Think,
-Reconsider, Speak — and what was asked about: `AskedOf(pending)`). A will that has no way through
-the thing, a mind that declined, a faculty the body cannot carry: each would answer the same again,
-and the point would be spent to hear it twice. A will's refusal is its course through the place as
-it stood, so `ReconcileTrees` forgets those (`ForgetWillRefusals`) whenever the plans are; the
-rest stand until the pool refills. The popup lists each mind with its level, one `⟐` a level — a
-level is a die — and so do the titles of the preview and reading boxes (`PreviewTitles.For`). **A will is
-listed in a pale straw where a general mind is white** (`Config.ThinkingModusMentisPopup.
-ModusMentisWillColor`): one shade apart, enough to see which minds look and think only toward what
-they want, without sorting the list into two kinds.
+**A refused symbol is spent for the visit.** See "A refusal is final for the visit" under "How a mind
+is paired". A script may name another mind (`with <mm-id>`, `_cliMind`), which a player cannot.
 
 **The trees hang in a fixed room.** Rows of cards stand `TreeRoom` apart (the map's layout is
 routed once and does not move as trees grow), which leaves `canvas.TreeRows` = 11 rows under a card.
@@ -816,7 +800,7 @@ row reads `+N` for the finished ones not shown. Nothing clickable is ever what i
 
 **A tree is drawn over the map's lines, gaps included.** The overlay paints last, so a tree's own
 cells always covered a line — but a line still showed through the cells *between* them, and the way
-out's line running down between an act and its `↺` read as the line drawn over the tree. The overlay
+out's line running down between an act and the symbol beside it read as the line drawn over the tree. The overlay
 notes the cells of each tree as it draws them (`Track` / `Took`) and, once it is down, takes the
 map's glyph off whatever lies between the first and the last of them on each row (`Settle`,
 `MapCanvas.Blank` — never a card's cell). Only between: a line beside a tree, or under a card where
@@ -936,7 +920,7 @@ INTERRUPT closes the conversation's screen on the press, so the standing it cost
 `dialogue_record_lost.cli` and `dialogue_record_interrupted.cli`.
 
 **The noetic rules in one place** (the reasons are in "The economy of a visit"): every observation,
-thinking, reconsidering, speech **and attempt at an act** costs a point and nothing is looked at for
+thinking, means, implement and speech costs a point, the roll costs none, and nothing is looked at for
 free; a successful act refills the acting member's pool then and there, a failed one does not; with
 no point left nothing answers but the way out and another member; a fight, a conversation or
 a menu hands back a full pool to every member standing where it happened (`ResumeNarration`); the
@@ -1182,9 +1166,7 @@ the mind's choice**, as for anything a container holds. A script still names a f
     read in `ObservationController.DescribeAsync`) — who they are is lost, the childhood is what is
     left, it must be reached for. **That wording was chosen by trial against the shipped model**
     (its doc comment has what was tried and why the others lost); change it the same way, with
-    `tools/prompts/prompt_lib.py` and the childhood persona, not by taste. One thing to look at and
-    no turning away asks no judge (`ChooseAsync`), which also keeps the first click of a run from
-    racing the judges' loading.
+    `tools/prompts/prompt_lib.py` and the childhood persona, not by taste. The opening phases never refuse.
   - **Every memory grows the same tree.** Each memory is still a scene of its own
     (`ReminescenceSceneFactory`: its fragments, its lines for the narrator), but `ReplaceMemory`
     keeps the roots across `AdoptScene` and the next memory's fragments hang from the fragment
@@ -1220,11 +1202,12 @@ skill for the whole of it):
 
 | | |
 |---|---|
-| `click observe <kind\|name> [in <area>]` | a kind (`person`, `hostile`, `thing`) is the anonymous symbol; a name is a known element or a way on its line (`"Test Yard"`, `"Test Door"`) — or, for a script only, something still unknown, which pins that one observation to it (`_cliObservePin`) as `--observe-only` pins a whole run: a thing on a card, a container's content, one of several unknown ways between two areas. Naming the container asks for whatever it holds, the mind choosing. `way` is the first view in the tray, else the first way on a line looked at from where the member stands |
+| `click observe <kind\|name> [in <area>] [with <mm-id>]` | a kind (`person`, `hostile`, `thing`) is the first anonymous symbol of it (the one `--observe-only` names first); a name is a known element, a way on its line (`"Test Yard"`, `"Test Door"`) or, for a script only, something still unknown. Naming the container asks for the first thing it holds. `way` is the first view in the tray, else the first way on a line looked at from where the member stands. `with` has the named mind look in place of the paired one — a script's lever, refused on camera |
 | `point observe\|think\|speak\|act\|member <what>` / `point exit` / `point card <area>` | puts the pointer on a symbol, named as `click` names it, and presses nothing: `inspect pointer-label` then reads its label and whether it is on the clickable ground, a node's text is in the reading box, a way's line is lit |
-| `click think <name>` / `click speak <name> [to <member>]` | the stubs of an observed element; a speech mark is to one companion, the first within hearing when none is named. `last` names whatever the played member's trees took in last (`_lastRooted`): on the real model the mind chooses what it looks at, and a script has no name to give |
-| `click act <n\|word>` | carries out a waiting act, by position or by a word of its text or its verb id. Prefer the word once more than one act waits: a combined act leaves the uncombined one waiting beside it. No popup follows |
-| `click tool <n\|word>` / `click reconsider <n\|word>` | the two symbols beside a waiting act: then `choose <n>` picks the implement, or `choose <mm-id>` the mind that thinks it over |
+| `click think <name\|last> [with <mm-id>]` / `click speak <name> [to <member>] [with <mm-id>]` | the stubs of an observed element: the first `?` (or the named mind's, or the named mind thinking the best offer when it has none of its own); a speech mark is to one companion, the first within hearing when none is named. `last` names whatever the played member's trees took in last (`_lastRooted`) |
+| `click means [<mm-id\|n>]` | asks a means beside the latest open thought to carry its act out: the first, or the one named |
+| `click act <n\|word>` | rolls a waiting act, by position or by a word of its text or its verb id. Free. Prefer the word once more than one act waits: a combined act leaves the uncombined one waiting beside it |
+| `click tool [<item\|n>]` | reaches for an implement beside the latest waiting act: the first, or the one named by item id |
 | `point dialogue <who\|last>` | puts the pointer on a conversation kept on the trees, by whom it was with (name, role or archetype id) or the latest: its replies, its ending and its chips are then on screen for `expect`. `inspect trees` prints `dialogue with=<archetype> ending=<word> replies=<n> chips=<n>`, `inspect texts` a `text dialogue reply "…"` and a `text dialogue chip "…"` line each |
 | `click root <area>` | the root symbol under an area's card: folds the whole of that area's tree away, or unfolds it. `regions` lists `click root "<area>"`, with `(folded)`; `inspect trees` says `area_folded=yes` on the elements under it |
 | `click fold <name>` | folds an observed element's tree away, or unfolds it. What is folded is not listed by `regions` and answers no click; `inspect trees` says `folded=yes` |
@@ -1232,7 +1215,6 @@ skill for the whole of it):
 | `click continue` | the dice's, the preview's or the result box's CONTINUE |
 | `inspect trees` / `texts` / `known` / `symbols` | the played member's trees node by node; what each node says; what the place remembers; what `regions` lists, for `expect-state symbols` |
 | `inspect where` | carries `confronted=`, `exit=LEAVE\|RUNAWAY` and `out_of_points=yes\|no` (the box that says the last point is spent is up) |
-| `inspect popup` | the open popup: `options=[…]` with `(disabled)` rows, or `minds=[…]` by id with `(refused)` on a mind that has already refused what is asked — `choose` reports an error for one |
 | `point scene` / `click scene` / `inspect scene` | the pointer on the eye before the played member's area name, which reads the scene's text; a click on it, which opens the scene box again; the box and every scene told (see "The scene box") |
 | `inspect map` | ends on the last walk, which names the areas it went by: `walk from Test Field to Test Yard by way of Test Shore > Test Yard` |
 
@@ -1311,110 +1293,76 @@ hyena nobody had met. Logs and the companion's own chips ("Joined you: …") kee
 `Report(text)` settles that wording and sets `Reported`; an outcome that never reports changed nothing
 observable, and `ShowInUI` follows. That replaced returning `null` from `Apply`.
 
-### How a modus mentis chooses: the choice judge
+### How a mind is paired with what it attends to: the fit
 
-Six bounded decisions — which object to attend to, whether to keep a handed focus, the goal, the
-means, the willingness, the dialogue reply — go through `PersonaChoiceSelector` to **`ChoiceJudge`**:
-one neutral slot per `ChoiceKind`, each with its own system prompt, reading the modus mentis's
-`DisplayName`, `MenuDescription` and `PersonaTone` (and, for a means, `SkillMeans`). The persona's
-voice is heard only in the rewrite that narrates the choice.
+**No language model decides anything.** Which mind looks at a thing, which thinks of an act, which
+carries it out, how willingly, with what implement, and which reply a speaking mind offers are all
+computed — `Cathedral.Game.Narrative.Fit`, under `src/game/narrative/fit/`. The model writes the
+texts and nothing else. It replaced `ChoiceJudge` (six bounded decisions read from the letter scores
+of a forward pass) and `ItemUseCritic` (two questions a tool use): each cost a second or more a
+click on CPU, the same mind asked twice could only answer the same, and a player had to open a popup
+and guess which of a dozen minds the judge would not refuse.
 
-**The decision is read from the scores of every letter, not from a sampled one** (one forward pass,
-`LlamaServerManager.GetFirstTokenLogProbsAsync`, no grammar). Most kinds take the likeliest letter;
-the goal's decline and the willingness scale use log-odds thresholds (`ChoiceJudge`'s constants),
-which took the bench from 92.3% to 94.5% and spread the four willingness degrees evenly where the
-likeliest letter almost never said "eager". Willingness is therefore not a pick from a list at all:
-`JudgeWillingnessAsync` always reads the whole scale and the caller narrows the answer to what the
-rules leave on offer. **Once the scale assents, eager or willing is a second request**, a yes/no
-question (`ChoiceJudge.EagerQuestion`, "Is this act this faculty's own work, what it is made for?"):
-the scale's own lean did not separate the two, the question does (degree right on 35 of 51 labelled
-cases, against 26). The dissent side is still read off the scale — no yes/no wording of "contrary to
-it" worked; see the skill. The model is near-certain on ~90% of answers, wrong ones included, so a
-confident mistake is fixed in the descriptions and the prompts, never by a threshold.
+**A score is a dot product of hand-written rows.** Every modus mentis has a row of what it is drawn
+to (`MindAffinities`), every kind of point of interest, area, archetype and item a row of what it is
+about (`ElementAspects`), every verb a row of what it is and needs (`VerbProfiles`), every implement
+what it can do (`ItemAffordances`), every dialogue reply what it is (`PlayerOption.As`), all over one
+vocabulary (`Aspect`, `Affordance`). The rows live in `fit/data/` and are written by the rules of the
+**`fit-data` skill** — invoke it before adding a mind, a kind, an archetype, a verb, a combinable item
+or a reply. `--fit-audit` fails a missing row, and its balance half fails a mind that is never the
+best fit anywhere, one that beats another everywhere, and refusal rates outside their bands.
 
-**Focus, Goal, Means and Reply are read net of an ONLOOKER**: the same list is scored a second time
-for a faculty with no bent of its own (`ChoiceJudge.OnlookerDescription`), and `BaselineWeight` (0.3)
-of its score is taken off each option's. The model has tastes of its own — it gave Cruelty bribery to
-make a prisoner talk — and the onlooker shares them, so they cancel and the faculty's own pull is left.
-It costs a second forward pass on those four kinds (~+1.4 s a decision on CPU); `BaselineWeight = 0`
-switches it off. The log records both scores.
+| decision | scored by | accepted at | where |
+|---|---|---|---|
+| which mind looks at an element | `Fit.Observe(mind, element)` | `ObserveAccept` 1.0 | `LookOf`, `DecideLook` |
+| which mind thinks of an act | `Fit.Think(mind, verb, about)` | `ThinkAccept` 1.0 — below it the act is not offered at all | `OffersOf`, `StubsOf` |
+| which three means carry it out, and how willingly | `Fit.Act`, `Fit.WillingnessOf` | `ActWilling` 1.2, `ActReluctant` 0.5, eager above `EagerBent` | `RankMeans`, `MeansVerdict` |
+| which three implements stand beside an act | `ToolFit.Score` → `ToolDegree` (Apt, Proper, Makeshift, Useless) | the hand's band against `ToolCombinationRules.RequiredFor(degree)` | `ToolsOf`, `ToolVerdict` |
+| which reply a speaking mind writes | `Fit.Reply(mind, option.About)` | the best | `DialogueOptionGenerator` |
 
-**A name the model misreads is put in plain words before the judge reads it.** The model knows
-"triceratops" as an extinct dinosaur, and in play no faculty — Beast Sense included — would look at an
-appeased one. A species that needs it declares `Species.JudgeNoun` ("three-horned beast"), and
-`ChoiceJudge.InJudgeWords` swaps the name for it, as a whole word, everywhere in the prompt; only the
-judge reads that. The four great reptiles have one. Telling the judge what the word means (a glossary,
-a kind tag) does not work — see the skill.
+All of it is `NarrativeController.Pairing.cs`. **Pairing is `MindPairing.Assign`, in three steps**:
+every element takes its best-fitting mind, duplicates allowed; a mind not yet chosen that fits an
+element above `Fit.VarietyFloor` takes it from a mind chosen several times, so a card is not five
+symbols of one mind; and a will with a way through the place takes the element its path begins on
+(`Pairing.ByWill`), since a will that never appeared could never be followed.
+
+**The coded rules rank before the fit, never beside it.** `MindRules` gives every candidate a
+`Standing` — `Barred`, `Open`, `Favoured` — from the rules of choice (discretion under a witness,
+morality, a will off its way, a confronter to answer) and the rules of action that would refuse on
+the click. A barred mind never outranks an open one whatever it scores, and a barred mind that is
+still the best there is refuses when asked. So a hard rule is a refusal with a reason, in the mind's
+voice, exactly as a poor fit is.
+
+**A refusal is final for the visit.** There is no second ask and no "accepted after one refusal":
+the mind asked was already the best candidate. A look refused leaves its symbol spent and greyed
+(`MemberMind.RefusedLooks`, by element, by `(area, kind)` or by a way's key; `TraySymbol.Spent`); a
+means that refused is a `Refusal` node and its symbol is gone; an implement refused is not offered
+for that act again (`ThoughtNode.ToolsTried`). Refused looks are forgotten only when the place is
+left (`ResetSession`), not when the pool refills. Thinking never refuses: an act its best mind would
+not think of is simply not on the shelf.
+
+**`FitDecides` is off under `--playground`** (`!InOpeningPhase && (!PlaygroundMode.IsActive ||
+Config.Debug.FitDecides)`): the pairings and the coded rules are those of play, but every step asked
+is taken, which is what lets a script walk any chain. `--fit` turns the thresholds back on;
+`--refuse-focus`, `--refuse-means <n>` and `--willingness <eager|reluctant>` pin single answers, and
+`--observe-only`, `--goal-only` / `goal` and `--means-only` / `means` pin what is looked at, thought
+of and by what. The two opening phases never refuse: their one verb is the only way onward.
+
+**What is asked of whom is on the symbol.** Pointing at a symbol names the mind that would answer
+("observe · a thing · Keen Eye", "think about the cart · Greed", "carry it out · Finesse"), so the
+persona is the hint of what the text will be. A thinking symbol names the mind only: the act is
+learned when the thought is written.
+
+**Two checks, neither an LLM.** `--fit-audit` (rows present, balance) runs with the audits.
+`--fit-sample [out.jsonl]` writes a few thousand decisions taken in real places, one JSON line each
+with the options and their scores, to be read for inconsistencies as the `fit-data` skill describes.
+The fit was compared once against the judge it replaced, on 628 sampled decisions with the shipped
+model on CPU: the two agreed on 72% of keep-or-turn-away answers, the judge's goal was among the
+fit's three best 83% of the time and its reply 96%, its means 64%. The judge is deleted; that
+comparison cannot be repeated and is not an audit.
 
 A beast's tracks are named by its kind (`PlaceBeastSign`: "Triceratops Tracks"), never by its
-generated name: "Torntread Tracks" told the player a name nobody gave and the judge nothing.
-
-**Invoke the `choice-judge` skill before adding or editing a modus mentis or a judge.** It has the
-writing rules both must follow — the judge matches words before natures, so a description that says
-"waits" picks "sit and wait" — and `tools/judge/`, the labelled benchmark and the description audit
-that measure them against the shipped model.
-
-It replaced a two-stage pass: the modus mentis answered in its own voice first (free text, shown dim
-in the preview box and passed to the rewrite as an "inner thought"), and a neutral matcher mapped the
-answer onto the list. Measured on CPU with the shipped model, that was ~3.2 s a decision against
-~0.9 s, less accurate and much less stable — the free text drifted toward the model's own
-preferences (a cruel mind bribing its way past a guard, a covetous one never stealing), and the
-matcher faithfully carried the drift through. Three things went with it and should not come back
-piecemeal: `PersonaMatchCritic`, the `innerThought` hint on `PersonaRewriter`, and the "free"
-part kind in the preview box.
-
-Things to know:
-
-- **A willingness scale is listed in order** (eager → unwilling, refusal last) and never shuffled;
-  every other list is shuffled with the decline last.
-- **Every decision logs its log-odds** (`ChoiceJudge:` lines). The unwilling/reluctant split is a
-  bench median and the game's real mix of acts differs, so these lines are what to re-tune it from.
-- **How a question is put matters more than what it says.** Asked "keep it, or turn elsewhere?", the
-  keep-focus judge turned away from 72% of everything; asked whether the thing "holds anything for
-  this faculty", yes or no, it kept 51% and judged every labelled case right. Asked "how
-  willingly?", the willingness judge called a cutpurse reluctant to pick a pocket. Benchmark a
-  rewording against labelled cases before shipping it; a bias like the first one only shows over many
-  calls.
-- **A thing is declined once, and the mind that declined is not asked again.** An observation is
-  asked of one mind about one kind of thing in one area (the anonymous symbol), or about one named
-  element (a remembered one, a way, a container's content). The Focus list carries "let your focus
-  go" and the keep-focus question may answer no — once **per thing, whichever mind**:
-  `MemberMind.Decline` records what was turned down (`(area, kind)`, the element, or a way's key),
-  and `HasDeclined` withholds the decline from the next mind asked. The mind that declined is
-  greyed in the popup for that thing (`MemberMind.Refuse`), so the second ask is of another mind,
-  is the player insisting, and that mind chooses. It was one decline per mind per thing, with the
-  same mind asked twice; the player now needs a second general mind, and loses no point to a mind
-  that has already answered. It replaced the turning away
-  to another object, which needed a dismissal rewritten alone ahead of a second observation and a
-  keyword filtered against the dismissed thing's words; with one element per observation there is
-  nothing to turn to. A decline is a `Refusal` node — under the container, for a content; hung from
-  the way's symbol on its line, for a way (`MemberMind.WayStrays`); else standing alone on the
-  area's card (`MemberMind.Strays`) — and costs its point like any text (`HangRefusal`). The
-  judge leaned to the decline as a scene thinned, and when one mind after another took it an
-  appeased triceratops in plain view stayed unobserved by every faculty; one decline per thing is
-  what bounds that. `--refuse-focus` forces the decline wherever one is still allowed,
-  since `--playground` never declines. A will's rule-based refusal (`WillPriority`) is not this
-  option and spends nothing: the will is greyed until the world changes, and a general mind asked
-  after it may still decline. Declines are forgotten when the pool refills (`MemberMind.Refill`): a
-  success starts the member over with every mind willing to be asked.
-- **Only the scene box opens a visit.** The area introduction, the block that named somebody on
-  arrival, the follow-up looks and the length thresholds that paced them are gone with the scrolling
-  text. What took their place is one text per area and hour, free and about the whole place, with
-  its picture (see "The scene box" above); every other text on the map was asked for by a click.
-- **There are no observation groups.** Wholes (a building's door and wall as "the house") and
-  families (three trees as "the trees") existed to shorten a choice list and to give the next look
-  of a block somewhere to go; the kind on the symbol now does the first and there is no next look.
-  Several things of one name are still one choice (`DeduplicateByName`): the judge is shown "a birch
-  tree" once. **Containers stay**: a `SyntheticObservationObject` holding two or more distinct items has `Parts`, one
-  `SyntheticItemObservationObject` per item, whose goals are read live from the container's. Observing
-  the container discloses one anonymous symbol per part under it; a click on any of them asks a
-  mind to look at something it holds, and the mind chooses which (the Focus judge over
-  `ContentsOf`, declined once per container); and
-  thinking about the container still proposes its contents' acts beside its own, since
-  `SyntheticObservationObject` folds a PoI's items into its sub-outcomes.
-- **The selector used to reset the modus mentis's slot** before every choice. Rewrites that keep
-  history (`keepHistory: true`) relied on that to stay bounded, so an observation and the dialogue
-  replies now reset the slot themselves at the same points.
+generated name.
 
 ### A will: what it wants, and the shortest way to the nearest of it
 
@@ -1460,7 +1408,7 @@ a will to open a lock goes for the keys on the gatehouse pegs. **An implement ne
 plan prefers, never a condition. When none can be had in the place the way is planned bare-handed (`ActionPath.Unarmed`, a second
 search), goal and tool-required steps alike, whatever the body carries; and an act the will wants that is offered right here is
 taken as it stands in `PathThrough` and `ShortestThrough`, even while the plan means to fetch something for it. `RequiredToolRule`
-asks for the tool on the click, and the critic judges what is handed over. A narrower rule (d675c418, only with something carried
+asks for the tool on the roll, and the fit scores what is handed over. A narrower rule (d675c418, only with something carried
 that could serve) left Butchery with nothing to say about a boar in front of an empty-handed body, which read as a bug. Nothing else is modelled, so a path never passes a fight or loot, and passes only the two
 conversations whose success is known in advance: `ask_to_use_workshop` (the leave, `PoV.PlannedLeave`) and
 `ask_to_be_led` (`TradeGate.NextOnPremises`, read in `Destinations` as the same question
@@ -1477,9 +1425,8 @@ Measured: under 1 ms mean, half a second for an exhausted search in the largest 
 finishes that depth and keeps the goal whose target is declared first (`WillTargets.IndexOf`). So a
 target nearer than the first-declared one wins — metalcraft in the Test Yard takes the iron bar on the
 crate, its second target, over the ore at the rock — and between equally near ones the will's chief
-want does. With one target the first goal met is kept, exactly as before. The goal judge is not
-consulted for the choice of target; it chooses only between equally short ways through one object
-(`ChooseWillWayAsync`, below). `cli/system/will_nearer_target.cli`.
+want does. With one target the first goal met is kept, exactly as before. The fit is not consulted for the choice of target; it ranks only between equally short ways
+through one object (`ThinkClaims`). `cli/system/will_nearer_target.cli`.
 
 **The planner keeps each verb's expansion and each transit's destinations per standing** (`Offered`,
 `_expanded`, `_destinations`), with the plans' lifetime: most of a search is the same transit verbs
@@ -1505,15 +1452,13 @@ get-up have one verb each:
 
 | where | what |
 |---|---|
-| observation | `ObservationController.ChooseAsync`, ahead of every judge. Asked about a **named** element: observed iff `WillPriority.PathOn` finds a shortest path beginning with something it offers (the text says why, `WillObservationReason`); else refused naming the step (`WillObservationNotThisWay`), or saying the place holds no way at all (`WillObservationNotHere`). Asked about a **kind**: it attends to the first unobserved element of that kind whose offers begin its path, and to nothing when none does (`WillNothing`). These refusals are the rule's, not the one decline a mind is allowed, and are never spent — asked again, a will answers the same |
-| thinking | **wider than observation**, over every target: `WillPriority.WaysOn` → `ActionPathPlanner.WaysThrough` takes, per action the object offers, the shortest path beginning with it (`ShortestThrough`: the goal itself; an implement obtained, then `Plan(…, obtained)`; a transit, then the nearest of its ends), keeps those of at most `Config.Narrative.WillMaxPathSteps` (3, goal included) or as short as the place's shortest however long, and of those only the least length. One left is the goal; several equally short go to the goal judge over their first steps, no decline (`ChooseWillWayAsync`). **The ledger applies**: a goal the will takes is not chosen, so it never passed `ChooseGoalAsync`, and the same act came back thought after thought. `GenerateThinkingAsync` now offers `WaysOn` only what `ActionProposalLedger.WasProposed` leaves, reading a wait settled (`PathStep.SettledAction`), so a second thought takes the next way within the same reach, and the last says `IterationExhausted`. `cli/system/will_no_duplicate.cli`. No doubt; on an object offering none, or with no path, a reasoning-only refusal. Reconsider's keep and `WillActionNeverRefusesItsPathRule` ask the same (`WillPriority.OnItsWay`). A will's one retry (Medium) remains for a step on the way only, over untried means (the step tried with every means ends the chain as exhausted) |
-| means | **only the act it wants**: a will with Action carries it out itself. A step on the way (a walk, a wait, a tool fetched — `!Will.Matches(step)`) has its means judged like any goal's, the will among the candidates, speakers first for a conversation; the will was not the fittest mind for every walk, and a non-speaking will carried out `propose_to_buy`. `WillActionNeverRefusesItsPathRule`, last, lifts even an imposed refusal for the will's own path whenever the will is the means |
-| speech | **not narrowed.** A will may bear Speaking and then replies in every conversation, whatever its target; without it, in none. Every will whose target is a conversation bears it (51), and cruelty, which had it before. The audit notes a will that wants a conversation and cannot speak |
+| observation | `DecideLook`, ahead of the fit. A will is paired with the element its path begins on (`Pairing.ByWill`) and looks at it with the path as its reason (`WillObservationReason`). Named by a script for another element, it refuses naming the step (`WillObservationNotThisWay`), or saying the place holds no way at all (`WillObservationNotHere`) |
+| thinking | `ThinkClaims`, over every target: `WillPriority.WaysOn` → `ActionPathPlanner.WaysThrough` takes, per action the object offers, the shortest path beginning with it, keeps those of at most `Config.Narrative.WillMaxPathSteps` (3, goal included) or as short as the place's shortest, and of those only the least length. The will claims those acts ahead of any general mind's fit; **the ledger applies**, so a second thought takes the next way. A will has no `?` on an object that offers it none |
+| means | **only the act it wants**: a will with Action is `Favoured` for it and never refuses its own path (`WillActionNeverRefusesItsPathRule`). A step on the way has its means ranked like any act's, the will among the candidates, speakers first for a conversation |
+| speech | **not narrowed.** A will may bear Speaking and then replies in every conversation, whatever its target; without it, in none |
 
 `PartyMember` and `ModusMentisRegistry` list wills with both observers and thinkers (`CanObserve`,
-`CanThink`), so the popups, the NPC pools and the starting kit draw them — listed after the
-general minds in those lists, though the modus mentis popup sorts everything by name, wills among
-the rest, so a script picks a mind with `choose <mm-id>` rather than by position. **R17** (Will ⇔ 1–5 targets, and no Observation or Thinking beside it), **R18** (every anatomy that can learn it can
+`CanThink`), so the pairings, the NPC pools and the starting kit draw them. **R17** (Will ⇔ 1–5 targets, and no Observation or Thinking beside it), **R18** (every anatomy that can learn it can
 perform a verb of **each** target — a second target a wolf cannot meet would still steer its attention) and
 **R19** (a will declares `WillPlaces`, area kinds only) are fatal; R2, R4 and R13 accept Will for the offices it carries. R14 still
 forbids Action + Emotion, on a will as on anything.
@@ -1630,7 +1575,6 @@ only `anglery` wants it.
 | `--will-lesson-audit` | every object that teaches a will and that the will refuses |
 | `cli/system/will_lesson_object.cli` | archeology plans to examine the petroglyphs that taught it, one step from the Dry Wash |
 | `select mm <id>` | the memory panel's detail box for a held modus mentis, which lists a will's targets under "Wants" |
-| `choose <mm-id>` | answer the modus mentis popup by id rather than by position |
 | `cli/system/will_path.cli` | plan, an observation made with the path as reason, the walk carried out by a judged means (pinned to Woodcraft), the unlock by the will itself |
 | `cli/system/will_refuses.cli` | not this way (names the step), and not in this place (only leaving offers it) |
 | `cli/system/will_step_retry.cli` | a step on the way refused by its judged means, tried again with another |
@@ -1641,166 +1585,73 @@ only `anglery` wants it.
 
 ### The economy of a visit: noetic points and what has been proposed
 
-A member's budget is **noetic points**: one per observation, one per thinking (the whole chain of
-it), one per act attempted, one per Reconsider, one per speech to a companion, one per refused tool. Each member has their
-own pool (`MemberMind.Noetic`), and the rules that decide how far it reaches were designed together —
-changing one alone re-breaks what the others fix.
+**One thought, one noetic point.** A member's budget is **noetic points**, and every click that has
+a mind write something costs one: a look, a thought, a means asked to carry an act out, an implement
+reached for, a speech to a companion — refused or not. **The roll costs nothing**: a click on a
+waiting act writes no thought, it throws the dice. Each member has their own pool
+(`MemberMind.Noetic`).
 
 - **The pool is `encephalon / 2 + 3`** (`NoeticPointsStat`, integer division; `WorstValue` 3, which
-  is also what a disabled encephalon reads): one point per two levels, plus three — 5 for an
-  encephalon of 5 (every organ at 1), 14 at the human maximum of 23, never under 3. **Three is one
-  whole chain** — a look, a thought, the attempt — so every body can act at least once in a place.
-  It was `+ 1` while carrying an act out was free; once the attempt cost its point, an encephalon of
-  3 or less (a starting character with one head wound) could look and think and never act. At one
-  point per level a pool was never really spent: a player could work through every object in a room
-  and still have attempts left, so nothing had to be chosen over anything else; one per three proved
-  too tight.
-- **Every observation costs a point; nothing is looked at for free.** A visit used to open on an
-  observation nobody paid for. What is on a card is shown as symbols for nothing, and the point is
-  what choosing one to look at costs.
-- **Carrying an act out costs a point, and there is none to carry it out without.** `ActAsync`
-  spends it first, whatever follows — refused by a coded rule, judged implausible, rolled and
-  failed, rolled and won — so `Refuse` no longer charges anything of its own, and a success hands
-  the pool back a moment later. It used to be free, and an act already waiting could be tried at
-  zero: a member with nothing left kept trying the acts on their trees, which made the pool a limit
-  on thinking only. `IsEnabled` withholds the act and its implement symbol without a point
-  (`HasPoint`).
+  is also what a disabled encephalon reads): 5 for an encephalon of 5, 14 at the human maximum of
+  23, never under 3. **Three is one whole chain** — a look, a thought, a means — so every body can
+  act at least once in a place. A verb that cannot be done bare-handed needs a fourth for the
+  implement, and a body at the floor cannot reach one in a single pool.
+- **Every observation costs a point; nothing is looked at for free**, the scene box apart.
+- **A refusal costs what the asking cost.** The point is spent on the click (`SpendPoint`), before
+  the mind answers.
 - **A successful act refills it, per act.** `CommitOutcomeResult` calls `MemberMind.Refill` for the
-  member who acted, the moment the outcome is committed. There is no phase boundary any more: the
-  trees stay, the other acts still waiting stay, and only what the world no longer allows lapses.
-  The pool also comes back full on the way back from a fight, a conversation or a menu, for every
-  member standing where it happened (`ResumeNarration`), as those boundaries always refilled it.
-- **A failed act does not.** Refilling there meant a miss cost nothing, since the next press handed
-  the whole budget back. It is also what makes **losing focus** a real cost — see "What a failure
-  costs" below.
-- **An accepted tool costs nothing; a refused one costs a point.** Combining is part of the act
-  already proposed, and only one item may ever be combined with it. Charging for the *accepted*
-  case made the tool-gated verbs (`dig`, `mine`, `fish`, `cut_wood`, `break`) *impossible* once the
-  pool shrank: the thinking that produces the act spends the point reaching for a tool then
-  wanted, so the option was offered and permanently greyed out. Charging for the refusal is what
-  pays for never greying it by verb — see "Tools: the three categories" below.
-- **The two opening phases cost nothing** (`SpendPoint` and `HasPoint` read `InOpeningPhase`): the
-  one verb of each is the only way onward, and a pool that could run dry there is a softlock.
-- **Nothing is proposed twice.** What has been *looked at* needs no ledger now — an observed
-  element is a node on the member's trees and is simply no longer among the unobserved
-  (`MemberMind.NodeOf`, by **instance**, so two same-named things stay two things, which is what
-  makes a second corpse reachable). What has been offered an **act** is `ActionProposalLedger`, one
-  per member (`MemberMind.Proposals`), for the visit:
-  - Keyed by **verb + target + variant**, *not* by instance: `RefreshSceneVerbs` re-expands every
-    scene verb list on every reconcile and before each thinking request, so the `VerbAction`
-    recorded and the one filtered are never the same object.
-  - Recorded when the act node reaches the tree, so a goal the *action* modus mentis refused stays
-    available — that refusal was one mind's, and asking again with another is the move that should
-    work. **Not to the thinking modus mentis that chose it**, though: `Refuse` records the goal
-    against that mind (by instance), and `NotRefusedFor` drops it from that mind's later goal lists,
-    since the same mind would converge on it and be refused again.
-  - **A second attempt by another mind is not left to be refused either** (`WasRefused`): the goal
-    is withheld from everyone when no held action modus mentis passes the willingness rules for it
-    (`ThinkingExecutor.CanCarryOut`, a silent `ChoiceRuleContext.Probe`), and otherwise the means
-    pool is narrowed to those that pass and the decline option is dropped.
-  - **An element declined by a thinking mind is not declined again**
-    (`ActionProposalLedger.Decline` / `HasDeclined`, by observation instance): the goal judge
-    reads scores rather than sampling, so the same mind could only decline again — the playtest
-    saw Keywise turn the same locked door down twice, a point each. That mind is greyed for the
-    element (`ThinkingResponse.Declined` → `MemberMind.Refuse`, and its last thought is drawn as a
-    refusal, `⊘`); the next ask is of another mind, is the player insisting, and that mind chooses
-    a goal. `Declined` is also set when a will has no way through the element, when nothing is left
-    for the mind to try, and when a reconsidering mind wants no part of the act or finds nobody
-    else for it — but not when an acting mind refused a goal the thinking mind chose: asked again,
-    the thinking mind chooses another. Unreachable under `--playground`, whose goal draw never
-    declines.
-  - **An act carried out, lapsed or whose person died is `Withdraw`n**, so it may be thought of
-    again: a failed `get_up`, a second fish from the same pool. Before there were trees the ledger
-    was simply cleared at the phase boundary; with no boundary, leaving a done act proposed would
-    have meant it could never be proposed a second time in the visit.
-  - **`Refill` forgets the refusals and the declines** (`ForgetRefusals`, and `MemberMind`'s own
-    observation declines): a success starts the member over with every mind willing to be asked.
-    The acts still waiting on the trees stay proposed.
-  `cli/system/thinking_refused_goal_per_mind.cli` covers the possible branch; the impossible
-  branch has no script, because the `--skip-childhood` kit at seed 42 already holds an observing
-  action modus mentis and no flag removes one.
+  member who acted. The pool also comes back full on the way back from a fight, a conversation or a
+  menu, for every member standing where it happened (`ResumeNarration`).
+- **A failed act does not.** It is also what makes **losing focus** a real cost — see "What a
+  failure costs" below.
+- **The two opening phases cost nothing** (`SpendPoint` and `HasPoint` read `InOpeningPhase`).
+- **A member with no point may still roll.** `CanStillAct` is a point left *or* an act waiting that
+  needs no implement; it is what `OutOfPoints`, the tokens and `MembersWithPoints` read, so the
+  out-of-points box does not come up over an act that only wants its dice.
 
-**Iterative thinking and doubt: a thinking mind's second thoughts.** Every modus mentis with the
-Thinking function declares a `DoubtLevel` (`ModusMentis.Doubt`, R23, fatal): **Low** thinks once and
-is never doubted, **Medium** may try again once, **High** twice — a try spent by a refusal or by the
-player's NO, never by a YES — and the player may doubt at Medium and High while a try remains. It is
-the mind's own, chosen for its persona (questioning, weighing, checking minds High; minds that know
-at a glance, sense, feel, follow a code or act on instinct Low, half the catalogue; 25 / 53 / 77 High / Medium / Low), not the body's: it was the
-pineal gland's score once (`ThinkingIterationsStat`, `DoubtStat`), and every mind of one body
-second-guessed itself alike. A will declares none and is Medium: it never doubts (its goal is set by
-its course) and keeps one more try of a step on its way. Both live in
-`ThinkingExecutor.GenerateThinkingAsync`, which is a loop: goal → means → reasoning → [doubt] →
-willingness → action. Two things end a try, both before any act exists on the tree:
-- **the acting modus mentis refuses** (willingness, or a choice rule's imposed refusal);
-- **the player doubts it.** With a retry left, the reasoning ends on `NeutralNarration.DoubtQuestion`
-  and the reasoning's preview part `AskAsync`s: the box shows YES / NO in place of CONTINUE
-  (`PreviewSnapshot.Asking`, `LlmPreviewSession.TryAnswer`), and the thinking task waits on it. Both
-  answers are voiced (`DoubtConfirmed` / `DoubtRejected`) in a part of their own.
+**The chain, as it stands on the tree.** Each step is a symbol beside the node it extends; unclicked
+symbols of one node line up on its row, and only a clicked one takes a row of its own.
 
-**The action rules are not retried.** A witness in sight, an enemy in the room, a confronter: those
-are `ActionRulesChecker.Check`'s, on the click. They used to be probed ahead while a retry remained,
-and a scene whose refusal was the situation's (a watching apprentice, no discreet means held) spent
-every retry on means none of which could pass, then offered the last one unprobed — an act the
-click refused anyway. `thinking_click_rules_not_retried.cli` pins that the act is offered.
+| click | symbol | costs | leaves |
+|---|---|---|---|
+| look | the element's, in the tray, on a line or under its container | 1 | an `Element` node, or a `Refusal` and a spent symbol |
+| think | `?`, one for each mind with something to think of (`StubSymbol(element, Think, mind)`) | 1 | a `Thought` whose `About` is the act, with its three means beside it |
+| means | `⟐` (`MeansSymbol(thought, mind)`, `Config.Symbols.MapMeans`) | 1 | an `Act` node at its difficulty (eager −1, reluctant +1), or a `Refusal` |
+| implement | one symbol for each of the three best carried (`ToolSymbol(act, item)`) | 1 | a thought and a combined act under the act, or a `Refusal` |
+| roll | the act itself | 0 | `Success` or `Failure` |
 
-A refusal crosses off the pair of goal and means in a `ThinkingChain` (one thinking's life, so Low
-is exactly the old single try), and `TryAgain` then asks whether **an untried means is able
-to carry the goal out** (`CanCarryOut`: no choice rule imposes a refusal). If one is, the next try
-takes the same goal up at once (`again`), as a second attempt — the pool narrowed to the able, no
-decline — so it ends on an act. If none is, the goal is `Drop`ped and the next try chooses another
-goal or finds nothing left. **A NO drops the
-goal with every means** (`Drop`), since a doubt is of the end — crossing off only the pair brought
-the same goal back with the next means, three NOs running. What is untried is read against
-`MeansPoolFor`, which for a conversation is the speaking means only (or a doubted chat came back
-carried out by Hard Labor). With a retry left, the next try opens led by `IterationRetry`. **A lead is rewritten alone** (a NO's `DoubtRejected` at once, `IterationRetry` just before the next reasoning): every rewrite starts from a cleared slot, and given the lead and the new goal in one request the model kept the lead and dropped the goal — three NOs running, the reeve the last idea was about never reached the text. The chain **relaxes `NotRefusedFor`**: a goal this mind saw refused comes back
-while a means for it is untried (`reoffer`), and as a `WasRefused` second attempt it is then carried
-out by an able means with no decline. A goal tried with every means is dropped; when nothing is left
-the ignore branch says `IterationExhausted`. The response is a list of `ThinkingSegment`s — thoughts
-and refusals in order — and the controller hangs one node per segment under the element, each from
-the last, the act from the last thought (`ThinkAsync`). **One noetic point for the whole chain.**
-**A doubt's texts are segments of their own** (`Think(text, apart: true)`): the thought that asks,
-the answer it was given (`DoubtConfirmed` / `DoubtRejected`) and the thought that follows a NO are
-three `¶` on the tree, each read on its own — they used to run together into one text, and a
-thinking doubted twice was one symbol holding five paragraphs. The dice are unchanged: an act's
-chain is the last thought and the observation, however many came before.
+**One `?` a mind, not one an act.** `OffersOf(element)` is every act the element affords that some
+thinking mind would think of, each with its best mind; `StubsOf` shows one `?` for each distinct
+mind, and a click takes that mind's best offer (`PickOffer`). The others stay for the next thought.
+An act no mind would think of is not shown, and neither is one already on the tree.
 
-**Reconsider: the `↺` beside a waiting act, and the one place the action rules are asked ahead.**
-It asks a thinking modus mentis the player picks
-(`ReconsiderPending`, routed by `ApplyModusMentisSelection`) to keep the act or want no part of
-it — `ChooseGoalAsync` over that one goal with the decline, no ledger; a will keeps an act of its own
-path only — and `ThinkingExecutor.ReconsiderAsync` then gives it to another means than the one that
-offered it, among those `CanCarryOut` allows **and** `ActionRulesChecker.Probe` passes (through the
-controller's `ProbeActionRules`, the same `BuildActionRuleContext` the click uses; the two rules that
-read a combined item are skipped). That is what retries deliberately do not do, and what makes
-Reconsider the way to hand a crime in sight of a witness to a discreet means. The means is not asked
-whether it would rather not. A new thought node under the old act carries the new act, and the old
-one is `ActState.Superseded` (greyed, ignores clicks); a refusal or an empty pool adds only the
-thought, and the old act stands. One noetic point; `CanReconsider` greys the row without one, and in the two opening
-phases. `cli/system/reconsider.cli` covers it in the wolf's den.
+**Nothing is proposed twice.** `ActionProposalLedger` (one a member, `MemberMind.Proposals`) holds
+what has been thought of, keyed by **verb + target + variant** and not by instance, since
+`RefreshSceneVerbs` re-expands every verb list on every reconcile. An act is `Propose`d when its
+thought is written and `Withdraw`n when the thought is closed (`CloseThought`): carried out, lapsed,
+or its person dead — so a failed `get_up` or a second fish may be thought of again. **An act every
+one of its three means refused stays proposed**: it is dead for the visit, and is not thought of
+again to be refused again.
 
-The playground never refuses, so `--refuse-means <n>` makes its first n willingness answers
-"unwilling". The CLI answers a doubt from the `doubt yes|no` queue, YES when it is empty, which is
-what keeps scripts written before doubt passing — and `CliIsIdle` counts an asking box as idle.
-`--doubt <low|medium|high>` (`Config.Debug.DoubtOverride`) sets every mind's level, so which mind a
-script picks does not decide its tries. Scripts whose subject is the single try pin `--doubt low`
-(`thinking_refused_goal_per_mind.cli`); `thinking_iterates.cli`, `thinking_doubt.cli` and
-`thinking_click_rules_not_retried.cli` cover the two ends and what is left to the click.
+**A thought closes when its act is done with.** An `Act` is `Waiting` (the one state a click
+rolls), `Done`, `Refused` (a coded rule of the moment refused it on the roll — a witness walked in)
+or `Lapsed` (the world no longer allows it). `ReconcileTrees` closes an open thought whose act is no
+longer afforded, and its means go with it.
 
-The compensations for a smaller pool are that last rule plus a **decline**: the goal choice offers
-"do something else entirely" as a real answer. With the goal list shrinking request by request, a mind left holding two leftovers it
-cares nothing for needs a way to say so instead of committing to one. When the list empties
-completely the ignore branch fires with no question asked at all — the same "nothing here worth
-doing" line in the thinking modus mentis's voice.
+**The coded rules are asked twice, and the second is the one that binds.** When the means are
+ranked, `MeansVerdict` asks the rules of choice and probes the rules of action
+(`ActionRulesChecker.Probe`), so a means a witness would stop is ranked last and refuses when asked.
+On the roll `ActionRulesChecker.Check` runs again against the world as it then is. A missing
+implement is not a refusal: the act is marked `NeedsTool`, cannot be rolled, and only an implement
+leads on.
 
-**The two opening phases offer no stop at all.** In the childhood reminescence and the get-up phase
-the goal choice has no "do something else entirely", the observation choices no "let your focus go",
-and the keep-focus question is never asked (`ObservationController.MustCommit`, and
-`ChooseGoalAsync(offerDecline: !autoSuccess)`). Their one verb is the only way onward, so a mind
-that stopped left the player with nothing on screen that led on.
+**Doubt, the retry within a thinking and Reconsider are gone.** A thinking is one thought about one
+act; second thoughts are the next `?`, and another means is the next `⟐`. `DoubtLevel`, rule R23,
+the YES/NO preview box, `ThinkingChain`, `ActState.Superseded` and the `↺` symbol went with them.
 
 **A member who spends the pool without succeeding can only leave, and the screen says so.** At
-zero nothing is free: looking, thinking, speaking and acting are all withheld (`OutOfPoints`, first
-in `IsEnabled`), which leaves the way out — a single glyph at the map's edge. Two things follow,
+zero, with no act left that only wants its dice (`CanStillAct`), looking, thinking and speaking are
+all withheld (`OutOfPoints`, first in `IsEnabled`), which leaves the way out — a single glyph at the map's edge. Two things follow,
 both in `SettleSpent` (every tick, and ahead of every CLI seam so a script sees it at once):
 
 - **The view goes to a companion who still has a point**, one standing in the same area first
@@ -1927,30 +1778,32 @@ never have avoided — a withholding dressed as a refusal, which is the whole `C
 `ActionRulesChecker` distinction. Read the declared half anywhere and the beast comes out able to
 slay; that was the bug the audit fix caught.
 
-**The implement symbol beside an act is greyed only when nothing combinable is carried** — never
-by category. An excluded verb still accepts the attempt and still fails it, at the cost of a
-point. That is the bargain: the player is trusted to choose, and pays for choosing badly. Do not
-add a category test to `IsEnabled`'s `CommandSymbol` case (greyed only by
-`GetCombinableItems().Count == 0`, an implement already combined, or no noetic point left — the act
-it is for costs one). The act itself is greyed
-while it `NeedsTool` — refused once for want of an implement, reaching for one is the only way on.
+**Three implements stand beside a waiting act, and each costs a point to reach for** (`ToolsOf`):
+of the things carried, the three best fitted to the act — one made for the work first, then by
+`ToolFit.Score` — less those already tried. A thing plainly not for this (made for other work, no
+weapon where a weapon is wanted, too heavy) is not offered; one that would serve better-trained
+hands is offered and refuses. When nothing carried fits an act that cannot be done bare-handed, the
+best there is stands there all the same, so the refusal says what is missing. The act itself is
+greyed while it `NeedsTool`.
 
 **A combined act hangs under the act it was combined with** (`CombineItemAsync`): the acting mind's
 reasoning as a thought node, and under it a new act node whose chain ends on the implement. The
-plain act stays waiting beside it — combining does not execute, and the player may still do it
-bare-handed. A refused combination hangs a refusal there instead.
+plain act stays waiting beside it — combining does not roll, and the player may still do it
+bare-handed. A refused combination hangs a refusal there instead, and that implement is not offered
+for that act again (`ThoughtNode.ToolsTried`).
 
-`ToolCombinationRules.Resolve` is the whole pre-LLM ladder, and **the order is load-bearing**:
+`ToolCombinationRules.Resolve` is the coded ladder, and **the order is load-bearing**:
 
-| gate | when | costs |
+| gate | when | verdict |
 |---|---|---|
-| `NoProficiency` | hands band is None | a point, no request made |
-| `MadeForIt` | `Verb.UsesFightingMedium` and the item is an `IWeaponItem` | nothing, no request made |
-| `NotAWeapon` | `Verb.UsesFightingMedium` and it is not | a point, no request made |
-| `MadeForIt` | item is the verb's reference tool, **or** names it in `Item.MadeForVerbIds` | nothing, no request made |
-| `NotItsPurpose` | item declares `MadeForVerbIds` and this verb is not among them | a point, no request made |
-| `ExcludedVerb` | `ToolUse == Excluded` and the item is not made for it | a point, no request made |
-| `AskTheCritic` | everything else | a point **iff** refused |
+| `NoProficiency` | hands band is None | refused |
+| `MadeForIt` | `Verb.UsesFightingMedium` and the item is an `IWeaponItem` | serves |
+| `NotAWeapon` | `Verb.UsesFightingMedium` and it is not | not offered |
+| `MadeForIt` | item is the verb's reference tool, **or** names it in `Item.MadeForVerbIds` | serves |
+| `NotItsPurpose` | item declares `MadeForVerbIds` and this verb is not among them | not offered |
+| `ExcludedVerb` | `ToolUse == Excluded` and the item is not made for it | not offered |
+| `TooHeavy` | no hand can wield it | not offered |
+| the fit | everything else | `ToolFit.Degree`, against the hand's band |
 
 Proficiency first because a body that can use nothing can also not use the thing it was handed — and
 **that one line is the whole of the rule that hands with no craft in them may use no implement at
@@ -1959,89 +1812,33 @@ value both for a score of 0 and for an organ disabled by a High-handicap wound, 
 is `None`.
 
 A verb struck with a **fighting medium** next, because for `attack` the question is not what the
-implement was made for but whether it is a weapon — and the set of things one fights with is closed,
-so both directions are settled with no request made. A sword is what attacking is done with whatever
-its `MadeForVerbIds` say, and no argument about a lantern's heft makes it a weapon.
+implement was made for but whether it is a weapon — and the set of things one fights with is closed.
 
 The item's own purpose next, and it settles the matter **both ways** before the verb's category is
 consulted at all — `MadeForIt` and `NotItsPurpose` are one declaration read in its two directions.
 
-**`ToolUsageProficiencyStat` replaced `ToolUsageCapStat`, and the replacement is the opposite end of
-the same organ.** The cap clamped the dice a tool lent; the band decides whether the combination
-happens at all. Keeping both taxed hands twice for one act, so **the item now lends its whole
-`UsageLevel`**. Bands: 0 → None, 1–2 → Low, 3–4 → Medium, 5–6 → High. What each band clears is
-`ToolCombinationRules.Threshold` — `is_the_tool`/`clearly_helps` at Low, `serves_well`/
-`plausibly_helps` at Medium, `serves_poorly`/`detoured_use` at High, and anything absent from the
-table never clears. **A re-authored critic tree that introduces a choice id fails closed**, which is
-why the table is a lookup rather than a switch with a default.
+**The fit gives a degree, and the hand's band decides whether that degree is within reach.**
+`ToolFit.Score` matches what the verb needs done (`VerbProfiles`: cut, pry, strike, reach, hold…)
+against what the item can do (`ItemAffordances`), and `ToolFit.DegreeOf` reads the score as `Apt`,
+`Proper`, `Makeshift` or `Useless`. `ToolCombinationRules.RequiredFor(degree)` is the band that
+clears it — Low for Apt, Medium for Proper, High for Makeshift, never for Useless — against
+`ToolUsageProficiencyStat` (0 → None, 1–2 → Low, 3–4 → Medium, 5–6 → High). The item lends its whole
+`UsageLevel`: the band decides whether the combination happens, never how many dice it is worth.
 
 **Five refusals, five neutral sentences** (`ToolFailureKind`). Told only "it did not work", the
 acting modus mentis rewrites it as whichever near-miss flatters the character — so the wording
 distinguishes the wrong implement, the act that admits none, the implement made for other work, the
-hand with no craft in it, and the sound idea beyond an unpractised hand. Only `WrongTool` carries a
-reason after its sentence — the refusal's own fixed first-person line (`CriticTrees.CannotReason`,
-`SenselessReason`), because it is the only one an LLM decided. **The critic is not asked why.** It
-used to be, in a second request after every refusal, and the answer was a rationalisation of the
-verdict it had just given — "the dagger's blunt nature", of a double-edged tapered blade — shown to
-the player as the cause.
+hand with no craft in it, and the sound idea beyond an unpractised hand.
 
-**What the critic asks, and how its answer is read.** Each tree is two questions on one preamble
-(setting, scene, and the thing acted on as its factory describes it — `CriticTarget.Describe`; a
-person is not described, since a description may carry a name not yet given), and
-`ItemUseCritic.WeighAsync` reads both rather than sampling either:
-
-- **the node**, the question as it always was — "compared to bare hands, does X give a meaningful
-  advantage?", or for a required verb "could X be used in place of Y, even if less well?" — whose
-  reading gives the verdict's id: the degree, or the refusal;
-- **its `Counterweight`**, "could X do any real part of this, even clumsily?", each yes naming a
-  physical means (edge, point, weight, length, grip), which contributes only its weight.
-
-The side is the **sum of the two questions' log-odds** of help against refusal (`HelpLogOdds`, 0,
-deliberately untuned); the id is the node's on that side. Alone, the bare-hands question refused a
-third of the sensible improvisations of `tools/prompts/critic_survey.py` — a dagger driven into a
-stone wall's gaps, a staff over quicksand, a shield as a sled — so no band ever got to try them, the
-opposite of what the three degrees are for; alone, the lenient one passed a fifth of the wrong items
-(a tally stick through brambles), because a small model can always imagine a clumsy use. They err on
-different cases. The lenient question cannot give the degree: "even clumsily" drew nearly every
-answer to the clumsy one, a hammer to break a door included, which would have taken every tool away
-from a Low hand. Read, not sampled, because one sample at temperature 0.7 is one draw — a quarter of
-the survey changed side between draws — and read off the **ids' first tokens**, never letters: shown
-as A–E the options came back "D" for most cases whatever they were. Measured on 167 cases, against
-the old critic: sensible items usable at Low 37% → 68%, Medium 40% → 55%, High 70% → 81%; wrong items
-usable at Low and Medium 1.7% → 0, at High 5.0% → 5.0%. **It costs more, not less**: two requests a
-tool use (and one or two one-token yes/no reads after a substitute passes, below) and no generated
-reason, where it was one plus a ~60-token reason after every refusal — about +0.8 s a tool use on CPU
-(4.3 s against 3.5 s), the second prompt read outweighing the reason it replaced. `tools/prompts/NOTES.md`, "The item critic and
-improvised tools", has the rest; `critic_bench.py --variant current` measures the C# as it stands.
-
-**The substitution tree's degree is asked, not read** (`CriticNode.DegreeQuestions`). As options,
-it came back `serves_poorly` for nearly every stand-in its question accepted — a dagger offered as a
-knife, a war axe as an axe — so a Low hand could use none of the required verbs' stand-ins, and no
-rewording of the options moved it. Of a pass the strict question accepted, two yes/no questions are
-asked in order on the same preamble: "is X a kind of Y, or near enough the same tool?" (yes →
-`is_the_tool`), "would X do this work properly, the way Y does, if a little less well?" (yes →
-`serves_well`); neither → `serves_poorly`. A pass the strict question refused and the counterweight
-carried is an improvisation and takes the clumsy degree without asking — reading the strict
-question's likeliest help id there had handed a chisel at an ore seam to a Medium hand, through a
-first-token tie between `serves_well` and `serves_poorly`. On the survey's required verbs, usable by a
-Low hand 0 → 6 of 13 and by a Medium hand 1 → 9 of 27, with nothing passing that should not. The
-second question still says no to most proper stand-ins (a machete for an axe, a chisel at a
-strongbox), and a few true improvisations (a lancet or an awl at a lock, a flint to skin) are still
-refused at every band.
-Under `--playground` and `--debug` none of this runs: a choice is drawn or forced from the node's
-own list, as before.
-
-**The critic reads misread names in plain words too** (`ChoiceJudge.InJudgeWords`, applied to every
-critic request): its goal and its target description name the thing acted on, and the model knows
-"triceratops" as an extinct dinosaur — see "How a modus mentis chooses" above. One vocabulary
-(`Species.JudgeNoun`) for every judging prompt; `critic_bench.py` applies it too.
+Under `--playground` without `--fit`, a `WrongTool` or `BeyondSkill` verdict is taken as accepted,
+like every other step; the coded gates still refuse.
 
 **`Item.MadeForVerbIds` forbids as much as it permits, and that is the point.** A declaration means
 "accepted for these acts without argument, refused for every other, also without argument" — a glass
-ground to magnify cannot break ore out of a seam, and asking a critic whether it might is a request
-spent to be told what the declaration already said. So it is for **single-purpose** implements only:
+ground to magnify cannot break ore out of a seam, and scoring whether it might would only
+restate what the declaration already said. So it is for **single-purpose** implements only:
 `Rope` deliberately declares nothing, because naming the four climbs would forbid the dozen other
-things a rope does. When in doubt, leave it empty and let the critic judge.
+things a rope does. When in doubt, leave it empty and let the fit score it.
 
 A verb's `ReferenceToolIds` is the *other* side of the same idea and carries **no** exclusivity — a
 knife is what `cut` is done with and is still an ordinary candidate for everything else. Only the
@@ -2054,14 +1851,9 @@ are a garment, and are the case the mechanism exists for. `--item-audit` resolve
 how many verbs each declaration bars, and flags a pairing already implied by `ReferenceToolIds`
 (redundant on the accepting side, and *not* harmless on the other).
 
-**A combined implement is never consumed, and there is no longer a question about it.** An LLM
-critic used to be asked "was this item used up?" after every successful combination. Since only
-tools, weapons and special-use items are combinable and none of those is spent by being used, it
-spent a request to answer "no" nearly every time — and the times it said yes were simply wrong, as
-when it destroyed the knife a carcass had just been opened with. Under `--playground`, where every
-critic choice is drawn at random, it also cost a script combining twice its tool about half the
-time. If a consumable ever becomes combinable this comes back as a **property of the item**, not as
-a question.
+**A combined implement is never consumed.** Only tools, weapons and special-use items are
+combinable and none of those is spent by being used. If a consumable ever becomes combinable this
+comes back as a **property of the item**.
 
 The same rule carries into routines: a Gather routine records the implement it was learned with
 (`GatherRoutine.ToolItemId`) and **requires without spending** it — "work the seam for ore" without

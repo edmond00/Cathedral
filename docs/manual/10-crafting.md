@@ -149,7 +149,7 @@ A **master** is the owner of highest authority of a workshop who is alive and ca
 6. The implement names the trade. If it is the implement of one of the character's trades for that station, that trade is the one at work, whichever was proposed. Otherwise the proposed trade is at work.
 7. The roll uses the one trade at work and the one implement combined. Handiwork does not apply.
 8. Success opens the station (§6) and teaches the trade at work.
-9. Failure costs one of three penalties, drawn at random (see [Chapter VI §8](06-narration.md#8-failure)): a Scrape wound (a mishap wound; see [Chapter I §7](01-anatomy.md#7-wounds)), the period of the day advancing by one, or 1 extra noetic point (a point of the character's thinking budget).
+9. Failure costs one of three penalties, drawn at random (see [Chapter VI §8](06-narration.md#8-failure)): a Scrape wound (a mishap wound; see [Chapter I §7](01-anatomy.md#7-wounds)), the period of the day advancing by one, or 1 noetic point lost (a point of the character's thinking budget).
 
 ## 6. At the station
 

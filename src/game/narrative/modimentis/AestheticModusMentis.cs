@@ -18,7 +18,6 @@ public class AestheticModusMentis : ModusMentis
     /// An ordinary mind, not a will. As a will it wanted to contemplate; seeing composition before meaning is a way of looking at anything, and contemplation is offered everywhere, so no list of targets could make it a desire.
     /// </summary>
     public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
-    public override DoubtLevel? Doubt => DoubtLevel.Medium;
     public override string[] Organs => new[] { "eyes", "pineal_gland" };
 
     /// <summary>Stands on letters, number or institutions.</summary>

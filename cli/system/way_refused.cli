@@ -19,8 +19,7 @@ wait mode LocationInteraction 60
 advance 12 180
 
 # Childhood Memory is asked about the way to the field, and declines.
-click observe "Test Field"
-choose childhood_memory
+click observe "Test Field" with childhood_memory
 advance 12 180
 expect-state trees refusal way="the way to Test Field" mind=childhood_memory
 expect-no-state trees element
@@ -29,9 +28,8 @@ expect-state noetic points=4/5
 expect-state symbols click observe "the way to Test Field" in "Test Yard" (way)
 
 # About that way it is not asked again...
-click observe "Test Field"
+click observe "Test Field" with childhood_memory
 expect-state popup childhood_memory(refused)
-choose childhood_memory
 expect-state noetic points=4/5
 
 # ...and the mind asked after it attends: the way's one declining is spent.

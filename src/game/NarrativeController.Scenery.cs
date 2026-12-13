@@ -55,7 +55,7 @@ public partial class NarrativeController
     /// a walk or a result ending frees the screen one tick before the box takes it.
     /// </summary>
     private bool ScenePending
-        => SceneOpensBySelf && !Busy && !IsPopupVisible && !SpentBoxUp && PendingPhaseTransition == null
+        => SceneOpensBySelf && !Busy && !SpentBoxUp && PendingPhaseTransition == null
         && !_scenesAsked.Contains((_pov.Where.Id, Period));
 
     /// <summary><see cref="ScenePending"/>, for the CLI's idle test.</summary>

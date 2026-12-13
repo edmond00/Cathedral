@@ -27,11 +27,11 @@ strategy succeed
 goal gather
 advance 12 180
 
-click observe "Test Berry Bush"
-choose childhood_memory
+click observe "Test Berry Bush" with childhood_memory
 advance 12 180
-click think "Test Berry Bush"
-choose ripelore
+click think "Test Berry Bush" with ripelore
+advance 12 180
+click means
 advance 12 180
 
 inspect noetic
@@ -41,9 +41,8 @@ inspect noetic
 # that costs.
 regions
 expect-no-state symbols click tool 0 (disabled)
-click tool 0
+click tool
 regions
-choose 0
 advance 12 180
 
 # Refused: no reformulated act, so there is no second act and the original stands alone.

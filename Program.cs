@@ -208,8 +208,8 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --start-area <name>                DEBUG: open narration in the first area of the location matching <name>");
     Console.WriteLine("                                     (e.g. pigsty, smithy). --start-at picks the location, this picks the room:");
     Console.WriteLine("                                     without it a script lands in whichever area was built first and has to walk");
-    Console.WriteLine("  --observe-only <name>              DEBUG: an observation phase may only look at objects matching <name> (e.g. pig).");
-    Console.WriteLine("                                     Which object a phase opens on is otherwise a persona choice out of a dozen,");
+    Console.WriteLine("  --observe-only <name>              DEBUG: a script's `click observe <kind>` lands on the element matching <name> (e.g. pig).");
+    Console.WriteLine("                                     It otherwise lands on the first symbol of that kind out of a dozen,");
     Console.WriteLine("                                     so a script that wants to act on one thing cannot count on reaching it");
     Console.WriteLine("  --period <name>                    DEBUG: arrive at every location at this time of day (dawn…night) instead of a random one");
     Console.WriteLine("  --dither [mode[:levels[:scale]]]   Retune the final full-screen dither layer (mode off|bayer|mono|noise).");
@@ -238,25 +238,26 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("                                     beasts, or a great reptile such as crocodile or stegosaurus) in the opening");
     Console.WriteLine("                                     area of every scene, at every period. A wilderness factory only rolls one in");
     Console.WriteLine("                                     10-40% of the time and then lets it roam, so appease/tame are otherwise luck");
-    Console.WriteLine("  --goal-only <verb-id>              DEBUG: the playground's goal choice must land on this verb (e.g. tame). Without");
-    Console.WriteLine("                                     it --playground draws uniformly over every goal the observed object offers.");
-    Console.WriteLine("                                     Without --playground it narrows the goal judge's list the same way.");
+    Console.WriteLine("  --goal-only <verb-id>              DEBUG: the act a thought comes to must be of this verb (e.g. tame). Without");
+    Console.WriteLine("                                     it a thinking mind takes the act it is most drawn to among those the");
+    Console.WriteLine("                                     observed object affords.");
     Console.WriteLine("                                     The CLI's `goal` command sets the same thing, for a script that needs to change it");
-    Console.WriteLine("  --means-only <mm-id>               DEBUG: the playground's choice of means (which action modus mentis carries the");
-    Console.WriteLine("                                     goal out) must land on this one. Examining is refused by any action modus mentis");
+    Console.WriteLine("  --means-only <mm-id>               DEBUG: the one means left beside a thought (the action modus mentis asked to");
+    Console.WriteLine("                                     carry the act out) is this one. Examining is refused by any action modus mentis");
     Console.WriteLine("                                     without Observation, so an examine script names one. CLI twin: `means`");
     Console.WriteLine("  --scene-observation                DEBUG: under --cli, open the scene box (picture and overall observation) on arrival,");
     Console.WriteLine("                                     on a new area or a new hour, as a player sees it. Off under --cli by default");
     Console.WriteLine("  --area-art-size <WxH>              DEBUG: give the area pictures this room on screen instead of 80x40 cells (e.g. 60x30)");
     Console.WriteLine("  --area-art-coarse                  DEBUG: draw the area pictures in the terminal's own cells (80x40) instead of half cells (160x80)");
-    Console.WriteLine("  --refuse-focus                     DEBUG: every focus observation's modus mentis turns away from the clicked object");
-    Console.WriteLine("  --refuse-means <n>                 DEBUG: under --playground, the first n willingness questions answer \"unwilling\"");
-    Console.WriteLine("                                     and observes another instead. --playground never declines, so this is the only");
-    Console.WriteLine("                                     way a script reaches that branch");
-    Console.WriteLine("  --willingness <eager|reluctant>    DEBUG: under --playground, willingness answers this instead of \"willing\" (difficulty");
+    Console.WriteLine("  --fit                              DEBUG: under --playground, let the fit decide as in play: a mind may turn from");
+    Console.WriteLine("                                     a thing, an act may go unthought, a means may be unwilling. Without it the");
+    Console.WriteLine("                                     playground takes every step asked (which mind is paired with what is the fit's either way)");
+    Console.WriteLine("  --refuse-focus                     DEBUG: every mind turns from what it is asked to look at (but a will from its");
+    Console.WriteLine("                                     course, and a speaker from a person). The thing is then not looked at again this visit");
+    Console.WriteLine("  --refuse-means <n>                 DEBUG: the first n means asked to carry an act out answer \"unwilling\"");
+    Console.WriteLine("                                     (only those a refusal is left to)");
+    Console.WriteLine("  --willingness <eager|reluctant>    DEBUG: a means takes an act on this way instead of as the fit says (difficulty");
     Console.WriteLine("                                     -1 / +1). Eager takes a difficulty-1 act to 0, which rolls no dice; reluctant raises 0 to 1");
-    Console.WriteLine("  --doubt <low|medium|high>          DEBUG: every thinking modus mentis thinks at this level of doubt instead of its");
-    Console.WriteLine("                                     own: low takes no retry and never doubts, medium one, high two");
     Console.WriteLine("  --penalty-only <kind>              DEBUG: a failed act draws only this kind of penalty from its verb's table:");
     Console.WriteLine("                                     wound, get_lost, waste_time or lose_focus. The draw is otherwise uniform,");
     Console.WriteLine("                                     so this is how a script reaches one. A table with none of it is a miss");
@@ -891,7 +892,7 @@ if (args.Any(a => a == "--debug"))
     if (args.Any(a => a == "--cli" || a == "--cli-script"))
         Console.WriteLine("Combined with --cli: outcomes follow the preset `strategy` (no console prompts).");
     else
-        Console.WriteLine("LLM critic decisions and dice rolls will prompt for manual override via console.");
+        Console.WriteLine("Dice rolls will prompt for manual override via console.");
     Console.ResetColor();
     Console.WriteLine();
 }
@@ -1148,14 +1149,8 @@ for (int i = 0; i < args.Length; i++)
             Console.Error.WriteLine($"--willingness: unknown stance '{args[i + 1]}' (eager, willing, reluctant; a refusal is --refuse-means)");
     }
 
-    if (args[i] == "--doubt" && i + 1 < args.Length && !args[i + 1].StartsWith("--"))
-    {
-        if (Enum.TryParse<Cathedral.Game.Narrative.DoubtLevel>(args[i + 1], ignoreCase: true, out var doubt)
-            && Enum.IsDefined(doubt))
-            Cathedral.Config.Debug.DoubtOverride = doubt;
-        else
-            Console.Error.WriteLine($"--doubt: unknown level '{args[i + 1]}' (low, medium, high)");
-    }
+    if (args[i] == "--fit")
+        Cathedral.Config.Debug.FitDecides = true;
 
     if (args[i] == "--advance-days" && i + 1 < args.Length &&
         double.TryParse(args[i + 1], System.Globalization.NumberStyles.Float,

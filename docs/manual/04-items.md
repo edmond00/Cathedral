@@ -8,7 +8,7 @@ Items are the things a character carries, wears, eats, fights with and sells. Th
 2. The total burden a character carries may not exceed its Maximum Weight, set by the backbone score: 10, 50, 100, 150 or 200.
 3. A liquid can exist only inside a vessel; a liquid with no vessel cannot be picked up.
 4. Food, drink and inhalants push humors into one organ's queue: eaten into the paunch, drunk into the hepar, inhaled into the pulmones.
-5. A tool or weapon combined with an act adds dice equal to its level of use, from 1 to 10; a refused combination costs 1 noetic point.
+5. A tool or weapon combined with an act adds dice equal to its level of use, from 1 to 10; reaching for one costs 1 noetic point, accepted or refused.
 6. A garment only protects or impresses while it is worn.
 
 ## 1. Burden
@@ -206,20 +206,20 @@ Every manner of acting has one fixed relation to implements. It does not change 
 **Rules**
 
 1. **Most acts allow an implement but do not require one.** The work can be done with bare hands, and an implement can help.
-2. **Some acts allow no implement at all**: speech, using a sense, thought, waiting, and walking on level ground. An implement offered to such an act is refused.
-3. **Some acts require an implement**, and are refused without one. Carrying the item is not enough: it must be combined with the act. Ore cannot be taken from rock, nor a hide from a carcass, with bare fingers.
+2. **Some acts allow no implement at all**: speech, using a sense, thought, waiting, and walking on level ground. No implement is offered for such an act, except an item made for it (below).
+3. **Some acts require an implement**, and cannot be rolled without one. Carrying the item is not enough: it must be combined with the act. Ore cannot be taken from rock, nor a hide from a carcass, with bare fingers.
 
 ### Made for an act
 
 **Rules**
 
 1. An implement can be **made for** a particular act. Two sorts are: the implement that a requiring act calls for, and an item whose whole purpose is one single kind of work.
-2. An implement made for the act is accepted without further judgement.
+2. An implement made for the act is accepted without being weighed against it (see "Proficiency" below).
 3. A single-purpose item is the only way an implement can reach an act that otherwise allows none.
-4. A single-purpose item is refused for every other act, whatever the character's skill. Ground lenses will not break ore out of a seam.
+4. A single-purpose item is never offered for any other act, whatever the character's skill. Ground lenses will not break ore out of a seam.
 5. Reason: this keeps a specialised item from simply being better than a general one.
 6. The implement a requiring act calls for has no such limit. A knife opens a carcass and remains a normal candidate for anything else.
-7. Nothing tells the player which implements are of which sort. It is learned by trying one.
+7. An implement made for the act comes first among those offered for it (see "Reaching for an implement" below).
 
 ### Striking someone
 
@@ -227,7 +227,7 @@ Every manner of acting has one fixed relation to implements. It does not change 
 
 1. A blow is not work that an implement helps with. It is struck through a **medium**: a weapon or the body.
 2. A weapon offered to a blow is accepted, whatever else it was made for.
-3. Anything that is not a weapon is refused for a blow.
+3. Anything that is not a weapon is never offered for a blow. Neither is a weapon too heavy for either arm (§3).
 4. Which weapon is chosen decides which blow can be struck (see [Chapter VIII §5](08-fighting.md#5-the-opening-blow)).
 
 ### Proficiency
@@ -240,25 +240,35 @@ Every manner of acting has one fixed relation to implements. It does not change 
 
 **Rules**
 
-1. When an implement is offered, the game judges how well it fits the act and returns one of four verdicts.
-2. The proficiency band decides which verdicts are good enough. A failed check refuses the combination.
-3. At None (hands score 0, or hands disabled by a High wound), every implement is refused for everything.
-4. A skilled hand does not get more dice from an implement. It can use more kinds of things as implements.
+1. An implement made for the act, and a weapon for a blow, serve any hand that is not at None. Nothing more is weighed.
+2. Any other implement is weighed: what the implement can do is set against what the act needs done (to cut, to pry, to strike, to reach, to hold and the like).
+3. Both are fixed properties, of the implement and of the manner of acting. No chance enters, and the same implement for the same act always gets the same result.
+4. The result is one of four **degrees**: apt, proper, makeshift or useless. It is the implement's best single way of serving the act. Several lesser ways do not add up.
+5. The proficiency band decides which degrees are within reach, by the table. An implement whose degree is out of reach is refused.
+6. At None (hands score 0, or hands disabled by a High wound), every implement is refused for everything.
+7. A skilled hand does not get more dice from an implement. It can use more kinds of things as implements.
 
-| Verdict | Accepted at |
-|---|---|
-| It is the thing the work is done with | Low, Medium, High |
-| It is another thing that would do the work properly | Medium, High |
-| It could be made to serve, clumsily and with difficulty | High |
-| It cannot do this work | never |
+| Degree | Meaning | Accepted at |
+|---|---|---|
+| Apt | It does what the right implement does | Low, Medium, High |
+| Proper | It does the work properly, if less well | Medium, High |
+| Makeshift | It can be made to serve, clumsily | High |
+| Useless | It brings nothing to the act | never |
 
-### Cost of a refusal
+### Reaching for an implement
 
 **Rules**
 
-1. A refused combination costs 1 **noetic point** (the points a character spends to observe and think in a place; see [Chapter VI §3](06-narration.md#3-the-visit-and-noetic-points)).
-2. This applies to every refusal: the wrong implement, an act that allows none, a single-purpose item used outside its purpose, and a hand not skilled enough for the verdict.
-3. An accepted combination costs nothing, because it is part of an act already being attempted.
+1. Beside an act that a means has accepted (an acting modus mentis that took the act on; see [Chapter VI §5](06-narration.md#5-observing-thinking-and-acting)) stand up to 3 of the implements the character carries.
+2. They are the 3 best fitted to the act: an implement made for it first, then by degree.
+3. Not offered at all: an implement made for other work, anything but a weapon for a blow, a weapon too heavy for either arm, any implement for an act that allows none, and an implement that is useless for the act.
+4. An implement that would serve a more skilled hand is offered, and refuses.
+5. When nothing carried fits an act that requires an implement, the best there is stands beside the act all the same. Its refusal says what is missing.
+6. Reaching for an implement costs 1 **noetic point** (the points a character spends to observe and think in a place; see [Chapter VI §3](06-narration.md#3-the-visit-and-noetic-points)), whether it is accepted or refused.
+7. A refusal says why: the wrong implement, a hand with no skill at all, or a hand not skilled enough for this use.
+8. A refused implement is not offered for that act again.
+9. An accepted implement gives a second act, combined with the implement, beside the first. The act can still be rolled bare-handed, unless it requires an implement.
+10. Rolling an act costs no noetic point, with or without an implement.
 
 ## 8. Weapons
 

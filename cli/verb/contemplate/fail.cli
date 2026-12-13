@@ -21,11 +21,11 @@ strategy fail-dice
 goal contemplate
 advance 12 180
 
-click observe "Distant Test Yard"
-choose childhood_memory
+click observe "Distant Test Yard" with childhood_memory
 advance 12 180
-click think "Distant Test Yard"
-choose ripelore
+click think "Distant Test Yard" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 

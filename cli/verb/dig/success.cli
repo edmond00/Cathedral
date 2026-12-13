@@ -21,16 +21,15 @@ strategy succeed
 goal dig
 advance 12 180
 
-click observe "Test Peat Cut"
-choose childhood_memory
+click observe "Test Peat Cut" with childhood_memory
 advance 12 180
-click think "Test Peat Cut"
-choose ripelore
+click think "Test Peat Cut" with ripelore
+advance 12 180
+click means
 advance 12 180
 
-click tool 0
+click tool
 regions
-choose 0
 advance 12 180
 
 # Combining does not execute: it rewrites the action to include the tool and offers THAT as a new
