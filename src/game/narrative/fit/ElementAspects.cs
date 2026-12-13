@@ -61,6 +61,13 @@ public static partial class ElementAspects
     public static ProfileTable<NpcArchetype> Archetypes => _archetypes.Value;
 
     /// <summary>
+    /// Whether <paramref name="element"/> is a way: a neighbouring area, or what joins two areas (a
+    /// door, a stair, a path, a climb). A view is a thing of the place it is seen from, not a way.
+    /// </summary>
+    public static bool IsWay(Element element)
+        => element is Area or (Cathedral.Game.Scene.Building.ConnectorPointOfInterest and not LandscapePointOfInterest);
+
+    /// <summary>
     /// What <paramref name="element"/> is about. Somebody is their archetype; somebody asleep is
     /// that and stillness; an item lying in a place is what the item is; everything else is its
     /// kind. A thing nobody has described is about nothing.

@@ -35,7 +35,7 @@ public static partial class MindAffinities
         t.AddBroad<WearReadingModusMentis>((Past, 3), (Craft, 2), (Sight, 2));   // an eye for what any thing has been through
         t.Add<WeatherEarModusMentis>((Sky, 3), (Sound, 3), (Measure, 2), (Danger, 2), (Birds, 1), (Stillness, 1));
         t.Add<WeaveReadingModusMentis>((Cloth, 3), (Trade, 2), (Folk, 2), (Wealth, 2), (Sight, 1), (Craft, 1), (Inquiry, 1));
-        t.Add<WeepingModusMentis>((Sorrow, 3), (Comfort, 2), (Candor, 2), (Folk, 2), (Body, 1), (Death, 1), (Plea, 1), (Deceit, -2));   // the face that refused every lesson in lying
+        t.Add<WeepingModusMentis>((Sorrow, 3), (Death, 3), (Comfort, 2), (Candor, 2), (Folk, 1), (Plea, 1), (Deceit, -2));   // the face that refused every lesson in lying
         t.Add<WheedlingModusMentis>((Plea, 3), (Charm, 2), (Folk, 2), (Outcast, 2), (Wealth, 1), (Food, 1), (Deceit, 1));
         t.Add<WhirligigModusMentis>((Play, 3), (Deftness, 3), (Mechanism, 2), (Agility, 1), (Measure, 1), (Home, 1), (Mirth, 1));
         t.Add<WhistlingModusMentis>((Sound, 3), (Birds, 2), (Beauty, 2), (Secret, 2), (Folk, 2), (Deceit, 1));   // tunes, calls, signals; the call that is no bird

@@ -48,7 +48,9 @@ public class SpeakingMindPrefersDialogueRule : IGoalChoiceRule
         var talks = offered.Where(SpeakingPriority.IsDialogue).ToList();
         if (talks.Count == 0 || talks.Count == offered.Count) return offered;
 
-        Console.WriteLine($"ChoiceRules: [{ctx.ModusMentis.DisplayName}] speaks — offering only "
+        if (!ctx.Probe)
+
+            Console.WriteLine($"ChoiceRules: [{ctx.ModusMentis.DisplayName}] speaks — offering only "
                           + $"the {talks.Count} conversation(s) of {offered.Count} goal(s).");
         return talks;
     }

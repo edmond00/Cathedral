@@ -131,7 +131,7 @@ t.Add<MetalcraftModusMentis>((Metal, 3), (Craft, 3), (Fire, 2), (Might, 2), (Def
 t.Add<CutpurseModusMentis>((Theft, 3), (Deftness, 3), (Stealth, 2), (Wealth, 2), (Folk, 1), (Outcast, 1));
 t.Add<BrawlingModusMentis>((Violence, 3), (Might, 3), (Danger, 2), (Wrath, 2), (Body, 1), (Outcast, 1));
 t.Add<FlatteryModusMentis>((Charm, 3), (Deceit, 2), (Noble, 2), (Folk, 2), (Pride, 1), (Beauty, 1), (Wealth, 1));
-t.Add<MercyModusMentis>((Comfort, 3), (Care, 3), (Body, 2), (Folk, 2), (Sorrow, 1), (Sacred, 1), (Violence, -3));
+t.Add<MercyModusMentis>((Comfort, 3), (Care, 3), (Outcast, 2), (Body, 2), (Folk, 1), (Sorrow, 1), (Violence, -3));
 t.Add<KeenEarModusMentis>((Sound, 3), (Stillness, 2), (Birds, 2), (Dark, 2), (Sky, 1), (Secret, 1), (Hunt, 1));
 t.AddBroad<CuriosityModusMentis>((Inquiry, 3), (Secret, 2), (Mechanism, 1), (Past, 1));
 t.AddBroad<ScrutinyModusMentis>((Sight, 3), (Inquiry, 2), (Deftness, 1), (Measure, 1));

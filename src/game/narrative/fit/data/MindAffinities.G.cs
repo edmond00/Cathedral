@@ -26,7 +26,7 @@ public static partial class MindAffinities
         t.Add<NightwalkingModusMentis>((Dark, 3), (Passage, 3), (Sound, 2), (Architecture, 2), (Home, 1), (Measure, 1));
         t.Add<NuttingModusMentis>((Forage, 3), (Trees, 3), (Food, 2), (Stores, 2), (Beasts, 1), (Plants, 1));
         // Will not give a word it is not sure of: an uncertain promise is a lie to it.
-        t.Add<OathmakingModusMentis>((Candor, 3), (Pride, 3), (Stillness, 2), (Inquiry, 2), (Trade, 1), (Folk, 1), (Deceit, -2));
+        t.Add<OathmakingModusMentis>((Candor, 3), (Pride, 3), (Rule, 2), (Stillness, 2), (Trade, 1), (Folk, 1), (Deceit, -2));
         // A disposition with no province: the hardening that answers its own hurt.
         t.AddBroad<ObduracyModusMentis>((Body, 2), (Pride, 2), (Might, 1), (Danger, 1), (Stillness, 1));
         // Does whatever it is told; "without quarrel" is what it will not do.

@@ -73,7 +73,7 @@ public static class VerbProfiles
         Row<ScaleDownVerb>(1, A((Agility, 3), (Height, 2), (Danger, 1)), (Climb, 3), (Hook, 2), (Bind, 2), (Reach, 1));
         Row<CrossVerb>(1, A((Agility, 2), (Passage, 2), (Danger, 1)), (Reach, 2), (Climb, 2), (Bind, 1), (Float, 1));
         Row<SwimAcrossVerb>(1, A((Agility, 2), (Water, 2), (Danger, 1)));
-        Row<SlipIntoVerb>(0, A((Stealth, 3), (Agility, 2), (Secret, 1)), (Cover, 2), (Lever, 1), (Probe, 1));
+        Row<SlipIntoVerb>(0, A((Stealth, 3), (Agility, 2), (Secret, 1)), (Lever, 2), (Probe, 2), (Cover, 2));
         Row<UnlockDoorVerb>(1, A((Mechanism, 3), (Deftness, 2), (Secret, 1)), (Probe, 3));
 
         // ── The senses, and waiting ──────────────────────────────────────────────────────────
@@ -81,7 +81,7 @@ public static class VerbProfiles
         Row<ContemplateVerb>(1, A((Sight, 2), (Beauty, 2), (Stillness, 2)));
         Row<ListenVerb>(1, A((Sound, 3), (Stillness, 1)));
         Row<SmellVerb>(1, A((Scent, 3)));
-        Row<SitAndWaitVerb>(1, A((Stillness, 3)));
+        Row<SitAndWaitVerb>(2, A((Stillness, 3)));
         Row<HideAndWaitVerb>(0, A((Stealth, 3), (Stillness, 2)));
         Row<RememberVerb>(2, A((Past, 3), (Play, 1)));
         Row<GetUpVerb>(2, A((Body, 2), (Might, 1)));

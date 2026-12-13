@@ -482,6 +482,18 @@ if (args.Length >= 1 && args[0] == "--fit-audit")
     return;
 }
 
+// Fit sample: the decisions the fit makes in real places, as JSON lines, to be read by eye (the
+// fit-data skill has the procedure). Headless.
+if (args.Length >= 1 && args[0] == "--fit-sample")
+{
+    string path = args.Length >= 2 && !args[1].StartsWith("--") ? args[1] : "fit_sample.jsonl";
+    var sample = Cathedral.Game.Narrative.Fit.FitSample.Draw(
+        perFactory: args.Length >= 3 && int.TryParse(args[2], out int per) ? per : 2);
+    Cathedral.Game.Narrative.Fit.FitSample.Write(sample, path);
+    Console.WriteLine($"{sample.Decisions.Count} decisions and {sample.Questions.Count} questions from {sample.Scenes} places written to {path}");
+    return;
+}
+
 if (args.Length >= 1 && args[0] == "--item-audit")
 {
     Console.WriteLine(Cathedral.Game.Narrative.ItemAudit.BuildReport());

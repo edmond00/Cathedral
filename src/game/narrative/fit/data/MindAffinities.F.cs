@@ -44,7 +44,7 @@ public static partial class MindAffinities
         t.Add<MarksmanModusMentis>((Sight, 3), (Violence, 3), (Stillness, 2), (War, 2), (Hunt, 1), (Sky, 1));
         t.Add<MasqueradeModusMentis>((Deceit, 3), (Folk, 3), (Stealth, 2), (Body, 2), (Sight, 1), (Secret, 1));
         t.Add<MeditationModusMentis>((Stillness, 3), (Sacred, 2), (Sight, 2), (Beauty, 2), (Inquiry, 2), (Sound, 1));
-        t.Add<MercyModusMentis>((Comfort, 3), (Care, 3), (Body, 2), (Folk, 2), (Sorrow, 1), (Sacred, 1), (Violence, -3));   // the skill's reference row
+        t.Add<MercyModusMentis>((Comfort, 3), (Care, 3), (Outcast, 2), (Body, 2), (Folk, 1), (Sorrow, 1), (Violence, -3));   // the skill's reference row
         t.Add<MetalcraftModusMentis>((Metal, 3), (Craft, 3), (Fire, 2), (Might, 2), (Deftness, 1), (Trade, 1));   // the skill's reference row
         t.Add<MidwiferyModusMentis>((Body, 3), (Care, 3), (Remedy, 2), (Comfort, 2), (Deftness, 1), (Home, 1));
         t.Add<MillcraftModusMentis>((Mechanism, 3), (Food, 3), (Farming, 2), (Craft, 1), (Stone, 1), (Sound, 1), (Measure, 1));

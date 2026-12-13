@@ -28,7 +28,7 @@ public static partial class MindAffinities
         t.Add<AppraisalModusMentis>((Trade, 3), (Wealth, 3), (Deceit, 2), (Measure, 1), (Sight, 1), (Deftness, 1), (Cloth, 1));   // goods and their price; Deceit: the trick it knows from a bargain
         t.Add<ArcheologyModusMentis>((Past, 3), (Stone, 3), (Earth, 2), (Architecture, 2), (Inquiry, 1), (Death, 1));
         t.Add<ArchitectureModusMentis>((Architecture, 3), (Stone, 2), (Measure, 2), (Inquiry, 2), (Wood, 1), (Craft, 1), (Height, 1));
-        t.Add<AristocracyModusMentis>((Noble, 3), (Pride, 3), (Charm, 2), (Rule, 2), (Folk, 1), (Past, 1));
+        t.Add<AristocracyModusMentis>((Noble, 3), (Pride, 3), (Rule, 3), (Charm, 1), (Folk, 1), (Past, 1));
         t.Add<ArithmeticLogicModusMentis>((Measure, 3), (Wealth, 2), (Trade, 2), (Letters, 2), (Inquiry, 2), (Stores, 1));   // counts coin, sacks and columns: a province, unlike Algebraic Analysis
         t.Add<ArmouredWrathModusMentis>((Violence, 3), (Wrath, 3), (Might, 3), (Danger, 2), (Body, 1));
         t.Add<ArmouryLoreModusMentis>((War, 3), (Metal, 3), (Craft, 2), (Trade, 1), (Past, 1), (Sight, 1), (Wealth, 1));
