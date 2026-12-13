@@ -28,58 +28,57 @@ advance 12 180
 # The childhood opens in the dark on one symbol: whoever is remembering. Looking at it says what
 # has been lost and discloses the first memory's fragments; each memory after it hangs from the
 # fragment remembered before.
-click observe person
-choose childhood_reminescence
+click observe person with childhood_reminescence
 advance 12 180
-click observe "a scream"
-choose childhood_reminescence
+click observe "a scream" with childhood_reminescence
 advance 12 180
-click think "a scream"
-choose childhood_reminescence
+click think "a scream" with childhood_reminescence
 advance 12 180
-click act 0
-advance 20 180
-click continue
-advance 12 180
-
-click observe "manure smelt"
-choose childhood_reminescence
-advance 12 180
-click think "manure smelt"
-choose childhood_reminescence
+click means
 advance 12 180
 click act 0
 advance 20 180
 click continue
 advance 12 180
 
-click observe "something kept"
-choose childhood_reminescence
+click observe "manure smelt" with childhood_reminescence
 advance 12 180
-click think "something kept"
-choose childhood_reminescence
+click think "manure smelt" with childhood_reminescence
 advance 12 180
-click act 0
-advance 20 180
-click continue
-advance 12 180
-
-click observe "a dirty traveller"
-choose childhood_reminescence
-advance 12 180
-click think "a dirty traveller"
-choose childhood_reminescence
+click means
 advance 12 180
 click act 0
 advance 20 180
 click continue
 advance 12 180
 
-click observe "shelter"
-choose childhood_reminescence
+click observe "something kept" with childhood_reminescence
 advance 12 180
-click think "shelter"
-choose childhood_reminescence
+click think "something kept" with childhood_reminescence
+advance 12 180
+click means
+advance 12 180
+click act 0
+advance 20 180
+click continue
+advance 12 180
+
+click observe "a dirty traveller" with childhood_reminescence
+advance 12 180
+click think "a dirty traveller" with childhood_reminescence
+advance 12 180
+click means
+advance 12 180
+click act 0
+advance 20 180
+click continue
+advance 12 180
+
+click observe "shelter" with childhood_reminescence
+advance 12 180
+click think "shelter" with childhood_reminescence
+advance 12 180
+click means
 advance 12 180
 click act 0
 advance 20 180
@@ -101,15 +100,13 @@ expect-state symbols click observe person in Under the Tree x1
 expect-no-state symbols "(disabled)"
 
 # The tree can be looked at, and that is all: only what weighs on the body leads to rising.
-click observe "Lone Tree"
-choose childhood_memory
+click observe "Lone Tree" with childhood_memory
 advance 12 180
 expect-state trees element Lone Tree
 expect-no-state symbols click think Lone Tree
 
 # Myself, once noticed, discloses what it holds as a container does — unnamed until looked at.
-click observe person
-choose childhood_memory
+click observe person with childhood_memory
 advance 12 180
 expect-state trees element Myself
 point observe "aching legs"
@@ -117,11 +114,11 @@ wait
 expect-state pointer-label ground=yellow text=observe · a sensation
 
 strategy succeed
-click observe "aching legs"
-choose childhood_memory
+click observe "aching legs" with childhood_memory
 advance 12 180
-click think "aching legs"
-choose ripelore
+click think "aching legs" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 

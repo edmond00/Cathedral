@@ -419,9 +419,17 @@ public sealed partial class MapTreeOverlay
     private List<Tip> Tips(CardFrame card, List<WayFrame> ways)
     {
         var tips = new List<Tip>();
+        // Kind by kind, as the tray: the remembered first, then the unknown, those the same mind would
+        // look at side by side, then those a mind refused.
         foreach (var kind in ElementKinds.All)
-            foreach (var t in card.Tray.Where(t => t.Kind == kind).OrderBy(t => t.Known == null ? 1 : 0))
+        {
+            var ofKind = card.Tray.Where(t => t.Kind == kind).ToList();
+            var ordered = ofKind.Where(t => t.Known && !t.Spent)
+                .Concat(ofKind.Where(t => !t.Known && !t.Spent).GroupBy(t => t.Mind).SelectMany(g => g))
+                .Concat(ofKind.Where(t => t.Spent));
+            foreach (var t in ordered)
                 tips.Add(new Tip(t, ElementKinds.Glyph(t.Kind), TrayInk(t), "", null));
+        }
         foreach (var way in ways)
             if (way.Root == null)
             {
@@ -433,24 +441,23 @@ public sealed partial class MapTreeOverlay
     }
 
     /// <summary>
-    /// When there are more tips than rows to hang them, the anonymous symbols of the fullest kinds
-    /// fold into one with a count — the symbols of a kind are interchangeable until one is observed.
-    /// What still does not fit is left off: the roots of the ways first keep their place.
+    /// When there are more tips than rows to hang them, the unknown symbols one mind would look at
+    /// fold into one with a count — it stands for the first of them, the one that fits the mind best —
+    /// as do those a mind refused, the fullest group first, as the tray folds them. What still does
+    /// not fit is left off: the roots of the ways first keep their place.
     /// </summary>
     private List<Tip> FoldTips(CardFrame card, List<WayFrame> ways, List<Tip> tips, int room)
     {
-        var folded = new HashSet<ElementKind>();
         while (tips.Count > room)
         {
-            var fullest = ElementKinds.All.Where(k => !folded.Contains(k))
-                .Select(k => (Kind: k, Count: card.Tray.Count(t => t.Kind == k && t.Known == null)))
-                .Where(k => k.Count > 1).OrderByDescending(k => k.Count).FirstOrDefault();
-            if (fullest.Count == 0) break;
-            folded.Add(fullest.Kind);
-            var anonymous = tips.Where(t => t.Symbol is TraySymbol { Known: null } ts && ts.Kind == fullest.Kind).ToList();
-            int at = tips.IndexOf(anonymous[0]);
-            tips.RemoveAll(anonymous.Contains);
-            tips.Insert(at, anonymous[0] with { Count = anonymous.Count.ToString() });
+            var fullest = tips.Where(t => t.Count == "" && t.Symbol is TraySymbol { Known: false } ts)
+                .GroupBy(t => { var ts = (TraySymbol)t.Symbol!; return (ts.Kind, ts.Spent ? null : ts.Mind, ts.Spent); })
+                .Where(g => g.Count() > 1).OrderByDescending(g => g.Count()).FirstOrDefault();
+            if (fullest == null) break;
+            var group = fullest.ToList();
+            int at = tips.IndexOf(group[0]);
+            tips.RemoveAll(group.Contains);
+            tips.Insert(at, group[0] with { Count = group.Count.ToString() });
         }
         if (tips.Count > room)
         {

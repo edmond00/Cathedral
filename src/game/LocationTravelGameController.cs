@@ -257,7 +257,6 @@ public class LocationTravelGameController : IDisposable
 
     /// <summary>Writes the journal up in the background; pumped every frame from <see cref="Update"/>.</summary>
     private readonly Chronicler _chronicler;
-    private ItemUseCritic? _criticEvaluator;
 
     /// <summary>Where the Catalyst English models are stored — beside the executable.</summary>
     private static string CatalystModelPath
@@ -927,12 +926,6 @@ public class LocationTravelGameController : IDisposable
 
         if (_narrativeController != null)
         {
-            // A preview box asking YES or NO (the doubt of a thinking) waits on the player, like a
-            // button does: the thinking behind it is loading, but nothing will happen until answered.
-            // That holds while the question is still queued behind parts to be continued past — a
-            // retry after a refusal asks its doubt before the refusal has been read — and `advance`
-            // then presses CONTINUE on the parts in front until the question is shown.
-            if (_narrativeController.CliPreviewAwaitsAnswer()) return true;
             var s = _narrativeController.CliSnapshot();
             if (s.Busy || (s.DiceActive && s.DiceRolling)) return false;
             // The hours rolling by in the time box: an animation, like the dice tumbling.
@@ -1324,14 +1317,6 @@ public class LocationTravelGameController : IDisposable
                 return;
             }
 
-            // If popup is visible, handle all mouse updates here for consistent frame-rate timing
-            // This ensures uniform refresh rate across the entire popup (both inside and outside terminal bounds)
-            if (_narrativeController.IsPopupVisible && _core.Terminal != null)
-            {
-                Vector2 rawMouse = _core.Terminal.InputHandler.GetCorrectedMousePosition();
-                _narrativeController.OnRawMouseMove(rawMouse);
-            }
-            
             _narrativeController.Update();
 
             // Check if narrative controller wants to switch phase (fight/dialogue/…) — unified channel.
@@ -1554,7 +1539,7 @@ public class LocationTravelGameController : IDisposable
 
     /// <summary>
     /// Attaches the local LLM server and spins up the narrative subsystems that depend on it
-    /// (modusMentis slots, thinking executor, critic, text sanitization). When no server is
+    /// (modusMentis slots, thinking executor, text sanitization). When no server is
     /// attached the game runs with fallback narration.
     /// </summary>
     public void SetLlamaServer(LlamaServerManager llamaServer)
@@ -1569,37 +1554,6 @@ public class LocationTravelGameController : IDisposable
             thinkingPromptConstructor,
             _modusMentisSlotManager);
         Console.WriteLine("LocationTravelGameController: ModusMentisSlotManager and ThinkingExecutor initialized");
-
-        // Critic evaluator
-        _criticEvaluator = new ItemUseCritic(llamaServer);
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await _criticEvaluator.InitializeAsync();
-                Console.WriteLine("LocationTravelGameController: Critic evaluator initialized");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"LocationTravelGameController: Failed to initialize Critic - {ex.Message}");
-                _criticEvaluator = null;
-            }
-        });
-
-        // Choice judge: the neutral slots, one per decision kind, that decide what a modus mentis
-        // chooses (see PersonaChoiceSelector). Initialised once.
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await Cathedral.Game.Narrative.ChoiceJudge.InitializeAsync(llamaServer);
-                Console.WriteLine("LocationTravelGameController: ChoiceJudge initialized");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"LocationTravelGameController: Failed to initialize ChoiceJudge - {ex.Message}");
-            }
-        });
 
         // Text sanitization pipeline (3-layer anachronism/entity filter). This one genuinely needs
         // the server — Layer 1 is a rewriter slot — so it stays here.
@@ -1921,14 +1875,6 @@ public class LocationTravelGameController : IDisposable
                 return;
             }
 
-            // If popup is visible, use raw mouse coordinates
-            if (_narrativeController.IsPopupVisible)
-            {
-                Vector2 rawMouse = _core.Terminal?.InputHandler.GetCorrectedMousePosition() ?? OpenTK.Mathematics.Vector2.Zero;
-                _narrativeController.OnRawMouseClick(rawMouse);
-                return;
-            }
-            
             _narrativeController.OnMouseClick(x, y);
             return;
         }
@@ -1969,26 +1915,11 @@ public class LocationTravelGameController : IDisposable
     }
     
     /// <summary>
-    /// Global mouse click handler - intercepts clicks for popups that extend outside terminal bounds.
+    /// Global mouse click handler. Nothing of the narration reaches outside the terminal any more
+    /// (its popups went with the choice of a mind), so no click is taken here.
     /// </summary>
     private bool OnGlobalMouseClicked(Vector2 mousePosition, MouseButton button)
     {
-        // Only intercept when in narrative mode with popup visible — and not on the ☰, which stays
-        // live over a popup as over everything else (the popup is still open on resuming).
-        if (_isInNarrativeMode && _narrativeController != null && _narrativeController.IsPopupVisible
-            && !(MenuButtonShown && _menuButton!.Contains(_mouseCellX, _mouseCellY)))
-        {
-            // Only handle left clicks for popup selection
-            if (button == MouseButton.Left)
-            {
-                // Get mouse position for popup hit detection
-                Vector2 correctedPosition = _core.Terminal?.InputHandler.GetCorrectedMousePosition() ?? mousePosition;
-                Console.WriteLine($"LocationTravelGameController: Global click intercepted for popup at position {correctedPosition}");
-                _narrativeController.OnRawMouseClick(correctedPosition);
-                return true; // Consume the click
-            }
-        }
-        
         return false; // Don't consume - let other handlers process
     }
 
@@ -2189,12 +2120,7 @@ public class LocationTravelGameController : IDisposable
                 return;
             }
 
-            // When popup is visible, mouse updates are handled in Update() loop for consistent timing
-            // Only handle non-popup interactions here
-            if (!_narrativeController.IsPopupVisible)
-            {
-                _narrativeController.OnMouseMove(x, y);
-            }
+            _narrativeController.OnMouseMove(x, y);
             return;
         }
         
@@ -2258,8 +2184,7 @@ public class LocationTravelGameController : IDisposable
             if (_currentMode == GameMode.Gathering && _gatherAdapter != null)
                 return;   // nothing scrolls
 
-            _narrativeController.OnMouseWheel(delta);
-            return;
+            return;   // nothing of the narration scrolls
         }
         
         // Other modes don't have scroll functionality yet
@@ -4924,7 +4849,7 @@ public class LocationTravelGameController : IDisposable
 
         if (_core.Terminal == null || _core.PopupTerminal == null
             || _llamaServer == null || _modusMentisSlotManager == null
-            || _thinkingExecutor == null || _criticEvaluator == null
+            || _thinkingExecutor == null
             || _protagonist == null)
         {
             Console.Error.WriteLine("ChildhoodReminescence: missing dependencies — falling back to WorldView");
@@ -4953,7 +4878,6 @@ public class LocationTravelGameController : IDisposable
             var actionExecutor = new ActionExecutionController(
                 outcomeNarrator,
                 _protagonist,
-                _criticEvaluator,
                 worldContext,
                 locationId: 0);
 
@@ -5017,7 +4941,7 @@ public class LocationTravelGameController : IDisposable
 
         if (_core.Terminal == null || _core.PopupTerminal == null
             || _llamaServer == null || _modusMentisSlotManager == null
-            || _thinkingExecutor == null || _criticEvaluator == null
+            || _thinkingExecutor == null
             || _protagonist == null)
         {
             Console.Error.WriteLine("GetUp: missing dependencies — falling back to WorldView");
@@ -5045,7 +4969,6 @@ public class LocationTravelGameController : IDisposable
             var actionExecutor = new ActionExecutionController(
                 outcomeNarrator,
                 _protagonist,
-                _criticEvaluator,
                 worldContext,
                 locationId: 0);
 
@@ -5141,12 +5064,6 @@ public class LocationTravelGameController : IDisposable
                 return false;
             }
 
-            if (_criticEvaluator == null)
-            {
-                Console.WriteLine("LocationTravelGameController: Cannot enter Phase 6 mode - Critic not initialized");
-                return false;
-            }
-
             // Create VerbAction Execution Controller dependencies
             var outcomeNarrator = new OutcomeNarrator(
                 _llamaServer,
@@ -5173,7 +5090,6 @@ public class LocationTravelGameController : IDisposable
             var actionExecutor = new ActionExecutionController(
                 outcomeNarrator,
                 protagonist,
-                _criticEvaluator,
                 worldContext,
                 vertexIndex
             );
@@ -5311,15 +5227,15 @@ public class LocationTravelGameController : IDisposable
                 }
                 return OpenPauseMenu(PausedPhaseName(_currentMode)!);
 
-            // The three narrative phases. A popup closes first; otherwise the menu opens as an
-            // OVERLAY, without tearing narration down — leaving a scene is the footer LEAVE
+            // The three narrative phases. A scene box reopened from its eye closes first; otherwise
+            // the menu opens as an OVERLAY, without tearing narration down — leaving a scene is the footer LEAVE
             // button's job, and childhood and get-up have no way out at all until they end.
             case GameMode.LocationInteraction:
             case GameMode.ChildhoodReminescence:
             case GameMode.GetUp:
                 if (CloseNarrativePopup())
                 {
-                    Console.WriteLine("ESC pressed - closed thinking modusMentis popup");
+                    Console.WriteLine("ESC pressed - closed the scene box");
                     return true;
                 }
                 return OpenPauseMenu(PausedPhaseName(_currentMode)!);
@@ -5485,7 +5401,7 @@ public class LocationTravelGameController : IDisposable
 
     /// <summary>
     /// The ☰: straight to the menu. Unlike Escape it backs out of nothing first — a fight's armed
-    /// skill and a narration popup are still there on resuming, as everything else in the phase is.
+    /// skill and a reopened scene box are still there on resuming, as everything else in the phase is.
     /// </summary>
     private bool PressMenuButton() =>
         PausedPhaseName(_currentMode) is { } over && OpenPauseMenu(over);
@@ -6961,8 +6877,8 @@ public class LocationTravelGameController : IDisposable
     }
 
     /// <summary>
-    /// Closes the Phase 6 thinking modusMentis popup if it's open.
-    /// Returns true if popup was closed, false otherwise.
+    /// Closes the scene box reopened from its eye, if it is up (the narration has no other popup).
+    /// Returns true if it was closed, false otherwise.
     /// </summary>
     public bool CloseNarrativePopup()
     {
@@ -7098,9 +7014,6 @@ public class LocationTravelGameController : IDisposable
         {
             _core.GlobalMouseClicked -= OnGlobalMouseClicked;
         }
-        
-        // Dispose Critic evaluator
-        _criticEvaluator?.Dispose();
         
         Console.WriteLine("LocationTravelGameController: Disposed");
     }

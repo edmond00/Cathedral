@@ -22,16 +22,15 @@ goal fish
 advance 12 180
 regions
 
-click observe "Test Ford"
-choose childhood_memory
+click observe "Test Ford" with childhood_memory
 advance 12 180
-click think "Test Ford"
-choose ripelore
+click think "Test Ford" with ripelore
+advance 12 180
+click means
 advance 12 180
 
-click tool 0
+click tool
 regions
-choose 0
 advance 12 180
 
 regions

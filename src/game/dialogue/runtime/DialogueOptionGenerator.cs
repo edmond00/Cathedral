@@ -11,14 +11,14 @@ using Cathedral.LLM;
 namespace Cathedral.Game.Dialogue.Runtime;
 
 /// <summary>
-/// Generates the player's reply options at an <see cref="NpcLineNode"/>, reusing the narration-phase
-/// graded-choice machinery. Per call:
+/// Generates the player's reply options at an <see cref="NpcLineNode"/>. Which mind voices which
+/// reply is computed by the fit, as every pairing of the narration is; no model is asked. Per call:
 /// <list type="number">
 ///   <item>sample <c>N</c> speaking Modi Mentis from the party member's known skills, where
 ///         <c>N = min(speech-fluency, held speaking MMs)</c> ([SpeechFluencyStat]);</item>
-///   <item>each sampled MM has the choice judge score every one of the node's options (its
-///         branches) by their <b>intent</b> (not the neutral text) via
-///         <see cref="PersonaChoiceSelector.ScoreAsync{T}"/>;</item>
+///   <item>each sampled MM scores every one of the node's options (its branches) by what the
+///         reply is (<c>PlayerOption.About</c>, written with <c>PlayerOption.As</c>) against what
+///         the mind is drawn to, via <c>Fit.Reply</c>;</item>
 ///   <item>the MMs are spread over the branches (<see cref="AssignBranches"/>): the best-scoring
 ///         pair of MM and still unvoiced branch first, until every branch is voiced, then each
 ///         remaining MM takes its own best branch — so with at least as many replies as branches every
@@ -31,7 +31,6 @@ namespace Cathedral.Game.Dialogue.Runtime;
 /// </summary>
 public class DialogueOptionGenerator
 {
-    private readonly PersonaChoiceSelector  _selector;
     private readonly PersonaRewriter        _rewriter;
     private readonly ModusMentisSlotManager _slots;
     private readonly LlamaServerManager     _llm;
@@ -39,7 +38,6 @@ public class DialogueOptionGenerator
 
     public DialogueOptionGenerator(LlamaServerManager llm, ModusMentisSlotManager slots)
     {
-        _selector = new PersonaChoiceSelector(llm);
         _rewriter = new PersonaRewriter(llm);
         _slots    = slots;
         _llm      = llm;
@@ -84,25 +82,22 @@ public class DialogueOptionGenerator
         // warmly"), not verbatim lines, so they are told, not quoted.
         string Action(PlayerOption o) => DialogueTemplate.Expand(o.Intent, ctx);
 
-        string situation = BuildContextText(ctx, subject, previousNpcReplica);
-
-        // 1. Every sampled MM scores every branch of the node (its reply options).
-        var scored = new List<(ModusMentis Mm, double[] Scores)>();
-        foreach (var mm in sampled)
-        {
-            try
-            {
-                var scores = await _selector.ScoreAsync(ChoiceKind.Reply, mm, node.Options, Action, situation, ct: ct);
-                scored.Add((mm, scores));
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"DialogueOptionGenerator: reply scoring failed for {mm.DisplayName}: {ex.Message}");
-            }
-        }
+        // 1. Every sampled MM scores every branch of the node (its reply options): how far what
+        // the reply is (PlayerOption.About) lies along what the mind is drawn to. A table read, no
+        // request made.
+        var scored = sampled
+            .Select(mm => (Mm: mm, Scores: node.Options.Select(o => Cathedral.Game.Narrative.Fit.Fit.Reply(mm, o.About)).ToArray()))
+            .ToList();
 
         // 2. Spread the MMs over the branches, so every branch is offered when there are enough replies.
-        var assignment = AssignBranches(scored.Select(s => s.Scores).ToList(), node.Options.Count);
+        // Where the fit does not decide (--playground without --fit) every branch is voiced, in the
+        // tree's own order, each by the speaker it fits best: a script reaches any branch by its
+        // place in the tree, whatever the kit holds. Nobody able to speak is still nobody.
+        var assignment = Cathedral.Game.PlaygroundMode.IsActive && !Config.Debug.FitDecides && scored.Count > 0
+            ? Enumerable.Range(0, node.Options.Count)
+                  .Select(b => (Speaker: Enumerable.Range(0, scored.Count).OrderByDescending(w => scored[w].Scores[b]).First(), Branch: b))
+                  .ToList()
+            : AssignBranches(scored.Select(s => s.Scores).ToList(), node.Options.Count);
         foreach (var (who, branch) in assignment)
             Console.WriteLine($"DialogueOptionGenerator: {scored[who].Mm.DisplayName} voices branch {branch} " +
                               $"\"{Action(node.Options[branch])}\" (score {scored[who].Scores[branch]:0.00})");

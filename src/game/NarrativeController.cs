@@ -24,7 +24,8 @@ namespace Cathedral.Game;
 /// yet observed there, by kind; under it hang the thought trees of the member being played
 /// (<see cref="MapTreeOverlay"/>). A click on a symbol is the whole of the player's part: what kind of
 /// thing to observe, which observed thing to think about, which act to carry out, whom to play. Which
-/// modus mentis does it is then asked in a popup, and what the mind writes is read in the preview box
+/// modus mentis does it is on the symbol already (the fit pairs them, <c>NarrativeController.Pairing</c>),
+/// and what the mind writes is read in the preview box
 /// before it becomes a symbol on the tree, where the pointer brings the text back.</para>
 ///
 /// <para><b>A tree is the modus mentis chain.</b> Observation, thinking, action: the root is an
@@ -57,12 +58,12 @@ public partial class NarrativeController
     private readonly MapTreeOverlay _overlay = new();
 
     /// <summary>
-    /// The mouse-following popup, shared with the modal popups below: the map's pointer label goes up
-    /// in it while none of them is open (<see cref="UpdateMapLabel"/>).
+    /// The mouse-following popup: the map's pointer label goes up in it
+    /// (<see cref="UpdateMapLabel"/>).
     /// </summary>
     private readonly PopupTerminalHUD _popup;
-    private readonly TerminalThinkingModusMentisPopup _modusMentisPopup;
-    private readonly TerminalItemSelectionPopup _itemSelectionPopup;
+    // The mind a script named for its next click, in place of the one paired with the symbol.
+    private ModusMentis? _cliMind;
     private readonly GlyphSphereCore _core;
     private readonly TerminalInputHandler _terminalInputHandler;
 
@@ -145,8 +146,6 @@ public partial class NarrativeController
         _ambianceEngine       = ambianceEngine;
         _ui                   = new NarrativeUI(terminal ?? throw new ArgumentNullException(nameof(terminal)));
         _popup                = popup ?? throw new ArgumentNullException(nameof(popup));
-        _modusMentisPopup     = new TerminalThinkingModusMentisPopup(popup);
-        _itemSelectionPopup   = new TerminalItemSelectionPopup(popup);
         _core                 = core ?? throw new ArgumentNullException(nameof(core));
         _terminalInputHandler = terminalInputHandler ?? throw new ArgumentNullException(nameof(terminalInputHandler));
         _thinkingExecutor     = thinkingExecutor ?? throw new ArgumentNullException(nameof(thinkingExecutor));
@@ -175,10 +174,7 @@ public partial class NarrativeController
         SceneSetting.SetPlace(scene.Phase == NarrationPhase.ChildhoodReminescence
             ? null : _worldContext.GenerateContextDescription(locationId));
 
-        _observationController = new ObservationController(llamaServer, slotManager, _worldContext)
-        {
-            MustCommit = () => InOpeningPhase,
-        };
+        _observationController = new ObservationController(llamaServer, slotManager, _worldContext);
 
         (_scene, _graph, _npcPlacement) = (null!, null!, null!);
         AdoptScene(scene);
@@ -270,9 +266,6 @@ public partial class NarrativeController
     /// <summary>Whether the visit is over and the party is to leave for the world.</summary>
     public bool HasRequestedExit() => _requestedExit;
 
-    /// <summary>Whether a modal popup (modus mentis / item / choice) is open over the map.</summary>
-    public bool IsPopupVisible => _modusMentisPopup.IsVisible || _itemSelectionPopup.IsVisible;
-
     /// <summary>
     /// The text history of the conversations held this visit: each writes its lines into it, so a
     /// second conversation scrolls back over the first. The narration itself keeps no text — its
@@ -351,12 +344,14 @@ public partial class NarrativeController
         _error = null;
         _loading = null;
         _requestedExit = false;
-        _pending = null;
+        _cliMind = null;
         _result = null;
         CloseScene();
         ActionPathPlanner.Forget();
+        ForgetPairings();
         foreach (var mind in _minds.Values)
         {
+            mind.RefusedLooks.Clear();
             mind.Roots.Clear();
             mind.Strays.Clear();
             mind.StrayAbout.Clear();
@@ -459,6 +454,8 @@ public partial class NarrativeController
     /// </summary>
     private void RefreshSceneVerbs()
     {
+        // Every act is made again below: what was paired with the old ones is paired with nothing.
+        ForgetPairings();
         foreach (var node in _graph.AllNodes.Values.OfType<SyntheticNarrationNode>())
         {
             if (node.Area is not { } area) continue;
@@ -561,22 +558,30 @@ public partial class NarrativeController
     private bool HasPoint => InOpeningPhase || Mind.Noetic > 0;
 
     /// <summary>
-    /// The played member has spent their last point in a place: nothing is left to them there but
-    /// the way out — every look, every thought and every act costs one. The screen says so in a box
-    /// of its own (<see cref="SpentBoxUp"/>) rather than leaving a small glyph at the map's edge as
-    /// the only thing that still answers.
+    /// The played member has spent their last point in a place and has no act left to roll:
+    /// nothing is left to them there but the way out. Every look and every thought costs a point;
+    /// the roll of an act already taken on costs none, so a member with a waiting act is not done
+    /// yet. The screen says so in a box of its own (<see cref="SpentBoxUp"/>) rather than leaving
+    /// a small glyph at the map's edge as the only thing that still answers.
     /// </summary>
-    private bool OutOfPoints => Exploring && Mind.Noetic <= 0 && !_requestedExit;
+    private bool OutOfPoints => Exploring && Mind.Noetic <= 0 && !_requestedExit && !CanRoll;
+
+    /// <summary>Whether an act of the played member waits that a click would roll now, for nothing.</summary>
+    private bool CanRoll => Mind.WaitingActs.Any(a => !a.Action!.NeedsTool && !FoldedAway(a) && CanReachAct(a));
+
+    /// <summary>Whether a member could still do something: a point to spend, or an act to roll.</summary>
+    private static bool CanStillAct(MemberMind mind)
+        => mind.Noetic > 0 || mind.WaitingActs.Any(a => !a.Action!.NeedsTool);
 
     /// <summary>Whether the box that says so is up: when nothing else holds the screen, and the view is not about to go to a companion.</summary>
-    private bool SpentBoxUp => OutOfPoints && !Busy && !IsPopupVisible && !SwitchDue;
+    private bool SpentBoxUp => OutOfPoints && !Busy && !SwitchDue;
 
     /// <summary>
     /// The members who could still do something here, those standing with the played member first:
     /// who the view goes to when the played member's last point is spent, and who that box offers.
     /// </summary>
     private List<PartyMember> MembersWithPoints
-        => _minds.Values.Where(m => !ReferenceEquals(m, Mind) && m.Noetic > 0 && !HeldBack(m))
+        => _minds.Values.Where(m => !ReferenceEquals(m, Mind) && CanStillAct(m) && !HeldBack(m))
                  .OrderBy(m => m.Pov.Where.Id == _pov.Where.Id ? 0 : 1).Select(m => m.Member).ToList();
 
     /// <summary>The members somebody confronts right now.</summary>
@@ -610,17 +615,17 @@ public partial class NarrativeController
     /// </summary>
     private void SettleSpent()
     {
-        _spentSeen.RemoveWhere(m => m.Noetic > 0 || !_minds.ContainsValue(m));
+        _spentSeen.RemoveWhere(m => CanStillAct(m) || !_minds.ContainsValue(m));
         // Somebody is confronted and it is not the member played: the view goes to them — one who
         // still has a point first — since nobody else may do anything until it is settled.
-        if (!Busy && !IsPopupVisible && !_requestedExit && HeldBack(Mind))
+        if (!Busy && !_requestedExit && HeldBack(Mind))
         {
             var confronted = ConfrontedMinds.OrderBy(m => m.Noetic > 0 ? 0 : 1).First();
             Console.WriteLine($"NarrativeController: {confronted.Member.DisplayName} is confronted — the view goes to them from {_active.DisplayName}");
             Switch(confronted.Member);
             _overlay.Frame = BuildFrame();
         }
-        if (!OutOfPoints || Busy || IsPopupVisible || _spentSeen.Contains(Mind)) return;
+        if (!OutOfPoints || Busy || _spentSeen.Contains(Mind)) return;
         var others = MembersWithPoints;
         _spentSeen.Add(Mind);
         if (others.Count == 0) return;

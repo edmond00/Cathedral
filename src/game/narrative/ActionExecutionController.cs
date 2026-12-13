@@ -86,7 +86,6 @@ public class ActionExecutionController
     /// operate on whoever is actually acting.
     /// </summary>
     public PartyMember ActingMember { get; set; }
-    private readonly ItemUseCritic _criticEvaluator;
     private readonly WorldContext _worldContext;
     private readonly int _locationId;
     private readonly Random _rng = GameRng.Stream("action-execution");
@@ -94,19 +93,20 @@ public class ActionExecutionController
     /// <summary>Exposes the outcome narrator for item combination failure narration.</summary>
     public OutcomeNarrator OutcomeNarrator => _outcomeNarrator;
 
-    /// <summary>Exposes the item-use critic for the item-appropriateness judgement.</summary>
-    public ItemUseCritic ItemUseCritic => _criticEvaluator;
+    /// <summary>
+    /// A 1–10 difficulty level as the 0.0–1.0 score the outcome narrator is told: level 1 is 0,
+    /// level 10 is 1.
+    /// </summary>
+    public static double DifficultyLevelToScore(int level) => (Math.Clamp(level, 1, 10) - 1) / 9.0;
 
     public ActionExecutionController(
         OutcomeNarrator outcomeNarrator,
         Protagonist protagonist,
-        ItemUseCritic criticEvaluator,
         WorldContext worldContext,
         int locationId)
     {
         _outcomeNarrator = outcomeNarrator;
         ActingMember = protagonist;
-        _criticEvaluator = criticEvaluator;
         _worldContext = worldContext;
         _locationId = locationId;
     }
@@ -246,8 +246,8 @@ public class ActionExecutionController
                 if (practice != null) llmDecidedReports.Add(practice);
             }
 
-        // A combined implement survives being used. Nothing combinable is a consumable — see the
-        // note where the consumption tree used to be, in CriticTrees.
+        // A combined implement survives being used. Nothing combinable is a consumable — if one
+        // ever becomes combinable, being spent comes back as a property of the item.
 
         // Generate narration — the wound (if any) contributes its Verbatim to the consequence list.
         string narration = await _outcomeNarrator.NarrateOutcomeAsync(

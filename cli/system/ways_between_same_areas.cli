@@ -3,12 +3,11 @@
 # The Test Roof and the Test Hall are joined twice: by the Test Stair and by the Test Chimney. That
 # is one line on the map, and both symbols stand on it side by side. While nothing is known of
 # either, they are one question to a mind — "one of the ways between these two areas" — and the mind
-# chooses which it looks at, as it does among the things of a kind on a card. So a mind that turns
-# the question down is not asked it again whichever of the two symbols is clicked, and the next
-# mind asked must look at one of them. Once one is observed the other is alone and is itself.
+# chooses which it looks at, as it does among the things of a kind on a card. Each symbol is paired
+# with a mind of its own, so a refusal spends the symbol refused and leaves the other to its mind.
 #
-# --refuse-focus stands in for the choice judge answering "none of these", which --playground never
-# does. A script may still name one of them: that pins the observation to it.
+# --refuse-focus stands in for a poor fit, which --playground never lets refuse. A script may still
+# name one of them: that pins the observation to it.
 #
 # FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --start-area "Test Roof" --period dawn --refuse-focus
 
@@ -29,26 +28,16 @@ wait
 expect-state pointer-label ground=yellow text=observe · an unknown way
 
 # --- asked about one of them, Childhood Memory turns the pair down ---
-click observe "Test Stair"
-choose childhood_memory
+click observe "Test Stair" with childhood_memory
 advance 12 180
 expect-state trees refusal way="Test Stair" mind=childhood_memory
 expect-no-state trees element
 
-# --- and is not asked again about the other either: it is the same question ---
+# --- the other is paired with another mind, and still answers ---
+expect-state symbols click observe "Test Stair" in "Test Roof" (way) (disabled)
+expect-no-state symbols click observe "Test Chimney" in "Test Roof" (way) (disabled)
+refuse-focus off
 click observe "Test Chimney"
-expect-state popup childhood_memory(refused)
-
-# --- the next mind asked must look at one of the two: the declining is spent ---
-choose comradeship
 advance 12 180
 expect-state trees element "Test Chimney"
-expect-no-state symbols click observe "Test Chimney"
-
-# --- the one left is alone on its question: Childhood Memory may be asked about it ---
-click observe "Test Stair"
-expect-no-state popup (refused)
-choose childhood_memory
-advance 12 180
-expect-state trees refusal way="Test Stair" mind=childhood_memory
 quit

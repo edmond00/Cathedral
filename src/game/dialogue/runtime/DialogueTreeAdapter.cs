@@ -153,8 +153,8 @@ public class DialogueTreeAdapter
             string systemPrompt = names.ToPlaceholder(rawPrompt);
 
             // Playground: no server, so no slot. This was the ONE place in the dialogue path that
-            // still reached for the LLM directly — everything downstream (PersonaRewriter,
-            // PersonaChoiceSelector) already answers with neutral text under playground and never
+            // still reached for the LLM directly — everything downstream (PersonaRewriter)
+            // already answers with neutral text under playground and never
             // touches the slot id. Asking for one threw "Server is not ready", the catch below logged
             // to stderr, and the conversation "completed" instantly: no greeting, no replies, no
             // resolution roll, no outcomes. Every dialogue tree in the game was unreachable under

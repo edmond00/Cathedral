@@ -20,17 +20,16 @@ goal use
 means blacksmithing
 advance 12 180
 
-click observe "Test Old Anvil"
-choose childhood_memory
+click observe "Test Old Anvil" with childhood_memory
 advance 12 180
-click think "Test Old Anvil"
-choose ripelore
+click think "Test Old Anvil" with ripelore
+advance 12 180
+click means
 advance 12 180
 
 # The hammer is the blacksmith's own implement: MadeForIt, no critic.
-click tool 0
+click tool
 regions
-choose 0
 advance 12 180
 
 regions

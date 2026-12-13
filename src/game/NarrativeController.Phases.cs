@@ -296,7 +296,7 @@ public partial class NarrativeController
             Chronicle(block);
             actNode.State = ActState.Done;
             actNode.Add(new ThoughtNode(ThoughtNodeKind.Success) { Block = block });
-            Mind.Proposals.Withdraw(action.PreselectedOutcome);
+            CloseThought(actNode, Mind);
             _ambianceEngine?.TriggerGameEvent(GameEventType.PositiveOutcome);
             ShowResult(succeeded: true, OutcomeNarrator.ActionDisplay(action), chips,
                        then: memory == null ? null : () => NextReminescence(memory, actNode.ElementNode));
@@ -427,7 +427,7 @@ public partial class NarrativeController
             {
                 narration = await _actionExecutor.OutcomeNarrator.NarrateOutcomeAsync(
                     action, actionMind, forPrompt, succeeded,
-                    difficulty: CriticTrees.DifficultyLevelToScore(difficulty),
+                    difficulty: ActionExecutionController.DifficultyLevelToScore(difficulty),
                     _protagonist, CancellationToken.None, preview: part.Sink);
             }
             catch (Exception ex)
@@ -446,7 +446,7 @@ public partial class NarrativeController
                 Action              = action,
                 ActionModusMentis   = actionMind,
                 ThinkingModusMentis = action.ThinkingModusMentis ?? actionMind,
-                Difficulty          = CriticTrees.DifficultyLevelToScore(difficulty),
+                Difficulty          = ActionExecutionController.DifficultyLevelToScore(difficulty),
                 DifficultyLevel     = difficulty,
                 Succeeded           = succeeded,
                 ActualOutcome       = action.PreselectedOutcome,

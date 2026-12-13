@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Cathedral.Audio;
 using Cathedral.Game.Narrative;
+using Cathedral.Game.Narrative.Fit;
 using Cathedral.Game.Narrative.Preview;
 using Cathedral.Game.Narrative.Rules;
 using Cathedral.Game.Narrative.Tree;
@@ -144,17 +145,6 @@ public partial class NarrativeController
     }
 
     /// <summary>
-    /// The action rules asked ahead of the click, for Reconsider: the refusal the click would give, or
-    /// null when the act would pass. The rules that read a combined item are not asked
-    /// (<c>ActionRulesChecker.Probe</c>).
-    /// </summary>
-    private string? ProbeActionRules(ParsedNarrativeAction action, Area where)
-    {
-        var result = ActionRulesChecker.Probe(BuildActionRuleContext(action, where));
-        return result.Passed ? null : (result.ErrorMessage ?? "");
-    }
-
-    /// <summary>
     /// A coded refusal shown without re-voicing — no modus mentis to voice it, or the rewrite came
     /// back empty. A missing tool keeps its longer sentence, which is the part worth reading.
     /// </summary>
@@ -196,16 +186,8 @@ public partial class NarrativeController
                 return;
             }
 
-            // Carrying an act out costs a point, whatever comes of it: refused by a rule, judged
-            // impossible, rolled and failed. A success hands the whole pool back. With none left
-            // there is nothing to attempt it with (the symbol is not lit; this is the backstop).
-            if (!HasPoint)
-            {
-                Console.WriteLine("NarrativeController: no noetic point left — the act is not attempted");
-                return;
-            }
-            SpendPoint();
-
+            // The roll costs nothing: it writes no thought. The point was spent when the means
+            // took the act on.
             if (DebugMode.IsActive)
                 DebugMode.PromptActionStrategy(action.ActionText,
                     $"{action.PreselectedOutcome.GetType().Name} → {action.PreselectedOutcome.DisplayName}");
@@ -216,10 +198,11 @@ public partial class NarrativeController
             if (!ruleResult.Passed)
             {
                 Console.WriteLine($"NarrativeController: coded rule blocked the act — {ruleResult.ErrorMessage}");
-                // A refused act stays lit: Reconsider may still give it to a means the rule lets
-                // through (a discreet one past a witness), and a missing tool leaves Use Tool as the
-                // way on.
+                // A missing implement leaves the act waiting for one: its symbols beside it are the
+                // way on. Anything else — the moment has changed since the means took it on: a
+                // witness walked in, somebody stands in the way — and the act is refused for good.
                 if (ruleResult.NeededTool != null) action.NeedsTool = true;
+                else actNode.State = ActState.Refused;
 
                 // Voiced by the acting modus mentis when one is resolvable; the raw rule otherwise.
                 var refusalMind = _active.ModiMentis.FirstOrDefault(m => m.ModusMentisId == action.ActionModusMentisId)
@@ -326,7 +309,7 @@ public partial class NarrativeController
 
     /// <summary>
     /// An act refused before any roll — by a coded rule, or as implausible: the refusal hangs under
-    /// the act, which stays where it was. The attempt has cost its point already (<see cref="ActAsync"/>).
+    /// the act. It costs nothing: the roll is free, and a refusal on it is the world's, not a thought.
     /// </summary>
     private void Refuse(ThoughtNode actNode, PreviewPart? part, NarrationBlock refusal)
     {
@@ -733,7 +716,7 @@ public partial class NarrativeController
         Chronicle(outcomeBlock);
         actNode.State = ActState.Done;
         var outcomeNode = actNode.Add(new ThoughtNode(result.Succeeded ? ThoughtNodeKind.Success : ThoughtNodeKind.Failure) { Block = outcomeBlock });
-        if (action != null) owner.Proposals.Withdraw(action.PreselectedOutcome);
+        CloseThought(actNode, owner);
         _ambianceEngine?.TriggerGameEvent(result.Succeeded ? GameEventType.PositiveOutcome : GameEventType.NegativeOutcome);
         NarrationDiceClear();
         _ambianceEngine?.SetFilter(MusicFilter.None);
@@ -861,23 +844,23 @@ public partial class NarrativeController
         => _active.GetAllItems().Where(ToolCombinationRules.IsCombinable).ToList();
 
     /// <summary>
-    /// Combines <paramref name="item"/> with the act of <paramref name="actNode"/>: the gates decide
-    /// whether it may serve (three of the four with no request made at all); accepted, the acting
-    /// modus mentis reasons how and rewords the act, and both hang under the old act — the reasoning,
-    /// and the new act with the implement as its last link; refused, the refusal hangs there and
-    /// costs a point. An accepted implement costs nothing: it is part of an act already thought of.
+    /// Reaches for <paramref name="item"/> to do the act of <paramref name="actNode"/> with: whether
+    /// it serves these hands is read off what the thing can do and what the act needs
+    /// (<see cref="ToolVerdict"/>). Accepted, the acting modus mentis reasons how and rewords the
+    /// act, and both hang under the old act — the reasoning, and the new act with the implement as
+    /// its last link; refused, the refusal hangs there. A point either way: reaching for a thing is
+    /// a thought. A thing is reached for once.
     /// </summary>
     private async Task CombineItemAsync(ThoughtNode actNode, Item item)
     {
         var action = actNode.Action!;
-        // Nothing is attempted yet — the critic is deciding whether the item helps at all.
         _loading = Config.LoadingMessages.CombiningItem;
 
         try
         {
             var actionMind = action.ActionModusMentis
                 ?? _active.ModiMentis.FirstOrDefault(m => m.ModusMentisId == action.ActionModusMentisId);
-            if (actionMind == null)
+            if (actionMind == null || action.PreselectedOutcome is not { } goal)
             {
                 Console.Error.WriteLine("NarrativeController: cannot combine an item — the acting modus mentis is not resolved.");
                 return;
@@ -885,78 +868,22 @@ public partial class NarrativeController
             var where = LocateAct(actNode)?.Where ?? _pov.Where;
             var node = NodeForArea(where);
 
-            // Lower-cased with an article, never the bare display name, which reads to the critic as a
-            // proper name ("Hairpin").
-            string itemContext = $"{item.WithArticle()} ({item.Description})";
-            var gatedVerb   = action.PreselectedOutcome?.Verb;
-            var proficiency = ToolUsageProficiencyStat.Of(_active);
-            var gate        = ToolCombinationRules.Resolve(gatedVerb, item, proficiency,
-                                  wieldable: _active.CanWieldInSomeHand(item), view: action.PreselectedOutcome);
-            Console.WriteLine($"NarrativeController: tool gate — '{action.DisplayText}' with '{itemContext}': proficiency={proficiency}, "
-                            + $"verb={gatedVerb?.VerbId ?? "none"} ({gatedVerb?.ToolUse.ToString() ?? "n/a"}), gate={gate}");
-
-            // How the refusal is worded is decided alongside the gate, because the failures are
-            // different pieces of news and a single "it did not work" makes the acting modus mentis
-            // invent which one it was.
-            bool accepted;
-            var failure = ToolFailureKind.None;
-            string criticReason = "";
-
-            if (gate == ToolCombinationGate.AskTheCritic)
-            {
-                var goal = action.PreselectedOutcome?.ToNaturalLanguageString() ?? "";
-                var context = new CriticContext(node, _worldContext, _locationId, goal)
-                {
-                    CombinedItemContext = itemContext,
-                    TargetDescription   = CriticTarget.Describe(_scene, action.PreselectedOutcome?.Target),
-                };
-                // A required verb asks a different question: not "does this beat bare hands" (bare
-                // hands are not an option there) but "can this do the work of the tool this needs".
-                var tree = gatedVerb is { RequiresTool: true }
-                    ? CriticTrees.BuildToolSubstitutionTree(goal,
-                          CriticTrees.ToolPhrase(gatedVerb.ReferenceToolIdsFor(action.PreselectedOutcome)),
-                          NeutralNarration.ItemPhrase(item.DisplayName), context)
-                    : CriticTrees.BuildItemAppropriatenessTree(goal, NeutralNarration.ItemPhrase(item.DisplayName), context);
-                var verdictResult = await _actionExecutor.ItemUseCritic.EvaluateTreeAsync(tree);
-
-                // The critic judges the implement; the body judges itself. A verdict that passes may
-                // still be out of this body's reach, and that is a different refusal from "wrong
-                // tool" — and the one the player can do something about by taking a level.
-                string verdict = verdictResult.Trace.LastOrDefault()?.ChosenId ?? "";
-                bool itemAcceptable = verdictResult.OverallSuccess;
-                accepted = itemAcceptable && ToolCombinationRules.VerdictClears(verdict, proficiency);
-                if (!accepted)
-                {
-                    failure      = itemAcceptable ? ToolFailureKind.BeyondSkill : ToolFailureKind.WrongTool;
-                    criticReason = verdictResult.CombinedFailureReason;
-                }
-                Console.WriteLine($"NarrativeController: item verdict '{verdict}' at {proficiency} → {(accepted ? "cleared" : failure.ToString())}");
-            }
-            else
-            {
-                accepted = gate == ToolCombinationGate.MadeForIt;
-                failure = gate switch
-                {
-                    ToolCombinationGate.NoProficiency => ToolFailureKind.NoProficiency,
-                    ToolCombinationGate.NotItsPurpose => ToolFailureKind.NotItsPurpose,
-                    ToolCombinationGate.ExcludedVerb  => ToolFailureKind.Senseless,
-                    ToolCombinationGate.NotAWeapon    => ToolFailureKind.NotAWeapon,
-                    ToolCombinationGate.TooHeavy      => ToolFailureKind.TooHeavy,
-                    _                                 => ToolFailureKind.None,
-                };
-                Console.WriteLine($"NarrativeController: settled without a critic call — {gate}.");
-            }
+            var (accepted, failure) = ToolVerdict(goal.Verb, goal, item);
+            // Under --playground nothing is refused for its fit: only the gates that need no judgement stand.
+            if (!accepted && !FitDecides && failure is ToolFailureKind.WrongTool or ToolFailureKind.BeyondSkill)
+                (accepted, failure) = (true, ToolFailureKind.None);
+            Console.WriteLine($"NarrativeController: tool — '{action.DisplayText}' with {item.WithArticle()}: "
+                            + $"hands={ToolUsageProficiencyStat.Of(_active)}, fit={ToolFit.Score(goal.Verb, item):0.00} ({ToolFit.Degree(goal.Verb, item)}) → "
+                            + (accepted ? "serves" : failure.ToString()));
+            actNode.ToolsTried.Add(item);
+            SpendPoint();
 
             _previewSession.Reset();
             if (!accepted)
             {
-                // A refused combination costs a noetic point; an accepted one is free. Charging for
-                // the accepted case made every tool-gated verb impossible once the pool was cut.
-                // Choosing an implement that can serve is the player's side of that bargain.
-                SpendPoint();
                 var failPart = _previewSession.BeginPart(PreviewTitles.For(actionMind));
                 string failText = await _actionExecutor.OutcomeNarrator.NarrateItemCombinationFailureAsync(
-                    action, item, actionMind, criticReason, failure, preview: failPart.Sink);
+                    action, item, actionMind, failure, preview: failPart.Sink);
                 var failBlock = new NarrationBlock(NarrationBlockType.Outcome, actionMind, failText, Actions: null, ChainOrigin: action.ChainOrigin);
                 CommitOnContinue(failPart, () =>
                 {

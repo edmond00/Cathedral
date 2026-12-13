@@ -1,6 +1,6 @@
 ---
 name: fit-data
-description: Write and review the fit tables — what every modus mentis is drawn to (MindAffinities), what every point of interest, area, archetype and item kind is about (ElementAspects), what every verb is and needs (VerbProfiles), what every implement can do (ItemAffordances), and what every dialogue reply is (PlayerOption.As). Use when adding or editing a modus mentis, a kind of point of interest or area, an NPC archetype, a combinable item, a verb or a dialogue reply; when --fit-audit names a missing or unbalanced row; when a mind is paired with something it plainly should not be, or refuses something it plainly should not; and to review a sample of decisions for inconsistencies.
+description: Write and review the fit tables — what every modus mentis is drawn to (MindAffinities), what every point of interest, area, archetype and item kind is about (ElementAspects), what every verb is and needs (VerbProfiles), what every implement can do (ItemAffordances), and what every dialogue reply is (PlayerOption.As). Use when adding or editing a modus mentis, a kind of point of interest or area, an NPC archetype, a combinable item, a verb or a dialogue reply; when --fit-audit names a missing or unbalanced row; when a mind is paired with something it plainly should not be, or refuses something it plainly should not; and to review a sample of decisions for inconsistencies. Also carries the rules for a modus mentis's voice (StyleInstruction, PersonaReminder2) and the persona lint and probe in tools/prompts/ that check it.
 ---
 
 # The fit tables
@@ -191,4 +191,79 @@ dotnet run --no-build -- --fit-audit
 ```
 
 The audit names every type without a row, every row breaking a sum or a count, and every table
-fault (a type written twice).
+fault (a type written twice). Its balance half reads a sample of real decisions: a mind never the
+best fit anywhere, a mind that beats another everywhere, refusal rates outside their bands.
+
+### Reviewing a sample of decisions
+
+A table lookup has no judgement of its own, so an inconsistency is found by reading what it
+decided. `--fit-sample` writes one JSON line per decision taken in real places:
+
+```bash
+dotnet run --no-build -- --fit-sample /tmp/fit.jsonl     # a few thousand lines, deterministic for a seed
+```
+
+Two shapes of line. A **decision** has `Kind` (`look`, `think`, `means`, `reply`, `tool`), `Where`,
+`Thing` (what it is about, as the tables know it), `Act`, `Mind`, `Fit`, `Answer` (looks / refuses,
+thinks / silent, eager … unwilling, says, apt … useless), `Standing`, `Next` (the minds that came
+next, with their fit) and, for a look, `Class` and `Among`. A **question** has `Judge`, `Mind`,
+`Object`, `Act`, `Options` and their `Scores` side by side, and `Answer` (the option ranked first).
+
+The procedure:
+
+1. **Read by kind, a few hundred lines each**, grouped by `Thing` (`jq -c 'select(.Kind=="look")'`
+   then sort by `.Thing`). For each line ask the one question a player would: *is this the mind I
+   would expect to look at, think of, or carry out this?* A gardener's mind on a herb bed, yes; a
+   butcher's mind on a lockbox, no.
+2. **Flag every surprise with its numbers**: the mind, its fit, and the `Next` minds. A surprise is
+   one of four faults, each fixed in one table:
+   - the mind is drawn to the wrong thing → its row in `MindAffinities`;
+   - the thing is about the wrong thing → its row in `ElementAspects`;
+   - the act needs or is the wrong thing → `VerbProfiles`;
+   - the implement can do the wrong thing → `ItemAffordances`.
+   Decide which side is wrong by reading both rows; fix the row that is wrong, never the one that
+   would merely move the number.
+3. **Read the refusals apart**: every `refuses` and `unwilling`. A refusal by the best candidate is
+   right when nothing fits; it is a fault when an obvious mind is held and scores under the
+   threshold (raise the row) or when a mind turns from what its own description says it does.
+4. **Read the near ties** (`Next` within 0.1 of `Fit`): there, a fixed tie-break decides, and a
+   row a little off decides the pairing. Note the ones that matter.
+5. **Re-run `--fit-audit` and the sample** after editing rows: a fix for one surprise can make a
+   mind the best fit everywhere, which the balance half then fails.
+
+Report what was read, how many lines, every fault with its numbers and the row changed, and what
+was left as it is and why.
+
+## Writing the voice: `StyleInstruction` and `PersonaReminder2`
+
+Not a fit table, but written at the same moment as a mind's row. The fit never reads these two; the
+rewrite reads them **in every narration request**, and the shipped model treats whatever they name
+as present in the scene. Measured over the whole catalogue (`tools/prompts/NOTES.md`, "Persona
+fields"): the more concrete things a style named, the more of them reached scenes that held none,
+and the craft personas replaced the act itself — a greeting became "I will dip the wick in the
+tallow… twenty times", breathing in a haystack became oiling a blade. Rewritten to the rules below,
+the worst of them went from fidelity 0.25 to 1.41 of 2.
+
+1. **A style is a manner, then a lens on whatever is in the scene.** "Slow, patient and exact -
+   judge things by the patience in them, well made or rank." Not "Use images of rendering fat, the
+   dip and the cooling coat, wicks, wax and the steady flame." No "images of…", "narrate the…",
+   "describe the…" — they open a list of props. The manner (two or three attitude words) is what a
+   one-line action can carry without inventing an act; a lens alone left actions bland.
+2. **A reminder is a disposition, not a picture.** "someone who listens before looking and is rarely
+   surprised", not "someone who finds the hidden nest by listening" (a nest in nine answers of
+   sixteen).
+3. **Never ask for a memory** ("let each smell pull a memory with it"): the model invents one every
+   time.
+
+Both are checked twice:
+
+- **`--mm-audit`** (`PersonaLint`, no model) fails a style or reminder naming two or more concrete
+  nouns, or a style opening a props list. Concreteness and noun-ness come from the GloVe vectors
+  when `models/embeddings/glove.6B.100d.txt` is there; without the file only the props phrase is
+  checked. `python tools/prompts/persona_lint.py --text "…"` checks a wording before it is written
+  in.
+- **`tools/prompts/persona_probe.py <id>`** (the shipped model on a llama-server, ~40 s a modus
+  mentis) asks the persona the screening's probe lines and prints every answer with the words it
+  carried in, and a verdict against the rewritten catalogue. Run it on a new modus mentis, and read
+  the answers — the lint cannot see a persona prompt whose own examples are copied, or a memory
+  invented.

@@ -22,11 +22,11 @@ goal appease
 # The beast confronts whoever walks in, and so is on the map already observed.
 # The beast stands over me, but nothing is thought about before it has been looked at: it is
 # the hostile symbol on the card until a mind observes it.
-click observe hostile
-choose childhood_memory
+click observe hostile with childhood_memory
 advance 12 180
-click think "crocodile"
-choose ripelore
+click think "crocodile" with ripelore
+advance 12 180
+click means
 advance 12 180
 click act 0
 advance 12 180
@@ -39,8 +39,9 @@ wait 60
 advance 12 180
 
 goal tame
-click think "crocodile"
-choose beast_sense
+click think "crocodile" with beast_sense
+advance 12 180
+click means
 advance 12 180
 click act 0
 advance 12 180

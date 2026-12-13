@@ -146,9 +146,8 @@ public sealed class CliDriver
                 _waiting = false;
 
                 // `advance` keeps pressing the preview box's CONTINUE until the box is gone. The box
-                // is generated in segments — goal, then chosen modus mentis, then persona fit — and
-                // each press only clears one, so a script that presses once lands mid-stack and finds
-                // no actions on screen. Draining here rather than in the command means each press gets
+                // may hold more than one text and each press only clears one, so a script that
+                // presses once can land mid-stack and find no act waiting. Draining here rather than in the command means each press gets
                 // a fresh settle before the next.
                 if (_draining)
                 {
@@ -172,8 +171,7 @@ public sealed class CliDriver
                     if (pv is { Active: true, Complete: true } && _drainPressesLeft > 0)
                     {
                         _drainPressesLeft--;
-                        if (AnswerDoubtIfAsked()) { }                    // a question takes YES or NO, not CONTINUE
-                        else if (_record != null) _record.PressContinue();   // aimed and pressed like any click
+                        if (_record != null) _record.PressContinue();   // aimed and pressed like any click
                         else CmdClick(new[] { "continue" });
                         RestartWait($"advance ({_drainPressesLeft} press(es) left)", _drainTimeout);
                         return;
@@ -270,7 +268,6 @@ public sealed class CliDriver
                 case "destinations":CmdDestinations(rest);            break;
                 case "click":       CmdClick(rest);                   break;
                 case "point":       CmdPoint(rest);                   break;
-                case "choose":      CmdChoose(rest);                  break;
                 case "travel":      CmdTravel(rest);                  break;
                 case "travel-go":   CmdTravelGo();                    break;
                 case "routines":    CmdRoutines(rest);                break;
@@ -284,7 +281,7 @@ public sealed class CliDriver
                 case "strategy":    CmdStrategy(rest);                break;
                 case "goal":        CmdGoal(rest);                    break;
                 case "means":       CmdMeans(rest);                   break;
-                case "doubt":       CmdDoubt(rest);                   break;
+                case "refuse-focus": CmdRefuseFocus(rest);            break;
                 case "observe":     CmdObserve(rest);                 break;
                 case "fight-end":   CmdFightEnd(rest);                break;
                 case "fight-deplete": CmdFightDeplete(rest);          break;
@@ -401,8 +398,8 @@ public sealed class CliDriver
                                     fails, and --playground never makes the calls that can fail
           allow-flag-miss <flag>    declare that a narrowing flag is expected to match nothing, so
                                     its miss does not fail the run. For scripts that test an ABSENCE
-          observe <name|none>       pin what an observation phase may look at, the way `goal` pins
-                                    the goal draw. A two-phase script usually needs both
+          observe <name|none>       pin what `click observe <kind>` lands on, the way `goal` pins
+                                    the act. Same switch as --observe-only
           expect-verb <verb-id>     assert which verb the last executed action carried. What a
                                     verb test must assert: `expect SUCCESS` matches ANY action's
                                     outcome banner and so passes on the wrong verb
@@ -417,8 +414,7 @@ public sealed class CliDriver
                                     chip says the player was told, this says the world actually
                                     moved. `noetic` carries the phase budget and the acting body's
                                     tool proficiency, neither of which `expect` can reach;
-                                    `popup` the minds the open popup offers, by id, one that
-                                    already refused what is asked marked (refused); `dialogue` the tree id of the last
+                                    `dialogue` the tree id of the last
                                     conversation queued (a confrontation's id names its crime);
                                     `trees` the played member's thought trees, node by node;
                                     `texts` (by name only) what each node says — on screen a text
@@ -434,25 +430,33 @@ public sealed class CliDriver
                                     what the player was TOLD; this proves what ran, which is the
                                     only way to assert the outcomes that show no chip
           expect-no-outcome <id>    the negative form, for asserting something did NOT happen
-          click observe <kind|name> [in <area>]
-                                    click an unobserved symbol on the narration map. A kind (way,
-                                    person, hostile, thing) is the anonymous symbol of it, and the
-                                    mind then chosen picks which element; a name is a remembered
-                                    element or a container's content — or, for a script only,
-                                    something not yet known, which pins the observation to it
-                                    as --observe-only does for a whole run
-          click think <name|last>   the ? after an observed element: think about it. `last` is
-                                    whatever was observed last, for a script on the real model,
-                                    where the mind chooses what it looks at (`speak` takes it too)
-          click speak <name> [to <member>]
+          click observe <kind|name> [in <area>] [with <mm-id>]
+                                    click an unobserved symbol on the narration map: the mind
+                                    paired with it looks at it, or turns from it. A kind (way,
+                                    person, hostile, thing) is the first anonymous symbol of it
+                                    (--observe-only narrows which); a name is that element, known
+                                    or — for a script only — not yet. `with` names the mind that
+                                    looks in place of the one on the symbol (`regions` ends each
+                                    line on `by <mm-id>`), which a player cannot do
+          click think <name|last> [with <mm-id>]
+                                    a ? after an observed element: its mind thinks of the act it
+                                    is most drawn to, and leaves beside the thought the means that
+                                    may carry it out. There is one ? a mind; with a goal pinned
+                                    (`goal`, --goal-only) the one that would think of it. `last`
+                                    is whatever was observed last (`speak` takes it too)
+          click speak <name> [to <member>] [with <mm-id>]
                                     a speech mark after an observed element: speak of it to a
                                     companion within hearing — there is one mark a listener, and
                                     with no `to` it is the first
-          click act <n|word>        carry out a waiting act, by position (the order proposed) or
-                                    by a word of its text or its verb id. No popup follows: the
-                                    act is the click
-          click tool <n|word>       the implement symbol beside a waiting act: then `choose <n>`
-                                    picks what is carried to do it with
+          click means [<mm-id|n>]   a means beside a thought: that mind is asked to carry the act
+                                    out, and takes it on (the act then waits) or refuses. With no
+                                    name, the first of the latest thought — the best fitted, or
+                                    the one `means` / --means-only pins. Each is asked once
+          click act <n|word>        ROLL a waiting act, by position (the order proposed) or by a
+                                    word of its text or its verb id. Costs no point
+          click tool [<item|n>]     an implement beside a waiting act, by the thing's id or a word
+                                    of its name: it serves (the act with it waits as a second
+                                    act) or is refused. A point either way
           click fold <name>         an observed element: fold its tree away, or unfold it. What
                                     is folded is not drawn and answers no click (`inspect trees`
                                     says folded=yes)
@@ -460,8 +464,6 @@ public sealed class CliDriver
                                     whole of that tree away, or unfold it (`regions` lists
                                     `click root "<area>"`, with `(folded)`; `inspect trees` says
                                     area_folded=yes on its elements)
-          click reconsider <n|word> the symbol beside a waiting act that has it thought over
-                                    again: then `choose <thinking mm-id>`
           click member <name>       play another member of the party (their token on the map)
           click area <name>         walk the played member to an area by ways the party knows,
                                     as a click on its card does
@@ -513,7 +515,6 @@ public sealed class CliDriver
           click continue            press the CONTINUE of the box on screen: the dice's, the
                                     preview's, or an act's result box
           click cell <x> <y>        raw terminal cell click (escape hatch)
-          choose <n|mm-id>          answer the visible popup by index, or a modus mentis popup by id
           travel <vertex|name>      plan a route to a world vertex (bypasses 3D picking)
           travel-go                 commit the planned route and set out (the TRAVEL button)
           travel neighbour          plan a route to any bordering vertex (leaving, unnamed)
@@ -543,16 +544,12 @@ public sealed class CliDriver
           key <escape|…>            send a key
           scroll up|down [n]        scroll a conversation's history buffer
         Control
-          strategy <succeed|fail-dice|fail-plausibility|auto>
+          strategy <succeed|fail-dice|auto>
                                     pin action outcomes (needs --debug)
-          goal <verb-id|none>       pin the playground's goal choice to one verb (e.g. `goal tame`),
+          goal <verb-id|none>       pin the act a thought comes to to one verb (e.g. `goal tame`),
                                     set before the `click think` it should apply to
-          means <mm-id|none>        pin the playground's choice of means — the action modus mentis
-                                    that carries the goal out — the way `goal` pins the goal
-          doubt <yes|no>            queue the answer to the next doubt of a thinking (the preview box's
-                                    YES / NO, for a mind of Medium or High doubt). `advance` answers each doubt
-                                    with the next queued answer, YES when none is queued, so a script
-                                    that never says `doubt` runs as if the question were not asked
+          means <mm-id|none>        pin the means that stands beside a thought — the action modus
+                                    mentis asked to carry the act out — the way `goal` pins the act
           fight-end <victory|death|runaway>
                                     force-resolve a fight to test its transition
           fight-deplete [enemies|companions|<fighter>]
@@ -580,8 +577,8 @@ public sealed class CliDriver
                                     modus mentis (default: protagonist)
           wait [frames]             block until the game settles (no LLM/travel/dice in flight)
           advance [presses] [secs]  settle, then press the preview box's CONTINUE until it is gone
-                                    (default up to 8 presses), answering a wait's hour and a doubt
-                                    on the way. It stops at an act's result box, which is read
+                                    (default up to 8 presses), answering a wait's hour on the
+                                    way. It stops at an act's result box, which is read
                                     (`expect SUCCESS`, its chips) and closed with `click continue`
           wait mode <GameMode>      block until the game reaches a mode (e.g. LocationInteraction);
                                     a timeout is reported as FAIL
@@ -854,13 +851,6 @@ public sealed class CliDriver
                 if (pv.Complete) { CliMode.Emit("  click continue  (preview)"); any = true; }
                 else CliMode.Emit("  (generating…)");
             }
-            else if (n.CliPopup() is { } popup)
-            {
-                CliMode.Emit($"popup ({popup.Kind}):");
-                for (int i = 0; i < popup.Labels.Count; i++)
-                    CliMode.Emit($"  choose {i}  {popup.Labels[i]}");
-                any = true;
-            }
             else if (n.CliDiceContinue().Present)
             {
                 CliMode.Emit("  click continue  [ Continue ]  (dice)");
@@ -1049,19 +1039,22 @@ public sealed class CliDriver
 
         switch (a[0].ToLowerInvariant())
         {
-            case "observe" or "think" or "speak" or "act" or "tool" or "reconsider" or "member" or "fold" or "root":
+            case "observe" or "think" or "speak" or "means" or "act" or "tool" or "member" or "fold" or "root":
             {
                 // A symbol of the location map, by what it stands for:
                 //   click fold <name>                     fold an observed element's tree away, or unfold it
                 //   click root <area>                     fold the whole tree under an area's card away, or unfold it
-                //   click observe person [in <area>]     one of a kind, the observing mind's to choose
+                //   click observe person [in <area>]     the first anonymous symbol of a kind
                 //   click observe <name> [in <area>]     an element remembered, or disclosed by a container
                 //   click think <name> | click speak <name> [to <member>]   an element already observed
                 //   click act <n|word>                    carry out an act waiting on a tree, by index or by its words
-                //   click tool <n|word> | click reconsider <n|word>   the two symbols beside a waiting act
+                //   click means [<mm-id|n>]              ask a means beside a thought to carry the act out
+                //   click tool [<item|n>]                 reach for an implement beside a waiting act
+                //   … with <mm-id>                        after observe / think / speak: the mind that does it
                 //   click member <name>                   play another member of the party
                 if (FindSymbol(a) is not { } found) return;
-                Report(found.Narration.CliClickSymbol(found.Symbol), $"clicked {found.What} \"{found.Name}\"");
+                Report(found.Narration.CliClickSymbol(found.Symbol, found.Mind),
+                       $"clicked {found.What} \"{found.Name}\"" + (found.Mind != null ? $" with {found.Mind}" : ""));
                 break;
             }
             case "scene":
@@ -1371,13 +1364,22 @@ public sealed class CliDriver
     /// <c>act &lt;n|word&gt;</c>, <c>member &lt;name&gt;</c> — or null having already reported why not.
     /// Shared by <c>click</c> and <c>point</c>, so what is hovered is what would be clicked.
     /// </summary>
-    private (NarrativeController Narration, MapSymbol Symbol, string What, string Name)? FindSymbol(string[] a)
+    private (NarrativeController Narration, MapSymbol Symbol, string What, string Name, string? Mind)? FindSymbol(string[] a)
     {
-        if (a.Length < 2) { CliMode.Emit($"error: {a[0]} <what>"); return null; }
+        // A means and an implement may go unnamed: the first there is.
+        if (a.Length < 2 && a[0].ToLowerInvariant() is not ("means" or "tool")) { CliMode.Emit($"error: {a[0]} <what>"); return null; }
         var n = _game.CliNarration;
         if (n == null) { CliMode.Emit("error: not in narration"); return null; }
         string what = a[0].ToLowerInvariant();
         string rest = string.Join(' ', a[1..]);
+        // `… with <mm-id>`: the mind that looks, thinks or speaks, in place of the one on the symbol.
+        string? mind = null;
+        int with = rest.LastIndexOf(" with ", StringComparison.OrdinalIgnoreCase);
+        if (what is "observe" or "think" or "speak" && with > 0)
+        {
+            mind = rest[(with + 6)..].Trim().Trim('"');
+            rest = rest[..with];
+        }
         string? area = null;
         int at = rest.LastIndexOf(" in ", StringComparison.OrdinalIgnoreCase);
         if (what == "observe" && at > 0)
@@ -1396,7 +1398,15 @@ public sealed class CliDriver
         string name = rest.Trim().Trim('"');
         var (symbol, error) = n.CliFindSymbol(what, name, area, listenerName: listener);
         if (symbol == null) { CliMode.Emit($"error: {error}"); return null; }
-        return (n, symbol, what, name);
+        // An unnamed means or implement is reported as the one it came to.
+        if (name.Length == 0)
+            name = symbol switch
+            {
+                MeansSymbol m => m.Mind.ModusMentisId,
+                ToolSymbol t  => t.Item.ItemId,
+                _             => name,
+            };
+        return (n, symbol, what, name, mind);
     }
 
     private void CmdPoint(string[] a)
@@ -1404,7 +1414,7 @@ public sealed class CliDriver
         // A symbol of the narration's map, named as `click` names it: the pointer is put on it and
         // nothing is pressed, which is how its label, its text and its line are read.
         // `dialogue` is pointed at and never clicked: a conversation held is a record to read.
-        if (a.Length >= 1 && a[0].ToLowerInvariant() is "observe" or "think" or "speak" or "act" or "tool" or "reconsider" or "member" or "fold" or "root" or "dialogue")
+        if (a.Length >= 1 && a[0].ToLowerInvariant() is "observe" or "think" or "speak" or "means" or "act" or "tool" or "member" or "fold" or "root" or "dialogue")
         {
             if (FindSymbol(a) is not { } found) return;
             if (found.Narration.CliSymbolCell(found.Symbol) is not { } cell)
@@ -1464,21 +1474,6 @@ public sealed class CliDriver
 
         CliMode.Emit($"error: no moon named \"{token}\"");
         return -1;
-    }
-
-    private void CmdChoose(string[] a)
-    {
-        if (a.Length < 1) { CliMode.Emit("error: choose <n|modus-mentis-id>"); return; }
-        var n = _game.CliNarration;
-        if (n == null) { CliMode.Emit("error: not in narration"); return; }
-        // A modus mentis popup can be answered by name, which survives the order the popup lists them in.
-        if (!int.TryParse(a[0], out int idx))
-        {
-            int byName = n.CliModusMentisPopupIndex(a[0]);
-            if (byName < 0) { CliMode.Emit($"error: no modus mentis '{a[0]}' in the open popup"); return; }
-            idx = byName;
-        }
-        Report(n.CliChoosePopup(idx), $"chose {a[0]}");
     }
 
     private void CmdTravel(string[] a)
@@ -2007,9 +2002,9 @@ public sealed class CliDriver
     }
 
     /// <summary>
-    /// Pins the playground's goal choice to one verb, the way <c>strategy</c> pins the dice. Set it
-    /// before the <c>click think</c> whose thinking should land on that goal; <c>goal none</c> (or
-    /// <c>auto</c>) hands the choice back to the RNG. Same switch as <c>--goal-only</c> — a command
+    /// Pins the act a thought comes to to one verb, the way <c>strategy</c> pins the dice. Set it
+    /// before the <c>click think</c> whose thought should be of it; <c>goal none</c> (or
+    /// <c>auto</c>) hands it back to the mind's best offer. Same switch as <c>--goal-only</c> — a command
     /// too, because a script that appeases a beast and then tames it needs to change it mid-run.
     /// </summary>
     private static void CmdGoal(string[] a)
@@ -2031,47 +2026,13 @@ public sealed class CliDriver
         }
 
         Config.Debug.GoalOnly = want;
-        if (!PlaygroundMode.IsActive)
-            CliMode.Emit("warning: --playground is not enabled, so the goal is chosen by the persona, not this");
         CliMode.Emit($"ok: goal={want}");
     }
 
     /// <summary>
-    /// Pins the playground's choice of means — which action modus mentis carries the goal out — the way
-    /// <c>goal</c> pins the goal. Same switch as <c>--means-only</c>; <c>means none</c> hands it back.
+    /// Pins the means that stands beside a thought — the action modus mentis asked to carry the act
+    /// out — the way <c>goal</c> pins the act. Same switch as <c>--means-only</c>; <c>means none</c> hands it back.
     /// </summary>
-    /// <summary>Answers for the doubts still to come, in order; `advance` answers YES when it is empty.</summary>
-    private readonly Queue<bool> _doubtAnswers = new();
-
-    private void CmdDoubt(string[] a)
-    {
-        if (a.Length == 0 || a[0].ToLowerInvariant() is not ("yes" or "no"))
-        {
-            CliMode.Emit("error: usage: doubt <yes|no>");
-            return;
-        }
-        _doubtAnswers.Enqueue(a[0].Equals("yes", StringComparison.OrdinalIgnoreCase));
-        CliMode.Emit($"ok: a doubt will be answered {a[0].ToLowerInvariant()} ({_doubtAnswers.Count} queued)");
-    }
-
-    /// <summary>
-    /// When the narration preview box asks (the doubt of a thinking), answers it with the next queued
-    /// answer, or YES, and returns true. A YES changes nothing a script would see but one more line of
-    /// text, which is what keeps every script written before doubt existed passing unchanged.
-    /// </summary>
-    private bool AnswerDoubtIfAsked()
-    {
-        var n = _game.CliNarration;
-        if (n == null || !n.CliPreviewAsking()) return false;
-        bool yes = _doubtAnswers.Count == 0 || _doubtAnswers.Dequeue();
-        var r = n.CliPreviewAnswer(yes);
-        if (!r.Present) return false;
-        _game.CliHoverCell(r.X, r.Y);
-        _game.CliClickCell(r.X, r.Y);
-        CliMode.Emit($"ok: doubt answered {(yes ? "yes" : "no")}");
-        return true;
-    }
-
     private static void CmdMeans(string[] a)
     {
         if (a.Length == 0) { CliMode.Emit($"means={Config.Debug.MeansOnly ?? "auto"}"); return; }
@@ -2085,9 +2046,17 @@ public sealed class CliDriver
         }
 
         Config.Debug.MeansOnly = want;
-        if (!PlaygroundMode.IsActive)
-            CliMode.Emit("warning: --playground is not enabled, so the means is chosen by the persona, not this");
         CliMode.Emit($"ok: means={want}");
+    }
+
+    /// <summary>
+    /// Turns <c>--refuse-focus</c> on or off mid-script, so one script can have a mind turn from a
+    /// thing and then let another member look at it.
+    /// </summary>
+    private static void CmdRefuseFocus(string[] a)
+    {
+        if (a.Length > 0) Config.Debug.RefuseFocus = a[0].ToLowerInvariant() is "on" or "yes" or "true";
+        CliMode.Emit($"ok: refuse-focus={(Config.Debug.RefuseFocus ? "on" : "off")}");
     }
 
     private void CmdFightEnd(string[] a)

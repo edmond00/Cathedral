@@ -20,7 +20,6 @@ public class CuriosityModusMentis : ModusMentis
     /// and examining is offered everywhere, so no list of targets could make it a desire.
     /// </summary>
     public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking, ModusMentisFunction.Emotion };
-    public override DoubtLevel? Doubt => DoubtLevel.Low;
     public override string[] Organs        => new[] { "encephalon" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
 

@@ -49,7 +49,7 @@ public static class FitSample
         public int? Among { get; init; }
     }
 
-    /// <summary>A mind choosing from a list: the form a judge can be asked the same thing in.</summary>
+    /// <summary>A mind choosing from a list: the form the deleted choice judge was asked the same thing in, kept for reading the options and their scores side by side.</summary>
     public sealed class Question
     {
         /// <summary>Focus, KeepFocus, Goal, Means, Willingness or Reply.</summary>
@@ -310,6 +310,7 @@ public static class FitSample
                 sample.Questions.Add(new Question
                 {
                     Judge = "Reply", Mind = mind.ModusMentisId, Place = tree.TreeId, Area = line.NodeId,
+                    Object = line.ReplicaIndirect, Act = tree.DisplayName,
                     Options = line.Options.Select(o => o.Intent).ToArray(), Scores = scores,
                     Answer = line.Options[Array.IndexOf(scores, scores.Max())].Intent,
                 });

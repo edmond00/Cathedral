@@ -18,8 +18,8 @@ namespace Cathedral.Game.Scene.Verbs;
 /// thinking mind chooses between them as between any two goals.</para>
 ///
 /// <para><b>It needs an implement</b> (<see cref="ToolUsage.Required"/>). The trade's own tool is
-/// accepted without a question (<see cref="ReferenceToolIdsFor"/>); anything else goes to the item
-/// critic and the hands' proficiency like every other substitute — a smith may try his trade with an
+/// accepted without a question (<see cref="ReferenceToolIdsFor"/>); anything else goes to the tool
+/// fit and the hands' proficiency like every other substitute — a smith may try his trade with an
 /// axe. And since no two trades share a station and a tool, the implement combined settles which trade
 /// is at work: tongs on the anvil open the bladesmith's recipes even when the blacksmith's action was
 /// the one clicked.</para>
@@ -126,7 +126,7 @@ public sealed class UseStationVerb : Verb
 ///
 /// <para>To a crafting will this is <b>a step on the way</b>, never a target: the path planner reads the
 /// leave it would give (<c>ActionPathPlanner</c>) and so plans "ask the smith, then work the anvil" as
-/// one path. Being a step, its means is judged among the speaking minds held — which is what lets a
+/// one path. Being a step, its means is ranked among the speaking minds held — which is what lets a
 /// crafting mind that cannot speak get its leave.</para>
 /// </summary>
 public sealed class AskToUseWorkshopVerb : DialogueVerb

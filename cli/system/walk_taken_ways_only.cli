@@ -23,11 +23,11 @@ strategy succeed
 
 # Yard -> shore, by the plain way: an act, since it has never been gone by.
 goal move
-click observe "Test Shore"
-choose childhood_memory
+click observe "Test Shore" with childhood_memory
 advance 12 180
-click think "Test Shore"
-choose ripelore
+click think "Test Shore" with ripelore
+advance 12 180
+click means
 advance 12 180
 click act 0
 advance 12 180
@@ -39,11 +39,11 @@ advance 12 180
 
 # Shore -> field, across the ford.
 goal swim_across
-click observe "Test Ford"
-choose childhood_memory
+click observe "Test Ford" with childhood_memory
 advance 12 180
-click think "Test Ford"
-choose ripelore
+click think "Test Ford" with ripelore
+advance 12 180
+click means
 advance 12 180
 click act swim_across
 advance 12 180
@@ -67,11 +67,11 @@ expect-state noetic points=5/5
 
 # The untaken way is an act, and comes out on known ground: it teaches how the place joins up.
 goal move
-click observe "Test Field"
-choose childhood_memory
+click observe "Test Field" with childhood_memory
 advance 12 180
-click think "Test Field"
-choose ripelore
+click think "Test Field" with ripelore
+advance 12 180
+click means
 advance 12 180
 click act 0
 advance 12 180

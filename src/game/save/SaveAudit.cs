@@ -129,6 +129,13 @@ public static class SaveAudit
             ["PersonaReminder"] = "content",
             ["PersonaReminder2"]= "content",
             ["StyleInstruction"]= "content",
+            ["CanObserve"]      = "content: read off Functions",
+            ["CanThink"]        = "content: read off Functions",
+            ["IsWill"]          = "content: read off Will",
+            ["Will"]            = "content, built afresh on every read",
+            ["WillPlaces"]      = "content",
+            ["EmotionTriggers"] = "content",
+            ["Registers"]       = "content",
         },
     };
 

@@ -258,16 +258,13 @@ public class OutcomeNarrator
     /// were not. Collapsing them into one "it did not work" leaves the rewrite to invent which, and
     /// it invents the flattering one.</para>
     ///
-    /// <para>Only <see cref="ToolFailureKind.WrongTool"/> carries a reason after the sentence: the
-    /// refusal's own fixed line ("I think nothing about it could do any of this work"), since it is the
-    /// only kind an LLM decided. The critic is no longer asked to explain itself — see
-    /// <c>CriticTrees.CannotReason</c>.</para>
+    /// <para>No model decides any of these kinds: the coded gates and the tool fit do
+    /// (<c>ToolCombinationRules.Resolve</c>).</para>
     /// </summary>
     public async Task<string> NarrateItemCombinationFailureAsync(
         ParsedNarrativeAction action,
         Item item,
         ModusMentis actionModusMentis,
-        string criticReason = "",
         ToolFailureKind kind = ToolFailureKind.WrongTool,
         CancellationToken cancellationToken = default,
         ILlmPreviewSink? preview = null)
@@ -283,8 +280,6 @@ public class OutcomeNarrator
             ToolFailureKind.TooHeavy      => NeutralNarration.ItemCombinationTooHeavy(item.WithArticle()),
             _                             => NeutralNarration.ItemCombinationFailure(display, item.WithArticle()),
         };
-        if (kind == ToolFailureKind.WrongTool && !string.IsNullOrWhiteSpace(criticReason))
-            neutral = $"{neutral} {criticReason}";
 
         int slotId = await GetOrCreateNarratorSlotAsync(actionModusMentis);
         return await _rewriter.RewriteAsync(slotId, neutral, NarrationKind.Outcome,

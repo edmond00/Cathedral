@@ -16,10 +16,9 @@ public abstract class ModusMentis
     /// <summary>
     /// How this skill operates, shown in action lists as "with [SkillMeans]".
     /// A short flavored phrase used inside LLM prompts (e.g. "the breaking and turning of soil").
-    /// It is also the whole of a means option the <see cref="ChoiceJudge"/> reads
-    /// ("Natation: swimming across deep water…"): name the act in the verb a goal would use, and
-    /// beware echoing a goal's wording by accident — the judge matches words before temperaments.
-    /// Rules and the tools that measure them: the <c>choice-judge</c> skill.
+    /// Name the act in the verb a goal would use ("swimming across deep water"). No decision reads
+    /// it: which means carries an act out is computed from the mind's row in <c>MindAffinities</c>,
+    /// which is written from these fields (the <c>fit-data</c> skill).
     /// </summary>
     public abstract string SkillMeans { get; }
 
@@ -27,13 +26,11 @@ public abstract class ModusMentis
     /// Player-facing manual entry shown in the memory menu's detail box — a factual,
     /// third-person explanation of what this modusMentis governs and when it helps.
     /// Unlike <see cref="SkillMeans"/> / <see cref="PersonaTone"/> it is neutral game documentation
-    /// rather than in-character flavour — which is exactly why <see cref="ChoiceJudge"/> reads it: the
-    /// neutral judge of what this modus mentis would choose is told what it governs in these words.
-    /// So it must say what the modus mentis is drawn to and good at, not merely how it scores:
-    /// name its acts in the plain words options use ("swims", not only "the steady stroke"), say what
-    /// it inclines to do, never soften a violent or criminal nature, and use no word that names a
-    /// different act ("waits" made Spite choose "sit and wait"). The <c>choice-judge</c> skill has the
-    /// rules and <c>tools/judge/</c> the benchmark and audit that check them.
+    /// rather than in-character flavour — and it is what the mind's row in <c>MindAffinities</c> is
+    /// written from first (the <c>fit-data</c> skill), the row every pairing of this mind is computed
+    /// from. So it must say what the modus mentis is drawn to and good at, not merely how it scores:
+    /// name its acts in plain words ("swims", not only "the steady stroke"), say what it inclines to
+    /// do, and never soften a violent or criminal nature.
     /// The detail box word-wraps to roughly 34 columns by ~11 lines, so keep it under ~60 words
     /// and use continuous prose (no manual line breaks — the renderer wraps on spaces).
     /// </summary>
@@ -121,28 +118,6 @@ public abstract class ModusMentis
     /// <summary>Whether this modus mentis may be chosen to think: the Thinking function, or a will.</summary>
     public bool CanThink => Functions.Contains(ModusMentisFunction.Thinking) || IsWill;
 
-    /// <summary>
-    /// How readily this mind thinks again within one thinking — the declaration behind iterative
-    /// thinking and doubt (<see cref="DoubtLevel"/>). Every modus mentis with the
-    /// <see cref="ModusMentisFunction.Thinking"/> function declares one, chosen for its persona: a mind
-    /// that questions itself, weighs and checks is <see cref="DoubtLevel.High"/>, a mind that knows at a
-    /// glance or acts on appetite is <see cref="DoubtLevel.Low"/>. Rule R23 makes the function and the
-    /// declaration imply each other.
-    ///
-    /// <para>A will is not asked: its goal is set by its course, so it never doubts, and it is
-    /// <see cref="DoubtLevel.Medium"/> — one more try of a step on its way when that step is refused.</para>
-    ///
-    /// <para><c>--doubt &lt;low|medium|high&gt;</c> overrides every mind's level, for scripts
-    /// (<see cref="EffectiveDoubt"/>).</para>
-    /// </summary>
-    public virtual DoubtLevel? Doubt => IsWill ? DoubtLevel.Medium : null;
-
-    /// <summary>
-    /// The level a thinking actually runs at: <c>--doubt</c> when given, else <see cref="Doubt"/>,
-    /// else <see cref="DoubtLevel.Low"/> (a mind that cannot think has nothing to retry).
-    /// </summary>
-    public DoubtLevel EffectiveDoubt => Config.Debug.DoubtOverride ?? Doubt ?? DoubtLevel.Low;
-
 
     public int Level { get; set; }                    // current level; capped by GetMaxLevelForModusMentis (random initial)
     public int CurrentXp { get; set; }                // progress toward next level; reset to 0 on level-up
@@ -185,10 +160,9 @@ public abstract class ModusMentis
     
     /// <summary>
     /// Short persona description for user prompts (e.g., "write like [PersonaTone]").
-    /// Used as a quick reminder of the modusMentis's personality in individual LLM calls, and read by
-    /// <see cref="ChoiceJudge"/> as "Its manner: …". Lead with the manner — how it goes about
-    /// things; an origin anecdote may trail it but must not be it ("a dreamer who once dreamt a golden
-    /// arch" reads as a dreamer). See the <c>choice-judge</c> skill.
+    /// Used as a quick reminder of the modusMentis's personality in individual LLM calls. Lead with
+    /// the manner — how it goes about things; an origin anecdote may trail it but must not be it ("a
+    /// dreamer who once dreamt a golden arch" reads as a dreamer).
     /// </summary>
     public virtual string? PersonaTone => null;
 
@@ -269,39 +243,6 @@ public readonly record struct ModusMentisXpAward(
 
     /// <summary>The same line attributed to a fighter, for the fight log.</summary>
     public string DescribeFor(string who) => Landed ? $"{who} — {Describe()}" : string.Empty;
-}
-
-/// <summary>
-/// How many times a thinking modus mentis tries again within one thinking when what it proposed comes
-/// to nothing — the acting modus mentis refused it, a coded rule would refuse it, or the player doubted
-/// it — and whether the player may doubt it at all. Declared per thinking modus mentis
-/// (<see cref="ModusMentis.Doubt"/>), for its persona.
-///
-/// <list type="bullet">
-/// <item><b>Low</b> — one try: no doubt and no retry. A refusal ends the thinking.</item>
-/// <item><b>Medium</b> — one more try, spent either by a refusal or by the player's NO.</item>
-/// <item><b>High</b> — two more tries, spent the same way.</item>
-/// </list>
-///
-/// <para>The player may doubt while a try remains, so Medium and High both doubt and Low never does.
-/// A YES spends nothing. Each retry is a fresh choice of goal and means, with every pair already tried
-/// crossed off. The whole chain is one thinking and costs one noetic point. See
-/// <c>ThinkingExecutor.GenerateThinkingAsync</c>.</para>
-/// </summary>
-public enum DoubtLevel
-{
-    Low    = 0,
-    Medium = 1,
-    High   = 2,
-}
-
-public static class DoubtLevelExtensions
-{
-    /// <summary>How many times a thinking at this level may try again: 0, 1 or 2.</summary>
-    public static int Retries(this DoubtLevel level) => (int)level;
-
-    /// <summary>Whether the player may doubt what a thinking at this level proposes.</summary>
-    public static bool MayDoubt(this DoubtLevel level) => level > DoubtLevel.Low;
 }
 
 /// <summary>

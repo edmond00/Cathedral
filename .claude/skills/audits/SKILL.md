@@ -1,6 +1,6 @@
 ---
 name: audits
-description: The nineteen headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit, --forbidden-words-audit and --area-art-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, the Layer 1 forbidden-word list, an area kind or its picture generator, or a batch of scene content, and to find out which audit covers a change.
+description: The twenty-one headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --fit-audit, --fit-sample, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit, --forbidden-words-audit and --area-art-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a row of the fit tables (or anything that needs one: a mind, a kind of point of interest or area, an archetype, a combinable item, a verb, a dialogue reply), a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, the Layer 1 forbidden-word list, an area kind or its picture generator, or a batch of scene content, and to find out which audit covers a change.
 ---
 
 # The audits
@@ -210,10 +210,76 @@ The **persona wording** section (`PersonaLint`) fails (✗) on a `StyleInstructi
 ("images of", "narrate the"). It loads the GloVe vectors to tell a concrete noun, so this audit takes
 a few seconds more than it did — when `models/embeddings/glove.6B.100d.txt` is there. The file is
 optional now (nothing in a played game reads a word vector any more): without it the section says so
-and checks only the props phrase. The rules and why are in the `choice-judge` skill ("Writing the
+and checks only the props phrase. The rules and why are in the `fit-data` skill ("Writing the
 voice"); `tools/prompts/persona_lint.py --text "…"` checks a wording before it goes in.
 
 Run it after adding or editing a modus mentis, a fighting skill, an organ, or a body region.
+
+### Checking the fit tables
+
+No language model decides anything in play: which mind looks at a thing, thinks of an act, carries
+it out, how willingly, with what implement and which reply it voices are computed from hand-written
+tables (`src/game/narrative/fit/`, "How a mind is paired with what it attends to: the fit" in
+`src/game/CLAUDE.md`). Two headless commands check them; the **`fit-data` skill** says how the rows
+are written.
+
+```bash
+dotnet run -- --fit-audit            # rows, then balance
+dotnet run -- --fit-audit balance    # measure the balance even while rows are faulty
+dotnet run -- --fit-sample [out.jsonl] [places-per-factory]
+```
+
+**`--fit-audit` has two halves** (`FitAudit.cs`, `FitAudit.Balance.cs`). Every `✗` fails it.
+
+*Rows* — that everything a mind can be paired with has one, written to its rules:
+
+- every modus mentis in the registry has a `MindAffinities` row: positive weights summing to 12
+  over five to eight aspects with one to three 3s, or, for a broad mind, to 7 over three to five
+  with at most one 3; no weight of 0, an aversion at −2 or −3, two aversions at most; and no more
+  than one mind in five broad;
+- every concrete `Element` kind and every `NpcArchetype` has an `ElementAspects` row (two to four
+  aspects, the first at 3, a whole of 4 to 8, no more than one manner of speaking), and every
+  `ItemKind` is described;
+- every combinable item (`ToolCombinationRules.IsCombinable`) has an `ItemAffordances` row;
+- every verb has a `VerbProfiles` row (plainness 0 to 2, needs weighing 1 to 3); a verb that
+  excludes implements names no need, and one that takes an implement optionally names at least one
+  unless it is struck with a fighting medium;
+- every reply of every dialogue tree, the per-crime and found-waiting trees included, says what it
+  is (`PlayerOption.As`: two or three aspects, a whole of 4 to 6), and no two replies under one NPC
+  line are written the same;
+- a table fault, such as a type written twice.
+
+*Balance* — what the rows together come to. It runs only when the rows are clean (or when
+`balance` is passed), over the tables themselves and over a sample of real places (`FitSample.Draw`:
+bodies of 13 random minds stood in areas of every kind of location):
+
+| line | fails when |
+|---|---|
+| `reach` | a mind of one province fits more than 45% of every kind of thing: no province |
+| `shadows` | a mind is outdone by another of its office (looking, thinking, speaking; three others for carrying out) on every one of the things it fits, with twelve or more such things — under twelve it is a note |
+| `looking` | the best mind held refuses under 3% or over 25% of looks |
+| `thinking` | over 5% of the things that afford a plain act are thought about by no mind held |
+| `carrying out` | over 12% of acts thought of are refused by every means offered, or under 3% of means are eager |
+| `implements` | a verb that takes an implement has no apt or proper one in the catalogue, or more than 60% of all implements serve it |
+
+The bands were set from what the tables came to when first filled. A rate outside one says the
+rows, the thresholds or the content moved together in one direction — read which minds and kinds
+the notes name before touching a threshold. The notes (a mind no kind of thing is its own, general
+minds paired with nothing in the sample, the mind paired most often) warn and do not fail.
+
+**`--fit-sample`** writes the same sample out, one JSON line a decision — `look`, `think`, `means`,
+`reply` or `tool`, with where, the thing, the act, the mind paired, its fit, its answer, its
+standing and the minds that came next — followed by the same choices as lists of options with
+their scores. It defaults to `fit_sample.jsonl` in the working directory and two places a factory.
+It checks nothing: it is for reading. A table lookup has no opinion of its own, so an inconsistency
+(a mind paired with what it plainly should not be, a refusal that reads wrong) is found by reading
+what was decided, and fixed in the rows.
+
+Run `--fit-audit` after adding or editing a modus mentis, a kind of point of interest or area, an
+NPC archetype, an item that can be combined, a verb or a dialogue reply — a missing row is the
+commonest fault and is silent in play: a kind with no row is about nothing, and every mind of one
+province turns from it. Run `--fit-sample` after a batch of row changes, or when a pairing seen in
+play looks wrong.
 
 ### Checking where wills have something to do
 
@@ -453,8 +519,8 @@ table of prompt-read rate, generation rate and the derived cost of one represent
 the verdict and the margin. When the CPU wins despite a GPU generating faster, it says so explicitly.
 
 **Both rates matter, and the game is prompt-heavy.** Cathedral answers several-hundred-token prompts
-with a handful of tokens — a persona choice is 4, a critic 20–60 — so prompt processing is most of
-the wait. `LlamaProbe` scores candidates on `WorkloadPromptTokens`/`WorkloadGenTokens` (400/80)
+with a short text — the model writes the narration and decides nothing — so prompt processing is
+most of the wait. `LlamaProbe` scores candidates on `WorkloadPromptTokens`/`WorkloadGenTokens` (400/80)
 rather than on either rate alone, and a GPU must beat the CPU by `RequiredGpuSpeedup` to be chosen at
 all, because the GPU path has strictly more ways to fail.
 

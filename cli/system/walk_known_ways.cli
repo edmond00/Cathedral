@@ -22,11 +22,11 @@ wait mode LocationInteraction 60
 # Field -> yard, by an act: the way is not known yet.
 strategy succeed
 goal move
-click observe "Test Yard"
-choose childhood_memory
+click observe "Test Yard" with childhood_memory
 advance 12 180
-click think "Test Yard"
-choose ripelore
+click think "Test Yard" with ripelore
+advance 12 180
+click means
 advance 12 180
 click act 0
 advance 12 180
@@ -52,11 +52,11 @@ wait
 expect-state where Test Yard
 
 # Yard -> rock, by an act again.
-click observe "Test Rock"
-choose childhood_memory
+click observe "Test Rock" with childhood_memory
 advance 12 180
-click think "Test Rock"
-choose ripelore
+click think "Test Rock" with ripelore
+advance 12 180
+click means
 advance 12 180
 click act 0
 advance 12 180
@@ -68,11 +68,11 @@ advance 12 180
 
 # At the rock, the track to the field is a way never gone by that comes out on known ground.
 goal follow_path
-click observe "Field–Rock Track"
-choose childhood_memory
+click observe "Field–Rock Track" with childhood_memory
 advance 12 180
-click think "Field–Rock Track"
-choose ripelore
+click think "Field–Rock Track" with ripelore
+advance 12 180
+click means
 advance 12 180
 click act 0
 advance 12 180

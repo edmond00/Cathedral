@@ -291,8 +291,8 @@ public class LlamaServerManager : IDisposable
     ///
     /// <para>The distinction that matters: a fallback <i>invents an answer</i>, a retry <i>re-asks the
     /// question</i>. Nothing was processed, so there is no state to be inconsistent with and no
-    /// substituted result to mistake for a real one. That is why this is not the kind of silent
-    /// recovery <see cref="Cathedral.Game.Narrative.ChoiceJudge"/> refuses to make.</para>
+    /// substituted result to mistake for a real one. That is why this is not a silent recovery of
+    /// the kind that passes an invented answer off as the model's.</para>
     ///
     /// <para><b>`.NET` already does this for us — but only for verbs it may safely replay, and every
     /// request we make is a POST.</b> That asymmetry is the whole shape of the bug and is why it took
@@ -1019,7 +1019,7 @@ public class LlamaServerManager : IDisposable
     /// Every system prompt is closed with <see cref="Cathedral.Game.Narrative.SceneSetting.Rule"/>,
     /// so the world's register holds for every request the slot will ever serve. Applied here rather
     /// than at each call site because that is the only way a slot added later cannot forget it —
-    /// personas, dialogue NPCs, critics and the sanitizer all come through this one door.
+    /// personas, dialogue NPCs and the sanitizer all come through this one door.
     /// </para>
     /// </summary>
     /// <param name="systemPrompt">The system prompt for this instance</param>
@@ -1087,242 +1087,10 @@ public class LlamaServerManager : IDisposable
         
         return slotId;
     }
-    
-    /// <summary>
-    /// Gets token probabilities for the next token without streaming.
-    /// Used by the Critic role for probability-based evaluation.
-    /// </summary>
-    /// <param name="slotId">The instance slot ID</param>
-    /// <param name="userMessage">The user's message/question</param>
-    /// <param name="constrainedTokens">Expected tokens to extract probabilities for (e.g., ["yes", "no"])</param>
-    /// <param name="gbnfGrammar">Optional GBNF grammar to constrain output</param>
-    /// <returns>Dictionary mapping tokens to their probabilities</returns>
-    public async Task<Dictionary<string, double>> GetNextTokenProbabilitiesAsync(
-        int slotId,
-        string userMessage,
-        string[] constrainedTokens,
-        string? gbnfGrammar = null)
-    {
-        if (Cathedral.Game.PlaygroundMode.IsActive)
-            return constrainedTokens.ToDictionary(t => t, _ => 0.0);
-
-        if (!_instances.TryGetValue(slotId, out var instance))
-        {
-            throw new ArgumentException($"Instance with slot ID {slotId} not found.");
-        }
-        
-        if (instance.IsActive)
-        {
-            throw new InvalidOperationException($"Instance {slotId} is currently processing another request.");
-        }
-        
-        instance.IsActive = true;
-        instance.AddUserMessage(userMessage);
-        instance.RequestCount++;
-        using var foreground = EnterForeground(null);
-        
-        var startTime = DateTime.Now;
-        var timestamp = startTime.ToString("HH-mm-ss-fff");
-        
-        // Create request log directory for Critic evaluations
-        string? requestLogDir = null;
-        if (_sessionLogDir != null)
-        {
-            try
-            {
-                requestLogDir = Path.Combine(_sessionLogDir, $"slot_{slotId}", $"request_{instance.RequestCount:D3}_{timestamp}");
-                Directory.CreateDirectory(requestLogDir);
-
-                // Save user question
-                await File.WriteAllTextAsync(Path.Combine(requestLogDir, "user_message.txt"), userMessage);
-            }
-            catch (Exception ex)
-            {
-                requestLogDir = null;
-                NoteLoggingFailure("cannot write a request log", ex);
-            }
-        }
-        
-        try
-        {
-            // Create request with logprobs enabled
-            var requestData = new Dictionary<string, object>
-            {
-                ["model"] = "local",
-                ["messages"] = instance.GetMessages(),
-                ["max_tokens"] = 1,
-                ["logprobs"] = true,
-                ["top_logprobs"] = Math.Max(constrainedTokens.Length, 5), // Get at least top 5
-                ["stream"] = false,
-                ["cache_prompt"] = true,
-                ["slot_id"] = slotId,
-                ["top_k"] = Config.LLM.TopK,
-                ["temperature"] = Config.LLM.Temperature,
-                ["top_p"] = Config.LLM.TopP
-            };
-            
-            if (!string.IsNullOrWhiteSpace(gbnfGrammar))
-            {
-                requestData["grammar"] = gbnfGrammar;
-            }
-            
-            // Save full context and GBNF to log (for Critic)
-            if (requestLogDir != null)
-            {
-                // Save full context (all messages sent to LLM)
-                var messagesArray = (object[])requestData["messages"];
-                var contextJson = JsonSerializer.Serialize(messagesArray, new JsonSerializerOptions { WriteIndented = true });
-                await File.WriteAllTextAsync(Path.Combine(requestLogDir, "full_context.json"), contextJson);
-                
-                // Save GBNF grammar if provided
-                if (!string.IsNullOrWhiteSpace(gbnfGrammar))
-                {
-                    await File.WriteAllTextAsync(Path.Combine(requestLogDir, "gbnf_constraints.txt"), gbnfGrammar);
-                }
-            }
-            
-            var response = await _httpClient.PostAsJsonAsync("v1/chat/completions", requestData);
-            
-            if (!response.IsSuccessStatusCode)
-            {
-                var errorContent = await response.Content.ReadAsStringAsync();
-                throw new HttpRequestException($"Failed to get token probabilities: {response.StatusCode} - {errorContent}");
-            }
-            
-            var jsonResponse = await response.Content.ReadAsStringAsync();
-            
-            // Parse the response to extract logprobs
-            using var doc = JsonDocument.Parse(jsonResponse);
-            var root = doc.RootElement;
-            
-            var probabilities = new Dictionary<string, double>();
-            
-            if (root.TryGetProperty("choices", out var choices) && choices.GetArrayLength() > 0)
-            {
-                var choice = choices[0];
-                
-                if (choice.TryGetProperty("logprobs", out var logprobs) &&
-                    logprobs.TryGetProperty("content", out var content) &&
-                    content.GetArrayLength() > 0)
-                {
-                    var tokenInfo = content[0];
-                    
-                    if (tokenInfo.TryGetProperty("top_logprobs", out var topLogprobs))
-                    {
-                        // First pass: collect all tokens with their probabilities
-                        var tokenVariants = new Dictionary<string, List<(string original, double prob)>>();
-                        
-                        foreach (var logprobEntry in topLogprobs.EnumerateArray())
-                        {
-                            if (logprobEntry.TryGetProperty("token", out var tokenElement) &&
-                                logprobEntry.TryGetProperty("logprob", out var logprobElement))
-                            {
-                                var token = tokenElement.GetString();
-                                var logprob = logprobElement.GetDouble();
-                                
-                                if (token != null)
-                                {
-                                    // Convert log probability to probability: p = exp(logprob)
-                                    var probability = Math.Exp(logprob);
-                                    
-                                    // Store original token
-                                    probabilities[token] = probability;
-                                    
-                                    // Group by normalized version
-                                    var normalizedToken = token.Trim().ToLower();
-                                    if (!tokenVariants.ContainsKey(normalizedToken))
-                                    {
-                                        tokenVariants[normalizedToken] = new List<(string, double)>();
-                                    }
-                                    tokenVariants[normalizedToken].Add((token, probability));
-                                }
-                            }
-                        }
-                        
-                        // Second pass: for normalized tokens, use the AVERAGE probability of variants
-                        // This represents the model's true belief accounting for formatting uncertainty
-                        foreach (var kvp in tokenVariants)
-                        {
-                            var normalizedToken = kvp.Key;
-                            var variants = kvp.Value;
-                            
-                            // Use the average probability across all variants
-                            var avgProbability = variants.Average(v => v.prob);
-                            probabilities[normalizedToken] = avgProbability;
-                        }
-                    }
-                }
-            }
-            
-            // Ensure all constrained tokens are present (with 0 if not found)
-            foreach (var token in constrainedTokens)
-            {
-                var normalizedToken = token.Trim().ToLower();
-                if (!probabilities.ContainsKey(normalizedToken))
-                {
-                    probabilities[normalizedToken] = 0.0;
-                }
-            }
-            
-            // Log yes/no probabilities for Critic evaluations
-            if (requestLogDir != null)
-            {
-                var probsText = new StringBuilder();
-                probsText.AppendLine("Token Probabilities:");
-                foreach (var kvp in probabilities.OrderByDescending(kvp => kvp.Value))
-                {
-                    probsText.AppendLine($"  {kvp.Key}: {kvp.Value:F6} ({kvp.Value * 100:F2}%)");
-                }
-                
-                // Calculate yes/no ratio if applicable
-                if (probabilities.ContainsKey("yes") && probabilities.ContainsKey("no"))
-                {
-                    var pYes = probabilities["yes"];
-                    var pNo = probabilities["no"];
-                    var total = pYes + pNo;
-                    var ratio = total > 0 ? pYes / total : 0.5;
-                    probsText.AppendLine();
-                    probsText.AppendLine($"Yes/No Ratio: {ratio:F6} ({ratio * 100:F2}%)");
-                }
-                
-                await File.WriteAllTextAsync(Path.Combine(requestLogDir, "yes_no_probs.txt"), probsText.ToString());
-            }
-            
-            // Save timing information
-            if (requestLogDir != null)
-            {
-                var endTime = DateTime.Now;
-                var duration = endTime - startTime;
-                var timingText = new StringBuilder();
-                timingText.AppendLine("Request Timing:");
-                timingText.AppendLine($"  Start:    {startTime:yyyy-MM-dd HH:mm:ss.fff}");
-                timingText.AppendLine($"  End:      {endTime:yyyy-MM-dd HH:mm:ss.fff}");
-                timingText.AppendLine($"  Duration: {duration.TotalMilliseconds:F0}ms ({duration.TotalSeconds:F2}s)");
-                await File.WriteAllTextAsync(Path.Combine(requestLogDir, "timing.txt"), timingText.ToString());
-
-                if (root.TryGetProperty("usage", out var usageEl))
-                {
-                    int pt = usageEl.TryGetProperty("prompt_tokens", out var ptEl) ? ptEl.GetInt32() : 0;
-                    int ct = usageEl.TryGetProperty("completion_tokens", out var ctEl) ? ctEl.GetInt32() : 0;
-                    int slotCtx = _contextSize;
-                    double fillPct = slotCtx > 0 ? pt * 100.0 / slotCtx : 0;
-                    var ctxText = $"Prompt Tokens:     {pt}\nCompletion Tokens: {ct}\nContext Size:      {slotCtx} (slot)\nContext Fill:      {fillPct.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}%\n";
-                    await File.WriteAllTextAsync(Path.Combine(requestLogDir, "context_usage.txt"), ctxText);
-                }
-            }
-            
-            return probabilities;
-        }
-        finally
-        {
-            instance.IsActive = false;
-        }
-    }
 
     /// <summary>
     /// Generates a short constrained string using a GBNF grammar.
-    /// Unlike GetNextTokenProbabilitiesAsync (which reads only the first token's logprobs),
-    /// this generates the full constrained output  Eneeded for multi-token choices like "very_easy".
+    /// It generates the full constrained output, as needed for multi-token choices like "very_easy".
     /// Resets the instance after generation unless <paramref name="skipReset"/> is true,
     /// which allows a follow-up call before the caller resets manually.
     /// </summary>
@@ -1336,64 +1104,6 @@ public class LlamaServerManager : IDisposable
         if (Cathedral.Game.PlaygroundMode.IsActive)
             return string.Empty;
         return (await SendOneShotAsync(slotId, userMessage, gbnfGrammar, maxTokens, skipReset, topLogprobs: 0)).Text;
-    }
-
-    /// <summary>
-    /// The log-probabilities of the <paramref name="topN"/> likeliest FIRST tokens of the reply, as
-    /// the server reports them (raw model scores, before any sampler or grammar), most likely first.
-    /// One forward pass and no grammar: a caller that wants one of a few tokens reads their scores
-    /// here rather than sampling one, which is what lets a decision use a threshold instead of
-    /// whatever token happened to come out (<see cref="Cathedral.Game.Narrative.ChoiceJudge"/>).
-    /// Tokens are returned verbatim — "A" and " A" are distinct entries; merging them is the caller's
-    /// business, and averaging them (as <see cref="GetNextTokenProbabilitiesAsync"/> does) would be wrong.
-    /// Resets the instance afterwards, like <see cref="GenerateConstrainedStringAsync"/>.
-    /// </summary>
-    public async Task<IReadOnlyList<(string Token, double LogProb)>> GetFirstTokenLogProbsAsync(
-        int slotId, string userMessage, int topN = 40)
-    {
-        if (Cathedral.Game.PlaygroundMode.IsActive)
-            return Array.Empty<(string, double)>();
-        return (await SendOneShotAsync(slotId, userMessage, null, maxTokens: 1, skipReset: false, topLogprobs: topN)).Top;
-    }
-
-    /// <summary>
-    /// The reply the model would write at temperature 0 (greedy, no grammar), with the log-probabilities
-    /// of the <paramref name="topN"/> likeliest FIRST tokens as <see cref="GetFirstTokenLogProbsAsync"/>
-    /// reports them. One request: a caller choosing among a few ids reads which side of a decision the
-    /// first token's mass falls on, and the greedy text says which id on that side was meant — needed
-    /// when two ids share a first token (<c>serves_well</c>, <c>serves_poorly</c>). Resets the instance
-    /// afterwards. Used by <see cref="Cathedral.Game.ItemUseCritic"/>.
-    /// </summary>
-    public async Task<(string Text, IReadOnlyList<(string Token, double LogProb)> Top)> GetGreedyReplyWithLogProbsAsync(
-        int slotId, string userMessage, int maxTokens = 8, int topN = 40)
-    {
-        if (Cathedral.Game.PlaygroundMode.IsActive)
-            return (string.Empty, Array.Empty<(string, double)>());
-        var (text, top) = await SendOneShotAsync(slotId, userMessage, null, maxTokens, skipReset: false,
-                                                 topLogprobs: topN, temperature: 0);
-        return (text, top);
-    }
-
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _firstPieces = new();
-
-    /// <summary>
-    /// The first token of <paramref name="text"/> as the loaded model's tokenizer splits it ("clear" for
-    /// "clearly_helps"), from the server's <c>/tokenize</c>. Cached per text, since a model is never
-    /// swapped under a running server.
-    /// </summary>
-    public async Task<string> FirstTokenPieceAsync(string text)
-    {
-        if (_firstPieces.TryGetValue(text, out var cached)) return cached;
-        using var response = await _httpClient.PostAsJsonAsync("tokenize",
-            new Dictionary<string, object> { ["content"] = text, ["with_pieces"] = true });
-        response.EnsureSuccessStatusCode();
-        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        var tokens = doc.RootElement.GetProperty("tokens");
-        string piece = tokens.GetArrayLength() > 0 && tokens[0].TryGetProperty("piece", out var p)
-            ? (p.GetString() ?? "").Trim()
-            : "";
-        _firstPieces[text] = piece;
-        return piece;
     }
 
     private async Task<(string Text, List<(string Token, double LogProb)> Top)> SendOneShotAsync(
@@ -1563,7 +1273,7 @@ public class LlamaServerManager : IDisposable
     /// one-shot variant — callers that ignore the callback behave identically.
     ///
     /// Used by <see cref="Cathedral.Game.Narrative.PersonaRewriter"/> to drive the live generation preview.
-    /// Kept separate from the one-shot method so the Critic / constrained-choice paths stay non-streaming.
+    /// Kept separate from the one-shot method so the constrained-choice paths stay non-streaming.
     /// Unlike the (unused) <see cref="ContinueRequestAsync"/>, this reads the response with
     /// <see cref="HttpCompletionOption.ResponseHeadersRead"/> so tokens surface in real time rather than
     /// after the whole body has buffered.

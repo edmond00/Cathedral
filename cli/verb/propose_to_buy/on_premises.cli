@@ -23,11 +23,11 @@ strategy succeed
 goal propose_to_buy
 advance 12 180
 
-click observe "swineherd"
-choose childhood_memory
+click observe "swineherd" with childhood_memory
 advance 12 180
-click think "swineherd"
-choose ripelore
+click think "swineherd" with ripelore
+advance 12 180
+click means
 advance 12 180
 
 click act 0

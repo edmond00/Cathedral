@@ -99,7 +99,7 @@ public static class Config
         /// recover from.</para>
         ///
         /// <para><b>Escape is not gated</b> and never should be. It opens the pause menu and closes
-        /// narration popups; without it a player has no way out of a scene.</para>
+        /// a reopened scene box; without it a player has no way out of a scene.</para>
         ///
         /// <para>Settable so a development run can turn them on (<c>--developer-keys</c>). In a SHIP
         /// build the handlers are still compiled in, but nothing turns it on.</para>
@@ -383,11 +383,12 @@ public static class Config
         /// "pig". Set by <c>--observe-only &lt;name&gt;</c>. Null (the default) offers the whole scene,
         /// exactly as before.
         ///
-        /// <para>Which object a phase observes is a persona choice, and a phase opens on ONE object out
-        /// of a dozen — so a script that wants to act on a particular thing is at the mercy of that
-        /// choice, and re-rolling seeds until the right one comes up first is not a test. This pins it.
-        /// Ignored for a phase where nothing matches (the persona chooses freely again), so an area
-        /// without the named object still narrates instead of falling silent.</para>
+        /// <para>A script's click on a KIND of thing (<c>click observe person</c>) lands on the first
+        /// anonymous symbol of that kind, one out of a dozen — so a script that wants to act on a
+        /// particular thing would hang on their order. This puts the one named first. Ignored where
+        /// nothing of the kind matches (the first of the kind is taken again), so an area without the
+        /// named object still answers. Read by the script driver only: a click by hand is on one
+        /// symbol and is not narrowed.</para>
         /// </summary>
         public static string? ObserveOnly { get; set; } = null;
 
@@ -521,41 +522,41 @@ public static class Config
         public static string? SpawnBeast { get; set; } = null;
 
         /// <summary>
-        /// Verb id the playground's goal choice must land on, e.g. "tame". Set by
+        /// Verb id of the act a thought must come to, e.g. "tame". Set by
         /// <c>--goal-only &lt;verb-id&gt;</c> and by the CLI's <c>goal</c> command, which is what a
-        /// script uses when the goal has to change between steps. Null (the default) leaves the
-        /// choice to the RNG, exactly as before.
+        /// script uses when the goal has to change between steps. Null (the default) leaves a
+        /// thinking mind its best-fitting offer.
         ///
-        /// <para><c>--playground</c> replaces the persona's "what do you want to do?" with a uniform
-        /// draw over every goal the observed object offers, so a script that means to appease — and
-        /// then to tame — a beast offering a dozen goals is not testing anything it can name. Ignored
-        /// for a thinking phase where no goal matches, which then draws as usual.</para>
-        ///
-        /// <para>Without <c>--playground</c> it narrows the list the goal judge chooses from the same
-        /// way, so a script on the real model can reach the verb it is about — the item critic's
-        /// prompts, for one, are only sent for a verb that admits a tool.</para>
+        /// <para>A click on a <c>?</c> takes that mind's best offer, so a script that means to
+        /// appease — and then to tame — a beast affording a dozen acts would get whichever the mind is
+        /// most drawn to. With the pin the thought is of the named verb: the mind's own offer of it,
+        /// another mind's, or any act of that verb the element affords
+        /// (<c>NarrativeController.PickOffer</c>). When the element affords none the best offer is
+        /// taken and the miss is recorded (<c>DebugFlagAudit</c>).</para>
         /// </summary>
         public static string? GoalOnly { get; set; } = null;
 
         /// <summary>
-        /// Modus mentis id the playground's choice of MEANS must land on — the action modus mentis that
-        /// carries the goal out. Set by <c>--means-only &lt;mm-id&gt;</c> and the CLI's <c>means</c>
-        /// command. Null (the default) leaves it to the RNG.
+        /// Modus mentis id of the one MEANS that stands beside a thought — the action modus mentis
+        /// asked to carry the act out. Set by <c>--means-only &lt;mm-id&gt;</c> and the CLI's
+        /// <c>means</c> command. Null (the default) leaves the three best fitted
+        /// (<c>NarrativeController.RankMeans</c>).
         ///
-        /// <para>Needed once willingness rules began to refuse by kind of mind: examining is refused by
+        /// <para>Needed because willingness rules refuse by kind of mind: examining is refused by
         /// any action modus mentis without the Observation function, so a script that means to examine
-        /// is otherwise at the mercy of which of the kit's action modi mentis the draw picks.</para>
+        /// is otherwise at the mercy of which of the kit's action modi mentis ranks first.</para>
         /// </summary>
         public static string? MeansOnly { get; set; } = null;
 
         /// <summary>
-        /// Every focus observation's modus mentis turns away from the clicked object, as if the choice
-        /// judge had answered "turn elsewhere". Set by <c>--refuse-focus</c>. False (the default) asks
-        /// the judge.
+        /// The mind paired with a symbol turns away from what it is asked to look at, as if it fitted
+        /// the thing too poorly. Set by <c>--refuse-focus</c>. False (the default) leaves the answer to
+        /// the fit (<c>NarrativeController.DecideLook</c>). A will and a speaking mind asked about a
+        /// person are not touched by it.
         ///
-        /// <para><c>--playground</c> never declines a choice, so without this the turned-away branch —
-        /// the dismissal rewritten together with the object it turned to — cannot be reached by a
-        /// script at all.</para>
+        /// <para><c>--playground</c> without <c>--fit</c> takes every step asked, so without this the
+        /// turned-away branch — the refusal, final for the visit — cannot be reached by such a
+        /// script.</para>
         /// </summary>
         public static bool RefuseFocus { get; set; } = false;
 
@@ -578,36 +579,36 @@ public static class Config
         public static bool TreeGrowthForced { get; set; } = false;
 
         /// <summary>
-        /// How many willingness questions still answer "unwilling" under <c>--playground</c>, counted down
-        /// as they are asked (only those that offer a refusal at all). Set by <c>--refuse-means &lt;n&gt;</c>.
-        /// Zero (the default) leaves the playground answering "willing" every time.
+        /// How many means asked to carry an act out still answer "unwilling", counted down as they are
+        /// asked (only those a refusal is left to). Set by <c>--refuse-means &lt;n&gt;</c>.
+        /// Zero (the default) leaves the answer to the fit, or to "willing" where the fit does not decide.
         ///
-        /// <para>The playground never refuses, so without this an action modus mentis's refusal — and the
-        /// retries of iterative thinking that follow one (<c>ModusMentis.Doubt</c>) — cannot be
-        /// reached by a script at all. A count rather than a switch, because a retry of the same goal is
-        /// not asked whether it would rather not, and a test wants to see the chain end.</para>
+        /// <para>The playground without <c>--fit</c> never refuses, so without this an action modus
+        /// mentis's refusal cannot be reached by such a script. A count rather than a switch, because
+        /// a test wants the next means asked to take the act on.</para>
         /// </summary>
         public static int RefuseMeans { get; set; } = 0;
 
         /// <summary>
-        /// What the playground's willingness stand-in answers in place of "willing": eager (−1 difficulty)
+        /// Under <c>--playground</c>, lets the fit decide as it does in play: a mind may turn from a
+        /// thing, an act may go unthought, a means may be unwilling. Set by <c>--fit</c>. False (the
+        /// default) has the playground take every step asked of it, so a script's course does not
+        /// hang on which minds a seed dealt. Which mind stands on which symbol is the fit's either
+        /// way, and so is every coded rule.
+        /// </summary>
+        public static bool FitDecides { get; set; } = false;
+
+        /// <summary>
+        /// How a means that takes an act on takes it, in place of what the fit says: eager (−1 difficulty)
         /// or reluctant (+1). Set by <c>--willingness &lt;eager|willing|reluctant&gt;</c>; null (the default)
-        /// answers "willing" every time. Narrowed like a real answer to the stances the rules leave on offer,
-        /// and <c>--refuse-means</c> still answers first.
+        /// leaves it to the fit, or to "willing" where the fit does not decide. The coded rules and
+        /// <c>--refuse-means</c> still answer first.
         ///
         /// <para>The difficulty of an action is the verb's base plus this modifier, and difficulty 0 rolls
         /// no dice, so this is how a script reaches both ends of it: an eager means taking a difficulty-1 act
         /// to 0 (no roll), and a reluctant one raising a difficulty-0 act to 1 (rolled, and so able to fail).</para>
         /// </summary>
         public static Cathedral.Game.Narrative.Willingness? WillingnessOverride { get; set; } = null;
-
-        /// <summary>
-        /// Every thinking modus mentis's <see cref="Cathedral.Game.Narrative.DoubtLevel"/>, in place of
-        /// the one it declares. Set by <c>--doubt &lt;low|medium|high&gt;</c>. Null (the default) leaves
-        /// each mind its own. A script about iterative thinking or doubt pins it, so that which mind the
-        /// player happens to pick does not decide how many tries there are.
-        /// </summary>
-        public static Cathedral.Game.Narrative.DoubtLevel? DoubtOverride { get; set; } = null;
 
         /// <summary>
         /// The kind of failure penalty a failed act must draw: <c>wound</c>, <c>get_lost</c>,
@@ -1481,8 +1482,8 @@ public static class Config
         public const char MapContent  = '◇';   // what a container holds, disclosed and not yet observed
         public const char MapThink    = '?';   // think about this
         public const char MapSpeak    = '❝';   // speak of this to a companion; and what was said
-        public const char MapTool     = '⚒';   // beside a waiting act: reach for an implement
-        public const char MapReconsider = '↺'; // beside a waiting act: think it over again
+        public const char MapTool     = '⚒';   // beside a waiting act: something carried that would serve it
+        public const char MapMeans    = '⟐';   // beside the thought of an act: a mind that would carry it out
         public const char MapThought  = '¶';   // a text a mind wrote: three thin bars read as a grey block at this size
         public const char MapRefusal  = '⊘';   // a refusal, whoever refused and whatever was asked
         public const char MapFolded   = '…';   // beside an element whose tree is folded away: there is more
@@ -1639,26 +1640,6 @@ public static class Config
         public static readonly Vector4 BackgroundColor = Colors.Black; // Black background
         public static readonly Vector4 SuccessColor = Colors.White; // White for success messages
         public static readonly Vector4 FailureColor = Colors.DarkYellow; // Dark yellow for failure messages
-    }
-    
-    #endregion
-    
-    #region Thinking ModusMentis Popup
-    
-    public static class ThinkingModusMentisPopup
-    {
-        public static readonly Vector4 ModusMentisNormalColor = Colors.White; // White for interactive modiMentis
-        /// <summary>
-        /// A will, where a general mind is white: a pale straw, the same brightness with a little
-        /// of the blue taken out. Only a shade apart on purpose — a will is offered and picked like
-        /// any other mind; what differs is that it looks and thinks only toward what it wants, and
-        /// the list should let that be seen without sorting the minds into two kinds.
-        /// </summary>
-        public static readonly Vector4 ModusMentisWillColor = new(1.0f, 0.93f, 0.68f, 1.0f);
-        public static readonly Vector4 ModusMentisHoverColor = Colors.BrightYellow; // Yellow text on hover
-        public static readonly Vector4 ModusMentisHoverBackgroundColor = Colors.DarkYellow; // Dark yellow background on hover
-        public static readonly Vector4 BackgroundColor = new(0.0f, 0.0f, 0.0f, 0.9f); // Semi-transparent black
-        public static readonly Vector4 TransparentColor = new(0.0f, 0.0f, 0.0f, 0.0f);
     }
     
     #endregion

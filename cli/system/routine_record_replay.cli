@@ -32,11 +32,11 @@ strategy succeed
 # --- walk into the wood ------------------------------------------------------
 goal move
 advance 12 180
-click observe "Test Wood"
-choose childhood_memory
+click observe "Test Wood" with childhood_memory
 advance 12 180
-click think "Test Wood"
-choose ripelore
+click think "Test Wood" with ripelore
+advance 12 180
+click means
 advance 12 180
 click act 0
 advance 12 180
@@ -52,11 +52,11 @@ expect-state where trespass=no
 
 # --- the trade, which teaches the Buy routine ---------------------------------
 goal propose_to_buy
-click observe "farmer"
-choose childhood_memory
+click observe "farmer" with childhood_memory
 advance 12 180
-click think "farmer"
-choose ripelore
+click think "farmer" with ripelore
+advance 12 180
+click means
 advance 12 180
 # Proposing to buy is asked without a roll; the result's CONTINUE opens the conversation, which
 # --auto-dialogue settles as won.

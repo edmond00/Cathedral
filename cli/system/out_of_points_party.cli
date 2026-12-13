@@ -19,14 +19,11 @@ expect [KENRYC GREYGATE]
 inspect party
 
 # --- the protagonist's three points (the smallest pool: --organs encephalon=0) go on three looks ---
-click observe "Test Field"
-choose childhood_memory
+click observe "Test Field" with childhood_memory
 advance 12 180
-click observe "Test Rock"
-choose childhood_memory
+click observe "Test Rock" with childhood_memory
 advance 12 180
-click observe thing
-choose childhood_memory
+click observe thing with childhood_memory
 advance 12 180
 wait
 
@@ -45,27 +42,20 @@ wait
 expect-state pointer-label no noetic point left
 
 # --- the companion's seven points go the same way ---
-click observe thing
-choose birdsong
+click observe thing with birdsong
 advance 12 180
-click observe thing
-choose birdsong
+click observe thing with birdsong
 advance 12 180
-click observe thing
-choose birdsong
+click observe thing with birdsong
 advance 12 180
-click observe thing
-choose birdsong
+click observe thing with birdsong
 advance 12 180
-click observe person
-choose birdsong
+click observe person with birdsong
 advance 12 180
-click observe person
-choose birdsong
+click observe person with birdsong
 advance 12 180
 expect-state where out_of_points=no
-click observe person
-choose birdsong
+click observe person with birdsong
 advance 12 180
 wait
 

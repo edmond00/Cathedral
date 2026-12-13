@@ -19,14 +19,13 @@ strategy succeed
 goal use
 means blacksmithing
 advance 12 180
-click observe "Test Old Anvil"
-choose childhood_memory
+click observe "Test Old Anvil" with childhood_memory
 advance 12 180
-click think "Test Old Anvil"
-choose ripelore
+click think "Test Old Anvil" with ripelore
 advance 12 180
-click tool 0
-choose 0
+click means
+advance 12 180
+click tool hammer
 advance 12 180
 click act 1
 advance 12 180

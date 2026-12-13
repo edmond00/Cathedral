@@ -419,7 +419,7 @@ public static class LocationTravelModeLauncher
             {
                 (gameController as LocationTravelGameController)?.ToggleFullscreen();
             }
-            // Escape above is a player control — the pause menu and the popup dismiss — and is
+            // Escape above is a player control — the pause menu, closing a reopened scene box — and is
             // never gated. The two diagnostic dumps below are, by testing DeveloperKeys as part of
             // each branch rather than short-circuiting the whole chain: a shipped build must let D
             // and G fall through to the forwarding branch at the bottom, which is what delivers

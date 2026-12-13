@@ -110,6 +110,10 @@ About a third of baseline samples break the meaning (fidelity 0). By cause, most
 
 ## The judges
 
+> **History.** The choice judge and the item-use critic this section measures were since replaced by
+> the fit (`src/game/narrative/fit/`, computed from tables; no model decides anything) and are deleted,
+> with `tools/judge/` and the `critic_*.py` scripts. What follows is kept as the record of that work.
+
 **ChoiceJudge** (`tools/judge/judge_bench.py`, 319 decisions): **95.9%**, unchanged — no judge prompt
 was edited. Its 13 errors are the ones the `choice-judge` skill already documents (Cruelty's means at
 the gate, Temerity taking Fording to cross a river, Gluttony and the bellows, Piety's reply) and are
@@ -283,6 +287,10 @@ desert"). The harness's field reader did not skip such comments and asked them w
   same. *(Since done — read off the ids, not letters; see "The item critic and improvised tools".)*
 
 ## The item critic and improvised tools
+
+> **History.** The choice judge and the item-use critic this section measures were since replaced by
+> the fit (`src/game/narrative/fit/`, computed from tables; no model decides anything) and are deleted,
+> with `tools/judge/` and the `critic_*.py` scripts. What follows is kept as the record of that work.
 
 A later pass, on one complaint from a playtest (2026-11-01): a character with Medium tool proficiency
 tried to scale the grove house wall with an iron dagger, then a short sword, and was refused both —
@@ -621,6 +629,10 @@ shipped), the unwilling refusal is still open, and the door's lock is best said 
 rewrite after the observation — at the price of one more request per locked door observed.
 
 ### A judge to catch it
+
+> **History.** The choice judge and the item-use critic this section measures were since replaced by
+> the fit (`src/game/narrative/fit/`, computed from tables; no model decides anything) and are deleted,
+> with `tools/judge/` and the `critic_*.py` scripts. What follows is kept as the record of that work.
 
 Asked next: could a judge slot, neutral and specialised, catch these after the rewrite?
 `tools/judge/halluc_judge.py` puts each rewrite with its neutral line to the shipped model, read as

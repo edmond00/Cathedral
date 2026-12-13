@@ -10,7 +10,7 @@ namespace Cathedral.Game.Scene;
 /// free — an extraction point holds its items behind a tool. The items are still declared the normal
 /// way and still deplete and regenerate the normal way; the only difference is that the verb which
 /// takes them declares <c>ReferenceToolIds</c>, so <c>RequiredToolRule</c> refuses the attempt
-/// bare-handed and the item-use critic judges whatever the player did bring.</para>
+/// bare-handed and the fit (<c>ToolFit</c>) scores whatever the player did bring.</para>
 /// </summary>
 public class OreVeinPointOfInterest : PointOfInterest
 {
