@@ -29,12 +29,14 @@ advance 12 180
 # the head moves with the prose before it and wraps.
 expect-state texts "which is what I want"
 
-# Thinking on him: the attack is proposed, carried out by Pugilitas itself.
+# Thinking on him: the attack is proposed. Pugilitas is not discreet and the farmer would see the
+# blow, so a rule bars it as the means and a discreet one stands first.
 click think "plowman" with pugilitas
 advance 12 180
 click means
 advance 12 180
-expect-state trees means=pugilitas
+expect-state trees verb=attack
+expect-no-state trees "refusal mind=pugilitas"
 expect-no-state texts "does nothing for it"
 
 quit

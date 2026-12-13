@@ -9,8 +9,6 @@ namespace Cathedral.Game;
 /// </summary>
 public enum DebugStrategy
 {
-    /// <summary>A leftover of the item critic, whose plausibility check it failed. Nothing checks plausibility now; the dice are passed.</summary>
-    FailPlausibility,
     /// <summary>Force dice failure.</summary>
     FailDiceRoll,
     /// <summary>Force dice success.</summary>
@@ -50,7 +48,6 @@ public static class DebugMode
     /// </summary>
     public static DebugStrategy? ParseStrategy(string name) => name.Trim().ToLowerInvariant() switch
     {
-        "fail-plausibility" or "failplausibility" => DebugStrategy.FailPlausibility,
         "fail-dice" or "faildice" or "fail"       => DebugStrategy.FailDiceRoll,
         "succeed" or "success" or "pass"          => DebugStrategy.Succeed,
         "custom"                                  => DebugStrategy.Custom,
@@ -110,12 +107,11 @@ public static class DebugMode
         Console.WriteLine($"  Action:  {actionText}");
         Console.WriteLine($"  Outcome: {outcomeSummary}");
         Console.WriteLine();
-        Console.WriteLine($"  1) Fail plausibility  (leftover: nothing checks plausibility now, the dice pass)");
-        Console.WriteLine($"  2) Fail dice roll     (force dice failure)");
-        Console.WriteLine($"  3) Succeed            (dice succeeds)");
-        Console.WriteLine($"  4) Custom             (answer each dice roll individually)");
-        Console.WriteLine($"  5) Auto               (run normally, no override)");
-        Console.Write($"  Choice [1-5]: ");
+        Console.WriteLine($"  1) Fail dice roll     (force dice failure)");
+        Console.WriteLine($"  2) Succeed            (dice succeeds)");
+        Console.WriteLine($"  3) Custom             (answer each dice roll individually)");
+        Console.WriteLine($"  4) Auto               (run normally, no override)");
+        Console.Write($"  Choice [1-4]: ");
         Console.ResetColor();
 
         while (true)
@@ -124,30 +120,24 @@ public static class DebugMode
             switch (input)
             {
                 case "1":
-                    CurrentStrategy = DebugStrategy.FailPlausibility;
-                    Console.ForegroundColor = ConsoleColor.Red;
-                    Console.WriteLine($"  → Strategy: Fail Plausibility");
-                    Console.ResetColor();
-                    return;
-                case "2":
                     CurrentStrategy = DebugStrategy.FailDiceRoll;
                     Console.ForegroundColor = ConsoleColor.Red;
                     Console.WriteLine($"  → Strategy: Fail Dice Roll");
                     Console.ResetColor();
                     return;
-                case "3":
+                case "2":
                     CurrentStrategy = DebugStrategy.Succeed;
                     Console.ForegroundColor = ConsoleColor.Green;
                     Console.WriteLine($"  → Strategy: Succeed");
                     Console.ResetColor();
                     return;
-                case "4":
+                case "3":
                     CurrentStrategy = DebugStrategy.Custom;
                     Console.ForegroundColor = ConsoleColor.Cyan;
                     Console.WriteLine($"  → Strategy: Custom (per-node prompts)");
                     Console.ResetColor();
                     return;
-                case "5":
+                case "4":
                     CurrentStrategy = DebugStrategy.Auto;
                     Console.ForegroundColor = ConsoleColor.DarkGray;
                     Console.WriteLine($"  → Strategy: Auto (running normally)");
@@ -155,7 +145,7 @@ public static class DebugMode
                     return;
                 default:
                     Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.Write($"  Invalid. Enter 1-5: ");
+                    Console.Write($"  Invalid. Enter 1-4: ");
                     Console.ResetColor();
                     break;
             }
@@ -237,10 +227,6 @@ public static class DebugMode
                 Console.ForegroundColor = ConsoleColor.Green;
                 Console.WriteLine($"  [AUTO] Dice: Success (succeed strategy)");
                 Console.ResetColor();
-                return true;
-
-            case DebugStrategy.FailPlausibility:
-                // Shouldn't normally reach dice roll with this strategy, but auto-pass if we do
                 return true;
 
             case DebugStrategy.Custom:

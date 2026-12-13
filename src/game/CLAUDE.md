@@ -1344,9 +1344,12 @@ not think of is simply not on the shelf.
 **`FitDecides` is off under `--playground`** (`!InOpeningPhase && (!PlaygroundMode.IsActive ||
 Config.Debug.FitDecides)`): the pairings and the coded rules are those of play, but every step asked
 is taken, which is what lets a script walk any chain. `--fit` turns the thresholds back on;
-`--refuse-focus`, `--refuse-means <n>` and `--willingness <eager|reluctant>` pin single answers, and
-`--observe-only`, `--goal-only` / `goal` and `--means-only` / `means` pin what is looked at, thought
-of and by what. The two opening phases never refuse: their one verb is the only way onward.
+`--refuse-focus` (and the script command `refuse-focus on|off`, to turn it on for one look),
+`--refuse-means <n>` and `--willingness <eager|reluctant>` pin single answers, and `--observe-only`,
+`--goal-only` / `goal` and `--means-only` / `means` pin what is looked at, thought of and by what.
+A means pin puts the named means first beside the thought and keeps the ranked others after it, so
+a refusal still leaves another to ask. The two opening phases never refuse: their one verb is the
+only way onward.
 
 **What is asked of whom is on the symbol.** Pointing at a symbol names the mind that would answer
 ("observe · a thing · Keen Eye", "think about the cart · Greed", "carry it out · Finesse"), so the
@@ -1453,8 +1456,8 @@ get-up have one verb each:
 | where | what |
 |---|---|
 | observation | `DecideLook`, ahead of the fit. A will is paired with the element its path begins on (`Pairing.ByWill`) and looks at it with the path as its reason (`WillObservationReason`). Named by a script for another element, it refuses naming the step (`WillObservationNotThisWay`), or saying the place holds no way at all (`WillObservationNotHere`) |
-| thinking | `ThinkClaims`, over every target: `WillPriority.WaysOn` → `ActionPathPlanner.WaysThrough` takes, per action the object offers, the shortest path beginning with it, keeps those of at most `Config.Narrative.WillMaxPathSteps` (3, goal included) or as short as the place's shortest, and of those only the least length. The will claims those acts ahead of any general mind's fit; **the ledger applies**, so a second thought takes the next way. A will has no `?` on an object that offers it none |
-| means | **only the act it wants**: a will with Action is `Favoured` for it and never refuses its own path (`WillActionNeverRefusesItsPathRule`). A step on the way has its means ranked like any act's, the will among the candidates, speakers first for a conversation |
+| thinking | `ThinkClaims`, over every target: `WillPriority.WaysOn` → `ActionPathPlanner.WaysThrough` takes, per action the object offers, the shortest path beginning with it, keeps those of at most `Config.Narrative.WillMaxPathSteps` (3, goal included) or as short as the place's shortest, and of those only the least length. The will claims those acts ahead of any general mind's fit; **the ledger applies**, so a second thought takes the next way. When two wills want the same act, the one with the shorter way through it claims it, then the one more drawn to it. A will has no `?` on an object that offers it none; named there by a script (`with`), it says what it wants and that this does nothing for it (`WillDeclinesAsync`), a refusal for a point. Named where another will holds the `?`, it thinks of its own way |
+| means | **only the act it wants**: a will with Action is `Favoured` for it, stands first beside the thought whatever a means pin says (unless a rule bars it), and never refuses its own path (`WillActionNeverRefusesItsPathRule`). A step on the way has its means ranked like any act's, the will among the candidates, speakers first for a conversation |
 | speech | **not narrowed.** A will may bear Speaking and then replies in every conversation, whatever its target; without it, in none |
 
 `PartyMember` and `ModusMentisRegistry` list wills with both observers and thinkers (`CanObserve`,
@@ -1577,7 +1580,7 @@ only `anglery` wants it.
 | `select mm <id>` | the memory panel's detail box for a held modus mentis, which lists a will's targets under "Wants" |
 | `cli/system/will_path.cli` | plan, an observation made with the path as reason, the walk carried out by a judged means (pinned to Woodcraft), the unlock by the will itself |
 | `cli/system/will_refuses.cli` | not this way (names the step), and not in this place (only leaving offers it) |
-| `cli/system/will_step_retry.cli` | a step on the way refused by its judged means, tried again with another |
+| `cli/system/will_step_retry.cli` | a step on the way refused by one means, carried out by the next beside the thought |
 | `cli/system/will_nearer_target.cli` | of several targets the nearest is taken, whichever it is in the list |
 | `cli/system/will_buys_weapon_in_city.cli` | brawling, with nobody hostile in a city, plans to buy a weapon |
 | `cli/system/will_mycology_forest.cli` / `will_kind_target.cli` | mycology in a forest; a desert truffle answering a target by kind |

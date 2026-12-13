@@ -48,6 +48,8 @@ public partial class NarrativeController
     private readonly HashSet<object> _lookGroups = new();
     private readonly Dictionary<ThoughtNode, List<ThinkOffer>> _offers = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<ThoughtNode, IReadOnlyList<StubSymbol>> _stubs = new(ReferenceEqualityComparer.Instance);
+    /// <summary>Every will's own claims on an element, held or not: what a will named in place of the symbol's mind thinks of.</summary>
+    private readonly Dictionary<ThoughtNode, Dictionary<ModusMentis, List<ThinkOffer>>> _willOffers = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<ThoughtNode, IReadOnlyList<MeansSymbol>> _meansShelves = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<ThoughtNode, IReadOnlyList<ToolSymbol>> _toolShelves = new(ReferenceEqualityComparer.Instance);
     private (PartyMember? Who, Guid Where, TimePeriod When, int Nodes, int Noetic, int Proposed, int Refused, int Carried) _pairedFor;
@@ -59,6 +61,7 @@ public partial class NarrativeController
         _lookGroups.Clear();
         _offers.Clear();
         _stubs.Clear();
+        _willOffers.Clear();
         _meansShelves.Clear();
         _toolShelves.Clear();
     }
@@ -238,11 +241,20 @@ public partial class NarrativeController
             ? acts.ToDictionary(a => a, _ => Standing.Open)
             : MindRules.ThinkStandings(m, acts, _scene, pov, _active, means));
         var ways = new Dictionary<(ModusMentis, VerbAction), ActionPath>();
+        // Two wills may want the same step; the one with the shorter way through it claims first,
+        // so a will whose own course begins here is not beaten to it by one passing through.
+        var claims = wills.ToDictionary(w => w, w => ThinkClaims(w, acts, pov, about, ways).ToList());
+        int Nearest(ModusMentis w) => claims[w].Count == 0 ? int.MaxValue
+            : claims[w].Min(c => ways.TryGetValue((w, c.Thing), out var p) ? p.Steps.Count : int.MaxValue);
+        double Drawn(ModusMentis w) => claims[w].Count == 0 ? 0 : claims[w].Max(c => c.Pick.Fit);
+        wills = wills.OrderBy(Nearest).ThenByDescending(Drawn).ToList();
+        _willOffers[element] = claims.ToDictionary(c => c.Key, c => c.Value
+            .Select(x => new ThinkOffer(x.Thing, x.Pick with { ByWill = true }, ways.GetValueOrDefault((c.Key, x.Thing)))).ToList());
 
         var paired = MindPairing.Assign(acts, general,
             (mind, act) => new Pairing(mind, Fit.Think(mind, act.Verb, about), standings[mind][act]),
             wills.Count > 0 ? wills : null,
-            wills.Count > 0 ? will => ThinkClaims(will, acts, pov, about, ways) : null);
+            wills.Count > 0 ? will => claims[will] : null);
 
         foreach (var act in acts)
         {
@@ -296,14 +308,26 @@ public partial class NarrativeController
         {
             bool Named(VerbAction a) => string.Equals(a.Verb.VerbId, wanted, StringComparison.OrdinalIgnoreCase);
             if (offers.FirstOrDefault(o => ReferenceEquals(o.Pair.Mind, mind) && Named(o.Act)) is { } own) return own;
-            if (offers.FirstOrDefault(o => Named(o.Act)) is { } others) return others with { Pair = others.Pair with { Mind = mind } };
+            // Another mind's offer, thought of by this one: a will's way and its hour are that will's own.
+            if (offers.FirstOrDefault(o => Named(o.Act)) is { } others)
+                return others with { Pair = others.Pair with { Mind = mind, ByWill = false }, Way = null };
             if (GoalsOf(at.Anchor).FirstOrDefault(a => Named(a) && !Mind.Proposals.WasProposed(a)) is { } afforded)
                 return new ThinkOffer(afforded, new Pairing(mind, 0), null);
             DebugFlagAudit.Miss("--goal-only", wanted, $"what {NameOf(element)} affords");
         }
         if (offers.FirstOrDefault(o => ReferenceEquals(o.Pair.Mind, mind)) is { } best) return best;
+        // A will another will beat to the symbol still thinks of its own way through the thing.
+        if (WillOfferOf(element, mind) is { } own2) return own2;
         // A mind a script named in place of the one on the symbol thinks of the best there is.
         return offers.Count > 0 ? offers[0] with { Pair = offers[0].Pair with { Mind = mind }, Way = null } : null;
+    }
+
+    /// <summary>A will's own first claim on <paramref name="element"/>, whether or not it holds the symbol.</summary>
+    private ThinkOffer? WillOfferOf(ThoughtNode element, ModusMentis will)
+    {
+        OffersOf(element);
+        return _willOffers.TryGetValue(element, out var all) && all.TryGetValue(will, out var mine)
+               && mine.FirstOrDefault(o => !Mind.Proposals.WasProposed(o.Act)) is { } first ? first : null;
     }
 
     /// <summary>
@@ -370,21 +394,34 @@ public partial class NarrativeController
     /// The means a thought leaves beside it: the three best fitted to carry <paramref name="act"/>
     /// out, one the rules favour ahead of one they leave open, and one they bar last — the best
     /// fit can still be a bad one, and says so when asked. A script's pin (<c>--means-only</c>,
-    /// <c>means</c>) names the one means instead.
+    /// <c>means</c>) puts the named means first, the ranked others after it.
     /// </summary>
     private List<ModusMentis> RankMeans(VerbAction act, ModusMentis thinker, Area where, AspectProfile about)
     {
         var pool = MindRules.MeansPool(act, ActionMinds);
         var wanted = Config.Debug.MeansOnly;
+        // A will with the Action function carries out what it wants itself, whatever a pin says.
+        bool ownGoal = Steers(thinker) && WillPriority.ActsItself(thinker)
+                       && ActionPathPlanner.IsGoal(thinker.Will!, act, _active) && pool.Contains(thinker)
+                       && VerdictOf(thinker, thinker, act, where).Standing != Standing.Barred;
+        ModusMentis? named = null;
         if (!string.IsNullOrWhiteSpace(wanted))
         {
-            var named = ActionMinds.Where(m => string.Equals(m.ModusMentisId, wanted, StringComparison.OrdinalIgnoreCase)).ToList();
-            if (named.Count > 0) return named;
-            DebugFlagAudit.Miss("--means-only", wanted, $"all {ActionMinds.Count} action modi mentis");
+            named = ActionMinds.FirstOrDefault(m => string.Equals(m.ModusMentisId, wanted, StringComparison.OrdinalIgnoreCase));
+            if (named == null) DebugFlagAudit.Miss("--means-only", wanted, $"all {ActionMinds.Count} action modi mentis");
         }
-        return MindPairing.Best(pool,
+        var ranked = MindPairing.Best(pool,
             m => new Pairing(m, Fit.Act(m, act.Verb, about), VerdictOf(m, thinker, act, where).Standing),
             MeansShown).Select(p => p.Mind).ToList();
+        // First comes the will acting on its own goal, else a script's pin; the ranked rest stay
+        // behind it, so a refusal still leaves another means to ask.
+        if ((ownGoal ? thinker : named) is { } first)
+        {
+            ranked.Remove(first);
+            ranked.Insert(0, first);
+            if (ranked.Count > MeansShown) ranked.RemoveAt(ranked.Count - 1);
+        }
+        return ranked;
     }
 
     /// <summary>

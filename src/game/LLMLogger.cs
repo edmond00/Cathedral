@@ -281,40 +281,6 @@ public static class LLMLogger
     }
     
     /// <summary>
-    /// Logs a Critic evaluation with probability scores.
-    /// </summary>
-    public static void LogCriticEvaluation(int slotId, string question, double ratio, double pYes, double pNo, double durationMs)
-    {
-        if (!_isEnabled || _logFilePath == null) return;
-        
-        try
-        {
-            var sb = new StringBuilder();
-            sb.AppendLine($"[{DateTime.Now:HH:mm:ss.fff}] CRITIC EVALUATION (Slot {slotId})");
-            sb.AppendLine($"{'-',-80}");
-            sb.AppendLine($"QUESTION:");
-            sb.AppendLine(WrapText(question, 76));
-            sb.AppendLine();
-            sb.AppendLine($"PROBABILITIES:");
-            sb.AppendLine($"  Yes: {pYes:F4} ({pYes * 100:F1}%)");
-            sb.AppendLine($"  No:  {pNo:F4} ({pNo * 100:F1}%)");
-            sb.AppendLine();
-            sb.AppendLine($"RATIO: {ratio:F4} ({ratio * 100:F1}% confidence)");
-            sb.AppendLine($"Duration: {durationMs:F0}ms");
-            sb.AppendLine($"{'=',-80}\n");
-            
-            lock (_lockObject)
-            {
-                File.AppendAllText(_logFilePath, sb.ToString());
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"LLMLogger: Failed to log critic evaluation: {ex.Message}");
-        }
-    }
-    
-    /// <summary>
     /// Logs session statistics.
     /// </summary>
     public static void LogStatistics(int totalRequests, int successCount, int failureCount, double avgDurationMs)
@@ -397,50 +363,6 @@ public static class LLMLogger
     {
         if (string.IsNullOrWhiteSpace(text)) return 0;
         return text.Split(new[] { ' ', '\t', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries).Length;
-    }
-    
-    /// <summary>
-    /// Logs the second Critic pass evaluation (difficulty and failure consequences).
-    /// </summary>
-    public static void LogCriticSecondPass(
-        string actionText,
-        string difficulty,
-        double difficultyScore,
-        string mostPlausibleFailure,
-        Dictionary<string, double> failureConsequencePlausibilities)
-    {
-        if (!_isEnabled || _logFilePath == null) return;
-        
-        try
-        {
-            var sb = new StringBuilder();
-            sb.AppendLine($"[{DateTime.Now:HH:mm:ss.fff}] CRITIC SECOND PASS - VerbAction Difficulty Evaluation");
-            sb.AppendLine($"{'-',-80}");
-            sb.AppendLine($"ACTION:");
-            sb.AppendLine($"  {actionText}");
-            sb.AppendLine();
-            sb.AppendLine($"DIFFICULTY:");
-            sb.AppendLine($"  Label: {difficulty}");
-            sb.AppendLine($"  Score: {difficultyScore:F4} ({difficultyScore * 100:F1}%)");
-            sb.AppendLine();
-            sb.AppendLine($"FAILURE CONSEQUENCE PLAUSIBILITIES:");
-            foreach (var kvp in failureConsequencePlausibilities.OrderByDescending(kvp => kvp.Value))
-            {
-                sb.AppendLine($"  {kvp.Key,-20}: {kvp.Value:F4} ({kvp.Value * 100:F1}%)");
-            }
-            sb.AppendLine();
-            sb.AppendLine($"SELECTED FAILURE: {mostPlausibleFailure}");
-            sb.AppendLine($"{'=',-80}\n");
-            
-            lock (_lockObject)
-            {
-                File.AppendAllText(_logFilePath, sb.ToString());
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"LLMLogger: Failed to log second critic pass: {ex.Message}");
-        }
     }
     
     /// <summary>

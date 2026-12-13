@@ -33,7 +33,7 @@ wait mode Dialogue 60
 # The verb had to succeed for there to be a conversation; the roll under test is the resolution's.
 strategy fail-dice
 advance 20 180
-click option 0
+click option 2  # "My name is …": every branch is voiced, in tree order
 advance 20 180
 click option 0
 advance 20 180

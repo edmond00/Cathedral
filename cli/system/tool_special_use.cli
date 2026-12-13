@@ -11,7 +11,7 @@
 #   * the combination is ACCEPTED against a verb that admits no implement. This is the only road
 #     into an excluded act, and the reason exclusion can be a category rather than a case-by-case
 #     judgement: the item declares what it is for, from its own side;
-#   * it is accepted with NO critic call and NO noetic cost, so the budget is unchanged across it.
+#   * reaching for it costs one noetic point, as every implement reached for does.
 #
 # The proof of acceptance is the reformulated action: a combination that is accepted rewrites the
 # act to incorporate the implement and offers THAT as a second act. Refusal leaves one act,
@@ -45,13 +45,12 @@ click tool
 regions
 advance 12 180
 
-# Accepted: the reformulated act hangs under the first as a second act, and the budget did not move.
+# Accepted: the reformulated act hangs under the first as a second act.
 regions
 inspect noetic
 
-# Unchanged: an accepted combination is free. The deliberation took the pool from 3 to 2 and
-# nothing since has touched it.
-expect-state noetic points=3/5
+# Look, thought and means took the pool from 5 to 2; the implement took one more.
+expect-state noetic points=1/5
 expect-state noetic tool_proficiency=Low
 
 click act 1

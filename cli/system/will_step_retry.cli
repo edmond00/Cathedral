@@ -1,18 +1,13 @@
-# will_step_retry — a step on a will's way is carried out by a judged means, and tried again if refused
+# will_step_retry — a step on a will's way is carried out by a ranked means, and another if refused
 #
 # Lockpicking is a will to unlock a door; from the Test Field its first step is the walk to the yard
-# (see will_path.cli). That walk is not what the will wants, so its means is judged like any goal's,
-# and the means may refuse it: pinned to Bushcraft, the first willingness answer is "unwilling"
-# (--refuse-means 1). Medium doubt gives the thinking one retry, so the same step comes back
-# with a means not yet tried, is carried out — by Hunt, at seed 42 — and reaches the button. The
-# will's own goal is never retried this way: a will with Action carries it out itself and cannot
-# refuse it.
+# (see will_path.cli). That walk is not what the will wants, so its means are ranked like any act's
+# and one may refuse it (--refuse-means 1). The refusal hangs under the thought and its symbol
+# is gone; the next means beside the thought is asked for another point, carries the step out, and
+# the act waits to be rolled. The will's own goal is never refused this way: a will with Action
+# carries it out itself and cannot refuse it.
 #
-# --means-only bushcraft cannot hold on the retry, whose pool has Bushcraft crossed off; that miss is
-# the point, hence allow-flag-miss.
-#
-# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --grant-mm lockpicking,bushcraft --grant-item hairpin --location-type test --location-id 0 --start-area "Test Field" --period dawn --means-only bushcraft --refuse-means 1
-
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --grant-mm lockpicking,bushcraft --grant-item hairpin --location-type test --location-id 0 --start-area "Test Field" --period dawn --refuse-means 1
 wait
 click menu New
 wait mode ProtagonistCreation 20
@@ -20,7 +15,6 @@ click continue
 wait mode WorldView 60
 travel here
 wait mode LocationInteraction 60
-
 advance 12 180
 expect-state will "will lockpicking steps=2 first="
 
@@ -28,12 +22,17 @@ click observe "Test Yard" with childhood_memory
 advance 12 180
 click think "Test Yard" with lockpicking
 advance 12 180
+expect-state texts "To get there I must first"
+
+# Bushcraft refuses: a refusal under the thought, and no act yet. (Butchery, a will whose own
+# way also runs through the yard, would never refuse the walk, so the means is named.)
+click means bushcraft
+advance 12 180
+expect-state trees refusal
+expect-no-state trees act state=waiting verb=move
+
+# The next means takes the step on.
 click means
 advance 12 180
-expect-state texts "To get there I must first"
-expect-state texts "That will not do, and I think again"
-expect-state texts "another way"
 expect-state trees act state=waiting verb=move
-
-allow-flag-miss --means-only
 quit

@@ -63,6 +63,27 @@ public class ThinkingExecutor
     }
 
     /// <summary>
+    /// A will shown a thing that offers it nothing: what it wants, and that this does nothing for
+    /// it — or, with no way in the place at all (<paramref name="way"/> null), that only leaving
+    /// offers it. Only a script reaches it: a will has no <c>?</c> on such a thing.
+    /// </summary>
+    public async Task<string> WillDeclinesAsync(
+        ModusMentis will, NarrativeAnchor about, Scene.ActionPath? way, PartyMember actor,
+        WorldContext worldContext, int locationId, PreviewPart? part, CancellationToken ct = default)
+    {
+        int slot = await _slotManager.GetOrCreateSlotForModusMentisAsync(will);
+        _llmManager.ResetInstance(slot);
+        (about as INpcContextLabelStampable)?.StampContextLabel(actor, worldContext, locationId);
+        string target = about is ObservationObject { DescriptionIsClause: true } clause
+            ? clause.NeutralPhrase : about.ToNaturalLanguageString();
+        string neutral = way != null
+            ? NeutralNarration.WillReasoningNotThisWay(target, way, will.Will!.PurposeOf(way), actor)
+            : NeutralNarration.WillReasoningNotHere(target, will.Will!.Purpose);
+        Console.WriteLine($"ThinkingExecutor: [{will.DisplayName}] wants nothing of '{target}'");
+        return await VoiceAsync(slot, will, neutral, NarrationKind.Reasoning, part, ct);
+    }
+
+    /// <summary>
     /// The means takes the act on: <paramref name="goal"/> in <paramref name="means"/>'s own words,
     /// as an act waiting to be carried out at <paramref name="difficulty"/>.
     /// </summary>

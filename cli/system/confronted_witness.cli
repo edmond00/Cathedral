@@ -7,8 +7,6 @@
 # does not answer him (contemplating him) is refused, before any roll — the witness-side twin of an
 # enemy in the room. Walking off to the next area used to end it for the price of one move.
 #
-# --doubt low: one try, no iterative thinking — a retry would step around the refusal this script is
-# about (see thinking_iterates.cli and thinking_click_rules_not_retried.cli for the retries).
 # --organs encephalon=2: a look, a thought, a failed act and a second thought are more points than
 # the seed's own pool holds.
 #

@@ -281,6 +281,7 @@ public sealed class CliDriver
                 case "strategy":    CmdStrategy(rest);                break;
                 case "goal":        CmdGoal(rest);                    break;
                 case "means":       CmdMeans(rest);                   break;
+                case "refuse-focus": CmdRefuseFocus(rest);            break;
                 case "observe":     CmdObserve(rest);                 break;
                 case "fight-end":   CmdFightEnd(rest);                break;
                 case "fight-deplete": CmdFightDeplete(rest);          break;
@@ -543,7 +544,7 @@ public sealed class CliDriver
           key <escape|…>            send a key
           scroll up|down [n]        scroll a conversation's history buffer
         Control
-          strategy <succeed|fail-dice|fail-plausibility|auto>
+          strategy <succeed|fail-dice|auto>
                                     pin action outcomes (needs --debug)
           goal <verb-id|none>       pin the act a thought comes to to one verb (e.g. `goal tame`),
                                     set before the `click think` it should apply to
@@ -1397,6 +1398,14 @@ public sealed class CliDriver
         string name = rest.Trim().Trim('"');
         var (symbol, error) = n.CliFindSymbol(what, name, area, listenerName: listener);
         if (symbol == null) { CliMode.Emit($"error: {error}"); return null; }
+        // An unnamed means or implement is reported as the one it came to.
+        if (name.Length == 0)
+            name = symbol switch
+            {
+                MeansSymbol m => m.Mind.ModusMentisId,
+                ToolSymbol t  => t.Item.ItemId,
+                _             => name,
+            };
         return (n, symbol, what, name, mind);
     }
 
@@ -2038,6 +2047,16 @@ public sealed class CliDriver
 
         Config.Debug.MeansOnly = want;
         CliMode.Emit($"ok: means={want}");
+    }
+
+    /// <summary>
+    /// Turns <c>--refuse-focus</c> on or off mid-script, so one script can have a mind turn from a
+    /// thing and then let another member look at it.
+    /// </summary>
+    private static void CmdRefuseFocus(string[] a)
+    {
+        if (a.Length > 0) Config.Debug.RefuseFocus = a[0].ToLowerInvariant() is "on" or "yes" or "true";
+        CliMode.Emit($"ok: refuse-focus={(Config.Debug.RefuseFocus ? "on" : "off")}");
     }
 
     private void CmdFightEnd(string[] a)

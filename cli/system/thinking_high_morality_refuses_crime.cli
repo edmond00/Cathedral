@@ -1,19 +1,12 @@
-# thinking — a principled means refuses a crime while it is thought out, not after the click
+# thinking — a principled means refuses a crime when it is asked, and the next means may take it
 #
-# Ripelore chooses to steal from the chest and Discipline, a high-morality action modus mentis, is
-# pinned as the means. HighMoralityRefusesCrimeRule refuses it during the think, unasked: the
-# refusal is narrated and no button is produced — the act is never offered, so no point can be
-# spent attempting it. The refusal reaches the proposal ledger like any other: Learned Research,
-# a different mind, is still offered stealing, and since it was refused once already this phase the
-# means is narrowed to those the willingness rules let through. `means none` hands the draw back to
-# the RNG, so the button can only appear if that narrowing kept Discipline out.
+# Ripelore thinks of stealing from the chest and Discipline, a high-morality action modus mentis, is
+# pinned as the means. HighMoralityAvoidsCrimeRule bars it: asked, it refuses in its own voice and
+# no act is produced, so nothing waits to be rolled. The thought stays, with its other means beside
+# it: once the pin is handed back (`means none`), the next means asked is one no rule bars — at seed
+# 42 a discreet one — and the steal waits to be rolled.
 #
-# Buttons are asserted as "] <goal>" — the tail of "[Knack ●] steal …" — which the prose never
-# contains. Ripelore is chosen by id: the popup is sorted by name, so its first entry is not it.
-#
-# --doubt low: one try, no iterative thinking — a retry would step around the refusal
-# this script is about (see thinking_iterates.cli and thinking_click_rules_not_retried.cli for the retries).
-# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --start-area "Test Room" --period night --observe-only "Test Chest" --grant-mm discipline,knack,scientific_research --means-only discipline
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --start-area "Test Room" --period night --observe-only "Test Chest" --grant-mm discipline,knack,scientific_research --means-only discipline --organs all=4
 
 wait
 click menu New
@@ -36,14 +29,11 @@ click think "Test Chest" with ripelore
 advance 12 180
 click means
 advance 12 180
-expect-state texts "against every principle I hold"
+expect-state texts "against every principle"
 expect-no-state trees verb=steal
 
-# Learned Research: still offered stealing, carried out by a means that would not refuse. At seed 42
-# the draw lands on Stealth, a discreet means, whose button reads "[Stealth ⟐] discreetly steal …".
+# The same thought, another means: one no rule bars carries the steal out.
 means none
-click think "Test Chest" with scientific_research
-advance 12 180
 click means
 advance 12 180
 expect-state trees verb=steal

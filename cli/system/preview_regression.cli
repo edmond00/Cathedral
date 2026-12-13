@@ -35,13 +35,17 @@ expect CONTINUE
 click continue
 wait
 
+# Thinking committed: the thought hangs under the element, its means beside it.
+expect-state texts "I want to"
+click means
+wait 45
+
 # Action preview: the action line always opens with "I will".
 expect I will
 click continue
 wait
 
-# Thinking committed: the act hangs under the thought.
-expect-state texts "I want to"
+# The act hangs under the thought.
 expect-state trees act state=waiting
 
 click act 0

@@ -53,7 +53,7 @@ expect Good day
 regions
 
 # Walk a branch to its resolution. Two replies is the shortest route through this tree.
-click option 0
+click option 2  # "My name is …": every branch is voiced, in tree order
 advance 20 180
 regions
 click option 0

@@ -34,7 +34,7 @@ wait mode Dialogue 60
 advance 20 180
 
 # Two replies to the resolution, the roll, the outcome.
-click option 0
+click option 2  # "My name is …": every branch is voiced, in tree order
 advance 20 180
 click option 0
 advance 20 180

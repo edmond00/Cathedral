@@ -883,7 +883,7 @@ public partial class NarrativeController
             {
                 var failPart = _previewSession.BeginPart(PreviewTitles.For(actionMind));
                 string failText = await _actionExecutor.OutcomeNarrator.NarrateItemCombinationFailureAsync(
-                    action, item, actionMind, "", failure, preview: failPart.Sink);
+                    action, item, actionMind, failure, preview: failPart.Sink);
                 var failBlock = new NarrationBlock(NarrationBlockType.Outcome, actionMind, failText, Actions: null, ChainOrigin: action.ChainOrigin);
                 CommitOnContinue(failPart, () =>
                 {

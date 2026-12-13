@@ -191,7 +191,48 @@ dotnet run --no-build -- --fit-audit
 ```
 
 The audit names every type without a row, every row breaking a sum or a count, and every table
-fault (a type written twice).
+fault (a type written twice). Its balance half reads a sample of real decisions: a mind never the
+best fit anywhere, a mind that beats another everywhere, refusal rates outside their bands.
+
+### Reviewing a sample of decisions
+
+A table lookup has no judgement of its own, so an inconsistency is found by reading what it
+decided. `--fit-sample` writes one JSON line per decision taken in real places:
+
+```bash
+dotnet run --no-build -- --fit-sample /tmp/fit.jsonl     # a few thousand lines, deterministic for a seed
+```
+
+Two shapes of line. A **decision** has `Kind` (`look`, `think`, `means`, `reply`, `tool`), `Where`,
+`Thing` (what it is about, as the tables know it), `Act`, `Mind`, `Fit`, `Answer` (looks / refuses,
+thinks / silent, eager … unwilling, says, apt … useless), `Standing`, `Next` (the minds that came
+next, with their fit) and, for a look, `Class` and `Among`. A **question** has `Judge`, `Mind`,
+`Object`, `Act`, `Options` and their `Scores` side by side, and `Answer` (the option ranked first).
+
+The procedure:
+
+1. **Read by kind, a few hundred lines each**, grouped by `Thing` (`jq -c 'select(.Kind=="look")'`
+   then sort by `.Thing`). For each line ask the one question a player would: *is this the mind I
+   would expect to look at, think of, or carry out this?* A gardener's mind on a herb bed, yes; a
+   butcher's mind on a lockbox, no.
+2. **Flag every surprise with its numbers**: the mind, its fit, and the `Next` minds. A surprise is
+   one of four faults, each fixed in one table:
+   - the mind is drawn to the wrong thing → its row in `MindAffinities`;
+   - the thing is about the wrong thing → its row in `ElementAspects`;
+   - the act needs or is the wrong thing → `VerbProfiles`;
+   - the implement can do the wrong thing → `ItemAffordances`.
+   Decide which side is wrong by reading both rows; fix the row that is wrong, never the one that
+   would merely move the number.
+3. **Read the refusals apart**: every `refuses` and `unwilling`. A refusal by the best candidate is
+   right when nothing fits; it is a fault when an obvious mind is held and scores under the
+   threshold (raise the row) or when a mind turns from what its own description says it does.
+4. **Read the near ties** (`Next` within 0.1 of `Fit`): there, a fixed tie-break decides, and a
+   row a little off decides the pairing. Note the ones that matter.
+5. **Re-run `--fit-audit` and the sample** after editing rows: a fix for one surprise can make a
+   mind the best fit everywhere, which the balance half then fails.
+
+Report what was read, how many lines, every fault with its numbers and the row changed, and what
+was left as it is and why.
 
 ## Writing the voice: `StyleInstruction` and `PersonaReminder2`
 

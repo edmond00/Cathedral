@@ -142,7 +142,27 @@ public partial class NarrativeController
             // Verb gates read mutable world state (affinity, item presence, …) — re-expand every verb
             // list right before the act is chosen so it can only be one possible now.
             RefreshSceneVerbs();
-            if (Locate(element) is not { } at || PickOffer(element, mind) is not { } offer) { _loading = null; return; }
+            if (Locate(element) is not { } at) { _loading = null; return; }
+
+            // A will a script named for a thing that offers it nothing says so, in its own voice.
+            if (Steers(mind) && string.IsNullOrWhiteSpace(Config.Debug.GoalOnly)
+                && !OffersOf(element).Any(o => ReferenceEquals(o.Pair.Mind, mind)) && WillOfferOf(element, mind) == null)
+            {
+                var path = Cathedral.Game.Narrative.Rules.Choice.WillPriority.PathOf(mind, _scene, new PoV(at.Where, Period), _active);
+                var declinePart = _previewSession.BeginAccumulatingPart(PreviewTitles.For(mind));
+                string said = await _thinkingExecutor.WillDeclinesAsync(mind, at.Anchor, path, _active, _worldContext, _locationId, declinePart);
+                var declined = new NarrationBlock(NarrationBlockType.Thinking, mind, said, Actions: null, ChainOrigin: element.Block);
+                CommitOnContinue(declinePart, () =>
+                {
+                    element.Add(new ThoughtNode(ThoughtNodeKind.Refusal) { Block = declined });
+                    Chronicle(declined);
+                });
+                _loading = null;
+                SpendPoint();
+                return;
+            }
+
+            if (PickOffer(element, mind) is not { } offer) { _loading = null; return; }
             var act = Settled(offer);
             Console.WriteLine($"NarrativeController: {mind.DisplayName} thinks about '{at.Anchor.DisplayName}' in {at.Where.DisplayName} — "
                             + $"'{act.Verbatim}' (fit {offer.Pair.Fit:0.00}{(offer.Pair.ByWill ? ", its will" : "")})");

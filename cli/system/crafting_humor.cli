@@ -25,7 +25,7 @@ click think "Test Old Anvil" with ripelore
 advance 12 180
 click means
 advance 12 180
-click tool
+click tool hammer
 advance 12 180
 click act 1
 advance 12 180
