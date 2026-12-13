@@ -86,7 +86,8 @@ public sealed partial class MapTreeOverlay
             var lit = LitChain(spots);
             // The tips on the card's frame, and the roots inside it.
             PaintRoots(canvas, card, ways, bx, by, w, h, tx, ty, lit.Root);
-            if (!card.Folded) PaintTrunkAndBranches(canvas, spots, tx, ty, by, lit);
+            // The trunk waits for the first thing observed here: a trunk with nothing on it is not drawn.
+            if (!card.Folded && spots.Count > 0) PaintTrunkAndBranches(canvas, spots, tx, ty, by, lit);
             Flush(canvas);
             canvas.Recorder = null;
             // The frame of a confrontation goes over the tips standing on it, so it stays whole.
@@ -267,6 +268,9 @@ public sealed partial class MapTreeOverlay
         var order = gaps.Concat(between).Where(c => canvas.InBounds(c.X, c.Y) && !canvas.IsLine(c.X, c.Y)).ToList();
 
         var tips = Tips(card, ways);
+        // What stands here unobserved is drawn once the place has been seen whole, as its picture
+        // is: the scene box shows the place first, and its symbols come after it. A knot stays.
+        if (!canvas.PictureShown(card.Area)) tips = tips.Where(t => t.Symbol == null).ToList();
         // Where a way's line meets the frame: its symbol stands there, on the line's end.
         (int X, int Y)? PortOf(WayFrame way)
         {

@@ -36,6 +36,7 @@ public partial class NarrativeController
         public Action? Then { get; init; }
         public int Shown;
         public DateTime Start = DateTime.UtcNow;
+        public DateTime Created = DateTime.UtcNow;
         public double StepMs;
         public DateTime? SettledAt;
         public bool Settled => Shown >= Steps.Count - 1;
@@ -47,6 +48,11 @@ public partial class NarrativeController
     private const double WalkStepMs = 90, WalkMaxMs = 6000;
     /// <summary>How long a walker stands where it arrived before what follows is drawn.</summary>
     private const int WalkDwellMs = 650;
+    /// <summary>The longest a walk waits for the tree it leaves to go back into its base.</summary>
+    private const int WitherWaitMs = 2500;
+
+    private static bool InstantWalk
+        => Cli.CliMode.IsActive && !Record.RecordMode.IsActive && !Config.Debug.TreeGrowthForced;
 
     private void StartWalk(List<LocationMap.WalkStep> steps, IReadOnlyList<(Area To, string? Link)> hops,
                            string status, Action? then, HashSet<string>? fresh = null,
@@ -57,14 +63,15 @@ public partial class NarrativeController
         var walk = new MapWalk
         {
             Steps = steps, Hops = hops, Fresh = fresh ?? new(), Status = status, Then = then, Walkers = walkers,
-            // A script has nothing to watch: the walk is settled at once.
-            StepMs = Cli.CliMode.IsActive && !Record.RecordMode.IsActive ? 0 : Math.Min(WalkStepMs, WalkMaxMs / steps.Count),
+            // A script has nothing to watch: the walk is settled at once (unless --tree-growth asks
+            // for the animations a player sees).
+            StepMs = InstantWalk ? 0 : Math.Min(WalkStepMs, WalkMaxMs / steps.Count),
         };
         // A walk waits for the hours to finish passing, and takes over what their Continue would resume.
         if (_timeBox.IsVisible)
         {
             var after = _afterTimeBox;
-            _afterTimeBox = () => { walk.Start = DateTime.UtcNow; _walk = walk; after?.Invoke(); };
+            _afterTimeBox = () => { walk.Start = walk.Created = DateTime.UtcNow; _walk = walk; after?.Invoke(); };
             return;
         }
         _walk = walk;
@@ -98,7 +105,12 @@ public partial class NarrativeController
         if (_walk is not { } walk) return;
         // The tree that stood where the walk sets out goes back into its base first: the walker
         // leaves once it is in.
-        if (_overlay.Withering && walk.Shown == 0) { walk.Start = DateTime.UtcNow; return; }
+        // Never for long: a tree that does not go in (its clock held by a box) does not hold the walk.
+        if (_overlay.Withering && walk.Shown == 0 && (DateTime.UtcNow - walk.Created).TotalMilliseconds < WitherWaitMs)
+        {
+            walk.Start = DateTime.UtcNow;
+            return;
+        }
         if (!walk.Settled)
         {
             int last = walk.Steps.Count - 1;
@@ -110,7 +122,7 @@ public partial class NarrativeController
             if (!walk.Settled) return;
         }
         walk.SettledAt ??= DateTime.UtcNow;
-        bool instant = Cli.CliMode.IsActive && !Record.RecordMode.IsActive;
+        bool instant = InstantWalk;
         if (!instant && (DateTime.UtcNow - walk.SettledAt.Value).TotalMilliseconds < WalkDwellMs) return;
         _walk = null;
         walk.Then?.Invoke();

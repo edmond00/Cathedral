@@ -123,7 +123,7 @@ public partial class NarrativeController
         // goes back in while a walk waits for it.
         _overlay.GrowthPaused = (Busy || _dice.IsVisible || _timeBox.IsVisible || _walk != null
                                  || _previewSession.IsActive || _loading != null)
-                                && !(_walk != null && _overlay.Withering && !_previewSession.IsActive && !_dice.IsVisible);
+                                && !(_walk != null && _overlay.Withering);
 
         // The map is always what is drawn; everything else is a box over it.
         if (_walk is { } walk)

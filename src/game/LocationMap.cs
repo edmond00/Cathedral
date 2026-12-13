@@ -1176,6 +1176,9 @@ public sealed class LocationMap
         /// <summary>Whether the cell is in the picture of a card, above its name.</summary>
         public bool InStrip(int x, int y) => _map.InStrip(x, y);
 
+        /// <summary>Whether the area's scene has been shown whole, where that is waited for (<see cref="StripShown"/>).</summary>
+        public bool PictureShown(Area area) => _map.StripShown?.Invoke(area) ?? true;
+
         /// <summary>Whether a card stands on the cell: nothing hung from a line is drawn over one.</summary>
         public bool IsCard(int x, int y) => InBounds(x, y) && _map._grid.Kind[y * Width + x] == Cell.Box;
 

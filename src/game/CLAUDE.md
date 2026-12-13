@@ -800,7 +800,8 @@ described in places below; their layout engine is the same, turned upward.
   up** from it, out through the card's top edge, and stands a row clear of the frame before it
   branches (the rows start at `by - 3`; the row over the frame is the trunk's alone). It tapers: a
   bar in each half column flush against the other — `▕▏` inside the card, `▐▌` where it leaves it,
-  then `▕▍`, then `▕▏` (`_heavy`). Every observed element of the area **and every observed way
+  then `▕▍`, then `▕▏` (`_heavy`). **No trunk is drawn until something here is observed**: on
+  arrival the avatar stands alone, and the trunk grows with the first branch. Every observed element of the area **and every observed way
   that leaves it** branches off the trunk, sides alternating (`LayChildren`'s `dir`), laid upward
   (`_upward`). A way's branch carries the way's own glyph (`D`, `S`…).
 - **Every leaf has a branch of its own.** A node's children off its row each climb (or fall) by a
@@ -811,7 +812,8 @@ described in places below; their layout engine is the same, turned upward.
   way. The shelf (`└◇─◇─?`) is only the older flat layout's.
 - **What is not yet observed stands on the card's frame** (`PaintRoots`): the tray's symbols (one a
   thing, each with its mind; folded with a count outside the frame when the ring runs out,
-  `FoldTips`) down the sides a cell apart, then along the foot, then in the cells between — never on
+  `FoldTips`) — **once the place has been seen whole**, as its picture is (`MapCanvas.PictureShown`,
+  the same `StripShown`) — down the sides a cell apart, then along the foot, then in the cells between — never on
   the top, where the trunk leaves, nor on a line. **A way stands where its line meets the frame**
   (`canvas.WayCells`), so the line runs on from it; there is no way symbol on a line any more, and
   no far root. Each keeps its cell for the visit (`_slots`, by element or way key, while the card
@@ -857,11 +859,14 @@ described in places below; their layout engine is the same, turned upward.
   ago goes back into its base (`StartWither`, `PaintWither`): everything the tree draws is recorded
   each frame (`MapCanvas.Recorder`), each cell ranked by its distance from the base along the tree,
   and the cells furthest out vanish first, at `WitherRate` steps a second, ticking as growth does.
-  **The walker waits for it** (`AdvanceWalk` holds its first step while `Withering`), and the tree
+  **The walker waits for it** (`AdvanceWalk` holds its first step while `Withering`, never longer
+  than `WitherWaitMs`), and the wither's clock runs while it waits whatever box is pending — a walk
+  hides the preview box, so a coda still being written (an emotion) once froze the wither and the
+  walk with it, for good. The tree
   where the walk ends grows once the member stands there. The replay is paint only: it answers no
   click, and it stands only where the tree now drawn does not. An element folded on its own is not
-  animated. Instant under `--cli` unless `--tree-growth` (`Config.Debug.TreeGrowthForced`) — a
-  `snap` after `--tree-growth` catches it mid-growth.
+  animated. Instant under `--cli` unless `--tree-growth` (`Config.Debug.TreeGrowthForced`), which
+  also gives walks their time (`InstantWalk`) — a `snap` after `--tree-growth` catches it mid-growth.
 
 **The trees are laid out, every frame, where there is room** (`MapTreeOverlay.Layout.cs`). Rows of
 cards stand `TreeRoom` apart (the map's layout is routed once and does not move as trees grow), but
