@@ -64,6 +64,9 @@ public sealed class LocationMap
     /// </summary>
     public bool Narration { get; init; }
 
+    /// <summary>The location the map is of: what a card's picture is seeded from.</summary>
+    public int LocationId { get; set; }
+
     /// <summary>
     /// Draws nothing of its own — no panel, no card, no line, no way out, no pad — and names nothing
     /// under the pointer but what the overlay drew: the layout is kept only as the ground the
@@ -96,7 +99,13 @@ public sealed class LocationMap
 
     // Box and spacing, in cells. An area is a card: two rows of name on a coloured band, one of
     // detail under it. The gaps leave a lane or two for lines between the margin a box keeps clear.
-    private const int BoxW = 18, BoxH = 3;
+    private const int BoxW = 18;
+    /// <summary>
+    /// A card's rows. The narration's cards carry a picture of the place above the name
+    /// (<see cref="StripRows"/>); every other map keeps the plain three.
+    /// </summary>
+    private int BoxH => 3 + StripRows;
+    private int StripRows => Narration ? 5 : 0;
     private const int AreaPitchX = BoxW + 10;
     /// <summary>Rows left under a card of the narration's map for the trees hanging from it.</summary>
     private const int TreeRoom = 12;
@@ -159,6 +168,15 @@ public sealed class LocationMap
     private static readonly Vector4 DashedLine      = Config.Colors.GoldYellow;
     private static readonly Vector4 ViewLine        = Config.Colors.DarkGray40;
     private static readonly Vector4 LitLine         = Config.Colors.BrightYellow;
+    // The narration's old map: roads one plane under the trees' ink, and a panel's thin rule.
+    private static readonly Vector4 OldRoad         = new(0.400f, 0.360f, 0.240f, 1f);
+    private static readonly Vector4 OldDoorRoad     = new(0.520f, 0.430f, 0.180f, 1f);
+    private static readonly Vector4 OldViewRoad     = new(0.300f, 0.300f, 0.290f, 1f);
+    private static readonly Vector4 OldUnknownRoad  = new(0.190f, 0.190f, 0.195f, 1f);
+    private static readonly Vector4 OutdoorRule     = new(0.330f, 0.295f, 0.180f, 1f);
+    private static readonly Vector4 CardRule        = new(0.300f, 0.285f, 0.230f, 1f);
+    private static readonly Vector4 HereRule        = new(0.600f, 0.520f, 0.260f, 1f);
+    private static readonly Vector4 InteriorRule    = new(0.290f, 0.210f, 0.350f, 1f);
     private static readonly Vector4 PartyInk        = Config.Colors.White;
     public  static readonly Vector4 IconOn          = Config.Colors.GoldYellow;
     private static readonly Vector4 IconOnAlt       = Config.Colors.MediumYellow;
@@ -241,6 +259,15 @@ public sealed class LocationMap
     private readonly Dictionary<Link, Known> _paintedLinkKnown = new();
     private Link?[] _lineAt = Array.Empty<Link?>();
     private Area? _paintedHere;
+
+    // The half cells drawn over the map (MapCanvas.PutHalf): four to a canvas cell, in reading
+    // order, and which canvas cells carry them. A write to a cell's own glyph takes them away, as a
+    // write to a terminal cell takes the fine layer's mark away.
+    private char[] _fineG = Array.Empty<char>();
+    private Vector4[] _fineFg = Array.Empty<Vector4>();
+    private Vector4[] _fineBg = Array.Empty<Vector4>();
+    private bool[] _fineOn = Array.Empty<bool>();
+    private static readonly Vector4 NoGround = Config.Colors.Transparent;
 
     /// <summary>How much the party knows of an area or a way, which is how it is drawn.</summary>
     private enum Known
@@ -495,7 +522,21 @@ public sealed class LocationMap
                 int cx = _viewX + x;
                 if (cx < 0 || cx >= _canvasW) continue;
                 int c = cy * _canvasW + cx;
-                terminal.SetCell(left + x, mapTop + y, glyphs[c], fgs[c], bgs[c]);
+                if (!_fineOn[c])
+                {
+                    terminal.SetCell(left + x, mapTop + y, glyphs[c], fgs[c], bgs[c]);
+                    continue;
+                }
+                // A cell drawn in half cells keeps a glyph of its own for `dump` (the first of its
+                // halves that is not blank), inked invisibly: the map's ground is see-through, so
+                // the halves stand on the cell's own ground and not on a second veil of their own.
+                char shown = ' ';
+                for (int q = 0; q < 4 && shown == ' '; q++) shown = _fineG[c * 4 + q];
+                terminal.SetCell(left + x, mapTop + y, shown, NoGround, bgs[c]);
+                for (int q = 0; q < 4; q++)
+                    terminal.Fine.SetCell((left + x) * 2 + q % 2, (mapTop + y) * 2 + q / 2,
+                                          _fineG[c * 4 + q], _fineFg[c * 4 + q], _fineBg[c * 4 + q]);
+                terminal.MarkFine(left + x, mapTop + y);
             }
         }
 
@@ -533,12 +574,21 @@ public sealed class LocationMap
         var bgs = new Vector4[w * h];
         Array.Fill(glyphs, ' ');
         Array.Fill(bgs, Canvas);
+        if (_fineOn.Length != w * h)
+        {
+            _fineOn = new bool[w * h];
+            _fineG = new char[w * h * 4];
+            _fineFg = new Vector4[w * h * 4];
+            _fineBg = new Vector4[w * h * 4];
+        }
+        else Array.Clear(_fineOn);
 
         void Put(int x, int y, char ch, Vector4 fg, Vector4? bg = null)
         {
             if (x < 0 || y < 0 || x >= w || y >= h) return;
             int c = y * w + x;
             glyphs[c] = ch; fgs[c] = fg;
+            _fineOn[c] = false;
             if (bg is { } b) bgs[c] = b;
         }
 
@@ -592,6 +642,28 @@ public sealed class LocationMap
                 .Select(AreaKnown).DefaultIfEmpty(Known.Unknown).Max();
             float k = KnownShade(sectionKnown);
             fill = Shade(fill, k); frame = Shade(frame, k); tab = Shade(tab, k); ink = Shade(ink, k);
+            bool named = sectionKnown != Known.Unknown;
+            if (Narration)
+            {
+                // The narration's map is an old map: a thin rule round each panel, rounded at the
+                // corners, and the name in a cartouche on the top rule.
+                var rule = Shade(section.IsInterior ? InteriorRule : OutdoorRule, k);
+                for (int y = sy; y < sy + sh; y++)
+                    for (int x = sx; x < sx + sw; x++)
+                    {
+                        bool top = y == sy, bottom = y == sy + sh - 1, left = x == sx, right = x == sx + sw - 1;
+                        char g = top && left ? '╭' : top && right ? '╮' : bottom && left ? '╰' : bottom && right ? '╯'
+                               : top || bottom ? '─' : left || right ? '│' : ' ';
+                        Put(x, y, g, rule, fill);
+                    }
+                string cartouche = "┤ " + (named ? title.Trim() : "???") + " ├";
+                for (int i = 0; i < cartouche.Length && sx + 3 + i < sx + sw - 2; i++)
+                {
+                    bool word = i > 1 && i < cartouche.Length - 2;
+                    Put(sx + 3 + i, sy, cartouche[i], word ? (named ? ink : UnknownInk) : rule, fill);
+                }
+                continue;
+            }
             for (int y = sy; y < sy + sh; y++)
                 for (int x = sx; x < sx + sw; x++)
                 {
@@ -599,11 +671,26 @@ public sealed class LocationMap
                     Put(x, y, ' ', fill, edge ? frame : fill);
                 }
             // A building nobody has seen into or up to keeps its name.
-            bool named = sectionKnown != Known.Unknown;
             string shown = named ? title : " ??? ".PadRight(title.Length);
             for (int i = 0; i < shown.Length; i++)
                 Put(sx + 2 + i, sy, shown[i], named ? ink : UnknownInk, tab);
         }
+
+        if (Narration) PaintGround(new MapCanvas(this, glyphs, fgs, bgs), visited);
+
+        // The narration's cards stand in a thin frame, rounded at the corners, which a line
+        // reaching the card crosses.
+        if (Narration)
+            foreach (var (area, (bx, by)) in _boxAt)
+            {
+                var known = AreaKnown(area);
+                bool isHere = here != null && area.Id == here.Id;
+                var rule = isHere ? HereRule : known == Known.Visited ? CardRule : known == Known.Seen ? Shade(CardRule, 0.6f) : Shade(CardRule, 0.4f);
+                int x0 = bx - 1, x1 = bx + BoxW, y0 = by - 1, y1 = by + BoxH;
+                for (int x = x0 + 1; x < x1; x++) { Put(x, y0, '─', rule); Put(x, y1, '─', rule); }
+                for (int y = y0 + 1; y < y1; y++) { Put(x0, y, '│', rule); Put(x1, y, '│', rule); }
+                Put(x0, y0, '╭', rule); Put(x1, y0, '╮', rule); Put(x0, y1, '╰', rule); Put(x1, y1, '╯', rule);
+            }
 
         // Lines, from what each cell's sides are.
         for (int c = 0; c < w * h; c++)
@@ -616,8 +703,13 @@ public sealed class LocationMap
             {
                 // Two nets crossing: the horizontal one runs heavy over a light vertical.
                 int horizontalNet = (grid.MaskA[c] & Horizontal) != 0 ? grid.NetA[c] : grid.NetB[c];
-                Put(x, y, '┿', LineColor(horizontalNet, known));
+                Put(x, y, Narration ? '┼' : '┿', LineColor(horizontalNet, known));
             }
+            else if (Narration)
+                // The old map's roads: thin, rounded, a door's or a stair's dashed, and a way
+                // nobody knows only dotted in.
+                Put(x, y, RoadGlyph(grid.MaskA[c], known == Known.Unknown ? 2 : _netDashed[grid.NetA[c]] ? 1 : 0),
+                    LineColor(grid.NetA[c], known));
             else
                 // An unknown way is drawn plain whatever it is: its kind is not known either.
                 Put(x, y, LineGlyph(grid.MaskA[c], _netDashed[grid.NetA[c]] && known != Known.Unknown),
@@ -648,9 +740,11 @@ public sealed class LocationMap
                 // Not even whose ground it is: an unknown private room looks like any other.
                 band = UnknownBand; fill = UnknownFill; ink = UnknownInk;
             }
+            int nameRow = by + StripRows;
             for (int y = by; y < by + BoxH; y++)
                 for (int x = bx; x < bx + BoxW; x++)
-                    Put(x, y, ' ', DarkText, y < by + 2 ? band : fill);
+                    Put(x, y, ' ', DarkText, y < nameRow ? UnknownFill : y < nameRow + 2 ? band : fill);
+            if (StripRows > 0) PaintStrip(new MapCanvas(this, glyphs, fgs, bgs), area, bx, by, isHere, known, period);
 
             // The overlay's tokens stand at the right of the name's first row, and what it puts
             // before the name (the scene's eye) at its left.
@@ -660,7 +754,7 @@ public sealed class LocationMap
                      : WrapName(area.DisplayName, BoxW - 2 - lead - (tokenRoom > 0 ? tokenRoom + 1 : 0), BoxW - 2);
             for (int line = 0; line < name.Count; line++)
                 for (int i = 0; i < name[line].Length; i++)
-                    Put(bx + 1 + (line == 0 ? lead : 0) + i, by + line, name[line][i], ink);
+                    Put(bx + 1 + (line == 0 ? lead : 0) + i, nameRow + line, name[line][i], ink);
 
             // The narration's third row is the overlay's: what stands in the area.
             if (Narration) continue;
@@ -723,14 +817,118 @@ public sealed class LocationMap
         return (glyphs, fgs, bgs);
     }
 
-    private Vector4 NetColor(int net) => _netView[net] ? ViewLine : _netDashed[net] ? DashedLine : SolidLine;
+    private Vector4 NetColor(int net) => Narration
+        ? (_netView[net] ? OldViewRoad : _netDashed[net] ? OldDoorRoad : OldRoad)
+        : _netView[net] ? ViewLine : _netDashed[net] ? DashedLine : SolidLine;
 
     private Vector4 LineColor(int net, Known known) => known switch
     {
         Known.Visited => NetColor(net),
-        Known.Seen    => Shade(NetColor(net), 0.45f),
-        _             => UnknownLine,
+        Known.Seen    => Shade(NetColor(net), Narration ? 0.6f : 0.45f),
+        _             => Narration ? OldUnknownRoad : UnknownLine,
     };
+
+    /// <summary>
+    /// The thin glyph of a road on the narration's old map: <paramref name="style"/> 0 a road, 1 a
+    /// door's or a stair's dashes, 2 the dots of a way nobody knows. Corners are rounded.
+    /// </summary>
+    private static char RoadGlyph(int mask, int style)
+    {
+        const int n = 1 << N, e = 1 << E, s = 1 << S, wv = 1 << W;
+        return mask switch
+        {
+            n or s or (n | s)       => style switch { 0 => '│', 1 => '┆', _ => '┊' },
+            e or wv or (e | wv)     => style switch { 0 => '─', 1 => '┄', _ => '┈' },
+            n | e                   => '╰',
+            e | s                   => '╭',
+            s | wv                  => '╮',
+            wv | n                  => '╯',
+            n | e | s               => '├',
+            e | s | wv              => '┬',
+            s | wv | n              => '┤',
+            wv | n | e              => '┴',
+            _                       => '┼',
+        };
+    }
+
+    /// <summary>
+    /// The picture on a card of the narration's map, in half cells above its name: where the party
+    /// stands in its own colours, anywhere else they have been scraped back to a dim purple, as on an
+    /// old map written over. A card nobody has stood in has none: three dots where it would be.
+    /// </summary>
+    private void PaintStrip(MapCanvas canvas, Area area, int bx, int by, bool isHere, Known known, TimePeriod period)
+    {
+        var art = known == Known.Visited
+            ? Cathedral.Game.AreaArt.AreaPictures.Strip(area, LocationId, period, 2 * BoxW, 2 * StripRows)
+            : null;
+        if (art == null)
+        {
+            var dots = known == Known.Seen ? Shade(UnknownInk, 0.8f) : Shade(UnknownInk, 0.5f);
+            int mid = by + StripRows / 2;
+            canvas.Put(bx + BoxW / 2 - 2, mid, '·', dots);
+            canvas.Put(bx + BoxW / 2, mid, '·', dots);
+            canvas.Put(bx + BoxW / 2 + 2, mid, '·', dots);
+            return;
+        }
+        for (int j = 0; j < art.H; j++)
+            for (int i = 0; i < art.W; i++)
+            {
+                int k = j * art.W + i;
+                var fg = Cathedral.Game.AreaArt.AreaPictures.ToColor(art.Fg[k]);
+                var bg = Cathedral.Game.AreaArt.AreaPictures.ToColor(art.Bg[k]);
+                if (!isHere) { fg = Scraped(fg, 0.55f); bg = Scraped(bg, 0.40f); }
+                canvas.PutHalf(2 * bx + i, 2 * by + j, art.G[k], fg, bg);
+            }
+
+        // Grey, and a little purple: what is left of a picture written over.
+        static Vector4 Scraped(Vector4 c, float light)
+        {
+            float l = (0.299f * c.X + 0.587f * c.Y + 0.114f * c.Z) * light;
+            return new Vector4(l * 0.92f, l * 0.74f, l * 1.08f, 1f);
+        }
+    }
+
+    /// <summary>
+    /// The old map's ground: round every card the party has stood in, a sparse texture of the kind
+    /// of place it is (<see cref="MapGround"/>), thickest beside the card and gone within a few
+    /// cells, inside the card's own panel. Nowhere nobody has been. Lines, cards and the trees drawn
+    /// later take their cells back.
+    /// </summary>
+    private void PaintGround(MapCanvas canvas, HashSet<Area> visited)
+    {
+        var grid = _overlay ?? _grid;
+        foreach (var area in visited)
+        {
+            if (!_boxAt.TryGetValue(area, out var at)) continue;
+            var panel = _sectionBoxes.FirstOrDefault(b => at.X >= b.X && at.X < b.X + b.W && at.Y >= b.Y && at.Y < b.Y + b.H);
+            if (panel.Section == null) continue;
+            var tex = MapGround.For(area, panel.Section.IsInterior);
+            int salt = area.StableKey.Aggregate(17, (h, ch) => unchecked(h * 31 + ch));
+            float cx = at.X + BoxW / 2f, cy = at.Y + BoxH / 2f;
+            const int ReachX = 13, ReachY = 6;
+            int x0 = Math.Max(panel.X + 1, at.X - ReachX), x1 = Math.Min(panel.X + panel.W - 2, at.X + BoxW + ReachX);
+            int y0 = Math.Max(panel.Y + 1, at.Y - ReachY), y1 = Math.Min(panel.Y + panel.H - 2, at.Y + BoxH + ReachY);
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    int c = y * canvas.Width + x;
+                    if (grid.Kind[c] is Cell.Box or Cell.BesideBox || grid.NetA[c] != -1) continue;
+                    float dx = Math.Max(0f, Math.Abs(x + 0.5f - cx) - BoxW / 2f) / 1.7f;
+                    float dy = Math.Max(0f, Math.Abs(y + 0.5f - cy) - BoxH / 2f);
+                    float near = 1f - MathF.Sqrt(dx * dx + dy * dy) / 7.5f;
+                    if (near <= 0f) continue;
+                    for (int q = 0; q < 4; q++)
+                    {
+                        int hx = 2 * x + q % 2, hy = 2 * y + q / 2;
+                        float patch = MapGround.Noise(hx * 0.11f, hy * 0.11f, salt);
+                        float chance = tex.Density * MathF.Pow(near, 1.4f) * (0.25f + 0.9f * patch) * 0.42f;
+                        if (MapGround.Hash(hx, hy, salt) >= chance) continue;
+                        char mark = tex.Marks[(int)(MapGround.Hash(hx, hy, salt + 1) * tex.Marks.Length)];
+                        canvas.PutHalf(hx, hy, mark, MapGround.Ink(tex.Hue, near * (0.6f + 0.4f * patch)));
+                    }
+                }
+        }
+    }
 
     /// <summary>How much of its colour a thing keeps at each degree of knowledge.</summary>
     private static float KnownShade(Known known) => known switch
@@ -854,7 +1052,13 @@ public sealed class LocationMap
 
         /// <summary>A card's width and height in cells.</summary>
         public int CardWidth => BoxW;
-        public int CardHeight => BoxH;
+        public int CardHeight => _map.BoxH;
+
+        /// <summary>The row of a card its name starts on, counted from its top: under its picture, if it has one.</summary>
+        public int CardNameRow => _map.StripRows;
+
+        /// <summary>Whether one of the map's lines runs through the cell.</summary>
+        public bool IsLine(int x, int y) => InBounds(x, y) && (_map._overlay ?? _map._grid).NetA[y * Width + x] != -1;
 
         /// <summary>The rows under a card an overlay may hang its trees on, a blank one left above the next card.</summary>
         public int TreeRows => TreeRoom - 1;
@@ -884,7 +1088,62 @@ public sealed class LocationMap
             if (!InBounds(x, y)) return;
             int c = y * Width + x;
             _glyphs[c] = ch; _fgs[c] = fg;
+            _map._fineOn[c] = false;
             if (bg is { } b) _bgs[c] = b;
+        }
+
+        /// <summary>
+        /// Draws a glyph in a half cell: (2x, 2y) is the top-left quarter of cell (x, y). The cell's
+        /// own glyph gives way to its four halves (the others blank), and stays that way until
+        /// something is <see cref="Put"/> on it. The halves stand on the cell's ground.
+        /// </summary>
+        public void PutHalf(int hx, int hy, char ch, Vector4 fg, Vector4? bg = null)
+        {
+            if (hx < 0 || hy < 0) return;
+            int x = hx / 2, y = hy / 2;
+            if (!InBounds(x, y)) return;
+            int c = y * Width + x;
+            if (!_map._fineOn[c])
+            {
+                _map._fineOn[c] = true;
+                _glyphs[c] = ' ';
+                for (int q = 0; q < 4; q++)
+                {
+                    _map._fineG[c * 4 + q] = ' '; _map._fineFg[c * 4 + q] = fg; _map._fineBg[c * 4 + q] = NoGround;
+                }
+            }
+            int k = c * 4 + (hy % 2) * 2 + hx % 2;
+            _map._fineG[k] = ch; _map._fineFg[k] = fg;
+            // A half's own ground covers the cell's; with none, the cell's shows through.
+            _map._fineBg[k] = bg ?? NoGround;
+        }
+
+        /// <summary>Takes a cell's half cells away, leaving it blank on its ground.</summary>
+        public void ClearHalves(int x, int y)
+        {
+            if (!InBounds(x, y) || !_map._fineOn[y * Width + x]) return;
+            _map._fineOn[y * Width + x] = false;
+            _glyphs[y * Width + x] = ' ';
+        }
+
+        /// <summary>Whether the cell is drawn in half cells.</summary>
+        public bool IsFine(int x, int y) => InBounds(x, y) && _map._fineOn[y * Width + x];
+
+        /// <summary>The glyph in a half cell: a space where nothing was drawn.</summary>
+        public char HalfAt(int hx, int hy)
+        {
+            int x = hx / 2, y = hy / 2;
+            if (hx < 0 || hy < 0 || !InBounds(x, y) || !_map._fineOn[y * Width + x]) return ' ';
+            return _map._fineG[(y * Width + x) * 4 + (hy % 2) * 2 + hx % 2];
+        }
+
+        /// <summary>The ground of a cell.</summary>
+        public Vector4 GroundAt(int x, int y) => InBounds(x, y) ? _bgs[y * Width + x] : Vector4.Zero;
+
+        /// <summary>Sets the ground of a cell, its glyph or its halves kept.</summary>
+        public void Ground(int x, int y, Vector4 bg)
+        {
+            if (InBounds(x, y)) _bgs[y * Width + x] = bg;
         }
 
         /// <summary>
@@ -895,6 +1154,7 @@ public sealed class LocationMap
         {
             if (!InBounds(x, y) || IsCard(x, y)) return;
             _glyphs[y * Width + x] = ' ';
+            _map._fineOn[y * Width + x] = false;
         }
 
         /// <summary>The glyph the map has on a cell: a space where it drew nothing.</summary>
@@ -920,6 +1180,12 @@ public sealed class LocationMap
                     int c = y * Width + x;
                     _fgs[c] = Grey(_fgs[c], ink);
                     _bgs[c] = Grey(_bgs[c], ground);
+                    if (_map._fineOn[c])
+                        for (int q = 0; q < 4; q++)
+                        {
+                            _map._fineFg[c * 4 + q] = Grey(_map._fineFg[c * 4 + q], ink);
+                            _map._fineBg[c * 4 + q] = Grey(_map._fineBg[c * 4 + q], ground);
+                        }
                 }
 
             static Vector4 Grey(Vector4 colour, float light)
@@ -1675,7 +1941,7 @@ public sealed class LocationMap
             }
             // A line already there is crossed: the crossing glyph, in the way out's colour.
             var grid = _overlay ?? _grid;
-            char glyph = grid.NetB[c] != -1 ? '╋' : LineGlyph(mask, dashed: false);
+            char glyph = grid.NetB[c] != -1 ? (Narration ? '┼' : '╋') : Narration ? RoadGlyph(mask, 0) : LineGlyph(mask, dashed: false);
             put(x, y, glyph, ExitLine, null);
         }
         bool lit = Environment.TickCount64 / ExitBlinkMs % 2 == 0;

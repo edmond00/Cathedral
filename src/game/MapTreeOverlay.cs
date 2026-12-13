@@ -192,7 +192,6 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
 {
     // The game's three hues: grey for what is told, yellow for what a click acts on and for gain,
     // purple for enemies and for what failed.
-    private static readonly Vector4 LineInk      = new(0.460f, 0.410f, 0.240f, 1f);
     private static readonly Vector4 DeadInk      = Config.Colors.DarkGray40;
     private static readonly Vector4 DisabledInk  = Config.Colors.DarkGray40;
     private static readonly Vector4 HoverInk     = new(0.04f, 0.04f, 0.04f, 1f);
@@ -234,6 +233,9 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
     {
         if (Frame == null) return;
         _lit.Clear();
+        _taken.Clear();
+        _strokeCells.Clear();
+        _notes.Clear();
         _alarm = Frame.Cards.Any(c => c.Confronted);
         foreach (var card in Frame.Cards)
             if (canvas.CardOf(card.Area) is { } at)
@@ -280,6 +282,18 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
             _lit.Add((exit.X, exit.Y));
         }
 
+        PaintNotes(canvas);
+
+        // The ink clears its own ground: no mark of the old map within a cell of a tree or its words.
+        foreach (var (x, y) in _taken.Concat(_inked).ToList())
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    var n = (x + dx, y + dy);
+                    if (!_strokeCells.Contains(n) && !_inked.Contains(n)) canvas.ClearHalves(n.Item1, n.Item2);
+                }
+        _inked.Clear();
+
         // A confrontation takes the rest of the map out of the light: only the framed cards, what
         // hangs under them and what a click still acts on keep their colours. Nothing else answers
         // while it lasts, and the shade says so before the pointer has to.
@@ -308,7 +322,8 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
             return;
         }
         foreach (var root in card.Roots)
-            Place(canvas, root, x, ref y, live: true);
+            Place(canvas, root, x, ref y, live: true, noteRow: true);
+        Flush(canvas);
     }
 
     private void PaintCard(LocationMap.MapCanvas canvas, CardFrame card, int bx, int by)
@@ -320,7 +335,7 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
             int x = bx + canvas.CardWidth - 1 - card.Tokens.Count + i;
             bool active = ReferenceEquals(card.Tokens[i], Frame.Active);
             // Every member wears the party's face, a beast as a person does.
-            Symbol(canvas, x, by, Config.GlyphSphere.ProtagonistChar,
+            Symbol(canvas, x, by + canvas.CardNameRow, Config.GlyphSphere.ProtagonistChar,
                    active ? Config.Colors.BrightYellow : Config.Colors.Ochre, symbol);
         }
 
@@ -328,7 +343,7 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
         if (card.Scene)
         {
             var eye = new SceneSymbol(card.Area);
-            Symbol(canvas, bx + 1, by, Config.Symbols.MapScene, Frame.Enabled(eye) ? Config.Colors.BrightYellow : DisabledInk, eye);
+            Symbol(canvas, bx + 1, by + canvas.CardNameRow, Config.Symbols.MapScene, Frame.Enabled(eye) ? Config.Colors.BrightYellow : DisabledInk, eye);
         }
 
         // A confrontation frames the card, under everything else drawn on those cells. The card
@@ -341,7 +356,7 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
                     _lit.Add((x, y));
         }
 
-        PaintTray(canvas, card, bx + 1, by + 2, canvas.CardWidth - 2);
+        PaintTray(canvas, card, bx + 1, by + canvas.CardNameRow + 2, canvas.CardWidth - 2);
 
         // The trunk, and each observed element on a row of its own under the card.
         var hanging = card.Roots.Concat(card.Strays).ToList();
@@ -351,12 +366,15 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
         finally { _litTree = false; }
     }
 
-    /// <summary>The trees under a card: its root symbol, then each observed element on rows of its own.</summary>
+    /// <summary>
+    /// The trees under a card: its root symbol, then each observed element on rows of its own, every
+    /// one a branch off the stem that runs down from the root.
+    /// </summary>
     private void PaintTrees(LocationMap.MapCanvas canvas, CardFrame card, List<ThoughtNode> hanging, int bx, int by)
     {
-
         Track();
-        int y = by + canvas.CardHeight, trunk = bx, last = -1;
+        int y = by + canvas.CardHeight, trunk = bx;
+        int stem = 2 * trunk, top = 2 * y, open = N;
         // The tree's own root, over everything observed here: the elements branch from under it,
         // and a click on it folds the whole tree away. Folded, it stands alone with the mark that
         // there is more.
@@ -365,14 +383,16 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
             var root = new RootSymbol(card.Area);
             // In the trunk's own ink: the root is where the tree's lines start, not one more thing
             // standing in the place. What says it can be clicked is the pointer over it.
-            Symbol(canvas, trunk, y, Config.Symbols.MapRoot, LineInk, root);
+            Symbol(canvas, trunk, y, Config.Symbols.MapRoot, StemInk, root);
             if (card.Folded)
             {
                 Symbol(canvas, trunk + 1, y, Config.Symbols.MapFolded, Config.Colors.BrightYellow, root);
+                Flush(canvas);
                 Settle(canvas);
                 return;
             }
-            last = y++;
+            top = 2 * y + 2;
+            y++;
         }
         // What does not fit is what is finished: the elements with something left to do come first.
         int room = canvas.TreeRows - (Frame.AreaRoots ? 1 : 0);
@@ -389,22 +409,21 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
 
         for (int i = 0; i < shown; i++)
         {
-            for (int r = last + 1; last >= 0 && r < y; r++) Line(canvas, trunk, r, '│');
-            Line(canvas, trunk, y, i == shown - 1 && hidden == 0 ? '└' : '├');
-            Line(canvas, trunk + 1, y, '─');
-            last = y;
-            Place(canvas, hanging[i], trunk + 2, ref y, live: hanging[i].Kind == ThoughtNodeKind.Element || hanging[i].IsLive);
+            bool live = hanging[i].Kind == ThoughtNodeKind.Element || hanging[i].IsLive;
+            Branch(stem, top, open, 2 * y + Lane(trunk, y), 2 * (trunk + 2) - 1, BranchInk(hanging[i], live));
+            Place(canvas, hanging[i], trunk + 2, ref y, live, noteRow: true);
         }
         if (hidden > 0)
         {
-            for (int r = last + 1; last >= 0 && r < y; r++) Line(canvas, trunk, r, '│');
-            string more = $"└ +{hidden}";
+            Branch(stem, top, open, 2 * y + Lane(trunk, y), 2 * (trunk + 2) - 1, DoneStemInk);
+            string more = $"+{hidden}";
             for (int i = 0; i < more.Length; i++)
             {
-                canvas.Put(trunk + i, y, more[i], DeadInk);
-                Took(trunk + i, y);
+                canvas.Put(trunk + 2 + i, y, more[i], DeadInk);
+                Took(trunk + 2 + i, y);
             }
         }
+        Flush(canvas);
         Settle(canvas);
     }
 
@@ -421,7 +440,7 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
         void Edge(int x, int y, char glyph)
         {
             if (!canvas.InBounds(x, y) || canvas.IsCard(x, y)) return;
-            if (canvas.GlyphAt(x, y) == ' ') canvas.Put(x, y, glyph, ink);
+            if (!canvas.IsLine(x, y)) canvas.Put(x, y, glyph, ink);
             else canvas.Ink(x, y, ink);
         }
         for (int x = x0 + 1; x < x1; x++) { Edge(x, y0, '═'); Edge(x, y1, '═'); }
@@ -435,10 +454,12 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
         _treeCells.Clear();
         _treeSpans.Clear();
         _tracking = true;
+        _symbolCells.Clear();
     }
 
     private void Took(int x, int y)
     {
+        _taken.Add((x, y));
         if (_litTree) _lit.Add((x, y));
         if (!_tracking) return;
         _treeCells.Add((x, y));
@@ -567,37 +588,32 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
         // Where each branch starts: one under another, from the top.
         int total = items.Sum(RowsOf);
         int top = vertical ? (up ? y - total + 1 : y) : (up ? y - total : y + 1);
-        int trunk = vertical ? x + 1 : x;
         var starts = new List<int>();
         for (int i = 0, r = top; i < items.Count; r += RowsOf(items[i]), i++) starts.Add(r);
 
-        // The trunk, from the symbol to the furthest branch.
-        int first = Math.Min(starts[0], vertical ? y : y + 1), last = Math.Max(starts[^1], vertical ? y : y - 1);
-        for (int r = first; r <= last; r++)
-        {
-            // Under or over the symbol, the trunk runs on to it; beside it, it joins it on its row.
-            bool branch = starts.Contains(r);
-            bool above = r > first || (!vertical && !up), below = r < last || (!vertical && up);
-            char glyph = vertical && r == y
-                ? (branch ? (above && below ? '┼' : above ? '┴' : below ? '┬' : '─') : (above && below ? '┤' : above ? '┘' : '┐'))
-                : (branch ? (above && below ? '├' : above ? '└' : below ? '┌' : '─') : '│');
-            Line(canvas, trunk, r, glyph);
-        }
+        // The stem: down (or up) from under the symbol where the line runs across, and from its
+        // right where the line runs down, every branch an elbow off it.
+        int stem, from, open, childX;
+        if (vertical) { stem = 2 * x + 2; from = 2 * y + Lane(x, y); open = W; childX = x + 3; }
+        else { stem = 2 * x; from = up ? 2 * y - 1 : 2 * y + 2; open = up ? S : N; childX = x + 2; }
 
         for (int i = 0; i < items.Count; i++)
         {
             int row = starts[i];
+            bool live = items[i] is not ThoughtNode n || n.IsLive || n.Kind == ThoughtNodeKind.Element;
+            Branch(stem, from, open, 2 * row + Lane(stem, row), 2 * childX - 1,
+                   items[i] is ThoughtNode node ? BranchInk(node, live) : StemInk);
             switch (items[i])
             {
                 case ThoughtNode child:
-                    Place(canvas, child, trunk + 1, ref row,
-                          live: child.IsLive || child.Kind == ThoughtNodeKind.Element);
+                    Place(canvas, child, childX, ref row, live, noteRow: true);
                     break;
                 case List<MapSymbol> shelf:
-                    PaintShelf(canvas, shelf, trunk + 1, row);
+                    PaintShelf(canvas, shelf, childX, row);
                     break;
             }
         }
+        Flush(canvas);
     }
 
     // ── A tree ───────────────────────────────────────────────────────────────
@@ -633,45 +649,54 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
 
     /// <summary>
     /// Draws <paramref name="node"/> at (<paramref name="x"/>, <paramref name="y"/>) and everything
-    /// under it, leaving <paramref name="y"/> on the first row below what was drawn.
+    /// under it, leaving <paramref name="y"/> on the first row below what was drawn. The first thing
+    /// under a node follows it on its row, <see cref="Step"/> cells on; the others each branch off a
+    /// stem down from it, a row of their own. <paramref name="noteRow"/>: the row is an element's
+    /// own, and the first words of the last text on it trail after its tip.
     /// </summary>
-    private void Place(LocationMap.MapCanvas canvas, ThoughtNode node, int x, ref int y, bool live)
+    private void Place(LocationMap.MapCanvas canvas, ThoughtNode node, int x, ref int y, bool live,
+                       bool noteRow = false, string? said = null, bool lit = true)
     {
         int row = y;
         Symbol(canvas, x, row, NodeGlyph(node), NodeInk(node, live), new NodeSymbol(node));
         if (node.Folded) FoldMark(canvas, node, x + 1, row);
+        said = TextOf(node) ?? said;
+        lit &= live;
 
         var hanging = Hanging(node);
-        if (hanging.Count == 0) { y = row + 1; return; }
+        if (hanging.Count == 0)
+        {
+            if (noteRow && !node.Folded) Note(x, row, said, lit);
+            y = row + 1;
+            return;
+        }
 
-        int lastCorner = row;
         for (int i = 0; i < hanging.Count; i++)
         {
+            bool childLive = hanging[i] is ThoughtNode c
+                && (node.Kind == ThoughtNodeKind.Element ? c.IsLive || c.Kind == ThoughtNodeKind.Element : live);
+            var ink = hanging[i] is ThoughtNode cn ? BranchInk(cn, childLive) : live ? StemInk : DoneStemInk;
             int cx;
             if (i == 0)
             {
-                // The first follows on the node's own row.
-                Line(canvas, x + 1, row, '─');
-                cx = x + 2;
+                cx = x + Step;
+                Run(2 * x + 2, 2 * cx - 1, row, ink, wiggle: true);
             }
             else
             {
-                // The others each start a row under it, joined by a line down from the node.
-                for (int r = lastCorner + 1; r < y; r++) Line(canvas, x, r, '│');
-                Line(canvas, x, y, i == hanging.Count - 1 ? '└' : '├');
-                lastCorner = y;
-                cx = x + 1;
+                cx = x + 2;
+                Branch(2 * x, 2 * row + 2, N, 2 * y + Lane(x, y), 2 * cx - 1, ink);
             }
 
             switch (hanging[i])
             {
                 case ThoughtNode child:
                     // A branch with no act left waiting is the record of a thought, and is dimmed.
-                    Place(canvas, child, cx, ref y,
-                          live: node.Kind == ThoughtNodeKind.Element ? child.IsLive || child.Kind == ThoughtNodeKind.Element : live);
+                    Place(canvas, child, cx, ref y, childLive, noteRow && i == 0, said, lit);
                     break;
                 case List<MapSymbol> shelf:
-                    PaintShelf(canvas, shelf, cx, y);
+                    int end = PaintShelf(canvas, shelf, cx, y);
+                    if (noteRow && i == 0) Note(end, row, said, lit);
                     y++;
                     break;
             }
@@ -682,18 +707,19 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
     /// <summary>
     /// A shelf: one row, every symbol on it joined to the next by a line. An element's is what it
     /// holds, then what it offers; a waiting act's is what may be done with it besides carrying it
-    /// out.
+    /// out. Returns the cell of the last symbol.
     /// </summary>
-    private void PaintShelf(LocationMap.MapCanvas canvas, List<MapSymbol> shelf, int x, int y)
+    private int PaintShelf(LocationMap.MapCanvas canvas, List<MapSymbol> shelf, int x, int y)
     {
         MapSymbol? before = null;
+        int last = x;
         foreach (var symbol in shelf)
         {
             // Everything on a shelf is joined by a line, one symbol to the next, as a tree's nodes
             // are: what a container holds, what an element offers, what may be done with a waiting
             // act. A gap left a symbol standing beside the tree and not on it — the mark that has an
             // act thought over again read as belonging to nothing.
-            if (before != null) Line(canvas, x - 1, y, '─');
+            if (before != null) Run(2 * x - 2, 2 * x - 1, y, StemInk, wiggle: false);
             before = symbol;
             char glyph = symbol switch
             {
@@ -706,8 +732,10 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
             var ink = !Frame.Enabled(symbol) ? DisabledInk
                     : symbol is ContentSymbol ? Config.Colors.GoldYellow : Config.Colors.BrightYellow;
             Symbol(canvas, x, y, glyph, ink, symbol);
+            last = x;
             x += 2;
         }
+        return last;
     }
 
     private char NodeGlyph(ThoughtNode node) => node.Kind switch
@@ -767,6 +795,7 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
         // still answers the pointer (inverted above) and the click.
         else canvas.Put(x, y, glyph, ink, enabled && symbol is not RootSymbol ? ClickGround : null);
         canvas.Hit(x, y, symbol);
+        _symbolCells.Add((x, y));
         Took(x, y);
     }
 
@@ -774,10 +803,228 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
     private void FoldMark(LocationMap.MapCanvas canvas, ThoughtNode node, int x, int y)
         => Symbol(canvas, x, y, Config.Symbols.MapFolded, Config.Colors.BrightYellow, new NodeSymbol(node));
 
-    private void Line(LocationMap.MapCanvas canvas, int x, int y, char glyph)
+    // ── Strokes ──────────────────────────────────────────────────────────────
+    //
+    // A tree's lines are drawn in half cells (LocationMap.MapCanvas.PutHalf): each half cell of a
+    // stroke records which of its four sides it joins, and its glyph is read off that once the tree
+    // is down — a run, a rounded elbow, or a fork where two branches leave one stem. Only those
+    // glyphs are used, so the strokes always meet at their cells' edges. The symbols stay on whole
+    // cells: what the pointer finds, `regions` lists and a script clicks is unchanged.
+
+    private const int N = 1, E = 2, S = 4, W = 8;
+
+    /// <summary>The cells between one node and the next on a row: the second stands this far on.</summary>
+    private const int Step = 3;
+
+    /// <summary>The stem of a tree: brightest where something is still to be done.</summary>
+    private static readonly Vector4 StemInk     = new(0.560f, 0.490f, 0.260f, 1f);
+    /// <summary>A branch whose acts are all done or lapsed: the record of a thought.</summary>
+    private static readonly Vector4 DoneStemInk = new(0.330f, 0.300f, 0.200f, 1f);
+    /// <summary>The words trailing a branch: the start of what the mind wrote there.</summary>
+    private static readonly Vector4 NoteInk     = new(0.560f, 0.555f, 0.530f, 1f);
+    private static readonly Vector4 DoneNoteInk = new(0.360f, 0.355f, 0.340f, 1f);
+
+    private readonly Dictionary<(int X, int Y), (int Mask, Vector4 Ink)> _strokes = new();
+    // The cells a symbol of the tree being drawn stands on: no stroke is drawn there.
+    private readonly HashSet<(int X, int Y)> _symbolCells = new();
+    // Every cell a tree took this frame, and the notes to trail once every tree is down.
+    private readonly HashSet<(int X, int Y)> _taken = new();
+    private readonly List<(int Hx, int Hy, string Text, Vector4 Ink, bool Lit)> _notes = new();
+
+    private static Vector4 BranchInk(ThoughtNode node, bool live) => live ? StemInk : DoneStemInk;
+
+    private static int Hash(int a, int b, int c = 0)
     {
-        if (_keepOffCards && canvas.IsCard(x, y)) return;
-        canvas.Put(x, y, glyph, LineInk);
-        Took(x, y);
+        unchecked
+        {
+            uint h = (uint)(a * 73856093) ^ (uint)(b * 19349663) ^ (uint)(c * 83492791);
+            h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
+            return (int)(h & 0x7fffffff);
+        }
+    }
+
+    /// <summary>Which half of row <paramref name="row"/> a branch arrives on: taken from where it is, so it holds still.</summary>
+    private static int Lane(int x, int row) => Hash(x, row, 7) & 1;
+
+    private void Join((int X, int Y) a, (int X, int Y) b, Vector4 ink)
+    {
+        int dx = b.X - a.X, dy = b.Y - a.Y;
+        int ab = dx > 0 ? E : dx < 0 ? W : dy > 0 ? S : N;
+        int ba = ab switch { E => W, W => E, S => N, _ => S };
+        Mark(a, ab, ink);
+        Mark(b, ba, ink);
+    }
+
+    private void Mark((int X, int Y) h, int side, Vector4 ink)
+    {
+        if (_strokes.TryGetValue(h, out var was))
+            _strokes[h] = (was.Mask | side, Brighter(was.Ink, ink));
+        else
+            _strokes[h] = (side, ink);
+    }
+
+    private static Vector4 Brighter(Vector4 a, Vector4 b) => a.X + a.Y + a.Z >= b.X + b.Y + b.Z ? a : b;
+
+    private void Path(List<(int X, int Y)> path, int openStart, int openEnd, Vector4 ink)
+    {
+        if (path.Count == 0) return;
+        Mark(path[0], openStart, ink);
+        for (int i = 1; i < path.Count; i++) Join(path[i - 1], path[i], ink);
+        Mark(path[^1], openEnd, ink);
+    }
+
+    /// <summary>
+    /// A run along row <paramref name="row"/> from half column <paramref name="hx0"/> to
+    /// <paramref name="hx1"/>, open at both ends to the symbols it joins. On one half of the row, or
+    /// — when <paramref name="wiggle"/> and it is long enough — stepping once to the other half
+    /// partway: a link between two thoughts is a hand's line, not a rule's.
+    /// </summary>
+    private void Run(int hx0, int hx1, int row, Vector4 ink, bool wiggle)
+    {
+        if (hx1 < hx0) return;
+        int h = Hash(hx0, row, 3);
+        int lane = 2 * row + (h & 1);
+        var path = new List<(int, int)>();
+        int n = hx1 - hx0 + 1;
+        int step = wiggle && n >= 4 && h % 3 != 0 ? 1 + (h >> 2) % (n - 2) : -1;
+        for (int hx = hx0; hx <= hx1; hx++)
+        {
+            path.Add((hx, lane));
+            if (hx - hx0 == step)
+            {
+                lane = lane % 2 == 0 ? lane + 1 : lane - 1;
+                path.Add((hx, lane));
+            }
+        }
+        Path(path, W, E, ink);
+    }
+
+    /// <summary>
+    /// A branch off a stem: down (or up) half column <paramref name="stem"/> from half row
+    /// <paramref name="from"/>, where it is open on <paramref name="open"/> to what it hangs from, to
+    /// half row <paramref name="to"/>, then along it to <paramref name="hx1"/>, open there to the
+    /// node it ends on. Branches off one stem share it, and fork from it where they leave.
+    /// </summary>
+    private void Branch(int stem, int from, int open, int to, int hx1, Vector4 ink)
+    {
+        var path = new List<(int, int)>();
+        int dy = to >= from ? 1 : -1;
+        for (int hy = from; hy != to; hy += dy) path.Add((stem, hy));
+        path.Add((stem, to));
+        for (int hx = stem + 1; hx <= hx1; hx++) path.Add((hx, to));
+        Path(path, open, E, ink);
+    }
+
+    private static char StrokeGlyph(int mask) => mask switch
+    {
+        E or W or (E | W)   => '─',
+        N or S or (N | S)   => '│',
+        E | S               => '╭',
+        W | S               => '╮',
+        E | N               => '╰',
+        W | N               => '╯',
+        N | E | S           => '├',
+        N | W | S           => '┤',
+        E | W | S           => '┬',
+        E | W | N           => '┴',
+        _                   => '┼',
+    };
+
+    /// <summary>The tree's strokes, down on the map: each cell they cross gives up its glyph to them.</summary>
+    private void Flush(LocationMap.MapCanvas canvas)
+    {
+        var cleared = new HashSet<(int, int)>();
+        foreach (var ((hx, hy), (mask, ink)) in _strokes)
+        {
+            var cell = (hx >> 1, hy >> 1);
+            if (_symbolCells.Contains(cell) || !canvas.InBounds(cell.Item1, cell.Item2)) continue;
+            if (_keepOffCards && canvas.IsCard(cell.Item1, cell.Item2)) continue;
+            if (cleared.Add(cell))
+            {
+                if (!canvas.IsFine(cell.Item1, cell.Item2) || !_strokeCells.Contains(cell))
+                    canvas.Put(cell.Item1, cell.Item2, ' ', ink);
+                _strokeCells.Add(cell);
+                Took(cell.Item1, cell.Item2);
+            }
+            canvas.PutHalf(hx, hy, StrokeGlyph(mask), ink);
+        }
+        _strokes.Clear();
+        _symbolCells.Clear();
+    }
+
+    // Cells already given to a stroke this frame: a second tree's stroke through one is added to
+    // its halves, not drawn over them.
+    private readonly HashSet<(int X, int Y)> _strokeCells = new();
+
+    /// <summary>The text of a node, for the words that trail its branch: an observation's, a thought's, a refusal's.</summary>
+    private static string? TextOf(ThoughtNode node)
+        => node.Kind is ThoughtNodeKind.Act ? null : (node.Block?.Text ?? node.Note) is { Length: > 0 } t ? t : null;
+
+    /// <summary>Notes the first words of <paramref name="said"/> to trail the row's tip at <paramref name="tip"/>.</summary>
+    private void Note(int tip, int row, string? said, bool live)
+    {
+        if (string.IsNullOrWhiteSpace(said)) return;
+        _notes.Add((2 * (tip + 1) + 1, 2 * row + 1, said, live ? NoteInk : DoneNoteInk, _litTree));
+    }
+
+    /// <summary>
+    /// The words trailing each element's branch, in half-cell letters on the lower half of its row:
+    /// the start of what the mind wrote, cut at a word where the room ends — at anything another
+    /// tree, a card or a symbol holds. Over the map's lines and grounds, as ink over an old map.
+    /// </summary>
+    private void PaintNotes(LocationMap.MapCanvas canvas)
+    {
+        const int MaxHalves = 34;
+        foreach (var (hx, hy, said, ink, lit) in _notes)
+        {
+            string text = Clause(said);
+            int room = 0;
+            while (room < Math.Min(MaxHalves, text.Length) && Free(canvas, (hx + room) >> 1, hy >> 1)) room++;
+            // A cell of margin before whatever stopped it.
+            if (room < text.Length) room = Math.Max(0, room - 2);
+            if (room < text.Length)
+            {
+                int cut = text.LastIndexOf(' ', Math.Max(0, Math.Min(text.Length - 1, room - 1)));
+                if (cut < 6) continue;
+                text = text[..cut].TrimEnd(',', ';', ' ') + "…";
+                if (text.Length > room) continue;
+            }
+            for (int i = 0; i < text.Length; i++)
+            {
+                var cell = ((hx + i) >> 1, hy >> 1);
+                if (!canvas.IsFine(cell.Item1, cell.Item2) || !_noteCells.Contains(cell))
+                {
+                    canvas.Put(cell.Item1, cell.Item2, ' ', ink);
+                    _noteCells.Add(cell);
+                }
+                canvas.PutHalf(hx + i, hy, text[i], ink);
+                if (lit) _lit.Add(cell);
+                _inked.Add(cell);
+            }
+        }
+        _notes.Clear();
+        _noteCells.Clear();
+    }
+
+    private readonly HashSet<(int X, int Y)> _noteCells = new();
+    // The cells the notes were written on, kept past PaintNotes for the halo.
+    private readonly HashSet<(int X, int Y)> _inked = new();
+
+    private bool Free(LocationMap.MapCanvas canvas, int x, int y)
+    {
+        if (!canvas.InBounds(x, y) || canvas.IsCard(x, y) || _taken.Contains((x, y))) return false;
+        char g = canvas.GlyphAt(x, y);
+        return g == ' ' || LineGlyphs.Contains(g);
+    }
+
+    private const string LineGlyphs = "━┃┏┓┗┛┣┫┳┻╋┿┅┇─│╭╮╰╯├┤┬┴┼┄┆┈┊";
+
+    /// <summary>The first clause of a text, on one line: what a glance at the branch reads.</summary>
+    private static string Clause(string text)
+    {
+        var t = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).Trim('"', '\'', '«', '»', '“', '”', ' ');
+        int stop = t.IndexOfAny(new[] { '.', ';', ':', '!', '?', '—' });
+        if (stop > 8) t = t[..stop];
+        return t.Length > 0 ? char.ToLowerInvariant(t[0]) + t[1..] : t;
     }
 }

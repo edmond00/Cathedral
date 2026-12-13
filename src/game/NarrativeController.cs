@@ -155,6 +155,7 @@ public partial class NarrativeController
         _protagonist          = protagonist ?? throw new ArgumentNullException(nameof(protagonist));
         _locationId           = locationId;
         _active               = protagonist;
+        _map.LocationId       = locationId;
 
         _dice.OnDiceTick      = () => _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
         _dice.OnButtonHover   = PlayHoverSound;

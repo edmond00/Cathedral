@@ -359,6 +359,48 @@ public static class AreaPictures
         }
     }
 
+    private static readonly Dictionary<(uint Seed, Tod Tod, string Generator, int W, int H), Art> _strips = new();
+
+    /// <summary>
+    /// A small picture of <paramref name="area"/> for its card on the narration's map,
+    /// <paramref name="w"/> by <paramref name="h"/> picture cells: drawn taller than that and the
+    /// middle band kept, the horizon and what stands on it. The same seed as the scene box's, so it
+    /// is the same place. Null where <see cref="For"/> would be.
+    /// </summary>
+    public static Art? Strip(Area area, int locationId, TimePeriod period, int w, int h)
+    {
+        if (!Generators.TryGetValue(area.GetType(), out var generator)) return null;
+        var tod = TodOf(period);
+        string place = area.StableKey.Length > 0 ? area.StableKey : area.DisplayName;
+        uint seed = unchecked((uint)GameRng.DerivedSeed($"area-art|{locationId}|{place}"));
+        var key = (seed, tod, generator.Name, w, h);
+        lock (_lock)
+        {
+            if (_strips.TryGetValue(key, out var kept)) return kept;
+            try
+            {
+                int tall = Math.Max(h, h * 8 / 5);
+                var full = generator.Generate(seed, w, tall, tod);
+                int top = Math.Max(0, (tall - h) / 2 + 1);
+                if (top + h > full.H) top = Math.Max(0, full.H - h);
+                var strip = new Art { W = w, H = h, G = new char[w * h], Fg = new uint[w * h], Bg = new uint[w * h], Caption = full.Caption };
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        int k = (top + y) * full.W + x, j = y * w + x;
+                        strip.G[j] = full.G[k]; strip.Fg[j] = full.Fg[k]; strip.Bg[j] = full.Bg[k];
+                    }
+                _strips[key] = strip;
+                return strip;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"[area-art] {generator.Name} strip failed: {ex.Message}");
+                return null;
+            }
+        }
+    }
+
     /// <summary>A packed 0xRRGGBB colour of a picture, as the terminal draws it.</summary>
     public static Vector4 ToColor(uint rgb)
         => new(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, 1f);
