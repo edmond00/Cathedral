@@ -818,7 +818,8 @@ described in places below; their layout engine is the same, turned upward.
   then `▕▍`, then `▕▏` (`_heavy`). **No trunk is drawn until something here is observed**: on
   arrival the avatar stands alone, and the trunk grows with the first branch. Every observed element of the area **and every observed way
   that leaves it** branches off the trunk, sides alternating (`LayChildren`'s `dir`), laid upward
-  (`_upward`). A way's branch carries the way's own glyph (`D`, `S`…).
+  (`_upward`). A way's branch carries the general way symbol (`∩`, `Config.Symbols.MapWay`), not the letter its
+  tip on the frame wears (`D`, `S`…): on the tree it is a way, and the label says which.
 - **Every leaf has a branch of its own.** A node's children off its row each climb (or fall) by a
   half column of their own beside it (`Spot.StemH`, `AssignStems`: the furthest nearest the node),
   so each is joined to its true parent and none looks hung from its sibling. In the tree of
@@ -916,7 +917,9 @@ it is put where it must stand (`Force`). Nothing clickable is ever what is cut.
 
 **A tree crosses the map's lines and never runs along them.** `Open` lets a stroke through a cell
 of a line only at right angles (`MapCanvas.LineSides`), and no node stands on one. Where a branch
-crosses a line the line is kept and the branch passes under it (`Flush` draws nothing there). The
+crosses a line the branch is drawn over it and the line breaks for that one cell, as a road under a
+bridge (`Flush`); it used to be the other way, the branch passing under the line, which cut the
+tree and left the line whole. The
 marks of the ground (`MapGround`, `MapCanvas.IsGround`) are not obstacles: a tree draws over them,
 and clears a cell of them round itself.
 
@@ -1054,7 +1057,11 @@ leads to ground already stood on is an act like any other, and teaches what a ne
 (`IsNewWayBack`, the way-back lessons). **A path's passed areas are seen, not visited**
 (`AreaVisits.Move`): following a track used to record the areas it ran past as stood in and the
 plain ways between them as taken, so the player could then walk for nothing to a barn they had
-only gone by. The path itself is the way now known. A click on a card does it; so does acting on, or looking at, something in another
+only gone by. The path itself is the way now known. **And a free walk by a path goes along the path's own line**
+(`WalkTo`, `Leave`), as the act that followed it did: it used to be opened up into the areas the
+path runs past (`ThroughPaths`) and walked card by card through them, where nobody had stood. They
+are still weighed for whoever would stop the walk, and only a walk stopped in one goes into it.
+`cli/system/walk_path_not_through.cli`. A click on a card does it; so does acting on, or looking at, something in another
 area. It replaced the Go Back verb, which priced the same walk at a difficulty-2 roll and asked for
 its destination on a second map. A move along a way *not* yet taken is still an act: a thought on
 the way's symbol and a roll. Thinking needs no presence; looking and acting do.

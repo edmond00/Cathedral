@@ -202,7 +202,7 @@ public sealed class MapFrame
 /// are drawn first and the last row says how many finished ones are not shown.</para>
 ///
 /// <para><b>Over the lines.</b> A tree crosses the map's lines only at right angles and never runs
-/// along one; where a branch crosses a line the line is kept and the branch passes under it. An element the player folded away (<see cref="ThoughtNode.Folded"/>)
+/// along one; where a branch crosses a line the branch is drawn over it, the line broken for that cell. An element the player folded away (<see cref="ThoughtNode.Folded"/>)
 /// is drawn alone, with a mark that there is more.</para>
 /// </summary>
 public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
@@ -869,8 +869,9 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
             var cell = (hx >> 1, hy >> 1);
             if (_symbolCells.Contains(cell) || !canvas.InBounds(cell.Item1, cell.Item2)) continue;
             if (_keepOffCards && canvas.IsCard(cell.Item1, cell.Item2)) continue;
-            // Where a tree crosses a line of the map the line is kept: the branch passes under it.
-            if (canvas.LineSides(cell.Item1, cell.Item2) != 0) continue;
+            // Where a tree crosses a line of the map the branch is drawn over it: the line breaks
+            // for the one cell, as a road does under a bridge. (The layout lets a stroke cross a
+            // line only at right angles, never run along it, so the line reads on either side.)
             if (cleared.Add(cell))
             {
                 if (!canvas.IsFine(cell.Item1, cell.Item2) || !_strokeCells.Contains(cell))

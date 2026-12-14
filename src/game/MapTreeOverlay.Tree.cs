@@ -151,7 +151,9 @@ public sealed partial class MapTreeOverlay
         items.AddRange(card.Roots);
         foreach (var way in ways.Where(x => x.Root != null))
         {
-            _glyphOf[way.Root!] = way.Glyph;
+            // On the tree a way is a way, whatever it turned out to be: the general symbol, not the
+            // letter (D, S, P…) its tip on the frame wears. The label says which way it is.
+            _glyphOf[way.Root!] = Config.Symbols.MapWay;
             items.Add(way.Root!);
         }
         items.AddRange(card.Strays);
@@ -687,7 +689,7 @@ public sealed partial class MapTreeOverlay
         while (queue.TryDequeue(out var c, out int at))
         {
             if (at > dist[c]) continue;
-            // A step to a touching cell is one; across a gap (a line the branch passes under) two.
+            // A step to a touching cell is one; across a gap (a cell the tree did not draw) two.
             for (int dy = -2; dy <= 2; dy++)
                 for (int dx = -2; dx <= 2; dx++)
                 {

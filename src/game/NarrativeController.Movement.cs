@@ -222,11 +222,15 @@ public partial class NarrativeController
 
         var leg = stop < 0 ? hops : hops.Take(stop + 1).ToList();
         var arrive = leg[^1].To;
+        // A path is walked along its own line, as the act that first followed it was: opened up,
+        // the walker went card by card through the areas it runs past, which nobody has stood in.
+        // Those areas are weighed for who would stop the walk; only a walk stopped in one goes there.
+        var shown = stop < 0 ? route : leg;
         // The areas gone through are said too: which known ways a walk took is the whole of the rule.
         _lastWalk = $"walk from {from.DisplayName} to {arrive.DisplayName}" + (stop < 0 ? "" : " stopped")
-                  + $" by way of {string.Join(" > ", leg.Select(h => h.To.DisplayName))}";
+                  + $" by way of {string.Join(" > ", shown.Select(h => h.To.DisplayName))}";
         Console.WriteLine($"NarrativeController: {_lastWalk}");
-        StartWalk(_map.Walk(_scene, from, leg), leg, "Walking...", then: () =>
+        StartWalk(_map.Walk(_scene, from, shown), shown, "Walking...", then: () =>
         {
             // Nothing new is recorded on the way: a known way's ends were stood in when it was
             // taken, and the areas a path runs past are gone by, not stood in. Where the walk ends
@@ -391,11 +395,14 @@ public partial class NarrativeController
         var entry = _map.EntryAreaOf(_scene) ?? from;
         var walkers = group.Select(m => m.Member).ToList();
 
-        IReadOnlyList<(Area To, string? Link)> hops =
+        // The way out as it is walked (a path along its own line), and opened up into the areas a
+        // path runs past, each weighed for who would stop the party there.
+        IReadOnlyList<(Area To, string? Link)> way =
               from.Id == entry.Id ? Array.Empty<(Area, string?)>()
-            : Reach(group[0]).TryGetValue(entry, out var route) ? ThroughPaths(from, route)
+            : Reach(group[0]).TryGetValue(entry, out var route) ? route
             : (IReadOnlyList<(Area To, string? Link)>?)AreaVisits.VisitedRoute(_scene, from, entry, Period)
               ?? Array.Empty<(Area, string?)>();
+        var hops = ThroughPaths(from, way);
 
         // Standing where they are, and then each area on the way: is one of them stopped?
         MemberMind? stopped = group.FirstOrDefault(m => ConfrontationOf(m) != null);
@@ -424,8 +431,8 @@ public partial class NarrativeController
         Console.WriteLine($"NarrativeController: {_lastWalk}");
         // The way out ends in the area the place is entered by, and that one is stood in. What a
         // path ran past on the way there is not.
-        if (hops.Count > 0) AreaVisits.Arrive(_scene, hops[^1].To);
-        StartWalk(_map.WalkOut(_scene, from, hops), hops, "Leaving...", walkers: walkers, then: () =>
+        if (way.Count > 0) AreaVisits.Arrive(_scene, way[^1].To);
+        StartWalk(_map.WalkOut(_scene, from, way), way, "Leaving...", walkers: walkers, then: () =>
         {
             foreach (var m in group) GoneOut(m);
             Leave(rest);

@@ -1,0 +1,44 @@
+# walk back by a path — the walk goes along the path's own line, not through the areas it runs past
+#
+# Following the Field–Rock Track takes the protagonist from the field to the rock past the yard,
+# which is seen and not stood in. Walking back to the field for nothing goes by the same track, as
+# a free walk by a known way, and is shown along the track's line: it used to be opened up into the
+# areas the path runs past, so the walker went card by card through the yard, where nobody had been.
+# The yard is still weighed for whoever would stop the walk; only a walk stopped there goes into it.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --start-area "Test Field" --period dawn
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+advance 12 180
+
+strategy succeed
+goal follow_path
+click observe "Field–Rock Track" with childhood_memory
+advance 12 180
+click think "Field–Rock Track" with ripelore
+advance 12 180
+click means
+advance 12 180
+click act 0
+advance 12 180
+click continue
+advance 12 180
+expect Moved to: Test Rock
+click continue
+advance 12 180
+expect-state where Test Rock
+expect-no-state map visited Test Yard
+
+click area "Test Field"
+wait
+expect-state where Test Field
+expect-state map walk from Test Rock to Test Field by way of Test Field
+expect-no-state map walk from Test Rock to Test Field by way of Test Yard
+expect-no-state map visited Test Yard
+quit
