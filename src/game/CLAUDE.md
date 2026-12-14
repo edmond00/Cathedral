@@ -611,7 +611,7 @@ thing it stands for.
 | state | on the map | a click |
 |---|---|---|
 | **unknown** | one anonymous symbol of its **kind** on its card's third row (the tray) | asks a mind to look at *something of that kind there*; the mind picks which |
-| **known** | its own symbol in the tray, a shade brighter, named under the pointer | asks a mind to look at *that one* |
+| **known** | its own symbol in the tray, a shade brighter; under the pointer, the mind that would look, as for an unknown one | asks a mind to look at *that one* |
 | **observed** | the root of a tree under the card, for the member who observed it | its `?`, its speech mark, its acts |
 | a **way** (any state) | its own symbol **on its line**, and once observed the root of a tree hung from that spot | asks a mind to look at *that way*: one line, one symbol, nothing to choose — unless several unknown ways join the same two areas, which stand side by side on their one line and are one question, the mind choosing which |
 | what a **container holds** | one anonymous `◇` for each thing in it, joined on one row under the container | asks a mind to look at *something it holds*; the mind picks which |
@@ -851,8 +851,8 @@ described in places below; their layout engine is the same, turned upward.
   (`LocationMap.LitWay`, set from a `WaySymbol` and from a node, stub, means, implement or content
   of a way's tree). The violet tint does not take a lit line (`MapCanvas.IsLitLine`).
 - **The labels are short while exploring** (`LabelFor`): a symbol says the mind it would ask and no
-  more — its glyph says what a click does. An unknown thing or way: `Hunt`; a known one:
-  `the cart · Hunt`; a `?` or `⟐`: the mind; a speech: `Mind · to Listener`; an implement: the item's
+  more — its glyph says what a click does. A thing or a way, known or not: `Hunt` (a
+  known one used to add its name, `the cart · Hunt`, which crowded the label); a `?` or `⟐`: the mind; a speech: `Mind · to Listener`; an implement: the item's
   name; a refused symbol: `Mind · refused`; the root: `fold all` / `unfold all`; the eye:
   `look again`. The two opening phases keep their whole sentences (`observe · a memory`), which teach.
 - **Every other card shows its tray and nothing else**, plain and dim (`_plain`, no lit ground).
@@ -1506,7 +1506,7 @@ a refusal still leaves another to ask. The two opening phases never refuse: thei
 only way onward.
 
 **What is asked of whom is on the symbol.** Pointing at a symbol names the mind that would answer
-— while exploring the mind's name alone ("Keen Eye", "the cart · Greed" once the cart is known),
+— while exploring the mind's name alone ("Keen Eye", known or not),
 the symbol's glyph saying what a click does — so the persona is the hint of what the text will be. A thinking symbol names the mind only: the act is
 learned when the thought is written.
 

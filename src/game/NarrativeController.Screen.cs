@@ -592,12 +592,11 @@ public partial class NarrativeController
             TraySymbol when MinimalScreen   => new("observe · myself", enabled),
             // A thing is named once it is known, and by its kind before; the mind that would look
             // at it is named with it — or the one that turned from it, or that there is none.
-            // Exploring, a symbol says only the mind it would ask, and the name of what is known:
-            // the symbol itself says what kind of thing it is and what a click does.
+            // Exploring, a symbol says only the mind it would ask, known or not: the symbol itself
+            // says what kind of thing it is and what a click does.
             TraySymbol { Spent: true } tray when Exploring => new($"{tray.Mind?.DisplayName} · refused", false),
             TraySymbol { Mind: null } when Exploring       => new(NoMindLooks, false),
-            TraySymbol { Known: false } tray when Exploring => new(tray.Mind!.DisplayName, enabled),
-            TraySymbol tray when Exploring                 => new($"{NameOf(tray.Anchor)} · {tray.Mind!.DisplayName}", enabled),
+            TraySymbol tray when Exploring                 => new(tray.Mind!.DisplayName, enabled),
             TraySymbol { Spent: true } tray => new($"{TrayName(tray)} · {tray.Mind?.DisplayName} turned from it", false),
             TraySymbol { Mind: null } tray  => new($"{TrayName(tray)} · {NoMindLooks}", false),
             TraySymbol { Known: false } tray => new($"observe · {ElementKinds.Word(tray.Kind)} · {tray.Mind!.DisplayName}", enabled),
@@ -654,8 +653,7 @@ public partial class NarrativeController
         if (!_frameReach.ContainsKey(side.From.Id)) return Exploring ? "no known way there" : "a way · no known way there";
         bool known = ElementMemory.IsKnown(_scene, side.From, side.Anchor, _active);
         return ByLook(known ? $"observe {NameOf(side.Anchor)}" : "observe · an unknown way",
-                      (RefusedLook(side.From, side.Anchor), LookOf(side.From, side.Anchor)?.Mind),
-                      known ? NameOf(side.Anchor) : null);
+                      (RefusedLook(side.From, side.Anchor), LookOf(side.From, side.Anchor)?.Mind));
     }
 
     private const string NoMindLooks = "no mind attends";
@@ -664,9 +662,9 @@ public partial class NarrativeController
     private string TrayName(TraySymbol tray) => tray.Known ? NameOf(tray.Anchor) : ElementKinds.Word(tray.Kind);
 
     /// <summary>A look's label with who would look: the mind that turned from it, the mind on its symbol, or that there is none.</summary>
-    private string ByLook(string label, (ModusMentis? Turned, ModusMentis? Paired) minds, string? name = null)
+    private string ByLook(string label, (ModusMentis? Turned, ModusMentis? Paired) minds)
         => Exploring ? (minds.Turned != null ? $"{minds.Turned.DisplayName} · refused"
-                        : minds.Paired != null ? (name != null ? $"{name} · {minds.Paired.DisplayName}" : minds.Paired.DisplayName)
+                        : minds.Paired != null ? minds.Paired.DisplayName
                         : NoMindLooks)
          : minds.Turned != null ? $"{label} · {minds.Turned.DisplayName} turned from it"
          : minds.Paired != null ? $"{label} · {minds.Paired.DisplayName}"
