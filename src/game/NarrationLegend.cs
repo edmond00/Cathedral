@@ -37,6 +37,7 @@ public static class NarrationLegend
         new($"{Config.Symbols.MapContent}", "held"),
         new("•", "seen"),
         new($"{Config.Symbols.MapScene}", "scene"),
+        new($"{Config.Symbols.MapPeriod(Cathedral.Game.Narrative.TimePeriod.Afternoon)}", "hour"),
         new($"{LocationMap.ExitGlyph}", "leave"),
         new($"{Config.Symbols.MapThink}", "think"),
         new($"{Config.Symbols.MapSpeak}", "speak"),

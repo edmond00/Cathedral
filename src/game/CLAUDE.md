@@ -2113,7 +2113,8 @@ made every verb and every outcome answer how it bore on a recording (35 verb fil
 **`MentalMap`** (`src/game/narrative/routines/MentalMap.cs`) is one location as the protagonist
 remembers it: the three `AreaVisits` stores (visited areas, taken links, seen links), the things and
 people an observation has taken in there (`KnownElements`, by `ElementMemory.KeyOf` — see "Narration
-is played on the map") and the routines learned there. They used to live on `LocationInstanceState`, which never forgets; moved here, they
+is played on the map"), the hours stood through in each area (`KnownHours`, which the hour glyphs on
+the current card offer — see "The hours passing") and the routines learned there. They used to live on `LocationInstanceState`, which never forgets; moved here, they
 are forgotten with the map. `Protagonist.MentalMaps` is the queue, oldest first, as many as
 `MentalMapsStat` (anamnesis × 4, 0–20). Routines have no cap of their own.
 
@@ -2960,6 +2961,28 @@ wrap; a passage never spans a full day). It moves `GameClock` only: healing and 
 on the return to the map. Under `--cli`, `advance` presses through the box (taking the next period when
 it asks, so older scripts are unchanged), `click period <name>` chooses, `inspect time` reads it, and
 `state` carries `time=`. `cli/system/wait_until_chosen.cli`, `wait_turns_the_day.cli`.
+
+**An hour the party has already stood through in an area is a click away, as a known area is.** The
+card the played member stands in carries, on its last row, one glyph per hour known there
+(`Config.Symbols.MapPeriod`: ◓ dawn, ◐ morning, ◔ noon, ◑ afternoon, ◒ evening, ◕ night), in day
+order (`PeriodSymbol`, painted by `MapTreeOverlay.PaintHours` beside the card's marks). The hour it is
+is drawn white and answers nothing ("it is noon"); every other is gold on the lit ground ("wait until
+dawn"). Known is `Scene.KnownHours` (`"<StableKey>@<Period>"`, written by `SettleScene` for every
+member standing somewhere while exploring), the mental map's own set handed over by `AttachTo`, so it
+is saved and forgotten with the map; `KnownHoursOf` also takes the area's `SeenPeriods`, the hours of
+maps saved before the set existed. **A click is free, as a walk is** (`NarrativeController.Hours.cs`,
+`PassTimeTo`): no point and no roll, only while exploring, not confronted, and on the played member's
+own card. It plays as a walk does — the tree goes back in (`HoldTree`, `_shift`), then the time box
+passes the hours with the picture changing and **no text and no button** (`ShowPassage(…, autoClose:
+true)`: it closes itself `AutoHoldMs` after the last step, instant under `--cli`), then the tree grows
+again at the new hour. Its scene is not told again (`_scenesAsked` takes the hour before it ends): the
+picture just watched is the look. It is still a wait: the day turns when it wraps (`TurnTheDayIfWrapped`),
+the people move with the hour (`ApplyTimePeriod`), the householder is summoned at night, and a
+trespasser's wait stops at night (`WaitStopsAt`) exactly as a `sit_and_wait` does. A newly met hour is
+not one of these: it is reached by acting (a wait, a stalk) and becomes one once stood through.
+`click hour <period>`, `point hour <period>`; `inspect map` carries `map hours area= known= now=` and
+the last shift (`map hours from Morning to Dawn in Test Yard`); `regions` lists `click hour <Period>
+in "<area>"`. `cli/system/hour_shortcut.cli`.
 
 **Every move an act makes is walked on the map** — the commit's, an introduction's walk and a lead
 to premises (`MoveOnMap`). The mover's token leaves its card and walks a cell a step from the middle

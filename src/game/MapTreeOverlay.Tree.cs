@@ -49,6 +49,7 @@ public sealed partial class MapTreeOverlay
     private void PaintTreeOfThoughts(LocationMap.MapCanvas canvas, CardFrame card, int bx, int by)
     {
         PaintCardMarks(canvas, card, bx, by, alarm: false, here: true);
+        PaintHours(canvas, card, bx, by);
         int w = canvas.CardWidth, h = canvas.CardHeight;
         // The base stands in the middle of the card, where a walk brings the member: the trunk goes
         // up out of the card and branches above it; the roots spread inside it, over its picture.
@@ -95,6 +96,25 @@ public sealed partial class MapTreeOverlay
             if (card.Confronted) PaintAlarm(canvas, bx, by);
         }
         finally { _litTree = false; canvas.Recorder = null; }
+    }
+
+    /// <summary>
+    /// The hours the area is known at, on the card's last row from its left, a cell apart: the hour
+    /// it is now in white, the others in gold while a click on one passes the time to it. They are
+    /// the card's, not the tree's, and stand while the tree goes back in; painted before the roots,
+    /// which pass under them.
+    /// </summary>
+    private void PaintHours(LocationMap.MapCanvas canvas, CardFrame card, int bx, int by)
+    {
+        int y = by + canvas.CardHeight - 1;
+        for (int i = 0; i < card.Hours.Count; i++)
+        {
+            var period = card.Hours[i];
+            var symbol = new PeriodSymbol(card.Area, period);
+            var ink = period == Frame.Now ? Config.Colors.White
+                    : Frame.Enabled(symbol) ? Config.Colors.BrightYellow : DisabledInk;
+            Symbol(canvas, bx + 1 + 2 * i, y, Config.Symbols.MapPeriod(period), ink, symbol);
+        }
     }
 
     /// <summary>How many spots of the tree the pointer lit in the last frame drawn (`inspect map`'s `map lit`).</summary>

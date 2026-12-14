@@ -477,6 +477,12 @@ public sealed class CliDriver
           click option <n>          pick a dialogue reply by index
           click period <name>       pick the hour a wait lasts until, while the time box asks
                                     (`advance` picks the next period by itself)
+          click hour <name>         an hour at the foot of the card where the member played
+                                    stands, one the area is known at: the time passes to it for
+                                    nothing (tree in, hours over the picture, tree out). `wait`
+                                    outlasts it; `inspect map` reads `map hours area= known= now=`
+                                    and `map hours from <A> to <B> [stopped (meant <C>)] in <area>`.
+                                    `point hour <name>` reads its label
           clock <days>              DEBUG: push the world clock forward, then heal any wound
                                     whose time has come (the clock otherwise only moves on
                                     travel and work, and wounds take 100-1000 days to close)
@@ -1066,6 +1072,16 @@ public sealed class CliDriver
                        $"clicked {found.What} \"{found.Name}\"" + (found.Mind != null ? $" with {found.Mind}" : ""));
                 break;
             }
+            case "hour":
+            {
+                // An hour at the foot of the card where the member played stands: the time passes
+                // to it for nothing — the tree goes back in, the hours pass, it grows again.
+                if (a.Length < 2) { CliMode.Emit("error: click hour <dawn|morning|noon|afternoon|evening|night>"); return; }
+                var n = _game.CliNarration;
+                if (n == null) { CliMode.Emit("error: not in narration"); return; }
+                Report(n.CliClickHour(a[1]), $"passing the time to {a[1]}");
+                break;
+            }
             case "scene":
             {
                 // The eye before the name of where the member played stands: the scene told there,
@@ -1447,6 +1463,16 @@ public sealed class CliDriver
             CliMode.Emit("ok: pointed at the legend");
             return;
         }
+        // An hour at the foot of the card where the played member stands: its label is read.
+        if (a.Length >= 2 && a[0].Equals("hour", StringComparison.OrdinalIgnoreCase))
+        {
+            if (_game.CliNarration is not { } hn) { CliMode.Emit("error: not in narration"); return; }
+            if (hn.CliHourSymbol(a[1]).Error is { } why) { CliMode.Emit($"error: {why}"); return; }
+            if (hn.CliHourCell(a[1]) is not { } cell) { CliMode.Emit($"error: the hour {a[1]} is not drawn on the card"); return; }
+            _game.CliHoverCell(cell.X, cell.Y);
+            CliMode.Emit($"ok: pointed at the hour {a[1]}");
+            return;
+        }
         // The eye before the name of the area where the played member stands: the scene's text is read under it.
         if (a.Length >= 1 && a[0].Equals("scene", StringComparison.OrdinalIgnoreCase))
         {
@@ -1467,7 +1493,7 @@ public sealed class CliDriver
             return;
         }
         if (a.Length < 2 || !a[0].Equals("moon", StringComparison.OrdinalIgnoreCase))
-        { CliMode.Emit("error: point moon <name|ordinal> | point card <area> | point organ <part-id> | point <observe|think|speak|act|member> <what> | point dialogue <who|last> | point exit | point scene | point legend"); return; }
+        { CliMode.Emit("error: point moon <name|ordinal> | point card <area> | point organ <part-id> | point <observe|think|speak|act|member> <what> | point dialogue <who|last> | point exit | point scene | point hour <period> | point legend"); return; }
 
         int ordinal = ResolveMoon(string.Join(' ', a[1..]).Trim('"'));
         if (ordinal < 0) return;

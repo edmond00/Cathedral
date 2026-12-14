@@ -71,6 +71,22 @@ public class TimePassageBox
     private HashSet<TimePeriod> _choosable = new();
     private string?    _note;
 
+    /// <summary>How long a passage that closes by itself holds the hour reached before it goes.</summary>
+    private const int AutoHoldMs = 700;
+    private DateTime _settledAt;
+
+    /// <summary>
+    /// The passage closes by itself once the hours have passed (<see cref="AutoCloseDue"/>): no
+    /// Continue, nothing to read. The hours passed for nothing, which settle nothing.
+    /// </summary>
+    public bool AutoClose { get; private set; }
+    /// <summary>Every step at once: a script has nothing to watch.</summary>
+    private bool _instant;
+
+    /// <summary>A passage that closes by itself has passed its hours and held the last a moment.</summary>
+    public bool AutoCloseDue
+        => AutoClose && IsSettled && (_instant || (DateTime.UtcNow - _settledAt).TotalMilliseconds >= AutoHoldMs);
+
     public bool IsVisible   { get; private set; }
     public bool IsChoosing  { get; private set; }
     public bool IsAnimating => IsVisible && !IsChoosing && _stepsShown < _stepsTotal;
@@ -99,9 +115,16 @@ public class TimePassageBox
 
     // ── Lifecycle ─────────────────────────────────────────────────────
 
-    /// <summary>Plays a passage from <paramref name="from"/> to <paramref name="to"/>.</summary>
-    public void ShowPassage(TimePeriod from, TimePeriod to, string? note = null)
+    /// <summary>
+    /// Plays a passage from <paramref name="from"/> to <paramref name="to"/>. With
+    /// <paramref name="autoClose"/> it has no Continue and closes by itself; <paramref name="instant"/>
+    /// passes every hour at once.
+    /// </summary>
+    public void ShowPassage(TimePeriod from, TimePeriod to, string? note = null, bool autoClose = false, bool instant = false)
     {
+        AutoClose   = autoClose;
+        _instant    = instant;
+        _settledAt  = DateTime.UtcNow;
         _from       = from;
         _to         = to;
         _stepsTotal = Steps(from, to);
@@ -114,11 +137,18 @@ public class TimePassageBox
         ContinueButtonRegion = default;
         _picture     = PictureOf?.Invoke(from);
         _picturePrev = null;
+        if (instant)
+        {
+            _stepsShown = _stepsTotal;
+            _picture = PictureOf?.Invoke(to) ?? _picture;
+        }
     }
 
     /// <summary>Asks which period to wait until; <paramref name="choosable"/> are the buttons.</summary>
     public void ShowChoice(TimePeriod from, IEnumerable<TimePeriod> choosable)
     {
+        AutoClose   = false;
+        _instant    = false;
         _from       = from;
         _to         = from;
         _stepsTotal = 0;
@@ -158,6 +188,7 @@ public class TimePassageBox
         if ((DateTime.UtcNow - _lastStep).TotalMilliseconds < CurrentStepMs) return;
         _lastStep = DateTime.UtcNow;
         _stepsShown++;
+        if (_stepsShown >= _stepsTotal) _settledAt = DateTime.UtcNow;
         if (PictureOf != null)
         {
             var next = PictureOf(_from.Advance(_stepsShown));
@@ -229,7 +260,7 @@ public class TimePassageBox
         int cellsW = shown != null ? PictureCells.CellsW(shown) : 0, cellsH = shown != null ? PictureCells.CellsH(shown) : 0;
         int artH = shown != null ? cellsH + 1 : 0;   // the picture and a blank row under it
         // A picture wider than the box (--area-art-size) widens it, so the frame stays clear of it.
-        int bgW = Math.Max(BoxWidth, shown != null ? cellsW + 4 : 0), bgH = (IsChoosing ? 8 : 12) + artH;
+        int bgW = Math.Max(BoxWidth, shown != null ? cellsW + 4 : 0), bgH = (IsChoosing ? 8 : AutoClose ? 9 : 12) + artH;
         int bgX = centerX - bgW / 2;
         int bgY = centerY - bgH / 2;
         terminal.FillRect(bgX, bgY, bgW, bgH, ' ', ProseInk, Bg);
@@ -298,7 +329,7 @@ public class TimePassageBox
         if (_note != null)
             terminal.Text(centerX - _note.Length / 2, bgY + 7, _note, NoteInk, Bg);
 
-        if (IsSettled)
+        if (IsSettled && !AutoClose)
         {
             const string btnText = "[ Continue ]";
             int btnX = centerX - btnText.Length / 2;

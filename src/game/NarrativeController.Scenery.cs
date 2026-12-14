@@ -47,9 +47,13 @@ public partial class NarrativeController
     {
         // Where the box does not open by itself, standing somewhere is what seeing it is: the menu
         // maps draw each card at the hour it was last stood in.
-        if (!SceneOpensBySelf && _scene.Phase == NarrationPhase.Exploration)
+        if (_scene.Phase == NarrationPhase.Exploration)
             foreach (var mind in _minds.Values)
-                _scene.SeenPeriods[mind.Pov.Where.StableKey] = Period;
+            {
+                // Standing somewhere at an hour is knowing it there: its card carries that hour.
+                _scene.KnownHours.Add(Cathedral.Game.Scene.Scene.HourKey(mind.Pov.Where, Period));
+                if (!SceneOpensBySelf) _scene.SeenPeriods[mind.Pov.Where.StableKey] = Period;
+            }
         if (!ScenePending) return;
         _scenesAsked.Add((_pov.Where.Id, Period));
         _ = TellSceneAsync(_pov.Where, Period);

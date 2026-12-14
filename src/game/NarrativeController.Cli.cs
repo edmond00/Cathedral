@@ -99,6 +99,10 @@ public partial class NarrativeController
                 lines.Add($"click tool {tool.Item.ItemId} on {i}{On(tool)}");
         }
         if (!MinimalScreen && SceneHere() != null) lines.Add($"click scene{On(new SceneSymbol(_pov.Where))}");
+        // The hours the area is known at, at the foot of its card: a click passes the time to one.
+        foreach (var card in frame.Cards.Where(c => c.Hours.Count > 0))
+            foreach (var hour in card.Hours)
+                lines.Add($"click hour {hour} in \"{card.Area.DisplayName}\"{(hour == Period ? " (now)" : On(new PeriodSymbol(card.Area, hour)))}");
         if (Exploring) lines.Add($"click exit  ({ExitLabel})");
         return lines;
     }
@@ -468,6 +472,33 @@ public partial class NarrativeController
     /// </summary>
     public (int X, int Y)? CliSceneEyeCell() => MinimalScreen ? null : CliSymbolCell(new SceneSymbol(_pov.Where));
 
+    /// <summary>
+    /// The symbol of an hour at the foot of the card where the played member stands, or why there is
+    /// none: <paramref name="name"/> is a period (dawn…night), known there or the hour it is.
+    /// </summary>
+    public (PeriodSymbol? Symbol, string? Error) CliHourSymbol(string name)
+    {
+        if (!Exploring) return (null, "no hours to pass in this phase");
+        if (!Enum.TryParse<TimePeriod>(name, ignoreCase: true, out var period) || !Enum.IsDefined(period))
+            return (null, $"'{name}' is not an hour (dawn, morning, noon, afternoon, evening, night)");
+        var known = _scene.KnownHoursOf(_pov.Where).ToList();
+        if (period != Period && !known.Contains(period))
+            return (null, $"{_pov.Where.DisplayName} is not known at {period} (known: {string.Join(", ", known.Append(Period).Distinct())})");
+        return (new PeriodSymbol(_pov.Where, period), null);
+    }
+
+    /// <summary>A click on an hour at the foot of the card: the time passes to it. Returns an error, or null.</summary>
+    public string? CliClickHour(string name)
+    {
+        var (symbol, error) = CliHourSymbol(name);
+        if (symbol == null) return error;
+        if (symbol.Period == Period) return $"it is {Period} already";
+        return CliClickSymbol(symbol);
+    }
+
+    /// <summary>The screen cell of an hour at the foot of the card, panned into view; null when it is not drawn.</summary>
+    public (int X, int Y)? CliHourCell(string name) => CliHourSymbol(name).Symbol is { } s ? CliSymbolCell(s) : null;
+
     /// <summary>A click on that eye: the scene opened again. Returns an error, or null.</summary>
     public string? CliClickScene() => MinimalScreen ? "no scene eye in this phase" : CliClickSymbol(new SceneSymbol(_pov.Where));
 
@@ -495,11 +526,15 @@ public partial class NarrativeController
     /// <summary>The narration's dice box, when a roll is on screen.</summary>
     public DiceRollComponent? CliDice => _dice.IsVisible ? _dice : null;
 
-    /// <summary>The time box's state: none, choosing, passing (animating) or settled.</summary>
+    /// <summary>
+    /// The time box's state: none, choosing, passing (animating) or settled. The hours passed for
+    /// nothing (a click on an hour at the foot of the card) read as passing from the click until the
+    /// hour is reached: their box closes by itself.
+    /// </summary>
     public string CliTimeBoxState()
-        => !_timeBox.IsVisible ? "none"
+        => !_timeBox.IsVisible ? (_shift != null ? "passing" : "none")
          : _timeBox.IsChoosing ? "choosing"
-         : _timeBox.IsAnimating ? "passing" : "settled";
+         : _timeBox.IsAnimating || _timeBox.AutoClose ? "passing" : "settled";
 
     /// <summary>The periods the time box offers while it asks, with their button regions.</summary>
     public IReadOnlyList<(TimePeriod Period, int X, int Y, int Width)> CliTimeBoxChoices() => _timeBox.PeriodRegions;
@@ -695,6 +730,10 @@ public partial class NarrativeController
             // How much of the tree the pointer lights: the spots of the branch it is over (point knot, point think…).
             outp.Add($"map lit spots={_overlay.LitCount}");
             if (_lastWalk != null) outp.Add($"map {_lastWalk}");
+            // The hours the area where the member stands is known at, and the last passed for nothing.
+            if (Exploring)
+                outp.Add($"map hours area=\"{_pov.Where.DisplayName}\" known={string.Join(",", _scene.KnownHoursOf(_pov.Where))} now={Period}");
+            if (_lastShift != null) outp.Add($"map {_lastShift}");
         }
 
         // Who is in the party, and for those in the place where each stands, what they have left, and

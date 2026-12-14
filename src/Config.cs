@@ -1495,6 +1495,22 @@ public static class Config
         public const char MapScene    = 'ʘ';   // before the name of where the member stands: the scene told there
 
         /// <summary>
+        /// An hour of the day at the foot of the card where the member stands, one for each hour the
+        /// area has been stood in at: the sun's half on the side it lights from, the dark rising
+        /// from the ground at evening and from below the horizon at dawn, most of the disc dark at
+        /// night and least at noon.
+        /// </summary>
+        public static char MapPeriod(Cathedral.Game.Narrative.TimePeriod period) => period switch
+        {
+            Cathedral.Game.Narrative.TimePeriod.Dawn      => '◓',
+            Cathedral.Game.Narrative.TimePeriod.Morning   => '◐',
+            Cathedral.Game.Narrative.TimePeriod.Noon      => '◔',
+            Cathedral.Game.Narrative.TimePeriod.Afternoon => '◑',
+            Cathedral.Game.Narrative.TimePeriod.Evening   => '◒',
+            _                                             => '◕',
+        };
+
+        /// <summary>
         /// Color for a difficulty level on the 1-10 scale:
         /// two-segment gradient: white (1) → yellow (5-6) → purple (10).
         /// </summary>

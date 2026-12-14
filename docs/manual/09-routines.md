@@ -17,7 +17,7 @@ A mental map holds what the character remembers of one location.
 
 **Rules**
 
-1. A map holds the **areas** (spots inside the location where the character can stand) the character has stood in, the ways it has gone by, the ways, things and people its observations took in (see [Chapter VI](06-narration.md)), and the routines learned there.
+1. A map holds the **areas** (spots inside the location where the character can stand) the character has stood in, the periods of the day it has stood through in each, the ways it has gone by, the ways, things and people its observations took in (see [Chapter VI](06-narration.md)), and the routines learned there.
 2. The memory belongs to the character, not to the place. It lasts only as long as the map.
 3. **Number of maps = anamnesis score × 4.** This is the Mental Maps value (see [Chapter I §6](01-anatomy.md#6-derived-values)).
 4. Maps are kept in order of last visit.

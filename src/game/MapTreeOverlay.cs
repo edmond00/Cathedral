@@ -89,6 +89,13 @@ public sealed record RootSymbol(Area Area) : MapSymbol;
 /// </summary>
 public sealed record SceneSymbol(Area Area) : MapSymbol;
 
+/// <summary>
+/// An hour <paramref name="Area"/> is known at, at the foot of its card while the member played
+/// stands there: a click passes the time to it, for nothing. The hour it is now stands among them
+/// and answers no click.
+/// </summary>
+public sealed record PeriodSymbol(Area Area, TimePeriod Period) : MapSymbol;
+
 /// <summary>One way drawn on its line this frame: its tree once observed, and the refusals to look at it.</summary>
 public sealed class WayFrame
 {
@@ -137,6 +144,8 @@ public sealed class CardFrame
     public List<ThoughtNode> Strays { get; } = new();
     /// <summary>A scene was told here, where the member played stands: its eye leads the name.</summary>
     public bool Scene { get; set; }
+    /// <summary>The hours the area is known at, in the order of the day: at the foot of the card where the member played stands.</summary>
+    public List<TimePeriod> Hours { get; } = new();
 }
 
 /// <summary>Everything the overlay draws in one frame, as the controller reads it off the game.</summary>
@@ -165,6 +174,8 @@ public sealed class MapFrame
     public PartyMember? Active { get; set; }
     /// <summary>Where the member played stands: the one area whose tree is drawn.</summary>
     public Area? Here { get; set; }
+    /// <summary>The hour it is: among the hours at the foot of the card, the one a click does not pass the time to.</summary>
+    public TimePeriod Now { get; set; }
 
     /// <summary>The symbol an element node is drawn with (its kind's).</summary>
     public required Func<ThoughtNode, char> ElementGlyph { get; init; }

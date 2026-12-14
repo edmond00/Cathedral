@@ -49,7 +49,8 @@ public partial class NarrativeController
     /// passing, somebody walking, a result. Nothing on the map answers a click meanwhile.
     /// </summary>
     private bool Busy => _error != null || _loading != null || _previewSession.IsActive || _dice.IsVisible
-                      || _timeBox.IsVisible || _walk != null || _result != null || _sceneOpen != null;
+                      || _timeBox.IsVisible || _walk != null || _result != null || _sceneOpen != null
+                      || _shift != null;
 
     // ── Each tick ────────────────────────────────────────────────────────────
 
@@ -97,6 +98,7 @@ public partial class NarrativeController
         }
 
         AdvanceWalk();
+        AdvanceShift();
         _map.Bare = MinimalScreen;
         // A card's picture is drawn once the scene box has shown it whole, when the box opens at all.
         _map.StripShown = SceneOpensBySelf ? StripShown : null;
@@ -120,12 +122,12 @@ public partial class NarrativeController
 
         // A walk to another area waits for the tree that stood here to go back into its base, and
         // the tree there grows once the member stands in it.
-        _overlay.HoldTree = _walk != null;
+        _overlay.HoldTree = _walk != null || _shift != null;
         // The tree grows while the map has the screen, and waits under any box held over it — but
         // goes back in while a walk waits for it.
         _overlay.GrowthPaused = (Busy || _dice.IsVisible || _timeBox.IsVisible || _walk != null
                                  || _previewSession.IsActive || _loading != null)
-                                && !(_walk != null && _overlay.Withering);
+                                && !((_walk != null || _shift is { Passing: false }) && _overlay.Withering);
 
         // The map is always what is drawn; everything else is a box over it.
         if (_walk is { } walk)
@@ -163,9 +165,20 @@ public partial class NarrativeController
         if (_timeBox.IsVisible)
         {
             _timeBox.Advance();
-            _ui.RenderTimePassage(_timeBox);
-            _ui.RenderStatusBar(_timeBox.IsChoosing ? "Choose the hour to wait until"
-                              : _timeBox.IsAnimating ? "Time passes..." : "Click Continue");
+            // The hours passed for nothing go by themselves: nothing to read, nothing to press.
+            if (_timeBox.AutoCloseDue) OnTimePassageContinue();
+            else
+            {
+                _ui.RenderTimePassage(_timeBox);
+                _ui.RenderStatusBar(_timeBox.IsChoosing ? "Choose the hour to wait until"
+                                  : _timeBox.IsAnimating || _timeBox.AutoClose ? "Time passes..." : "Click Continue");
+                return;
+            }
+        }
+
+        if (_shift != null)
+        {
+            _ui.RenderStatusBar("Time passes...");
             return;
         }
 
@@ -316,6 +329,7 @@ public partial class NarrativeController
         {
             Active       = _active,
             Here         = MinimalScreen ? null : _pov.Where,
+            Now          = Period,
             Hovered      = Busy ? null : _hovered,
             // "Myself" is drawn as the protagonist is everywhere else.
             ElementGlyph = node => node.Element is Scene.GetUp.SelfPointOfInterest ? Config.GlyphSphere.ProtagonistChar
@@ -350,6 +364,13 @@ public partial class NarrativeController
 
         // The eye before the name of where the member played stands, once a scene was told there.
         if (!MinimalScreen && SceneHere() != null) Card(_pov.Where).Scene = true;
+        // The hours the area is known at, at the foot of its card: the hour it is among them.
+        if (Exploring)
+        {
+            var hours = Card(_pov.Where).Hours;
+            hours.AddRange(_scene.KnownHoursOf(_pov.Where));
+            if (!hours.Contains(Period)) { hours.Add(Period); hours.Sort(); }
+        }
 
         // The ways, each on its line: its tree once observed, its symbol before. Which end each is
         // looked at from is read first, for every way: the ways of an area are paired with the
@@ -516,6 +537,10 @@ public partial class NarrativeController
             case SceneSymbol scene:
                 return scene.Area.Id == _pov.Where.Id && CanOpenScene;
 
+            // An hour the area is known at: the time passes to it, for nothing.
+            case PeriodSymbol hour:
+                return hour.Area.Id == _pov.Where.Id && CanPassTimeTo(hour.Period);
+
             case StubSymbol { Kind: StubKind.Think } think:
                 return HasPoint && Locate(think.Element) is { } thought
                     && (confrontation == null || thought.Where.Id == _pov.Where.Id);
@@ -628,6 +653,8 @@ public partial class NarrativeController
             ToolSymbol tool                 => new(Exploring ? tool.Item.DisplayName : $"do it with {tool.Item.WithArticle()}", enabled),
             // The root of an area's tree says what a click on it does to the whole of it.
             SceneSymbol                     => new("look again", enabled),
+            PeriodSymbol hour when hour.Period == Period => new($"it is {hour.Period.Label().ToLowerInvariant()}", false),
+            PeriodSymbol hour               => new($"wait until {hour.Period.Label().ToLowerInvariant()}", enabled),
             RootSymbol root                 => new(Mind.FoldedAreas.Contains(root.Area.Id) ? "unfold all" : "fold all", enabled),
             // An observed element says what a click on it does to its tree.
             NodeSymbol { Node: { Kind: ThoughtNodeKind.Element } element } when CanFold(element)
@@ -981,6 +1008,11 @@ public partial class NarrativeController
 
             case SceneSymbol:
                 OpenScene();
+                break;
+
+            // An hour known here: the tree goes back in, the hours pass, the tree grows again.
+            case PeriodSymbol hour:
+                PassTimeTo(hour.Period);
                 break;
 
             // The root of an area's tree: the whole of it is folded away, or brought back.

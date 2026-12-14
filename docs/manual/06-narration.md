@@ -54,9 +54,18 @@ time of day.
 11. A way not yet used is still an act, at its own difficulty.
 12. When a way never used leads to an area already stood in, the act teaches how the place joins up instead of its usual modus mentis. With an enemy in sight, by night, and on private ground each teach their own. Otherwise it teaches the retracing of known ways, or, to a beast, the following of its own trail.
 
+### Known hours
+
+1. A period of the day is **known** in an area once a member of the party has stood in that area at that period.
+2. In the area where it stands, a character can pass the time to any period known there. This is not an act: it costs no noetic point and is not rolled.
+3. It can only be done in the area the character stands in, and not while the character is confronted (§7).
+4. It is still a wait. The time passes through each period between, the people of the place move with it, and passing from night to dawn moves the calendar on by 1 day ([Chapter V §7](05-travel.md#7-the-calendar)).
+5. A wait in someone else's house stops at night, as any wait there does ([Chapter V §8](05-travel.md#8-the-periods-of-the-day)).
+6. A period not yet known in an area is reached only by an act that waits, or by a failure that wastes time.
+
 ### The mental map
 
-1. What is known of a place (the areas stood in, the ways used, the things and people observed) is the place's **mental map**.
+1. What is known of a place (the areas stood in, the ways used, the periods known in each area, the things and people observed) is the place's **mental map**.
 2. It lasts only as long as the map is remembered (see [Chapter IX §1](09-routines.md)).
 3. A forgotten place is unknown again: none of its ways are known, and nothing in it has a name.
 4. The areas stood in and the ways used are shared by the whole party. A member can walk by a way another member used.
@@ -772,11 +781,12 @@ a place to enter.
 | Look at the whole place | The free description of an area, once per area and period of the day in a visit; it observes no thing. |
 | Location | A place on the world map, made of areas. |
 | Known area | An area a member of the party has stood in. Every other area is unknown. |
+| Known hour | A period of the day a member of the party has stood through in an area; the time can be passed to it there for free. |
 | Known thing | A thing a character observed on an earlier visit, or was told of, in a place still remembered; it has its name for that character only. |
 | Known way | A way already used; walking by known ways, through known areas, is free and is not an act. |
 | Leanings | What a modus mentis is drawn to and averse to; fixed, and what fit is worked out from. |
 | Means | An acting modus mentis asked to carry out the act of a thought; a thought offers up to 3. |
-| Mental map | What is known of a place: areas stood in, ways used, things and people observed. |
+| Mental map | What is known of a place: areas stood in, ways used, periods known in each area, things and people observed. |
 | Moral level | Low, medium or high; decides how a modus mentis treats crimes. |
 | Noetic points | A character's attention budget in a place: ⌊encephalon score ÷ 2⌋ + 4. Observing, deliberating, asking a means, reaching for an implement and rolling each cost 1; a successful act refills it. |
 | Observed thing | A thing this character has observed during this visit; only an observed thing can be deliberated on. |

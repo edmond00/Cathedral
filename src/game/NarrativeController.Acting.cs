@@ -463,11 +463,15 @@ public partial class NarrativeController
         return (chosen, null);
     }
 
-    /// <summary>Plays a passage of the hours; <paramref name="then"/> runs when its Continue is pressed.</summary>
-    private void ShowTimePassage(TimePeriod from, TimePeriod to, string? note = null, Action? then = null)
+    /// <summary>
+    /// Plays a passage of the hours; <paramref name="then"/> runs when its Continue is pressed — or,
+    /// with <paramref name="auto"/>, when it closes by itself once the hours have passed (at once
+    /// under a script).
+    /// </summary>
+    private void ShowTimePassage(TimePeriod from, TimePeriod to, string? note = null, Action? then = null, bool auto = false)
     {
         _timeBox.PictureOf = TimeBoxPicture();
-        _timeBox.ShowPassage(from, to, note);
+        _timeBox.ShowPassage(from, to, note, autoClose: auto, instant: auto && InstantWalk);
         _afterTimeBox = then;
     }
 
@@ -484,7 +488,7 @@ public partial class NarrativeController
 
     private void OnTimePassageContinue()
     {
-        PlayClickSound();
+        if (!_timeBox.AutoClose) PlayClickSound();
         _timeBox.Hide();
         var then = _afterTimeBox;
         _afterTimeBox = null;

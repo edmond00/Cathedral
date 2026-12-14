@@ -118,6 +118,29 @@ public class Scene
     public Dictionary<string, TimePeriod> SeenPeriods { get; set; } = new();
 
     /// <summary>
+    /// Every hour each area has been stood in at, as <c>StableKey@Period</c> (<see cref="HourKey"/>).
+    /// A member standing in an area may pass the time to any of its known hours for nothing — its
+    /// card carries one symbol for each. Shared with the protagonist's <c>MentalMap</c>, as
+    /// <see cref="VisitedAreas"/>.
+    /// </summary>
+    public HashSet<string> KnownHours { get; set; } = new();
+
+    /// <summary>The entry of <see cref="KnownHours"/> for an area at an hour.</summary>
+    public static string HourKey(Area area, TimePeriod period) => $"{area.StableKey}@{period}";
+
+    /// <summary>
+    /// The hours <paramref name="area"/> is known at, in the order of the day: every hour it was stood
+    /// in at, and the hour its scene was last told at.
+    /// </summary>
+    public IEnumerable<TimePeriod> KnownHoursOf(Area area)
+    {
+        foreach (TimePeriod period in Enum.GetValues(typeof(TimePeriod)))
+            if (KnownHours.Contains(HourKey(area, period))
+                || SeenPeriods.TryGetValue(area.StableKey, out var last) && last == period)
+                yield return period;
+    }
+
+    /// <summary>
     /// Which narration phase this scene belongs to. Defaults to <see cref="NarrationPhase.Exploration"/>.
     /// Special phases (e.g. <see cref="NarrationPhase.ChildhoodReminescence"/>) opt out of critic checks
     /// and noetic-point consumption and use phase-specific prompt contexts.

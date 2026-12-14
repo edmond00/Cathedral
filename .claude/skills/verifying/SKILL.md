@@ -297,6 +297,15 @@ Run `help` for the authoritative list. The essentials:
                             the box by itself, taking the NEXT period when it asks — so a script
                             that only needs to get past a wait does nothing new; one that tests the
                             choice stops after the dice `click continue`, `wait`s, then clicks
+  click hour <period>       an hour glyph at the foot of the played member's card: pass the time,
+                            for nothing, to an hour already stood through in that area (the tree
+                            folds, the time box plays the pictures with no text and closes itself,
+                            the tree grows again). `point hour <period>` hovers it ("wait until
+                            dawn", or "it is noon" for the hour it is, which answers nothing).
+                            `inspect map` carries `map hours area= known=Dawn,Morning now=Morning`
+                            and, once one has passed, `map hours from Morning to Dawn in <area>`
+                            (`stopped (meant …)` when a trespasser's wait ended at night);
+                            `inspect mental-maps` counts the hours known as `periods=`
   click humor <queue>       on any settled dice box (narration, conversation, fight, crafting): select
                             that organ's spendable humor (paunch|hepar|spleen|pulmones). Fails the
                             run when the body can spend none on this roll
@@ -447,7 +456,7 @@ Run `help` for the authoritative list. The essentials:
                             `expect-state will will lockpicking steps=2` and
                             `expect-state trees area=Test Yard` both read as written;
                             `mental-maps` each map remembered, oldest first
-                            (`mental-map location= name= locked= routines= visited= hours=`)
+                            (`mental-map location= name= locked= routines= visited= hours= periods=`)
                             and `mental-maps used= usable= grid=`;
                             `pointer-label` what the mouse-following popup shows (a map's label
                             above the pointer, the world map's location name), as
