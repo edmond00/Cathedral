@@ -488,7 +488,7 @@ public sealed partial class MapTreeOverlay
         {
             var stub = new List<(int X, int Y)> { (Stem(i), hy), (Stem(i), hy - 1) };
             int g = Grown((s.Key, "leaf", comb[i]), lineKey, stub.Count + 1);
-            bool leafLit = lit && Equals(Frame.Hovered, comb[i]);
+            bool leafLit = lit && (_litWhole || Equals(Frame.Hovered, comb[i]));
             DrawPath(stub, g, leafLit ? HoverStroke : s.Ink, 0, N);
             if (g > stub.Count) PaintLeaf(canvas, comb[i], s.X + 2 * d * i, s.Y - 1);
         }

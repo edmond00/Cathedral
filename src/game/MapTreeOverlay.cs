@@ -66,6 +66,14 @@ public sealed record ContentSymbol(ThoughtNode Container, int Index) : MapSymbol
 /// </summary>
 public sealed record WaySymbol(string Key) : MapSymbol;
 
+/// <summary>
+/// The knot on a card's frame where something observed there stood before it was looked at, and
+/// where the root inside the card runs to: <paramref name="Root"/> is the element (or the way)
+/// observed. Under the pointer it lights the whole of what grew from that observation; a click on it
+/// does nothing.
+/// </summary>
+public sealed record KnotSymbol(ThoughtNode Root) : MapSymbol;
+
 /// <summary>The way out of the place: LEAVE, or RUNAWAY while somebody confronts the member played.</summary>
 public sealed record ExitSymbol : MapSymbol;
 
@@ -712,7 +720,7 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         // Under the pointer a symbol is inverted when a click would act on it or it has a text to
         // read; one that answers nothing stays as it is, and only its label says why.
         if (_alarm && enabled) _lit.Add((x, y));
-        if (Equals(symbol, Frame.Hovered) && (enabled || symbol is NodeSymbol)) canvas.Put(x, y, glyph, HoverInk, HoverGround);
+        if (Equals(symbol, Frame.Hovered) && (enabled || symbol is NodeSymbol or KnotSymbol)) canvas.Put(x, y, glyph, HoverInk, HoverGround);
         // The root of an area's tree is drawn as the trunk is, with no ground of its own: on the
         // lit ground its line-coloured glyph was a brown square with nothing legible in it. It
         // still answers the pointer (inverted above) and the click.

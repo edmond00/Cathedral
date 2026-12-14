@@ -324,6 +324,12 @@ public partial class NarrativeController
                     : Best(acts, a => MatchRank(new[] { a.Action!.ActionText, a.Action.Verb.VerbId }, name));
                 return act != null ? (new NodeSymbol(act), null) : (null, $"no waiting act '{name}' ({acts.Count} waiting)");
             }
+            case "knot":
+            {
+                // The knot on the frame where something observed here stood: pointed at, never clicked.
+                var element = Best(Mind.ElementNodes.Where(n => Locate(n) != null && !FoldedAway(n)), n => MatchRank(NamesOf(n), name));
+                return element != null ? (new KnotSymbol(element), null) : (null, $"no observed element named '{name}'");
+            }
             case "fold":
             {
                 var element = Best(Mind.ElementNodes.Where(n => Locate(n) != null && !FoldedAway(n)), n => MatchRank(NamesOf(n), name));
@@ -675,6 +681,8 @@ public partial class NarrativeController
             outp.Add($"map legend={(NarrationLegend.Drawn != null ? "shown" : "hidden")}");
             // The card lit under the pointer, a click on which walks there (point card).
             outp.Add($"map hover-card={(_hoveredCard is { } lit && _scene.AllAreas.FirstOrDefault(a => a.Id == lit) is { } litArea ? litArea.DisplayName : "none")}");
+            // How much of the tree the pointer lights: the spots of the branch it is over (point knot, point think…).
+            outp.Add($"map lit spots={_overlay.LitCount}");
             if (_lastWalk != null) outp.Add($"map {_lastWalk}");
         }
 

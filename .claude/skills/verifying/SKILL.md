@@ -156,6 +156,9 @@ Run `help` for the authoritative list. The essentials:
                             `ground=yellow` when a click would act) — which names the mind
                             that would answer — an act's dice and sixes or
                             a node's text in the reading box (`expect`), a way's whole line lit
+  point knot <name>         hover the knot (•) on the card's frame where an observed element
+                            stood: its whole branch is lit. `inspect map` reads `map lit
+                            spots=<n>`, the spots of the tree the pointer lights
   point dialogue <who|last> hover a conversation kept on the trees (the « under the outcome of
                             the act that opened it), by whom it was with — name, role or
                             archetype id — or the latest. The reading box then holds the replies

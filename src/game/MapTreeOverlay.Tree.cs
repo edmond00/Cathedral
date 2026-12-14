@@ -84,6 +84,7 @@ public sealed partial class MapTreeOverlay
             if (!card.Folded) spots = LayBranches(canvas, card, ways, tx, ty, by);
             // What the pointer is over, and everything it hangs from down to the base.
             var lit = LitChain(spots);
+            LitCount = lit.Spots.Count;
             // The tips on the card's frame, and the roots inside it.
             PaintRoots(canvas, card, ways, bx, by, w, h, tx, ty, lit.Root);
             // The trunk waits for the first thing observed here: a trunk with nothing on it is not drawn.
@@ -96,6 +97,9 @@ public sealed partial class MapTreeOverlay
         finally { _litTree = false; canvas.Recorder = null; }
     }
 
+    /// <summary>How many spots of the tree the pointer lit in the last frame drawn (`inspect map`'s `map lit`).</summary>
+    public int LitCount { get; private set; }
+
     /// <summary>Set while the member played walks to another area: the tree waits for them to stand there.</summary>
     public bool HoldTree { get; set; }
     private bool _held;
@@ -103,14 +107,30 @@ public sealed partial class MapTreeOverlay
     /// <summary>Whether the tree that was is still going back into its base.</summary>
     public bool Withering => _wither != null;
 
-    /// <summary>The pointer's light on the tree: the spots from what it is over down to the trunk, the trunk's row it leaves at, and the root of that branch.</summary>
-    private readonly record struct Lit(HashSet<Spot> Spots, int Row, object? Root);
+    /// <summary>
+    /// The pointer's light on the tree: the spots from what it is over down to the trunk, the trunk's
+    /// row it leaves at, and the root of that branch. <paramref name="Whole"/>: every leaf of the lit
+    /// spots is lit too, not only the one pointed at — the pointer is on a knot.
+    /// </summary>
+    private readonly record struct Lit(HashSet<Spot> Spots, int Row, object? Root, bool Whole = false);
 
-    /// <summary>The light the hovered symbol casts on the tree: its spot and every spot it hangs from, the trunk below them, its root.</summary>
+    /// <summary>
+    /// The light the hovered symbol casts on the tree: its spot and every spot it hangs from, the
+    /// trunk below them, its root. A knot on the frame lights the whole branch of what was observed
+    /// there instead: everything that grew from it, the trunk from where it leaves, and its root.
+    /// </summary>
     private Lit LitChain(List<Spot> spots)
     {
         var chain = new HashSet<Spot>();
         if (Frame.Hovered is not { } hovered) return new Lit(chain, int.MaxValue, null);
+        if (hovered is KnotSymbol knot)
+        {
+            var branch = spots.FirstOrDefault(s => ReferenceEquals(s.Item, knot.Root));
+            if (branch == null) return new Lit(chain, int.MaxValue, RootKeyOf(knot.Root), true);
+            void All(Spot s) { chain.Add(s); foreach (var kid in s.Kids) All(kid); }
+            All(branch);
+            return new Lit(chain, branch.Y, RootKeyOf(knot.Root), true);
+        }
         Spot? top = null;
         bool Find(Spot s, Spot trunkChild)
         {
@@ -228,12 +248,16 @@ public sealed partial class MapTreeOverlay
         }
         _upward = true;
         _litSpots = lit.Spots;
+        _litWhole = lit.Whole;
         try { DrawSpots(canvas, spots); }
-        finally { _upward = false; _litSpots = null; }
+        finally { _upward = false; _litSpots = null; _litWhole = false; }
     }
 
     /// <summary>The spots the pointer's light runs through while a tree is drawn.</summary>
     private HashSet<Spot>? _litSpots;
+
+    /// <summary>Whether every leaf of the lit spots is lit, the pointer being on a knot.</summary>
+    private bool _litWhole;
 
     /// <summary>A stroke the pointer's light runs along: from what it is over down to the base, and on along its way.</summary>
     private static readonly Vector4 HoverStroke = Config.Colors.BrightYellow;
@@ -327,6 +351,9 @@ public sealed partial class MapTreeOverlay
         var knots = new List<(object Key, (int X, int Y) Cell)>();
         foreach (var key in observed.Where(o => o is not string))
             if (Place(key, null) is { } c) knots.Add((key, c));
+        // What each knot stands for: the root of the branch observed there.
+        ThoughtNode? RootAt(object key) => key is string way ? ways.FirstOrDefault(x => x.Key == way)?.Root
+            : card.Roots.FirstOrDefault(n => Equals(n.Element, key));
         foreach (var t in tips.Where(t => t.Way == null))
             if (SlotKey(t) is { } key && Place(key, null) is { } c) placed.Add((t, c));
         foreach (var (t, c) in placed.Where(p => p.Tip.Symbol == null)) knots.Add((t.Way!.Key, c));
@@ -352,16 +379,20 @@ public sealed partial class MapTreeOverlay
                     Symbol(canvas, cx, cy, tip.Count[c], tip.Ink, symbol);
                 }
             }
-            else Knot(canvas, x, y, Equals(tip.Way!.Key, litRoot));
+            else Knot(canvas, x, y, Equals(tip.Way!.Key, litRoot), RootAt(tip.Way!.Key));
         }
-        foreach (var (key, (x, y)) in knots.Where(k => k.Key is not string)) Knot(canvas, x, y, Equals(key, litRoot));
+        foreach (var (key, (x, y)) in knots.Where(k => k.Key is not string)) Knot(canvas, x, y, Equals(key, litRoot), RootAt(key));
     }
 
-    /// <summary>Where a root reaches the frame: the thing observed is a knot there.</summary>
-    private void Knot(LocationMap.MapCanvas canvas, int x, int y, bool lit)
+    /// <summary>
+    /// Where a root reaches the frame: the thing observed is a knot there. Under the pointer it
+    /// lights the whole branch that grew from it (<see cref="KnotSymbol"/>).
+    /// </summary>
+    private void Knot(LocationMap.MapCanvas canvas, int x, int y, bool lit, ThoughtNode? root)
     {
-        canvas.Put(x, y, '•', lit ? HoverStroke : RootInk);
-        Took(x, y);
+        var ink = lit ? HoverStroke : RootInk;
+        if (root != null) Symbol(canvas, x, y, '•', ink, new KnotSymbol(root));
+        else { canvas.Put(x, y, '•', ink); Took(x, y); }
     }
 
     /// <summary>A root's ink inside the card, and the dark it is drawn on over the picture.</summary>

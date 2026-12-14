@@ -114,6 +114,7 @@ public partial class NarrativeController
             MeansSymbol means => WayKeyOf(means.Thought.ElementNode),
             ToolSymbol tool => WayKeyOf(tool.Act.ElementNode),
             ContentSymbol content => WayKeyOf(content.Container.ElementNode),
+            KnotSymbol knot => WayKeyOf(knot.Root),
             _ => null,
         };
 
@@ -627,6 +628,8 @@ public partial class NarrativeController
             NodeSymbol { Node: { Kind: ThoughtNodeKind.Element } element } when CanFold(element)
                                             => new($"{NameOf(element)} · {(element.Folded ? "unfold" : "fold")}", enabled),
             NodeSymbol { Node: var node }   => new(LabelOf(node), enabled),
+            // A knot on the frame names what was observed there; it lights that branch and answers no click.
+            KnotSymbol knot                 => new(NameOf(knot.Root), false),
             _ => null,
         };
     }
@@ -799,7 +802,7 @@ public partial class NarrativeController
         {
             _hovered = under;
             // The tick is for what answers the pointer: a click, or a text to read.
-            if (under != null && (under is NodeSymbol || IsEnabled(under))) PlayHoverSound();
+            if (under != null && (under is NodeSymbol or KnotSymbol || IsEnabled(under))) PlayHoverSound();
         }
 
         // A card a click would walk to is lit, and ticks as the pointer comes onto it. A symbol on

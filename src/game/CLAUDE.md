@@ -851,6 +851,12 @@ described in places below; their layout engine is the same, turned upward.
   to that element's knot, and — for anything of a way's tree — the way's line to the next card
   (`LocationMap.LitWay`, set from a `WaySymbol` and from a node, stub, means, implement or content
   of a way's tree). The violet tint does not take a lit line (`MapCanvas.IsLitLine`).
+  **The knot lights the whole branch of its observation** (`KnotSymbol`, `Lit.Whole`): pointed at,
+  the `•` on the frame lights everything that grew from what was observed there — every node and
+  every leaf of it, combs included — the trunk from where that branch leaves it, the root to the
+  knot, and a way's line. The knot is inverted and ticks as it is pointed at, names what was
+  observed ("the test rack", on the grey ground) and answers no click. `point knot <name>`;
+  `inspect map` reads `map lit spots=<n>`. `cli/system/tree_knot_hover.cli`.
 - **The labels are short while exploring** (`LabelFor`): a symbol says the mind it would ask and no
   more — its glyph says what a click does. A thing or a way, known or not: `Hunt` (a
   known one used to add its name, `the cart · Hunt`, which crowded the label); a `?` or `⟐`: the mind; a speech: `Mind · to Listener`; an implement: the item's

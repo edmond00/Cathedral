@@ -502,6 +502,8 @@ public sealed class CliDriver
           point observe|think|speak|act|member <what>   hover a symbol of the narration's map, named
                                     as `click` names it, without pressing it: its label
                                     (`inspect pointer-label`), its line lit, a node's text read
+          point knot <name>         hover the knot on the card's frame where an observed element
+                                    stood: its whole branch is lit (`inspect map` → `map lit spots=`)
           point dialogue <who|last> hover a conversation kept on the trees (the « under the act
                                     that opened it), by whom it was with or `last`: the replies
                                     chosen, how it ended and its chips are then on screen
@@ -1421,7 +1423,7 @@ public sealed class CliDriver
         // A symbol of the narration's map, named as `click` names it: the pointer is put on it and
         // nothing is pressed, which is how its label, its text and its line are read.
         // `dialogue` is pointed at and never clicked: a conversation held is a record to read.
-        if (a.Length >= 1 && a[0].ToLowerInvariant() is "observe" or "think" or "speak" or "means" or "act" or "tool" or "member" or "fold" or "root" or "dialogue")
+        if (a.Length >= 1 && a[0].ToLowerInvariant() is "observe" or "think" or "speak" or "means" or "act" or "tool" or "member" or "fold" or "root" or "dialogue" or "knot")
         {
             if (FindSymbol(a) is not { } found) return;
             if (found.Narration.CliSymbolCell(found.Symbol) is not { } cell)
