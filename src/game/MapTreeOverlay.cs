@@ -532,7 +532,10 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         }
         // In the tree of thoughts every leaf is a child of its own, joined to the node by a branch
         // of its own; on a shelf each hung from the one before it, as though that were its parent.
-        if (_upward) foreach (var leaf in shelf) items.Add(new List<MapSymbol> { leaf });
+        // Short of room (_compact), they stand side by side on a comb instead: one line out of the
+        // node, and a short branch of its own up from it to each.
+        if (_upward && _compact && shelf.Count >= 2) items.Add(new Comb(shelf));
+        else if (_upward) foreach (var leaf in shelf) items.Add(new List<MapSymbol> { leaf });
         else if (shelf.Count > 0) items.Add(shelf);
         items.AddRange(node.Children);
         return items;
@@ -600,6 +603,32 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
     /// holds, then what it offers; a waiting act's is what may be done with it besides carrying it
     /// out. Returns the cell of the last symbol.
     /// </summary>
+    /// <summary>
+    /// A node's leaves laid as a comb: a line out of the node along a row, and from it a short
+    /// branch up to each leaf on the row above — each leaf on an end of its own, in two rows where
+    /// a branch each would take a fan of them.
+    /// </summary>
+    private sealed class Comb : List<MapSymbol>
+    {
+        public Comb(IEnumerable<MapSymbol> leaves) : base(leaves) { }
+    }
+
+    /// <summary>One leaf: its glyph, in the ink of whether a click answers it.</summary>
+    private void PaintLeaf(LocationMap.MapCanvas canvas, MapSymbol symbol, int x, int y)
+    {
+        char glyph = symbol switch
+        {
+            StubSymbol { Kind: StubKind.Think }             => Config.Symbols.MapThink,
+            StubSymbol                                      => Config.Symbols.MapSpeak,
+            MeansSymbol                                     => Config.Symbols.MapMeans,
+            ToolSymbol                                      => Config.Symbols.MapTool,
+            _                                               => Config.Symbols.MapContent,
+        };
+        var ink = !Frame.Enabled(symbol) ? DisabledInk
+                : symbol is ContentSymbol ? Config.Colors.GoldYellow : Config.Colors.BrightYellow;
+        Symbol(canvas, x, y, glyph, ink, symbol);
+    }
+
     private int PaintShelf(LocationMap.MapCanvas canvas, List<MapSymbol> shelf, int x, int y, int dir = 1)
     {
         MapSymbol? before = null;

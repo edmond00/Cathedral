@@ -187,6 +187,7 @@ public partial class NarrativeController
             CommitOnContinue(part, () =>
             {
                 if (thought.About != null) owner.Proposals.Propose(act);
+                if (thought.About == null) MemoOf(element).Refused.Add(mind);
                 element.Add(thought);
                 Chronicle(block);
                 _ambianceEngine?.PlaySoundEffect(SoundEffectType.NarrativeReveal);

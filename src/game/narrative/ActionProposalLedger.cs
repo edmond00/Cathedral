@@ -73,7 +73,7 @@ public sealed class ActionProposalLedger
         _proposedWording.Clear();
     }
 
-    private static (string, Element?, object?) KeyOf(VerbAction action)
+    public static (string, Element?, object?) KeyOf(VerbAction action)
         => (action.Verb.VerbId, action.Target, action.Variant);
 
     private static (string, Element?, string) WordingOf(VerbAction action)

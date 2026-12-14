@@ -157,11 +157,58 @@ public sealed partial class MapTreeOverlay
                 Order = i,
             };
             int cx = port != null && dirOf != null ? px + d * Math.Abs(childX - px) : childX;
+            if (port != null && _upward && dirOf != null && rows != null)
+            {
+                // A branch off the trunk: first in the room over the card, on its own side then the
+                // other, its leaves each on a branch fanning off its node, then on a comb; only then
+                // higher up. Going straight to the first place where the whole of a
+                // big branch fitted sent it to the top of the map on a trunk as tall as the screen,
+                // and what did not fit there was forced on top of itself.
+                bool laid = false;
+                foreach (var (side, compact, room) in TrunkTries(d))
+                {
+                    spot.Dir = side;
+                    _compact = compact;
+                    _budget = LayBudget;
+                    var tried = room ? rows.Take(TrunkRoomRows).ToList() : rows;
+                    if (Lay(spot, owner, first: false, px + side * Math.Abs(childX - px), tried)) { laid = true; break; }
+                }
+                if (!laid)
+                {
+                    spot.Dir = d;
+                    _compact = true;
+                    if (mustShow(item) && Force(spot, owner, cx, rows.Take(TrunkRoomRows).ToList())) laid = true;
+                }
+                _compact = false;
+                if (laid) spots.Add(spot); else missed++;
+                continue;
+            }
             if (Lay(spot, owner, first: i == 0 && port == null, cx, rows)) spots.Add(spot);
             else if (mustShow(item) && Force(spot, owner, cx, rows)) spots.Add(spot);
             else missed++;
         }
         return spots;
+    }
+
+    /// <summary>The rows over a card a branch of its trunk tries first: the room up to the card above it.</summary>
+    private const int TrunkRoomRows = 7;
+
+    /// <summary>
+    /// While set, a node's leaves (its <c>?</c>, its means, its implements) are laid on a comb
+    /// (<see cref="Comb"/>) rather than each on a branch fanning off the node: the shape a big
+    /// branch takes where the room over the card is too small for it spread out.
+    /// </summary>
+    private bool _compact;
+
+    /// <summary>How a branch off the trunk is tried, in order: (side, leaves gathered, in the room over the card only).</summary>
+    private static IEnumerable<(int Side, bool Compact, bool Room)> TrunkTries(int d)
+    {
+        yield return (d, false, true);
+        yield return (-d, false, true);
+        yield return (d, true, true);
+        yield return (-d, true, true);
+        yield return (d, true, false);
+        yield return (d, false, false);
     }
 
     /// <summary>The places a child may take off its parent, best first.</summary>
@@ -295,13 +342,18 @@ public sealed partial class MapTreeOverlay
         foreach (var (cx, cy) in Candidates(s, first, childX, rows))
         {
             bool fits = true;
-            for (int i = 0; i < width && fits; i++) fits = Open(cx + s.Dir * i, cy, i % 2 == 1 && s.Item is List<MapSymbol> ? H : 0);
+            if (s.Item is Comb)
+                // The comb's line along its row, and its leaves on the row above, a cell apart.
+                for (int i = 0; i < width && fits; i++)
+                    fits = Open(cx + s.Dir * i, cy, H) && (i % 2 == 1 || Open(cx + s.Dir * i, cy - 1, 0));
+            else
+                for (int i = 0; i < width && fits; i++) fits = Open(cx + s.Dir * i, cy, i % 2 == 1 && s.Item is List<MapSymbol> ? H : 0);
             if (!fits || !LinkOpen(s, cx, cy, owner)) continue;
 
             int mark = _occLog.Count;
             s.X = cx; s.Y = cy;
             TakeLink(s, cx, cy, owner);
-            for (int i = 0; i < width; i++) Take(cx + s.Dir * i, cy, Solid);
+            TakeCells(s);
             s.Kids.Clear();
             if (LaySubtree(s, strict: _budget > 0)) return true;
             Undo(mark);
@@ -320,10 +372,20 @@ public sealed partial class MapTreeOverlay
         }
         else { s.X = s.Px + 3 * s.Dir; s.Y = s.Py + (_upward ? -1 : 1); }
         TakeLink(s, s.X, s.Y, owner);
-        for (int i = 0; i < s.Width; i++) Take(s.X + s.Dir * i, s.Y, Solid);
+        TakeCells(s);
         s.Kids.Clear();
         LaySubtree(s, strict: false);
         return true;
+    }
+
+    /// <summary>The cells a laid spot stands on: its row, and a comb's leaves on the row above.</summary>
+    private void TakeCells(Spot s)
+    {
+        for (int i = 0; i < s.Width; i++)
+        {
+            Take(s.X + s.Dir * i, s.Y, Solid);
+            if (s.Item is Comb && i % 2 == 0) Take(s.X + s.Dir * i, s.Y - 1, Solid);
+        }
     }
 
     /// <summary>The children of a laid node, and the note trailing it. With <paramref name="strict"/>, false when any child does not fit.</summary>
@@ -388,6 +450,9 @@ public sealed partial class MapTreeOverlay
             if (grown <= link.Count) continue;
             switch (s.Item)
             {
+                case Comb comb:
+                    DrawComb(canvas, s, comb);
+                    break;
                 case ThoughtNode node:
                     Symbol(canvas, s.X, s.Y, NodeGlyphOf(node), NodeInk(node, s.Live), new NodeSymbol(node));
                     if (node.Folded) FoldMark(canvas, node, s.X + s.Dir, s.Y);
@@ -403,6 +468,33 @@ public sealed partial class MapTreeOverlay
     }
 
     /// <summary>
+    /// A comb: its line on the lower half of its row from where its link arrives to the last leaf,
+    /// then a short branch up from the line to each leaf, each growing on its own once the line
+    /// is whole. Pointed at, the line and the branch of the leaf under the pointer are lit.
+    /// </summary>
+    private void DrawComb(LocationMap.MapCanvas canvas, Spot s, Comb comb)
+    {
+        int d = s.Dir, hy = 2 * s.Y + 1;
+        int Stem(int i) => 2 * (s.X + 2 * d * i) + (d > 0 ? 0 : 1);
+        var line = new List<(int X, int Y)>();
+        int first = d > 0 ? 2 * s.X : 2 * s.X + 1, last = Stem(comb.Count - 1);
+        for (int hx = first; hx != last + d; hx += d) line.Add((hx, hy));
+        bool lit = _litSpots?.Contains(s) == true;
+        var lineKey = (s.Key, "comb");
+        int grown = Grown(lineKey, s.Key, line.Count);
+        DrawPath(line, grown, lit ? HoverStroke : s.Ink, d > 0 ? W : E, 0);
+        if (grown < line.Count) return;
+        for (int i = 0; i < comb.Count; i++)
+        {
+            var stub = new List<(int X, int Y)> { (Stem(i), hy), (Stem(i), hy - 1) };
+            int g = Grown((s.Key, "leaf", comb[i]), lineKey, stub.Count + 1);
+            bool leafLit = lit && Equals(Frame.Hovered, comb[i]);
+            DrawPath(stub, g, leafLit ? HoverStroke : s.Ink, 0, N);
+            if (g > stub.Count) PaintLeaf(canvas, comb[i], s.X + 2 * d * i, s.Y - 1);
+        }
+    }
+
+    /// <summary>
     /// The half cells of a spot's link, from what it hangs from to the spot, in the order it grows.
     /// On a trunk only the run out from the stem: the trunk itself is drawn on its own.
     /// </summary>
@@ -412,9 +504,10 @@ public sealed partial class MapTreeOverlay
         // The half next to the spot's own cell, on the side it is reached from.
         int end = d > 0 ? 2 * s.X - 1 : 2 * s.X + 2;
         var path = new List<(int, int)>();
+        bool comb = s.Item is Comb;
         if (s.Port is { } p)
         {
-            int to = 2 * s.Y + Lane(s.X, s.Y);
+            int to = 2 * s.Y + (comb ? 1 : Lane(s.X, s.Y));
             // A trunk is two half columns, one for each side's branches.
             int stemH = _upward ? 2 * (p.Stem >> 1) + (d > 0 ? 1 : 0) : p.Stem;
             if (!_upward)
@@ -432,9 +525,9 @@ public sealed partial class MapTreeOverlay
         {
             // Along the row, stepping once to the other half partway: a hand's line, not a rule's —
             // unless siblings fork off it, when it keeps their lane.
-            int h = Hash(start, s.Py, 3), row = 2 * s.Py + (s.Plain ? lane : h & 1);
+            int h = Hash(start, s.Py, 3), row = 2 * s.Py + (comb ? 1 : s.Plain ? lane : h & 1);
             int n = Math.Abs(end - start) + 1;
-            int step = !s.Plain && n >= 4 && h % 3 != 0 ? 1 + (h >> 2) % (n - 2) : -1;
+            int step = !comb && !s.Plain && n >= 4 && h % 3 != 0 ? 1 + (h >> 2) % (n - 2) : -1;
             for (int i = 0, hx = start; i < n; i++, hx += d)
             {
                 path.Add((hx, row));
@@ -444,7 +537,7 @@ public sealed partial class MapTreeOverlay
         }
         // Out of the node along its row to the child's own stem, up (or down) it, and along to the child.
         int stem = s.StemH != int.MinValue ? s.StemH : start;
-        int from = 2 * s.Py + lane, target = 2 * s.Y + Lane(s.X, s.Y);
+        int from = 2 * s.Py + lane, target = 2 * s.Y + (comb ? 1 : Lane(s.X, s.Y));
         for (int hx = start; hx != stem; hx += d) path.Add((hx, from));
         int dir = target >= from ? 1 : -1;
         for (int hy = from; hy != target; hy += dir) path.Add((stem, hy));

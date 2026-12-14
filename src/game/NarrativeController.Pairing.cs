@@ -232,8 +232,17 @@ public partial class NarrativeController
             .ToList();
         if (acts.Count == 0) return offers;
 
-        // A mind the body cannot carry thinks of nothing.
-        var minds = ThinkingMinds.Where(m => !_active.IsModusMentisBroken(m)).ToList();
+        // A mind the body cannot carry thinks of nothing. Nor, here, does a mind whose thought on
+        // this element is still open, or that was refused every means for one; and while the
+        // element affords nothing new, only the minds already shown a `?` on it are paired, so the
+        // acts a thought leaves go to those and the row of `?` shrinks (ThinkersOf).
+        // A will is always paired: what it claims is its own way, which no general mind's `?`
+        // stands in for (the ledger keeps it to each way once).
+        var memo = MemoOf(element);
+        var busy = OpenThinkers(element);
+        bool fresh = acts.Any(a => !memo.Acts.Contains(ActionProposalLedger.KeyOf(a)));
+        var minds = ThinkingMinds.Where(m => !_active.IsModusMentisBroken(m) && !busy.Contains(m) && !memo.Refused.Contains(m)
+                                          && (fresh || memo.Shown.Count == 0 || memo.Shown.Contains(m) || Steers(m))).ToList();
         var wills = minds.Where(Steers).ToList();
         var general = minds.Where(m => !Steers(m)).ToList();
         var about = ElementAspects.Of(element.Element);
@@ -259,6 +268,14 @@ public partial class NarrativeController
         foreach (var act in acts)
         {
             if (!paired.TryGetValue(act, out var pairing)) continue;
+            // An act keeps the mind it was first shown with while that mind is free, so a `?` stays
+            // where it was until its mind has thought — re-paired, a mind lost its act to another and
+            // its `?` went, to come back a thought later.
+            var key = ActionProposalLedger.KeyOf(act);
+            if (memo.Owner.TryGetValue(key, out var owner) && !ReferenceEquals(owner, pairing.Mind)
+                && !pairing.ByWill && standings.TryGetValue(owner, out var ownStandings) && ownStandings.TryGetValue(act, out var standing))
+                pairing = new Pairing(owner, Fit.Think(owner, act.Verb, about), standing);
+            memo.Owner[key] = pairing.Mind;
             // What a rule bars is barred in every mode; what the fit leaves unthought is left so
             // only where the fit decides.
             bool thought = FitDecides ? MindRules.Thinks(pairing) : pairing.Standing != Standing.Barred;
@@ -342,7 +359,7 @@ public partial class NarrativeController
         _stubs[element] = stubs;
         if (element.Kind != ThoughtNodeKind.Element) return stubs;
 
-        foreach (var mind in OffersOf(element).Select(o => o.Pair.Mind).Distinct())
+        foreach (var mind in ThinkersOf(element))
             stubs.Add(new StubSymbol(element, StubKind.Think, mind));
 
         if (Exploring && element.Element != null && SpeakerOf(element.Element) is { } speaker)
@@ -350,6 +367,56 @@ public partial class NarrativeController
                 stubs.Add(new StubSymbol(element, StubKind.Speak, speaker, listener));
         return stubs;
     }
+
+    /// <summary>
+    /// What the <c>?</c> of an element have been: the minds shown one, the acts already afforded
+    /// when they were, and the minds that thought and were refused every means (<see cref="ThinkersOf"/>).
+    /// </summary>
+    private sealed class ThinkMemo
+    {
+        public readonly HashSet<ModusMentis> Shown = new(ReferenceEqualityComparer.Instance);
+        public readonly HashSet<ModusMentis> Refused = new(ReferenceEqualityComparer.Instance);
+        public readonly HashSet<(string, Cathedral.Game.Scene.Element?, object?)> Acts = new();
+        /// <summary>The mind each act was last paired with.</summary>
+        public readonly Dictionary<(string, Cathedral.Game.Scene.Element?, object?), ModusMentis> Owner = new();
+    }
+
+    private readonly Dictionary<ThoughtNode, ThinkMemo> _thinkMemo = new(ReferenceEqualityComparer.Instance);
+
+    private ThinkMemo MemoOf(ThoughtNode element)
+        => _thinkMemo.TryGetValue(element, out var memo) ? memo : _thinkMemo[element] = new ThinkMemo();
+
+    /// <summary>
+    /// The minds with a <c>?</c> on <paramref name="element"/>: one thought each at a time. Every
+    /// thought takes an act off the list and the rest are paired again, which used to hand the
+    /// mind that had just thought another act and a mind never shown a <c>?</c> the act it gave up,
+    /// so the row never shrank as it was spent. Now a mind with a thought still open on the element
+    /// has no <c>?</c> there until that thought is done with (its act carried out, or lapsed); a mind
+    /// shown none takes one only for an act the element did not afford before (a conversation that
+    /// opened something new); a mind that thought and had no means for it is spent on it. A will is
+    /// none of this: it has a <c>?</c> whenever it has a way through the thing it has not yet thought
+    /// of (the ledger already keeps it to each way once), even one a general mind was shown first.
+    /// </summary>
+    private IEnumerable<ModusMentis> ThinkersOf(ThoughtNode element)
+    {
+        var memo = MemoOf(element);
+        var offers = OffersOf(element);
+        foreach (var offer in offers)
+            if (memo.Acts.Add(ActionProposalLedger.KeyOf(offer.Act)))
+                memo.Shown.Add(offer.Pair.Mind);
+        var open = OpenThinkers(element);
+        return offers.Select(o => o.Pair.Mind).Distinct()
+                     .Where(m => (memo.Shown.Contains(m) || Steers(m)) && !open.Contains(m) && !memo.Refused.Contains(m));
+    }
+
+    /// <summary>
+    /// The minds with a thought on <paramref name="element"/> not yet done with. Not a will: it
+    /// thinks of the next way through the thing while the first waits (each way once, by the ledger).
+    /// </summary>
+    private HashSet<ModusMentis> OpenThinkers(ThoughtNode element)
+        => element.Children
+            .Where(c => c.Kind == ThoughtNodeKind.Thought && c.About != null && !c.Closed && c.Mind != null && !Steers(c.Mind))
+            .Select(c => c.Mind!).ToHashSet<ModusMentis>(ReferenceEqualityComparer.Instance);
 
     /// <summary>The speaking mind that would tell of a thing: the one most drawn to it, one the body can carry first.</summary>
     private ModusMentis? SpeakerOf(Element thing)

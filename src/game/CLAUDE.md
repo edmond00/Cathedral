@@ -810,6 +810,14 @@ described in places below; their layout engine is the same, turned upward.
   thoughts there is no shelf: each `?`, `❝`, `◇`, `⟐` and implement is a child of its own
   (`Hanging`, a one-symbol list keyed `(parent, "leaf", symbol)`), and fans off its node the same
   way. The shelf (`└◇─◇─?`) is only the older flat layout's.
+- **A branch off the trunk is tried in the room over the card first** (`TrunkTries`,
+  `TrunkRoomRows` = 7, the rows up to the card above): on its own side, then the other, its leaves
+  each on a branch fanning off its node; then the same with each node's leaves on a **comb**
+  (`_compact`, `Comb`, `DrawComb`): one line out of the node along its row and a short branch up
+  from it to each leaf on the row above — still an end of its own for each, in two rows; only then
+  higher up. A shelf there (leaves strung one after the other) read as three icons on one branch. It used to take the first height at which the whole
+  subtree fitted, and three thoughts on one person, three means each, sent it to the top of the
+  map on a trunk as tall as the screen, with what still did not fit forced in a heap at its end.
 - **What is not yet observed stands on the card's frame** (`PaintRoots`): the tray's symbols (one a
   thing, each with its mind; folded with a count outside the frame when the ring runs out,
   `FoldTips`) — **once the place has been seen whole**, as its picture is (`MapCanvas.PictureShown`,
@@ -1733,6 +1741,13 @@ symbols of one node line up on its row, and only a clicked one takes a row of it
 thinking mind would think of, each with its best mind; `StubsOf` shows one `?` for each distinct
 mind, and a click takes that mind's best offer (`PickOffer`). The others stay for the next thought.
 An act no mind would think of is not shown, and neither is one already on the tree.
+**A `?` is one thought, and the row of them shrinks as they are spent** (`ThinkersOf`). Every
+thought takes its act off the list and the rest are paired again, which handed the mind that had
+just thought the next act and a mind never shown a `?` the act another gave up — the row stayed as
+long, or grew. Now a mind with a thought still open on the element has no `?` there until that
+thought is done with (its act carried out, or lapsed); a mind never shown one takes one only for an
+act the element did not afford before (somebody won over now offers more); and a mind that thought
+and had no means for it is spent on the element for the visit.
 
 **Nothing is proposed twice.** `ActionProposalLedger` (one a member, `MemberMind.Proposals`) holds
 what has been thought of, keyed by **verb + target + variant** and not by instance, since

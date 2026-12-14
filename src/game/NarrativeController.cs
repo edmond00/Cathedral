@@ -341,6 +341,7 @@ public partial class NarrativeController
 
     private void ResetSession()
     {
+        _thinkMemo.Clear();
         _error = null;
         _loading = null;
         _requestedExit = false;
