@@ -264,11 +264,11 @@ Every manner of acting has one fixed relation to implements. It does not change 
 3. Not offered at all: an implement made for other work, anything but a weapon for a blow, a weapon too heavy for either arm, any implement for an act that allows none, and an implement that is useless for the act.
 4. An implement that would serve a more skilled hand is offered, and refuses.
 5. When nothing carried fits an act that requires an implement, the best there is stands beside the act all the same. Its refusal says what is missing.
-6. Reaching for an implement costs 1 **noetic point** (the points a character spends to observe and think in a place; see [Chapter VI §3](06-narration.md#3-the-visit-and-noetic-points)), whether it is accepted or refused.
+6. Reaching for an implement costs 1 **noetic point** (the points a character spends to observe, think and act in a place; see [Chapter VI §3](06-narration.md#3-the-visit-and-noetic-points)), whether it is accepted or refused.
 7. A refusal says why: the wrong implement, a hand with no skill at all, or a hand not skilled enough for this use.
 8. A refused implement is not offered for that act again.
 9. An accepted implement gives a second act, combined with the implement, beside the first. The act can still be rolled bare-handed, unless it requires an implement.
-10. Rolling an act costs no noetic point, with or without an implement.
+10. Rolling an act costs 1 noetic point, with or without an implement.
 
 ## 8. Weapons
 
@@ -524,7 +524,7 @@ A **coinage** is a set of coins struck together, each worth a fixed multiple of 
 | Local coin | A coin of the coinage of the place the party stands in. |
 | Maximum Weight | The total burden a character can carry, set by the backbone. |
 | Medium | The thing a blow is struck through: a weapon or the body. |
-| Noetic point | A point spent to observe and think in a place. |
+| Noetic point | A point spent to observe, think and act in a place. |
 | Queue | An organ's ordered row of 49 humors. |
 | Recipe | The weighted list of humors a consumable may contain. |
 | Reference price | An item's value, from 1 to 90. |

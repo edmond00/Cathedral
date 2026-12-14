@@ -5,7 +5,7 @@ the main mode of play, and it is where most of the rules of the earlier chapters
 
 **In short**
 
-1. A character in a place has a budget of **noetic points** (attention points) = ⌊encephalon score ÷ 2⌋ + 3; every observation, deliberation, means asked and implement reached for costs 1 point, refused or not; the roll is free, and a successful act refills the budget (§3).
+1. A character in a place has a budget of **noetic points** (attention points) = ⌊encephalon score ÷ 2⌋ + 4; every observation, deliberation, means asked, implement reached for and roll costs 1 point, refused or not, and a successful act refills the budget (§3).
 2. Every act passes through a chain of modi mentis: one observes, one thinks, one acts. Which one answers each step is decided by its fit, not by the player and not by chance (§5).
 3. A refusal is final for the visit: a thing refused is not observed again, and a means that refused is not asked again (§4, §5).
 4. The die pool is the sum of the levels of the modi mentis in the chain, plus any implement; the act succeeds when the number of sixes reaches the difficulty (§5).
@@ -98,21 +98,21 @@ observed and an act it has taken on waits to be rolled. The limit is its budget 
 
 **Rules**
 
-1. The budget is the character's **noetic points** = ⌊encephalon score ÷ 2⌋ + 3. The encephalon is the brain region; its score is a region score ([Chapter I §6](01-anatomy.md#6-derived-values)).
+1. The budget is the character's **noetic points** = ⌊encephalon score ÷ 2⌋ + 4. The encephalon is the brain region; its score is a region score ([Chapter I §6](01-anatomy.md#6-derived-values)).
 2. Each member of a party has its own budget (§10).
 3. Every step in which a modus mentis is asked for something costs 1 noetic point. The steps are listed below.
 4. The point is spent whether the modus mentis accepts or refuses.
-5. Rolling an act costs nothing. Reason: the act was paid for when a modus mentis took it on (§5).
-6. Reaching one act from nothing takes 3 points: 1 to observe, 1 to deliberate, 1 to ask a means (an acting modus mentis, §5). The smallest budget is 3, so every character can reach at least one act.
-7. An act that requires an implement ([Chapter IV §7](04-items.md#7-implements)) takes a 4th point, to reach for the implement. A budget of 3 cannot reach such an act from nothing.
+5. Rolling an act costs 1 point too. The point is spent even when a rule of action refuses the act at the roll (§6).
+6. Reaching and rolling one act from nothing takes 4 points: 1 to observe, 1 to deliberate, 1 to ask a means (an acting modus mentis, §5) and 1 to roll. The smallest budget is 4, so every character can carry out at least one act.
+7. An act that requires an implement ([Chapter IV §7](04-items.md#7-implements)) takes a 5th point, to reach for the implement. A budget of 4 cannot carry out such an act from nothing.
 8. A successful act refills the whole budget of the character that performed it, at once.
 9. The budget is also refilled after a fight, a conversation, a trade or a spell of work, for every party member standing in the area where it took place.
 10. A failed act refills nothing.
 11. Reason for rule 10: a miss must cost something. If the budget were handed back, the next attempt would be free.
-12. A character with no noetic point left can observe nothing, deliberate on nothing, ask no means, reach for no implement and speak of nothing to a companion.
-13. It can still roll an act a means has already accepted, unless that act still needs an implement.
-14. With no such act, it can only leave the place, or run away when it is confronted (§7).
-15. In a party, a member with no noetic point left and no such act cannot be played until its budget refills. When the member being played reaches that state, play passes to a member who can still do something, a member standing in the same area first (§10).
+12. A character with no noetic point left can observe nothing, deliberate on nothing, ask no means, reach for no implement, roll no act and speak of nothing to a companion.
+13. An act already accepted by a means waits until the budget refills.
+14. With no point left, the character can only leave the place, or run away when it is confronted (§7).
+15. In a party, a member with no noetic point left cannot be played until its budget refills. When the member being played reaches that state, play passes to a member who can still do something, a member standing in the same area first (§10).
 16. Leaving is blocked only by someone with a reason to stop the character: an enemy, or a confronting witness (§7).
 17. Nothing costs a noetic point in the two opening scenes of a run: the childhood recollection, and getting up after it.
 18. The look at the whole place (§5) costs nothing. Walking by known ways (§1) costs nothing.
@@ -124,10 +124,11 @@ observed and an act it has taken on waits to be rolled. The limit is its budget 
 3. A means asked to carry out an act, whatever it answers (§5).
 4. An implement reached for, accepted or refused (see [Chapter IV §7](04-items.md#7-implements)).
 5. Speaking of a thing to a companion (§10).
+6. Rolling an act, whatever comes of it (§5).
 
 | Encephalon score | 0 | 1 | 2 | 3 | 4 | 5 | 23 |
 |---|---|---|---|---|---|---|---|
-| Noetic points | 3 | 3 | 4 | 4 | 5 | 5 | 14 |
+| Noetic points | 4 | 4 | 5 | 5 | 6 | 6 | 15 |
 
 ## 4. What a visit keeps
 
@@ -295,7 +296,7 @@ A **means** is an acting modus mentis asked to carry out the act of a thought.
 ### Rolling an act
 
 1. A waiting act is rolled where its object is. The character first walks there by known ways, and if the walk is stopped (§1) the act is not rolled.
-2. Rolling costs no noetic point (§3).
+2. Rolling costs 1 noetic point (§3).
 3. The rules of action (§6) are checked again at the roll, against the situation as it then is. An act refused there cannot be rolled again.
 4. Once an act has been rolled, its thought ends, and the act can be thought of again (§4).
 
@@ -370,7 +371,7 @@ done in; **rules of choice** judge a modus mentis against an act.
 3. They are checked twice: when the means of a thought are ranked and asked (§5), and again when the act is rolled.
 4. A means that a rule of action would stop ranks below every means it would not stop. Asked all the same, it refuses, and gives the reason in its own voice. The asking costs its 1 noetic point (§3).
 5. At the roll, the rules are checked against the situation as it then is: a witness may have walked in since the means accepted.
-6. An act refused at the roll costs no noetic point, and cannot be rolled again (§4).
+6. An act refused at the roll still costs the 1 noetic point of the roll, and cannot be rolled again (§4).
 7. The rules are checked in the order of the table, and the first that applies gives the refusal.
 8. The broken-modus-mentis rule comes first because it alone is about the body, not the circumstance. A character told that a witness is watching will try another way; one told the arm is ruined will not. Its refusal names the failed parts and the wounds behind them.
 9. The missing-implement rule does not make a means refuse. The act is accepted and waits, but it cannot be rolled until an implement has been accepted for it (§5).
@@ -581,7 +582,7 @@ Two kinds of presence in the area restrict the character, and they work alike on
 3. A thinking modus mentis thinks only of the acts the presence permits (above). This is a rule of choice: the other acts are withheld, and cost nothing. It does not apply while the character holds a discreet acting modus mentis, which alone could attempt them.
 4. A thing that allows none of the acts still permitted cannot be deliberated on while the confrontation lasts. It can still be observed.
 5. The character cannot speak to a companion (§10).
-6. Acts already waiting, in the area where it stands, still wait and can still be rolled, at no cost (§3). They are judged by the rules above.
+6. Acts already waiting, in the area where it stands, still wait and can still be rolled, for 1 noetic point each (§3). They are judged by the rules above.
 7. Someone asleep confronts nobody and witnesses nothing.
 8. Party members standing in other areas are not confronted. They do nothing while the confrontation lasts (§10).
 
@@ -684,7 +685,7 @@ its own record.
 1. All members enter by the same area. After that each stands where it was last moved, and a move moves only the member who made it.
 2. Each member observes, deliberates and acts for itself. It spends its own noetic points (§3), uses its own modi mentis, and keeps its own record of what it has observed (§4).
 3. Which member is played can be changed at any moment, at no cost, except in the 2 cases below.
-4. A member with no noetic point left cannot be played, unless an act it can still roll is waiting (§3).
+4. A member with no noetic point left cannot be played (§3).
 5. While an enemy or a confronting witness confronts any member (§7), only the confronted members can be played. The others cannot observe, deliberate, act, walk or leave until the confrontation ends.
 6. The time of day is shared: it is the same hour for every member.
 7. Every check of what a body can do consults the acting body, not the protagonist ([Chapter I §5](01-anatomy.md#5-capabilities)).
@@ -774,7 +775,7 @@ a place to enter.
 | Means | An acting modus mentis asked to carry out the act of a thought; a thought offers up to 3. |
 | Mental map | What is known of a place: areas stood in, ways used, things and people observed. |
 | Moral level | Low, medium or high; decides how a modus mentis treats crimes. |
-| Noetic points | A character's attention budget in a place: ⌊encephalon score ÷ 2⌋ + 3. Observing, deliberating, asking a means and reaching for an implement each cost 1; rolling is free; a successful act refills it. |
+| Noetic points | A character's attention budget in a place: ⌊encephalon score ÷ 2⌋ + 4. Observing, deliberating, asking a means, reaching for an implement and rolling each cost 1; a successful act refills it. |
 | Observed thing | A thing this character has observed during this visit; only an observed thing can be deliberated on. |
 | Pairing | The observing modus mentis that will observe a given thing: its best fit, known before the thing is observed. |
 | Path | A shortcut across open ground to an area 2 or 3 steps away, followed as one act of difficulty 2. |
@@ -789,7 +790,7 @@ a place to enter.
 | Section | A building, or a stretch of open ground; the reach of hearing. |
 | Tenure | Who the ground belongs to: private, protected, public or wild. |
 | Trespass | Any act done on private ground. |
-| Waiting act | An act a means has accepted and that is not yet rolled; it can be rolled later in the visit, at no cost, while the world allows it. |
+| Waiting act | An act a means has accepted and that is not yet rolled; it can be rolled later in the visit, for 1 noetic point, while the world allows it. |
 | Will | A modus mentis that wants a few particular kinds of act and works toward them by its course. |
 
 ---

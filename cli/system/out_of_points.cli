@@ -6,8 +6,8 @@
 # member — out_of_points_confronted.cli; a PLAY button for each companion who still has a point).
 # The map under it takes no click. `click exit` presses its button.
 #
-# Here the smallest pool there is — 3, an encephalon of nothing (--organs encephalon=0) — goes on
-# three looks.
+# Here the smallest pool there is — 4, an encephalon of nothing (--organs encephalon=0) — goes on
+# four looks.
 #
 # FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --start-area "Test Yard" --period dawn --organs encephalon=0
 
@@ -24,9 +24,11 @@ click observe "Test Field" with childhood_memory
 advance 12 180
 click observe "Test Rock" with childhood_memory
 advance 12 180
+click observe thing with childhood_memory
+advance 12 180
 
 # --- one point left: the map answers, and no box is up ---
-expect-state noetic points=1/3
+expect-state noetic points=1/4
 expect-state where out_of_points=no
 expect-not NO NOETIC POINT LEFT
 
@@ -34,7 +36,7 @@ click observe thing with childhood_memory
 advance 12 180
 
 # --- none left: the box, what it says, and the one way on ---
-expect-state noetic points=0/3
+expect-state noetic points=0/4
 expect-state where exit=LEAVE out_of_points=yes
 expect NO NOETIC POINT LEFT
 expect I am out of ideas here
@@ -47,7 +49,7 @@ expect-state symbols click fold "the way to Test Rock" (disabled)
 click observe thing
 click area "Test Field"
 expect-state where Test Yard
-expect-state noetic points=0/3
+expect-state noetic points=0/4
 
 # --- its button is the way out ---
 click exit

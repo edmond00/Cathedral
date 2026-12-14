@@ -772,11 +772,26 @@ painter, the label (grey or gold) and the click alike.
 **What a click acts on stands on a lit ground** (`MapTreeOverlay.ClickGround`, a dark gold): the
 painter's `Symbol` gives it to every symbol `Enabled` says yes to and to nothing else, whatever the
 symbol's ink says of it. Yellow ink alone did not tell a `✓` (a record) from a `◇` (a click), and
-a card a click walks to now says so too ("walk to the test yard", on the clickable label ground).
+a card a click walks to now says so too ("walk to the test yard", on the clickable label ground),
+and is lit under the pointer — its frame and its name band in gold, with the tick every clickable
+symbol gives as the pointer comes onto it (`LocationMap.HoverCard`, set from
+`NarrativeController._hoveredCard`; `inspect map` reads `map hover-card=<area|none>`).
 Under the pointer a symbol is inverted **when a click would act on it or it has a text to read**
 (a node of a tree); one that answers nothing stays as it is and does not tick, and only its grey
 label says why. The way out is inverted like the rest — it is tagged as an `ExitSymbol`, so
 it ticks, highlights and labels as every other symbol does rather than through a path of its own.
+
+**The same rule holds on every screen: what a click acts on lights under the pointer and ticks once
+as the pointer comes onto it, and what is drawn dim does neither.** A survey (December 2026) found
+the exceptions and closed them: the fight's body-part CANCEL and the action menu's scrollbar ticked
+by accident or not at all, the inventory's "← item" row and its anchor headers and empty boxes did
+not light, the crafting pager did not light, and a dim Settings stepper, trade CONFIRM or pager end,
+companion-removal CONFIRM, management tab, crafting make and dice humor all ticked like live buttons.
+A screen's hover id (`GetHoveredControlId` and the like) is therefore null for a disabled control,
+which also silences its click where the click sound is gated on the same id. One exception is
+deliberate: a fight's used or unaffordable skill still ticks, since hovering it reads its
+description. One is left: a press on empty space in a conversation or a fight still plays the
+click (`OnMouseClick` in the game controller sounds before it routes to either adapter).
 
 **What is done, and by which mind, is said by the symbol clicked.** There is no popup and no menu
 anywhere on the screen. A look is a click on the element's symbol; a thought a click on one of its
@@ -1015,7 +1030,7 @@ INTERRUPT closes the conversation's screen on the press, so the standing it cost
 `dialogue_record_lost.cli` and `dialogue_record_interrupted.cli`.
 
 **The noetic rules in one place** (the reasons are in "The economy of a visit"): every observation,
-thinking, means, implement and speech costs a point, the roll costs none, and nothing is looked at for
+thinking, means, implement, speech and roll costs a point, and nothing is looked at for
 free; a successful act refills the acting member's pool then and there, a failed one does not; with
 no point left nothing answers but the way out and another member; a fight, a conversation or
 a menu hands back a full pool to every member standing where it happened (`ResumeNarration`); the
@@ -1704,15 +1719,18 @@ only `anglery` wants it.
 
 **One thought, one noetic point.** A member's budget is **noetic points**, and every click that has
 a mind write something costs one: a look, a thought, a means asked to carry an act out, an implement
-reached for, a speech to a companion — refused or not. **The roll costs nothing**: a click on a
-waiting act writes no thought, it throws the dice. Each member has their own pool
-(`MemberMind.Noetic`).
+reached for, a speech to a companion — refused or not — **and the roll**: a click on a waiting
+act sets its means to work, and it costs a point like every other, spent on the click before the
+rules can refuse it. It was free once, and an act could be left waiting with the pool empty;
+now every click that is not a walk, a fold or a switch costs the same. Each member has their own
+pool (`MemberMind.Noetic`).
 
-- **The pool is `encephalon / 2 + 3`** (`NoeticPointsStat`, integer division; `WorstValue` 3, which
-  is also what a disabled encephalon reads): 5 for an encephalon of 5, 14 at the human maximum of
-  23, never under 3. **Three is one whole chain** — a look, a thought, a means — so every body can
-  act at least once in a place. A verb that cannot be done bare-handed needs a fourth for the
-  implement, and a body at the floor cannot reach one in a single pool.
+- **The pool is `encephalon / 2 + 4`** (`NoeticPointsStat`, integer division; `WorstValue` 4, which
+  is also what a disabled encephalon reads): 6 for an encephalon of 5, 15 at the human maximum of
+  23, never under 4. **Four is one whole chain** — a look, a thought, a means, the roll — so every
+  body can act at least once in a place. The `+ 4` went up by one when the roll began to cost its
+  point. A verb that cannot be done bare-handed needs a fifth for the implement, and a body at the
+  floor cannot reach one in a single pool.
 - **Every observation costs a point; nothing is looked at for free**, the scene box apart.
 - **A refusal costs what the asking cost.** The point is spent on the click (`SpendPoint`), before
   the mind answers.
@@ -1722,9 +1740,10 @@ waiting act writes no thought, it throws the dice. Each member has their own poo
 - **A failed act does not.** It is also what makes **losing focus** a real cost — see "What a
   failure costs" below.
 - **The two opening phases cost nothing** (`SpendPoint` and `HasPoint` read `InOpeningPhase`).
-- **A member with no point may still roll.** `CanStillAct` is a point left *or* an act waiting that
-  needs no implement; it is what `OutOfPoints`, the tokens and `MembersWithPoints` read, so the
-  out-of-points box does not come up over an act that only wants its dice.
+- **A member with no point cannot roll either.** An act left waiting waits for the pool to come
+  back full (a return from a fight, a conversation or a menu). `CanStillAct` is a point left; it
+  is what the tokens and `MembersWithPoints` read, and `OutOfPoints` is the played member's pool
+  at zero.
 
 **The chain, as it stands on the tree.** Each step is a symbol beside the node it extends; unclicked
 symbols of one node line up on its row, and only a clicked one takes a row of its own.
@@ -1735,7 +1754,7 @@ symbols of one node line up on its row, and only a clicked one takes a row of it
 | think | `?`, one for each mind with something to think of (`StubSymbol(element, Think, mind)`) | 1 | a `Thought` whose `About` is the act, with its three means beside it |
 | means | `⟐` (`MeansSymbol(thought, mind)`, `Config.Symbols.MapMeans`) | 1 | an `Act` node at its difficulty (eager −1, reluctant +1), or a `Refusal` |
 | implement | one symbol for each of the three best carried (`ToolSymbol(act, item)`) | 1 | a thought and a combined act under the act, or a `Refusal` |
-| roll | the act itself | 0 | `Success` or `Failure` |
+| roll | the act itself | 1 | `Success` or `Failure` (or a `Refusal` under it, when a rule of the moment refuses) |
 
 **One `?` a mind, not one an act.** `OffersOf(element)` is every act the element affords that some
 thinking mind would think of, each with its best mind; `StubsOf` shows one `?` for each distinct
@@ -1774,8 +1793,7 @@ act; second thoughts are the next `?`, and another means is the next `⟐`. `Dou
 the YES/NO preview box, `ThinkingChain`, `ActState.Superseded` and the `↺` symbol went with them.
 
 **A member who spends the pool without succeeding can only leave, and the screen says so.** At
-zero, with no act left that only wants its dice (`CanStillAct`), looking, thinking and speaking are
-all withheld (`OutOfPoints`, first in `IsEnabled`), which leaves the way out — a single glyph at the map's edge. Two things follow,
+zero, looking, thinking, speaking and rolling are all withheld (`OutOfPoints`, first in `IsEnabled`), which leaves the way out — a single glyph at the map's edge. Two things follow,
 both in `SettleSpent` (every tick, and ahead of every CLI seam so a script sees it at once):
 
 - **The view goes to a companion who still has a point**, one standing in the same area first

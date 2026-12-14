@@ -297,8 +297,8 @@ public class TravelRoutinesBox
             _blinkClock.Restart();
             return (ResultKind.Picked, null);
         }
-        _map.HandleClick(x, y);
-        return (ResultKind.None, null);
+        // A press on the map's pan pad: Picked only for its click sound, which it was without.
+        return (_map.HandleClick(x, y) ? ResultKind.Picked : ResultKind.None, null);
     }
 
     /// <summary>The routine CONFIRM would set out for, when it can be walked — <c>routines confirm</c>.</summary>

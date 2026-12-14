@@ -36,12 +36,12 @@ expect-no-state texts "to get there"
 # The refusal hangs under the bush as one, and costs the point the asking cost. A will has no `?`
 # on a thing that offers it nothing, so only a script reaches this, by naming the will.
 expect-state trees refusal mind=lockpicking
-expect-state noetic points=6/8
+expect-state noetic points=7/9
 
 # Not this way, with a person at the end of it: named, not pronounced.
 click think "Test Berry Bush" with pugilitas
 advance 12 180
-expect-state noetic points=5/8
+expect-state noetic points=6/9
 expect-state texts ": to attack the"
 expect-no-state texts "attack him"
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using OpenTK.Mathematics;
 using Cathedral.Terminal;
 using Cathedral.LLM;
@@ -588,8 +589,15 @@ public class SettingsMenuRenderer
     private static string Truncate(string text, int width)
         => width <= 1 || text.Length <= width ? text : text[..Math.Max(0, width - 1)] + "…";
 
+    /// <summary>
+    /// Steppers drawn dim at their limit as this frame drew them. A press on one does nothing, so it
+    /// neither ticks nor clicks (<see cref="GetHoveredControlId"/>): it used to sound like a live button.
+    /// </summary>
+    private readonly HashSet<int> _dimControls = new();
+
     private void DrawStepButton(int x, int row, string text, int ctl, bool enabled)
     {
+        if (enabled) _dimControls.Remove(ctl); else _dimControls.Add(ctl);
         Vector4 textColor, bgColor;
         if (!enabled)
         {
@@ -894,7 +902,10 @@ public class SettingsMenuRenderer
     }
 
     /// <summary>Stable hover id for the controller's hover-tick logic, or null.</summary>
-    public string? GetHoveredControlId(int x, int y) => GetControlAtPosition(x, y) switch
+    public string? GetHoveredControlId(int x, int y)
+        => GetControlAtPosition(x, y) is var ctl && _dimControls.Contains(ctl) ? null : HoverIdOf(ctl);
+
+    private static string? HoverIdOf(int ctl) => ctl switch
     {
         CtlMusicMinus => "settings:music-minus",
         CtlMusicPlus  => "settings:music-plus",

@@ -101,6 +101,7 @@ public partial class NarrativeController
         // A card's picture is drawn once the scene box has shown it whole, when the box opens at all.
         _map.StripShown = SceneOpensBySelf ? StripShown : null;
         _overlay.Frame = BuildFrame();
+        _map.HoverCard = Busy || SpentBoxUp ? null : _hoveredCard;
         // The way pointed at — by its symbol, by a node of its tree, or along its line — is lit whole.
         // Only a way that answers: a symbol a click would observe, or the tree of an observed one.
         _map.LitWay = Busy ? null : _hovered switch
@@ -441,10 +442,9 @@ public partial class NarrativeController
     /// <summary>
     /// Whether a click on <paramref name="symbol"/> would act now.
     ///
-    /// <para>Looking, thinking, asking a means and reaching for an implement each write a thought
-    /// and cost a point: they are withheld without one. The roll writes none and costs none — a
-    /// waiting act answers with the pool empty, and while one does the member is not out of
-    /// points (<see cref="OutOfPoints"/>). Looking and acting need the member there, and are
+    /// <para>Looking, thinking, asking a means, reaching for an implement and rolling an act each
+    /// cost a point: they are withheld without one, and with none left the member is out of points
+    /// (<see cref="OutOfPoints"/>). Looking and acting need the member there, and are
     /// withheld where no known way leads. Confronted, a member cannot walk away: only what stands
     /// in their own area answers. A thing a mind turned from answers nothing for the rest of the
     /// visit.</para>
@@ -519,10 +519,10 @@ public partial class NarrativeController
                 return HasPoint && ActOf(means.Thought) is { } meant
                     && (confrontation == null || meant.Where.Id == _pov.Where.Id);
 
-            // The roll: free. An act that cannot be done bare-handed is not carried out without
-            // an implement: reaching for one is then the only way on.
+            // The roll costs a point. An act that cannot be done bare-handed is not carried out
+            // without an implement: reaching for one is then the only way on.
             case NodeSymbol { Node: { IsWaitingAct: true } act }:
-                return !act.Action!.NeedsTool && CanReachAct(act);
+                return HasPoint && !act.Action!.NeedsTool && CanReachAct(act);
 
             // Reaching for an implement costs a point, whether it serves or not.
             case ToolSymbol { Act: { IsWaitingAct: true } act }:
@@ -794,7 +794,19 @@ public partial class NarrativeController
             // The tick is for what answers the pointer: a click, or a text to read.
             if (under != null && (under is NodeSymbol || IsEnabled(under))) PlayHoverSound();
         }
+
+        // A card a click would walk to is lit, and ticks as the pointer comes onto it. A symbol on
+        // it is what the pointer is over then, not the card.
+        var card = under == null && _map.AreaAt(mouseX, mouseY) is { } area && CanWalkTo(area) ? area.Id : (Guid?)null;
+        if (card != _hoveredCard)
+        {
+            _hoveredCard = card;
+            if (card != null) PlayHoverSound();
+        }
     }
+
+    // The card under the pointer that a click would walk to (see LocationMap.HoverCard).
+    private Guid? _hoveredCard;
 
     private void Hover(ref bool state, bool over)
     {

@@ -549,8 +549,8 @@ A visit is played on a map of the location. Nothing is observed on arrival: each
 symbol per thing not yet looked at, each already paired with the mind that would answer, and
 everything a script does is a chain of four clicks — **observe** something, **think** about what was
 observed, ask a **means** to carry the thought's act out, and roll the **act** that then waits. No
-popup opens anywhere: the mind is on the symbol. The first three cost a noetic point each and write
-a text that is read in the preview box (drain it with `advance`); the roll is free, narrates, and
+popup opens anywhere: the mind is on the symbol. All four cost a noetic point each; the first three
+write a text that is read in the preview box (drain it with `advance`), the roll narrates and
 ends on a result box — and a success hands the whole pool back. A verb that needs an implement adds
 a fifth click before the roll, `click tool`, for one more point.
 
@@ -607,13 +607,13 @@ Things this shape depends on, each of which has cost a script:
 - **Difficulty 0 has no dice.** `open_door`, the stairs, `sit_and_wait` and the plain conversation
   openers go from `click act` straight to the outcome: one `advance`, then `expect SUCCESS`. A
   `click continue` written there for dice that are not coming closes the result box instead.
-- **A look, a thought, a means and an implement each cost a point, refused or not; the roll costs
-  nothing. The default pool is 5** (`encephalon / 2 + 3`,
-  every organ at 1), so one chain of three leaves two points over. A success refills the pool; a
+- **A look, a thought, a means, an implement and the roll each cost a point, refused or not. The
+  default pool is 6** (`encephalon / 2 + 4`,
+  every organ at 1), so one chain of four leaves two points over. A success refills the pool; a
   failure, a refusal and a refused implement do not, and at zero the out-of-points box takes the screen
-  and nothing but `click exit` answers. A script that needs more room takes it with
-  `--organs encephalon=2` (8 points) or `=4` (13) rather than rearranging its steps, and one that
-  needs less with `--organs encephalon=0` (3: exactly one chain). Assert the pool with
+  and nothing but `click exit` answers — an act left waiting cannot be rolled either. A script that
+  needs more room takes it with `--organs encephalon=2` (9 points) or `=4` (14) rather than
+  rearranging its steps, and one that needs less with `--organs encephalon=0` (4: exactly one chain). Assert the pool with
   `expect-state noetic points=`.
 - **A second act on the same element needs no second observation**: `click think "<name>"` again,
   while a `?` is left on it (there is one for each mind with something still to think of).

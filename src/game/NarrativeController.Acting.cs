@@ -186,8 +186,9 @@ public partial class NarrativeController
                 return;
             }
 
-            // The roll costs nothing: it writes no thought. The point was spent when the means
-            // took the act on.
+            // The roll costs a point, as every click does that sets a mind to work: here the means
+            // that carries the act out. Spent on the click, before the rules can refuse it.
+            SpendPoint();
             if (DebugMode.IsActive)
                 DebugMode.PromptActionStrategy(action.ActionText,
                     $"{action.PreselectedOutcome.GetType().Name} → {action.PreselectedOutcome.DisplayName}");
@@ -309,7 +310,8 @@ public partial class NarrativeController
 
     /// <summary>
     /// An act refused before any roll — by a coded rule, or as implausible: the refusal hangs under
-    /// the act. It costs nothing: the roll is free, and a refusal on it is the world's, not a thought.
+    /// the act. It costs what the roll cost, the point spent on the click: a refusal costs what the
+    /// asking cost, here as everywhere.
     /// </summary>
     private void Refuse(ThoughtNode actNode, PreviewPart? part, NarrationBlock refusal)
     {

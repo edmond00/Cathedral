@@ -100,7 +100,7 @@ from them):
 
 | flag | what it buys on screen |
 |---|---|
-| `--organs all=3,encephalon=5,viscera=5` | organ part scores, by part, organ, body part or `all` (ignores the point budget). **Encephalon** sets the noetic points — one for every look, thought, means or implement asked, `encephalon / 2 + 3`. **Viscera** sets how many humors may be spent on one roll. Others decide which modi mentis can grow, and tool proficiency (hands). An unknown id prints the full list |
+| `--organs all=3,encephalon=5,viscera=5` | organ part scores, by part, organ, body part or `all` (ignores the point budget). **Encephalon** sets the noetic points — one for every look, thought, means, implement or roll, `encephalon / 2 + 4`. **Viscera** sets how many humors may be spent on one roll. Others decide which modi mentis can grow, and tool proficiency (hands). An unknown id prints the full list |
 | `--humors hepar=voluptas,pulmones=juvenescence,spleen=laetitia` | fills humor queues (paunch, hepar, spleen, pulmones, or bare names for all four). The rescuers: **voluptas** any die → 6, **juvenescence** +2, **blood** +1, **laetitia** 5 → 6, **zen** reroll any. Avoid black bile (unusable, and lethal when every queue is full of it) |
 | `--grant-mm stealth:4,architecture:2` | modi mentis into memory, each at its own level — the ways of thinking and acting the scene needs. `--mm` fills the rest of memory at random |
 | `--grant-item axe,rope` | tools for the tool-gated verbs (dig, mine, fish, cut_wood, break, the climbs) |

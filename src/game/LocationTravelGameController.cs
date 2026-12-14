@@ -3258,7 +3258,7 @@ public class LocationTravelGameController : IDisposable
             _core.SelectMoon(-1);
             _previewOrdinal = -1;
             Cathedral.Debug.WorldHistoryViewerManager.ShowMessage("Choose a moon to read its history.");
-            _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
+            _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction); // a press: the click, not the hover tick
             return;
         }
 
@@ -3299,7 +3299,7 @@ public class LocationTravelGameController : IDisposable
     private void CancelWorldSelection()
     {
         Console.WriteLine("WorldSelection: cancelled");
-        _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
+        _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction); // a press: the click, not the hover tick
         LeaveWorldSelection();
         SetMode(GameMode.MainMenu);
     }
@@ -3385,7 +3385,7 @@ public class LocationTravelGameController : IDisposable
 
         _heldArrow = arrow;
         ApplyCameraArrow(arrow, Config.CameraPad.ClickStep);
-        _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
+        _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction); // a press: the click, not the hover tick
         return true;
     }
 
@@ -6703,6 +6703,7 @@ public class LocationTravelGameController : IDisposable
         _craftingFromRoutine = fromRoutine;
         _craftingAdapter = new CraftingMenuAdapter(member, request.Station, trade, _core.Terminal);
         _craftingAdapter.Renderer.OnTick = () => _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
+        _craftingAdapter.Renderer.OnClick = () => _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
         if (!fromRoutine)
             _narrativeController.RecordCraftRoutine(request);
         SetMode(GameMode.Crafting);

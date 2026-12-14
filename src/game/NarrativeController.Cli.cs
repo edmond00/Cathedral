@@ -661,6 +661,8 @@ public partial class NarrativeController
             foreach (var area in _scene.AllAreas.Where(a => _scene.SeenAreas.Contains(a.StableKey)
                                                          && !_scene.VisitedAreas.Contains(a.StableKey)))
                 outp.Add($"map seen {area.DisplayName}");
+            // The card lit under the pointer, a click on which walks there (point card).
+            outp.Add($"map hover-card={(_hoveredCard is { } lit && _scene.AllAreas.FirstOrDefault(a => a.Id == lit) is { } litArea ? litArea.DisplayName : "none")}");
             if (_lastWalk != null) outp.Add($"map {_lastWalk}");
         }
 

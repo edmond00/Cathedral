@@ -50,7 +50,7 @@ regions
 inspect noetic
 
 # Look, thought and means took the pool from 5 to 2; the implement took one more.
-expect-state noetic points=1/5
+expect-state noetic points=2/6
 expect-state noetic tool_proficiency=Low
 
 click act 1

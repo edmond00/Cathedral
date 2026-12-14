@@ -18,10 +18,12 @@ advance 12 180
 expect [KENRYC GREYGATE]
 inspect party
 
-# --- the protagonist's three points (the smallest pool: --organs encephalon=0) go on three looks ---
+# --- the protagonist's four points (the smallest pool: --organs encephalon=0) go on four looks ---
 click observe "Test Field" with childhood_memory
 advance 12 180
 click observe "Test Rock" with childhood_memory
+advance 12 180
+click observe thing with childhood_memory
 advance 12 180
 click observe thing with childhood_memory
 advance 12 180
@@ -30,7 +32,7 @@ wait
 # --- the view has gone to the companion, and no box is up ---
 expect [BRINDLETAIL]
 expect-not NO NOETIC POINT LEFT
-expect-state party member Kenryc Greygate area=Test Yard noetic=0/3 played=no
+expect-state party member Kenryc Greygate area=Test Yard noetic=0/4 played=no
 expect-state where out_of_points=no
 
 # --- the member with nothing left cannot be played ---
@@ -41,7 +43,9 @@ point member Kenryc
 wait
 expect-state pointer-label no noetic point left
 
-# --- the companion's seven points go the same way ---
+# --- the companion's eight points go the same way ---
+click observe way with birdsong
+advance 12 180
 click observe thing with birdsong
 advance 12 180
 click observe thing with birdsong
@@ -60,7 +64,7 @@ advance 12 180
 wait
 
 # --- nobody has a point: the box, on the member played last, and the party leaves together ---
-expect-state party member Brindletail area=Test Yard noetic=0/7 played=yes
+expect-state party member Brindletail area=Test Yard noetic=0/8 played=yes
 expect-state where exit=LEAVE out_of_points=yes
 expect NO NOETIC POINT LEFT
 expect I am out of ideas here

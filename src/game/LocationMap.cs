@@ -92,6 +92,19 @@ public sealed class LocationMap
     private readonly HashSet<int> _litCells = new();
 
     /// <summary>
+    /// The narration's card under the pointer that a click would walk to, or null: its frame and its
+    /// name are drawn in the clickable gold, as every symbol a click acts on stands on a gold ground.
+    /// The caller decides which card answers; the map only draws it.
+    /// </summary>
+    public Guid? HoverCard { get; set; }
+
+    // The cells of the hovered card's frame and name band, kept out of the overlay's tint.
+    private readonly HashSet<int> _hoverCells = new();
+    private static readonly Vector4 HoverRule = Config.Colors.GoldYellow;
+    private static readonly Vector4 HoverBand = new(0.300f, 0.225f, 0.030f, 1f);
+    private static readonly Vector4 HoverName = Config.Colors.BrightYellow;
+
+    /// <summary>
     /// The ground under everything drawn: the narration's translucent black by default, which lets the
     /// world show faintly through; a modal box over the world sets it opaque.
     /// </summary>
@@ -700,17 +713,29 @@ public sealed class LocationMap
 
         // The narration's cards stand in a thin frame, rounded at the corners, which a line
         // reaching the card crosses.
+        _hoverCells.Clear();
         if (Narration)
             foreach (var (area, (bx, by)) in _boxAt)
             {
                 var known = AreaKnown(area);
                 bool isHere = here != null && area.Id == here.Id;
-                var rule = isHere ? HereRule : known == Known.Visited ? CardRule : known == Known.Seen ? Shade(CardRule, 0.6f) : Shade(CardRule, 0.4f);
+                bool hovered = HoverCard == area.Id && !isHere;
+                var rule = hovered ? HoverRule : isHere ? HereRule : known == Known.Visited ? CardRule : known == Known.Seen ? Shade(CardRule, 0.6f) : Shade(CardRule, 0.4f);
                 int x0 = bx - 1, x1 = bx + BoxW, y0 = by - 1, y1 = by + BoxH;
                 for (int x = x0 + 1; x < x1; x++) { Put(x, y0, '─', rule); Put(x, y1, '─', rule); }
                 for (int y = y0 + 1; y < y1; y++) { Put(x0, y, '│', rule); Put(x1, y, '│', rule); }
                 Put(x0, y0, '╭', rule); Put(x1, y0, '╮', rule); Put(x0, y1, '╰', rule); Put(x1, y1, '╯', rule);
+                if (hovered)
+                {
+                    for (int x = x0; x <= x1; x++) { HoverCell(x, y0); HoverCell(x, y1); }
+                    for (int y = y0; y <= y1; y++) { HoverCell(x0, y); HoverCell(x1, y); }
+                }
             }
+
+        void HoverCell(int x, int y)
+        {
+            if (x >= 0 && y >= 0 && x < w && y < h) _hoverCells.Add(y * w + x);
+        }
 
         // Lines, from what each cell's sides are.
         for (int c = 0; c < w * h; c++)
@@ -756,6 +781,8 @@ public sealed class LocationMap
             {
                 band = Shade(band, SeenShade); fill = Shade(fill, SeenShade); ink = Shade(ink, SeenShade);
             }
+            bool hoveredCard = Narration && HoverCard == area.Id && !isHere;
+            if (hoveredCard) { band = HoverBand; ink = HoverName; }
             else if (known == Known.Unknown)
             {
                 // Not even whose ground it is: an unknown private room looks like any other.
@@ -764,7 +791,10 @@ public sealed class LocationMap
             int nameRow = by + StripRows;
             for (int y = by; y < by + BoxH; y++)
                 for (int x = bx; x < bx + BoxW; x++)
+                {
                     Put(x, y, ' ', DarkText, y < nameRow ? UnknownFill : y < nameRow + 2 ? band : fill);
+                    if (hoveredCard && y >= nameRow && y < nameRow + 2) HoverCell(x, y);
+                }
             if (StripRows > 0)
             {
                 // A menu's map draws each place as it was last seen; the narration's, as it is now.
@@ -1185,7 +1215,7 @@ public sealed class LocationMap
                : Array.Empty<(int, int)>();
 
         /// <summary>Whether the cell is on the way lit (<see cref="LitWay"/>).</summary>
-        public bool IsLitLine(int x, int y) => InBounds(x, y) && _map._litCells.Contains(y * Width + x);
+        public bool IsLitLine(int x, int y) => InBounds(x, y) && (_map._litCells.Contains(y * Width + x) || _map._hoverCells.Contains(y * Width + x));
 
         /// <summary>Whether the cell is in the picture of a card, above its name.</summary>
         public bool InStrip(int x, int y) => _map.InStrip(x, y);

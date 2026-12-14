@@ -443,7 +443,8 @@ public class ManagementMenuRenderer
         {
             _hoveredTabIndex = newTabHover;
             changed = true;
-            if (newTabHover >= 0) tick = true;
+            // A greyed tab cannot be opened: it does not tick either.
+            if (newTabHover >= 0 && newTabHover < AllTabs.Length && AllTabs[newTabHover].Enabled) tick = true;
         }
 
         // Check character rows in sidebar
@@ -737,7 +738,8 @@ public class ManagementMenuRenderer
         // Chorography tab: a lock, a map, an icon or the pad
         if (_activeTab == ManagementTab.Chorography && _mapsPanel.ProcessClick(x, y, _protagonist))
         {
-            OnItemConsumed?.Invoke(); // reuse the click-SFX callback
+            // No sound of its own: returning true is what plays the click (the controller), and this
+            // played a second one on top of it.
             Render();
             return true;
         }

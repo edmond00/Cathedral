@@ -559,20 +559,16 @@ public partial class NarrativeController
     private bool HasPoint => InOpeningPhase || Mind.Noetic > 0;
 
     /// <summary>
-    /// The played member has spent their last point in a place and has no act left to roll:
-    /// nothing is left to them there but the way out. Every look and every thought costs a point;
-    /// the roll of an act already taken on costs none, so a member with a waiting act is not done
-    /// yet. The screen says so in a box of its own (<see cref="SpentBoxUp"/>) rather than leaving
-    /// a small glyph at the map's edge as the only thing that still answers.
+    /// The played member has spent their last point in a place: nothing is left to them there but
+    /// the way out. Every look, every thought and every roll costs a point, so an act left waiting
+    /// waits for a pool that refills. The screen says so in a box of its own
+    /// (<see cref="SpentBoxUp"/>) rather than leaving a small glyph at the map's edge as the only
+    /// thing that still answers.
     /// </summary>
-    private bool OutOfPoints => Exploring && Mind.Noetic <= 0 && !_requestedExit && !CanRoll;
+    private bool OutOfPoints => Exploring && Mind.Noetic <= 0 && !_requestedExit;
 
-    /// <summary>Whether an act of the played member waits that a click would roll now, for nothing.</summary>
-    private bool CanRoll => Mind.WaitingActs.Any(a => !a.Action!.NeedsTool && !FoldedAway(a) && CanReachAct(a));
-
-    /// <summary>Whether a member could still do something: a point to spend, or an act to roll.</summary>
-    private static bool CanStillAct(MemberMind mind)
-        => mind.Noetic > 0 || mind.WaitingActs.Any(a => !a.Action!.NeedsTool);
+    /// <summary>Whether a member could still do something: a point to spend.</summary>
+    private static bool CanStillAct(MemberMind mind) => mind.Noetic > 0;
 
     /// <summary>Whether the box that says so is up: when nothing else holds the screen, and the view is not about to go to a companion.</summary>
     private bool SpentBoxUp => OutOfPoints && !Busy && !SwitchDue;

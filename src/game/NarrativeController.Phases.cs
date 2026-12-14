@@ -199,6 +199,7 @@ public partial class NarrativeController
         if (ReferenceEquals(member, _active) || !_minds.ContainsKey(member)) return;
         _active = member;
         _hovered = null;
+        _hoveredCard = null;
         _map.Recentre();
         Console.WriteLine($"NarrativeController: now playing {member.DisplayName} in '{_pov.Where.DisplayName}'");
         // Every verb is gated for the body that would perform it.
