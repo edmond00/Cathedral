@@ -129,6 +129,13 @@ public sealed class Canvas
     public readonly Noise N;
     public readonly uint Seed;
 
+    /// <summary>
+    /// Where the place stands (<see cref="Surround"/>): the country, the location's landmark and how
+    /// near, what the area holds. <see cref="Surround.None"/> when the picture is drawn out of any
+    /// location (the gallery, the audit, the get-up). Never null.
+    /// </summary>
+    public Surround Around { get; set; } = Surround.None;
+
     public Canvas(int w, int h, uint seed)
     {
         W = w; H = h; PW = w * S; PH = h * S; Seed = seed;

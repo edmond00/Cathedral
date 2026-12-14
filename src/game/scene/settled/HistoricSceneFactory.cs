@@ -32,6 +32,31 @@ namespace Cathedral.Game.Scene.Settled;
 /// </summary>
 public sealed class HistoricSceneFactory : SettledSceneFactory
 {
+    protected override AreaArt.Landmark ArtLandmark => _kind switch
+    {
+        PlaceKind.Castle or PlaceKind.Citadel => AreaArt.Landmark.Castle,
+        PlaceKind.Fortress => AreaArt.Landmark.Fortress,
+        PlaceKind.Commandery => AreaArt.Landmark.StarFort,
+        PlaceKind.Temple or PlaceKind.ImperialTemple => AreaArt.Landmark.Temple,
+        PlaceKind.Monastery => AreaArt.Landmark.Monastery,
+        PlaceKind.Pyramid => AreaArt.Landmark.Pyramid,
+        PlaceKind.Palace => AreaArt.Landmark.Palace,
+        PlaceKind.ImperialSchool => AreaArt.Landmark.School,
+        PlaceKind.Port => AreaArt.Landmark.Town,
+        PlaceKind.Mine => AreaArt.Landmark.Mine,
+        PlaceKind.Sanctuary => AreaArt.Landmark.Sanctuary,
+        PlaceKind.BurialField => AreaArt.Landmark.BurialField,
+        PlaceKind.Wreck => AreaArt.Landmark.Wreck,
+        _ => AreaArt.Landmark.None,
+    };
+
+    // The great building is its own section; a port's custom house is one house among the town's, and
+    // the places with no building (a mine, stones, barrows, a hull) are their landmark everywhere.
+    protected override List<Section>? ArtLandmarkSections(Scene scene)
+        => _kind is PlaceKind.Port ? null
+         : _edifice != null ? new List<Section> { _edifice.Section }
+         : new List<Section>();
+
     private readonly PlaceKind _kind;
     private readonly List<Area> _outdoors = new();
     private EdificeResult? _edifice;

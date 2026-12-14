@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Scene;
+using Cathedral.Game.Scene.Building;
 using OpenTK.Mathematics;
 
 namespace Cathedral.Game.AreaArt;
@@ -320,8 +321,9 @@ public static class AreaPictures
         _ => Tod.Day,
     };
 
-    // Keyed by the seed, which carries the master seed: a new world draws its own pictures.
-    private static readonly Dictionary<(uint Seed, Tod Tod, string Generator), Art> _cache = new();
+    // Keyed by the seed, which carries the master seed: a new world draws its own pictures; and by
+    // the surroundings, which a later visit may find changed (a statue broken, a ruin dug out).
+    private static readonly Dictionary<(uint Seed, Tod Tod, string Generator, int Around), Art> _cache = new();
     private static readonly object _lock = new();
 
     /// <summary>
@@ -330,7 +332,7 @@ public static class AreaPictures
     /// area's own (the get-up's sleeper). Null for an area kind with no generator — which the audit
     /// forbids — or a generator that threw; the scene box then opens without a picture.
     /// </summary>
-    public static Art? For(Area area, int locationId, TimePeriod period, AreaArtGenerator? generator = null)
+    public static Art? For(Area area, int locationId, TimePeriod period, AreaArtGenerator? generator = null, Scene.Scene? scene = null)
     {
         generator ??= Generators.TryGetValue(area.GetType(), out var own) ? own : null;
         if (generator == null)
@@ -341,13 +343,16 @@ public static class AreaPictures
         var tod = TodOf(period);
         string place = area.StableKey.Length > 0 ? area.StableKey : area.DisplayName;
         uint seed = unchecked((uint)GameRng.DerivedSeed($"area-art|{locationId}|{place}"));
-        var key = (seed, tod, generator.Name);
+        var around = generator == Sleeper ? Surround.None
+                   : scene == null ? Surround.None
+                   : scene.AreaSurrounds.TryGetValue(area.Id, out var own2) ? own2 : scene.Surround;
+        var key = (seed, tod, generator.Name, Fingerprint(around));
         lock (_lock)
         {
             if (_cache.TryGetValue(key, out var kept)) return kept;
             try
             {
-                var art = generator.Generate(seed, Width, Height, tod);
+                var art = generator.Generate(seed, Width, Height, tod, around);
                 _cache[key] = art;
                 return art;
             }
@@ -357,6 +362,136 @@ public static class AreaPictures
                 return null;
             }
         }
+    }
+
+    private static int Fingerprint(Surround s) => HashCode.Combine(
+        HashCode.Combine(s.Terrain, s.Landmark, s.Was, s.Near, s.Within, s.Sea),
+        HashCode.Combine(s.Features, s.Sibling, s.Siblings, s.Salt));
+
+    // ── What a picture is drawn against ─────────────────────────────────────
+
+    /// <summary>
+    /// Every area's <see cref="Surround"/>: the location's (<see cref="Scene.Scene.Surround"/>) with what
+    /// is particular to the area. Called once, by <see cref="SceneFactory"/>, as the last step of a build.
+    /// <paramref name="landmark"/> is the sections that are the landmark (null: every interior section;
+    /// empty: the landmark is the whole place).
+    /// </summary>
+    public static Dictionary<Guid, Surround> Describe(Scene.Scene scene, int locationId, List<Section>? landmark)
+    {
+        var place = scene.Surround;
+        var areas = scene.AllAreas;
+        var near = NearnessOf(scene, areas, place.Landmark, landmark);
+        uint salt = unchecked((uint)GameRng.DerivedSeed($"area-art-salt|{locationId}"));
+        var counts = areas.GroupBy(a => a.GetType()).ToDictionary(g => g.Key, g => g.Count());
+        var seen = new Dictionary<Type, int>();
+        var result = new Dictionary<Guid, Surround>();
+        foreach (var area in areas)
+        {
+            var t = area.GetType();
+            seen.TryGetValue(t, out int sibling);
+            seen[t] = sibling + 1;
+            result[area.Id] = new Surround
+            {
+                Terrain = place.Terrain,
+                Landmark = place.Landmark,
+                Was = place.Was,
+                Sea = place.Sea,
+                Near = near.TryGetValue(area.Id, out float n) ? n : 0f,
+                Features = FeaturesOf(area),
+                Sibling = sibling,
+                Siblings = counts[t],
+                Salt = salt,
+            };
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// How near the landmark stands to each outdoor area: 1 where an area gives on it, a third less
+    /// for each way between, never under 0.3 (it is the location's own, and in sight from all of it).
+    /// A landmark that is the whole place is at 0.55 everywhere.
+    /// </summary>
+    private static Dictionary<Guid, float> NearnessOf(Scene.Scene scene, List<Area> areas, Landmark landmark, List<Section>? sections)
+    {
+        var near = new Dictionary<Guid, float>();
+        if (landmark == Landmark.None) return near;
+        var outdoor = scene.Sections.Where(s => !s.IsInterior).SelectMany(s => s.Areas).ToList();
+        if (sections is { Count: 0 })
+        {
+            foreach (var a in outdoor) near[a.Id] = 0.55f;
+            return near;
+        }
+        var sources = (sections ?? scene.Sections.Where(s => s.IsInterior).ToList()).SelectMany(s => s.Areas).Select(a => a.Id).ToHashSet();
+        if (sources.Count == 0)
+        {
+            foreach (var a in outdoor) near[a.Id] = 0.55f;
+            return near;
+        }
+        // Ways both ways round: the graph is kept from each side, but a door may be listed from one.
+        var adj = new Dictionary<Guid, HashSet<Guid>>();
+        void Join(Guid from, Guid to)
+        {
+            (adj.TryGetValue(from, out var a) ? a : adj[from] = new()).Add(to);
+            (adj.TryGetValue(to, out var b) ? b : adj[to] = new()).Add(from);
+        }
+        foreach (var (from, tos) in scene.AreaGraph)
+            foreach (var to in tos) Join(from, to);
+        // A door, a stair, a climb: a connector joins its two areas whether or not the plain graph has
+        // the edge. Not a view: the battlements look down on every ground, and are near none of them.
+        foreach (var c in areas.SelectMany(a => a.PointsOfInterest).OfType<ConnectorPointOfInterest>())
+            if (c is not LandscapePointOfInterest && c.AreaA != null && c.AreaB != null) Join(c.AreaA.Id, c.AreaB.Id);
+        var dist = sources.ToDictionary(id => id, _ => 0);
+        var queue = new Queue<Guid>(sources);
+        while (queue.Count > 0)
+        {
+            var id = queue.Dequeue();
+            if (!adj.TryGetValue(id, out var next)) continue;
+            foreach (var n in next)
+                if (!dist.ContainsKey(n)) { dist[n] = dist[id] + 1; queue.Enqueue(n); }
+        }
+        foreach (var a in outdoor)
+            near[a.Id] = dist.TryGetValue(a.Id, out int d) ? MathF.Max(0.3f, MathF.Pow(0.67f, Math.Max(0, d - 1))) : 0.3f;
+        return near;
+    }
+
+    /// <summary>What stands in an area, read off its points of interest by type.</summary>
+    private static Feature FeaturesOf(Area area)
+    {
+        var f = Feature.None;
+        foreach (var poi in area.PointsOfInterest)
+            f |= poi switch
+            {
+                WellPointOfInterest or CisternPointOfInterest or FountainPointOfInterest => Feature.Well,
+                StatuePointOfInterest or MonolithPointOfInterest => Feature.Statue,
+                StelePointOfInterest or PetroglyphPointOfInterest => Feature.Inscription,
+                AnvilPointOfInterest or ForgeHearthPointOfInterest => Feature.Anvil,
+                HearthPointOfInterest or OvenPointOfInterest or KilnPointOfInterest => Feature.Hearth,
+                FirePointOfInterest or BrazierPointOfInterest => Feature.Fire,
+                GravePointOfInterest or TombPointOfInterest or OssuaryPointOfInterest => Feature.Grave,
+                AltarPointOfInterest => Feature.Altar,
+                ShrinePointOfInterest => Feature.Shrine,
+                BannerPointOfInterest => Feature.Banner,
+                PoolPointOfInterest or PuddlePointOfInterest => Feature.Pool,
+                ChestPointOfInterest or CratePointOfInterest or StrongboxPointOfInterest => Feature.Chest,
+                RubblePointOfInterest => Feature.Rubble,
+                TreePointOfInterest => Feature.Tree,
+                CrossPointOfInterest => Feature.Cross,
+                StallPointOfInterest => Feature.Stall,
+                HullPointOfInterest => Feature.Boat,
+                BonesPointOfInterest => Feature.Bones,
+                CairnPointOfInterest => Feature.Cairn,
+                StonesPointOfInterest or BoulderPointOfInterest or RockPointOfInterest => Feature.Stone,
+                PostPointOfInterest or DummyPointOfInterest => Feature.Post,
+                TroughPointOfInterest or MangerPointOfInterest => Feature.Trough,
+                HivePointOfInterest => Feature.Hive,
+                HerbPointOfInterest or SagePointOfInterest => Feature.Herbs,
+                BattlementPointOfInterest => Feature.Battlement,
+                DoorPointOfInterest => Feature.Door,
+                StairPointOfInterest => Feature.Stair,
+                WaterCrossingPointOfInterest => Feature.Crossing,
+                _ => Feature.None,
+            };
+        return f;
     }
 
     /// <summary>A packed 0xRRGGBB colour of a picture, as the terminal draws it.</summary>

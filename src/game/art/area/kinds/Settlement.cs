@@ -465,7 +465,7 @@ public sealed class GatefrontArt : TownArt
     {
         t.HalfWidth = 3f; t.F = t.W * 0.45f;
         t.L.Heavens(t.R.R(0.48f, 0.54f), 0.3f);
-        t.L.Relief(ReliefKind.Roofs, 3, 0.2f);
+        Behind(t);
         float z = t.R.R(12, 16);
         SettlementKit.Skyline(t, z, 5, 60, 0.5f, wall: true);
         Gatehouse(t, z - 0.5f);
@@ -481,7 +481,7 @@ public sealed class GatefrontArt : TownArt
         t.HalfWidth = 3f; t.F = t.W * 0.5f; t.Eye = 1.2f;
         t.Vx = t.W * t.R.R(0.4f, 0.6f); t.L.Vx = t.Vx;
         t.L.Heavens(t.R.R(0.52f, 0.58f), 0.3f);
-        t.L.Relief(ReliefKind.Roofs, 3, 0.2f);
+        Behind(t);
         float z = t.R.R(22, 28);
         SettlementKit.Skyline(t, z, 6, 80, 0.45f, wall: true);
         Gatehouse(t, z - 0.5f);
@@ -490,6 +490,13 @@ public sealed class GatefrontArt : TownArt
         SettlementKit.Ruts(t, 0.7f);
         SettlementKit.Posts(t, -3.2f, 2, 3, 6, 1.5f, 0.35f, 2);
         SettlementKit.Posts(t, 3.2f, 3.5f, 3, 6, 1.5f, 0.35f, 2);
+    }
+
+    // What rises behind the wall: the keep and towers of the place, or a town's roofs.
+    static void Behind(Town t)
+    {
+        if (t.L.LandmarkPending) t.L.Landmark(t.Vx + t.W * t.C.Sub("keep").R(-0.18f, 0.18f), 1f);
+        else t.L.Relief(ReliefKind.Roofs, 3, 0.2f);
     }
 
     static void Gatehouse(Town t, float z)
@@ -533,6 +540,7 @@ public sealed class WallfootArt : TownArt
         t.Vx = t.W * (left ? 0.6f : 0.4f); t.L.Vx = t.Vx;
         t.L.Heavens(t.R.R(0.44f, 0.5f), 0.35f);
         t.L.Relief(ReliefKind.Hills, 3, 0.2f, x0: left ? t.Vx : 0, x1: left ? t.W : t.Vx);
+        t.L.Landmark(t.Vx + (left ? -1 : 1) * t.W * 0.12f, MathF.Max(0.85f, t.C.Around.Near));
         t.L.Ground(GroundKind.Grass);
         SettlementKit.Ruts(t, 0.5f, 0.18f);
         SettlementKit.Fronts(t, left, Front.Wall, 11, 0, 1.2f, 80, lit: 0.3f);
@@ -550,6 +558,7 @@ public sealed class WallfootArt : TownArt
         t.Vx = t.W * (left ? 0.62f : 0.38f); t.L.Vx = t.Vx;
         t.L.Heavens(t.R.R(0.42f, 0.48f), 0.35f);
         t.L.Relief(ReliefKind.Hills, 3, 0.2f, x0: left ? t.Vx : 0, x1: left ? t.W : t.Vx);
+        t.L.Landmark(t.Vx + (left ? -1 : 1) * t.W * 0.12f, MathF.Max(0.85f, t.C.Around.Near));
         t.L.Ground(GroundKind.Grass);
         SettlementKit.Fronts(t, left, Front.Wall, 10, 1.5f, 1.2f, 80, lit: 0.3f);
         SettlementKit.Water(t, ws, 0.6f, 0.9f, t.HalfWidth + 1.5f, false);
@@ -561,6 +570,7 @@ public sealed class RampartArt : TownArt
 {
     protected override void Compose(Town t)
     {
+        t.L.NoLandmark();   // on the walls or within them: the place is all round, not on the skyline
         A(t);
     }
 
@@ -585,6 +595,7 @@ public sealed class BattlementsArt : TownArt
 {
     protected override void Compose(Town t)
     {
+        t.L.NoLandmark();   // on the walls or within them: the place is all round, not on the skyline
         B(t);
     }
 
@@ -609,6 +620,7 @@ public sealed class ParadeArt : TownArt
 {
     protected override void Compose(Town t)
     {
+        t.L.NoLandmark();   // on the walls or within them: the place is all round, not on the skyline
         A(t);
     }
 

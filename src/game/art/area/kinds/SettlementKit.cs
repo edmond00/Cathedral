@@ -103,6 +103,7 @@ public static class SettlementKit
     public static List<House> Fronts(Town t, bool left, Front kind = Front.Houses, float height = 7f, float offset = 0f,
         float zStart = 1.2f, float zEnd = 60f, float lit = 0.5f, float gap = 0.1f, float timber = 0.5f, float signs = 0.25f)
     {
+        t.L.BeforeNear();
         var C = t.C; var N = t.N; var Li = t.Li;
         float X = (t.HalfWidth + offset) * (left ? -1 : 1);
         float o = t.R.R(0, 100);
@@ -275,6 +276,7 @@ public static class SettlementKit
     /// </summary>
     public static void Tower(Town t, float X, float z, float width, float height, int kind)
     {
+        t.L.BeforeNear();
         var C = t.C; var Li = t.Li;
         byte m = C.Mat($"tower{C.Mats.Count}", new[] { " ", ".", ":", "∙", "▒" }, Edge.Contour, 3, bg: 0.7f);
         var (fl, fy, fp) = t.L.Far(1f);
@@ -315,6 +317,7 @@ public static class SettlementKit
     /// </summary>
     public static void Skyline(Town t, float z, float height = 7, float width = 30, float bright = 0.35f, bool wall = false, bool sunlit = false)
     {
+        t.L.BeforeNear();
         var C = t.C; var Li = t.Li; var N = t.N;
         byte m = C.Mat($"skyline{C.Mats.Count}", wall ? Ramps.Stone : new[] { " ", ".", "·", ":", "∙", "▒" }, Edge.Contour, 3, bg: 0.8f);
         byte win = C.Mat($"skywin{C.Mats.Count}", new[] { " ", ".", "▪", "■" }, Edge.None, 4, bg: 1.6f);
@@ -602,6 +605,7 @@ public static class SettlementKit
     /// </summary>
     public static void Water(Town t, int side, float edgeX, float drop = 1.2f, float farX = 0f, bool coping = true)
     {
+        t.L.BeforeNear();
         var C = t.C; var Li = t.Li; var N = t.N;
         byte wm = C.Mat($"canal{C.Mats.Count}", new[] { " ", " ", "-", "~", "≈", "═" }, Edge.None, 3, bg: 1.6f);
         byte cop = C.Mat($"coping{C.Mats.Count}", new[] { " ", ".", "-", "=", "▬" }, Edge.Contour, 6, bg: 1.3f);

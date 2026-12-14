@@ -56,6 +56,23 @@ public class Scene
     /// </summary>
     public Narrative.TimePeriod ArrivalPeriod { get; set; } = Narrative.TimePeriod.Morning;
 
+    /// <summary>
+    /// What this location's pictures are drawn against: its country, the great thing it is built round
+    /// and what a ruin used to be (<see cref="AreaArt.Surround"/>). Set by <see cref="SceneFactory.Build(int)"/>
+    /// from the factory's own account of itself; <c>AreaPictures.Describe</c> adds to it what is particular
+    /// to one area. Not saved: it is a function of the location, like the rest of the scene.
+    /// </summary>
+    public AreaArt.Surround Surround { get; set; } = AreaArt.Surround.None;
+
+    /// <summary>
+    /// What each area's picture is drawn against, by area id: <see cref="Surround"/> with what is
+    /// particular to the area added (how near the landmark, what stands there, which of its kind it
+    /// is). Settled once, as the scene is built (<c>AreaPictures.Describe</c>), so that nothing done
+    /// during the visit redraws a place. An area missing from it (one spawned later) is drawn against
+    /// <see cref="Surround"/> alone.
+    /// </summary>
+    public IReadOnlyDictionary<Guid, AreaArt.Surround> AreaSurrounds { get; set; } = new Dictionary<Guid, AreaArt.Surround>();
+
     /// <summary>Verbs applicable in this scene (subset from global VerbRegistry).</summary>
     public List<Verb> Verbs { get; } = new();
 

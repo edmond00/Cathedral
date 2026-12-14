@@ -38,6 +38,11 @@ public sealed class Land
     public (float x, float y, float r, Sky.Daylight light) Sun = (-100, -100, 1, Sky.Daylight.Veil);
     public readonly List<string> Notes = new();
 
+    // The location's landmark (Landmarks), drawn once, before the first near thing painted after the
+    // sky: on the far relief it stands on, behind everything else.
+    bool _sky, _landmarkDone;
+    Func<float, float> _farTop;
+
     public Land(Canvas c, Tod tod)
     {
         C = c; R = c.Rng; N = c.N; Tod = tod; Li = new Light(tod);
@@ -62,6 +67,7 @@ public sealed class Land
     public void Heavens(float frac, float clouds = 0.35f, int stars = 60, bool bodies = true)
     {
         Horizon = H * frac;
+        _sky = true;
         Sky.Paint(C, Tod, Horizon);
         Sky.Stars(C, Tod, Horizon, stars);
         if (bodies)
@@ -80,6 +86,7 @@ public sealed class Land
     public void Overcast(float frac, float cover = 0.8f)
     {
         Horizon = H * frac;
+        _sky = true;
         Sky.Paint(C, Tod, Horizon);
         Sky.Clouds(C, Tod, 0, Horizon, cover);
         Notes.Add("overcast");
@@ -92,6 +99,61 @@ public sealed class Land
         return (sl, sy, sp);
     }
 
+    // ── The landmark ──
+
+    /// <summary>
+    /// The location's great building on the skyline (<see cref="Landmarks"/>), at <paramref name="at"/>
+    /// cells across or where its own stream puts it, as near as <see cref="Surround.Near"/> says unless
+    /// <paramref name="near"/> overrides it. Drawn once; the kit calls it by itself before the first near
+    /// thing after the sky, so a generator calls it only to place it, and <see cref="NoLandmark"/> to
+    /// keep it out (a picture of the landmark itself, a view with no skyline).
+    /// </summary>
+    public void Landmark(float? at = null, float? near = null)
+    {
+        if (_landmarkDone) return;
+        _landmarkDone = true;
+        var s = C.Around;
+        if (s.Landmark == AreaArt.Landmark.None || (near ?? s.Near) <= 0.01f) return;
+        float cx = at ?? LandmarkX?.Invoke() ?? W * C.Sub("landmark-x").R(0.2f, 0.8f);
+        Landmarks.Draw(this, s.Landmark, s.Was, near ?? s.Near, cx, Horizon + 0.3f, _farTop);
+    }
+
+    /// <summary>Keeps the landmark out of this picture.</summary>
+    public void NoLandmark() => _landmarkDone = true;
+
+    /// <summary>Where the landmark stands when the kit draws it by itself (a street's end); null: anywhere.</summary>
+    public Func<float> LandmarkX;
+
+    /// <summary>Whether the landmark is still to be drawn: there is one and nothing has drawn it.</summary>
+    public bool LandmarkPending => !_landmarkDone && C.Around.NearLandmark;
+
+    void Pre() { if (_sky && LandmarkPending) Landmark(); }
+
+    /// <summary>For another kit drawing on this land (a street's fronts): the landmark, if it is still
+    /// to come, goes in now, behind what is about to be painted.</summary>
+    public void BeforeNear() => Pre();
+
+    /// <summary>
+    /// The far relief of the location's country where a generator asked for a generic one: hills read
+    /// as mountains in the mountains, as dunes in the desert, as a far forest among trees.
+    /// </summary>
+    ReliefKind InCountry(ReliefKind kind, ref bool snow)
+    {
+        if (kind is not (ReliefKind.Hills or ReliefKind.Treeline)) return kind;
+        switch (C.Around.Terrain)
+        {
+            case Terrain.Mountain: return kind == ReliefKind.Hills ? ReliefKind.Mountains : ReliefKind.Conifers;
+            case Terrain.Peak: snow = true; return ReliefKind.Peaks;
+            case Terrain.Glacier or Terrain.Snowfield or Terrain.SeaIce: snow = true; return kind == ReliefKind.Hills ? ReliefKind.Mountains : kind;
+            case Terrain.Desert: return ReliefKind.Dunes;
+            case Terrain.Canyon: return ReliefKind.Mesas;
+            case Terrain.Forest: return ReliefKind.Treeline;
+            case Terrain.Jungle: return kind == ReliefKind.Treeline ? ReliefKind.Palms : ReliefKind.Treeline;
+            case Terrain.HotSteppe: return kind == ReliefKind.Hills ? (C.Sub("country").Chance(0.5f) ? ReliefKind.Mesas : kind) : kind;
+            default: return kind;
+        }
+    }
+
     // ── Far relief ──
 
     /// <summary>
@@ -102,6 +164,8 @@ public sealed class Land
     public Func<float, float> Relief(ReliefKind kind, float height, float near = 0f, float? baseY = null, float x0 = 0, float x1 = float.MaxValue, bool snow = false, Func<float, float> shape = null)
     {
         if (kind == ReliefKind.None) return x => Horizon;
+        if (near >= 0.45f) Pre();
+        else kind = InCountry(kind, ref snow);
         float b = baseY ?? Horizon + 0.3f;
         float off = R.R(0, 1000);
         height *= K;
@@ -170,6 +234,7 @@ public sealed class Land
             if (snowy && y - t < height * 0.25f) { p.L = MathF.Min(1, p.L + 0.35f * Li.K); p.P = MathF.Max(p.P, 0.2f); }
             if (ice) { p.L = MathF.Min(1, p.L + 0.25f * Li.K); p.P = MathF.Max(p.P, 0.25f); }
         }, x0, b - height * 1.4f - 1, x1, b + 0.5f);
+        if (near < 0.45f && baseY == null && x0 <= 0 && x1 >= W) _farTop = top;
         return top;
     }
 
@@ -231,6 +296,7 @@ public sealed class Land
     /// </summary>
     public byte Ground(GroundKind g, float? from = null, Func<float, float, bool> where = null, float bright = 1f, bool streaks = false)
     {
+        Pre();
         var (ramp, l0, y0, p0) = GroundLook(g);
         byte m = M($"ground{g}{C.Mats.Count}", ramp, Edge.None, 3, bg: g is GroundKind.Snow or GroundKind.Salt or GroundKind.Sand ? 1.4f : 1.1f);
         float top = from ?? Horizon;
@@ -337,6 +403,7 @@ public sealed class Land
     /// </summary>
     public byte Water(Func<float, float, bool> where, float calm = 0.5f, float dark = 0f, float? from = null, bool frozen = false)
     {
+        Pre();
         byte m = M($"water{C.Mats.Count}", frozen ? Ramps.Ice : Ramps.Water, Edge.Contour, 4, bg: 1.3f);
         var (sl, sy, sp) = Far(0.95f);
         float o = R.R(0, 100);
@@ -404,6 +471,7 @@ public sealed class Land
     /// <summary>A tree of <paramref name="kind"/> standing at (x, depth d), <paramref name="size"/> about 1.</summary>
     public void Tree(TreeKind kind, float x, float d, float size = 1f, float shadow = 0f)
     {
+        Pre();
         float s = Scale(d) * size;
         float baseY = YAt(d);
         float dk = (0.55f + 0.45f * (1 - d)) * Li.K * (1 - shadow) * 1.45f;   // far trees paler, near darker
@@ -542,6 +610,7 @@ public sealed class Land
     /// </summary>
     public void Trees(TreeKind kind, int n, float d0, float d1, float size = 1f, (float x, float w)? avoid = null, float x0 = -2, float x1 = float.NaN)
     {
+        Pre();
         if (float.IsNaN(x1)) x1 = W + 2;
         var spots = new List<(float x, float d)>();
         for (int i = 0; i < n; i++)
@@ -556,6 +625,7 @@ public sealed class Land
     /// <summary>A rock or boulder at (x, d): a lit lump with a crack or two.</summary>
     public void Boulder(float x, float d, float size = 1f, bool snowCap = false, float y = 0, float p = 0.05f)
     {
+        Pre();
         float s = Scale(d) * size, rx = 3f * s, ry = 2f * s, cy = YAt(d) - ry * 0.6f;
         byte m = M($"boulder{C.Mats.Count}", Ramps.Rock, Edge.Contour, 6 + (int)(d * 4));
         float lx = Sun.x > x ? 0.6f : -0.6f;
@@ -586,6 +656,7 @@ public sealed class Land
     /// </summary>
     public void Butte(float x, float d, float width, float height, bool strata = true, float broken = 0f, float y = 0.3f, float p = 0.05f)
     {
+        Pre();
         float s = Scale(d), w = width * s, h = height * s, b = YAt(d);
         byte face = M($"butte{C.Mats.Count}", strata ? Sky.StrataRamp : Ramps.Rock, Edge.Contour, 6 + (int)(d * 4), bg: 1.2f);
         float o = R.R(0, 100), lean = R.R(-0.12f, 0.12f);
@@ -614,6 +685,7 @@ public sealed class Land
     /// <summary>A hoodoo, a stack or a pillar of rock at (x, d): a column narrowing to a cap.</summary>
     public void Spire(float x, float d, float width, float height, bool cap = true)
     {
+        Pre();
         float s = Scale(d), w = width * s, h = height * s, b = YAt(d);
         byte m = M($"spire{C.Mats.Count}", Sky.StrataRamp, Edge.Contour, 6 + (int)(d * 4));
         float o = R.R(0, 100), lx = Sun.x > x ? 1 : -1;
@@ -636,6 +708,7 @@ public sealed class Land
     /// bigger towards the viewer. For seracs, pressure ridges, block fields. top(x) bounds them above.</summary>
     public void Blocks(Func<float, float> top, float bottom, float size, bool ice, float bright = 1f)
     {
+        Pre();
         byte[] mats = { M($"blocksA{C.Mats.Count}", ice ? Ramps.Ice : Ramps.Rock, Edge.Contour, 8, bg: 1.3f),
                         M($"blocksB{C.Mats.Count}", ice ? Ramps.Snow : Ramps.Rock, Edge.Contour, 8, bg: 1.3f) };
         float o = R.R(0, 100);
@@ -661,6 +734,7 @@ public sealed class Land
     /// its sunward face bright, the other blue-shadowed, its image under it in the water.</summary>
     public void Berg(float x, float d, float width, float height, bool tabular)
     {
+        Pre();
         float s = Scale(d), hw = width * s / 2, h = height * s, b = YAt(d), o = R.R(0, 100);
         byte m = M($"berg{C.Mats.Count}", Ramps.Snow, Edge.Contour, 10, bg: 1.5f);
         Func<float, float> top = px =>
@@ -698,6 +772,7 @@ public sealed class Land
 
     public void Cairn(float x, float d, float size = 1f)
     {
+        Pre();
         float s = Scale(d) * size, b = YAt(d);
         byte m = M($"cairn{C.Mats.Count}", Ramps.Rock, Edge.Contour, 7 + (int)(d * 4));
         float lx = Sun.x > x ? 1 : -1;
@@ -720,6 +795,7 @@ public sealed class Land
     /// <summary>A standing stone at (x, d).</summary>
     public void Menhir(float x, float d, float size = 1f)
     {
+        Pre();
         float s = Scale(d) * size, h = 6 * s, w = 1.4f * s, b = YAt(d);
         byte m = M($"menhir{C.Mats.Count}", Ramps.Rock, Edge.Contour, 7 + (int)(d * 4));
         float lean = R.R(-0.15f, 0.15f);
@@ -738,6 +814,7 @@ public sealed class Land
     /// <summary>A mound rising from the ground at (x, d): a barrow, a pingo, a termite hill, a kopje.</summary>
     public void Mound(float x, float d, float width, float height, GroundKind g, float pointed = 0f)
     {
+        Pre();
         var (ramp, l0, y0, p0) = GroundLook(g);
         float s = Scale(d), w = width * s, h = height * s, b = YAt(d);
         byte m = M($"mound{C.Mats.Count}", ramp, Edge.Contour, 6 + (int)(d * 4));
@@ -759,6 +836,7 @@ public sealed class Land
     /// <summary>A building in the landscape: a hut, a shieling, a ruin, a barn, a mill.</summary>
     public void Hut(float x, float d, float width = 6, float height = 4, bool lit = false, bool ruined = false, bool thatch = true)
     {
+        Pre();
         float s = Scale(d), w = width * s, h = height * s, b = YAt(d), roofH = h * 0.7f;
         byte wall = M($"hut{C.Mats.Count}", Ramps.Stone, Edge.Contour, 6 + (int)(d * 4));
         byte roof = M($"roof{C.Mats.Count}", thatch ? Ramps.Thatch : Ramps.Tile, Edge.Contour, 7 + (int)(d * 4));
@@ -793,6 +871,7 @@ public sealed class Land
     /// <summary>A fence running from (xa, da) to (xb, db): posts and rails.</summary>
     public void Fence(float xa, float da, float xb, float db, int posts = 8, float height = 2.2f, bool rails = true, char post = '|')
     {
+        Pre();
         byte rail = M($"rail{C.Mats.Count}", new[] { "." }, Edge.Linear, 9);
         float prevX = 0, prevY = 0, prevH = 0;
         for (int i = 0; i <= posts; i++)
@@ -909,8 +988,17 @@ public sealed class Land
         float nightP = Li.Dark ? 0.6f : 0f;
         float cx = at ?? R.R(W * 0.1f, W * 0.9f);
         float half = 7 * size * K / 0.75f, tall = 5.5f * size * K / 0.75f;
-        byte trees = M($"copse{C.Mats.Count}", Ramps.Foliage, Edge.Contour, 3);
         float o = R.R(0, 100);
+        // A place with a landmark has it on its skyline where the copse would stand: the same draws
+        // are made, so nothing else in the picture moves.
+        if (_sky && LandmarkPending)
+        {
+            R.Pick(-1, 1); R.R(9, 14);
+            Landmark(Math.Clamp(cx, W * 0.2f, W * 0.8f));
+            return cx;
+        }
+        Pre();
+        byte trees = M($"copse{C.Mats.Count}", Ramps.Foliage, Edge.Contour, 3);
         C.Paint((float x, float y, ref Px p) =>
         {
             float dx = (x - cx) / half;
@@ -948,6 +1036,7 @@ public sealed class Land
     /// <summary>A sheer rock wall rising on one side of the picture, from x edge to <paramref name="inner"/>.</summary>
     public Func<float, float> Wall(bool left, float inner, float top = 0f, float jag = 6f, float bright = 1f, bool strata = false, float lean = 0f)
     {
+        Pre();
         string[] rr = strata ? Sky.StrataRamp : Ramps.Rock;
         byte[] mats = { M($"wallA{C.Mats.Count}", rr, Edge.Contour, 8, bg: 1.3f), M($"wallB{C.Mats.Count}", rr, Edge.Contour, 7, bg: 1.3f) };
         float o = R.R(0, 100);
@@ -1053,6 +1142,7 @@ public sealed class Land
     /// </summary>
     public void Canopy(float depth, TreeKind kind = TreeKind.Broadleaf, float gaps = 0.25f)
     {
+        Pre();
         byte leaf = M($"canopy{C.Mats.Count}", kind is TreeKind.Conifer ? Ramps.Needles : Ramps.Foliage, Edge.Contour, 9, bg: 1.2f);
         float o = R.R(0, 100);
         float lowEdge = H * depth;
@@ -1071,6 +1161,7 @@ public sealed class Land
     /// <summary>Trunks standing at depths between d0 and d1, rising into the canopy.</summary>
     public void Trunks(int n, float d0, float d1, float width = 1.6f, bool roots = false, bool pale = false)
     {
+        Pre();
         var r = C.Sub("trunks");
         var spots = Enumerable.Range(0, n).Select(_ => (x: r.R(-2, W + 2), d: r.R(d0, d1))).OrderBy(s => s.d).ToList();
         foreach (var (x, d) in spots)
