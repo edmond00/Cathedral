@@ -48,7 +48,7 @@ wait mode WorldView 90
 # Left, and forgotten: no map, so no routine either.
 expect-state mental-maps mental-maps used=0
 expect-no-state mental-maps mental-map location=
-expect-no-state routines category=goto
+expect-no-state routines routine category=
 
 travel neighbour
 travel-go

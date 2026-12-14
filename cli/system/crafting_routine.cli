@@ -1,7 +1,8 @@
 # Crafting is routinable
 #
 # A successful USE at a station the player may use teaches a Craft routine: the ruin's anvil, as a
-# blacksmith. Learned as the menu opens, read once the visit is over.
+# blacksmith. Learned as the menu opens. Its icon on the ruin's card then opens the bench again, with
+# no observation, thought or roll in front of it, and leaving the bench goes back to the narration.
 #
 # FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --grant-mm blacksmithing --grant-item hammer --location-type test --location-id 0 --start-area "Test Ruin" --period dawn --observe-only "Test Old Anvil"
 
@@ -35,4 +36,17 @@ craft leave
 wait mode LocationInteraction 30
 expect-state routines category=craft
 expect-state routines trade=blacksmithing tool=-
+
+# Played from its icon: the ruin at dawn is where and when it was learned, so the bench opens at once.
+inspect map
+expect-state map map routine kind=craft area=Test Ruin time=Dawn wait=- state=ready
+click routine craft
+wait mode Crafting 60
+inspect map
+expect-state map map routine craft played in Test Ruin at Dawn
+craft leave
+wait mode LocationInteraction 30
+inspect where
+expect-state where Test Ruin
+expect-state where period=Dawn
 quit

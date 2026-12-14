@@ -48,7 +48,7 @@ key and no button.
 8. [Combat](08-fighting.md) — turns and cinetic points; mediums and fighting skills; the opening
    blow; attack and defence pools; wounds, states, terrain and fleeing; how a fight ends.
 9. [Mental Maps and Routines](09-routines.md) — what a character remembers of a place and for how
-   long; routines, the ways into a place a character already knows; the gathering stay.
+   long; routines, the shortcuts within a place a character already knows; the gathering stay.
 10. [Crafting](10-crafting.md) — materials and units; stations; trades, their tools and their
     requirements; a master's permission; working, taking apart and making.
 

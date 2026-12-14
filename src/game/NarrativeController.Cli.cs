@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Rules.Choice;
 using Cathedral.Game.Narrative.Tree;
+using Cathedral.Game.Narrative.Routines;
 using Cathedral.Game.Npc;
 using Cathedral.Game.Scene.Building;
 using Cathedral.Game.Scene;
@@ -103,6 +104,10 @@ public partial class NarrativeController
         foreach (var card in frame.Cards.Where(c => c.Hours.Count > 0))
             foreach (var hour in card.Hours)
                 lines.Add($"click hour {hour} in \"{card.Area.DisplayName}\"{(hour == Period ? " (now)" : On(new PeriodSymbol(card.Area, hour)))}");
+        // The routines of the place, each on the card of its area: a click plays it from wherever the member stands.
+        foreach (var card in frame.Cards)
+            foreach (var routine in card.Routines)
+                lines.Add($"click routine {routine.Category.CliId()} \"{routine.Name}\" in \"{card.Area.DisplayName}\"{On(new RoutineSymbol(routine))}");
         if (Exploring) lines.Add($"click exit  ({ExitLabel})");
         return lines;
     }
@@ -499,6 +504,32 @@ public partial class NarrativeController
     /// <summary>The screen cell of an hour at the foot of the card, panned into view; null when it is not drawn.</summary>
     public (int X, int Y)? CliHourCell(string name) => CliHourSymbol(name).Symbol is { } s ? CliSymbolCell(s) : null;
 
+    /// <summary>
+    /// The icon of a routine of the place, or why there is none: <paramref name="name"/> is a kind
+    /// (gather, buy, sell, work, craft) — the first of it — or a word of the routine's name.
+    /// </summary>
+    public (RoutineSymbol? Symbol, string? Error) CliRoutineSymbol(string name)
+    {
+        if (!Exploring) return (null, "no routines in this phase");
+        var here = RoutinesHere;
+        if (here.Count == 0) return (null, "no routine is known in this place");
+        var routine = here.FirstOrDefault(r => r.Category.CliId().Equals(name, StringComparison.OrdinalIgnoreCase))
+                   ?? here.FirstOrDefault(r => r.Name.Contains(name, StringComparison.OrdinalIgnoreCase));
+        return routine == null
+            ? (null, $"no routine '{name}' here (known: {string.Join(", ", here.Select(r => $"{r.Category.CliId()} \"{r.Name}\""))})")
+            : (new RoutineSymbol(routine), null);
+    }
+
+    /// <summary>A click on a routine's icon: the routine is played. Returns an error, or null.</summary>
+    public string? CliClickRoutine(string name)
+    {
+        var (symbol, error) = CliRoutineSymbol(name);
+        return symbol == null ? error : CliClickSymbol(symbol);
+    }
+
+    /// <summary>The screen cell of a routine's icon, panned into view; null when it is not drawn.</summary>
+    public (int X, int Y)? CliRoutineCell(string name) => CliRoutineSymbol(name).Symbol is { } s ? CliSymbolCell(s) : null;
+
     /// <summary>A click on that eye: the scene opened again. Returns an error, or null.</summary>
     public string? CliClickScene() => MinimalScreen ? "no scene eye in this phase" : CliClickSymbol(new SceneSymbol(_pov.Where));
 
@@ -734,6 +765,14 @@ public partial class NarrativeController
             if (Exploring)
                 outp.Add($"map hours area=\"{_pov.Where.DisplayName}\" known={string.Join(",", _scene.KnownHoursOf(_pov.Where))} now={Period}");
             if (_lastShift != null) outp.Add($"map {_lastShift}");
+            // The routines of the place, each on its area's card: playable, or why not. Then the
+            // last played or stopped on the way, and where.
+            foreach (var routine in RoutinesHere)
+                outp.Add($"map routine kind={routine.Category.CliId()} area=\"{routine.AreaName}\" time={routine.Time} "
+                       + $"wait={(routine.WaitAreaName.Length > 0 ? $"\"{routine.WaitAreaName}\"" : "-")} "
+                       + $"state={(CanPlayRoutine(routine) ? "ready" : $"\"{(_frameConfronted.Count > 0 ? "waits: confrontation" : RoutineCheck(routine))}\"")}");
+            if (_routinePlay != null) outp.Add($"map routine playing {_routinePlay.Routine.Category.CliId()}");
+            if (_lastRoutine != null) outp.Add($"map {_lastRoutine}");
         }
 
         // Who is in the party, and for those in the place where each stands, what they have left, and

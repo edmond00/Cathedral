@@ -270,7 +270,6 @@ public sealed class CliDriver
                 case "point":       CmdPoint(rest);                   break;
                 case "travel":      CmdTravel(rest);                  break;
                 case "travel-go":   CmdTravelGo();                    break;
-                case "routines":    CmdRoutines(rest);                break;
                 case "gather":      CmdGather(rest);                  break;
                 case "trade":       CmdTrade(rest);                   break;
                 case "craft":       CmdCraft(rest);                   break;
@@ -483,6 +482,15 @@ public sealed class CliDriver
                                     outlasts it; `inspect map` reads `map hours area= known= now=`
                                     and `map hours from <A> to <B> [stopped (meant <C>)] in <area>`.
                                     `point hour <name>` reads its label
+          click routine <kind|name> a routine's icon, black on yellow at the right of the last row
+                                    of its area's card (gather, buy, sell, work, craft: the first
+                                    of that kind; or a word of its name). Plays it: the tree goes
+                                    back in, the protagonist walks by known ways to where its hour
+                                    was waited for, the hours pass, the walk goes on, and its menu
+                                    opens over the map. `wait mode <Mode>` for the menu; closing
+                                    it hands the narration back there. `inspect map` reads `map
+                                    routine kind= area= time= wait= state=` and the last played;
+                                    `point routine <kind|name>` reads its label
           clock <days>              DEBUG: push the world clock forward, then heal any wound
                                     whose time has come (the clock otherwise only moves on
                                     travel and work, and wounds take 100-1000 days to close)
@@ -502,8 +510,8 @@ public sealed class CliDriver
                                     the chosen moon without leaving the screen
           point moon <name|n>       hover a moon without choosing it. Hovering and choosing are
                                     separate states with separate looks; `click moon` drives both
-          point card <area>         hover an area's card on the menu map shown (the Chorography tab, the
-                                    routine box), panned into view; `inspect pointer-label` reads
+          point card <area>         hover an area's card on the map shown (the narration's, the
+                                    Chorography tab's), panned into view; `inspect pointer-label` reads
                                     the label it puts above the pointer, and on what ground
           point observe|think|speak|act|member <what>   hover a symbol of the narration's map, named
                                     as `click` names it, without pressing it: its label
@@ -532,14 +540,9 @@ public sealed class CliDriver
           travel neighbour          plan a route to any bordering vertex (leaving, unnamed)
           travel back               plan a route to the last location entered that is not this one
           travel new                plan a route to a bordering vertex with no mental map
-          routines                  list the routines the planned destination offers
-          routines <n|kind>         pick routine n — or the first walkable of a kind (goto,
-                                    gather, buy, sell, work, craft) — and set out; entered on arrival.
-                                    `routines next|prev` steps the box's selection, and
-                                    `routines confirm` presses CONFIRM
           trade leave               close the trade menu without settling anything
           gather days <n>|start|continue|leave
-                                    drive the gathering phase a Gather routine opens; assert
+                                    drive the gathering stay a Gather routine opens; assert
                                     with `inspect gather`
           manage [tab]              open/close the protagonist screen; with a tab name
                                     (Anatomy, Inventory, Memory, Humors, …) open it there.
@@ -1082,6 +1085,17 @@ public sealed class CliDriver
                 Report(n.CliClickHour(a[1]), $"passing the time to {a[1]}");
                 break;
             }
+            case "routine":
+            {
+                // A routine's icon on the card of its area: the tree goes back in, the protagonist
+                // walks there by known ways — by way of where its hour was waited for — and its
+                // menu opens over the map. `wait` outlasts it; `wait mode <Mode>` for the menu.
+                if (a.Length < 2) { CliMode.Emit("error: click routine <gather|buy|sell|work|craft|a word of its name>"); return; }
+                var n = _game.CliNarration;
+                if (n == null) { CliMode.Emit("error: not in narration"); return; }
+                Report(n.CliClickRoutine(string.Join(' ', a.Skip(1))), $"playing the routine {string.Join(' ', a.Skip(1))}");
+                break;
+            }
             case "scene":
             {
                 // The eye before the name of where the member played stands: the scene told there,
@@ -1463,6 +1477,17 @@ public sealed class CliDriver
             CliMode.Emit("ok: pointed at the legend");
             return;
         }
+        // A routine's icon on the card of its area: its label is read.
+        if (a.Length >= 2 && a[0].Equals("routine", StringComparison.OrdinalIgnoreCase))
+        {
+            if (_game.CliNarration is not { } rn) { CliMode.Emit("error: not in narration"); return; }
+            string name = string.Join(' ', a.Skip(1));
+            if (rn.CliRoutineSymbol(name).Error is { } why) { CliMode.Emit($"error: {why}"); return; }
+            if (rn.CliRoutineCell(name) is not { } cell) { CliMode.Emit($"error: the routine {name} is not drawn on its card"); return; }
+            _game.CliHoverCell(cell.X, cell.Y);
+            CliMode.Emit($"ok: pointed at the routine {name}");
+            return;
+        }
         // An hour at the foot of the card where the played member stands: its label is read.
         if (a.Length >= 2 && a[0].Equals("hour", StringComparison.OrdinalIgnoreCase))
         {
@@ -1493,7 +1518,7 @@ public sealed class CliDriver
             return;
         }
         if (a.Length < 2 || !a[0].Equals("moon", StringComparison.OrdinalIgnoreCase))
-        { CliMode.Emit("error: point moon <name|ordinal> | point card <area> | point organ <part-id> | point <observe|think|speak|act|member> <what> | point dialogue <who|last> | point exit | point scene | point hour <period> | point legend"); return; }
+        { CliMode.Emit("error: point moon <name|ordinal> | point card <area> | point organ <part-id> | point <observe|think|speak|act|member> <what> | point dialogue <who|last> | point exit | point scene | point hour <period> | point routine <kind|name> | point legend"); return; }
 
         int ordinal = ResolveMoon(string.Join(' ', a[1..]).Trim('"'));
         if (ordinal < 0) return;
@@ -1646,77 +1671,6 @@ public sealed class CliDriver
 
         _game.StartPlannedTravel();
         CliMode.Emit($"ok: travelling (mode={_game.CurrentMode})");
-    }
-
-    /// <summary>
-    /// The routine box: <c>routines</c> lists what the planned destination offers, and <c>routines
-    /// &lt;n&gt;</c> — or <c>routines &lt;kind&gt;</c>, the first walkable routine of that kind
-    /// (goto, gather, buy, sell, work, craft) — picks one and sets out; it is entered on arrival.
-    ///
-    /// <para>By index or kind rather than by click because both the rows and the ROUTINES button are
-    /// hit-tested against rendered boxes whose geometry moves with how many routines exist — the same
-    /// reason <c>travel</c> injects a vertex instead of aiming at the sphere. The kind is there because
-    /// a routine's name carries generated content (a merchant's name), and the order is by kind.</para>
-    /// </summary>
-    private void CmdRoutines(string[] a)
-    {
-        if (_game.CurrentMode != GameMode.WorldView)
-        { CliMode.Emit($"error: routines only works in WorldView (currently {_game.CurrentMode})"); return; }
-
-        if (_game.CliRoutineEntries.Count == 0 && !_game.CliOpenRoutines())
-        { CliMode.Emit("error: no travel plan — `travel <name>` first, then `routines`"); return; }
-
-        var entries = _game.CliRoutineEntries;
-
-        if (a.Length == 0)
-        {
-            CliMode.Emit($"routines: {entries.Count} for this destination");
-            for (int i = 0; i < entries.Count; i++)
-                CliMode.Emit($"  routines {i}  {entries[i].Category}  \"{entries[i].Name}\""
-                           + (entries[i].Available ? "" : $"  (unavailable: {entries[i].Reason})"));
-            return;
-        }
-
-        // The box's CONFIRM, for the routine selected.
-        if (a[0].Equals("confirm", StringComparison.OrdinalIgnoreCase))
-        {
-            if (!_game.CliConfirmRoutineBox())
-            { CliMode.Emit("error: routines confirm — the selected routine cannot be walked"); return; }
-            CliMode.Emit($"ok: confirmed the selected routine (mode={_game.CurrentMode})");
-            return;
-        }
-
-        // The box's `< n/N >` arrows: `routines next|prev`.
-        if (a[0].ToLowerInvariant() is "next" or "prev")
-        {
-            if (!_game.CliStepRoutineBox(a[0].Equals("next", StringComparison.OrdinalIgnoreCase) ? 1 : -1))
-            { CliMode.Emit("error: routines next|prev — the box holds fewer than two routines"); return; }
-            CliMode.Emit($"ok: stepped to the {a[0].ToLowerInvariant()} routine");
-            return;
-        }
-
-        int index;
-        if (!int.TryParse(a[0], out index))
-        {
-            string kind = a[0].ToLowerInvariant();
-            index = Enumerable.Range(0, entries.Count)
-                .Where(i => entries[i].Category == kind)
-                .OrderBy(i => entries[i].Available ? 0 : 1)
-                .DefaultIfEmpty(-1)
-                .First();
-            if (index < 0)
-            { CliMode.Emit($"error: no {kind} routine here (routines <n>|<goto|gather|buy|sell|work|craft>)"); return; }
-        }
-
-        if (!_game.CliSelectRoutine(index))
-        {
-            CliMode.Emit(index >= 0 && index < entries.Count
-                ? $"error: routine {index} cannot be walked: {entries[index].Reason}"
-                : $"error: no routine {index} (offered 0..{entries.Count - 1})");
-            return;
-        }
-
-        CliMode.Emit($"ok: entering routine {index} on arrival (mode={_game.CurrentMode})");
     }
 
     /// <summary>
@@ -2426,8 +2380,8 @@ public sealed class CliDriver
     {
         string subject = a.Length == 0 ? "all" : a[0].ToLowerInvariant();
 
-        // Some facts outlive the narration that made them — routines are finalised as a session
-        // ENDS, so they can only be read once the narrative controller is gone.
+        // Some facts outlive the narration that made them — the mental maps and their routines are
+        // the protagonist's, and are read with no narration in progress as well as in one.
         var lines = _game.CliInspectGlobal(subject);
         if (lines == null)
         {

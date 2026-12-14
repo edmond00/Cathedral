@@ -309,6 +309,8 @@ public partial class NarrativeController
         _npcPlacement.PlaceForPeriod(Period);
         // What the world now allows is planned afresh: a will's path was found in the scene as it was.
         ActionPathPlanner.Forget();
+        // And so is whether each routine of the place can be played.
+        ForgetRoutineChecks();
         RefreshSceneVerbs();
 
         foreach (var mind in _minds.Values)

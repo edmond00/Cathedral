@@ -142,8 +142,8 @@ Run `help` for the authoritative list. The essentials:
                             states with separate looks and are held at the same time; `click moon`
                             drives both, so this is the only way to assert that a choice survives
                             the cursor moving off it
-  point card <area>         hover an area's card on the menu map shown (the Chorography tab, the routine
-                            box), panned into view. A menu map has no legend: what the
+  point card <area>         hover an area's card on the menu map shown (the Chorography tab),
+                            panned into view. A menu map has no legend: what the
                             pointer is over is named in a label above it, in the mouse-following
                             popup, which `dump` does not see — read it with `inspect pointer-label`
                             In the narration it hovers the card on the narration's own map: a
@@ -306,6 +306,18 @@ Run `help` for the authoritative list. The essentials:
                             and, once one has passed, `map hours from Morning to Dawn in <area>`
                             (`stopped (meant …)` when a trespasser's wait ended at night);
                             `inspect mental-maps` counts the hours known as `periods=`
+  click routine <kind|word> a routine's letter on the card of its area (any card): play it. The tree
+                            goes back in, the protagonist walks by known ways to where its hour was
+                            waited for, the hours pass there, the walk goes on to its area, and its
+                            menu opens over the map (`wait mode Trading|Working|Crafting|Gathering`).
+                            A kind is gather, buy, sell, work or craft (the first of it); a word is
+                            one of its name. `point routine <kind|word>` hovers it ("Buy from … ·
+                            noon", or why it cannot be played, grey). `inspect map` carries
+                            `map routine kind= area= time= wait= state=ready|"<why>"`, `map routine
+                            playing <kind>` while it plays and `map routine <kind> played in <area>
+                            at <Period>` (or `stopped in … : <why>`) after. Closing the menu goes
+                            back to the narration at the routine's area and hour — built afresh,
+                            trees gone, when a work stint or a gathering stay moved the calendar
   click humor <queue>       on any settled dice box (narration, conversation, fight, crafting): select
                             that organ's spendable humor (paunch|hepar|spleen|pulmones). Fails the
                             run when the body can spend none on this roll
@@ -335,19 +347,11 @@ Run `help` for the authoritative list. The essentials:
   travel-go                 commit the plan and set out — the TRAVEL button
   travel neighbour          plan a route to any bordering vertex — leaving, without naming where
   travel back               plan a route to the last location entered that is not this one.
-                            Together these two are how a script makes a ROUND TRIP, which is the
-                            only way to walk a routine (a routine is entered on ARRIVAL): the
-                            vertex a run starts on is whatever the seed put under the avatar, and
-                            `travel <name>` prefers the vertex underfoot — it would walk straight
-                            back into the location it is trying to leave
-  routines                  list the routines the planned destination offers (opens the box),
-                            each with its kind and, when greyed, why
-  routines <n|kind>         pick routine n — or the first walkable of a kind (goto, gather, buy,
-                            sell, work, craft) — and set out. Entered on arrival: narration (goto),
-                            the trade, work or crafting menu, or the gathering phase.
-  routines next|prev|confirm  press the box's `< n/N >` arrows or CONFIRM (the first walkable is selected
-                            to begin with; the status line reads the selected one out;
-                            an icon click selects too, and only CONFIRM sets out)
+                            Together these two are how a script makes a ROUND TRIP — a later
+                            visit to the same place: the vertex a run starts on is whatever the
+                            seed put under the avatar, and `travel <name>` prefers the vertex
+                            underfoot — it would walk straight back into the location it is
+                            trying to leave
   gather days <n>|start|continue|leave
                             drive the gathering phase (GameMode.Gathering, only a Gather routine
                             opens it). `start` rolls at once. Assert with `inspect gather`
@@ -478,9 +482,8 @@ Run `help` for the authoritative list. The essentials:
                             filter=<MusicFilter> cold= fear= mystery= intensity= festivity= night=yes|no sacred= far= confronted=yes|no wear=on|off` (the
                             target mood, not the glide). Answers under --silent: the engine starts
                             there with no sound and no composing (cli/system/pause_music_resumes.cli).
-                            `routines` and `mental-maps` are answerable with NO narration in progress, because a
-                            session's Go to routine is learned as that session ENDS — reading
-                            it from inside the location reads a moment too early.
+                            `routines` and `mental-maps` are answerable with NO narration in
+                            progress too: what a place remembers outlives the visit.
                             `world-regions` is answerable at the WORLD MAP and carries the region
                             division: counts, the region under the avatar, and two numbers about
                             the colouring, which is otherwise pixels a script cannot see —
@@ -509,7 +512,8 @@ Run `help` for the authoritative list. The essentials:
                             offer= are in base coins, which nothing on screen shows
   trade confirm             press CONFIRM — refused (and fails the run) while it is dim
   trade leave               close the trade menu without settling anything — enough to assert
-                            where closing it leads (a routine's trade returns to the world map)
+                            where closing it leads (a routine's trade returns to the narration,
+                            at the routine's area and hour)
   inspect avatar            the avatar's vertex against the last journey's ends:
                             `on=origin|destination|elsewhere`. How cli/system/fight_runaway_travel_arrival.cli
                             proves a flight from a last-step encounter falls back to where it came from

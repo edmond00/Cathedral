@@ -50,6 +50,7 @@ public sealed partial class MapTreeOverlay
     {
         PaintCardMarks(canvas, card, bx, by, alarm: false, here: true);
         PaintHours(canvas, card, bx, by);
+        PaintRoutines(canvas, card, bx, by);
         int w = canvas.CardWidth, h = canvas.CardHeight;
         // The base stands in the middle of the card, where a walk brings the member: the trunk goes
         // up out of the card and branches above it; the roots spread inside it, over its picture.
@@ -123,6 +124,9 @@ public sealed partial class MapTreeOverlay
     /// <summary>Set while the member played walks to another area: the tree waits for them to stand there.</summary>
     public bool HoldTree { get; set; }
     private bool _held;
+
+    /// <summary>Whether the last frame drawn already held the tree back: nothing is left to go back in.</summary>
+    public bool TreeHeld => _held;
 
     /// <summary>Whether the tree that was is still going back into its base.</summary>
     public bool Withering => _wither != null;

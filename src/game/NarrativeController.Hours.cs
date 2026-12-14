@@ -56,13 +56,14 @@ public partial class NarrativeController
 
     /// <summary>
     /// Opens the passage once the tree has gone back into its base: a frame for the wither to start,
-    /// then as long as it takes, never longer than a walk waits for it.
+    /// then as long as it takes, never longer than a walk waits for it. A tree already held back (a
+    /// routine played puts it away before the hours pass) has nothing to wait for.
     /// </summary>
     private void AdvanceShift()
     {
         if (_shift is not { Passing: false } shift) return;
         shift.Frames++;
-        if (shift.Frames < 2) return;
+        if (shift.Frames < 2 && !_overlay.TreeHeld) return;
         if (_overlay.Withering && (DateTime.UtcNow - shift.Start).TotalMilliseconds < WitherWaitMs) return;
         shift.Passing = true;
         var from = Period;

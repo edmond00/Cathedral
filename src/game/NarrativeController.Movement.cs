@@ -188,7 +188,6 @@ public partial class NarrativeController
         mind.Pov.Focus = null;
         if (!Exploring) return;
         AreaVisits.Arrive(_scene, area);
-        _recorder?.OnAreaEntered(mind.Pov);
         SceneDebugManager.UpdatePoV(_pov);
     }
 
@@ -202,8 +201,11 @@ public partial class NarrativeController
     /// in the first where an enemy or a witness would stop them, they stand, confronted, and what
     /// they set out to do is dropped. No roll is made — only RUNAWAY rolls. Arriving, whatever they
     /// came to do is judged there as anything done there is.</para>
+    ///
+    /// <para><paramref name="stopped"/> follows in place of <paramref name="then"/> when the walk is
+    /// stopped, or no known way leads there.</para>
     /// </summary>
-    private void WalkTo(Area target, Action then)
+    private void WalkTo(Area target, Action then, Action? stopped = null)
     {
         var mind = Mind;
         var from = mind.Pov.Where;
@@ -212,6 +214,7 @@ public partial class NarrativeController
         {
             Console.WriteLine($"NarrativeController: no known way from '{from.DisplayName}' to '{target.DisplayName}'");
             _loading = null;
+            stopped?.Invoke();
             return;
         }
 
@@ -242,6 +245,7 @@ public partial class NarrativeController
             Console.WriteLine($"NarrativeController: stopped in '{arrive.DisplayName}' by "
                             + $"'{ConfrontationOf(mind)?.Npc.DisplayName}' — what was set out for is dropped");
             _loading = null;
+            stopped?.Invoke();
         });
     }
 
@@ -274,26 +278,6 @@ public partial class NarrativeController
         var steps = _map.WalkIn(_scene, _pov.Where);
         _lastWalk = $"walk in to {_pov.Where.DisplayName}";
         StartWalk(steps, Array.Empty<(Area, string?)>(), "Entering...", then: null, walkers: _minds.Keys.ToList());
-    }
-
-    /// <summary>
-    /// A routine opens in its own area — "you know the way" — and this shows the way: the party
-    /// walking on the map from where the place is entered (<paramref name="entry"/>) to the routine's
-    /// area, by the ways the protagonist knows (a jump, card to card, when the map holds none at that
-    /// hour). Nothing is rolled and nothing new is learned. <paramref name="then"/> runs on arrival.
-    /// </summary>
-    private void WalkTheApproach(Area entry, Action? then)
-    {
-        var steps = _map.WalkIn(_scene, entry);
-        IReadOnlyList<(Area To, string? Link)> hops = Array.Empty<(Area, string?)>();
-        if (entry.Id != _pov.Where.Id)
-        {
-            hops = AreaVisits.MoveBack(_scene, entry, _pov.Where, Period);
-            var onward = _map.Walk(_scene, entry, hops);
-            steps = steps.Count > 1 ? steps.Concat(onward.Skip(1)).ToList() : onward;
-        }
-        _lastWalk = $"walk in to {_pov.Where.DisplayName}";
-        StartWalk(steps, hops, "Entering...", then, walkers: _minds.Keys.ToList());
     }
 
     // ── Being taken somewhere ────────────────────────────────────────────────
@@ -349,7 +333,6 @@ public partial class NarrativeController
         if (from.Id == where.Id) return;
         Mind.Pov.Where = where;
         AreaVisits.Arrive(_scene, where);
-        _recorder?.OnAreaEntered(_pov);
         MoveOnMap(from, where, by: null);
         Console.WriteLine($"NarrativeController: led to {whom.Entity.DisplayName} in {where.DisplayName}");
     }

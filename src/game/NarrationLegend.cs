@@ -1,6 +1,7 @@
 using OpenTK.Mathematics;
 using Cathedral.Terminal;
 using Cathedral.Terminal.Utils;
+using Cathedral.Game.Narrative.Routines;
 
 namespace Cathedral.Game;
 
@@ -16,7 +17,9 @@ namespace Cathedral.Game;
 /// </summary>
 public static class NarrationLegend
 {
-    private readonly record struct Entry(string Glyph, string Word, bool Purple = false);
+    /// <summary>One symbol and its word. <paramref name="Plate"/>: drawn as the map draws it, a dark
+    /// letter on a yellow plate (a routine's icon), in the legend's own dimmer yellow.</summary>
+    private readonly record struct Entry(string Glyph, string Word, bool Purple = false, bool Plate = false);
 
     private static readonly Vector4 GlyphInk  = new(0.46f, 0.42f, 0.17f, 1f);
     private static readonly Vector4 PurpleInk = new(0.40f, 0.23f, 0.48f, 1f);
@@ -38,6 +41,7 @@ public static class NarrationLegend
         new("•", "seen"),
         new($"{Config.Symbols.MapScene}", "scene"),
         new($"{Config.Symbols.MapPeriod(Cathedral.Game.Narrative.TimePeriod.Afternoon)}", "hour"),
+        new($"{RoutineCategory.Buy.Icon()}", "routine", Plate: true),
         new($"{LocationMap.ExitGlyph}", "leave"),
         new($"{Config.Symbols.MapThink}", "think"),
         new($"{Config.Symbols.MapSpeak}", "speak"),
@@ -84,7 +88,8 @@ public static class NarrationLegend
         {
             var e = Entries[i];
             int x = x0 + 2 + (i / rows) * ColW, y = y0 + 1 + i % rows;
-            Put(t, x, y, e.Glyph, e.Purple ? PurpleInk : GlyphInk);
+            if (e.Plate) t.SetCell(x, y, e.Glyph[0], Ground, GlyphInk);
+            else Put(t, x, y, e.Glyph, e.Purple ? PurpleInk : GlyphInk);
             Put(t, x + 2, y, e.Word, WordInk);
         }
         var cells = new (char C, Vector4 Fg, Vector4 Bg)[w, h];

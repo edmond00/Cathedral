@@ -50,7 +50,7 @@ public partial class NarrativeController
     /// </summary>
     private bool Busy => _error != null || _loading != null || _previewSession.IsActive || _dice.IsVisible
                       || _timeBox.IsVisible || _walk != null || _result != null || _sceneOpen != null
-                      || _shift != null;
+                      || _shift != null || _routinePlay != null;
 
     // ── Each tick ────────────────────────────────────────────────────────────
 
@@ -99,6 +99,7 @@ public partial class NarrativeController
 
         AdvanceWalk();
         AdvanceShift();
+        AdvanceRoutine();
         _map.Bare = MinimalScreen;
         // A card's picture is drawn once the scene box has shown it whole, when the box opens at all.
         _map.StripShown = SceneOpensBySelf ? StripShown : null;
@@ -122,12 +123,12 @@ public partial class NarrativeController
 
         // A walk to another area waits for the tree that stood here to go back into its base, and
         // the tree there grows once the member stands in it.
-        _overlay.HoldTree = _walk != null || _shift != null;
+        _overlay.HoldTree = _walk != null || _shift != null || _routinePlay != null || _pendingRoutine != null;
         // The tree grows while the map has the screen, and waits under any box held over it — but
         // goes back in while a walk waits for it.
         _overlay.GrowthPaused = (Busy || _dice.IsVisible || _timeBox.IsVisible || _walk != null
                                  || _previewSession.IsActive || _loading != null)
-                                && !((_walk != null || _shift is { Passing: false }) && _overlay.Withering);
+                                && !((_walk != null || _shift is { Passing: false } || _routinePlay is { Started: false }) && _overlay.Withering);
 
         // The map is always what is drawn; everything else is a box over it.
         if (_walk is { } walk)
@@ -185,6 +186,12 @@ public partial class NarrativeController
         if (_walk != null)
         {
             _ui.RenderStatusBar(_walk.Status);
+            return;
+        }
+
+        if (_routinePlay != null)
+        {
+            _ui.RenderStatusBar("Setting out...");
             return;
         }
 
@@ -370,6 +377,10 @@ public partial class NarrativeController
             var hours = Card(_pov.Where).Hours;
             hours.AddRange(_scene.KnownHoursOf(_pov.Where));
             if (!hours.Contains(Period)) { hours.Add(Period); hours.Sort(); }
+            // The routines learned here, each on the card of the area it is played in.
+            foreach (var routine in RoutinesHere)
+                if (routine.FindArea(_scene) is { } at)
+                    Card(at).Routines.Add(routine);
         }
 
         // The ways, each on its line: its tree once observed, its symbol before. Which end each is
@@ -541,6 +552,10 @@ public partial class NarrativeController
             case PeriodSymbol hour:
                 return hour.Area.Id == _pov.Where.Id && CanPassTimeTo(hour.Period);
 
+            // A routine of the place: played from wherever the member stands, the walk being part of it.
+            case RoutineSymbol routine:
+                return CanPlayRoutine(routine.Routine);
+
             case StubSymbol { Kind: StubKind.Think } think:
                 return HasPoint && Locate(think.Element) is { } thought
                     && (confrontation == null || thought.Where.Id == _pov.Where.Id);
@@ -655,6 +670,7 @@ public partial class NarrativeController
             SceneSymbol                     => new("look again", enabled),
             PeriodSymbol hour when hour.Period == Period => new($"it is {hour.Period.Label().ToLowerInvariant()}", false),
             PeriodSymbol hour               => new($"wait until {hour.Period.Label().ToLowerInvariant()}", enabled),
+            RoutineSymbol routine           => new(RoutineLabel(routine.Routine), enabled),
             RootSymbol root                 => new(Mind.FoldedAreas.Contains(root.Area.Id) ? "unfold all" : "fold all", enabled),
             // An observed element says what a click on it does to its tree.
             NodeSymbol { Node: { Kind: ThoughtNodeKind.Element } element } when CanFold(element)
@@ -1013,6 +1029,11 @@ public partial class NarrativeController
             // An hour known here: the tree goes back in, the hours pass, the tree grows again.
             case PeriodSymbol hour:
                 PassTimeTo(hour.Period);
+                break;
+
+            // A routine: the tree goes back in, the walks and the wait are played, and its menu opens.
+            case RoutineSymbol routine:
+                PlayRoutine(routine.Routine);
                 break;
 
             // The root of an area's tree: the whole of it is folded away, or brought back.

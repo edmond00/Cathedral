@@ -56,6 +56,8 @@ public partial class NarrativeController
                 return new StartDialogueTransition(_pendingDialogueOutcome.Target, _pendingDialogueOutcome.TreeId, _pendingDialogueOutcome.Tree);
             if (_pendingCrafting != null)
                 return new StartCraftingTransition(_pendingCrafting);
+            if (_pendingRoutine != null)
+                return new StartRoutineTransition(_pendingRoutine);
             return null;
         }
     }
@@ -66,6 +68,7 @@ public partial class NarrativeController
         _pendingFightOutcome    = null;
         _pendingDialogueOutcome = null;
         _pendingCrafting        = null;
+        _pendingRoutine         = null;
     }
 
     /// <summary>

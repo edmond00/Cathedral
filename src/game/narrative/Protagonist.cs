@@ -138,10 +138,13 @@ public class Protagonist : PartyMember
     /// </summary>
     public MentalMap EnterMentalMap(int locationId, string locationName)
     {
+        // A visit built again without being left — a routine's long stay come back to its area —
+        // keeps the map it was holding without room for it.
+        var held = _unheldMap?.LocationId == locationId ? _unheldMap : null;
         _unheldMap = null;
         var map = MentalMaps.FirstOrDefault(m => m.LocationId == locationId);
         if (map != null) MentalMaps.Remove(map);
-        else map = new MentalMap { LocationId = locationId, LocationName = locationName };
+        else map = held ?? new MentalMap { LocationId = locationId, LocationName = locationName };
         map.LastVisitedDay = GameClock.Days;
         if (locationName.Length > 0) map.LocationName = locationName;
 

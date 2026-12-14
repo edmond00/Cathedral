@@ -2,11 +2,14 @@
 #
 # Standing in a private area is trespass: every act there is a crime (Verb.IsIllegal), the narration
 # header says ◆ TRESPASSING ◆, and no routine is learned — one would be a standing invitation back,
-# walked with none of the risk. All three read the one test, PrivacyModel.IsTrespassing.
+# played with none of the risk (RoutineRecorder.IsRecordable).
 #
 # The test location's back room is private, reached from the public hall by an unlocked door. Walk
-# through it and leave from inside: in public ground that would teach a Go to routine; here it must
-# teach nothing.
+# through it and leave from inside: the header says so, the way out is a flight, and nothing is
+# learned. Note what this cannot reach: walking teaches no routine anywhere (the Go to routine went
+# with the walks the map made free), and nothing to be done in the test room — the chest to steal
+# from, the weaver — is what a routine is about, so the recorder's private-ground gate is read here
+# only as "nothing came of it".
 #
 # FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --start-area "Test Hall" --period noon --observe-only "Test Room Door"
 
@@ -57,5 +60,5 @@ advance 12 180
 wait mode WorldView 90
 
 inspect routines
-expect-no-state routines category=goto
+expect-no-state routines routine category=
 quit

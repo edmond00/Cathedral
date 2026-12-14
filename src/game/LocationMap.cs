@@ -1,6 +1,6 @@
 // LocationMap.cs — the map of a location: every area as a card, every section as a panel round its
-// areas, every way between them as a routed line. The narration is played on it; the mental maps and
-// the routine box show it too.
+// areas, every way between them as a routed line. The narration is played on it; the Chorography
+// tab shows it too.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,8 +23,8 @@ namespace Cathedral.Game;
 /// door, a stair, a path, a cliff — with a letter on it naming which. A landscape (a one-way view from
 /// a roof or a crown) is drawn only when it touches the area stood in, whose card is yellow.</para>
 ///
-/// <para><b>Two users, two pitches.</b> A menu's map (the Chorography tab, the routine box) is the
-/// compact one, with a row of detail under each name and its routines' icons. The narration's
+/// <para><b>Two users, two pitches.</b> The Chorography tab's map is the compact one, with a row of
+/// detail under each name and its routines' icons. The narration's
 /// (<see cref="Narration"/>) leaves that row and the ground under every card to whoever draws over it
 /// (<see cref="IMapOverlay"/>): the symbols of what stands in the area, the party's tokens and the
 /// thought trees hanging under the card, for which its rows are set further apart.</para>
@@ -68,7 +68,7 @@ public sealed class LocationMap
     public int LocationId { get; set; }
 
     /// <summary>
-    /// A menu's map (the Chorography tab, the routine box) whose visited cards carry the place's
+    /// The Chorography tab's map, whose visited cards carry the place's
     /// picture above the name, as the narration's do, each at the hour it was last seen
     /// (<see cref="Scene.Scene.SeenPeriods"/>) rather than the hour the map is drawn for.
     /// </summary>

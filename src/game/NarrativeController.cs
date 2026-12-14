@@ -323,21 +323,23 @@ public partial class NarrativeController
     }
 
     /// <summary>
-    /// Opens the visit in a routine's own area and hour — "you know the way" — and shows the way
-    /// walked. <paramref name="then"/> runs once the party has arrived: a Go to routine passes none,
-    /// a trade or a work routine opens its menu there.
+    /// Opens the visit again where a routine's long stay was made — its own area, at its hour — with
+    /// no way in shown and no scene told: a work stint or a gathering stay has moved the calendar on,
+    /// the scene is built afresh for it, and the party stands where it stood when the menu opened.
     /// </summary>
-    public void StartAtArea(string? areaKey, TimePeriod period, Action? then = null)
+    public void StandAt(string? areaKey, TimePeriod period)
     {
         ResetSession();
-        var entry = _pov.Where;
         if (FindArea(areaKey) is { } area)
-            foreach (var mind in _minds.Values) mind.Pov.Where = area;
+            foreach (var mind in _minds.Values)
+            {
+                mind.Pov.Where = area;
+                if (Exploring) AreaVisits.Arrive(_scene, area);
+            }
         ApplyTimePeriod(period);
-        Console.WriteLine($"NarrativeController: routine opens at {period} in '{_pov.Where.DisplayName}'");
-
+        foreach (var mind in _minds.Values) _scenesAsked.Add((mind.Pov.Where.Id, period));
+        Console.WriteLine($"NarrativeController: the visit goes on at {period} in '{_pov.Where.DisplayName}'");
         ArmRoutineRecorder();
-        WalkTheApproach(entry, then);
     }
 
     private void ResetSession()
@@ -383,7 +385,7 @@ public partial class NarrativeController
     private void ArmRoutineRecorder()
     {
         if (Exploring)
-            _recorder = new RoutineRecorder(_protagonist, _locationId, _worldContext.DisplayName, _pov.Where);
+            _recorder = new RoutineRecorder(_protagonist, _locationId, _worldContext.DisplayName);
     }
 
     // ── Routine moments the game controller sees first ─────────────────────────
@@ -401,16 +403,6 @@ public partial class NarrativeController
     public void RecordCraftRoutine(Cathedral.Game.Narrative.Crafting.CraftingRequest request)
         => _recorder?.OnCraftingOpened(request, _scene, _pov, _active);
 
-    /// <summary>
-    /// Lets the visit's recorder learn its last routine — where the player is leaving from. Called by
-    /// the game controller when the visit ends.
-    /// </summary>
-    public void FinalizeRoutineRecording()
-    {
-        _recorder?.FinalizeAtNarrationEnd(_pov);
-        _recorder = null;
-    }
-
     // ── The hour, and the scene's upkeep ─────────────────────────────────────
 
     /// <summary>
@@ -427,6 +419,9 @@ public partial class NarrativeController
     /// </summary>
     private void ApplyTimePeriod(TimePeriod period)
     {
+        // A routine learned at this hour was waited for where the protagonist stands now.
+        if (period != _graph.CurrentPeriod && _minds.TryGetValue(_protagonist, out var own))
+            _recorder?.OnHourTurned(new PoV(own.Pov.Where, period));
         _graph.SetCurrentPeriod(period);
         foreach (var mind in _minds.Values) mind.Pov.When = period;
         // A place at night plays its night music; the opening phases are not a place.

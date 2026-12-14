@@ -461,10 +461,6 @@ public class MentalMapsPanelRenderer
         var head  = Config.Colors.White;
         switch (r)
         {
-            case GoToRoutine:
-                yield return ("Opens your narration there, at that hour.", plain);
-                break;
-
             case TradeRoutine trade:
                 yield return ($"{trade.NpcName}, {trade.NpcDescription}", head);
                 yield return (RelationText(trade), plain);

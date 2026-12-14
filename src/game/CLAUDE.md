@@ -707,8 +707,7 @@ member's key (`EntryOf`; see "The party") into `Scene.KnownElements`, which is t
 way seen or taken is already in `SeenLinks` / `TakenLinks`. A corpse, a sleeper and whatever else
 was spawned during the visit have no key and are never remembered. On the next visit the trees are
 gone — they are never saved — and what was observed comes back as *known*: named, and looked at
-without the mind being asked to choose. The menu maps (the Chorography tab, the routine box) show
-the count on a visited card (`LocationMap.RememberedMark`, `◆n`).
+without the mind being asked to choose. The Chorography tab's map shows the count on a visited card (`LocationMap.RememberedMark`, `◆n`).
 
 **Two things are never symbols.** The plain way already gone by (`WaySide` skips an edge that is
 `AreaVisits.IsWayBack` from both ends): its line is lit and a click on its card walks there, so a
@@ -767,7 +766,7 @@ refusals to look at it), plus delegates for what only the controller knows
 nothing. It reaches the map through `LocationMap.IMapOverlay` and a `MapCanvas`
 (`CardOf`, `Put`, `Hit`, `TreeRows`), and every cell it draws is tagged with a `MapSymbol` record —
 `TraySymbol`, `ContentSymbol`, `StubSymbol`, `MeansSymbol`, `ToolSymbol`, `NodeSymbol`, `TokenSymbol`,
-`WaySymbol`, `ExitSymbol`. **The record is the hit
+`WaySymbol`, `ExitSymbol`, `HourSymbol`, `RoutineSymbol`. **The record is the hit
 tag, the hover key and what the CLI clicks**, compared by value, so there is no second table of
 regions to keep in step with what was painted — which is the bug class the keyword renderer's
 region list was. `IsEnabled(symbol)` is the single rule for what a click would do now, read by the
@@ -884,8 +883,8 @@ described in places below; their layout engine is the same, turned upward.
   their scene is told again. `inspect map` lists `map picture <area>` for each card that has its
   picture. `cli/system/known_areas_return.cli`. Darkened and greyed by the map
   (`Faded`), never made more purple. Tree, roots and tips are drawn over it.
-  **The menu maps carry it too** (`LocationMap.Pictures`: the Chorography tab and the routine
-  box, `MenuStripRows` = 6 on their 18-wide cards), each visited card at **the hour it was last
+  **The Chorography tab's map carries it too** (`LocationMap.Pictures`, `MenuStripRows` = 6 on its
+  18-wide cards), each visited card at **the hour it was last
   seen** (`Scene.SeenPeriods`, the mental map's `SeenPeriods` by `AttachTo`, saved with the map),
   not the hour the map is drawn for; the detail row and the routine icons sit under the name
   (`nameRow + 2`). The narration's own map draws every card at the hour it is now.
@@ -1216,8 +1215,8 @@ be a window with the world turning behind it.
 Working and Gathering (`IsMenuOverMap`) are entered with the map captured first
 (`NarrativeController.RenderBackdrop`: header, map and status, no box, no hover), darkened to 0.38
 (`MapBackdrop.Capture`), and laid under every cell the menu leaves empty (`MapBackdrop.Under`, after
-each adapter's `Update`). The world stays off while it lasts, and the sky stays on. Entered from the world map — a
-routine's trade or work — there is no map behind, and the world shows as it always did.
+each adapter's `Update`). The world stays off while it lasts, and the sky stays on. A routine's
+menu is one of them: it opens over the narration's map, which the tree is kept off until it closes.
 
 **The scene box** (`NarrativeController.Scenery.cs`) opens by itself the first time the played
 member stands in an area at an hour this visit (`_scenesAsked`, keyed by area and `TimePeriod`): on
@@ -1299,6 +1298,9 @@ wants a word in it.
 
 - **The letters a known way wears (D, S, P, C, W, X, ^, I) are not in it.** A way is clicked on its
   line, whatever its letter, and the pointer's label says what it is.
+- **A routine is one entry, whatever its kind**: one letter (`B`) on the plate every routine icon
+  stands on (`Entry.Plate`, drawn on the map's ground), the word "routine". The letter on the card
+  says the kind (H, B, S, C, W), and the label says the rest.
 - **It stays while the pointer is over it**: the trees grow upward and the map's foot is mostly
   empty. The pointer over it is over nothing of the map it covers (`NarrationLegend.Under`, read in
   `OnMouseMove` and `OnMouseClick`): no hover, no label, no click. Something that does stand under it
@@ -2065,48 +2067,74 @@ The same rule carries into routines: a Gather routine records the implement it w
 (`GatherRoutine.ToolItemId`) and **requires without spending** it — "work the seam for ore" without
 a pick is not a routine that can be walked, whether or not the first pick survived.
 
-### Routines are entry points
+### Routines are entry points, played from the map
 
-A routine is **an area, an hour and the phase that opens there** — Go to (narration), Buy / Sell
-(the trade menu), Work (the work menu), Gather (the gathering phase, `GameMode.Gathering`, which
-nothing else opens), Craft (the crafting menu at a station). One subclass of `Routine` per kind,
-in `src/game/narrative/routines/`. It replaced a recorded chain of verbs replayed headlessly, which
+A routine is **an area, an hour and the menu that opens there** — Buy / Sell (the trade menu), Work
+(the work menu), Gather (the gathering phase, `GameMode.Gathering`, which nothing else opens), Craft
+(the crafting menu at a station). One subclass of `Routine` per kind, in
+`src/game/narrative/routines/`. It replaced a recorded chain of verbs replayed headlessly, which
 made every verb and every outcome answer how it bore on a recording (35 verb files of hooks and a
 `RoutineChainEffect` on every report). Now:
 
+- **It is played from the narration's map, not from the world map.** Each routine of the place is a
+  letter on the card of its area (`RoutineSymbol`, `MapTreeOverlay.PaintRoutines`: black on the
+  ground, at the right of the card's foot row, the letter of its kind, `RoutineCategories.Icon`), on
+  every card and not only the one the member stands at. A click plays it
+  (`NarrativeController.Routines.cs`); it is free, as a walk by known ways and a known hour are. The
+  ROUTINES button of the travel box, its routine box (`TravelRoutinesBox`) and the arrival that
+  opened a routine's menu straight off the world map are gone with it.
+- **Playing replays what the protagonist did to get there** (`PlayRoutine`, `AdvanceRoutine`): the
+  protagonist is played, the tree goes back in (`HoldTree` while `_routinePlay` or `_pendingRoutine`
+  stands), and then, each only when it is needed — a walk by known ways to the area its hour was
+  waited for, the hours passing there (`PassTimeTo`, the time box over the place's picture), the
+  walk on to its area — and its menu (`StartRoutineTransition` through `PendingPhaseTransition`;
+  `LocationTravelGameController.OpenRoutineMenu`). A walk stopped by somebody or a wait cut short
+  ends the routine where the party got to (`EndRoutine`). **The menu opens only once all of it has
+  played**, and over the map, with no tree on it.
+- **Where the hour was waited for** is `Routine.WaitAreaName`: the area the last change of hour in
+  the visit happened in, when the routine was learned at that hour (`RoutineRecorder.OnHourTurned`,
+  from `ApplyTimePeriod`), and nowhere when it was learned at the hour the visit opened at. Played at
+  another hour, the wait is made there if a known way reaches it, else in the routine's own area.
+- **Closing the menu goes back to the narration where it was played**: its area and its hour
+  (`ReturnFromRoutineMenu`). A trade or a bench leaves the calendar where it was, and the narration
+  resumes, trees and all. A work stint or a gathering stay moves it on — wounds close, the place
+  regrows, its people move — so the place is built afresh (`EstablishNarrativeContext`) and the
+  party stands at the routine's area and hour (`NarrativeController.StandAt`), the trees of the
+  visit left behind with the days; old age is reckoned there first, as on the world map.
 - **Learning asks one question**, `RoutineRecorder.IsRecordable` — is the area somewhere the player
   may stand (`PrivacyModel.IsTrespassing`)? The same test makes every act there a crime and lights
   the narration header's ◆ TRESPASSING ◆. Nothing about the steps that led there is recorded.
-- **Walking asks one question per kind**, `Routine.Unavailability`, against a scene built **without
-  depletion** (a gathering routine counts the empty slots too). Companions and earlier steps are not
-  consulted; "you know the way" — every path, door and climb to the area is skipped. **Skipped, and
-  shown**: `NarrativeController.WalkTheApproach` plays the map walk from where the location is
-  entered to the routine's area, by known ways (`AreaVisits.MoveBack`; a jump when none is known at
-  that hour), and opens the menu when it ends (a Go to simply leaves the party standing on the
-  map there). Nothing is rolled; nothing new is learned but the two ends visited.
+- **Playing asks one question per kind**, `Routine.Unavailability`, against the live scene, except a
+  gathering routine's, against a scene built **without depletion** (`BuildCheckScene`, which counts
+  the empty slots too), and the area must be reached by known ways from where the protagonist
+  stands. Checked when drawn (`RoutineCheck`, kept until the scene changes: `ForgetRoutineChecks`
+  in `ReconcileTrees`) and again as the menu is about to open. An icon that cannot be played is grey
+  and its label says why; nobody of the party may be confronted.
 - **The moments that teach one**: a successful gather/extraction verb (recorder, before the reports
   apply), a trade or hire agreed (`RecordAgreementRoutines`, called from both the played and the
   `--auto-dialogue` ending), a crafting menu opened at a station the member may use
-  (`RecordCraftRoutine`), and standing in an area other than the one the session opened in (Go to —
-  **every** such area, at the hour of arrival, via `OnAreaEntered`: after an act's reports apply,
-  and from `StandIn` for a free walk by known ways; the area left from is caught at session end).
-  Recording only the area left from lost every area walked through.
+  (`RecordCraftRoutine`; not when a routine opened it). **Walking teaches nothing**: the Go to
+  routine went with the walks the map made free, a way once gone by being walked again for nothing
+  by a click on its card. `SaveGame.CurrentVersion` moved to 12 with it.
 - **There is no Meet routine.** It opened the narration with the first observation already on a
   person, which is not a thing a visit does any more: nothing is observed until a symbol is
   clicked, and a person once observed is remembered with the place and named on its map
-  (`MentalMap.KnownElements`), which is the whole of what Meet bought. `RoutineRecorder.OnConversation`,
-  the category, its menu line and its `[JsonDerivedType]` went together, and `SaveGame.CurrentVersion`
-  moved to 10 so a save holding one reads as no save rather than as corruption found halfway.
+  (`MentalMap.KnownElements`), which is the whole of what Meet bought.
 - **Learned again, refreshed.** A routine whose `Signature` is already held is not added, but its
   name and (for a trade) catalogue are rewritten from the new one — how a routine an older build
   recorded wrong mends itself. The catalogue direction is the trade menu's: `TradeMode.Buy` reads
   `NpcEntity.BuyCatalog` (what the NPC *sells*). The recorder had it inverted.
-- **A Buy/Sell routine returns to the world map** when its trade menu closes (`_tradeFromRoutine`),
-  as Work and Gather always did; a trade opened from a conversation still returns to narration.
 - **A gathering stay rolls nothing.** Every slot gives its item each time it fills within the stay,
   so the yield is linear in the days (`GatherYield`). Regrowth is `ResourceRegen`: 9 days wild,
   36 cultivated — the same clock hand-picking reads.
 - **A routine lives in its place's mental map, and goes with it.** See below.
+- CLI: `click routine <kind|word>` / `point routine <kind|word>`; `inspect map` lists `map routine
+  kind= area= time= wait= state=ready|"<why>"`, `map routine playing <kind>` while one plays and
+  `map routine <kind> played in <area> at <Period>` (or `stopped in … : <why>`) after;
+  `inspect routines` one `Routine.CliLine` each. `cli/system/routine_record_replay.cli` (a Buy
+  waited for in the yard, played from the next dawn), `routine_gather.cli` (the stay and the
+  rebuild), `crafting_routine.cli`, `routine_movement_only.cli`, `routine_skips_one_off.cli`,
+  `routine_trespass.cli`.
 
 ### Mental maps: what is remembered of a place
 
@@ -2119,7 +2147,8 @@ are forgotten with the map. `Protagonist.MentalMaps` is the queue, oldest first,
 `MentalMapsStat` (anamnesis × 4, 0–20). Routines have no cap of their own.
 
 - **A visit enters its map** (`Protagonist.EnterMentalMap`, from `BuildSceneForLocation(visit: true)`,
-  which every way into a location comes through, routines included): a remembered map moves to the
+  which every way into a location comes through, a routine's rebuild included — the same map again,
+  held or not): a remembered map moves to the
   newest; a new one forgets the oldest **unlocked** map to make room. With no room (every map locked,
   or anamnesis 0) the visit holds an *unheld* map, private to the protagonist and never saved, which
   `LeaveMentalMap` drops in `TearDownNarrativeSession` — the visit works as any other, and leaving
@@ -2132,9 +2161,8 @@ are forgotten with the map. `Protagonist.MentalMaps` is the queue, oldest first,
 - **The Chorography tab** (`MentalMapsPanelRenderer`): the selected place's `LocationMap` across the
   whole top, to the right rule, with an icon per routine on its card (`LocationMap.MapIcon`,
   black letter on yellow, `RoutineCategories.Icon`); under it, places newest first on the right
-  (☐/☑ the lock), the world porthole, and at the bottom `< n/N >` (steps the routines, centring the map on each; the first is selected by default and its icon blinks) over the selected routine's detail. The tab is Chorography, not Maps: every management tab opens with its first letter, so `ManagementMenuRenderer.CheckShortcuts` refuses two tabs sharing an initial. **The routine
-  box** on the travel plan (`TravelRoutinesBox`) is the destination's map the same way (stepper, blink, arrows panning; an icon or the stepper selects, CONFIRM sets out), a walkable
-  icon clickable, an unwalkable one grey with its reason on hover.
+  (☐/☑ the lock), the world porthole, and at the bottom `< n/N >` (steps the routines, centring the map on each; the first is selected by default and its icon blinks) over the selected routine's detail. The tab is Chorography, not Maps: every management tab opens with its first letter, so `ManagementMenuRenderer.CheckShortcuts` refuses two tabs sharing an initial. It
+  shows routines and plays none: they are played from the narration's map.
 - **The menu maps have no legend** (the narration's has its cartouche, above). What the pointer is over — a card, a line, an icon, the pad —
   is named by `LocationMap.LabelAt` and put up by `LocationMap.ShowLabel` in the
   mouse-following popup (`PopupTerminalHUD`, lifted 1.5 cells off the pointer so it does not hide
@@ -2152,14 +2180,14 @@ are forgotten with the map. `Protagonist.MentalMaps` is the queue, oldest first,
   grey-out it is not idempotent, so it is applied once a frame (`_shaded`, reset by `Clear`).
 - **A press kept on the pan pad keeps the map moving** (`LocationMap.Hold`, called every tick with
   the button's state): the click makes the pad's step, and after a moment each tick makes an arrow
-  key's. All three maps call it: the narration and the routine box from their tick, the
-  Chorography tab from the management menu's, which draws again when the view moved.
+  key's. Both maps call it: the narration from its tick, the Chorography tab from the management
+  menu's, which draws again when the view moved.
 - CLI: `inspect mental-maps`, `travel new` (a bordering vertex not remembered), `manage Chorography <kind>`,
   `manage Chorography lock newest|oldest`, `point card <area>` and `inspect pointer-label`. `cli/system/mental_map_forget.cli` (anamnesis 0),
   `mental_map_queue.cli` (eviction passes over the locked map).
 
-**`LocationMap` is one class drawn in two ways.** The Chorography tab and the routine box draw it
-bare, with routine icons; the narration draws it with `Narration = true`, which leaves each card's
+**`LocationMap` is one class drawn in two ways.** The Chorography tab draws it bare, with routine
+icons; the narration draws it with `Narration = true`, which leaves each card's
 third row and the rows under it (`TreeRoom`) to an `IMapOverlay`. It was `DebugLocationMap`, a
 developer view toggled with Tab over the narration text; it is now the narration's whole screen, and
 the toggle, the ↹ header button and the map's own RETURN footer are gone.
@@ -2545,7 +2573,7 @@ instant under `--cli`, and `CliIsIdle` counts them busy until they have):
 
 | | walk |
 |---|---|
-| an arrival in exploration | `⎆` → the entry card (`ShowEntryWalk`), every member's token together. A routine's approach (`WalkTheApproach`) starts from `⎆` too and walks on to the routine's area |
+| an arrival in exploration | `⎆` → the entry card (`ShowEntryWalk`), every member's token together |
 | LEAVE | each group of members, from where it stands → the entry area by known ways (`AreaVisits.BackReach`, a jump when none) → `⎆`. **Stopped like any walk**: where somebody on the way would confront one of them they stand, confronted, the leaving ends there and the view goes to whoever was stopped. No roll |
 | RUNAWAY, and fleeing a fight in narration | the same way out (`EscapeRoute`), for the confronted member alone (or the members who were in the fight), but every area on it — a path opened into the areas it runs past (`ThroughPaths`) — is read with `ConfrontationSelector.Current` as if they stood there. The walk stops at the first one that confronts, they stand there (`StandIn`), and the roll is made again over the map |
 
@@ -2924,8 +2952,8 @@ a stranger to everyone and an affinity-gated verb is *correctly* never offered.
 **A location's arrival period is fixed** — `SceneFactory.ArrivalPeriodFor(locationId)`, one of the
 five daytime periods, hashed from the id and **not** drawn from the build generator (a draw there would
 move every room, name and person of every location). `Scene.ArrivalPeriod` carries it; only an
-arrival passes it to `NarrativeController.StartVisit`, so the childhood, the get-up and a routine
-(`StartAtArea`, which opens at its own hour) are untouched, and `--period` still wins. `StartVisit`
+arrival passes it to `NarrativeController.StartVisit`, so the childhood, the get-up and a
+routine's rebuild after a long stay (`StandAt`, which stands at the routine's own hour) are untouched, and `--period` still wins. `StartVisit`
 keeps making the old random draw and discards it, so every later roll of a seeded run is unchanged.
 
 **Nobody is moved to meet an arrival.** A settlement used to guarantee somebody in the area a visit

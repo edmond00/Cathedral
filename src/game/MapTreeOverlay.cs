@@ -7,6 +7,7 @@ using System.Linq;
 using OpenTK.Mathematics;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Tree;
+using Cathedral.Game.Narrative.Routines;
 using Cathedral.Game.Scene;
 
 namespace Cathedral.Game;
@@ -96,6 +97,13 @@ public sealed record SceneSymbol(Area Area) : MapSymbol;
 /// </summary>
 public sealed record PeriodSymbol(Area Area, TimePeriod Period) : MapSymbol;
 
+/// <summary>
+/// A routine learned in this place, at the right of the last row of the card of the area it is
+/// played in, as a black letter on yellow: a click walks the member played to the hour it was
+/// learned at and opens it.
+/// </summary>
+public sealed record RoutineSymbol(Routine Routine) : MapSymbol;
+
 /// <summary>One way drawn on its line this frame: its tree once observed, and the refusals to look at it.</summary>
 public sealed class WayFrame
 {
@@ -146,6 +154,8 @@ public sealed class CardFrame
     public bool Scene { get; set; }
     /// <summary>The hours the area is known at, in the order of the day: at the foot of the card where the member played stands.</summary>
     public List<TimePeriod> Hours { get; } = new();
+    /// <summary>The routines played in this area, in the order of their kinds: at the right of the card's last row.</summary>
+    public List<Routine> Routines { get; } = new();
 }
 
 /// <summary>Everything the overlay draws in one frame, as the controller reads it off the game.</summary>
@@ -230,6 +240,7 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
     // purple for enemies and for what failed.
     private static readonly Vector4 DeadInk      = Config.Colors.DarkGray40;
     private static readonly Vector4 DisabledInk  = Config.Colors.DarkGray40;
+    private static readonly Vector4 RoutineAlt   = Config.Colors.MediumYellow;
     private static readonly Vector4 HoverInk     = new(0.04f, 0.04f, 0.04f, 1f);
     private static readonly Vector4 HoverGround  = Config.Colors.GoldYellow;
     /// <summary>The ground of everything a click acts on: a dark gold, a button's face.</summary>
@@ -358,8 +369,36 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         // What stands in another area is shown, dimmed into the map: a click on it still walks
         // there and looks, but the light of the screen is the tree's.
         _plain = true;
-        try { PaintTray(canvas, card, bx + 1, by + canvas.CardNameRow + 2, canvas.CardWidth - 2); }
+        int routines = RoutineRoom(canvas, card);
+        try { PaintTray(canvas, card, bx + 1, by + canvas.CardNameRow + 2, canvas.CardWidth - 2 - (routines > 0 ? routines + 1 : 0)); }
         finally { _plain = false; }
+        PaintRoutines(canvas, card, bx, by);
+    }
+
+    /// <summary>The cells the routines of <paramref name="card"/> take at the right of its last row.</summary>
+    private static int RoutineRoom(LocationMap.MapCanvas canvas, CardFrame card) => Math.Min(card.Routines.Count, canvas.CardWidth / 2 - 1);
+
+    /// <summary>
+    /// The routines played in the area, right-aligned on the card's last row: each a black letter on
+    /// yellow, neighbours in two yellows so a row of them reads as so many and not as a word, and
+    /// grey while one cannot be played. They answer on every card, the walk being part of the routine.
+    /// </summary>
+    private void PaintRoutines(LocationMap.MapCanvas canvas, CardFrame card, int bx, int by)
+    {
+        int n = RoutineRoom(canvas, card), y = by + canvas.CardHeight - 1;
+        for (int i = 0; i < n; i++)
+        {
+            var symbol = new RoutineSymbol(card.Routines[i]);
+            int x = bx + canvas.CardWidth - 1 - n + i;
+            bool enabled = Frame.Enabled(symbol);
+            var ground = !enabled ? DisabledInk : i % 2 == 0 ? LocationMap.IconOn : RoutineAlt;
+            if (Equals(symbol, Frame.Hovered) && enabled) canvas.Put(x, y, card.Routines[i].Category.Icon(), Config.Colors.Black, Config.Colors.White);
+            else canvas.Put(x, y, card.Routines[i].Category.Icon(), Config.Colors.Black, ground);
+            canvas.Hit(x, y, symbol);
+            _symbolCells.Add((x, y));
+            Took(x, y);
+            if (_alarm && enabled) _lit.Add((x, y));
+        }
     }
 
     /// <summary>What every card carries whoever is drawn on it: the tokens, the eye before the name, the confrontation's frame.</summary>

@@ -23,7 +23,7 @@ public sealed class SaveGame
     /// also what lets <see cref="PartyState.Rebuild"/> treat an unknown content id as corruption
     /// rather than as a version difference it should tolerate.</para>
     /// </summary>
-    public const int CurrentVersion = 11;  // 11: the purse is a count per coin of the world's coinages, not gold/silver/copper
+    public const int CurrentVersion = 12;  // 12: no Go to routine; a routine keeps the area its hour was waited for in
 
     public int Version { get; set; } = CurrentVersion;
 

@@ -1,9 +1,10 @@
 # routine — learn a Gather routine, then stay some days at the source
 #
-# A successful gather teaches a Gather routine for the source, the area and the hour. Walking it opens
-# the gathering phase, which exists only for routines: a slider of days, a forecast, and on GATHER the
-# clock moves on and every time the source filled within the stay its item is taken — no roll; the
-# yield grows with the days (GatherYield).
+# A successful gather teaches a Gather routine for the source, the area and the hour. Played from its
+# icon on the narration's map, it opens the gathering phase, which exists only for routines: a slider
+# of days, a forecast, and on GATHER the clock moves on and every time the source filled within the
+# stay its item is taken — no roll; the yield grows with the days (GatherYield). The stay moves the
+# calendar on, so closing it builds the place afresh, the party standing at the routine's area and hour.
 #
 # The ford in Test Field holds a natural item: gathered once here by hand, then depleted for 9 days.
 # A 100-day stay therefore reaches it again, many times over — the regrowth is what this asserts, since
@@ -35,7 +36,7 @@ advance 12 180
 expect-verb gather
 expect Item received:
 
-# Learned on the spot, and not a Go to: the visit is left from where it opened.
+# Learned on the spot.
 inspect routines
 expect-state routines category=gather location=
 expect-state routines Test Ford
@@ -48,7 +49,6 @@ wait 60
 advance 12 180
 click exit
 wait mode WorldView 90
-expect-no-state routines category=goto
 save roundtrip
 
 travel neighbour
@@ -58,9 +58,15 @@ advance 12 180
 click exit
 wait mode WorldView 90
 
+# Back on a later visit: the routine's icon is on the field's card, which the visit opens in at dawn
+# — its own area and hour, so the stay opens at once.
 travel back
-routines
-routines gather
+travel-go
+wait mode LocationInteraction 120
+advance 12 180
+inspect map
+expect-state map map routine kind=gather area=Test Field time=Dawn wait=- state=ready
+click routine gather
 wait mode Gathering 150
 
 inspect gather
@@ -76,7 +82,14 @@ inspect gather
 expect-state gather phase=done days=100
 expect-no-state gather gathered=0
 
+# A hundred days went by: the place is built afresh, the party in the field at dawn.
 gather continue
+wait mode LocationInteraction 90
+inspect where
+expect-state where Test Field
+expect-state where period=Dawn
+expect-no-state where day=0
+click exit
 wait mode WorldView 90
 
 # Both places visited are remembered, each with its map; the routine is in the first's.

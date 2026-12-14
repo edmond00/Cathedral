@@ -703,10 +703,9 @@ public partial class NarrativeController
         _scene.WaitUntil = null;
 
         // An act that moved the member: the area is on the map from now on, with the way it was
-        // reached, and is a place the protagonist may come back to.
+        // reached, and is a place the party may walk back to.
         if (areaBefore.Id != _pov.Where.Id && Exploring)
         {
-            _recorder?.OnAreaEntered(_pov);
             MoveOnMap(areaBefore, _pov.Where, action?.PreselectedOutcome?.Target);
         }
 

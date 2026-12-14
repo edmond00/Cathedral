@@ -53,19 +53,15 @@ public class LocationTravelGameController : IDisposable
     private TradeMenuAdapter? _tradeAdapter = null;
     private CraftingMenuAdapter? _craftingAdapter = null;
 
-    /// <summary>The crafting menu was opened by a Craft routine, so closing it returns to the world map.</summary>
-    private bool _craftingFromRoutine;
-
     /// <summary>The crafting menu's renderer, for the CLI (<c>craft</c>, <c>inspect crafting</c>). Null when closed.</summary>
     public Cathedral.Game.Management.CraftingMenuRenderer? CliCrafting => _craftingAdapter?.Renderer;
 
     /// <summary>
-    /// True while the open trade menu was entered from a Buy or Sell routine rather than from a
-    /// conversation. Such a trade was the whole of the visit — the routine skipped the way there — so
-    /// closing it returns to the world map, as a work stint and a gathering stay do, instead of
-    /// dropping the player into a narration they never began.
+    /// The routine whose menu is open, played from the narration's map, and the day it opened on: a
+    /// work stint or a gathering stay hands the narration back where the routine was played, built
+    /// afresh when the calendar moved under it.
     /// </summary>
-    private bool _tradeFromRoutine;
+    private (Cathedral.Game.Narrative.Routines.Routine Routine, double Days)? _routineMenu;
     private WorkMenuAdapter?  _workAdapter  = null;
     private GatherMenuAdapter? _gatherAdapter = null;
 
@@ -119,10 +115,6 @@ public class LocationTravelGameController : IDisposable
     // Old-age notice shown at the start of WorldView when companions have outlived their lifetime.
     private CompanionDeathBox? _companionDeathBox;
 
-    // Routines: the list box on the travel plan, and the routine to enter once the trip arrives.
-    private TravelRoutinesBox? _travelRoutinesBox;
-    private Cathedral.Game.Narrative.Routines.Routine? _pendingReplayRoutine;
-
     // Game state
     private GameMode _currentMode;
     private LocationInstanceState? _currentLocationState;
@@ -131,8 +123,8 @@ public class LocationTravelGameController : IDisposable
     /// <summary>
     /// The last location the player was actually inside, kept after they leave it (unlike
     /// <see cref="_currentLocationVertex"/>, which resets to -1). Exists for the CLI's
-    /// <c>travel back</c>: a round trip is the only way to walk a routine, and a script cannot
-    /// name the vertex it started on — it is whatever the seed put under the avatar.
+    /// <c>travel back</c>: a round trip is how a script comes back to a place, and it cannot name
+    /// the vertex it started on — it is whatever the seed put under the avatar.
     /// </summary>
     private int _lastLocationVertex = -1;
 
@@ -617,18 +609,17 @@ public class LocationTravelGameController : IDisposable
     public void CliClickCell(int x, int y) => OnTerminalCellClicked(x, y);
 
     /// <summary>
-    /// Puts the pointer on the middle of a card, by its area's name, on whichever menu map is up — the
-    /// Chorography tab's or the routine box's — panning it into view first. Null on success, else why not.
+    /// Puts the pointer on the middle of a card, by its area's name, on whichever map is up — the
+    /// narration's or the Chorography tab's — panning it into view first. Null on success, else why not.
     /// </summary>
     public string? CliPointAtCard(string areaName)
     {
         (int X, int Y)? cell =
               _currentMode == GameMode.ProtagonistManagement ? _managementMenuRenderer?.CliMapCardCell(areaName)
-            : _currentMode == GameMode.WorldView ? _travelRoutinesBox?.CliCardCell(areaName)
             : _isInNarrativeMode ? _narrativeController?.CliAreaCell(areaName)
             : null;
         if (cell is not { } c)
-            return $"no card named \"{areaName}\" on a map shown (the narration, the Chorography tab, or the routine box)";
+            return $"no card named \"{areaName}\" on a map shown (the narration or the Chorography tab)";
         CliHoverCell(c.X, c.Y);
         return null;
     }
@@ -1046,7 +1037,7 @@ public class LocationTravelGameController : IDisposable
 
         // The arrow keys turn the camera everywhere but over the location map, where they pan it.
         // Nor on a menu screen: there is no world to turn, and on the Chorography tab they pan its map.
-        _core.Camera.ArrowKeysTaken = () => IsLocationMapShowing || _travelRoutinesBox != null
+        _core.Camera.ArrowKeysTaken = () => IsLocationMapShowing
             || _currentMode is GameMode.MainMenu or GameMode.Settings or GameMode.ProtagonistManagement;
 
         // The sky's own hover and click, raised only while the core is in sky-selection mode.
@@ -1395,15 +1386,6 @@ public class LocationTravelGameController : IDisposable
             return;
         }
 
-        // The routine list box (from the travel UI) is modal.
-        if (_currentMode == GameMode.WorldView && _travelRoutinesBox != null)
-        {
-            _travelRoutinesBox.Hold(LeftButtonHeld);
-            _travelRoutinesBox.Render();
-            UpdatePopupTerminal();
-            return;
-        }
-
         // Travel UI: tick the brief "forbidden cell" flash and redraw the bottom box.
         if (_currentMode == GameMode.WorldView)
         {
@@ -1497,13 +1479,10 @@ public class LocationTravelGameController : IDisposable
 
         string? destinationName = null;
         string? destinationRegion = null, destinationRealm = null;
-        bool routinesAvailable = false;
         if (_travelPlanner.HasWaypoints)
         {
             int destVertex = _travelPlanner.FinalDestination;
             destinationName = GetLocationNameAtVertex(destVertex);
-            routinesAvailable = _protagonist != null
-                && _protagonist.RecordedRoutines.Any(r => r.LocationId == destVertex);
             (destinationRegion, destinationRealm) = RegionAndRealmAt(destVertex);
         }
 
@@ -1519,7 +1498,6 @@ public class LocationTravelGameController : IDisposable
             destinationName: destinationName,
             destinationRegion: destinationRegion,
             destinationRealm: destinationRealm,
-            routinesAvailable: routinesAvailable,
             // An overloaded member grounds the whole party until something is put down.
             overloadWarning: _protagonist?.TravelWeightBlocker);
     }
@@ -1664,38 +1642,6 @@ public class LocationTravelGameController : IDisposable
             return;
         }
 
-        // Routine list box is modal: pick a routine, CONFIRM it to set out, or RETURN to the travel plan.
-        if (_currentMode == GameMode.WorldView && _travelRoutinesBox != null)
-        {
-            var (kind, routine) = _travelRoutinesBox.OnMouseClick(x, y);
-            if (kind == TravelRoutinesBox.ResultKind.Selected && routine != null)
-            {
-                _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
-                _travelRoutinesBox    = null;
-                _pendingReplayRoutine = routine;
-                // Wipe the modal box while keeping the world visible for the travel animation — a
-                // bare Clear would leave an opaque-black terminal over the whole trip.
-                SetTransparentWorldOverlay(clickPassthrough: true);
-                StartPlannedTravel();
-            }
-            else if (kind == TravelRoutinesBox.ResultKind.Picked)
-            {
-                _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
-            }
-            else if (kind == TravelRoutinesBox.ResultKind.Return)
-            {
-                // A press, not a hover: SmallInteraction is the hover tick and reads as no click at all.
-                _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
-                _travelRoutinesBox = null;
-                _core.SetWorldInteractionsEnabled(true);
-                _interface.SetWorldInteractionsEnabled(true);
-                // Restore the transparent travel overlay (a bare Clear would leave opaque black) and
-                // let clicks fall through to the world again.
-                SetTransparentWorldOverlay(clickPassthrough: true);
-            }
-            return;
-        }
-
         // Death screen: END RUN button
         if (_currentMode == GameMode.Death && _deathScreenRenderer != null)
         {
@@ -1772,12 +1718,6 @@ public class LocationTravelGameController : IDisposable
                 // A press, not a hover — SmallInteraction is the hover tick.
                 _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
                 ClearTravelPlan();
-                return;
-            }
-            if (_travelInfoRenderer.IsOverRoutinesButton(x, y))
-            {
-                _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
-                OpenRoutinesBox();
                 return;
             }
             return;
@@ -1945,12 +1885,9 @@ public class LocationTravelGameController : IDisposable
             ? $"menu:{i}" : null,
         GameMode.Settings => _settingsMenuRenderer?.GetHoveredControlId(x, y),
         GameMode.ProtagonistCreation => _protagonistCreationRenderer?.GetHoveredElementId(x, y),
-        // The travel box has three buttons, not two: ROUTINES was left out and so was the only one
-        // of them that highlighted without a sound.
         GameMode.WorldView => _travelInfoRenderer == null ? null
             : _travelInfoRenderer.IsOverTravelButton(x, y)   ? "travel-button"
             : _travelInfoRenderer.IsOverClearButton(x, y)    ? "travel-clear-button"
-            : _travelInfoRenderer.IsOverRoutinesButton(x, y) ? "travel-routines-button"
             : null,
         GameMode.WorldSelection => _worldSelectionRenderer == null ? null
             : _worldSelectionRenderer.IsOverConfirmButton(x, y) ? "world-confirm"
@@ -1985,14 +1922,6 @@ public class LocationTravelGameController : IDisposable
         if (_currentMode == GameMode.WorldView && _companionRemovalRenderer != null)
         {
             if (_companionRemovalRenderer.OnMouseMove(x, y))
-                _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
-            return;
-        }
-
-        // The routine box is modal: route hover to it.
-        if (_currentMode == GameMode.WorldView && _travelRoutinesBox != null)
-        {
-            if (_travelRoutinesBox.OnMouseMove(x, y))
                 _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
             return;
         }
@@ -2828,18 +2757,6 @@ public class LocationTravelGameController : IDisposable
         // the NEXT journey running its whole progress UI with the avatar standing still.
         _interface.MovementPaused = false;
 
-        // A routine chosen from the routine box enters its own area, hour and phase instead of the
-        // ordinary arrival.
-        if (_pendingReplayRoutine != null && _pendingReplayRoutine.LocationId == vertexIndex)
-        {
-            var routine = _pendingReplayRoutine;
-            _pendingReplayRoutine  = null;
-            _currentLocationVertex = vertexIndex;
-            EnterRoutine(vertexIndex, routine);
-            return;
-        }
-        _pendingReplayRoutine = null;
-
         // Enter interaction mode - use location if available, otherwise use biome
         var locationInfo = _interface.GetDetailedBiomeInfoAt(vertexIndex);
         if (locationInfo.location.HasValue)
@@ -3315,8 +3232,7 @@ public class LocationTravelGameController : IDisposable
     /// <summary>The two modes the arrow pad is drawn in — the only two with a camera to turn.</summary>
     private bool CameraPadActive
         => (_currentMode == GameMode.WorldSelection
-            || (_currentMode == GameMode.WorldView && _companionRemovalRenderer == null
-                                                   && _travelRoutinesBox == null))
+            || (_currentMode == GameMode.WorldView && _companionRemovalRenderer == null))
            && _cameraArrowPad != null;
 
     /// <summary>
@@ -3870,21 +3786,9 @@ public class LocationTravelGameController : IDisposable
     /// <summary>Run the healing sweep on demand — the CLI <c>clock</c> command's other half.</summary>
     public int CliHealPartyWounds() => HealPartyWounds();
 
-    // ── Routines (--cli) ──────────────────────────────────────────────────────
-    //
-    // The routine box is reached in play by planning a trip and pressing ROUTINES on the travel
-    // panel, then clicking a row. A script cannot press either: both are hit-tested against a
-    // rendered box whose rows move with how many routines exist. These three seams are the same
-    // three actions, addressed by index instead of by pixel — the pattern `travel`/`travel-go`
-    // already follows for the world sphere.
-
     /// <summary>
-    /// The protagonist-scoped half of <c>inspect</c>, answerable with no narration in progress.
-    ///
-    /// <para>Routines live on the protagonist and are FINALISED when a narration session ends, so
-    /// the only honest moment to read them is after leaving — by which time the narrative controller
-    /// is gone and <c>CliNarration</c> is null. Asking before leaving would be asking before the
-    /// thing under test has happened.</para>
+    /// The protagonist-scoped half of <c>inspect</c>, answerable with no narration in progress: the
+    /// mental maps and the routines in them live on the protagonist, and outlast the visit.
     ///
     /// <para>Returns null for a subject this cannot answer, so the caller falls through to the
     /// narration-scoped inspect and its "not in narration" error stays meaningful.</para>
@@ -4196,63 +4100,9 @@ public class LocationTravelGameController : IDisposable
         return lines;
     }
 
-    /// <summary>Opens the routine box for the planned destination. False when no trip is planned.</summary>
-    public bool CliOpenRoutines()
-    {
-        if (_currentMode != GameMode.WorldView) return false;
-        if (_travelPlanner is not { HasWaypoints: true }) return false;
-
-        OpenRoutinesBox();
-        return _travelRoutinesBox != null;
-    }
-
-    /// <summary>
-    /// The rows the open routine box is offering: the routine's name and kind, whether it can be
-    /// walked, and why not when it cannot. Empty when the box is closed.
-    /// </summary>
-    public IReadOnlyList<(string Name, string Category, bool Available, string? Reason)> CliRoutineEntries
-        => _travelRoutinesBox?.CliEntries ?? System.Array.Empty<(string, string, bool, string?)>();
-
-    /// <summary>
-    /// Presses the routine box's CONFIRM: sets out for the selected routine, as the click does. False
-    /// when the box is closed or the selected routine cannot be walked.
-    /// </summary>
-    public bool CliConfirmRoutineBox()
-    {
-        if (_currentMode != GameMode.WorldView || _travelRoutinesBox?.ConfirmableRoutine is not { } routine) return false;
-        _pendingReplayRoutine = routine;
-        _travelRoutinesBox    = null;
-        SetTransparentWorldOverlay(clickPassthrough: true);
-        StartPlannedTravel();
-        return true;
-    }
-
-    /// <summary>Presses the routine box's next (1) or previous (-1) arrow.</summary>
-    public bool CliStepRoutineBox(int step) =>
-        _currentMode == GameMode.WorldView && _travelRoutinesBox?.StepRoutine(step) == true;
-
-    /// <summary>
-    /// Picks row <paramref name="index"/> and sets out — the same commit the row click makes, so the
-    /// routine is entered on arrival exactly as it would be in play. False when the box is closed, the
-    /// index is out of range, or that routine cannot be walked.
-    /// </summary>
-    public bool CliSelectRoutine(int index)
-    {
-        if (_travelRoutinesBox == null) return false;
-        var entries = _travelRoutinesBox.CliEntries;
-        if (index < 0 || index >= entries.Count || !entries[index].Available) return false;
-
-        _pendingReplayRoutine = _travelRoutinesBox.CliRoutineAt(index);
-        _travelRoutinesBox    = null;
-        SetTransparentWorldOverlay(clickPassthrough: true);
-        StartPlannedTravel();
-        return true;
-    }
-
     // ── The gathering phase (--cli) ──────────────────────────────────────────
     // Its controls are a slider and three buttons hit-tested against a box whose geometry follows its
-    // contents, so a script drives them by meaning — the days, start, continue, leave — as it drives
-    // the routine box by index.
+    // contents, so a script drives them by meaning — the days, start, continue, leave.
 
     /// <summary>Sets the stay to <paramref name="days"/> (clamped to the slider's range). False when not gathering.</summary>
     public bool CliGatherSetDays(int days) => _gatherAdapter?.CliSetDays(days) ?? false;
@@ -4749,13 +4599,6 @@ public class LocationTravelGameController : IDisposable
         if (_currentMode != GameMode.WorldView)
             return;
 
-        // The routine box is modal over the world: its map's label, not a location name.
-        if (_travelRoutinesBox != null)
-        {
-            LocationMap.ShowLabel(_core.PopupTerminal, _travelRoutinesBox.HoverLabel);
-            return;
-        }
-
         // Hide popup when mouse is over the travel box to avoid overlapping UI
         if (_travelInfoRenderer != null && _travelInfoRenderer.IsOverBox(_mouseCellX, _mouseCellY))
             return;
@@ -5007,17 +4850,12 @@ public class LocationTravelGameController : IDisposable
     /// <summary>
     /// Starts Phase 6 Chain-of-Thought narrative interaction.
     /// </summary>
-    private void StartNarrativeInteraction(int vertexIndex, string? startAreaKey = null,
-        Cathedral.Game.Narrative.TimePeriod? startTime = null)
+    private void StartNarrativeInteraction(int vertexIndex)
     {
         if (!EstablishNarrativeContext(vertexIndex)) return;
 
-        // A Go to routine opens at its own area and hour; any other visit where the place is entered,
-        // at the place's own hour.
-        if (startAreaKey != null && startTime != null)
-            _narrativeController!.StartAtArea(startAreaKey, startTime.Value);
-        else
-            _narrativeController!.StartVisit(arrivalPeriod: _narrativeController.Scene.ArrivalPeriod);
+        // A visit opens where the place is entered, at the place's own hour.
+        _narrativeController!.StartVisit(arrivalPeriod: _narrativeController.Scene.ArrivalPeriod);
 
         Console.WriteLine("LocationTravelGameController: Phase 6 narrative interaction started");
     }
@@ -5026,7 +4864,8 @@ public class LocationTravelGameController : IDisposable
     /// Builds the scene + <see cref="NarrativeController"/> for a location and switches to
     /// <see cref="GameMode.LocationInteraction"/>, WITHOUT starting the observation phase. Returns
     /// false (and resets narrative state) on failure. Shared by normal narration entry
-    /// (<see cref="StartNarrativeInteraction"/>) and the routines that open straight onto a menu.
+    /// (<see cref="StartNarrativeInteraction"/>) and the return from a routine's long stay
+    /// (<see cref="ReturnFromRoutineMenu"/>).
     /// </summary>
     private bool EstablishNarrativeContext(int vertexIndex)
     {
@@ -5123,6 +4962,8 @@ public class LocationTravelGameController : IDisposable
                 _protagonist,
                 _ambianceEngine
             );
+            // A gathering routine is checked against the place with every slot in place.
+            _narrativeController.BuildCheckScene = () => BuildSceneForLocation(vertexIndex, out _, applyDepletion: false, viewOnly: true);
 
             // Mark as active
             _isInNarrativeMode = true;
@@ -5827,6 +5668,11 @@ public class LocationTravelGameController : IDisposable
                 else ReturnToWorldView();
                 break;
 
+            case StartRoutineTransition r:
+                if (_narrativeController != null) OpenRoutineMenu(r.Routine);
+                else ReturnToWorldView();
+                break;
+
             case StartDialogueTransition d:
                 if (_narrativeController != null)
                     StartDialogueMode(new DialogueTriggerOutcome(d.Npc, d.TreeId, d.Tree));
@@ -5844,61 +5690,6 @@ public class LocationTravelGameController : IDisposable
         }
     }
 
-    /// <summary>
-    /// Enters a Buy, Sell or Work routine: builds narrative context at the vertex (without an
-    /// observation pass) in the routine's area and hour, finds the routine's person in the fresh scene,
-    /// and runs <paramref name="open"/> to enter the menu. Because a real
-    /// <see cref="NarrativeController"/> now exists, the normal completion handlers (OnTradeCompleted /
-    /// OnWorkCompleted) return the player to narration or the world map exactly as after a live visit.
-    /// </summary>
-    private void StartRoutineSubPhase(int vertex, Cathedral.Game.Narrative.Routines.NpcRoutine routine,
-        Action<Cathedral.Game.Npc.NpcEntity> open)
-    {
-        if (!EstablishNarrativeContext(vertex))
-        {
-            Console.Error.WriteLine("StartRoutineSubPhase: could not establish narrative context — returning to travel");
-            ReturnToWorldView();
-            return;
-        }
-
-        if (routine.FindNpc(_narrativeController!.Scene)?.Entity is not Cathedral.Game.Npc.NpcEntity npc)
-        {
-            Console.Error.WriteLine($"StartRoutineSubPhase: '{routine.NpcName}' not found in the rebuilt scene — exiting to travel");
-            ExitNarrativeMode();
-            return;
-        }
-
-        // The area matters as much as the hour: without it the player walks out of the trade menu
-        // into the square rather than the forge the routine names. The menu opens once the walk in
-        // from the place's entry has been shown.
-        _narrativeController.StartAtArea(routine.AreaName, routine.Time, () => open(npc));
-    }
-
-    /// <summary>
-    /// Enters a Craft routine: narrative context at the routine's area and hour, the walk in from the
-    /// entry, then the crafting menu at its station — no USE rolled, the routine being the USE once won.
-    /// </summary>
-    private void StartCraftRoutine(int vertex, Cathedral.Game.Narrative.Routines.CraftRoutine routine)
-    {
-        if (!EstablishNarrativeContext(vertex))
-        {
-            Console.Error.WriteLine("StartCraftRoutine: could not establish narrative context — returning to travel");
-            ReturnToWorldView();
-            return;
-        }
-        var area    = routine.FindArea(_narrativeController!.Scene);
-        var station = area != null ? routine.FindStation(area) : null;
-        if (station == null)
-        {
-            Console.Error.WriteLine($"StartCraftRoutine: '{routine.StationName}' not found in the rebuilt scene — exiting to travel");
-            ExitNarrativeMode();
-            return;
-        }
-        var request = new Cathedral.Game.Narrative.Crafting.CraftingRequest(
-            station, routine.TradeId, routine.ToolItemId.Length > 0 ? routine.ToolItemId : null);
-        _narrativeController.StartAtArea(routine.AreaName, routine.Time, () => StartCraftingMode(request, fromRoutine: true));
-    }
-
     /// <summary>Tears down any narrative context and returns to the world-travel view.</summary>
     private void ReturnToWorldView()
     {
@@ -5911,159 +5702,122 @@ public class LocationTravelGameController : IDisposable
     }
 
     /// <summary>
-    /// Opens the routine box for the current travel destination: its mental map, with the routines
-    /// learned there on it. Each routine is checked against a freshly built scene — the one the map is
-    /// drawn from — by its own kind's rule (<see cref="Cathedral.Game.Narrative.Routines.Routine.Unavailability"/>)
-    /// and greyed out, with the reason, when it cannot be walked.
+    /// A routine played from the narration's map has brought the protagonist to its area at its hour:
+    /// its menu opens over the map — the trade with its person, the work they give, the bench, the
+    /// gathering stay. The narration checked the routine on the way; what it names is looked for
+    /// once more in the scene as it stands, and a routine whose person or source has gone since hands
+    /// the narration straight back.
     /// </summary>
-    private void OpenRoutinesBox()
+    private void OpenRoutineMenu(Cathedral.Game.Narrative.Routines.Routine routine)
     {
-        if (_core.Terminal == null || _protagonist == null || _travelPlanner == null) return;
-        if (!_travelPlanner.HasWaypoints) return;
-
-        int destVertex = _travelPlanner.FinalDestination;
-        var mentalMap = _protagonist.MentalMapOf(destVertex);
-        if (mentalMap == null) return;
-        var routines = mentalMap.Routines
-            .OrderBy(r => System.Array.IndexOf(Cathedral.Game.Narrative.Routines.RoutineCategories.All, r.Category))
-            .ToList();
-
-        var ctx = RoutineCheckContextFor(destVertex);
-        var entries = routines
-            .Select(r => new TravelRoutinesBox.Entry
-            {
-                Routine = r,
-                Reason  = ctx == null ? "the place cannot be reached" : r.Unavailability(ctx),
-            })
-            .ToList();
-
-        // Keep the world non-interactive while the modal box is shown.
-        _core.SetWorldInteractionsEnabled(false);
-        _interface.SetWorldInteractionsEnabled(false);
-
-        // Modal overlay: the world stays visible behind the box, but the terminal must be reset to
-        // transparent first — the travel overlay leaves stale opaque cells that would otherwise show
-        // as a black backdrop. Capture clicks (no passthrough) so they can't fall through the box.
-        SetTransparentWorldOverlay(clickPassthrough: false);
-
-        _travelRoutinesBox = new TravelRoutinesBox(_core.Terminal, entries, mentalMap, ctx?.Scene);
-        _travelRoutinesBox.Render();
-    }
-
-    /// <summary>
-    /// What a routine at <paramref name="vertex"/> is checked against: a scene built for it as a
-    /// visit would build it, but with <b>no depletion applied</b> — a gathering routine counts the
-    /// empty slots too (see <see cref="Cathedral.Game.Narrative.Routines.RoutineCheckContext"/>).
-    /// Null when the scene cannot be built.
-    /// </summary>
-    private Cathedral.Game.Narrative.Routines.RoutineCheckContext? RoutineCheckContextFor(int vertex)
-    {
-        var scene = BuildSceneForLocation(vertex, out _, applyDepletion: false);
-        return scene == null || _protagonist == null
-            ? null
-            : new Cathedral.Game.Narrative.Routines.RoutineCheckContext(scene, _protagonist,
-                                                                      Cathedral.Game.Narrative.GameClock.Days);
-    }
-
-    /// <summary>
-    /// Enters a routine on arriving at its location: opens its area at its hour, in the phase its kind
-    /// names. Checked once more first, because the world may have changed on the road — and if it can
-    /// no longer be walked, the visit goes ahead as an ordinary arrival rather than leaving the player
-    /// standing on the map at the end of a journey.
-    /// </summary>
-    private void EnterRoutine(int vertex, Cathedral.Game.Narrative.Routines.Routine routine)
-    {
-        if (_core.Terminal == null || _protagonist == null) { ReturnToWorldView(); return; }
-
-        PlayPlaceMusic(vertex);
-
-        var ctx = RoutineCheckContextFor(vertex);
-        var why = ctx == null ? "the place cannot be reached" : routine.Unavailability(ctx);
-        if (why != null)
-        {
-            Console.Error.WriteLine($"LocationTravelGameController: routine '{routine.Name}' cannot be walked on arrival — {why}; ordinary visit instead");
-            StartNarrativeInteraction(vertex);
-            return;
-        }
-
-        Console.WriteLine($"LocationTravelGameController: entering {routine.Category.CliId()} routine '{routine.Name}' "
+        var narration = _narrativeController;
+        if (narration == null || _core.Terminal == null || _protagonist == null) { ReturnToWorldView(); return; }
+        var scene = narration.Scene;
+        Console.WriteLine($"LocationTravelGameController: opening the {routine.Category.CliId()} routine '{routine.Name}' "
                         + $"at {routine.AreaName} / {routine.Time}");
+
+        void Back(string why)
+        {
+            Console.Error.WriteLine($"LocationTravelGameController: routine '{routine.Name}' cannot be opened — {why}");
+            SetMode(GameMode.LocationInteraction);
+            narration.ResumeNarration();
+        }
 
         switch (routine)
         {
-            case Cathedral.Game.Narrative.Routines.GoToRoutine:
-                StartNarrativeInteraction(vertex, routine.AreaName, routine.Time);
-                break;
-
             case Cathedral.Game.Narrative.Routines.TradeRoutine trade:
-                StartRoutineSubPhase(vertex, trade, npc => StartTradeMode(npc, trade.Mode, fromRoutine: true));
+                if (trade.FindNpc(scene)?.Entity is not Cathedral.Game.Npc.NpcEntity seller) { Back($"'{trade.NpcName}' is not there"); return; }
+                _routineMenu = (routine, Cathedral.Game.Narrative.GameClock.Days);
+                StartTradeMode(seller, trade.Mode);
                 break;
 
             case Cathedral.Game.Narrative.Routines.WorkRoutine work:
-                StartRoutineSubPhase(vertex, work, npc =>
-                {
-                    // Checked by the routine already; a null here means the registry changed under it.
-                    var job = Cathedral.Game.Narrative.Work.JobRegistry.Instance.GetById(work.JobId);
-                    if (job == null) { ExitNarrativeMode(); return; }
-                    StartWorkMode(npc, job);
-                });
-                break;
-
-            case Cathedral.Game.Narrative.Routines.GatherRoutine gather:
-                StartGatherMode(vertex, gather);
+                if (work.FindNpc(scene)?.Entity is not Cathedral.Game.Npc.NpcEntity master) { Back($"'{work.NpcName}' is not there"); return; }
+                if (Cathedral.Game.Narrative.Work.JobRegistry.Instance.GetById(work.JobId) is not { } job) { Back("that work no longer exists"); return; }
+                _routineMenu = (routine, Cathedral.Game.Narrative.GameClock.Days);
+                StartWorkMode(master, job);
                 break;
 
             case Cathedral.Game.Narrative.Routines.CraftRoutine craft:
-                StartCraftRoutine(vertex, craft);
+            {
+                var area    = craft.FindArea(scene);
+                var station = area != null ? craft.FindStation(area) : null;
+                if (station == null) { Back($"'{craft.StationName}' is not there"); return; }
+                _routineMenu = (routine, Cathedral.Game.Narrative.GameClock.Days);
+                StartCraftingMode(new Cathedral.Game.Narrative.Crafting.CraftingRequest(
+                    station, craft.TradeId, craft.ToolItemId.Length > 0 ? craft.ToolItemId : null), record: false);
+                break;
+            }
+
+            case Cathedral.Game.Narrative.Routines.GatherRoutine gather:
+            {
+                // The stay reads every slot of the source, the empty ones too: off a build of the
+                // place with no depletion applied, whose store is the location's own.
+                var full   = BuildSceneForLocation(_currentLocationVertex, out _, applyDepletion: false, viewOnly: true);
+                var verb   = Cathedral.Game.Scene.Verbs.VerbRegistry.Instance.Get(gather.VerbId);
+                var area   = full == null ? null : gather.FindArea(full);
+                var source = area == null ? null : Cathedral.Game.Narrative.Routines.GatherYield.FindSource(gather, area);
+                if (full == null || verb == null || source == null) { Back($"'{gather.SourceName}' is not there"); return; }
+                _routineMenu = (routine, Cathedral.Game.Narrative.GameClock.Days);
+                _gatherAdapter = new GatherMenuAdapter(_core.Terminal, _protagonist, gather, verb, source, full);
+                SetMode(GameMode.Gathering);
+                break;
+            }
+
+            default:
+                Back("no menu for that kind");
                 break;
         }
     }
 
     /// <summary>
-    /// Opens the gathering phase for a Gather routine. Runs inside a narrative context, like work, so
-    /// that pausing, resuming and leaving behave as they do for every other menu-phase; the context's
-    /// own scene has depletion applied, so the phase reads its slots off a second build without it.
+    /// A routine's menu is closed: the narration takes the screen back where the routine was played,
+    /// at its area and hour. A trade or a bench leaves the day as it was, and the narration simply
+    /// resumes; a work stint or a gathering stay has moved the calendar on — wounds have closed, the
+    /// place has regrown and its people moved — so the place is built afresh and the party stands
+    /// where the menu was opened, the trees of the visit left behind with the days.
     /// </summary>
-    private void StartGatherMode(int vertex, Cathedral.Game.Narrative.Routines.GatherRoutine routine)
+    private void ReturnFromRoutineMenu()
     {
-        if (_core.Terminal == null || _protagonist == null) return;
-        if (!EstablishNarrativeContext(vertex))
+        var played = _routineMenu;
+        _routineMenu = null;
+        if (_narrativeController == null) { ReturnToWorldView(); return; }
+        if (played is not { } menu || Cathedral.Game.Narrative.GameClock.Days == menu.Days)
         {
-            Console.Error.WriteLine("StartGatherMode: could not establish narrative context — returning to travel");
-            ReturnToWorldView();
-            return;
-        }
-        var scene  = BuildSceneForLocation(vertex, out _, applyDepletion: false);
-        var verb   = Cathedral.Game.Scene.Verbs.VerbRegistry.Instance.Get(routine.VerbId);
-        var area   = scene == null ? null : routine.FindArea(scene);
-        var source = area == null ? null : Cathedral.Game.Narrative.Routines.GatherYield.FindSource(routine, area);
-        if (scene == null || verb == null || source == null)
-        {
-            Console.Error.WriteLine($"StartGatherMode: '{routine.SourceName}' not found in the rebuilt scene — exiting to travel");
-            ExitNarrativeMode();
+            SetMode(GameMode.LocationInteraction);
+            _narrativeController.ResumeNarration();
             return;
         }
 
-        var terminal = _core.Terminal;
-        var protagonist = _protagonist;
-        _narrativeController!.StartAtArea(routine.AreaName, routine.Time, () =>
+        // What the world map does on the way back to it: the wounds the days closed, and the body
+        // that did not outlive them. A companion's is the tick's sweep, as anywhere in a place.
+        HealPartyWounds();
+        if (_protagonist?.IsDeadOfOldAge() == true)
         {
-            _gatherAdapter = new GatherMenuAdapter(terminal, protagonist, routine, verb, source, scene);
-            SetMode(GameMode.Gathering);
-        });
+            Console.WriteLine("LocationTravelGameController: Protagonist died of old age during a routine's stay");
+            TriggerDeath(DeathCause.OldAge);
+            return;
+        }
+        string areaKey = (_narrativeController.AreaOf(_narrativeController.Protagonist) ?? _narrativeController.CurrentPoV.Where).DisplayName;
+        var period = _narrativeController.CurrentPoV.When;
+        int vertex = _currentLocationVertex;
+        Console.WriteLine($"LocationTravelGameController: the {menu.Routine.Category.CliId()} routine took "
+                        + $"{Cathedral.Game.Narrative.GameClock.Days - menu.Days:0} days — the place is built afresh");
+        if (!EstablishNarrativeContext(vertex)) { ReturnToWorldView(); return; }
+        _narrativeController!.StandAt(areaKey, period);
     }
 
     /// <summary>
-    /// The gathering phase is over. Like work it returns to the world map, not to narration: the stay
-    /// may have run for months, and the scene the player arrived in is long stale.
+    /// The gathering phase is over: back to the narration where the routine was played — built
+    /// afresh when the stay moved the calendar on (<see cref="ReturnFromRoutineMenu"/>).
     /// </summary>
     private void OnGatherCompleted()
     {
         if (_gatherAdapter == null) return;
-        Console.WriteLine("LocationTravelGameController: gathering finished — returning to world view");
+        Console.WriteLine("LocationTravelGameController: gathering finished — back to the narration");
         _gatherAdapter = null;
         _core.Terminal?.Clear();
-        ExitNarrativeMode();
+        ReturnFromRoutineMenu();
     }
 
     /// <summary>
@@ -6680,10 +6434,9 @@ public class LocationTravelGameController : IDisposable
 
     /// <summary>
     /// Opens the crafting menu at <paramref name="request"/>'s station for its trade — after a successful
-    /// USE, or on arriving by a Craft routine (<paramref name="fromRoutine"/>, which returns to the world
-    /// map on leaving, as a routine's trade does).
+    /// USE, which teaches the Craft routine (<paramref name="record"/>), or by playing that routine.
     /// </summary>
-    private void StartCraftingMode(Cathedral.Game.Narrative.Crafting.CraftingRequest request, bool fromRoutine = false)
+    private void StartCraftingMode(Cathedral.Game.Narrative.Crafting.CraftingRequest request, bool record = true)
     {
         if (_core.Terminal == null || _narrativeController == null) return;
         var member = _narrativeController.ActingMember;
@@ -6692,22 +6445,21 @@ public class LocationTravelGameController : IDisposable
         if (trade == null)
         {
             Console.Error.WriteLine($"StartCraftingMode: {request.ModusMentisId} is not held — no menu");
-            if (fromRoutine) ExitNarrativeMode();
+            if (!record) ReturnFromRoutineMenu();
             return;
         }
 
-        _craftingFromRoutine = fromRoutine;
         _craftingAdapter = new CraftingMenuAdapter(member, request.Station, trade, _core.Terminal);
         _craftingAdapter.Renderer.OnTick = () => _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
         _craftingAdapter.Renderer.OnClick = () => _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
-        if (!fromRoutine)
+        if (record)
             _narrativeController.RecordCraftRoutine(request);
         SetMode(GameMode.Crafting);
     }
 
     /// <summary>
-    /// The crafting menu closed: what was left in hand is thrown away, a one-line trace goes into the
-    /// narration, and a fresh segment begins — or, for a routine's menu, the world map.
+    /// The crafting menu closed: what was left in hand is thrown away, and the narration takes the
+    /// screen back where the bench stands.
     /// </summary>
     private void OnCraftingCompleted()
     {
@@ -6727,23 +6479,13 @@ public class LocationTravelGameController : IDisposable
             : $"At the {station} you {string.Join(", and ", parts)}.";
         Console.WriteLine($"LocationTravelGameController: crafting finished — {note}");
 
-        if (_craftingFromRoutine)
-        {
-            _craftingFromRoutine = false;
-            ExitNarrativeMode();
-            return;
-        }
-
-        SetMode(GameMode.LocationInteraction);
-        _narrativeController?.ResumeNarration();
+        ReturnFromRoutineMenu();
     }
 
-    private void StartTradeMode(Cathedral.Game.Npc.NpcEntity npc, Cathedral.Game.Npc.Trade.TradeMode mode,
-                                bool fromRoutine = false)
+    private void StartTradeMode(Cathedral.Game.Npc.NpcEntity npc, Cathedral.Game.Npc.Trade.TradeMode mode)
     {
         if (_core.Terminal == null || _narrativeController == null)
             return;
-        _tradeFromRoutine = fromRoutine;
 
         _tradeAdapter = new TradeMenuAdapter(
             protagonist: _narrativeController.Protagonist,
@@ -6756,8 +6498,8 @@ public class LocationTravelGameController : IDisposable
     }
 
     /// <summary>
-    /// Called when the trade menu reports completion. Begins a fresh narration segment — or, for a
-    /// trade a routine opened, returns to the world map (see <see cref="_tradeFromRoutine"/>).
+    /// Called when the trade menu reports completion: the narration takes the screen back, whether a
+    /// conversation or a routine opened the trade.
     /// </summary>
     private void OnTradeCompleted()
     {
@@ -6768,16 +6510,7 @@ public class LocationTravelGameController : IDisposable
         _tradeAdapter = null;
         _core.Terminal?.Clear();
 
-        if (_tradeFromRoutine)
-        {
-            _tradeFromRoutine = false;
-            Console.WriteLine("LocationTravelGameController: routine trade finished — returning to world view");
-            ExitNarrativeMode();
-            return;
-        }
-
-        SetMode(GameMode.LocationInteraction);
-        _narrativeController?.ResumeNarration();
+        ReturnFromRoutineMenu();
     }
 
     /// <summary>
@@ -6799,18 +6532,20 @@ public class LocationTravelGameController : IDisposable
     }
 
     /// <summary>
-    /// Called when the work menu reports completion. Unlike the other phases this does NOT return to
-    /// narration: a work stint advances <see cref="Cathedral.Game.Narrative.GameClock"/> by up to
-    /// several years, so the scene the player left is long stale. Exit to the world map instead and
-    /// let them travel somewhere with a freshly built scene.
+    /// Called when the work menu reports completion. Work a conversation opened returns to the world
+    /// map: a stint advances <see cref="Cathedral.Game.Narrative.GameClock"/> by up to several years,
+    /// so the scene the player left is long stale. Work a routine opened returns to the narration where
+    /// the routine was played, the place built afresh (<see cref="ReturnFromRoutineMenu"/>).
     /// </summary>
     private void OnWorkCompleted()
     {
         if (_workAdapter == null) return;
 
-        Console.WriteLine($"LocationTravelGameController: Work completed with {_workAdapter.TargetNpc.DisplayName} — months have passed, returning to world view");
+        Console.WriteLine($"LocationTravelGameController: Work completed with {_workAdapter.TargetNpc.DisplayName}");
         _workAdapter = null;
         _core.Terminal?.Clear();
+        if (_routineMenu != null) { ReturnFromRoutineMenu(); return; }
+        Console.WriteLine("LocationTravelGameController: months have passed — returning to world view");
         ExitNarrativeMode();
     }
     
@@ -6840,8 +6575,6 @@ public class LocationTravelGameController : IDisposable
     {
         Console.WriteLine("LocationTravelGameController: Exiting Phase 6 mode");
 
-        // Save any routine recorded during this narration session before tearing it down.
-        _narrativeController?.FinalizeRoutineRecording();
         // The visit is over: a map held without room for it in the memory is forgotten now.
         _protagonist?.LeaveMentalMap();
 
@@ -6981,12 +6714,6 @@ public class LocationTravelGameController : IDisposable
         else if (key == OpenTK.Windowing.GraphicsLibraryFramework.Keys.K && Config.Debug.DeveloperKeys)
         {
             _interface.ToggleRealmOverlay();
-        }
-        // The routine box's map, the same way, on the world map.
-        else if (key is OpenTK.Windowing.GraphicsLibraryFramework.Keys.Left or OpenTK.Windowing.GraphicsLibraryFramework.Keys.Right or OpenTK.Windowing.GraphicsLibraryFramework.Keys.Up or OpenTK.Windowing.GraphicsLibraryFramework.Keys.Down
-                 && _currentMode == GameMode.WorldView && _travelRoutinesBox != null)
-        {
-            _travelRoutinesBox.PanMap(key);
         }
         // Arrows pan the narration's map (the camera leaves them alone then: see the hook set in
         // the constructor).

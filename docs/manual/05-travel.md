@@ -292,8 +292,8 @@ comes dawn again.
 
 1. Each place has its own **hour of arrival**, fixed once and for all; it is always one of the 5 daylight periods, never night.
 2. Every visit to a place opens at its hour of arrival.
-3. A routine is the exception: it opens at the period it was learned in ([Chapter IX](09-routines.md)).
-4. After arrival, the period moves only through acts that wait, through failures that waste time, and by passing the time to a period already known in the area ([Chapter VI §1](06-narration.md#1-places-and-the-point-of-view)).
+3. A routine played during a visit passes the time to the period it was learned in, as a wait does ([Chapter IX §2](09-routines.md#2-the-five-kinds-of-routine)).
+4. After arrival, the period moves only through acts that wait, through failures that waste time, through a routine played, and by passing the time to a period already known in the area ([Chapter VI §1](06-narration.md#1-places-and-the-point-of-view)).
 5. A successful wait (sitting out an interval) lasts until whichever of the other 5 periods the character chooses.
 6. When a will (a modus mentis that desires particular things; see [Chapter II §1](02-memory.md#1-what-a-modus-mentis-is)) proposed the wait as a step of its course, the wait lasts until the period the will needs, and nothing is chosen.
 7. An act that waits for something to happen moves the period forward one at a time, until the thing happens or the day runs out.
