@@ -845,6 +845,11 @@ described in places below; their layout engine is the same, turned upward.
   box opens by itself — only once its scene has been shown whole (`StripShown`,
   `NarrativeController.StripShown`); before that, three dots. Darkened and greyed by the map
   (`Faded`), never made more purple. Tree, roots and tips are drawn over it.
+  **The menu maps carry it too** (`LocationMap.Pictures`: the Chorography tab and the routine
+  box, `MenuStripRows` = 6 on their 18-wide cards), each visited card at **the hour it was last
+  seen** (`Scene.SeenPeriods`, the mental map's `SeenPeriods` by `AttachTo`, saved with the map),
+  not the hour the map is drawn for; the detail row and the routine icons sit under the name
+  (`nameRow + 2`). The narration's own map draws every card at the hour it is now.
 - **Contrast**: once painted the map is tinted (`MapCanvas.Tint`): every cell not taken by the tree
   or the roots (`_taken`, `_keepTint`), not in a card's picture and not on the lit way is pulled
   toward a violet at `MapLight`, the current card at `HereLight`.
@@ -1176,6 +1181,14 @@ place.
   few glyphs (`TickScenePicture`), and **CONTINUE waits for it**: `PreviewSnapshot.Ready` needs the
   picture whole, and a click while it is appearing finishes it (`FinishScenePicture`). Whole at
   once under `--cli` (not `--record`).
+- **A place seen before at another hour is not drawn from the black.** Each telling writes the
+  hour into `Scene.SeenPeriods` (by area key; the mental map's, so it holds across visits); where
+  the box does not open by itself, standing in an area writes it (`SettleScene`). Told again at
+  another hour — a wait, or a later visit — the picture of the hour last seen is shown whole and
+  turns into this one cell by cell (`ScenePicture.From`, `CellSource`), in the time box's own
+  order (`ScenePicture.DissolveOrder`, which `TimePassageBox` now shares), over the same 2.5 s.
+  `inspect scene` says which on each `scene told` line: `from=<Period>` or `from=black`;
+  `inspect mental-maps` counts the areas with an hour (`hours=`).
 - **The text** is written under the picture by a random observing mind of the played member
   (`SceneMind`: a general mind before a will, none the body can no longer carry), from
   `NeutralNarration.SceneOverview` — the area's context, the hour, one of its descriptions — or
@@ -1219,6 +1232,15 @@ area= period= mind= picture=160x80 caption= text=` line per scene told this visi
 puts the pointer on the eye before the played member's area name, `click scene` clicks it. The CLI's `wait` holds while a scene is pending,
 because the box takes the screen one tick after a walk or a result frees it.
 `cli/system/scene_observation.cli`, `scene_observation_getup.cli`.
+
+#### The legend on the pause menu
+
+Paused over a narration (`MenuReturnMode` is `LocationInteraction`, `GetUp` or
+`ChildhoodReminescence`), the main menu carries a legend of the map above its title
+(`MapLegend`, `MainMenuRenderer.ShowMapLegend`): what stands in a place on the left, what a mind
+made of it on the right, and the three inks with the clickable ground on the last line. It draws
+the very `Config.Symbols` glyphs the map does, so a glyph changed there changes here; a new kind of
+symbol on the map wants a line in it.
 
 #### The two opening phases
 

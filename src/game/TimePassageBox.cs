@@ -331,28 +331,10 @@ public class TimePassageBox
             progress = (float)((DateTime.UtcNow - _lastStep).TotalMilliseconds / (CurrentStepMs * DissolveShare));
             if (progress >= 1f) { _picturePrev = null; prev = null; }
             else if (_dissolveOrder == null || _dissolveOrder.Length != art.G.Length)
-                _dissolveOrder = DissolveOrder(art.W, art.H);
+                _dissolveOrder = ScenePicture.DissolveOrder(art.W, art.H);
         }
         PictureCells.Draw(terminal, art, x, y, art.W * art.H, Bg,
                           prev == null ? null : k => _dissolveOrder![k] > progress ? prev : art);
-    }
-
-    /// <summary>
-    /// When in a step each cell turns: a scatter, leaning from the top down, as light comes over a
-    /// place from the sky. A fixed hash, so the same in every run.
-    /// </summary>
-    private static float[] DissolveOrder(int w, int h)
-    {
-        var order = new float[w * h];
-        for (int j = 0; j < h; j++)
-        for (int i = 0; i < w; i++)
-        {
-            uint z = (uint)(i * 73856093) ^ (uint)(j * 19349663) ^ 0x9E3779B9u;
-            z ^= z >> 13; z *= 0x5bd1e995; z ^= z >> 15;
-            float noise = (z & 0xFFFF) / 65536f;
-            order[j * w + i] = Math.Clamp(0.65f * noise + 0.35f * j / (float)h, 0f, 0.999f);
-        }
-        return order;
     }
 
     /// <summary>Whether the marker has already walked past <paramref name="p"/> on this passage.</summary>

@@ -54,6 +54,13 @@ public sealed class MentalMap
     /// </summary>
     public HashSet<string> KnownElements { get; set; } = new();
 
+    /// <summary>
+    /// The hour each area was last seen at, by <c>Area.StableKey</c>: which of its pictures the menu
+    /// maps draw on its card, and the one the scene box dissolves from when the area is seen again at
+    /// another hour. See <see cref="Scene.Scene.SeenPeriods"/>.
+    /// </summary>
+    public Dictionary<string, TimePeriod> SeenPeriods { get; set; } = new();
+
     /// <summary>The routines learned here, oldest first. No cap: the map is what is limited.</summary>
     public List<Routine> Routines { get; set; } = new();
 
@@ -68,6 +75,7 @@ public sealed class MentalMap
         scene.SeenAreas    = SeenAreas;
         scene.SeenLinks    = SeenLinks;
         scene.KnownElements = KnownElements;
+        scene.SeenPeriods  = SeenPeriods;
     }
 
     /// <summary>
@@ -92,5 +100,5 @@ public sealed class MentalMap
     [JsonIgnore]
     public string CliLine
         => $"mental-map location={LocationId} name=\"{LocationName}\" locked={(Locked ? "yes" : "no")} "
-         + $"routines={Routines.Count} visited={VisitedAreas.Count} seen={SeenAreas.Count}";
+         + $"routines={Routines.Count} visited={VisitedAreas.Count} seen={SeenAreas.Count} hours={SeenPeriods.Count}";
 }

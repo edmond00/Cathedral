@@ -10,6 +10,10 @@ namespace Cathedral.Game.AreaArt;
 /// <para>The reveal runs on the clock from the first frame it is drawn, never on the frame count,
 /// so it takes as long at any frame rate. A click on the box while it runs finishes it. Under
 /// <c>--cli</c> (not <c>--record</c>) it is whole at once, as a walk is.</para>
+///
+/// <para>A place seen before at another hour is not drawn from the black: given the picture of the
+/// hour it was last seen at (<see cref="From"/>), it shows that one whole and turns it into the hour
+/// now cell by cell, in the time box's order (<see cref="DissolveOrder"/>), over the same time.</para>
 /// </summary>
 public sealed class ScenePicture
 {
@@ -21,6 +25,9 @@ public sealed class ScenePicture
 
     public Art Art { get; }
 
+    /// <summary>The picture it dissolves from, the place at the hour it was last seen; null to reveal it from black.</summary>
+    public Art? From { get; }
+
     /// <summary>What it is a picture of, for the CLI: the area's name and the hour.</summary>
     public string Of { get; }
 
@@ -29,31 +36,83 @@ public sealed class ScenePicture
     private int _lastShown;
     private long _lastTick;
 
-    public ScenePicture(Art art, string of, bool whole = false)
+    public ScenePicture(Art art, string of, bool whole = false, Art? from = null)
     {
         Art = art;
         Of = of;
+        From = from is { } f && f.W == art.W && f.H == art.H && !ReferenceEquals(f, art) ? f : null;
         _whole = whole || (Cli.CliMode.IsActive && !Record.RecordMode.IsActive);
     }
 
     public int Total => Art.W * Art.H;
 
-    /// <summary>How many cells are shown now, in reading order. Starts the clock on its first read.</summary>
+    /// <summary>How far the reveal or the dissolve has gone, 0 to 1. Starts the clock on its first read.</summary>
+    private double Fraction
+    {
+        get
+        {
+            if (_whole) return 1;
+            long now = Environment.TickCount64;
+            if (_start < 0) _start = now;
+            double f = Math.Min(1, (now - _start) / RevealMs);
+            if (f >= 1) _whole = true;
+            return f;
+        }
+    }
+
+    /// <summary>
+    /// How many cells are shown now, in reading order: all of them while dissolving, since every
+    /// cell shows one hour or the other.
+    /// </summary>
     public int Shown
     {
         get
         {
-            if (_whole) return Total;
-            long now = Environment.TickCount64;
-            if (_start < 0) _start = now;
-            int shown = (int)Math.Min(Total, (now - _start) / RevealMs * Total);
-            if (shown >= Total) _whole = true;
-            return shown;
+            double f = Fraction;
+            return From != null ? Total : (int)Math.Min(Total, f * Total);
         }
     }
 
+    /// <summary>
+    /// While dissolving, which picture each cell shows now (the hour before until its turn comes);
+    /// null once whole or when there is nothing to dissolve from.
+    /// </summary>
+    public Func<int, Art>? CellSource
+    {
+        get
+        {
+            if (From is not { } from) return null;
+            float f = (float)Fraction;
+            if (f >= 1) return null;
+            var order = OrderFor(Art.W, Art.H);
+            return k => order[k] > f ? from : Art;
+        }
+    }
+
+    private static float[]? _order;
+    private static float[] OrderFor(int w, int h)
+        => _order is { } o && o.Length == w * h ? o : _order = DissolveOrder(w, h);
+
+    /// <summary>
+    /// When in a dissolve each cell turns: a scatter, leaning from the top down, as light comes over a
+    /// place from the sky. A fixed hash, so the same in every run. The time box's too.
+    /// </summary>
+    public static float[] DissolveOrder(int w, int h)
+    {
+        var order = new float[w * h];
+        for (int j = 0; j < h; j++)
+        for (int i = 0; i < w; i++)
+        {
+            uint z = (uint)(i * 73856093) ^ (uint)(j * 19349663) ^ 0x9E3779B9u;
+            z ^= z >> 13; z *= 0x5bd1e995; z ^= z >> 15;
+            float noise = (z & 0xFFFF) / 65536f;
+            order[j * w + i] = Math.Clamp(0.65f * noise + 0.35f * j / (float)h, 0f, 0.999f);
+        }
+        return order;
+    }
+
     /// <summary>Whether every cell is shown.</summary>
-    public bool Revealed => _whole || Shown >= Total;
+    public bool Revealed => _whole || Fraction >= 1;
 
     /// <summary>Shows the rest at once: a click on the box while it is being drawn.</summary>
     public void RevealAll() => _whole = true;
@@ -67,10 +126,20 @@ public sealed class ScenePicture
         // A picture whole from the start (shown again, or under the CLI) or finished by a click
         // makes no sound for what it shows at once.
         bool running = !_whole;
-        int shown = Shown;
         bool fresh = false;
-        for (int i = _lastShown; i < shown && !fresh; i++) fresh = Art.G[i] != ' ';
-        _lastShown = shown;
+        if (From != null)
+        {
+            // A dissolve: a softer patter than the reveal, one tick a sixtieth of the way.
+            int step = (int)(Fraction * 60);
+            fresh = step > _lastShown;
+            _lastShown = step;
+        }
+        else
+        {
+            int shown = Shown;
+            for (int i = _lastShown; i < shown && !fresh; i++) fresh = Art.G[i] != ' ';
+            _lastShown = shown;
+        }
         if (!running || !fresh) return false;
         long now = Environment.TickCount64;
         if (now - _lastTick < TickGapMs) return false;

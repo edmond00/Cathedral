@@ -56,6 +56,11 @@ public class MainMenuRenderer
 
     private const int NoticeRow = 39;
 
+    /// <summary>Whether the menu is opened over a narration: the map's legend is drawn above the title.</summary>
+    public bool ShowMapLegend { get; set; }
+
+    private const int LegendTopRow = 6;
+
     public MainMenuRenderer(TerminalHUD terminal)
     {
         _terminal = terminal ?? throw new ArgumentNullException(nameof(terminal));
@@ -103,6 +108,9 @@ public class MainMenuRenderer
         // Fill entire terminal with black
         _terminal.Fill(' ', Config.Colors.Black, Config.Colors.Black);
         _terminal.Visible = true;
+
+        // Over a narration the map is what was just left: what its symbols mean, above the title.
+        if (ShowMapLegend) MapLegend.Draw(_terminal, LegendTopRow);
 
         // ── Title block ──────────────────────────────────────────
         const string ornament = "─ · ─ · ─ · ─ · ─ · ─ · ─ · ─";

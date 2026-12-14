@@ -72,7 +72,7 @@ expect Moved to:
 expect-state scene box=none
 click continue
 advance 6 60
-expect-state scene scene told area="Test Yard" period=Dawn
+expect-state scene scene told area="Test Yard" period=Dawn from=black
 
 # A new hour in the same area: its own scene again.
 goal sit_and_wait
@@ -91,6 +91,10 @@ advance 12 180
 expect Time passes:
 click continue
 advance 6 60
-expect-state scene scene told area="Test Yard" period=Morning
+expect-state scene scene told area="Test Yard" period=Morning from=Dawn
 expect-state scene box=none
+# The hour each area was last seen at is the mental map's (the field at dawn, the yard at morning),
+# what the menu maps draw each card's picture at, and it is saved with the map.
+expect-state mental-maps hours=2
+save roundtrip
 quit

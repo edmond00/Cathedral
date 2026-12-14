@@ -45,7 +45,7 @@ public class TravelRoutinesBox
     private readonly List<Entry> _entries;
     private readonly MentalMap _mentalMap;
     private readonly Scene.Scene? _scene;
-    private readonly LocationMap _map = new() { Canvas = Config.Colors.Black };
+    private readonly LocationMap _map = new() { Canvas = Config.Colors.Black, Pictures = true };
 
     private (int X, int Y) _hover = (-1, -1);
 
@@ -148,10 +148,13 @@ public class TravelRoutinesBox
         if (_scene == null)
             CenteredInBox(mapTop + 4, "(the place cannot be drawn)", DisabledColor, BoxBg);
         else
+        {
+            _map.LocationId = _mentalMap.LocationId;
             _map.Render(_terminal, _scene, here: null, period: hovered?.Routine.Time ?? TimePeriod.Noon,
                         _boxX + 2, mapTop, _boxW - 4, mapH,
                         icons: icons, hoveredIcon: hovered?.Routine.Id,
                         selectedIcon: _selected?.Routine.Id, focus: focus, footRows: 0, selectedLit: BlinkOn);
+        }
 
         DrawStatus(_boxY + _boxH - 7, hovered ?? _selected);
         DrawStepper(_boxY + _boxH - 4);

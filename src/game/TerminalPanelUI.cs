@@ -595,7 +595,7 @@ public abstract class TerminalPanelUI
         // A light grey frame round the picture, in the blank ring between it and the box.
         _terminal.DrawBox(artX - 1, artY - 1, artW + 2, artH + 2, BoxStyle.Single,
                           Config.NarrativeUI.PictureFrameColor, black);
-        Cathedral.Game.AreaArt.PictureCells.Draw(_terminal, art, artX, artY, shown, black);
+        Cathedral.Game.AreaArt.PictureCells.Draw(_terminal, art, artX, artY, shown, black, picture.CellSource);
 
         int textY = artY + artH + 1;
         // The newest text stays in view while it is written.

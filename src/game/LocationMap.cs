@@ -68,6 +68,13 @@ public sealed class LocationMap
     public int LocationId { get; set; }
 
     /// <summary>
+    /// A menu's map (the Chorography tab, the routine box) whose visited cards carry the place's
+    /// picture above the name, as the narration's do, each at the hour it was last seen
+    /// (<see cref="Scene.Scene.SeenPeriods"/>) rather than the hour the map is drawn for.
+    /// </summary>
+    public bool Pictures { get; init; }
+
+    /// <summary>
     /// Draws nothing of its own — no panel, no card, no line, no way out, no pad — and names nothing
     /// under the pointer but what the overlay drew: the layout is kept only as the ground the
     /// overlay stands on. For a screen that is one place with nothing in it to find the way about.
@@ -108,7 +115,9 @@ public sealed class LocationMap
     /// (<see cref="StripRows"/>); every other map keeps the plain three.
     /// </summary>
     private int BoxH => 3 + StripRows;
-    private int StripRows => Narration ? 9 : 0;
+    private int StripRows => Narration ? 9 : Pictures ? MenuStripRows : 0;
+    /// <summary>The picture's rows on a menu's card, 18 wide: about the scene's proportions.</summary>
+    private const int MenuStripRows = 6;
     private int AreaPitchX => BoxW + (Narration ? 8 : 10);
     /// <summary>Rows left above a card of the narration's map for the tree growing from it.</summary>
     private const int TreeRoom = 9;
@@ -756,7 +765,12 @@ public sealed class LocationMap
             for (int y = by; y < by + BoxH; y++)
                 for (int x = bx; x < bx + BoxW; x++)
                     Put(x, y, ' ', DarkText, y < nameRow ? UnknownFill : y < nameRow + 2 ? band : fill);
-            if (StripRows > 0) PaintStrip(new MapCanvas(this, glyphs, fgs, bgs), area, bx, by, isHere, known, period, scene.Cover);
+            if (StripRows > 0)
+            {
+                // A menu's map draws each place as it was last seen; the narration's, as it is now.
+                var seenAt = !Narration && scene.SeenPeriods.TryGetValue(area.StableKey, out var last) ? last : period;
+                PaintStrip(new MapCanvas(this, glyphs, fgs, bgs), area, bx, by, isHere || !Narration, known, seenAt, scene.Cover);
+            }
 
             // The overlay's tokens stand at the right of the name's first row, and what it puts
             // before the name (the scene's eye) at its left.
@@ -784,13 +798,13 @@ public sealed class LocationMap
             int detailRoom = BoxW - 2 - (iconRoom > 0 ? iconRoom + 1 : 0);
             if (detail.Length > detailRoom) detail = detail[..Math.Max(0, detailRoom)];
             for (int i = 0; i < detail.Length; i++)
-                Put(bx + 1 + i, by + 2, detail[i], isHere ? Config.Colors.DarkYellowGrey
+                Put(bx + 1 + i, nameRow + 2, detail[i], isHere ? Config.Colors.DarkYellowGrey
                                                   : known == Known.Seen ? UnknownInk : Config.Colors.MediumGray50);
 
             for (int i = 0; i < iconRoom; i++)
             {
                 var icon = mine![i];
-                int ix = bx + BoxW - 1 - iconRoom + i, iy = by + 2;
+                int ix = bx + BoxW - 1 - iconRoom + i, iy = nameRow + 2;
                 bool more = i == iconRoom - 1 && mine.Count > iconRoom;
                 bool hot = Equals(icon.Tag, hoveredIcon), picked = Equals(icon.Tag, selectedIcon);
                 // Neighbours alternate two yellows, so a row of icons reads as so many and not as a word.

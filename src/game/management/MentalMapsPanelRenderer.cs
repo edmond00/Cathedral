@@ -42,7 +42,7 @@ public class MentalMapsPanelRenderer
 {
     private readonly TerminalHUD _terminal;
     private readonly PopupTerminalHUD? _popup;
-    private readonly LocationMap _map = new();
+    private readonly LocationMap _map = new() { Pictures = true };
 
     // Top: the map, across the centre and the right column both.
     private const int MapLeft = 17;
@@ -338,6 +338,7 @@ public class MentalMapsPanelRenderer
         var selected = SelectedRoutine(map);
         var focus = (scene == null ? null : selected?.FindArea(scene))
                   ?? scene?.AllAreas.FirstOrDefault(a => map.VisitedAreas.Contains(a.StableKey));
+        _map.LocationId = map.LocationId;
         _map.Render(_terminal, scene, here: null, period: selected?.Time ?? TimePeriod.Noon,
                     MapLeft, MapTop, MapWidth, lastRow - MapTop + 1,
                     icons: icons, hoveredIcon: _map.IconAt(_hover.X, _hover.Y), selectedIcon: selected?.Id,

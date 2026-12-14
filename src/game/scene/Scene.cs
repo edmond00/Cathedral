@@ -113,6 +113,13 @@ public class Scene
     public HashSet<string> KnownElements { get; set; } = new();
 
     /// <summary>
+    /// The hour each area was last seen at, by <see cref="Element.StableKey"/>: written when its
+    /// scene is told (or stood in, where the scene box does not open by itself). Shared with the
+    /// protagonist's <c>MentalMap</c>, as <see cref="VisitedAreas"/>.
+    /// </summary>
+    public Dictionary<string, TimePeriod> SeenPeriods { get; set; } = new();
+
+    /// <summary>
     /// Which narration phase this scene belongs to. Defaults to <see cref="NarrationPhase.Exploration"/>.
     /// Special phases (e.g. <see cref="NarrationPhase.ChildhoodReminescence"/>) opt out of critic checks
     /// and noetic-point consumption and use phase-specific prompt contexts.

@@ -15,7 +15,7 @@ namespace Cathedral.Game;
 public partial class NarrativeController
 {
     /// <summary>A scene told: its picture, the mind that wrote it, and what it wrote.</summary>
-    private sealed record SceneTold(Area Area, TimePeriod Period, ScenePicture? Picture, ModusMentis Mind, string Text);
+    private sealed record SceneTold(Area Area, TimePeriod Period, ScenePicture? Picture, ModusMentis Mind, string Text, TimePeriod? From = null);
 
     // The (area, hour) whose scene has been asked for this visit, and the scenes told, newest last.
     private readonly HashSet<(Guid Area, TimePeriod Period)> _scenesAsked = new();
@@ -45,6 +45,11 @@ public partial class NarrativeController
     /// </summary>
     private void SettleScene()
     {
+        // Where the box does not open by itself, standing somewhere is what seeing it is: the menu
+        // maps draw each card at the hour it was last stood in.
+        if (!SceneOpensBySelf && _scene.Phase == NarrationPhase.Exploration)
+            foreach (var mind in _minds.Values)
+                _scene.SeenPeriods[mind.Pov.Where.StableKey] = Period;
         if (!ScenePending) return;
         _scenesAsked.Add((_pov.Where.Id, Period));
         _ = TellSceneAsync(_pov.Where, Period);
@@ -87,7 +92,17 @@ public partial class NarrativeController
             if (mind == null) return;
             bool waking = _scene.Phase == NarrationPhase.GetUp;
             var art = AreaPictures.For(area, _locationId, period, waking ? AreaPictures.Sleeper : null, _scene.Cover);
-            var picture = art != null ? new ScenePicture(art, $"{area.DisplayName} · {period}") : null;
+            // Seen before at another hour (this visit or an earlier one): the picture of that hour
+            // dissolves into this one, as the time box turns one hour into the next.
+            Cathedral.Game.AreaArt.Art? before = null;
+            TimePeriod? from = null;
+            if (!waking && art != null && _scene.SeenPeriods.TryGetValue(area.StableKey, out var last) && last != period)
+            {
+                before = AreaPictures.For(area, _locationId, last, null, _scene.Cover);
+                if (before != null) from = last;
+            }
+            if (!waking) _scene.SeenPeriods[area.StableKey] = period;
+            var picture = art != null ? new ScenePicture(art, $"{area.DisplayName} · {period}", from: before) : null;
 
             _previewSession.Reset();
             var part = _previewSession.BeginAccumulatingPart(PreviewTitles.For(mind));
@@ -107,7 +122,7 @@ public partial class NarrativeController
                 _previewSession.Reset();
                 return;
             }
-            var told = new SceneTold(area, period, picture, mind, text);
+            var told = new SceneTold(area, period, picture, mind, text, from);
             _scenesTold.Add(told);
             Console.WriteLine($"NarrativeController: [{mind.DisplayName}] told the scene of '{area.DisplayName}' {period.Phrase()}"
                             + (art != null ? $" under {art.Caption}" : " with no picture"));
