@@ -301,8 +301,10 @@ public static class NeutralNarration
     /// </summary>
     public static string WillObservationNotThisWay(string targetPhrase, Cathedral.Game.Scene.ActionPath path,
                                                    Cathedral.Game.Narrative.PartyMember? actor = null)
-        => $"I am not interested in {targetPhrase}: what I want is to {WillStep(path.Goal, actor)}, "
-         + $"and the way to it begins elsewhere, for I must {WillStep(path.First, actor)} first.";
+        => path.Steps.Count == 1
+            ? $"I am not interested in {targetPhrase}: what I want is to {WillStep(path.Goal, actor)}, and that is not this."
+            : $"I am not interested in {targetPhrase}: what I want is to {WillStep(path.Goal, actor)}, "
+              + $"and the way to it begins elsewhere, for I must {WillStep(path.First, actor)} first.";
 
     /// <summary>
     /// The reasoning of a will shown an object that is no step of its path. The want comes first:

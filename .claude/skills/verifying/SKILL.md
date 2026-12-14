@@ -431,11 +431,13 @@ Run `help` for the authoritative list. The essentials:
                             (`expect-no-state symbols think`); each line ends on ` by <mm-id>`,
                             the mind paired with the symbol, after any `(disabled)`. `time` the time
                             box (box=none|choosing|passing|settled destination=…); `will` every
-                            held will's plan (ActionPathPlanner): `will <id> steps=<n> first="…"
-                            goal="…" target=<archetype-id|name> [tool_step=<k>] aim=<k>/<n> purpose="…"` — aim is which
-                            of the will's targets the plan reaches, by declaration order — or `steps=none`
-                            where it cannot be done here. target= is the PLAN's own: any equally
-                            short path is accepted too, which is what will_equal_paths.cli asserts.
+                            held will's nearest course (ActionPathPlanner.Course, one per target):
+                            `will <id> steps=<n> first="…" goal="…" target=<archetype-id|name>
+                            from="<area>" [tool_step=<k>] aim=<k>/<n> purpose="…"` — from= is the area
+                            the course begins in, the only one the will is offered in; aim is which
+                            of the will's targets it reaches, by declaration order — or `steps=none`
+                            where it cannot be done here; then one `will-course <id> …` line, same
+                            form, for every target that can be reached (will_course_area.cli).
                             state assertions ignore double quotes on both sides, so
                             `expect-state will will lockpicking steps=2` and
                             `expect-state trees area=Test Yard` both read as written;

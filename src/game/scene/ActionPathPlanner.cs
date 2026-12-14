@@ -32,6 +32,12 @@ public sealed record PathStep(VerbAction Action, object? Settled = null)
 /// <param name="Unarmed">The way needs an implement the body does not hold: it is proposed all the same, and the tool is asked for on the click.</param>
 public sealed record ActionPath(IReadOnlyList<PathStep> Steps, int ToolStep, WillTarget? Target = null, bool Unarmed = false)
 {
+    /// <summary>
+    /// The area the first step is taken in. A walk by known ways costs nothing and is no step, so a
+    /// path planned from one area may well begin in another the body walks to for free.
+    /// </summary>
+    public Guid Start { get; init; }
+
     public PathStep First => Steps[0];
     public PathStep Goal  => Steps[^1];
 
@@ -63,9 +69,10 @@ public sealed record ActionPath(IReadOnlyList<PathStep> Steps, int ToolStep, Wil
 ///
 /// <para><b>An implement never refuses a will.</b> Fetching one is a course the plan prefers, never a
 /// condition of having one. When none can be had here the way is planned bare-handed
-/// (<see cref="ActionPath.Unarmed"/>), goal and tool-required steps alike, whatever the body carries; and
-/// an act the will wants that is offered right here is taken as it stands, even while the plan means to
-/// fetch something for it (<see cref="PathThrough"/>, <see cref="WaysThrough"/>). The implement is
+/// (<see cref="ActionPath.Unarmed"/>), goal and tool-required steps alike, whatever the body carries.
+/// <see cref="PathThrough"/> (read by the lesson audit only) also takes an act the will wants that is
+/// offered right here as it stands; a will's <see cref="Course"/> does not, and goes by the implement
+/// first when one can be had. The implement is
 /// settled on the click: <c>RequiredToolRule</c> asks for it, and the fit (<c>ToolFit</c>) scores what is handed over.</para>
 ///
 /// <para><b>Cost.</b> Measured over every location factory: a path is found in under a millisecond
@@ -93,6 +100,7 @@ public static class ActionPathPlanner
     private readonly record struct State(Guid Area, TimePeriod When, string? Tool, string? Leave = null);
 
     private static readonly Dictionary<(Scene, Guid, TimePeriod, string, string), ActionPath?> _cache = new();
+    private static readonly Dictionary<(Scene, string, TimePeriod, string, string), ActionPath?> _courses = new();
 
     /// <summary>
     /// Each verb's actions at a standing, element by element in the view's order, kept as long as the
@@ -110,6 +118,8 @@ public static class ActionPathPlanner
     public static void Forget()
     {
         _cache.Clear();
+        _courses.Clear();
+        _reach.Clear();
         _expanded.Clear();
         _elements.Clear();
         _destinations.Clear();
@@ -174,8 +184,45 @@ public static class ActionPathPlanner
         return path;
     }
 
+    /// <summary>
+    /// A will's course toward one of its targets: the shortest path to <paramref name="target"/> from
+    /// any area the body may walk to for nothing (<see cref="AreaVisits.BackReach"/>, the one it stands
+    /// in among them), or null when the target cannot be reached in this place. There is one course
+    /// per target, wherever the body stands among those areas: they are all searched from at once,
+    /// so the course begins in the area nearest the target in acts (<see cref="ActionPath.Start"/>),
+    /// and between areas equally near, in one chosen by a hash of the area and the target — the same
+    /// one from wherever the body stands, and not the first in the scene's order every time.
+    /// </summary>
+    public static ActionPath? Course(Scene scene, PoV pov, PartyMember actor, WillTarget target)
+    {
+        WillTargets single = target;
+        var starts = KnownReach(scene, pov.Where, pov.When).Prepend(pov.Where.Id).Distinct().ToList();
+        var stable = scene.AllAreas.ToDictionary(a => a.Id, a => a.StableKey);
+        starts = starts.OrderBy(a => StableHash(stable[a] + "|" + single.Key)).ThenBy(a => stable[a], StringComparer.Ordinal).ToList();
+        var held = actor.GetAllItems().ToList();
+        var key  = (scene, string.Join(",", starts), pov.When, single.Key,
+                    string.Join(",", held.Select(i => i.ItemId).OrderBy(i => i)) + "+" + pov.PlannedLeave);
+        if (_courses.TryGetValue(key, out var cached)) return cached;
+
+        var path = Search(scene, pov, actor, single, held, null, unarmed: false, starts)
+                ?? Search(scene, pov, actor, single, held, null, unarmed: true, starts);
+        _courses[key] = path;
+        if (path != null)
+            Console.WriteLine($"ActionPathPlanner: course to '{target.Purpose}' from {scene.AllAreas.First(a => a.Id == path.Start).DisplayName}"
+                            + $" in {path.Steps.Count} step(s): {string.Join(" | ", path.Steps.Select(s => s.Verbatim))}");
+        return path;
+    }
+
+    /// <summary>A hash of a string that is the same in every process (string.GetHashCode is not).</summary>
+    private static uint StableHash(string text)
+    {
+        uint hash = 2166136261;
+        foreach (char c in text) hash = (hash ^ c) * 16777619;
+        return hash;
+    }
+
     private static ActionPath? Search(Scene scene, PoV pov, PartyMember actor, WillTargets will, List<Item> held, string? obtained,
-                                      bool unarmed)
+                                      bool unarmed, IReadOnlyList<Guid>? starts = null)
     {
         var goalVerbs = scene.Verbs.Where(will.Wants).ToList();
         if (goalVerbs.Count == 0) return null;
@@ -200,14 +247,21 @@ public static class ActionPathPlanner
         var narrow  = transit.Concat(leaveSteps).Concat(goalVerbs).Distinct().ToList();
         var areas   = scene.AllAreas.ToDictionary(a => a.Id);
 
-        var start = new State(pov.Where.Id, pov.When, obtained, pov.PlannedLeave);
-        var prev  = new Dictionary<State, (State From, VerbAction? Step)> { [start] = (start, null) };
-        var depth = new Dictionary<State, int> { [start] = 0 };
+        var prev  = new Dictionary<State, (State From, VerbAction? Step)>();
+        var depth = new Dictionary<State, int>();
         // Steps cost one and a walk by known ways costs nothing, so the search keeps what costs
-        // nothing at the front: a state is settled the first time it is taken off.
+        // nothing at the front: a state is settled the first time it is taken off. Several areas
+        // may be searched from at once, in the order given: between equally near goals, the one
+        // reached from the earlier start is kept.
         var queue = new LinkedList<State>();
         var settled = new HashSet<State>();
-        queue.AddLast(start);
+        foreach (var area in starts ?? new[] { pov.Where.Id })
+        {
+            var start = new State(area, pov.When, obtained, pov.PlannedLeave);
+            if (!prev.TryAdd(start, (start, null))) continue;
+            depth[start] = 0;
+            queue.AddLast(start);
+        }
 
         // The nearest goal, and among goals equally near the one whose target is declared first. The
         // search does not stop at the first goal it meets: it finishes that depth, since a target
@@ -375,76 +429,6 @@ public static class ActionPathPlanner
     }
 
     /// <summary>
-    /// The ways to the will a thinking mind may take through what one object offers, the shortest only:
-    /// for each offered action, the shortest path that begins with it, kept when it is no longer than
-    /// <see cref="Config.Narrative.WillMaxPathSteps"/> — or no longer than <paramref name="path"/>, the
-    /// shortest this place offers, however long that is. Of those kept, every one of the least length
-    /// is returned, one per distinct first action: more than one is a choice the will makes itself.
-    /// Empty when nothing offered is on such a way.
-    ///
-    /// <para>Wider than <see cref="PathThrough"/>, which accepts only a way as short as the plan's and
-    /// is what observation attends by: a will looking about turns to the object on its nearest road,
-    /// but asked about an object two steps from its goal, it does not refuse it for being one step
-    /// further than another.</para>
-    /// </summary>
-    public static IReadOnlyList<ActionPath> WaysThrough(Scene scene, PoV pov, PartyMember actor, WillTargets will, ActionPath path,
-                                                        IEnumerable<VerbAction> offered)
-    {
-        int reach = Math.Max(Config.Narrative.WillMaxPathSteps, path.Steps.Count);
-        var ways  = new List<ActionPath>();
-        foreach (var action in offered)
-            if (!ways.Any(w => SameAction(action, w.First.Action))
-                && ShortestThrough(scene, pov, actor, will, action) is { } way && way.Steps.Count <= reach)
-                ways.Add(way);
-        if (ways.Count == 0) return ways;
-        int least = ways.Min(w => w.Steps.Count);
-        return ways.Where(w => w.Steps.Count == least).ToList();
-    }
-
-    /// <summary>
-    /// The shortest path to the will that begins with <paramref name="action"/>, or null when none
-    /// does: the action itself when the will wants it (with the implement in hand); an implement
-    /// obtained, then the rest planned holding it; a move or a wait, then the rest planned from where
-    /// it leaves the body, the nearest of its ends. Any other action leads nowhere the plan can see.
-    /// </summary>
-    private static ActionPath? ShortestThrough(Scene scene, PoV pov, PartyMember actor, WillTargets will, VerbAction action)
-    {
-        var held = actor.GetAllItems().ToList();
-        bool Holds(Verb verb, VerbAction? view = null)
-            => verb.ReferenceToolIdsFor(view).Any(id => held.Any(i => i.ItemId == id))
-               || held.Any(i => i.MadeForVerbIds.Contains(verb.VerbId));
-
-        // No implement is asked for here: the goal and a tool-required step on the way are the click's
-        // to refuse (RequiredToolRule), never the will's.
-        if (IsGoal(will, action, actor))
-            return new ActionPath(new[] { new PathStep(action) }, -1, will.TargetOf(action), action.Verb.RequiresTool && !Holds(action.Verb, action));
-
-        var wanted = scene.Verbs.Where(v => will.Wants(v) && v.RequiresTool && !Holds(v))
-                                .SelectMany(ToolIdsFor).ToHashSet();
-        if (wanted.Count > 0 && Obtains(action, wanted) is { } tool)
-            return Plan(scene, pov, actor, will, tool) is { } armed
-                ? new ActionPath(armed.Steps.Prepend(new PathStep(action)).ToList(), 0, armed.Target)
-                : null;
-
-        // The workshop's leave, asked of its master, then whatever the will wants there.
-        if (action.Verb is AskToUseWorkshopVerb && action.Variant is string workshop && pov.PlannedLeave == null)
-            return Plan(scene, new PoV(pov.Where, pov.When) { PlannedLeave = workshop }, actor, will) is { } granted
-                ? new ActionPath(granted.Steps.Prepend(new PathStep(action)).ToList(),
-                                 granted.ToolStep < 0 ? -1 : granted.ToolStep + 1, granted.Target)
-                : null;
-
-        if (!TransitVerbTypes.Any(t => t.IsInstanceOfType(action.Verb))) return null;
-
-        ActionPath? best = null;
-        foreach (var (area, when) in Destinations(scene, pov, actor, action))
-            if (Plan(scene, new PoV(area, when) { PlannedLeave = pov.PlannedLeave }, actor, will) is { } rest
-                && (best == null || rest.Steps.Count + 1 < best.Steps.Count))
-                best = new ActionPath(rest.Steps.Prepend(new PathStep(action, SettledOf(action, when))).ToList(),
-                                      rest.ToolStep < 0 ? -1 : rest.ToolStep + 1, rest.Target);
-        return best;
-    }
-
-    /// <summary>
     /// Every implement that would let <paramref name="verb"/> be done: its reference tools, and every
     /// item made for it (<see cref="Item.MadeForVerbIds"/>) — a ring of keys opens a lock as surely as a
     /// pick does, and a will to unlock should go for the keys hanging by the door.
@@ -496,16 +480,19 @@ public static class ActionPathPlanner
     {
         var steps = new List<PathStep> { new(goal) };
         int toolStep = -1;
+        // Where the first step is taken: the goal's own standing when it is the only step.
+        Guid start = at.Area;
         // A link with no step is a walk by known ways: it is on the way and is no step of it.
         for (var s = at; !prev[s].From.Equals(s); s = prev[s].From)
         {
             if (prev[s].Step is not { } step) continue;
             steps.Add(new PathStep(step, SettledOf(step, s.When)));
+            start = prev[s].From.Area;
             if (toolWanted && s.Tool != null && prev[s].From.Tool == null) toolStep = steps.Count - 1;
         }
         steps.Reverse();
         if (toolStep >= 0) toolStep = steps.Count - 1 - toolStep;
-        return new ActionPath(steps, toolStep);
+        return new ActionPath(steps, toolStep) { Start = start };
     }
 
     /// <summary>

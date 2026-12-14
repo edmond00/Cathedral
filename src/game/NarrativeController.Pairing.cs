@@ -154,13 +154,16 @@ public partial class NarrativeController
         ModusMentis will, IReadOnlyList<NarrativeAnchor> things, Area from, PoV pov)
     {
         if (_active.IsModusMentisBroken(will)) yield break;
-        if (WillPriority.PathOf(will, _scene, pov, _active) is not { } path) yield break;
+        // One course a target, each beginning in one area: here, the will reaches only for what
+        // the courses that begin here begin on.
+        var courses = WillPriority.CoursesFrom(will, _scene, pov, _active, from);
+        if (courses.Count == 0) yield break;
         foreach (var thing in things)
         {
             if (ElementKinds.ElementOf(thing) is not { } element) continue;
             // What is looked at already, or was turned from, is not what the will reaches for next.
             if (Mind.NodeOf(element, from) != null || RefusedLook(from, thing) != null) continue;
-            if (WillPriority.PathOn(thing, will, _scene, pov, _active, path) == null) continue;
+            if (!courses.Any(c => WillPriority.Begins(thing, c))) continue;
             yield return (thing, new Pairing(will, Fit.Observe(will, element), Standing.Favoured));
         }
     }
@@ -174,17 +177,21 @@ public partial class NarrativeController
     {
         if (InOpeningPhase) return (true, null, null);
         var pov = new PoV(from, Period);
-        string phrase = anchor is ObservationObject o ? o.NeutralPhrase : anchor.DisplayName;
+        // Named as a sentence names it: a person by their role until introduced (NameOf), never by
+        // the proper name the observation object carries.
+        string phrase = NameOf(anchor);
 
         // A will looks at what begins its course, and says so. It stands on no other symbol, so
         // the two refusals are a script's doing (`with <will>`): they say where the course lies.
         if (Steers(mind))
         {
-            var path = WillPriority.PathOf(mind, _scene, pov, _active);
-            if (path == null) return (false, null, NeutralNarration.WillObservationNotHere(phrase, mind.Will!.Purpose));
-            return WillPriority.PathOn(anchor, mind, _scene, pov, _active, path) is { } through
-                ? (true, NeutralNarration.WillObservationReason(through, _active), null)
-                : (false, null, NeutralNarration.WillObservationNotThisWay(phrase, path, _active));
+            var courses = WillPriority.CoursesOf(mind, _scene, pov, _active);
+            if (courses.Count == 0) return (false, null, NeutralNarration.WillObservationNotHere(phrase, mind.Will!.Purpose));
+            if (courses.FirstOrDefault(c => c.Start == from.Id && WillPriority.Begins(anchor, c)) is { } through)
+                return (true, NeutralNarration.WillObservationReason(through, _active), null);
+            // Not on a course: the nearest is named, the one that begins here first.
+            var nearest = courses.OrderBy(c => c.Start == from.Id ? 0 : 1).ThenBy(c => c.Steps.Count).First();
+            return (false, null, NeutralNarration.WillObservationNotThisWay(phrase, nearest, _active));
         }
 
         if (ElementKinds.ElementOf(anchor) is not { } element) return (true, null, null);
@@ -287,26 +294,22 @@ public partial class NarrativeController
     }
 
     /// <summary>
-    /// What a will would think of here: the first step of each shortest way through what the
-    /// element affords, the one it is most drawn to first. A wait already thought of on the hour
-    /// its way needs is passed over for the next way.
+    /// What a will would think of here: the first step of each of its courses that begins on this
+    /// element, in the area it stands in — one course a target (<see cref="WillPriority.CoursesFrom"/>),
+    /// the one it is most drawn to first. A step already thought of (a wait on the hour its course
+    /// needs included) is not thought of again: the course is the same until the scene changes.
     /// </summary>
     private IEnumerable<(VerbAction Thing, Pairing Pick)> ThinkClaims(
         ModusMentis will, List<VerbAction> acts, PoV pov, AspectProfile about,
         Dictionary<(ModusMentis, VerbAction), ActionPath> ways)
     {
-        var fresh = acts.ToList();
-        var found = WillPriority.WaysOn(will, _scene, pov, _active, fresh);
-        while (found.Where(w => Mind.Proposals.WasProposed(w.First.SettledAction)).ToList() is { Count: > 0 } spent)
-        {
-            fresh.RemoveAll(a => spent.Any(w => ActionPathPlanner.SameAction(a, w.First.Action)));
-            found = WillPriority.WaysOn(will, _scene, pov, _active, fresh);
-        }
         var claims = new List<(VerbAction, Pairing)>();
-        foreach (var way in found)
+        foreach (var course in WillPriority.CoursesFrom(will, _scene, pov, _active, pov.Where))
         {
-            if (acts.FirstOrDefault(a => ActionPathPlanner.SameAction(a, way.First.Action)) is not { } step) continue;
-            ways[(will, step)] = way;
+            if (Mind.Proposals.WasProposed(course.First.SettledAction)) continue;
+            if (acts.FirstOrDefault(a => ActionPathPlanner.SameAction(a, course.First.Action)) is not { } step) continue;
+            if (ways.ContainsKey((will, step))) continue;
+            ways[(will, step)] = course;
             claims.Add((step, new Pairing(will, Fit.Think(will, step.Verb, about), Standing.Favoured)));
         }
         return claims.OrderByDescending(c => c.Item2.Fit);

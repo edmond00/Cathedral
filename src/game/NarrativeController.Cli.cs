@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Cathedral.Game.Narrative;
+using Cathedral.Game.Narrative.Rules.Choice;
 using Cathedral.Game.Narrative.Tree;
 using Cathedral.Game.Npc;
 using Cathedral.Game.Scene.Building;
@@ -609,21 +610,27 @@ public partial class NarrativeController
             outp.Add($"time box={CliTimeBoxState()} destination={(_timeBox.IsVisible ? _timeBox.Destination.ToString() : "-")}"
                    + $" picture={(_timeBox.PictureCaption is { } cap ? $"\"{cap}\"" : "none")}");
 
-        // Every will the actor holds and its path from here (ActionPathPlanner): how many steps, the
-        // first to take and the goal, which of its targets it reaches, or none when no target can be
-        // reached in this place. What a will
-        // observes and proposes is derived from exactly this, so it is the seam a script asserts on.
+        // Every will the actor holds and its courses (WillPriority.CoursesOf, one per target that can be
+        // reached in this place): first the nearest, as `will <id> …` — how many steps, the first to take
+        // and the goal, which of its targets it reaches, the area it begins in — or none when no target
+        // can be reached here; then every course, one `will-course <id> aim=<k>/<n> …` line each. What a
+        // will observes and proposes is derived from exactly these, so they are the seam a script asserts on.
         if (All("will"))
             foreach (var mm in actor.LearnedModiMentis.Where(m => m.Will != null).OrderBy(m => m.ModusMentisId))
             {
-                var path = ActionPathPlanner.Plan(_scene, _pov, actor, mm.Will!);
-                outp.Add(path == null
-                    ? $"will {mm.ModusMentisId} steps=none"
-                    : $"will {mm.ModusMentisId} steps={path.Steps.Count} first=\"{path.First.Verbatim}\" goal=\"{path.Goal.Verbatim}\""
-                      + $" target={CliTargetId(path.First.Action.Target)}"
-                      + (path.ToolStep >= 0 ? $" tool_step={path.ToolStep + 1}" : "")
-                      // Which of the will's targets the path reaches, by declaration order (1 = first), and its purpose.
-                      + (path.Target is { } aim ? $" aim={AimOf(mm.Will!, aim)}/{mm.Will!.Count} purpose=\"{aim.Purpose}\"" : ""));
+                var courses = WillPriority.CoursesOf(mm, _scene, _pov, actor);
+                var path = courses.OrderBy(c => c.Steps.Count).FirstOrDefault();
+                outp.Add(path == null ? $"will {mm.ModusMentisId} steps=none" : $"will {mm.ModusMentisId} {Course(path)}");
+                foreach (var course in courses)
+                    outp.Add($"will-course {mm.ModusMentisId} {Course(course)}");
+
+                string Course(ActionPath c)
+                    => $"steps={c.Steps.Count} first=\"{c.First.Verbatim}\" goal=\"{c.Goal.Verbatim}\""
+                       + $" target={CliTargetId(c.First.Action.Target)}"
+                       + $" from=\"{_scene.AllAreas.FirstOrDefault(a => a.Id == c.Start)?.DisplayName}\""
+                       + (c.ToolStep >= 0 ? $" tool_step={c.ToolStep + 1}" : "")
+                       // Which of the will's targets the course reaches, by declaration order (1 = first), and its purpose.
+                       + (c.Target is { } aim ? $" aim={AimOf(mm.Will!, aim)}/{mm.Will!.Count} purpose=\"{aim.Purpose}\"" : "");
             }
 
         // A will's targets are built afresh on every read, so the one a path reaches is found by what it is.

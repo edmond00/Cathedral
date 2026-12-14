@@ -1796,13 +1796,6 @@ public static class Config
         /// </summary>
         public const int MaxNarrativeTextLength = 800;
 
-        /// <summary>
-        /// The longest path of actions, the goal included, a will accepts from an object it is asked to
-        /// think about, when the path is not the shortest this place offers (see
-        /// <c>ActionPathPlanner.WaysThrough</c>). The shortest path is accepted however long it is.
-        /// </summary>
-        public const int WillMaxPathSteps = 3;
-
         /// <summary>Length clause used for single-sentence rewrites (the default).</summary>
         private const string OneSentenceClause = "Answer in one short sentence and stop.";
 

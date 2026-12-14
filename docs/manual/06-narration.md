@@ -435,34 +435,34 @@ takes part in.
 ### A will follows its own course
 
 A **will** is a modus mentis that wants a few particular kinds of act (see
-[Chapter II §7](02-memory.md#7-what-the-modi-mentis-are-for)). Its **course** is the shortest series
-of acts from where the body stands to an act of a kind it wants.
+[Chapter II §7](02-memory.md#7-what-the-modi-mentis-are-for)). For each of its wants it has one
+**course**: the shortest series of acts to an act of that want, from any area the character can walk
+to by known ways (§1). Walking by known ways is not an act, so it is no step of a course.
 
-1. At every step of the chain, a will attends only to the first act of such a course. If several courses are equally short, any of their first acts will do.
-2. In what it says, a person on its course is named the way the narration names them elsewhere.
-3. Observing, a will is paired with one thing only (§5): a thing in the area where the character stands that allows the first act of its course, and that the character has neither observed nor been refused.
-4. It observes that thing without refusing, and gives its course as its reason.
-5. Deliberating, it is less strict. Its candidates are the acts the thing allows that begin a course to what it wants of at most 3 acts, the wanted act included, or of no more acts than the shortest course the place offers, however long.
-6. Of its candidates it takes only those with the shortest course, ahead of any other thinking modus mentis. Where several courses are equally short, it thinks first of the act it fits best.
-7. An act already thought of is not a candidate (§4). So a second deliberation on the same thing takes the next course through it, within the same limits.
-8. On a thing that allows no candidate, a will offers no deliberation.
-9. Where no course exists within the place, a will is paired with nothing and offers no deliberation. Only leaving offers what it wants.
-10. In deliberating, as in observing, it gives its course as its reason.
-11. A will that has the Action function is a means for the act it wants. It ranks ahead of other means for it and is always eager: the difficulty falls by 1.
-12. No rule of choice bars a will from an act of its own course, and it never refuses one. For an act on the way to what it wants, it is reluctant at worst.
-13. A rule of action, which judges circumstance and not character, can still stop it.
-14. The means for an act on its way are ranked like any act's, the will among the candidates.
+1. Each want has one course. If several courses to the same want are equally short, only one of them is kept.
+2. A course begins in the area from which its want is fewest acts away. Between areas equally near, one is chosen once, by a fixed rule, whichever of them the character stands in.
+3. At every step of the chain, a will attends only to the first act of one of its courses, and only in the area where that course begins.
+4. So a will with one want is offered in one area of the place at most. A will with several wants may be offered in several areas, one course each.
+5. The courses are worked out again whenever the place changes: after every act, at every change of the hour, after every walk and whenever another party member is played.
+6. In what it says, a person on its course is named the way the narration names them elsewhere.
+7. Observing, a will is paired with one thing only (§5) for each of its courses that begins in the area where the character stands: the thing that allows the course's first act, if the character has neither observed nor been refused it.
+8. It observes that thing without refusing, and gives its course as its reason.
+9. Deliberating, its candidates are the first acts of its courses that begin in the area where the character stands and on the thing deliberated on. It takes them ahead of any other thinking modus mentis.
+10. An act already thought of is not a candidate (§4). A course stays the same until the place changes, so a second deliberation on the same thing offers the will nothing.
+11. When two wills want the same act, the one whose course is shorter thinks of it. Between courses equally short, the will that fits the act best thinks of it.
+12. On a thing that begins none of its courses, a will offers no deliberation.
+13. Where no course exists within the place, a will is paired with nothing and offers no deliberation. Only leaving offers what it wants.
+14. In deliberating, as in observing, it gives its course as its reason.
+15. A will that has the Action function is a means for the act it wants. It ranks ahead of other means for it and is always eager: the difficulty falls by 1.
+16. No rule of choice bars a will from an act of its own course, and it never refuses one. For an act on the way to what it wants, it is reluctant at worst.
+17. A rule of action, which judges circumstance and not character, can still stop it.
+18. The means for an act on its way are ranked like any act's, the will among the candidates.
 
-### A visit made for one want
-
-1. From the world map, a will may be sent to look for one of its wants among the places in range.
-2. The places are examined in order of the cost of the road to each, nearest first.
-3. The first place in which a course to that want exists from the place's entrance, at the hour of arrival, is proposed as the destination.
-4. A visit reached by that journey is made for that want. While it lasts, the will works out its course to that want alone, however long: the course it observes by, and the things it will observe.
-5. Deliberating, it first takes a course through the thing to that want, whatever its length.
-6. Only where the thing allows no such course are its other wants candidates, and then only by a course of at most 3 acts.
-7. Where no course to the wanted act remains in the place (the thing is done, or gone), the will works from all its wants again.
-8. Any other visit, including a later visit to the same place, follows the rules of the previous subsection.
+Example: a will to pick a lock has one want, the locked door off the yard. The character stands in the
+field and has never been to the yard. The course is to go to the yard, then to unlock the door: it
+begins in the field, and the will is paired there with the way to the yard. Once the character has
+walked to the yard and back, the way is known, the course is the one act of unlocking, and it begins
+in the yard. In the field the will is now paired with nothing.
 
 ## 7. Crime and being seen
 
@@ -758,7 +758,7 @@ a place to enter.
 | Confronting witness | A witness in the area with a reason to stop the character: drawn by a heard crime, or on private ground. |
 | Connector | A door, stair, cliff, crossing, path or the like that joins areas. |
 | Consequence | The change in the world that follows an act, and its report. |
-| Course | A will's shortest series of acts to an act it wants. |
+| Course | A will's shortest series of acts to an act of one of its wants, from any area reached by known ways; one per want, offered only in the area where it begins. |
 | Degree of assent | A means's answer when it accepts: eager (−1 difficulty), willing (0), reluctant (+1). |
 | Die pool | The dice rolled for an act: the sum of the chain's modus mentis levels plus any implement's level. |
 | Difficulty | The number of sixes an act needs, 0 to 10. |
@@ -791,7 +791,7 @@ a place to enter.
 | Tenure | Who the ground belongs to: private, protected, public or wild. |
 | Trespass | Any act done on private ground. |
 | Waiting act | An act a means has accepted and that is not yet rolled; it can be rolled later in the visit, for 1 noetic point, while the world allows it. |
-| Will | A modus mentis that wants a few particular kinds of act and works toward them by its course. |
+| Will | A modus mentis that wants a few particular kinds of act and works toward each by its course. |
 
 ---
 

@@ -1495,8 +1495,8 @@ best fit anywhere, one that beats another everywhere, and refusal rates outside 
 All of it is `NarrativeController.Pairing.cs`. **Pairing is `MindPairing.Assign`, in three steps**:
 every element takes its best-fitting mind, duplicates allowed; a mind not yet chosen that fits an
 element above `Fit.VarietyFloor` takes it from a mind chosen several times, so a card is not five
-symbols of one mind; and a will with a way through the place takes the element its path begins on
-(`Pairing.ByWill`), since a will that never appeared could never be followed.
+symbols of one mind; and a will takes, for each of its courses that begins in the area, the element
+the course begins on (`Pairing.ByWill`), since a will that never appeared could never be followed.
 
 **The coded rules rank before the fit, never beside it.** `MindRules` gives every candidate a
 `Standing` — `Barred`, `Open`, `Favoured` — from the rules of choice (discretion under a witness,
@@ -1581,8 +1581,8 @@ opaque beyond, replanned once the purchase has changed the scene). The implement
 made for it** (`Item.MadeForVerbIds`, `ToolIdsFor`): a ring of keys is a tool made for `unlock_door`, so
 a will to open a lock goes for the keys on the gatehouse pegs. **An implement never refuses a will: the tool is checked on the click and nowhere else.** Fetching one is a course the
 plan prefers, never a condition. When none can be had in the place the way is planned bare-handed (`ActionPath.Unarmed`, a second
-search), goal and tool-required steps alike, whatever the body carries; and an act the will wants that is offered right here is
-taken as it stands in `PathThrough` and `ShortestThrough`, even while the plan means to fetch something for it. `RequiredToolRule`
+search), goal and tool-required steps alike, whatever the body carries. `PathThrough` (the lesson audit's) also takes an act the
+will wants that is offered right here as it stands, even while the plan means to fetch something for it; a will's course does not. `RequiredToolRule`
 asks for the tool on the roll, and the fit scores what is handed over. A narrower rule (d675c418, only with something carried
 that could serve) left Butchery with nothing to say about a boar in front of an empty-handed body, which read as a bug. Nothing else is modelled, so a path never passes a fight or loot, and passes only the two
 conversations whose success is known in advance: `ask_to_use_workshop` (the leave, `PoV.PlannedLeave`) and
@@ -1610,25 +1610,36 @@ gives the view's elements in `Scene.View`'s order and `Offered` interleaves the 
 same order, so the first goal met is the one it always was — the will audit read identically, in a third
 of the time.
 
-**The plan keeps one path; a will accepts any equally short one.** When several things are equally
-near — two people to strike — the search commits to whichever it reached first, and accepting only
-that one made the will refuse the other as "not on the way" (a playtest: Pugilitas refusing to strike
-the old man at the well because its plan had settled on the tailor). `ActionPathPlanner.PathThrough`
-takes what an object offers and returns the path through it: the plan's own first step, an action the
-will wants when the goal is reachable here, an implement obtained in the same place when the plan's
-first step obtains one, or a move or a wait after which the goal is as near as the plan says. Matching
-is `SameAction` (verb type, target id, variant), since observations and the planner expand their own
-`VerbAction`s. **A will's sentences name the person a step acts on** (`NeutralNarration.WillStep`,
-`NpcPhrase` in place of the verb's first pronoun): "I must attack him first", said of someone else in
-the room, named the wrong man and the rewrite made nonsense of it. `cli/system/will_equal_paths.cli`.
+**One course per target, from the nearest area the body walks to for nothing.** Walking by known
+ways is free, so every area the member could walk to is as near as the one they stand in, and a will
+offered in each of them was one want drawn on every card of the map. `ActionPathPlanner.Course` plans
+each target once, from all of those areas at once (`KnownReach` of where the member stands, that area
+included, every one a start of the search at depth 0): the course begins in the area nearest the
+target in acts (`ActionPath.Start`, the area of its first step), and between areas equally near, in
+the one first in an order hashed from the area's `StableKey` and the target (`StableHash`, FNV-1a, the
+same in every process) — a choice made once and the same from wherever the member stands, not the
+scene's first area every time. **The will is offered on that course and nowhere else**: in the area it
+begins in, on the element its first step is taken on (`WillPriority.CoursesFrom`, `Begins`). A will
+with several targets may stand in several areas, one course each; two targets whose courses begin on
+the same element are two `?` there. The courses are planned again when the scene changes
+(`Forget()`, from `ReconcileTrees`: an outcome, an hour, a walk, a member switched), so a way newly
+gone by can move a course to the area it now leaves from. It replaced a plan from the member's own
+area plus "any equally short way" through each object (`WaysThrough`, `ShortestThrough`,
+`Config.Narrative.WillMaxPathSteps`), under which two people to strike were both on the way and a will
+appeared on every card from which its goal was within three acts. `inspect will` lists every course
+(`will-course <id> … from="<area>"`) after the nearest. **A will's sentences name the person a step
+acts on** (`NeutralNarration.WillStep`, `NpcPhrase` in place of the verb's first pronoun): "I must
+attack him first", said of someone else in the room, named the wrong man and the rewrite made nonsense
+of it; and a refusal names what it was asked about as a sentence names it (`NameOf`: "the old man",
+never his proper name). `cli/system/will_course_area.cli`, `will_equal_paths.cli`.
 
 **`WillPriority` (rules/choice/WillRules.cs) is every narrowing, exploration only** — childhood and
 get-up have one verb each:
 
 | where | what |
 |---|---|
-| observation | `DecideLook`, ahead of the fit. A will is paired with the element its path begins on (`Pairing.ByWill`) and looks at it with the path as its reason (`WillObservationReason`). Named by a script for another element, it refuses naming the step (`WillObservationNotThisWay`), or saying the place holds no way at all (`WillObservationNotHere`) |
-| thinking | `ThinkClaims`, over every target: `WillPriority.WaysOn` → `ActionPathPlanner.WaysThrough` takes, per action the object offers, the shortest path beginning with it, keeps those of at most `Config.Narrative.WillMaxPathSteps` (3, goal included) or as short as the place's shortest, and of those only the least length. The will claims those acts ahead of any general mind's fit; **the ledger applies**, so a second thought takes the next way. When two wills want the same act, the one with the shorter way through it claims it, then the one more drawn to it. A will has no `?` on an object that offers it none; named there by a script (`with`), it says what it wants and that this does nothing for it (`WillDeclinesAsync`), a refusal for a point. Named where another will holds the `?`, it thinks of its own way |
+| observation | `DecideLook`, ahead of the fit. A will is paired with the element a course begins on, in the area the course begins in (`LookClaims`, `Pairing.ByWill`), and looks at it with the course as its reason (`WillObservationReason`). Named by a script for anything else — another element, or the same element in another area — it refuses naming its nearest course (`WillObservationNotThisWay`: "…what I want is to unlock the door, and that is not this" when the course is that one act, "…begins elsewhere, for I must … first" otherwise), or saying the place holds no way at all (`WillObservationNotHere`) |
+| thinking | `ThinkClaims`, over the courses that begin in the member's area: the will claims the first step of each that the element offers, ahead of any general mind's fit. **The ledger applies**: a step thought of once is not thought of again while the course stands (a wait on its hour included), so a second thought on the element offers the will nothing. When two wills want the same act, the one whose course is shorter claims it, then the one more drawn to it. A will has no `?` on an object that begins none of its courses; named there by a script (`with`), it says what it wants and that this does nothing for it (`WillDeclinesAsync`), a refusal for a point |
 | means | **only the act it wants**: a will with Action is `Favoured` for it, stands first beside the thought whatever a means pin says (unless a rule bars it), and never refuses its own path (`WillActionNeverRefusesItsPathRule`). A step on the way has its means ranked like any act's, the will among the candidates, speakers first for a conversation |
 | speech | **not narrowed.** A will may bear Speaking and then replies in every conversation, whatever its target; without it, in none |
 
@@ -1745,13 +1756,16 @@ only `anglery` wants it.
 
 | | |
 |---|---|
-| `inspect will` | every held will's plan: `steps=`, `first=`, `goal=`, `target=` (a person by archetype id), `tool_step=`, `aim=<k>/<n>` (which target, in declaration order) and `purpose="…"`, or `steps=none` |
+| `inspect will` | every held will's nearest course, `will <id> steps= first= goal= target=` (a person by archetype id) `from="<area>"` (where it begins) `tool_step= aim=<k>/<n>` (which target, in declaration order) `purpose="…"`, or `steps=none`; then one `will-course <id> …` line, of the same form, per target that can be reached |
 | `--will-audit [out.json]` / `--will-trace <id> [location]` | coverage, related coverage and breadth per will; why one has or lacks something to do |
 | `--will-lesson-audit` | every object that teaches a will and that the will refuses |
 | `cli/system/will_lesson_object.cli` | archeology plans to examine the petroglyphs that taught it, one step from the Dry Wash |
 | `select mm <id>` | the memory panel's detail box for a held modus mentis, which lists a will's targets under "Wants" |
 | `cli/system/will_path.cli` | plan, an observation made with the path as reason, the walk carried out by a judged means (pinned to Woodcraft), the unlock by the will itself |
 | `cli/system/will_refuses.cli` | not this way (names the step), and not in this place (only leaving offers it) |
+| `cli/system/will_course_area.cli` | a course begins in the area nearest its target: a yard newly gone by moves lockpicking's course out of the field, so the field offers it nothing and the yard's door does |
+| `cli/system/will_equal_paths.cli` | two people equally near to strike: the course goes for one, and the other is refused |
+| `cli/system/will_detour.cli` / `will_no_duplicate.cli` | a will asked about what begins no course of its own; a step not thought of twice |
 | `cli/system/will_step_retry.cli` | a step on the way refused by one means, carried out by the next beside the thought |
 | `cli/system/will_nearer_target.cli` | of several targets the nearest is taken, whichever it is in the list |
 | `cli/system/will_buys_weapon_in_city.cli` | brawling, with nobody hostile in a city, plans to buy a weapon |
