@@ -86,6 +86,15 @@ public class NarrativeUI : TerminalPanelUI
         DrawSideRails();
     }
 
+    /// <summary>The map's legend, in the design on trial (<see cref="NarrationLegend"/>).</summary>
+    public void RenderLegend()
+    {
+        if (!NarrationLegend.On || Blackout) return;
+        NarrationLegend.Draw(_terminal, _layout.CONTENT_START_X, _layout.CONTENT_END_X,
+            _layout.TOP_PADDING + 1, _layout.CONTENT_START_Y, _layout.CONTENT_END_Y,
+            _layout.SEPARATOR_Y, _layout.STATUS_BAR_Y, Ground);
+    }
+
     // The map is drawn in grounds as much as in glyphs, so it is darkened in place — hue kept —
     // rather than flattened to grey on black. Once a frame: a second darkening would be a darker one.
     private const float MapShade = 0.38f;

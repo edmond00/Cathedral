@@ -225,6 +225,7 @@ public partial class NarrativeController
         else if (_hovered is NodeSymbol { Node: var node } && ReadingOf(node) is { } reading)
             _ui.RenderReadingBox(reading.Title, reading.Text, node.Block?.OutcomeReports ?? node.Dialogue?.Reports, reading.Odds);
         _ui.RenderStatusBar(SceneInfoLine());
+        if (!MinimalScreen) _ui.RenderLegend();
     }
 
     /// <summary>

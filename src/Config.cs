@@ -572,6 +572,10 @@ public static class Config
         /// <summary><c>--scene-observation</c>: open the scene box under <c>--cli</c> too.</summary>
         public static bool SceneObservationForced { get; set; } = false;
 
+        /// <summary><c>--legend-style &lt;rules|cartouche|ribbon|context|none&gt;</c>: which design of the
+        /// narration's legend is drawn (a trial of proposals).</summary>
+        public static string LegendStyle { get; set; } = "none";
+
         /// <summary>
         /// <c>--tree-growth</c>: grow the tree of thoughts a cell at a time under <c>--cli</c> too,
         /// as a player sees it. Under <c>--cli</c> it is otherwise whole at once, as a walk is.
