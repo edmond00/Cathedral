@@ -39,9 +39,6 @@ public sealed class MentalMap
     /// <summary>Ways gone by. See <see cref="Scene.Scene.TakenLinks"/>.</summary>
     public HashSet<string> TakenLinks { get; set; } = new();
 
-    /// <summary>Areas an observation took in. See <see cref="Scene.Scene.SeenAreas"/>.</summary>
-    public HashSet<string> SeenAreas { get; set; } = new();
-
     /// <summary>Ways an observation took in. See <see cref="Scene.Scene.SeenLinks"/>.</summary>
     public HashSet<string> SeenLinks { get; set; } = new();
 
@@ -72,7 +69,6 @@ public sealed class MentalMap
     {
         scene.VisitedAreas = VisitedAreas;
         scene.TakenLinks   = TakenLinks;
-        scene.SeenAreas    = SeenAreas;
         scene.SeenLinks    = SeenLinks;
         scene.KnownElements = KnownElements;
         scene.SeenPeriods  = SeenPeriods;
@@ -100,5 +96,5 @@ public sealed class MentalMap
     [JsonIgnore]
     public string CliLine
         => $"mental-map location={LocationId} name=\"{LocationName}\" locked={(Locked ? "yes" : "no")} "
-         + $"routines={Routines.Count} visited={VisitedAreas.Count} seen={SeenAreas.Count} hours={SeenPeriods.Count}";
+         + $"routines={Routines.Count} visited={VisitedAreas.Count} hours={SeenPeriods.Count}";
 }

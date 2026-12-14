@@ -43,9 +43,11 @@ click observe "Test Field" with childhood_memory
 advance 12 180
 expect-state trees element "the way to Test Field"
 expect-no-state symbols click observe "the way to Test Field"
+# Its ? names the mind that would think of it. Butchery once claimed it, when a will was offered on
+# any equally short way; its one course now begins on the chicken in the yard.
 point think "Test Field"
 wait
-expect-state pointer-label text=Butchery
+expect-state pointer-label text=Gluttony
 
 # Walked, the member stands at its other end, and the same tree is the way back to the yard: one
 # way, seen from where the member stands.

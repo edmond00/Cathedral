@@ -259,8 +259,9 @@ public partial class NarrativeController
         var fresh = _scene.VisitedAreas.Where(k => !areasBefore.Contains(k))
                     .Concat(_scene.TakenLinks.Where(k => !linksBefore.Contains(k)))
                     .ToHashSet();
+        // The areas it went through are said, though the walk records none of them but the last.
         _lastWalk = $"walk from {from.DisplayName} to {to.DisplayName} "
-                  + $"via={string.Join(",", hops.Select(h => h.Link == null ? "jump" : "line"))}";
+                  + $"via={string.Join(",", hops.Select(h => h.Link == null ? "jump" : "line"))}" + WayOf(hops);
         Console.WriteLine($"NarrativeController: {_lastWalk}");
         StartWalk(_map.Walk(_scene, from, hops), hops, "Walking...", then: null, fresh);
     }
@@ -381,6 +382,10 @@ public partial class NarrativeController
     /// the way would confront one of them they stand, confronted, the leaving ends there, and the
     /// view goes to whoever was stopped — the rest stay where they had got to.
     /// </summary>
+    /// <summary>" by way of A > B" for a walk that crosses areas, nothing for one that crosses none.</summary>
+    private static string WayOf(IReadOnlyList<(Area To, string? Link)> way)
+        => way.Count == 0 ? "" : $" by way of {string.Join(" > ", way.Select(h => h.To.DisplayName))}";
+
     private void Leave(List<MemberMind> remaining)
     {
         if (remaining.Count == 0)
@@ -427,7 +432,9 @@ public partial class NarrativeController
             return;
         }
 
-        _lastWalk = $"walk out from {from.DisplayName}";
+        // The areas gone through are said, as a free walk's are: a way out goes only through areas
+        // stood in (cli/system/leave_known_route.cli).
+        _lastWalk = $"walk out from {from.DisplayName}" + WayOf(way);
         Console.WriteLine($"NarrativeController: {_lastWalk}");
         // The way out ends in the area the place is entered by, and that one is stood in. What a
         // path ran past on the way there is not.
@@ -597,7 +604,7 @@ public partial class NarrativeController
 
         var rest = e.Hops.Skip(e.Done).ToList();
         _escape = null;
-        _lastWalk = $"walk out from {from.DisplayName}";
+        _lastWalk = $"walk out from {from.DisplayName}" + WayOf(rest);
         Console.WriteLine($"NarrativeController: {_lastWalk}");
         if (rest.Count > 0) AreaVisits.Arrive(_scene, rest[^1].To);
         StartWalk(_map.WalkOut(_scene, from, rest), rest, "Running away...", walkers: walkers, then: () =>

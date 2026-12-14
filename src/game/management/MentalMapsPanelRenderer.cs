@@ -427,7 +427,7 @@ public class MentalMapsPanelRenderer
         if (r == null)
         {
             CenterText(x, row++, map.LocationName, Config.Colors.BrightYellow);
-            CenterText(x, row++, $"{map.VisitedAreas.Count} areas visited · {map.SeenAreas.Count} seen · "
+            CenterText(x, row++, $"{map.VisitedAreas.Count} areas visited · "
                                + $"{map.Routines.Count} routine{(map.Routines.Count == 1 ? "" : "s")}", Config.Colors.LightGray75);
             row++;
             CenterText(x, row, "No routine learned here.", Config.Colors.DarkGray35);

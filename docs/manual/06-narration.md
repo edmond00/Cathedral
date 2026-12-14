@@ -37,20 +37,22 @@ time of day.
 6. A path runs only through public and wild ground. It never runs through a private area and never across a gate, so it is never a way around either.
 7. Each pair of areas 2 steps apart is joined by a path with a chance of 30 in 100; each pair 3 steps apart, with a chance of 15 in 100.
 8. No area has more than 2 paths, and some locations have none.
-9. The areas a path runs past are seen in passing, not stood in. Following a path makes the path a known way (below); it does not make the open ways it ran beside known.
+9. The areas a path runs past are passed, not stood in, and stay unknown. Following a path makes the path a known way (below); it does not make the open ways it ran beside known.
 
 ### Known ways
 
 1. A way is **known** once it has been used: the open way to a neighbouring area, or a door, stair, path, climb or crossing.
-2. Standing in 2 neighbouring areas does not make the way between them known. Each may have been reached by another way.
-3. Walking by known ways is not an act. It costs no noetic point and is not rolled.
-4. A character can walk to any area that known ways join to the area it stands in.
-5. Such a walk never passes a door locked against the character, and never steps from other ground into private ground. The only private rooms it can return to are those of the private ground the character already stands in.
-6. Every area on the way is judged as if the character stood in it, including the areas a path runs past.
-7. In the first area where an enemy or a witness would confront the character (§7), the walk stops. The character stands there confronted, and what it set out to do is dropped.
-8. No roll is made at such a stop. Only running away is rolled (§7).
-9. A way not yet used is still an act, at its own difficulty.
-10. When a way never used leads to an area already stood in, the act teaches how the place joins up instead of its usual modus mentis. With an enemy in sight, by night, and on private ground each teach their own. Otherwise it teaches the retracing of known ways, or, to a beast, the following of its own trail.
+2. An area is **known** once a member of the party has stood in it, and only then. Every other area is unknown, whatever has been seen of the way to it.
+3. An act that carries the character through other areas (following, stalking or tracking somebody, being led or presented somewhere) makes only the area it ends in known. The areas it passed through and the ways it walked stay unknown.
+4. Standing in 2 neighbouring areas does not make the way between them known. Each may have been reached by another way.
+5. Walking by known ways is not an act. It costs no noetic point and is not rolled.
+6. A character can walk to any known area that known ways join to the area it stands in. Such a walk enters no area that is not known.
+7. Such a walk never passes a door locked against the character, and never steps from other ground into private ground. The only private rooms it can return to are those of the private ground the character already stands in.
+8. Every area on the way is judged as if the character stood in it, including the areas a path runs past.
+9. In the first area where an enemy or a witness would confront the character (§7), the walk stops. The character stands there confronted, and what it set out to do is dropped.
+10. No roll is made at such a stop. Only running away is rolled (§7).
+11. A way not yet used is still an act, at its own difficulty.
+12. When a way never used leads to an area already stood in, the act teaches how the place joins up instead of its usual modus mentis. With an enemy in sight, by night, and on private ground each teach their own. Otherwise it teaches the retracing of known ways, or, to a beast, the following of its own trail.
 
 ### The mental map
 
@@ -589,7 +591,7 @@ Two kinds of presence in the area restrict the character, and they work alike on
 ### Leaving
 
 1. A place is left the way it was entered: by its one entrance, which lies beyond the area the place was entered by.
-2. Leaving means walking there: from the current area, back along known ways, to that area and out.
+2. Leaving means walking there: from the current area, back along known ways and through known areas only, to that area and out.
 3. Where no chain of known ways reaches that area, the walk takes any open way between two areas already stood in, and passes through no other area.
 4. Where even those do not join up, the member leaves at once, passing through no other area.
 5. Every party member leaves, each from where it stands. Members standing together go together.
@@ -769,8 +771,9 @@ a place to enter.
 | Fit | How well a modus mentis suits a thing, an act or a reply; worked out from fixed properties, never by chance. |
 | Look at the whole place | The free description of an area, once per area and period of the day in a visit; it observes no thing. |
 | Location | A place on the world map, made of areas. |
+| Known area | An area a member of the party has stood in. Every other area is unknown. |
 | Known thing | A thing a character observed on an earlier visit, or was told of, in a place still remembered; it has its name for that character only. |
-| Known way | A way already used; walking by known ways is free and is not an act. |
+| Known way | A way already used; walking by known ways, through known areas, is free and is not an act. |
 | Leanings | What a modus mentis is drawn to and averse to; fixed, and what fit is worked out from. |
 | Means | An acting modus mentis asked to carry out the act of a thought; a thought offers up to 3. |
 | Mental map | What is known of a place: areas stood in, ways used, things and people observed. |

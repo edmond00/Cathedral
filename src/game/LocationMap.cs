@@ -304,7 +304,8 @@ public sealed class LocationMap
     {
         /// <summary>Never near it: a dark card reading ???, a dark plain line, a ? for a connector.</summary>
         Unknown,
-        /// <summary>Taken in by an observation, never stood in or gone by: dimmed, but named and lettered.</summary>
+        /// <summary>A way taken in by an observation, never gone by: dimmed, but lettered. An area is
+        /// never in this state: it is stood in or unknown.</summary>
         Seen,
         /// <summary>Stood in, or gone by: drawn in full.</summary>
         Visited,
@@ -625,17 +626,16 @@ public sealed class LocationMap
             if (bg is { } b) bgs[c] = b;
         }
 
-        // What the party knows (AreaVisits): stood in or gone by, else taken in by an observation.
-        // A walk being shown holds back what it has not reached yet.
+        // What the party knows (AreaVisits): a way gone by, else taken in by an observation; an
+        // area stood in, else nothing — an area is visited or unknown. A walk being shown holds back
+        // what it has not reached yet.
         bool Held(string key) => withheld != null && withheld.Contains(key);
         var visited = new HashSet<Area>(_boxAt.Keys.Where(a => scene.VisitedAreas.Contains(a.StableKey) && !Held(a.StableKey)));
         if (here != null) visited.Add(here);
         Known LinkKnown(Link l) => scene.TakenLinks.Contains(l.Key) && !Held(l.Key) ? Known.Visited
                                  : scene.SeenLinks.Contains(l.Key) ? Known.Seen
                                  : Known.Unknown;
-        Known AreaKnown(Area a) => visited.Contains(a) ? Known.Visited
-                                 : scene.SeenAreas.Contains(a.StableKey) ? Known.Seen
-                                 : Known.Unknown;
+        Known AreaKnown(Area a) => visited.Contains(a) ? Known.Visited : Known.Unknown;
 
         // A cell is as known as the best-known line through it: a trunk the party walked stays lit
         // where an unknown branch leaves it.
@@ -669,8 +669,7 @@ public sealed class LocationMap
             var frame = section.IsInterior ? InteriorFrame : OutdoorFrame;
             var tab   = section.IsInterior ? InteriorTab   : OutdoorTab;
             var ink   = section.IsInterior ? InteriorTitle : OutdoorTitle;
-            // As known as its best-known area: a section only seen into is dimmed, one nothing is
-            // known of is barely lifted off the canvas.
+            // As known as its best-known area: one nothing is known of is barely lifted off the canvas.
             var sectionKnown = section.Areas.Where(a => _boxAt.ContainsKey(a))
                 .Select(AreaKnown).DefaultIfEmpty(Known.Unknown).Max();
             float k = KnownShade(sectionKnown);
@@ -720,7 +719,7 @@ public sealed class LocationMap
                 var known = AreaKnown(area);
                 bool isHere = here != null && area.Id == here.Id;
                 bool hovered = HoverCard == area.Id && !isHere;
-                var rule = hovered ? HoverRule : isHere ? HereRule : known == Known.Visited ? CardRule : known == Known.Seen ? Shade(CardRule, 0.6f) : Shade(CardRule, 0.4f);
+                var rule = hovered ? HoverRule : isHere ? HereRule : known == Known.Visited ? CardRule : Shade(CardRule, 0.4f);
                 int x0 = bx - 1, x1 = bx + BoxW, y0 = by - 1, y1 = by + BoxH;
                 for (int x = x0 + 1; x < x1; x++) { Put(x, y0, '─', rule); Put(x, y1, '─', rule); }
                 for (int y = y0 + 1; y < y1; y++) { Put(x0, y, '│', rule); Put(x1, y, '│', rule); }
@@ -777,10 +776,6 @@ public sealed class LocationMap
             var band = isHere ? HereBand : area.IsPrivate ? PrivateBand : area.IsProtected ? ProtectedBand : BoxBand;
             var fill = isHere ? HereFill : area.IsPrivate ? PrivateFill : area.IsProtected ? ProtectedFill : BoxFill;
             var ink  = isHere ? HereName : area.IsPrivate ? PrivateName : area.IsProtected ? ProtectedName : BoxName;
-            if (known == Known.Seen)
-            {
-                band = Shade(band, SeenShade); fill = Shade(fill, SeenShade); ink = Shade(ink, SeenShade);
-            }
             bool hoveredCard = Narration && HoverCard == area.Id && !isHere;
             if (hoveredCard) { band = HoverBand; ink = HoverName; }
             else if (known == Known.Unknown)
@@ -820,7 +815,6 @@ public sealed class LocationMap
             string tenure = TenureLabel(scene, area);
             string detail = isHere ? $"you · {scene.GetNpcsAt(area, period).Count} npc"
                           : known == Known.Visited ? tenure + RememberedMark(scene, area)
-                          : known == Known.Seen ? "not visited"
                           : "";
             // The routines learned here take the right of the detail row; the detail keeps what is left.
             var mine = iconsOf.TryGetValue(area, out var list) ? list : null;
@@ -828,8 +822,7 @@ public sealed class LocationMap
             int detailRoom = BoxW - 2 - (iconRoom > 0 ? iconRoom + 1 : 0);
             if (detail.Length > detailRoom) detail = detail[..Math.Max(0, detailRoom)];
             for (int i = 0; i < detail.Length; i++)
-                Put(bx + 1 + i, nameRow + 2, detail[i], isHere ? Config.Colors.DarkYellowGrey
-                                                  : known == Known.Seen ? UnknownInk : Config.Colors.MediumGray50);
+                Put(bx + 1 + i, nameRow + 2, detail[i], isHere ? Config.Colors.DarkYellowGrey : Config.Colors.MediumGray50);
 
             for (int i = 0; i < iconRoom; i++)
             {
@@ -923,7 +916,7 @@ public sealed class LocationMap
             : null;
         if (art == null)
         {
-            var dots = known == Known.Seen ? Shade(UnknownInk, 0.8f) : Shade(UnknownInk, 0.5f);
+            var dots = Shade(UnknownInk, 0.5f);
             int mid = by + StripRows / 2;
             canvas.Put(bx + BoxW / 2 - 2, mid, '·', dots);
             canvas.Put(bx + BoxW / 2, mid, '·', dots);
@@ -2269,7 +2262,7 @@ public sealed class LocationMap
         if (known == Known.Unknown) return new("an unknown area", false);
         string tenure = TenureLabel(_laidOut, area);
         string state = _paintedHere != null && area.Id == _paintedHere.Id ? "you are here"
-                     : known == Known.Visited ? "visited" : "seen, not visited";
+                     : "visited";
         return new($"{area.DisplayName} · {tenure} · {state}", false);
     }
 

@@ -98,12 +98,10 @@ public class Scene
     public HashSet<string> TakenLinks { get; set; } = new();
 
     /// <summary>
-    /// Areas and ways an observation has taken in (<see cref="AreaVisits.See"/>). Shared with the
+    /// Ways an observation has taken in (<see cref="AreaVisits.See"/>), by the key of
+    /// <see cref="TakenLinks"/>: known as ways, never the areas at their far ends. Shared with the
     /// protagonist's <c>MentalMap</c>, as <see cref="VisitedAreas"/>.
     /// </summary>
-    public HashSet<string> SeenAreas { get; set; } = new();
-
-    /// <inheritdoc cref="SeenAreas"/>
     public HashSet<string> SeenLinks { get; set; } = new();
 
     /// <summary>

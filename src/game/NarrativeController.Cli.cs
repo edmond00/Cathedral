@@ -681,9 +681,13 @@ public partial class NarrativeController
                 outp.Add(connector == null
                     ? $"map taken between {string.Join(" and ", new[] { a.DisplayName, b.DisplayName }.OrderBy(n => n, StringComparer.Ordinal))}"
                     : $"map taken {connector.DisplayName}");
-            foreach (var area in _scene.AllAreas.Where(a => _scene.SeenAreas.Contains(a.StableKey)
-                                                         && !_scene.VisitedAreas.Contains(a.StableKey)))
-                outp.Add($"map seen {area.DisplayName}");
+            // The ways an observation took in and nobody has gone by: known as ways, the areas at
+            // their far ends not (an area is visited or unknown).
+            foreach (var (a, b, key, connector) in AreaVisits.AllLinks(_scene)
+                         .Where(l => _scene.SeenLinks.Contains(l.Key) && !_scene.TakenLinks.Contains(l.Key)))
+                outp.Add(connector == null
+                    ? $"map seen-way between {string.Join(" and ", new[] { a.DisplayName, b.DisplayName }.OrderBy(n => n, StringComparer.Ordinal))}"
+                    : $"map seen-way {connector.DisplayName}");
             // Whether the legend was drawn in the last frame (not under the pointer, nor under a box).
             outp.Add($"map legend={(NarrationLegend.Drawn != null ? "shown" : "hidden")}");
             // The card lit under the pointer, a click on which walks there (point card).

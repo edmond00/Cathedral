@@ -1064,10 +1064,17 @@ for the plain way between neighbours as for a door. It used to be "a neighbour a
 and a member sent back to an area to look at something walked there by a way nobody had ever
 taken; two areas each reached by other ways are not thereby joined. A plain way never taken that
 leads to ground already stood on is an act like any other, and teaches what a new way back teaches
-(`IsNewWayBack`, the way-back lessons). **A path's passed areas are seen, not visited**
-(`AreaVisits.Move`): following a track used to record the areas it ran past as stood in and the
-plain ways between them as taken, so the player could then walk for nothing to a barn they had
-only gone by. The path itself is the way now known. **And a free walk by a path goes along the path's own line**
+(`IsNewWayBack`, the way-back lessons). **An area is visited or unknown, and only standing in it
+visits it** (`AreaVisits.Move`): following a track used to record the areas it ran past as stood in
+and the plain ways between them as taken, so the player could then walk for nothing to a barn they
+had only gone by. The path itself is the way now known. **A move that walks through other areas
+records only where it ends** — behind somebody followed, stalked or tracked, led to premises,
+presented: every area and way of such a walk used to be recorded, and LEAVE then walked back through
+rooms nobody had stood in, whose scene had never been told and whose card had no picture
+(`cli/system/leave_known_route.cli`). `BackReach` also enters only areas stood in, whatever recorded
+the way. There used to be a third state between them, an area *seen* (named and dimmed, no picture,
+no free walk), from a way looked at or a path followed past it; it decided nothing, and read on the
+map as a place visited. **And a free walk by a path goes along the path's own line**
 (`WalkTo`, `Leave`), as the act that followed it did: it used to be opened up into the areas the
 path runs past (`ThroughPaths`) and walked card by card through them, where nobody had stood. They
 are still weighed for whoever would stop the walk, and only a walk stopped in one goes into it.
@@ -2104,7 +2111,7 @@ made every verb and every outcome answer how it bore on a recording (35 verb fil
 ### Mental maps: what is remembered of a place
 
 **`MentalMap`** (`src/game/narrative/routines/MentalMap.cs`) is one location as the protagonist
-remembers it: the four `AreaVisits` stores (visited, taken, seen areas, seen links), the things and
+remembers it: the three `AreaVisits` stores (visited areas, taken links, seen links), the things and
 people an observation has taken in there (`KnownElements`, by `ElementMemory.KeyOf` — see "Narration
 is played on the map") and the routines learned there. They used to live on `LocationInstanceState`, which never forgets; moved here, they
 are forgotten with the map. `Protagonist.MentalMaps` is the queue, oldest first, as many as
@@ -2956,8 +2963,8 @@ it asks, so older scripts are unchanged), `click period <name>` chooses, `inspec
 
 **Every move an act makes is walked on the map** — the commit's, an introduction's walk and a lead
 to premises (`MoveOnMap`). The mover's token leaves its card and walks a cell a step from the middle
-of the card left, along the line of each way `AreaVisits.Move` recorded, to the middle of the card
-reached. A line is walked by its **net**, not its own cell list: a branch's list starts at the
+of the card left, along the line of each way of the walk `AreaVisits.Move` returns, to the middle of
+the card reached. A line is walked by its **net**, not its own cell list: a branch's list starts at the
 junction where it left its trunk. For the same reason a way's knowledge is painted along `Link.Path`,
 its whole run card to card, or the trunk stretch of a way taken stayed dim. A move with no walk the
 map draws is a jump, card to card. It plays after the time box when an act moves both (a stalk).
@@ -2968,11 +2975,12 @@ Instant under `--cli` (and `CliIsIdle` counts it busy until it has ended), real 
 the visit stores across `AreaVisits.Move`, and until the glyph is on a way or in a card that key is
 held back from the paint.
 
-**Seen is what an observation took in, nothing else.** An observation's commit reaches
-`AreaVisits.See`: a neighbouring area looked at, or a connector (door, stair, path, climb, view) and
-the area at its far end, from where the member stood. Walking through an area
-does not make its neighbours seen — that was the first rule and it was wrong. `inspect map` lists
-`map seen <area>`. `cli/system/map_visits.cli`.
+**Seen is what an observation took in, nothing else, and only a way is seen.** An observation's
+commit reaches `AreaVisits.See`: the way to a neighbouring area looked at, or a connector (door,
+stair, path, climb, view). A way seen wears its letter and is drawn a shade brighter; the area at its
+far end stays unknown until it is stood in. Walking through an area does not make its neighbours
+seen — that was the first rule and it was wrong. `inspect map` lists `map seen-way <way>` for a way
+seen and not gone by. `cli/system/map_visits.cli`.
 
 **A way already known is walked on the map, for nothing, and is no act.** `AreaVisits.IsWayBack` — a
 neighbour already stood in, or a connector (not a view) already gone by, not a door locked against the

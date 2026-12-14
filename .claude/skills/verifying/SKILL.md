@@ -196,7 +196,12 @@ Run `help` for the authoritative list. The essentials:
                             `inspect map` ends on `map walk from <A> to <B> … via=line|jump`;
                             a free walk also names the areas it went by, `walk from Test Field
                             to Test Yard by way of Test Shore > Test Yard`, which is how a
-                            script asserts WHICH known ways were taken)
+                            script asserts WHICH known ways were taken; so does an act's walk
+                            behind somebody, `… via=line,line by way of Courtyard > Storage
+                            Shed`, though it visits only its end, and a LEAVE, `walk out from
+                            <A> by way of …`. Before it, `map visited <area>`, `map taken
+                            <way>` and `map seen-way <way>` (looked at, never gone by) — an area
+                            is visited or unknown, there is no area seen)
   click observe <kind|name> [in <area>] [with <mm-id>]
                             an unobserved symbol on the narration map: the mind paired with it
                             looks at it, or turns from it. No popup follows — every symbol
@@ -442,7 +447,7 @@ Run `help` for the authoritative list. The essentials:
                             `expect-state will will lockpicking steps=2` and
                             `expect-state trees area=Test Yard` both read as written;
                             `mental-maps` each map remembered, oldest first
-                            (`mental-map location= name= locked= routines= visited= seen=`)
+                            (`mental-map location= name= locked= routines= visited= hours=`)
                             and `mental-maps used= usable= grid=`;
                             `pointer-label` what the mouse-following popup shows (a map's label
                             above the pointer, the world map's location name), as
