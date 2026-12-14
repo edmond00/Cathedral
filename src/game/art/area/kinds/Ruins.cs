@@ -6,9 +6,9 @@ namespace Cathedral.Game.AreaArt;
 /// (<see cref="Surround.Features"/>): an anvil is the old smithy, a chest the undercroft. Then the
 /// country (<see cref="Surround.Terrain"/>: walls drowned in sand, a stair swallowed by roots), a
 /// statue (the roofless hall, or a temple's columns), a ruin inside a living place (foundations), the
-/// rubble of a ruin of several areas (the fallen gate, then runs of old wall), what the place was
-/// (<see cref="Surround.Was"/>: a castle leaves a broken tower, a temple its columns), and failing
-/// those the seed. The ruins of one place are dealt different pictures
+/// rubble of a ruin of several areas (the fallen gate, then runs of old wall or, in a castle, a torn
+/// tower), what the place was (<see cref="Surround.Was"/>: a castle leaves a broken tower, a temple
+/// its columns), and failing those the seed. The ruins of one place are dealt different pictures
 /// (<see cref="Surround.Deal"/>), and what the place was shapes its windows and its stone throughout.
 /// </summary>
 public sealed class RuinArt : LandArt
@@ -47,9 +47,12 @@ public sealed class RuinArt : LandArt
         // A ruin inside a living place (the old foundations by a temple, the workers' village under a
         // pyramid) is what is left of something older and lower, whatever lies about in it.
         if (a.Landmark is not (Landmark.Ruin or Landmark.None)) return roll % 3 == 0 ? Kind.Columns : Kind.Foundations;
-        // The rubble of a ruin of several areas: its first is the gate, the rest runs of wall.
-        if (a.Has(Feature.Rubble) && a.Siblings > 1) return a.Sibling == 0 ? Kind.Gate : Kind.Wall;
-        if (a.Built is Landmark.Castle or Landmark.Fortress or Landmark.StarFort) return a.Deal(2, roll) == 0 ? Kind.Tower : Kind.Wall;
+        bool castleLike = a.Built is Landmark.Castle or Landmark.Fortress or Landmark.StarFort;
+        // The rubble of a ruin of several areas: its first is the gate, the rest runs of wall, and in a
+        // castle every other one a torn tower standing in its curtain.
+        if (a.Has(Feature.Rubble) && a.Siblings > 1)
+            return a.Sibling == 0 ? Kind.Gate : castleLike && a.Sibling % 2 == 1 ? Kind.Tower : Kind.Wall;
+        if (castleLike) return a.Deal(2, roll) == 0 ? Kind.Tower : Kind.Wall;
         if (templeLike) return a.Deal(2, roll) == 0 ? Kind.Columns : Kind.Hall;
         if (a.Built is Landmark.Pyramid) return Kind.Foundations;
         var all = new[] { Kind.Hall, Kind.Gate, Kind.Columns, Kind.Tower, Kind.Wall, Kind.Foundations, Kind.Undercroft, Kind.Buried, Kind.Overgrown };

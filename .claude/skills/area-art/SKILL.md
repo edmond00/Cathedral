@@ -160,7 +160,8 @@ pattern to follow when a place is a built or carved thing seen from inside it:
   kit draws a tree there). Faces of wall (`Wall`, `PaintFace`: ashlar, courses broken off a block at a
   time, arches, ivy, a stone set in it), columns, fallen blocks and drums, drifts of sand or turf. Ten
   compositions, chosen in `RuinArt.Choose`: an anvil or a chest, then `Terrain`, a statue, a ruin
-  inside a living place (`Landmark` not `Ruin`), rubble among several areas (`Sibling`), `Built`, and
+  inside a living place (`Landmark` not `Ruin`), rubble among several areas (`Sibling`; a castle's
+  alternate wall and tower), `Built`, and
   last `Deal`. Keep the country ahead of the features most areas have: rubble lies in nearly every
   ruin, and checked first it made every ruin outside a ruin site the same fallen gate.
 - `MoatScene` (`kinds/Moat.cs`): the curtain and its towers across the water, its reflection, the
