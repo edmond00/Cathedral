@@ -10,8 +10,9 @@ namespace Cathedral.Game;
 /// map's own — a dim gold glyph, a dark grey word, a dark frame — so the cards and what a click acts
 /// on stay what the eye finds first. The letters a way wears once known (D, S, P…) are not in it:
 /// they are read on the line itself, and the pointer's label says what each is.
-/// <para>It goes while the pointer is over it, so nothing of the map is ever out of reach beneath it:
-/// what stands there is seen, pointed at and clicked as anywhere else.</para>
+/// <para>It lies over the map, and the pointer over it is over nothing of the map: what it covers
+/// is neither pointed at nor clicked until the map is panned. The foot of the map is mostly empty —
+/// the trees grow upward.</para>
 /// </summary>
 public static class NarrationLegend
 {
@@ -62,19 +63,14 @@ public static class NarrationLegend
         return (left - 2, mapBottom - h + 1, w, h);
     }
 
-    /// <summary>Whether the cartouche is drawn with the pointer at (<paramref name="px"/>,
-    /// <paramref name="py"/>): not while it is over it.</summary>
-    public static bool Shown(int left, int mapBottom, int px, int py)
-    {
-        var (x, y, w, h) = Rect(left, mapBottom);
-        return !(px >= x && px < x + w && py >= y && py < y + h);
-    }
+    /// <summary>Whether (<paramref name="x"/>, <paramref name="y"/>) is a cell of the cartouche
+    /// drawn in the last frame: the pointer there is over the legend, and over nothing of the map.</summary>
+    public static bool Under(int x, int y)
+        => Drawn is { } d && x >= d.X && y >= d.Y && x < d.X + d.Cells.GetLength(0) && y < d.Y + d.Cells.GetLength(1);
 
-    /// <summary>Draws the cartouche at the map's foot on the left, unless the pointer is over it.</summary>
-    public static void Draw(TerminalHUD t, int left, int mapBottom, int px, int py)
+    /// <summary>Draws the cartouche at the map's foot on the left.</summary>
+    public static void Draw(TerminalHUD t, int left, int mapBottom)
     {
-        Drawn = null;
-        if (!Shown(left, mapBottom, px, py)) return;
         var (x0, y0, w, h) = Rect(left, mapBottom);
         t.FillRect(x0, y0, w, h, ' ', WordInk, Ground);
         t.DrawBox(x0, y0, w, h, BoxStyle.Double, FrameInk, Ground);

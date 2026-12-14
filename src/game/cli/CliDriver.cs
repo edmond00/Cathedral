@@ -506,7 +506,8 @@ public sealed class CliDriver
                                     that opened it), by whom it was with or `last`: the replies
                                     chosen, how it ended and its chips are then on screen
           point exit                hover the way out of the place
-          point legend              hover the legend at the map's foot, which goes while pointed at
+          point legend              hover the legend at the map's foot: over it the pointer is over
+                                    nothing of the map it covers
           point scene               hover the eye before the played member's area name: the
                                     scene's text is read at the bottom (`inspect scene` reading=yes)
           point organ <part-id>     hover an organ part on the Anatomy tab's body art (right_arm,
@@ -1436,7 +1437,7 @@ public sealed class CliDriver
             CliMode.Emit("ok: pointed at the way out");
             return;
         }
-        // The legend's cartouche at the map's foot: it goes while the pointer is over it.
+        // The legend's cartouche at the map's foot: over it the pointer is over nothing of the map.
         if (a.Length >= 1 && a[0].Equals("legend", StringComparison.OrdinalIgnoreCase))
         {
             if (_game.CliNarration?.CliLegendCell() is not { } cell) { CliMode.Emit("error: no legend on screen"); return; }

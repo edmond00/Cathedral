@@ -140,7 +140,7 @@ public partial class NarrativeController
                        || _result != null || _sceneOpen != null || SpentBoxUp
                        || (_hovered is SceneSymbol && SceneHere() != null)
                        || (_hovered is NodeSymbol { Node: var read } && ReadingOf(read) != null);
-        _ui.RenderLegend(_lastMouseX, _lastMouseY, covered);
+        _ui.RenderLegend(covered);
         // A tick as the tree's cells grow.
         if (_overlay.TakeTick()) _ambianceEngine?.PlaySoundEffect(SoundEffectType.GlyphTick);
 
@@ -793,8 +793,10 @@ public partial class NarrativeController
             return;
         }
 
-        if (_map.SetHover(mouseX, mouseY)) PlayHoverSound();
-        var under = _map.IconAt(mouseX, mouseY) as MapSymbol;
+        // Over the legend the pointer is over nothing of the map it covers.
+        bool onLegend = NarrationLegend.Under(mouseX, mouseY);
+        if (_map.SetHover(onLegend ? -1 : mouseX, onLegend ? -1 : mouseY)) PlayHoverSound();
+        var under = onLegend ? null : _map.IconAt(mouseX, mouseY) as MapSymbol;
         if (!Equals(under, _hovered))
         {
             _hovered = under;
@@ -804,7 +806,7 @@ public partial class NarrativeController
 
         // A card a click would walk to is lit, and ticks as the pointer comes onto it. A symbol on
         // it is what the pointer is over then, not the card.
-        var card = under == null && _map.AreaAt(mouseX, mouseY) is { } area && CanWalkTo(area) ? area.Id : (Guid?)null;
+        var card = under == null && !onLegend && _map.AreaAt(mouseX, mouseY) is { } area && CanWalkTo(area) ? area.Id : (Guid?)null;
         if (card != _hoveredCard)
         {
             _hoveredCard = card;
@@ -891,6 +893,9 @@ public partial class NarrativeController
             if (button >= 0) ClickSpent(button);
             return;
         }
+
+        // The legend covers the map's foot: a press on it reaches nothing beneath it.
+        if (NarrationLegend.Under(mouseX, mouseY)) return;
 
         // The map's pan pad sits in the panel's top-right corner.
         if (_map.HandleClick(mouseX, mouseY))

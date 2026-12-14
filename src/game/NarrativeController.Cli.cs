@@ -435,7 +435,9 @@ public partial class NarrativeController
         // walk) may have moved them since: paint now, or the pointer lands where a symbol was.
         RenderPanel();
         if (_map.CellOf(tag => Equals(tag, symbol)) is not { } cell) return null;
-        if (_map.ScreenCellOf(cell.X, cell.Y) == null) _map.CentreOnCell(cell.X, cell.Y);
+        // Off the screen, or under the legend (where the pointer reaches nothing of the map): panned.
+        if (_map.ScreenCellOf(cell.X, cell.Y) is not { } seen || NarrationLegend.Under(seen.X, seen.Y))
+            _map.CentreOnCell(cell.X, cell.Y);
         return _map.ScreenCellOf(cell.X, cell.Y);
     }
 
@@ -445,7 +447,8 @@ public partial class NarrativeController
         // With the out-of-points box up the way out is its first button, not the glyph under it.
         if (SpentBoxUp && _spentRegions.Count > 0) return (_spentRegions[0].X + 2, _spentRegions[0].Y);
         if (!Exploring || _map.ExitCellOf(_scene) is not { } cell) return null;
-        if (_map.ScreenCellOf(cell.X, cell.Y) == null) _map.CentreOnCell(cell.X, cell.Y);
+        if (_map.ScreenCellOf(cell.X, cell.Y) is not { } seen || NarrationLegend.Under(seen.X, seen.Y))
+            _map.CentreOnCell(cell.X, cell.Y);
         return _map.ScreenCellOf(cell.X, cell.Y);
     }
 
@@ -657,6 +660,10 @@ public partial class NarrativeController
         {
             foreach (var area in _scene.AllAreas.Where(a => _scene.VisitedAreas.Contains(a.StableKey)))
                 outp.Add($"map visited {area.DisplayName}");
+            // The visited cards drawn with their picture (a remembered one at once; a new one once its scene is shown whole).
+            foreach (var area in _scene.AllAreas.Where(a => _scene.VisitedAreas.Contains(a.StableKey)
+                                                         && (_map.StripShown?.Invoke(a) ?? true)))
+                outp.Add($"map picture {area.DisplayName}");
             foreach (var (a, b, key, connector) in AreaVisits.AllLinks(_scene).Where(l => _scene.TakenLinks.Contains(l.Key)))
                 outp.Add(connector == null
                     ? $"map taken between {string.Join(" and ", new[] { a.DisplayName, b.DisplayName }.OrderBy(n => n, StringComparer.Ordinal))}"

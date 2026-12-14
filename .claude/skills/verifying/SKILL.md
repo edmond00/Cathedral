@@ -167,8 +167,9 @@ Run `help` for the authoritative list. The essentials:
                             comes back to the map under an INTERRUPTED result box, which
                             `click continue` takes down
   point exit                hover the way out: LEAVE, or RUNAWAY
-  point legend              hover the legend's cartouche at the narration map's foot, which
-                            goes while pointed at (`inspect map` → `map legend=shown|hidden`)
+  point legend              hover the legend's cartouche at the narration map's foot. It stays
+                            (`inspect map` → `map legend=shown|hidden`), and the pointer over it
+                            is over nothing of the map (`map hover-card=none`, no label)
   point scene               hover the eye (ʘ) before the played member's area name on the narration map: the
                             last scene told there is read at the bottom, as any symbol's text is.
                             `inspect scene` then reads `reading=yes` (and `eye=yes|no` whether it is drawn).

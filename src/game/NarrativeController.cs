@@ -192,6 +192,7 @@ public partial class NarrativeController
     private void AdoptScene(Scene.Scene scene)
     {
         _scene        = scene;
+        _seenBefore   = new HashSet<string>(scene.SeenPeriods.Keys);
         _graph        = new SceneSyntheticGraphFactory(scene, _locationId, _protagonist).GenerateGraph(_locationId);
         _npcPlacement = new SceneNpcPlacement(scene, _graph.AllNodes.Values);
 

@@ -866,7 +866,12 @@ described in places below; their layout engine is the same, turned upward.
   off its glyph's ink (`GlyphInk.Quarters`), boxed down to the strip, put through `StripGamma` and
   fitted with the best of the 15 masks. It is drawn only for a visited area, and — where the scene
   box opens by itself — only once its scene has been shown whole (`StripShown`,
-  `NarrativeController.StripShown`); before that, three dots. Darkened and greyed by the map
+  `NarrativeController.StripShown`); before that, three dots. **An area seen on an earlier visit
+  carries its picture at once** (`_seenBefore`: the keys of `Scene.SeenPeriods` as the visit opens,
+  the mental map's), and with it the tips on its frame: coming back, the known cards are shown as
+  they were left and a click walks to them by the ways gone by (`TakenLinks`, also the map's), before
+  their scene is told again. `inspect map` lists `map picture <area>` for each card that has its
+  picture. `cli/system/known_areas_return.cli`. Darkened and greyed by the map
   (`Faded`), never made more purple. Tree, roots and tips are drawn over it.
   **The menu maps carry it too** (`LocationMap.Pictures`: the Chorography tab and the routine
   box, `MenuStripRows` = 6 on their 18-wide cards), each visited card at **the hour it was last
@@ -1269,12 +1274,16 @@ wants a word in it.
 
 - **The letters a known way wears (D, S, P, C, W, X, ^, I) are not in it.** A way is clicked on its
   line, whatever its letter, and the pointer's label says what it is.
-- **It goes while the pointer is over it** (`NarrationLegend.Shown`), so nothing of the map is out of
-  reach beneath it. **And while a box holds the map** — the dice, the time box, the preview, a result,
+- **It stays while the pointer is over it**: the trees grow upward and the map's foot is mostly
+  empty. The pointer over it is over nothing of the map it covers (`NarrationLegend.Under`, read in
+  `OnMouseMove` and `OnMouseClick`): no hover, no label, no click. Something that does stand under it
+  is reached by panning the map (the arrow keys); the CLI's `point` and `click` pan a symbol or a
+  card out from under it by themselves. It used to go while pointed at, which flashed it away
+  whenever the pointer crossed the foot of the map. **It goes while a box holds the map** — the dice, the time box, the preview, a result,
   the scene opened again, the out-of-points box — or the reading box at the foot holds what the
   pointer is over: the legend is for reading the map, and drawn under a box it showed in fragments
   round its edges. `inspect map` reads `map legend=shown|hidden`; `point legend` puts the pointer
-  on it. Not in the childhood's blackout. **`expect` leaves out the cells it wrote**
+  on it (`map hover-card=none`, no label). Not in the childhood's blackout. **`expect` leaves out the cells it wrote**
   (`NarrationLegend.Drawn`, `Holds`): it names every symbol, so `expect ⊘` or `expect-not ①` would
   otherwise be answered by the key and not the map. `expect-legend` reads them too.
   `cli/system/narration_legend.cli`.

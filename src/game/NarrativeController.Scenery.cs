@@ -140,9 +140,17 @@ public partial class NarrativeController
         }
     }
 
-    /// <summary>Whether a scene of <paramref name="area"/> was shown this visit with its picture whole: its card may carry it.</summary>
+    /// <summary>
+    /// Whether <paramref name="area"/>'s card may carry its picture: its scene was shown whole this
+    /// visit, or it was seen on an earlier one — the place remembers it, and a card the party already
+    /// knows is not three dots again until its scene is told anew.
+    /// </summary>
     private bool StripShown(Area area)
-        => _scenesTold.Any(s => s.Area.Id == area.Id && s.Picture is { Revealed: true });
+        => _seenBefore.Contains(area.StableKey)
+        || _scenesTold.Any(s => s.Area.Id == area.Id && s.Picture is { Revealed: true });
+
+    /// <summary>The areas the mental map had an hour for when the visit began (<see cref="Scene.Scene.SeenPeriods"/>).</summary>
+    private HashSet<string> _seenBefore = new();
 
     /// <summary>
     /// The scene told of where the played member stands, to be shown again: of this hour if it was

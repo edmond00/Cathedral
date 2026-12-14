@@ -87,12 +87,11 @@ public class NarrativeUI : TerminalPanelUI
     }
 
     /// <summary>The map's legend, the cartouche in its corner (<see cref="NarrationLegend"/>); not
-    /// while the pointer at (<paramref name="px"/>, <paramref name="py"/>) is over it, nor while a box
-    /// is <paramref name="covered"/> over the map.</summary>
-    public void RenderLegend(int px, int py, bool covered)
+    /// while a box is <paramref name="covered"/> over the map.</summary>
+    public void RenderLegend(bool covered)
     {
         if (Blackout || covered) { NarrationLegend.Forget(); return; }
-        NarrationLegend.Draw(_terminal, _layout.CONTENT_START_X, _layout.CONTENT_END_Y, px, py);
+        NarrationLegend.Draw(_terminal, _layout.CONTENT_START_X, _layout.CONTENT_END_Y);
     }
 
     /// <summary>The middle cell of the legend's cartouche, for a script to point at; null in the blackout.</summary>
