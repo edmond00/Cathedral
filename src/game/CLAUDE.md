@@ -639,8 +639,12 @@ coverage is read from `FontMetrics.GetAvailableCodePoints()`.
 
 **Every card shows its tray, visited or not.** What stands in a place nobody has been to — a
 person, an enemy, a thing — is on its card, so the map says where things are before anybody goes;
-it answers no click until a known way leads there (`IsEnabled`: `_frameReach`), is drawn grey (an
-enemy dark purple), and its label says "no known way there". An observed person who walks into an
+it answers no click but on the card where the played member stands (`IsEnabled`'s `Within`), is
+drawn grey (an enemy dark purple), and its label says "no known way there" or, on a card a known
+way leads to, "go there to look": **what stands in another area is looked at from there**, the
+member walking to it first by a click on its card. It used to be clickable on any card a known way
+reached, the member walked there by the click; that read as looking across the map, and made a
+visited card's symbols a second way of walking. `cli/system/observe_only_here.cli`. An observed person who walks into an
 unvisited area takes their tree to that card for the same reason.
 
 **A way stands on its line** (`WaySymbol(key)`, the `AreaVisits` key of the line): the plain way
@@ -864,7 +868,7 @@ described in places below; their layout engine is the same, turned upward.
   `look again`. The two opening phases keep their whole sentences (`observe · a memory`), which teach.
 - **Every other card shows its tray and nothing else**, plain and dim (`_plain`, no lit ground).
   **Only the current area answers**: `IsEnabled(WaySymbol)` needs the way's end to be the member's
-  area, and `FoldedAway` asks `Elsewhere`. Walking (`click area`) to a known area is still free; it
+  area, a tray or content symbol the member's own area (`Within`), and `FoldedAway` asks `Elsewhere`. Walking (`click area`) to a known area is still free; it
   changes the tree shown.
 - **The card's picture** (`LocationMap.PaintStrip`, the card's first `StripRows` = 9 rows of 12, the
   card 26 wide): the area's scene picture (`AreaPictures.Strip`) reduced by its light to the four
@@ -1067,10 +1071,11 @@ only gone by. The path itself is the way now known. **And a free walk by a path 
 (`WalkTo`, `Leave`), as the act that followed it did: it used to be opened up into the areas the
 path runs past (`ThroughPaths`) and walked card by card through them, where nobody had stood. They
 are still weighed for whoever would stop the walk, and only a walk stopped in one goes into it.
-`cli/system/walk_path_not_through.cli`. A click on a card does it; so does acting on, or looking at, something in another
-area. It replaced the Go Back verb, which priced the same walk at a difficulty-2 roll and asked for
+`cli/system/walk_path_not_through.cli`. A click on a card does it; so does acting on something in another area (an act thought of
+there). Looking at something in another area is not offered: the member walks there first. It replaced the Go Back verb, which priced the same walk at a difficulty-2 roll and asked for
 its destination on a second map. A move along a way *not* yet taken is still an act: a thought on
-the way's symbol and a roll. Thinking needs no presence; looking and acting do.
+the way's symbol and a roll. Thinking needs no presence; looking and acting do — and looking asks the member to be there
+already, not to be walked there by the click.
 
 **The walk stops where somebody would confront the walker, with no roll.** Every area on the way
 but the last is weighed as though the member stood in it (`ConfrontationAt`, the areas a path runs

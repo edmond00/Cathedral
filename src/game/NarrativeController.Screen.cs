@@ -474,7 +474,9 @@ public partial class NarrativeController
                 ToolSymbol { Act: var beside }       => FoldedAway(beside),
                 _ => false,
             }) return false;
-        bool Within(Area where) => confrontation == null ? _frameReach.ContainsKey(where.Id) : where.Id == _pov.Where.Id;
+        // What is looked at is looked at from where the member stands: what stands in another area,
+        // visited or not, answers once they have walked there.
+        bool Within(Area where) => where.Id == _pov.Where.Id;
         switch (symbol)
         {
             // Another member is played by a click on their token — one who can still do something:
@@ -589,6 +591,9 @@ public partial class NarrativeController
             // What stands where no known way leads is told, and cannot be looked at from here.
             TraySymbol tray when Exploring && !_frameReach.ContainsKey(tray.Area.Id)
                                             => new("no known way there", false),
+            // What stands in another area is looked at from there: the member walks there first.
+            TraySymbol tray when Exploring && tray.Area.Id != _pov.Where.Id
+                                            => new("go there to look", false),
             // The one symbol the childhood opens on is whoever is remembering.
             TraySymbol when MinimalScreen   => new("observe · myself", enabled),
             // A thing is named once it is known, and by its kind before; the mind that would look

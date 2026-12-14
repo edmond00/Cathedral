@@ -216,7 +216,7 @@ modus mentis answers is decided by fit.
 6. When 2 or more ways join the same 2 areas, each is observed separately and has its own pairing.
 7. A way is the same way from both its ends. It is observed once, from the end the character stands at.
 8. Nothing is observed unasked. Arriving in a place observes no thing; the area as a whole is described for free instead (below).
-9. Observing needs presence. The character first walks to the area by known ways (§1), and cannot observe what it cannot reach that way.
+9. Observing needs presence. Only a thing in the area where the character stands can be observed. A thing in any other area, visited or not, can be observed only after the character has walked there (§1).
 
 ### The look at the whole place
 
