@@ -86,13 +86,21 @@ public class NarrativeUI : TerminalPanelUI
         DrawSideRails();
     }
 
-    /// <summary>The map's legend, in the design on trial (<see cref="NarrationLegend"/>).</summary>
-    public void RenderLegend()
+    /// <summary>The map's legend, the cartouche in its corner (<see cref="NarrationLegend"/>); not
+    /// while the pointer at (<paramref name="px"/>, <paramref name="py"/>) is over it, nor while a box
+    /// is <paramref name="covered"/> over the map.</summary>
+    public void RenderLegend(int px, int py, bool covered)
     {
-        if (!NarrationLegend.On || Blackout) return;
-        NarrationLegend.Draw(_terminal, _layout.CONTENT_START_X, _layout.CONTENT_END_X,
-            _layout.TOP_PADDING + 1, _layout.CONTENT_START_Y, _layout.CONTENT_END_Y,
-            _layout.SEPARATOR_Y, _layout.STATUS_BAR_Y, Ground);
+        if (Blackout || covered) { NarrationLegend.Forget(); return; }
+        NarrationLegend.Draw(_terminal, _layout.CONTENT_START_X, _layout.CONTENT_END_Y, px, py);
+    }
+
+    /// <summary>The middle cell of the legend's cartouche, for a script to point at; null in the blackout.</summary>
+    public (int X, int Y)? LegendCell()
+    {
+        if (Blackout) return null;
+        var (x, y, w, h) = NarrationLegend.Rect(_layout.CONTENT_START_X, _layout.CONTENT_END_Y);
+        return (x + w / 2, y + h / 2);
     }
 
     // The map is drawn in grounds as much as in glyphs, so it is darkened in place — hue kept —

@@ -449,6 +449,9 @@ public partial class NarrativeController
         return _map.ScreenCellOf(cell.X, cell.Y);
     }
 
+    /// <summary>The middle of the legend's cartouche at the map's foot; null where none is drawn.</summary>
+    public (int X, int Y)? CliLegendCell() => MinimalScreen ? null : _ui.LegendCell();
+
     /// <summary>
     /// The screen cell of the eye before the name of where the played member stands, panned into
     /// view; null when no scene was told there (no eye is drawn).
@@ -661,6 +664,8 @@ public partial class NarrativeController
             foreach (var area in _scene.AllAreas.Where(a => _scene.SeenAreas.Contains(a.StableKey)
                                                          && !_scene.VisitedAreas.Contains(a.StableKey)))
                 outp.Add($"map seen {area.DisplayName}");
+            // Whether the legend was drawn in the last frame (not under the pointer, nor under a box).
+            outp.Add($"map legend={(NarrationLegend.Drawn != null ? "shown" : "hidden")}");
             // The card lit under the pointer, a click on which walks there (point card).
             outp.Add($"map hover-card={(_hoveredCard is { } lit && _scene.AllAreas.FirstOrDefault(a => a.Id == lit) is { } litArea ? litArea.DisplayName : "none")}");
             if (_lastWalk != null) outp.Add($"map {_lastWalk}");

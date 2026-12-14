@@ -1256,14 +1256,30 @@ puts the pointer on the eye before the played member's area name, `click scene` 
 because the box takes the screen one tick after a walk or a result frees it.
 `cli/system/scene_observation.cli`, `scene_observation_getup.cli`.
 
-#### The legend on the pause menu
+#### The legend: a cartouche at the map's foot
 
-Paused over a narration (`MenuReturnMode` is `LocationInteraction`, `GetUp` or
-`ChildhoodReminescence`), the main menu carries a legend of the map above its title
-(`MapLegend`, `MainMenuRenderer.ShowMapLegend`): what stands in a place on the left, what a mind
-made of it on the right, and the three inks with the clickable ground on the last line. It draws
-the very `Config.Symbols` glyphs the map does, so a glyph changed there changes here; a new kind of
-symbol on the map wants a line in it.
+The narration's map carries its own legend (`NarrationLegend`), drawn after the map and before any
+box, in its bottom-left corner as an old map keeps one: a double frame with a fleuron at two corners
+and " ❧ legenda ☙ " in its top edge, and every symbol with one word ("you", "thing", "think",
+"means", "won", "refused"…), read down four columns. It is drawn in inks that sit **under** the
+map's own — a dim gold glyph, a dark grey word, a dark frame on a near-black ground, the three that
+mean loss or an enemy in a dark purple — so the cards and what a click acts on stay what the eye
+finds first. It draws the very `Config.Symbols` glyphs the map does; a new kind of symbol on the map
+wants a word in it.
+
+- **The letters a known way wears (D, S, P, C, W, X, ^, I) are not in it.** A way is clicked on its
+  line, whatever its letter, and the pointer's label says what it is.
+- **It goes while the pointer is over it** (`NarrationLegend.Shown`), so nothing of the map is out of
+  reach beneath it. **And while a box holds the map** — the dice, the time box, the preview, a result,
+  the scene opened again, the out-of-points box — or the reading box at the foot holds what the
+  pointer is over: the legend is for reading the map, and drawn under a box it showed in fragments
+  round its edges. `inspect map` reads `map legend=shown|hidden`; `point legend` puts the pointer
+  on it. Not in the childhood's blackout. **`expect` leaves out the cells it wrote**
+  (`NarrationLegend.Drawn`, `Holds`): it names every symbol, so `expect ⊘` or `expect-not ①` would
+  otherwise be answered by the key and not the map. `expect-legend` reads them too.
+  `cli/system/narration_legend.cli`.
+- It replaced a legend on the pause menu, shown only when the menu was opened over a narration —
+  where nobody looks while reading the map.
 
 #### The two opening phases
 
@@ -2070,7 +2086,7 @@ are forgotten with the map. `Protagonist.MentalMaps` is the queue, oldest first,
   (☐/☑ the lock), the world porthole, and at the bottom `< n/N >` (steps the routines, centring the map on each; the first is selected by default and its icon blinks) over the selected routine's detail. The tab is Chorography, not Maps: every management tab opens with its first letter, so `ManagementMenuRenderer.CheckShortcuts` refuses two tabs sharing an initial. **The routine
   box** on the travel plan (`TravelRoutinesBox`) is the destination's map the same way (stepper, blink, arrows panning; an icon or the stepper selects, CONFIRM sets out), a walkable
   icon clickable, an unwalkable one grey with its reason on hover.
-- **The map has no legend, anywhere.** What the pointer is over — a card, a line, an icon, the pad —
+- **The menu maps have no legend** (the narration's has its cartouche, above). What the pointer is over — a card, a line, an icon, the pad —
   is named by `LocationMap.LabelAt` and put up by `LocationMap.ShowLabel` in the
   mouse-following popup (`PopupTerminalHUD`, lifted 1.5 cells off the pointer so it does not hide
   what it names): black on yellow when a click acts on it, black on grey when it only tells. The popup

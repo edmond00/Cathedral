@@ -143,7 +143,7 @@ Run `help` for the authoritative list. The essentials:
                             drives both, so this is the only way to assert that a choice survives
                             the cursor moving off it
   point card <area>         hover an area's card on the menu map shown (the Chorography tab, the routine
-                            box), panned into view. The location map has no legend: what the
+                            box), panned into view. A menu map has no legend: what the
                             pointer is over is named in a label above it, in the mouse-following
                             popup, which `dump` does not see — read it with `inspect pointer-label`
                             In the narration it hovers the card on the narration's own map: a
@@ -167,6 +167,8 @@ Run `help` for the authoritative list. The essentials:
                             comes back to the map under an INTERRUPTED result box, which
                             `click continue` takes down
   point exit                hover the way out: LEAVE, or RUNAWAY
+  point legend              hover the legend's cartouche at the narration map's foot, which
+                            goes while pointed at (`inspect map` → `map legend=shown|hidden`)
   point scene               hover the eye (ʘ) before the played member's area name on the narration map: the
                             last scene told there is read at the bottom, as any symbol's text is.
                             `inspect scene` then reads `reading=yes` (and `eye=yes|no` whether it is drawn).
@@ -496,6 +498,10 @@ Run `help` for the authoritative list. The essentials:
                             mind's best offer, so whatever ran instead is the proof (pair it with
                             `allow-flag-miss --goal-only`). See cli/verb/propose_to_buy/off_premises.cli
   expect <text> | expect-not <text>
+  expect-legend <text> | expect-not-legend <text>
+                            the same with the narration legend's cells read too. `expect` leaves
+                            out what the legend wrote (it names every symbol, so `expect ⊘` would
+                            always pass); a cell a box has written over is read as the box's
   crash-report [text]       force a crash report and preserve log.txt under a name the next launch
                             cannot overwrite. Asserts on its own behalf — it reads the preserved
                             copy back and fails naming any missing section, because `expect` scans

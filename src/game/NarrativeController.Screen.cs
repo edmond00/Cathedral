@@ -134,6 +134,13 @@ public partial class NarrativeController
         }
         else
             _ui.RenderMap(_map, _scene, _pov.Where, Period, _overlay);
+        // The legend lies on the map while the map is what is read: under a box, or while the reading
+        // box at the foot holds what the pointer is over, it is not drawn at all.
+        bool covered = _dice.IsVisible || _timeBox.IsVisible || _previewSession.IsActive || _loading != null
+                       || _result != null || _sceneOpen != null || SpentBoxUp
+                       || (_hovered is SceneSymbol && SceneHere() != null)
+                       || (_hovered is NodeSymbol { Node: var read } && ReadingOf(read) != null);
+        _ui.RenderLegend(_lastMouseX, _lastMouseY, covered);
         // A tick as the tree's cells grow.
         if (_overlay.TakeTick()) _ambianceEngine?.PlaySoundEffect(SoundEffectType.GlyphTick);
 
@@ -225,7 +232,6 @@ public partial class NarrativeController
         else if (_hovered is NodeSymbol { Node: var node } && ReadingOf(node) is { } reading)
             _ui.RenderReadingBox(reading.Title, reading.Text, node.Block?.OutcomeReports ?? node.Dialogue?.Reports, reading.Odds);
         _ui.RenderStatusBar(SceneInfoLine());
-        if (!MinimalScreen) _ui.RenderLegend();
     }
 
     /// <summary>

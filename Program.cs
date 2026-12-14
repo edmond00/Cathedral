@@ -1118,9 +1118,6 @@ for (int i = 0; i < args.Length; i++)
     if (args[i] == "--tree-growth")
         Cathedral.Config.Debug.TreeGrowthForced = true;
 
-    if (args[i] == "--legend-style" && i + 1 < args.Length && !args[i + 1].StartsWith("--"))
-        Cathedral.Config.Debug.LegendStyle = args[i + 1].ToLowerInvariant();
-
     if (args[i] == "--area-art-coarse")
         Cathedral.Game.AreaArt.AreaPictures.Scale = 1;
 

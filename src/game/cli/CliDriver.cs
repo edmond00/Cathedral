@@ -295,6 +295,8 @@ public sealed class CliDriver
                 case "advance":     CmdAdvance(rest);                 break;
                 case "expect":      CmdExpect(rest, expectPresent: true);  break;
                 case "expect-not":  CmdExpect(rest, expectPresent: false); break;
+                case "expect-legend":     CmdExpect(rest, expectPresent: true, legend: true);  break;
+                case "expect-not-legend": CmdExpect(rest, expectPresent: false, legend: true); break;
                 case "expect-verb": CmdExpectVerb(rest);              break;
                 case "expect-no-verb": CmdExpectNoVerb(rest);         break;
                 case "inspect":     CmdInspect(rest);                  break;
@@ -504,6 +506,7 @@ public sealed class CliDriver
                                     that opened it), by whom it was with or `last`: the replies
                                     chosen, how it ended and its chips are then on screen
           point exit                hover the way out of the place
+          point legend              hover the legend at the map's foot, which goes while pointed at
           point scene               hover the eye before the played member's area name: the
                                     scene's text is read at the bottom (`inspect scene` reading=yes)
           point organ <part-id>     hover an organ part on the Anatomy tab's body art (right_arm,
@@ -588,6 +591,9 @@ public sealed class CliDriver
                                     the background chronicler waits for
           expect <text>             assert text is on screen; failure sets a non-zero exit code
           expect-not <text>         assert text is absent
+          expect-legend <text>      the same, with the narration legend's cells read too: `expect` and
+                                    `expect-not` leave them out, or every glyph would be found in the key
+          expect-not-legend <text>  its negative
           quit                      close the game (exit 1 if any expect failed)
         """);
 
@@ -1430,6 +1436,14 @@ public sealed class CliDriver
             CliMode.Emit("ok: pointed at the way out");
             return;
         }
+        // The legend's cartouche at the map's foot: it goes while the pointer is over it.
+        if (a.Length >= 1 && a[0].Equals("legend", StringComparison.OrdinalIgnoreCase))
+        {
+            if (_game.CliNarration?.CliLegendCell() is not { } cell) { CliMode.Emit("error: no legend on screen"); return; }
+            _game.CliHoverCell(cell.X, cell.Y);
+            CliMode.Emit("ok: pointed at the legend");
+            return;
+        }
         // The eye before the name of the area where the played member stands: the scene's text is read under it.
         if (a.Length >= 1 && a[0].Equals("scene", StringComparison.OrdinalIgnoreCase))
         {
@@ -1450,7 +1464,7 @@ public sealed class CliDriver
             return;
         }
         if (a.Length < 2 || !a[0].Equals("moon", StringComparison.OrdinalIgnoreCase))
-        { CliMode.Emit("error: point moon <name|ordinal> | point card <area> | point organ <part-id> | point <observe|think|speak|act|member> <what> | point dialogue <who|last> | point exit | point scene"); return; }
+        { CliMode.Emit("error: point moon <name|ordinal> | point card <area> | point organ <part-id> | point <observe|think|speak|act|member> <what> | point dialogue <who|last> | point exit | point scene | point legend"); return; }
 
         int ordinal = ResolveMoon(string.Join(' ', a[1..]).Trim('"'));
         if (ordinal < 0) return;
@@ -2521,7 +2535,7 @@ public sealed class CliDriver
         CliMode.HasFailedAssertion = true;
     }
 
-    private void CmdExpect(string[] a, bool expectPresent)
+    private void CmdExpect(string[] a, bool expectPresent, bool legend = false)
     {
         if (a.Length == 0) { CliMode.Emit("error: expect <text>"); return; }
         string needle = string.Join(' ', a);
@@ -2529,13 +2543,19 @@ public sealed class CliDriver
         var term = _game.CliTerminal;
         if (term == null) { CliMode.Emit("error: no terminal"); return; }
 
+        // The narration map's legend names every symbol, so a glyph asserted on the map would always
+        // be found in it: its cells are left out, unless asked for by `expect-legend`.
+        bool skipLegend = !legend && _game.CurrentMode is GameMode.LocationInteraction or GameMode.GetUp
+                          or GameMode.ChildhoodReminescence;
         var view = term.View;
         var sb = new StringBuilder();
         for (int y = 0; y < view.Height; y++)
         {
             for (int x = 0; x < view.Width; x++)
             {
-                var c = view[x, y].Character;
+                var cell = view[x, y];
+                var c = cell.Character;
+                if (skipLegend && Cathedral.Game.NarrationLegend.Holds(x, y, c, cell.TextColor, cell.BackgroundColor)) c = ' ';
                 sb.Append(c == '\0' ? ' ' : c);
             }
             sb.Append('\n');

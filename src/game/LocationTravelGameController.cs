@@ -2997,10 +2997,6 @@ public class LocationTravelGameController : IDisposable
             // EITHER exists, and the callback picks between them.
             _mainMenuRenderer.HasGameStarted = _hasGameStarted;
             _mainMenuRenderer.CanContinue    = _hasGameStarted || HasReadableSave;
-            // Paused over a visit: the map's symbols are explained above the title.
-            _mainMenuRenderer.ShowMapLegend  = _isInNarrativeMode
-                && MenuReturnMode is GameMode.LocationInteraction or GameMode.GetUp or GameMode.ChildhoodReminescence;
-
             // A demo says how many runs are left, and greys New out once none are. Read fresh every
             // time the menu opens: a run spent a moment ago must show here on the way back.
             if (DemoLimit.IsActive)
