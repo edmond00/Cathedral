@@ -7,7 +7,7 @@ namespace MindArtTool;
 public enum Hue { Grey, Gold, Purple }
 
 /// <summary>
-/// How a mind's picture is framed — the five directions under trial.
+/// How a mind's picture is framed — the directions under trial.
 /// <list type="bullet">
 /// <item><b>Emblem</b>: a medallion, the field folded into a kaleidoscope round the motif, a ring of signs.</item>
 /// <item><b>Vision</b>: the field fills the picture, warped like a liquid light show, the motif melting in it.</item>
@@ -15,12 +15,13 @@ public enum Hue { Grey, Gold, Purple }
 /// <item><b>Folio</b>: a page of a palimpsest, the motif an illumination in a ruled panel, the mind's own words
 /// round it and an older, scraped text in runes showing through.</item>
 /// <item><b>Shards</b>: the vision struck like a mirror, its shards knocked askew round the point of impact.</item>
-/// <item><b>Vessel</b>: the mind kept in glass (a jar, a flask, a bell jar) or brewed in a pot, the field its liquid.</item>
-/// <item><b>Cave</b>: the mind painted on a rock wall by torchlight, the field as finger dots or flutings.</item>
-/// <item><b>Stage</b>: the mind played on a little stage, the field its painted backdrop.</item>
+/// <item><b>Vessel</b>: the mind held in a glass of no use, its form drawn from the mind's id, the field its liquid.</item>
+/// <item><b>Tunnel</b>: the field wound round a tunnel that falls away to a point, the motif at its mouth.</item>
+/// <item><b>Inkblot</b>: the mind as an ink blot folded on itself, the field the ink, the motif mirrored in it.</item>
+/// <item><b>Aura</b>: the motif's outline echoed outward in bands, each band the field turned a little further.</item>
 /// </list>
 /// </summary>
-public enum Frame { Emblem, Vision, Lancet, Folio, Shards, Vessel, Cave, Stage }
+public enum Frame { Emblem, Vision, Lancet, Folio, Shards, Vessel, Tunnel, Inkblot, Aura }
 
 /// <summary>The emblem's outline: a roundel, a seal, a shield, a lozenge, a quatrefoil, an octagonal guild seal.</summary>
 public enum EmblemShape { Roundel, Vesica, Shield, Lozenge, Quatrefoil, Octagon }
@@ -31,14 +32,8 @@ public enum WindowShape { Lancet, RoundArch, Rose, Triplet }
 /// <summary>What the page is: an open book with the picture across both pages or on one, a torn leaf, a scroll.</summary>
 public enum FolioLayout { Spread, Codex, Leaf, Scroll }
 
-/// <summary>What holds it: an apothecary's jar, a round flask, a bell jar over a specimen, a cauldron on the fire.</summary>
-public enum VesselShape { Jar, Flask, BellJar, Cauldron }
-
-/// <summary>The rock painted on: a flat panel, under an overhang, in a hollow of the wall, between curtains of flowstone.</summary>
-public enum CaveWall { Panel, Overhang, Recess, Flowstone }
-
-/// <summary>The theatre: a proscenium with its curtains, a street booth, a shadow screen.</summary>
-public enum StageShape { Proscenium, Booth, Shadow }
+/// <summary>The vessel's build: one round belly under a neck, chambers stacked on one another, a sealed spindle.</summary>
+public enum VesselForm { Bulb, Chambers, Spindle }
 
 /// <summary>
 /// The kit a mind's picture is painted with. Everything a recipe draws is placed in <b>local</b>
@@ -130,10 +125,10 @@ public sealed class V
     public void BeginMotif() => MotifFrom = C.Mats.Count;
 
     /// <summary>
-    /// A dark ring round everything the motif painted: the field is pressed down within
-    /// <paramref name="radius"/> cells of it, so the motif stands clear of the pattern behind it.
+    /// How far each sub-pixel is from what the motif painted, in sub-pixels (0 on the motif): a
+    /// two-pass chamfer distance, enough for a halo or for bands that follow the motif's outline.
     /// </summary>
-    public void Halo(float radius, float strength)
+    public float[] MotifDistance()
     {
         int pw = C.PW, ph = C.PH;
         var d = new float[pw * ph];
@@ -159,6 +154,16 @@ public sealed class V
                 if (y < ph - 1) { v = MathF.Min(v, d[i + pw] + 1); if (x < pw - 1) v = MathF.Min(v, d[i + pw + 1] + D); if (x > 0) v = MathF.Min(v, d[i + pw - 1] + D); }
                 d[i] = v;
             }
+        return d;
+    }
+
+    /// <summary>
+    /// A dark ring round everything the motif painted: the field is pressed down within
+    /// <paramref name="radius"/> cells of it, so the motif stands clear of the pattern behind it.
+    /// </summary>
+    public void Halo(float radius, float strength)
+    {
+        var d = MotifDistance();
         float rp = radius * Canvas.S;
         for (int i = 0; i < d.Length; i++)
         {

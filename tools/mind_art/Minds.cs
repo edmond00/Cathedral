@@ -243,7 +243,7 @@ public static class Minds
         // ── Gluttony: the smell of pies and stews from a long way off ──
         new Mind
         {
-            Id = "gluttony", Name = "Gluttony", Main = Hue.Gold, Accent = Hue.Grey, Fold = 6, Vessel = VesselShape.Cauldron,
+            Id = "gluttony", Name = "Gluttony", Main = Hue.Gold, Accent = Hue.Grey, Fold = 6,
             Persona = "a soul that catches the smell of pies and stews from a long way off",
             Sample = "Mutton, and onions gone soft in the fat, and something with cloves. Down the lane, the door with the bench outside it. Whatever we came for can wait until there is a bowl in front of us.",
             Field = v =>
@@ -276,7 +276,7 @@ public static class Minds
         // ── Mycology: decomposition, symbiosis, connections everywhere ──
         new Mind
         {
-            Id = "mycology", Name = "Mycology", Main = Hue.Purple, Accent = Hue.Grey, Fold = 6, Vessel = VesselShape.BellJar,
+            Id = "mycology", Name = "Mycology", Main = Hue.Purple, Accent = Hue.Grey, Fold = 6,
             Persona = "a quiet fungal expert who sees decomposition, symbiosis, and mycological connections everywhere",
             Sample = "The stump is not dead, it is being eaten slowly and politely. Those pale caps at its foot are the visible tenth of something that runs under the whole bank, as far as the alders.",
             Field = v =>
@@ -531,7 +531,7 @@ public static class Minds
         // ── Busking: a street performer who knows when to pass the hat ──
         new Mind
         {
-            Id = "busking", Name = "Busking", Main = Hue.Gold, Accent = Hue.Purple, Fold = 8, Stage = StageShape.Booth,
+            Id = "busking", Name = "Busking", Main = Hue.Gold, Accent = Hue.Purple, Fold = 8,
             Persona = "a street performer who knows when to pass the hat",
             Sample = "A good corner: the well draws the water-carriers, and they have to wait their turn. Three balls first, to stop them, then the song with the chorus they all know. The hat goes round before the last verse, never after.",
             Field = v =>
@@ -567,6 +567,57 @@ public static class Minds
                 foreach (var (bu, bw, hh) in balls)
                     v.Shape(ball, (u, w) => V.Ell(u, w, bu, bw, 0.17f, 0.17f),
                         (u, w, d) => 0.3f + 0.65f * MathF.Max(0, 1 - V.Len(u - bu + 0.06f, w - bw + 0.07f) / 0.2f), hh, 0.85f);
+            },
+        },
+
+        // ── Empathy: what passes between two people who say nothing ──
+        new Mind
+        {
+            Id = "empathy", Name = "Empathy", Main = Hue.Purple, Accent = Hue.Gold, Fold = 6,
+            Persona = "a reader of hearts who feels what others will not say",
+            Sample = "The smile stays on his mouth and leaves his eyes. Whatever he lost, he lost it this week, and he has told nobody yet. Ask about the boy, and then say nothing for a while.",
+            Field = v =>
+            {
+                // Two sets of ripples, one from each of them, crossing in the space between.
+                byte a = v.Mat("ripple-a", MRamps.Waves, Edge.Contour, 2, bg: 0.7f), b = v.Mat("ripple-b", MRamps.Dots, Edge.None, 1, bg: 0.5f);
+                v.Bands((u, w) =>
+                {
+                    float r1 = V.Len(u + 0.75f, w * 1.1f), r2 = V.Len(u - 0.75f, w * 1.1f);
+                    return 0.5f + 0.25f * MathF.Sin(r1 * 9 - 0.6f * v.N.Fbm(u * 2, w * 2, 2)) + 0.25f * MathF.Sin(r2 * 9);
+                }, 5, a, b, Hue.Purple, Hue.Gold, 0.04f, 0.5f, focus: (u, w) => 0.35f + 0.65f * MathF.Exp(-MathF.Abs(u) * 1.2f - MathF.Abs(w) * 0.6f));
+            },
+            Motif = v =>
+            {
+                // Two faces in profile, close and facing, dark, the light caught on the line of each:
+                // the space between them is what this mind looks at.
+                (float v, float u)[] line =
+                {
+                    (-0.98f, -0.5f), (-0.75f, -0.32f), (-0.5f, -0.27f), (-0.32f, -0.22f), (-0.22f, -0.27f), (-0.05f, -0.06f),
+                    (0.05f, -0.2f), (0.12f, -0.16f), (0.18f, -0.21f), (0.25f, -0.15f), (0.34f, -0.24f), (0.45f, -0.18f),
+                    (0.56f, -0.32f), (0.64f, -0.38f), (1.05f, -0.34f),
+                };
+                float Profile(float w)
+                {
+                    if (w <= line[0].v) return line[0].u;
+                    for (int i = 1; i < line.Length; i++)
+                        if (w <= line[i].v) { float t = (w - line[i - 1].v) / (line[i].v - line[i - 1].v); return line[i - 1].u + (line[i].u - line[i - 1].u) * t; }
+                    return line[^1].u;
+                }
+                float Face(float u, float w)
+                {
+                    float uu = -MathF.Abs(u);
+                    if (w < -0.98f || w > 1.05f) return -1;
+                    bool head = V.Ell(uu, w, -0.74f, -0.32f, 0.58f, 0.68f) > 0 || (w > 0.05f && uu > -0.98f);
+                    return head ? Profile(w) - uu : -1;
+                }
+                byte skin = v.Mat("profile", MRamps.Solid, Edge.Contour, 8, bg: 0.9f);
+                v.Shape(skin, Face, (u, w, d) => 0.1f + 0.16f * MathF.Max(0, 1 - d / 0.4f), Hue.Purple, 0.45f);
+                byte rim = v.Mat("profile-rim", new[] { " ", ".", ":", "|", "¦" }, Edge.None, 9, bg: 1.1f);
+                v.Shape(rim, (u, w) => { float d = Face(u, w); return d > 0 && d < 0.07f ? 1 : -1; }, (u, w, d) => 1f, Hue.Gold, 0.9f);
+                // What passes between them.
+                v.Glow(0, 0.05f, 0.26f, 0.3f, Hue.Gold, 0.45f);
+                (float w, char ch)[] between = { (-0.42f, '·'), (-0.2f, '~'), (0.02f, '≈'), (0.24f, '~'), (0.46f, '·') };
+                foreach (var (bw, ch) in between) v.Mark(0, bw, ch, 0.85f, Hue.Gold, 0.9f);
             },
         },
     };
