@@ -76,6 +76,10 @@ public static class MindArtAudit
                 if (!drawn.Contains(s.Cross)) Fail($"{id}: its sigil crosses {s.Cross}, which no symbol draws (Symbols.*.cs)");
                 else if (!Sigil.Crossable(s.Symbol, s.Cross)) Fail($"{id}: {s.Symbol} crossed with {s.Cross}; only two long things are crossed");
             }
+            // What faces it on the other page of an open book (Folio's Diptych, a trial no mind is drawn in
+            // yet): drawn, and another thing. Not counted as used, since no page shows it in the game.
+            if (s.Facing != Sym.None && !drawn.Contains(s.Facing)) Fail($"{id}: its sigil is faced by {s.Facing}, which no symbol draws (Symbols.*.cs)");
+            if (s.Facing != Sym.None && (s.Facing == s.Symbol || s.Facing == s.Cross)) Fail($"{id}: faced by {s.Facing}, the thing it already is");
             if (s.Look >= Frames.Looks(s.Frame)) Fail($"{id}: look {s.Look} of the {s.Frame} frame, which has {Frames.Looks(s.Frame)}");
             var key = s.Cross != Sym.None && s.Cross < s.Symbol ? (s.Cross, s.Symbol, s.Frame) : (s.Symbol, s.Cross, s.Frame);
             if (pairs.TryGetValue(key, out var other)) Fail($"{id} and {other}: the same symbol in the same frame ({s.Symbol}{(s.Cross != Sym.None ? $" crossed with {s.Cross}" : "")}, {s.Frame})");
@@ -96,12 +100,12 @@ public static class MindArtAudit
         // Draw every mind twice, at the size the game draws it: in parallel, which is also how a race
         // on some state of the kit would show, as two drawings of one mind that differ.
         int w = MindPictures.Width, h = MindPictures.Height;
-        Minds.For(minds[0].ModusMentisId, minds[0].DisplayName);   // builds the recipes once, before the threads
+        Minds.For(minds[0].ModusMentisId, minds[0].DisplayName, minds[0].MenuDescription);   // builds the recipes once, before the threads
         var results = new (string id, Frame frame, double ms, string? fault, string? glyphs)[minds.Count];
         System.Threading.Tasks.Parallel.For(0, minds.Count, i =>
         {
             var m = minds[i];
-            var recipe = Minds.For(m.ModusMentisId, m.DisplayName);
+            var recipe = Minds.For(m.ModusMentisId, m.DisplayName, m.MenuDescription);
             Art a, b;
             var sw = Stopwatch.StartNew();
             try

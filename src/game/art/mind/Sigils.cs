@@ -12,7 +12,7 @@ namespace Cathedral.Game.MindArt;
 /// sword over a hammer, a saw over a chisel, as a craft hangs its sign.
 /// </para>
 /// </summary>
-public readonly record struct Sigil(Sym Symbol, Ground Ground, Hue Main, Hue Accent, Frame Frame, int Look = -1, Sym Cross = Sym.None)
+public readonly record struct Sigil(Sym Symbol, Ground Ground, Hue Main, Hue Accent, Frame Frame, int Look = -1, Sym Cross = Sym.None, Sym Facing = Sym.None)
 {
     /// <summary>Whether two symbols may be crossed: both long things (<see cref="SymKind.Long"/>).</summary>
     public static bool Crossable(Sym a, Sym b)
@@ -22,10 +22,13 @@ public readonly record struct Sigil(Sym Symbol, Ground Ground, Hue Main, Hue Acc
 /// <summary>Makes a <see cref="MindRecipe"/> of a <see cref="Sigil"/>: the ground is its field, the symbol its motif.</summary>
 public static class Sigils
 {
-    public static MindRecipe Recipe(string id, string name, Sigil s) => new()
+    public static MindRecipe Recipe(string id, string name, Sigil s, string text = "") => new()
     {
         Id = id,
         Name = name,
+        // What a page is written with (Folio): the name as its heading, then what is said of the mind.
+        Persona = name,
+        Sample = text,
         Main = s.Main,
         Accent = s.Accent,
         Frame = s.Frame,
@@ -35,6 +38,7 @@ public static class Sigils
         Lie = s.Cross == Sym.None ? RestOf(s.Symbol, false) : 0.92f,
         Field = v => Grounds.Draw(v, s.Ground),
         Motif = s.Cross == Sym.None ? v => Motif(v, s.Symbol) : v => Crossed(v, s.Symbol, s.Cross),
+        Facing = s.Facing == Sym.None ? null : v => Motif(v, s.Facing),
     };
 
     /// <summary>How far below the motif's centre a symbol reaches, in the motif's size (see <see cref="Motif"/>):

@@ -41,17 +41,17 @@ public static class MindPictures
     /// threw, which the audit would have said. Safe from any thread: the text it heads is often begun
     /// on the generation's own.
     /// </summary>
-    public static Art? For(ModusMentis mind) => For(mind.ModusMentisId, mind.DisplayName, Width, Height);
+    public static Art? For(ModusMentis mind) => For(mind.ModusMentisId, mind.DisplayName, Width, Height, mind.MenuDescription);
 
     /// <summary>The picture of the mind <paramref name="id"/> at a given size (the audit's and the tool's door).</summary>
-    public static Art? For(string id, string name, int w, int h)
-        => _cache.GetOrAdd((id, w, h), key => new Lazy<Art?>(() => Draw(key.Id, name, key.W, key.H))).Value;
+    public static Art? For(string id, string name, int w, int h, string? text = null)
+        => _cache.GetOrAdd((id, w, h), key => new Lazy<Art?>(() => Draw(key.Id, name, key.W, key.H, text))).Value;
 
-    private static Art? Draw(string id, string name, int w, int h)
+    private static Art? Draw(string id, string name, int w, int h, string? text)
     {
         try
         {
-            var recipe = Minds.For(id, name);
+            var recipe = Minds.For(id, name, text);
             return Frames.Draw(recipe, recipe.Frame, w, h, out _);
         }
         catch (Exception ex)

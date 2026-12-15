@@ -151,7 +151,8 @@ if (args.Length > 0 && args[0] == "table")
 {
     // dotnet run -c Release -- table <out.json> [size=80x60] [ids=.] [minds.tsv]
     // Every mind in the frame it is shown in: the bespoke recipes and the table's sigils. minds.tsv
-    // (id, name, means, offices, affinities) gives the names and the gallery's captions.
+    // (id, name, means, offices, affinities[, class, menu description]) gives the names, the gallery's captions
+    // and the words of a sigil's page (without the seventh column a page holds no words).
     string tOut = args[1];
     var tSize = (args.Length > 2 ? args[2] : "80x60").Split('x').Select(int.Parse).ToArray();
     var tFilter = new Regex(args.Length > 3 ? args[3] : ".", RegexOptions.IgnoreCase);
@@ -159,15 +160,20 @@ if (args.Length > 0 && args[0] == "table")
     if (args.Length > 4)
         foreach (var line in File.ReadAllLines(args[4])) { var f = line.Split('\t'); info[f[0]] = f; }
     var all = Minds.All.Select(m => m.Id).Concat(MindTable.All.Keys).Distinct().OrderBy(x => x).Where(x => tFilter.IsMatch(x)).ToList();
+    // MIND_LOOK=folio:2 draws every mind of that frame in that look instead of its own: a trial of a
+    // look no mind is given yet, on the minds that would take it.
+    var forced = (Environment.GetEnvironmentVariable("MIND_LOOK") ?? "").Split(':');
+    Frame? forcedFrame = forced.Length == 2 && Enum.TryParse<Frame>(forced[0], true, out var ff) ? ff : null;
+    int forcedLook = forcedFrame != null ? int.Parse(forced[1]) : -1;
     var tJson = new StringBuilder("[");
     bool tFirst = true;
     double total = 0, worst = 0; string worstId = "";
     foreach (var id in all)
     {
         var f = info.TryGetValue(id, out var row) ? row : new[] { id, id, "", "", "" };
-        var m = Minds.For(id, f[1]);
+        var m = Minds.For(id, f[1], f.Length > 6 ? f[6] : null);   // a seventh column: the menu description
         var sw = Stopwatch.StartNew();
-        var art = Frames.Draw(m, m.Frame, tSize[0], tSize[1], out string lookName);
+        var art = Frames.Draw(m, m.Frame, tSize[0], tSize[1], out string lookName, m.Frame == forcedFrame ? forcedLook : -1);
         double ms = sw.Elapsed.TotalMilliseconds;
         total += ms; if (ms > worst) { worst = ms; worstId = id; }
         string what = MindTable.All.TryGetValue(id, out var sg)

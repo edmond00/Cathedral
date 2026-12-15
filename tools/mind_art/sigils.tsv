@@ -8,7 +8,7 @@ abstinence	Bread	frame=chains	look=0
 acrobatics	Leaper
 aesthetic	Eye	frame=flower
 alchemy	Flask
-almanac	Moon
+almanac	Moon	facing=Wheat
 almsgiving	Bread	frame=hands	look=0
 ambition	Stairs
 ambuscade	Dagger	frame=leaves
@@ -20,9 +20,9 @@ apothecary_nose	Herb	frame=vessel	look=1
 appraisal	Gem
 apron_making	Shears
 archeology	Rune	frame=roots
-architecture	Dividers
+architecture	Dividers	facing=Arch
 aristocracy	Crown	frame=plinth
-arithmetic_logic	Abacus
+arithmetic_logic	Abacus	facing=Quill
 armoured_wrath	Tail
 armoury	Helm	frame=anvil
 armoury_lore	Helm
@@ -58,7 +58,7 @@ boasting	Bugle
 bone_carving	Bone	Knife
 bonesetting	Bone	frame=hands
 bookbinding	Book
-bookkeeping	Coins
+bookkeeping	Coins	facing=Scales
 bouquet	Nose
 bowyery	Bow	Knife
 branding	Brand
@@ -72,26 +72,26 @@ burrowing	Claw	frame=roots
 bushcraft	Tent
 butchery	Knife
 byre_sense	Ox
-calligraphy	Quill
+calligraphy	Quill	facing=Initial
 candlemaking	Candle	frame=hands
 canecraft	Reed
 card_sharping	Cards
 carousal	Tankard
 carrion_sense	Skull
 carting	Wheel
-cartography	Map
+cartography	Map	facing=Dividers
 caution	Lantern
 cellarcraft	Barrel	frame=door
 chandlery	Candle
 chant	Sound
 chasing	Hound
 childhood_memory	Top
-childhood_reminescence	Babe
+childhood_reminescence	Babe	facing=Top
 civic_pride	Banner
 clairvoyance	Eye
 clambering	Claw	frame=leaves
 clenched_grit	Fist
-clerkship	Seal
+clerkship	Seal	facing=Quill
 clogmaking	Boot
 cloister_silence	Arch
 clothiery	Shears
@@ -101,7 +101,7 @@ cold_blood	Dagger
 comeliness	Mirror
 comradeship	Crowd
 condolence	Heart	frame=hands
-confession	Key
+confession	Key	facing=Ear
 continence	Heart	frame=chains
 contrition	Kneeler
 cookery	Ladle	frame=vessel	look=3
@@ -121,20 +121,20 @@ cutpurse	Purse
 daggersmithing	Dagger	frame=anvil
 dairycraft	Jug
 dance	Pair
-deadeye	Target
+deadeye	Target	facing=Arrow
 death_shake	Rat	frame=fangs	look=0
-decipher	Rune
+decipher	Rune	facing=Lens
 deference	Kneeler
 delving	Pick
 devotion	Praying
 diagnosis	Lens
-digging	Spade
+digging	Spade	facing=Chest
 diligence	Bee
 diplomacy	Pair
 dirty_labor	Fork
 discipline	Hourglass
 disdain	Nose
-disputation	Lips
+disputation	Lips	facing=Sword
 doughcraft	Bread
 dowsing	Well
 drainage	Spade	frame=roots
@@ -150,7 +150,7 @@ elegy	Lute
 embalming	Flask
 encipherment	Scroll	frame=chains
 endurance	Runner
-enterprise	Ship
+enterprise	Ship	facing=Coins
 exorcism	Censer
 exploration	Peak
 extortion	Purse	frame=hands	look=1
@@ -172,9 +172,9 @@ floodwatch	Wave
 forage_lore	Basket	frame=leaves
 forcing	Lock
 fording	Boot	frame=sea
-foresight	Road
+foresight	Road	facing=Lantern
 forge_ear	Ear	frame=anvil
-forgery	Scroll
+forgery	Scroll	facing=Mask
 fortification	Wall
 foul_play	Dice	frame=shadow
 founding	Bell
@@ -200,7 +200,7 @@ greed	Coins	frame=fangs	look=2
 gregariousness	Tankard
 grimacery	Mask
 grooming	Comb
-grudgekeeping	Knot
+grudgekeeping	Knot	facing=Flame
 gut_feeling	Heart	frame=lightning
 hagiography	Halo
 hallmark	Seal
@@ -241,7 +241,7 @@ hunt	Paw
 husbandry	Crook
 icecraft	Ice
 iconography	Window
-illumination	Initial
+illumination	Initial	facing=Brush
 impatience	Hourglass	frame=lightning
 incensing	Censer
 incisiveness	Dagger
@@ -261,7 +261,7 @@ iron_stomach	Bowl
 jailcraft	Key	frame=chains	look=3
 joinery	Saw	Chisel
 journeyman_eye	Saw
-jurisprudence	Scales
+jurisprudence	Scales	facing=Seal
 keen_ear	Ear	frame=leaves
 keen_nose	Nose
 keywise	Key
@@ -299,12 +299,12 @@ mudlarking	Footprint
 murmur	Lips
 musk_marking	Scent
 musk_reading	Nose
-muster	Spear	Banner
+muster	Spear	Banner	facing=Drum
 mysticism	Spiral
 mythomania	Mask
 natation	Swimmer	frame=sea	look=1
 nautical_jargon	Anchor
-navigation	Star
+navigation	Star	facing=Ship
 needlework	Needle	Shears
 nerve	Footprint
 netting	Net
@@ -315,7 +315,7 @@ obduracy	Rock
 obedience	Yoke
 obsequies	Grave
 oil_pressing	Millstone
-open_mindedness	Door
+open_mindedness	Door	facing=Wind
 pack_sense	Hound
 paddling	Footprint	frame=sea
 paddycraft	Rain
@@ -325,13 +325,13 @@ parley	Banner
 patience	Hourglass
 patrol	Spear
 peasantry	Ox
-pedagogy	Book
+pedagogy	Book	facing=Sprout
 perfumery	Flask	frame=flower
 petitioning	Scroll
 petrichor	Nose
 petty_thief	Glove
-philosophy	Owl
-physic	Flask
+philosophy	Owl	facing=Lantern
+physic	Flask	facing=Herb
 physiognomy	Mask
 pidgin	Pair
 piety	Praying
@@ -341,7 +341,7 @@ pinmaking	Needle	frame=anvil
 plain_dealing	Scales	frame=hands
 plain_sewing	Needle
 plane_work	Chisel
-plantership	Sprout
+plantership	Sprout	facing=Abacus
 playfulness	Ball
 plunge	Ice	frame=sea	look=2
 poetry	Quill
@@ -356,12 +356,12 @@ predator	Fang
 pride	Crown
 prosaic_grammar	Quill
 provenance	Gem	frame=roots
-provisioning	Sack
+provisioning	Sack	facing=Bread
 prowl	Cat
 pruning	Shears	frame=leaves
 pugilitas	Fist
 puppet_theather	Puppet
-pursemaking	Purse
+pursemaking	Purse	facing=Needle
 quickening	Egg
 quilting	Pillow
 rage	Fist
@@ -384,7 +384,7 @@ rooftops	Cat
 roping	Rope
 rote	Book
 rough_carpentry	Axe	Saw
-ruin_sense	Column
+ruin_sense	Column	facing=Rock
 ruination	Hammer
 rustling	Ox
 sacrilege	Altar
@@ -395,10 +395,10 @@ sand_castles	Tower
 sandcraft	Dune
 sangfroid	Snowflake
 scaling	Wall
-scent_draw	Nose
+scent_draw	Nose	facing=Wind
 scenting	Scent
 scholarship	Book
-scientific_research	Lens
+scientific_research	Lens	facing=Flask
 scrivening	Quill
 scrutiny	Lens
 sea_legs	Anchor	frame=sea	look=1
@@ -409,7 +409,7 @@ seed_lore	Sprout	frame=hands
 self_command	Figure	frame=chains
 self_preservation	Shell
 sense_of_humor	Mask
-severity	Pillory
+severity	Pillory	facing=Scales
 sextonry	Grave
 shanty	Sound	frame=sea	look=0
 sharp_practice	Scales
@@ -418,7 +418,7 @@ shieldmaking	Shield	frame=anvil
 shipwrighting	Ship
 shoemaking	Boot
 shying	Ball
-siegecraft	Tower
+siegecraft	Tower	facing=Dividers
 signalling	Flame
 silverhaul	Fish	frame=sea	look=2
 simony	Coins
@@ -447,14 +447,14 @@ spoor_eye	Paw
 spoor_reading	Footprint	frame=leaves
 stable_ironwork	Horseshoe	frame=anvil
 stalking	Cat	frame=leaves
-statecraft	Crown
+statecraft	Crown	facing=Scales
 steady_hand	Flask	frame=hands	look=1
 stealth	Moon
 stevedoring	Sack
 stewardry	Abacus
 stillness	Owl	frame=leaves
 stonecutting	Rock
-stoneface	Mask
+stoneface	Mask	facing=Rock
 stonework	Wall
 streetwise	Rat
 summit_fever	Banner
@@ -469,7 +469,7 @@ swordsmanship	Sword	Sword
 swordsmithing	Sword	Hammer
 tactics	Map
 tail_lashing	Tail	frame=lightning
-tailoring	Shears
+tailoring	Shears	facing=Needle
 taint_sense	Nose
 tallycraft	Abacus
 tanning	Barrel
@@ -478,25 +478,25 @@ tea_lore	Cup	frame=leaves
 temerity	Footprint	frame=door
 terracing	Stairs
 territoriality	Paw
-theology	Halo
-thermodynamics	Flame
+theology	Halo	facing=Candle
+thermodynamics	Flame	facing=Gear
 threadwork	Spindle	Needle
 threat_display	Horn
 threshery	Flail
 thrift	Purse
 throng	Crowd
-tidewatching	Wave
+tidewatching	Wave	facing=Moon
 tillage	Plough
 timber_ear	Ear
 tinsmithing	Jug	frame=anvil
-tithing	Altar
+tithing	Altar	facing=Wheat
 toolforging	Tongs	frame=anvil
 toolsmithing	Axe	frame=anvil
 tooth_drawing	Tooth
 topographia	Peak
 trailcraft	Road
 transhumance	Ram
-treasure_hunting	Chest
+treasure_hunting	Chest	facing=Map
 trencherman	Bread
 truffling	Mushroom	frame=roots
 tumbling	Leaper
@@ -509,11 +509,11 @@ valor	Sword
 vanitas	Gem
 vantage	Peak
 vaulting	Leaper
-veinsight	Gem
-vibrissae	Cat
+veinsight	Gem	facing=Pick
+vibrissae	Cat	facing=Cave
 vigil	Candle
 vigilance	Eye
-vigor	Fist
+vigor	Fist	facing=Sun
 viniculture	Grapes
 voyage	Ship
 wanderlust	Signpost
@@ -522,9 +522,9 @@ watchkeeping	Lantern
 water_bearing	Well
 water_voice	Ear	frame=sea
 waterline	Eye	frame=sea
-wayfaring	Signpost
+wayfaring	Signpost	facing=Road
 weaponsmithing	Spear	frame=anvil
-wear_reading	Boot
+wear_reading	Boot	facing=Eye
 weather_ear	Ear	frame=lightning
 weave_reading	Shuttle
 weaving	Shuttle
@@ -538,7 +538,7 @@ wind_reading	Wind
 winnowing	Wheat
 withdrawal	Shield
 woodcarving	Chisel
-woodcraft	Tree
+woodcraft	Tree	facing=Saw
 woodturning	Wheel
 worldliness	Map
 worry_the_bone	Bone

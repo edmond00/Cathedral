@@ -5,7 +5,10 @@
 The symbol is chosen by hand, in tools/mind_art/sigils.tsv: one line a mind, its id and one symbol (a
 `Sym` name), and optionally `ground=`, `main=`, `accent=` or `frame=` to settle what would otherwise be
 drafted, and `look=` for the look of its frame the mind takes (Frames.Looks) where the one its id
-would pick says less (a cauldron for cookery). A **concrete** frame (plinth, vessel, hands, chains, fangs, lightning, flower, web, door,
+would pick says less (a cauldron for cookery). `facing=` names a second thing, drawn on the facing page
+when a folio is an open book with a picture on each page (FolioLayout.Diptych): the two together say
+the mind, as one alone does elsewhere (bookkeeping Coins facing=Book).
+A **concrete** frame (plinth, vessel, hands, chains, fangs, lightning, flower, web, door,
 leaves, roots, sea, anvil) is a thing that holds the symbol and says, with it, what one symbol alone
 cannot: it is only ever named there, never drafted. Everything not named is drawn from the mind's row
 of affinities (src/game/narrative/fit/data/MindAffinities.*.cs), read the way frame_fit.py reads it:
@@ -139,6 +142,10 @@ for n, line in enumerate(open(os.path.join(here, "sigils.tsv"), encoding="utf-8"
         problems.append(f"sigils.tsv:{n}: {mid}: no frame {f}")
     if "look" in opts and not opts["look"].isdigit():
         problems.append(f"sigils.tsv:{n}: {mid}: look= is a number")
+    if "facing" in opts and opts["facing"] not in syms:
+        problems.append(f"sigils.tsv:{n}: {mid}: no symbol {opts['facing']} to face it")
+    if opts.get("facing") in picks:
+        problems.append(f"sigils.tsv:{n}: {mid}: the facing page holds another thing, not {opts['facing']} again")
     # The pair's key is the same either way round: a sword over a hammer is a hammer over a sword.
     lines.append((mid, picks[0] if len(picks) == 1 else "+".join(picks[:2]), opts))
 
@@ -180,7 +187,7 @@ for mid, sym, opts in sorted(lines):
         free = [f for f in ranked if (Key(sym), f) not in taken]
         frame = free[0] if free else ranked[0]
         taken[(Key(sym), frame)].append(mid)
-    entries.append((mid, sym, ground, main.capitalize(), accent.capitalize(), frame.capitalize(), opts.get("look")))
+    entries.append((mid, sym, ground, main.capitalize(), accent.capitalize(), frame.capitalize(), opts.get("look"), opts.get("facing")))
 
 seen = {e[0] for e in entries}
 for mid in sorted(ids):
@@ -210,9 +217,9 @@ out = ["#nullable disable",
        "    public static readonly IReadOnlyDictionary<string, Sigil> All = new Dictionary<string, Sigil>",
        "    {"]
 w = max(len(e[0]) for e in entries)
-for mid, sym, ground, main, accent, frame, look in sorted(entries, key=lambda e: e[0]):
+for mid, sym, ground, main, accent, frame, look, facing in sorted(entries, key=lambda e: e[0]):
     a, _, b = sym.partition("+")
-    tail = (f", Look: {look}" if look else "") + (f", Cross: Sym.{b}" if b else "")
+    tail = (f", Look: {look}" if look else "") + (f", Cross: Sym.{b}" if b else "") + (f", Facing: Sym.{facing}" if facing else "")
     out.append(f'        ["{mid}"] = {" " * (w - len(mid))}new(Sym.{a}, Ground.{ground}, Hue.{main}, Hue.{accent}, Frame.{frame}{tail}),')
 out += ["    };", "}", ""]
 open(os.path.join(root, "src/game/art/mind/Table.cs"), "w", encoding="utf-8").write("\n".join(out))

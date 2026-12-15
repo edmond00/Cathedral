@@ -56,8 +56,9 @@ public enum WindowShape { Lancet, RoundArch, Rose, Triplet }
 /// <summary>The column's order: Doric, Ionic, Corinthian, or broken off with no capital.</summary>
 public enum ColumnOrder { Doric, Ionic, Corinthian, Broken }
 
-/// <summary>What the page is: an open book with the picture across both pages or on one, a torn leaf, a scroll.</summary>
-public enum FolioLayout { Spread, Scroll }
+/// <summary>What the page is: an open book with the picture across the fold, a scroll, or an open book
+/// with a small picture on each page (a trial: no mind is drawn on it unless asked for).</summary>
+public enum FolioLayout { Spread, Scroll, Diptych }
 
 /// <summary>
 /// The kit a mind's picture is painted with. Everything a recipe draws is placed in <b>local</b>

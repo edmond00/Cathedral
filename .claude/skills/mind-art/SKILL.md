@@ -105,7 +105,8 @@ one mind and in chains for another.
    name (`philosophy	Owl`), or two long ones to cross (`joinery	Saw	Chisel`). Optionally `ground=`, `main=`, `accent=`, `frame=` to settle what would
    otherwise be drafted, and `look=` (a number below `Frames.Looks`) to fix the frame's look. **A
    concrete frame is always named** (`abstinence	Bread	frame=chains	look=0`); the drafter never
-   picks one.
+   picks one. A Folio mind also names `facing=`, the other thing drawn on the facing page of an open
+   book with a picture on each (see "Two pictures on two pages are two things").
 2. Run `python3 tools/mind_art/draft_table.py`. It writes `Table.cs`, drafting what the line does not
    name from the mind's row of affinities (`MindAffinities`): the **abstract frame** whose row
    (`FRAMES` in `frame_fit.py`) the mind's row matches best (or, for half the minds, a close second),
@@ -148,11 +149,27 @@ mind is just as much about. What went wrong before, so it is not drawn again:
   page; illumination is an illuminated initial, not a brush and a quill. The page is one of two, an
   open book with the picture across the gutter's shadow or a scroll between its rolls, and the
   miniature stands in its middle: the picture on one page of a book and the torn leaf were let go,
-  and a miniature set high to leave the words room under it read as off its page. **The fold parts
-  the miniature in two, rules and all**: the two cells either side of it are a material with no
-  edge and a blank ramp. Darkening the paint is not enough there — the converter lights an edge, a
-  contour or a rule whatever lies under it, so the panel's lines ran on unbroken across a gutter
-  that only shaded the motif.
+  and a miniature set high to leave the words room under it read as off its page. **The fold
+  darkens the miniature, rules and all, and hides none of it**: in the two cells either side of it
+  every material is drawn as a twin with no edge, its glyphs read off the shaded paint alone, and the
+  gutter's shadow takes half of the picture's light where it takes most of the bare vellum's. The
+  converter lights an edge, a contour or a rule whatever lies under it, so shading the paint alone
+  left the panel's lines running on unbroken across the fold; blanking those two cells (a material
+  with a blank ramp) parted the picture but put out whatever of the motif stood on the fold.
+- **A page is written, and a book has room for it.** The words are the mind's own: its name, then
+  the first two sentences of its menu description (`Minds.PageText`, passed through `Minds.For` and
+  `MindPictures.For`), at `Ink` (0.8) over runes at about 0.45 — with no text the pages showed only
+  initials, pilcrows and runes. The ruled box is a little smaller than the motif would like (half
+  15.5 by 15 picture cells across a book's gutter, 14.5 by 14 on a scroll) so whole lines run either side of it; a
+  word too long for a narrow column (the mind's name) is broken with a hyphen, at its own if it has
+  one, rather than left to wait for a wide line, which emptied every column under it.
+- **Two pictures on two pages are two things.** `FolioLayout.Diptych` (a trial: no mind is drawn on
+  it; `MIND_LOOK=folio:2` in `tools/mind_art` draws a frame's minds in it) puts a small miniature on
+  each page of the open book: the mind's own symbol on the left and, on the right, `MindRecipe.Facing`
+  — `facing=` in `sigils.tsv`, a hand-drawn mind's own `Facing` — another thing that with it says the
+  mind (bookkeeping coins facing scales, physic a flask facing a herb). One thing twice read as a
+  printer's ornament. A grey book or scroll faces nothing well at that size: it is a dim slab, and a
+  book drawn in a book says little.
 - **Some roles draw dark.** `Paper` and `Feather` are dim by design: a card, a quill's vane or a page
   that must stand out is `Bone`.
 - **An exact thing is drawn exact.** The vision-like frames bend the motif through the melt (`V.Melt`),

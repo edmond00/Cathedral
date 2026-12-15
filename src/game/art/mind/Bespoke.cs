@@ -75,6 +75,8 @@ public static partial class Minds
         {
             Id = "algebraic_analysis", Frame = Frame.Folio, Name = "Algebraic Analysis", Main = Hue.Grey, Accent = Hue.Gold, Fold = 4,
             Persona = "a cold, abstract thinker who reduces everything to variables, patterns, and mathematical transformations",
+            // The facing page of a book with a picture on each: the measure the variables are taken with.
+            Facing = v => Sigils.Motif(v, Sym.Dividers),
             Sample = "Let the guard be g and the door d. The guard turns every forty breaths; the door is twelve paces off. Twelve paces take nine breaths. The inequality holds. Strip the fear out of it and it is a small problem.",
             Field = v =>
             {
@@ -116,6 +118,8 @@ public static partial class Minds
         {
             Id = "astronomy", Frame = Frame.Folio, Name = "Astronomy", Main = Hue.Gold, Accent = Hue.Purple, Fold = 0,
             Persona = "a star-watcher who tells the hour from the heavens",
+            // The facing page of a book with a picture on each: the hour told from the heavens, kept.
+            Facing = v => Sigils.Motif(v, Sym.Hourglass),
             Sample = "The third ember has cleared the roof-ridge, so it is past the middle of the night. Low in the east the green-veined eggmoon is rising: that is the world called Ashvale, and it rises late this month.",
             Field = v =>
             {

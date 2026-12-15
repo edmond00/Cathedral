@@ -14,6 +14,10 @@ public sealed class MindRecipe
     public int Fold = 6;
     public Action<V> Field;
     public Action<V> Motif;
+    /// <summary>What the facing page holds when a folio is an open book with a picture on each page
+    /// (<see cref="FolioLayout.Diptych"/>): another thing, which with the motif says the mind. Null draws
+    /// the motif on both pages.</summary>
+    public Action<V> Facing;
     /// <summary>A sample of what this mind might write, for the mock of the preview box. Made up.</summary>
     public string Sample;
     /// <summary>
