@@ -15,9 +15,12 @@ public enum Hue { Grey, Gold, Purple }
 /// <item><b>Folio</b>: a page of a palimpsest, the motif an illumination in a ruled panel, the mind's own words
 /// round it and an older, scraped text in runes showing through.</item>
 /// <item><b>Shards</b>: the vision struck like a mirror, its shards knocked askew round the point of impact.</item>
+/// <item><b>Vessel</b>: the mind kept in glass (a jar, a flask, a bell jar) or brewed in a pot, the field its liquid.</item>
+/// <item><b>Cave</b>: the mind painted on a rock wall by torchlight, the field as finger dots or flutings.</item>
+/// <item><b>Stage</b>: the mind played on a little stage, the field its painted backdrop.</item>
 /// </list>
 /// </summary>
-public enum Frame { Emblem, Vision, Lancet, Folio, Shards }
+public enum Frame { Emblem, Vision, Lancet, Folio, Shards, Vessel, Cave, Stage }
 
 /// <summary>The emblem's outline: a roundel, a seal, a shield, a lozenge, a quatrefoil, an octagonal guild seal.</summary>
 public enum EmblemShape { Roundel, Vesica, Shield, Lozenge, Quatrefoil, Octagon }
@@ -27,6 +30,15 @@ public enum WindowShape { Lancet, RoundArch, Rose, Triplet }
 
 /// <summary>What the page is: an open book with the picture across both pages or on one, a torn leaf, a scroll.</summary>
 public enum FolioLayout { Spread, Codex, Leaf, Scroll }
+
+/// <summary>What holds it: an apothecary's jar, a round flask, a bell jar over a specimen, a cauldron on the fire.</summary>
+public enum VesselShape { Jar, Flask, BellJar, Cauldron }
+
+/// <summary>The rock painted on: a flat panel, under an overhang, in a hollow of the wall, between curtains of flowstone.</summary>
+public enum CaveWall { Panel, Overhang, Recess, Flowstone }
+
+/// <summary>The theatre: a proscenium with its curtains, a street booth, a shadow screen.</summary>
+public enum StageShape { Proscenium, Booth, Shadow }
 
 /// <summary>
 /// The kit a mind's picture is painted with. Everything a recipe draws is placed in <b>local</b>

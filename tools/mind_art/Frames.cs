@@ -21,9 +21,12 @@ public sealed class Mind
     public EmblemShape? Emblem;
     public WindowShape? Window;
     public FolioLayout? Page;
+    public VesselShape? Vessel;
+    public CaveWall? Wall;
+    public StageShape? Stage;
 }
 
-/// <summary>The five frames: where the motif stands, what holds the field, what lies round it.</summary>
+/// <summary>The frames: where the motif stands, what holds the field, what lies round it.</summary>
 public static partial class Frames
 {
     /// <summary>
@@ -71,6 +74,18 @@ public static partial class Frames
             case Frame.Shards:
                 Shards(v, m);
                 grit.GlitchBands = 6; grit.Tear = 0.8f; grit.Corrupt = 0.03f;
+                break;
+            case Frame.Vessel:
+                lookName = Vessel(v, m, look);
+                grit.GlitchBands = 2; grit.Tear = 0.2f; grit.Dropout = 0.01f; grit.Corrupt = 0.006f;
+                break;
+            case Frame.Cave:
+                lookName = Cave(v, m, look);
+                grit.GlitchBands = 1; grit.Tear = 0.15f;
+                break;
+            case Frame.Stage:
+                lookName = Stage(v, m, look);
+                grit.GlitchBands = 2; grit.Tear = 0.25f;
                 break;
         }
         var art = Converter.Convert(c, grit, lookName == "" ? $"{m.Name} · {f}" : $"{m.Name} · {f} · {lookName}");

@@ -243,7 +243,7 @@ public static class Minds
         // ── Gluttony: the smell of pies and stews from a long way off ──
         new Mind
         {
-            Id = "gluttony", Name = "Gluttony", Main = Hue.Gold, Accent = Hue.Grey, Fold = 6,
+            Id = "gluttony", Name = "Gluttony", Main = Hue.Gold, Accent = Hue.Grey, Fold = 6, Vessel = VesselShape.Cauldron,
             Persona = "a soul that catches the smell of pies and stews from a long way off",
             Sample = "Mutton, and onions gone soft in the fat, and something with cloves. Down the lane, the door with the bench outside it. Whatever we came for can wait until there is a bowl in front of us.",
             Field = v =>
@@ -276,7 +276,7 @@ public static class Minds
         // ── Mycology: decomposition, symbiosis, connections everywhere ──
         new Mind
         {
-            Id = "mycology", Name = "Mycology", Main = Hue.Purple, Accent = Hue.Grey, Fold = 6,
+            Id = "mycology", Name = "Mycology", Main = Hue.Purple, Accent = Hue.Grey, Fold = 6, Vessel = VesselShape.BellJar,
             Persona = "a quiet fungal expert who sees decomposition, symbiosis, and mycological connections everywhere",
             Sample = "The stump is not dead, it is being eaten slowly and politely. Those pale caps at its foot are the visible tenth of something that runs under the whole bank, as far as the alders.",
             Field = v =>
@@ -525,6 +525,48 @@ public static class Minds
                         MathF.Max(0.035f - V.Seg(u, w, -0.3f, 0.65f, -0.3f, 0.75f), MathF.Max(0.02f - V.Seg(u, w, -0.3f, 0.74f, -0.33f, 0.84f), 0.02f - V.Seg(u, w, -0.3f, 0.74f, -0.27f, 0.84f)))),
                     (u, w, d) => 1f, Hue.Grey);
                 v.Glow(-0.3f, 0.72f, 0.12f, 0.35f, Hue.Gold);
+            },
+        },
+
+        // ── Busking: a street performer who knows when to pass the hat ──
+        new Mind
+        {
+            Id = "busking", Name = "Busking", Main = Hue.Gold, Accent = Hue.Purple, Fold = 8, Stage = StageShape.Booth,
+            Persona = "a street performer who knows when to pass the hat",
+            Sample = "A good corner: the well draws the water-carriers, and they have to wait their turn. Three balls first, to stop them, then the song with the chorus they all know. The hat goes round before the last verse, never after.",
+            Field = v =>
+            {
+                // The ring of onlookers turning round the act: a spiral, gold and purple by turns.
+                byte a = v.Mat("ring-a", MRamps.Rings, Edge.Contour, 2, bg: 0.7f), b = v.Mat("ring-b", MRamps.Dots, Edge.None, 1, bg: 0.5f);
+                v.Bands((u, w) =>
+                {
+                    float r = V.Len(u, w * 1.25f), t = MathF.Atan2(w, u);
+                    return 0.5f + 0.5f * MathF.Sin(t * 3 + r * 7 + 0.6f * MathF.Sin(r * 4));
+                }, 6, a, b, Hue.Gold, Hue.Purple, 0.04f, 0.5f, focus: (u, w) => 0.35f + 0.65f * MathF.Exp(-V.Len(u, w) * 0.8f));
+            },
+            Motif = v =>
+            {
+                // The hat, upturned on the cobbles, a few coins in it and one on its way.
+                byte felt = v.Mat("hat", MRamps.Solid, Edge.Contour, 8, bg: 0.9f);
+                v.Shape(felt, (u, w) => w > 0.55f ? MathF.Min(0.33f - MathF.Abs(u) + (w - 0.55f) * 0.15f, 0.95f - w) : -1,
+                    (u, w, d) => 0.2f + 0.3f * (1 - (w - 0.55f) / 0.4f) * (0.6f + 0.4f * (0.3f - u) / 0.6f), Hue.Purple, 0.6f);
+                v.Shape(felt, (u, w) => V.Ell(u, w, 0, 0.56f, 0.72f, 0.12f), (u, w, d) => 0.3f + 0.25f * d, Hue.Purple, 0.5f);
+                byte coin = v.Mat("coin", MRamps.Glow, Edge.Contour, 9, bg: 1.3f);
+                (float u, float w)[] coins = { (-0.14f, 0.53f), (0.08f, 0.51f), (0.2f, 0.55f), (0.33f, 0.15f) };
+                foreach (var (cu, cw) in coins)
+                    v.Shape(coin, (u, w) => V.Ell(u, w, cu, cw, 0.08f, 0.05f), (u, w, d) => 0.75f + 0.25f * d, Hue.Gold, 0.9f);
+                v.Glow(0.05f, 0.52f, 0.45f, 0.25f, Hue.Gold, 2.5f);
+                // Three balls in the air, and the arc they keep.
+                for (int i = 0; i <= 40; i++)
+                {
+                    float t = MathF.PI * (0.05f + 0.9f * i / 40f);
+                    v.Mark(-MathF.Cos(t) * 0.62f, -0.25f - MathF.Sin(t) * 0.62f, i % 3 == 0 ? '·' : '.', 0.55f, Hue.Gold, 0.5f);
+                }
+                byte ball = v.Mat("ball", MRamps.Solid, Edge.Contour, 10, bg: 1.1f);
+                (float u, float w, Hue hh)[] balls = { (-0.6f, -0.42f, Hue.Gold), (0.02f, -0.88f, Hue.Purple), (0.6f, -0.42f, Hue.Grey) };
+                foreach (var (bu, bw, hh) in balls)
+                    v.Shape(ball, (u, w) => V.Ell(u, w, bu, bw, 0.17f, 0.17f),
+                        (u, w, d) => 0.3f + 0.65f * MathF.Max(0, 1 - V.Len(u - bu + 0.06f, w - bw + 0.07f) / 0.2f), hh, 0.85f);
             },
         },
     };

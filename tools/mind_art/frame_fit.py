@@ -25,19 +25,24 @@ root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 FRAMES = {
     # The sigil of a trade or a station: the made world, its goods, the hands that make them.
     "emblem": dict(Craft=3, Mechanism=3, Metal=2, Wood=2, Cloth=2, Hide=2, Trade=2, Wealth=2, Deftness=2,
-                   Stores=1, Home=1, Farming=1, Livestock=1, Architecture=1, Rule=1, Noble=1, Folk=1, Theft=1),
+                   Farming=2, Stores=1, Home=1, Livestock=1, Architecture=1, Rule=1, Noble=1, Theft=1),
     # The senses and the appetites, the living world taken in raw.
-    "vision": dict(Scent=3, Drink=3, Food=2, Sound=2, Sight=2, Body=2, Rot=2, Plants=2, Fungi=2, Beasts=2,
-                   Birds=2, Forage=2, Play=2, Mirth=2, Hunt=2, Agility=2, Fish=1, Vermin=1, Water=1, Charm=1, Height=1,
-                   Passage=1),
+    "vision": dict(Scent=3, Sound=2, Sight=2, Body=2, Plants=2, Birds=2, Forage=2, Agility=2,
+                   Water=2, Rot=1, Fungi=1, Fish=1, Vermin=1, Height=1, Sea=1),
     # The sacred and the sublime: heavens, heights, stillness, grief and consolation.
     "lancet": dict(Sacred=3, Sky=2, Stillness=2, Sorrow=2, Comfort=2, Beauty=2, Uncanny=2, Height=1, Ice=1,
                    Plea=1, Candor=1),
     # The mind that reads, reckons and remembers.
-    "folio": dict(Letters=3, Measure=3, Past=3, Inquiry=2, Secret=2, Remedy=1, Rule=1, Deceit=1),
+    "folio": dict(Letters=3, Measure=3, Past=2, Inquiry=2, Secret=2, Rule=1),
     # Violence, fear and wrath: the mind that breaks things.
-    "shards": dict(Violence=3, Wrath=3, War=2, Threat=2, Death=2, Might=1, Danger=1, Outcast=1, Dark=1,
+    "shards": dict(Violence=3, Wrath=3, War=2, Threat=2, Death=2, Might=1, Danger=1, Outcast=1,
                    Pride=1, Fire=1),
+    # What is cooked, kept, steeped, brewed and left to turn: a jar, a flask, a pot, a cup.
+    "vessel": dict(Drink=3, Remedy=3, Food=3, Rot=2, Fungi=2, Stores=2, Fire=1, Scent=1),
+    # The beast, the hunt and the trail, painted on the rock by torchlight.
+    "cave": dict(Hunt=3, Beasts=3, Stealth=2, Dark=2, Passage=2, Stone=1, Earth=1, Livestock=1, Past=1, Agility=1),
+    # The show: play, mirth, charm and the lie told well, before a crowd.
+    "stage": dict(Play=3, Mirth=3, Charm=3, Deceit=2, Folk=2, Sound=1, Pride=1, Noble=1, Plea=1),
 }
 NORM = {f: math.sqrt(sum(w * w for w in row.values())) for f, row in FRAMES.items()}
 
@@ -88,7 +93,7 @@ for f in FRAMES:
     print(f"  {f:7} {count[f]:4}  {100 * count[f] / len(choice):5.1f}%")
 
 trial = ["nightwalking", "algebraic_analysis", "astronomy", "augury", "blood_lust", "gluttony", "mycology",
-         "lockpicking", "reverence", "birdsong", "charnel_sense", "awe"]
+         "lockpicking", "reverence", "birdsong", "charnel_sense", "awe", "busking", "mimicry", "hunt"]
 print("\nthe trial's minds:")
 for mid in trial:
     if mid in choice:
