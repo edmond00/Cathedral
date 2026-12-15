@@ -68,7 +68,8 @@ if (args.Length > 0 && args[0] == "symbols")
 if (args.Length > 0 && args[0] == "sigils")
 {
     // dotnet run -c Release -- sigils <out.json> <spec;spec;...> [size=80x60]
-    // spec = A[+B]:Ground:main:accent:frame — a sigil drawn as the table would draw it, for trials.
+    // spec = Symbol:Ground:main:accent:frame[:look|all] — a sigil drawn as the table would draw it, for
+    // trials; a look number draws that look of the frame, `all` every look.
     string gOut = args[1];
     var gSize = (args.Length > 3 ? args[3] : "80x60").Split('x').Select(int.Parse).ToArray();
     var gJson = new StringBuilder("[");
@@ -76,17 +77,19 @@ if (args.Length > 0 && args[0] == "sigils")
     foreach (var spec in args[2].Split(';', StringSplitOptions.RemoveEmptyEntries))
     {
         var p = spec.Split(':');
-        var syms = p[0].Split('+');
-        var sg = new Sigil(Enum.Parse<Sym>(syms[0], true), syms.Length > 1 ? Enum.Parse<Sym>(syms[1], true) : Sym.None,
-            Enum.Parse<Ground>(p[1], true), Enum.Parse<Hue>(p[2], true), Enum.Parse<Hue>(p[3], true), Enum.Parse<Frame>(p[4], true));
-        var m = Sigils.Recipe(spec, p[0], sg);
-        var sw = Stopwatch.StartNew();
-        var art = Frames.Draw(m, sg.Frame, gSize[0], gSize[1], out string lookName);
-        double ms = sw.Elapsed.TotalMilliseconds;
-        Console.WriteLine($"{spec,-50} {ms,6:F0} ms  {Sigils.CompositionOf(sg.A, sg.B)}");
-        if (!gFirst) gJson.Append(',');
-        gFirst = false;
-        gJson.Append(Emit(p[0], spec, sg.Frame.ToString().ToLower(), lookName, $"{sg.Ground} · {Sigils.CompositionOf(sg.A, sg.B)}", "", ms, art));
+        var sg = new Sigil(Enum.Parse<Sym>(p[0], true), Enum.Parse<Ground>(p[1], true), Enum.Parse<Hue>(p[2], true), Enum.Parse<Hue>(p[3], true), Enum.Parse<Frame>(p[4], true));
+        int[] looks = p.Length < 6 ? new[] { -1 } : p[5] == "all" ? Enumerable.Range(0, Frames.Looks(sg.Frame)).ToArray() : new[] { int.Parse(p[5]) };
+        foreach (int look in looks)
+        {
+            var m = Sigils.Recipe(spec, p[0], sg);
+            var sw = Stopwatch.StartNew();
+            var art = Frames.Draw(m, sg.Frame, gSize[0], gSize[1], out string lookName, look);
+            double ms = sw.Elapsed.TotalMilliseconds;
+            Console.WriteLine($"{spec,-50} {look,3} {ms,6:F0} ms  {lookName}");
+            if (!gFirst) gJson.Append(',');
+            gFirst = false;
+            gJson.Append(Emit(p[0], spec, sg.Frame.ToString().ToLower() + (look >= 0 ? $"-{look}" : ""), lookName, $"{sg.Ground}", "", ms, art));
+        }
     }
     gJson.Append(']');
     File.WriteAllText(gOut, gJson.ToString());
@@ -118,7 +121,7 @@ if (args.Length > 0 && args[0] == "table")
         double ms = sw.Elapsed.TotalMilliseconds;
         total += ms; if (ms > worst) { worst = ms; worstId = id; }
         string what = MindTable.All.TryGetValue(id, out var sg)
-            ? $"{sg.A}{(sg.B == Sym.None ? "" : " + " + sg.B)} · {sg.Ground} · {Sigils.CompositionOf(sg.A, sg.B)}"
+            ? $"{sg.Symbol} · {sg.Ground}"
             : "drawn by hand";
         if (!tFirst) tJson.Append(',');
         tFirst = false;
@@ -133,13 +136,12 @@ if (args.Length > 0 && args[0] == "table")
 string outPath = args.Length > 0 ? args[0] : "minds.json";
 var size = (args.Length > 1 ? args[1] : "80x60").Split('x').Select(int.Parse).ToArray();
 var filter = new Regex(args.Length > 2 ? args[2] : ".", RegexOptions.IgnoreCase);
-int Looks(Frame f) => f switch { Frame.Emblem => 6, Frame.Lancet => 4, Frame.Folio => 4, Frame.Tunnel => 4, Frame.Inkblot => 2, Frame.Aura => 3, Frame.Pyre => 4, Frame.Shadow => 4, Frame.Plinth => 4, _ => 1 };
 var frames = (args.Length > 3 ? args[3] : "emblem,vision,lancet,folio,shards,tunnel,inkblot,aura,pyre,shadow,plinth").Split(',').SelectMany(spec =>
 {
     var parts = spec.Split(':');
     var f = Enum.Parse<Frame>(parts[0], true);
     if (parts.Length == 1) return new[] { (f, -1) };
-    if (parts[1] == "all") return Enumerable.Range(0, Looks(f)).Select(i => (f, i)).ToArray();
+    if (parts[1] == "all") return Enumerable.Range(0, Frames.Looks(f)).Select(i => (f, i)).ToArray();
     return new[] { (f, int.Parse(parts[1])) };
 }).ToArray();
 

@@ -20,11 +20,11 @@ at the whole of it. Something somewhat abstract and psychedelic that still says 
 |---|---|
 | `src/game/art/mind/` | the kit and every picture. Namespace `Cathedral.Game.MindArt`, `#nullable disable`. Compiled by the game **and** by `tools/mind_art`, so nothing in it may reference a game type. It draws with the area kit (`src/game/art/area/Core.cs`: `Canvas`, `Converter`, `Palette`, `Rng`, `Noise`) |
 | `Kit.cs` | `V`, the drawing context: hues (`T`), materials (`Mat`), `Field`, `Bands`, `Shape`, `Stroke`, `Curve`, `Glow`, `Mark`, `Halo`, the fold, the warp, the melt; `MRamps`, the glyph ramps |
-| `Frames.cs`, `Frames.*.cs` | the eleven **frames** — what holds the motif and the field: Emblem, Vision, Lancet, Folio, Shards, Tunnel, Inkblot, Aura, Pyre, Shadow, Plinth — and `MindRecipe`. `Frames.Draw(recipe, frame, w, h, out look)` is the one entry point |
+| `Frames.cs`, `Frames.*.cs` | the twenty-three **frames** — what holds the motif and the field. Ten **abstract** (Emblem, Vision, Lancet, Folio, Shards, Tunnel, Inkblot, Aura, Pyre, Shadow), drafted; thirteen **concrete** (Plinth, Vessel, Hands, Chains, Fangs, Lightning, Flower, Web, Door, Leaves, Roots, Sea, Anvil, `Frames.IsConcrete`), named by hand. `MindRecipe`; `Frames.Draw(recipe, frame, w, h, out look)` is the one entry point, `Frames.Looks(frame)` how many looks a frame has. `Frames.Concrete.cs` holds the stage the concrete frames are drawn on and Hands, Chains, Fangs; `Frames.Things.cs` the rest; `Frames.Vessel.cs` the vessels |
 | `Bespoke.cs` | the sixteen minds **drawn by hand**, each a `MindRecipe` with a `Field`, a `Motif` and its `Frame` |
-| `Sym.cs`, `Symbols.cs`, `Symbols.*.cs` | the **symbols**: about two hundred things, each drawn with a `Pen` (`Pen.cs`: signed-distance shapes `Sd`, materials by `Role`) in a square of -1..1, with a `SymKind` (Plain, Long, Sky, Holder) that decides how it stands beside another |
+| `Sym.cs`, `Symbols.cs`, `Symbols.*.cs` | the **symbols**: about two hundred things, each drawn with a `Pen` (`Pen.cs`: signed-distance shapes `Sd`, materials by `Role`) in a square of -1..1, with a `SymKind` (Plain, Long, Sky, Holder): a long one is laid along the anvil's face |
 | `Grounds.cs` | the eighteen **grounds** a sigil's field is drawn as (Ripples, Rings, Spiral, Lattice, Hex, Weave…) |
-| `Sigils.cs` | a **sigil**: one or two symbols, a ground, two hues and a frame (`Sigil`), and how two symbols are composed (`Composition`: One, Beside, Over, Crossed, In) |
+| `Sigils.cs` | a **sigil**: one symbol, a ground, two hues, a frame and, for some, the frame's look (`Sigil`) |
 | `Table.cs` | **generated**: the sigil of every mind not drawn by hand. Never edit it; edit `tools/mind_art/sigils.tsv` and run `draft_table.py` |
 | `Registry.cs` | `Minds.For(id, name)`: the hand-drawn recipe, else the table's sigil, else one made up from the id (`Fallback`); `Minds.Hash(id)`, the seed |
 | `src/game/art/MindPictures.cs` | the game's door: `For(ModusMentis)`, cached per mind, safe from any thread; `Warm(minds)`, drawn off the main thread as a visit opens. Outside `art/mind/` because it names game types |
@@ -53,27 +53,51 @@ twice and fails one whose two drawings differ.
 `V` directly. Keep these few: they are the minds a player meets first and most, and the standard the
 sigils are held to.
 
-**A sigil** (`Table.cs`, every other mind): one or two symbols over a ground, in a frame, in two hues.
-How the two stand is decided by their kinds (`Sigils.CompositionOf`): none second, **One**; exactly
-one of the sky (a moon, a star), **Over**, the sky thing above; exactly one holder (a hand, a bowl),
-**In**, the other held; both long (a sword, a key, a quill), **Crossed**; otherwise **Beside**. A
-frame whose motif is small scales the whole up (`g`), so two symbols stay legible.
+**A sigil** (`Table.cs`, every other mind): **one symbol** over a ground, in a frame, in two hues.
+The symbol is what says what the mind is, so choose it as a player would read it: **what the mind is
+drawn to or does, as a thing** — philosophy an owl, absolution a kneeler.
 
-The symbols are what says what the mind is, so choose them as a player would read them: **what the
-mind is drawn to or does, as a thing** — absolution a halo over a kneeler, abstinence bread and a
-lock, philosophy an owl and a book. Two minds never share the same two symbols (the audit fails
-it); one symbol alone is fine where it says enough.
+**Never two symbols.** A sigil used to put two side by side, over, crossed or held (abstinence a
+lock and a loaf), and the pictures read as charades: cartoonish. Where one thing does not say the
+mind alone, the **frame** says the rest, and the frame is then a concrete one, named by hand:
+
+| frame | what it says, and its looks |
+|---|---|
+| Plinth | a thing set up to be honoured, on a column's podium |
+| Vessel | kept, brewed or distilled (jar, flask, bell jar, cauldron) |
+| Hands | given, held out, made or begged (two hands, one hand, reaching) |
+| Chains | bound, locked away, hoarded (crossed, wound, hung, loop) |
+| Fangs | seized, devoured, coveted (beast, serpent, skull) |
+| Lightning | sudden, sensed, struck (storm, crackling, poles) |
+| Flower | grown, tended, fragrant (rose, lily, daisy, lotus) |
+| Web | caught, plotted, waited for (hub, corner, torn) |
+| Door | entered, kept out, listened at (round, pointed, square, keyhole) |
+| Leaves | the wood and its yield (laurel, oak, ivy, boughs) |
+| Roots | what lies beneath, lineage (tree, sprout, stump) |
+| Sea | crossed, fished, sunk (risen, afloat, sunk, rock) |
+| Anvil | forged (horned, double-horned, block) |
+
+Abstinence is a loaf in chains, continence a heart in chains, almsgiving a loaf in two open hands. The
+concrete frames are drawn on a **stage** (`Frames.Concrete.cs`: the centre at 0,0, one unit half the
+height), each with the motif set where the frame holds it (`PutMotif`). A frame's look is drawn from
+the mind's id unless `look=` fixes it.
+
+Two minds never share **a symbol in a frame** (the audit fails it): a key may stand on a plinth for
+one mind and in chains for another.
 
 ## Adding or changing a mind
 
-1. **A new modus mentis** needs a line in `tools/mind_art/sigils.tsv`: its id, a tab, one or two
-   `Sym` names (`absolution	Halo	Kneeler`). Optionally `ground=`, `main=`, `accent=`, `frame=` to
-   settle what would otherwise be drafted.
+1. **A new modus mentis** needs a line in `tools/mind_art/sigils.tsv`: its id, a tab, one `Sym`
+   name (`philosophy	Owl`). Optionally `ground=`, `main=`, `accent=`, `frame=` to settle what would
+   otherwise be drafted, and `look=` (a number below `Frames.Looks`) to fix the frame's look. **A
+   concrete frame is always named** (`abstinence	Bread	frame=chains	look=0`); the drafter never
+   picks one.
 2. Run `python3 tools/mind_art/draft_table.py`. It writes `Table.cs`, drafting what the line does not
-   name from the mind's row of affinities (`MindAffinities`): the **frame** whose row (`FRAMES` in
-   `frame_fit.py`) the mind's row matches best (or, for half the minds, a close second), the **hues**
-   whose aspects weigh most, the **ground** one of the two best by a hash of the id. `--check` reports
-   without writing: unknown ids, unknown symbols, a mind with no line, two minds of the same pair.
+   name from the mind's row of affinities (`MindAffinities`): the **abstract frame** whose row
+   (`FRAMES` in `frame_fit.py`) the mind's row matches best (or, for half the minds, a close second),
+   stepping round one whose symbol is taken there; the **hues** whose aspects weigh most; the
+   **ground** one of the two best by a hash of the id. `--check` reports without writing: unknown
+   ids, unknown symbols or frames, a mind with no line, two minds of one symbol in one frame.
 3. Look at it (the loop below), then `--mind-art-audit`.
 
 A mind renamed is a line renamed. A mind made from a run's own state (`ChildhoodMemoryModusMentis`)
@@ -86,7 +110,7 @@ of `sigils.tsv` (the audit fails a mind that has both).
 **A new symbol** is a `Sym` value and a `Def(Sym.X, SymKind.…, p => …)` in the `Symbols.*.cs` of its
 family: shapes in -1..1, y down, filled with `p.Fill(sd, Role.…)` and outlined; a holder says where
 it holds (`hx, hy, hk`). `Pen.Fill` thickens a part too thin to read at the size it is drawn. Draw it
-with the `symbols` mode first, alone, then beside others with `sigils`.
+with the `symbols` mode first, alone, then in its frames with `sigils`.
 
 **A new ground or frame** changes many minds at once: render a whole frame's minds (`table` with an
 id filter, or the default mode for the hand-drawn ones in every frame) before and after.
@@ -96,7 +120,7 @@ id filter, or the default mode for the hand-drawn ones in every frame) before an
 ```bash
 cd tools/mind_art
 dotnet run -c Release -- table $S/t.json 80x60 '^(absolution|abstinence)$'       # minds as the game draws them
-dotnet run -c Release -- sigils $S/s.json 'Halo+Kneeler:Rings:gold:grey:lancet;Key:Hex:grey:purple:emblem'
+dotnet run -c Release -- sigils $S/s.json 'Halo:Rings:gold:grey:lancet;Bread:Hex:gold:purple:chains:all'
 dotnet run -c Release -- symbols $S/sym.json 32 'Owl|Book'                       # symbols alone
 dotnet run -c Release -- $S/f.json 80x60 'mycology' 'emblem:all,folio:all'      # a hand-drawn mind, every look of a frame
 python3 ../area_art/sheet.py $S/t.json $S/t.png 6 6                              # $S = your scratchpad
@@ -124,7 +148,7 @@ whole. See "The mind's picture" in `src/game/CLAUDE.md`.
 ## Verifying
 
 - **`--mind-art-audit`** (in `run_tests.sh audits`): every modus mentis has a drawing or a sigil, every
-  drawing and sigil is of a mind, every symbol named is drawn, no two minds share their two symbols
+  drawing and sigil is of a mind, every symbol named is drawn, no two minds share a symbol in a frame, every fixed look is one the frame has
   or their picture, every picture draws twice the same at 80x60, not almost blank, in the three hues,
   and every title fits its box. Notes the symbols nothing uses, the frames' counts, the slowest.
 - **`cli/system/mind_picture.cli`**: a look, a thought, a means and an outcome each under the picture

@@ -2,13 +2,18 @@
 
     python3 tools/mind_art/draft_table.py [--check]
 
-The symbols are chosen by hand, in tools/mind_art/sigils.tsv: one line a mind, its id and one or two
-symbols (`Sym` names), and optionally `ground=`, `main=`, `accent=` or `frame=` to settle what would
-otherwise be drafted. Everything not named there is drawn from the mind's row of affinities
-(src/game/narrative/fit/data/MindAffinities.*.cs), read the way frame_fit.py reads it:
+The symbol is chosen by hand, in tools/mind_art/sigils.tsv: one line a mind, its id and one symbol (a
+`Sym` name), and optionally `ground=`, `main=`, `accent=` or `frame=` to settle what would otherwise be
+drafted, and `look=` for the look of its frame the mind takes (Frames.Looks) where the one its id
+would pick says less (a cauldron for cookery). A **concrete** frame (plinth, vessel, hands, chains, fangs, lightning, flower, web, door,
+leaves, roots, sea, anvil) is a thing that holds the symbol and says, with it, what one symbol alone
+cannot: it is only ever named there, never drafted. Everything not named is drawn from the mind's row
+of affinities (src/game/narrative/fit/data/MindAffinities.*.cs), read the way frame_fit.py reads it:
 
-  frame   the frame whose row the mind's row matches best (FRAMES in frame_fit.py), or, for half of
-          the minds whose second best comes within a fifth of it, that one;
+  frame   the abstract frame whose row the mind's row matches best (FRAMES in frame_fit.py), or, for
+          half of the minds whose second best comes within a fifth of it, that one; and never a frame
+          another mind of the same symbol already stands in, so two minds drawn to one thing are not
+          one picture in two hues;
   hues    the hue whose aspects weigh most is the main one, the next the accent;
   ground  one of the two grounds whose aspects weigh most, the choice hashed from the id, so that
           minds drawn to the same things are not all drawn on the same pattern.
@@ -31,6 +36,10 @@ sys.path.insert(0, here)
 src = open(os.path.join(here, "frame_fit.py"), encoding="utf-8").read()
 FRAMES = eval(re.search(r"FRAMES = (\{.*?\n\})", src, re.S).group(1), {"dict": dict})
 NORM = {f: math.sqrt(sum(w * w for w in row.values())) for f, row in FRAMES.items()}
+# The frames that hold the symbol as a thing; named by hand, never drafted (Frames.IsConcrete).
+CONCRETE = {"plinth", "vessel", "hands", "chains", "fangs", "lightning", "flower", "web", "door",
+            "leaves", "roots", "sea", "anvil"}
+ABSTRACT = sorted(f for f in FRAMES if f not in CONCRETE)
 
 HUES = {
     "Gold": dict(Fire=3, Wealth=3, Sacred=2, Food=2, Drink=2, Farming=2, Mirth=2, Play=2, Noble=2, Trade=2,
@@ -96,7 +105,7 @@ syms = set(re.findall(r"\b([A-Z]\w+)\b", open(os.path.join(root, "src/game/art/m
 grounds = set(GROUNDS)
 
 problems = []
-entries = []
+lines = []
 for n, line in enumerate(open(os.path.join(here, "sigils.tsv"), encoding="utf-8"), 1):
     line = line.split("#", 1)[0].strip()
     if not line:
@@ -110,10 +119,27 @@ for n, line in enumerate(open(os.path.join(here, "sigils.tsv"), encoding="utf-8"
         continue
     if mid in bespoke:
         problems.append(f"sigils.tsv:{n}: {mid} has a picture of its own (Bespoke.cs)")
-    for s in picks:
-        if s not in syms:
-            problems.append(f"sigils.tsv:{n}: {mid}: no symbol {s}")
-    a, b = (picks + ["None", "None"])[:2]
+    if len(picks) != 1:
+        problems.append(f"sigils.tsv:{n}: {mid}: one symbol, not {len(picks)}")
+        if not picks:
+            continue
+    if picks[0] not in syms:
+        problems.append(f"sigils.tsv:{n}: {mid}: no symbol {picks[0]}")
+    f = opts.get("frame", "").lower()
+    if f and f not in FRAMES and f not in CONCRETE:
+        problems.append(f"sigils.tsv:{n}: {mid}: no frame {f}")
+    if "look" in opts and not opts["look"].isdigit():
+        problems.append(f"sigils.tsv:{n}: {mid}: look= is a number")
+    lines.append((mid, picks[0], opts))
+
+# The frames named by hand are taken first, so the drafted ones step round them.
+taken = collections.defaultdict(list)
+for mid, sym, opts in lines:
+    if "frame" in opts:
+        taken[(sym, opts["frame"].lower())].append(mid)
+
+entries = []
+for mid, sym, opts in sorted(lines):
     row = rows.get(ids[mid], {})
     h = fnv(mid)
 
@@ -124,30 +150,32 @@ for n, line in enumerate(open(os.path.join(here, "sigils.tsv"), encoding="utf-8"
     gs = sorted(GROUNDS, key=lambda g: (-dot(row, GROUNDS[g]) / math.sqrt(sum(w * w for w in GROUNDS[g].values())), g))
     ground = opts.get("ground", gs[h % 2])
 
-    fs = {f: dot(row, FRAMES[f]) / NORM[f] for f in FRAMES}
-    ranked = sorted(fs, key=lambda f: (-fs[f], f))
-    # A close second takes half of the minds that have one, so the trades are not all emblems.
-    near = fs[ranked[1]] >= 0.8 * fs[ranked[0]] and (h >> 8) % 2 == 1
-    frame = opts.get("frame", (ranked[1] if near else ranked[0]) if row else sorted(FRAMES)[h % len(FRAMES)])
-    entries.append((mid, a, b, ground, main.capitalize(), accent.capitalize(), frame.capitalize()))
+    if "frame" in opts:
+        frame = opts["frame"].lower()
+    else:
+        fs = {f: dot(row, FRAMES[f]) / NORM[f] for f in ABSTRACT}
+        ranked = sorted(fs, key=lambda f: (-fs[f], f)) if row else ABSTRACT[h % len(ABSTRACT):] + ABSTRACT[:h % len(ABSTRACT)]
+        # A close second takes half of the minds that have one, so the trades are not all emblems.
+        if row and fs[ranked[1]] >= 0.8 * fs[ranked[0]] and (h >> 8) % 2 == 1:
+            ranked[0], ranked[1] = ranked[1], ranked[0]
+        free = [f for f in ranked if (sym, f) not in taken]
+        frame = free[0] if free else ranked[0]
+        taken[(sym, frame)].append(mid)
+    entries.append((mid, sym, ground, main.capitalize(), accent.capitalize(), frame.capitalize(), opts.get("look")))
 
 seen = {e[0] for e in entries}
 for mid in sorted(ids):
     if mid not in bespoke and mid not in seen:
         problems.append(f"{mid}: no line in sigils.tsv")
-pairs = collections.defaultdict(list)
-for e in entries:
-    pairs[tuple(sorted(e[1:3]))].append(e[0])
-for pair, who in pairs.items():
+for (sym, frame), who in taken.items():
     if len(who) > 1:
-        problems.append(f"the same symbols for {', '.join(who)}: {' + '.join(pair)}")
-
+        problems.append(f"{sym} in the {frame} frame for {', '.join(sorted(who))}: two minds, one picture")
 for p in problems:
     print(p)
 count = collections.Counter
-print(f"{len(entries)} sigils;", "frames", dict(count(e[6] for e in entries).most_common()))
-print("grounds", dict(count(e[3] for e in entries).most_common()))
-print("hues", dict(count(f"{e[4]}/{e[5]}" for e in entries).most_common()))
+print(f"{len(entries)} sigils;", "frames", dict(count(e[5] for e in entries).most_common()))
+print("grounds", dict(count(e[2] for e in entries).most_common()))
+print("hues", dict(count(f"{e[3]}/{e[4]}" for e in entries).most_common()))
 
 if "--check" in sys.argv:
     sys.exit(1 if problems else 0)
@@ -163,8 +191,9 @@ out = ["#nullable disable",
        "    public static readonly IReadOnlyDictionary<string, Sigil> All = new Dictionary<string, Sigil>",
        "    {"]
 w = max(len(e[0]) for e in entries)
-for mid, a, b, ground, main, accent, frame in sorted(entries):
-    out.append(f'        ["{mid}"] = {" " * (w - len(mid))}new(Sym.{a}, Sym.{b}, Ground.{ground}, Hue.{main}, Hue.{accent}, Frame.{frame}),')
+for mid, sym, ground, main, accent, frame, look in sorted(entries, key=lambda e: e[0]):
+    tail = f", Look: {look}" if look else ""
+    out.append(f'        ["{mid}"] = {" " * (w - len(mid))}new(Sym.{sym}, Ground.{ground}, Hue.{main}, Hue.{accent}, Frame.{frame}{tail}),')
 out += ["    };", "}", ""]
 open(os.path.join(root, "src/game/art/mind/Table.cs"), "w", encoding="utf-8").write("\n".join(out))
 print("wrote src/game/art/mind/Table.cs")

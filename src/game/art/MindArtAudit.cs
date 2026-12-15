@@ -61,20 +61,17 @@ public static class MindArtAudit
         foreach (var id in MindTable.All.Keys.Where(bespoke.Contains).OrderBy(i => i))
             Fail($"{id}: both drawn by hand and given a sigil; the sigil is never used");
 
-        // The sigils: every symbol drawn, no two minds of the same two symbols.
+        // The sigils: every symbol drawn, no two minds of the same symbol in the same frame.
         var drawn = Symbols.Drawn.ToHashSet();
         var used = new HashSet<Sym>();
-        var pairs = new Dictionary<(Sym, Sym), string>();
+        var pairs = new Dictionary<(Sym, Frame), string>();
         foreach (var (id, s) in MindTable.All.OrderBy(kv => kv.Key))
         {
-            foreach (var sym in new[] { s.A, s.B }.Where(x => x != Sym.None))
-            {
-                used.Add(sym);
-                if (!drawn.Contains(sym)) Fail($"{id}: its sigil names {sym}, which no symbol draws (Symbols.*.cs)");
-            }
-            var key = s.A <= s.B ? (s.A, s.B) : (s.B, s.A);
-            if (pairs.TryGetValue(key, out var other)) Fail($"{id} and {other}: the same two symbols ({s.A}, {s.B})");
-            else pairs[key] = id;
+            used.Add(s.Symbol);
+            if (!drawn.Contains(s.Symbol)) Fail($"{id}: its sigil names {s.Symbol}, which no symbol draws (Symbols.*.cs)");
+            if (s.Look >= Frames.Looks(s.Frame)) Fail($"{id}: look {s.Look} of the {s.Frame} frame, which has {Frames.Looks(s.Frame)}");
+            if (pairs.TryGetValue((s.Symbol, s.Frame), out var other)) Fail($"{id} and {other}: the same symbol in the same frame ({s.Symbol}, {s.Frame})");
+            else pairs[(s.Symbol, s.Frame)] = id;
         }
         var unused = drawn.Where(s => !used.Contains(s)).OrderBy(s => s.ToString()).ToList();
         if (unused.Count > 0)

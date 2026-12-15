@@ -20,10 +20,32 @@ public enum Hue { Grey, Gold, Purple }
 /// <item><b>Aura</b>: the motif's outline echoed outward in bands, each band the field turned a little further.</item>
 /// <item><b>Pyre</b>: the mind in an aureole of flames, the field the fire.</item>
 /// <item><b>Shadow</b>: one light, the motif small before it and its shadow cast large on the field behind.</item>
-/// <item><b>Plinth</b>: the mind raised on a column as a statue is, a nimbus of the field behind it.</item>
+/// </list>
+/// The frames from <see cref="Plinth"/> on are <b>concrete</b>: a thing that holds the mind's one symbol and
+/// says, with it, what a second symbol used to (bread in chains is abstinence, a rat in jaws the death
+/// shake). They are named by hand for the minds that need them (<c>frame=</c> in sigils.tsv) and never
+/// drafted; every other mind takes one of the abstract frames above, drafted from its affinities.
+/// <list type="bullet">
+/// <item><b>Plinth</b>: raised on a column as a statue is, a nimbus of the field behind it.</item>
+/// <item><b>Vessel</b>: kept in a jar, a flask or a bell jar, or brewed in a cauldron.</item>
+/// <item><b>Hands</b>: held up in two hands, offered on one, or reached for.</item>
+/// <item><b>Chains</b>: bound with chains, crossed, wound round, hung, or looped and locked.</item>
+/// <item><b>Fangs</b>: in open jaws: a beast's, a serpent's, a bare skull's.</item>
+/// <item><b>Lightning</b>: struck from a storm, crackling round, or between two poles.</item>
+/// <item><b>Flower</b>: at the heart of a great flower: a rose, a lily, a daisy, a lotus.</item>
+/// <item><b>Web</b>: caught in a spider's web, whole or torn, the spider waiting.</item>
+/// <item><b>Door</b>: seen through an open door in a dark wall, or through a keyhole.</item>
+/// <item><b>Leaves</b>: in a wreath of laurel or oak, in ivy, under a canopy.</item>
+/// <item><b>Roots</b>: held in the earth among the roots of a tree, a sprout or a stump.</item>
+/// <item><b>Sea</b>: risen over the sea, afloat on it, sunk in it, or on a rock in it.</item>
+/// <item><b>Anvil</b>: laid on an anvil, hot, the sparks flying.</item>
 /// </list>
 /// </summary>
-public enum Frame { Emblem, Vision, Lancet, Folio, Shards, Tunnel, Inkblot, Aura, Pyre, Shadow, Plinth }
+public enum Frame { Emblem, Vision, Lancet, Folio, Shards, Tunnel, Inkblot, Aura, Pyre, Shadow,
+                    Plinth, Vessel, Hands, Chains, Fangs, Lightning, Flower, Web, Door, Leaves, Roots, Sea, Anvil }
+
+/// <summary>The vessel: a jar, a flask, a bell jar, a cauldron.</summary>
+public enum VesselShape { Jar, Flask, BellJar, Cauldron }
 
 /// <summary>The emblem's outline: a roundel, a seal, a shield, a lozenge, a quatrefoil, an octagonal guild seal.</summary>
 public enum EmblemShape { Roundel, Vesica, Shield, Lozenge, Quatrefoil, Octagon }
@@ -51,6 +73,8 @@ public sealed class V
     public readonly Rng R;
     public readonly Frame F;
     public float Cx, Cy, S;
+    /// <summary>How far a sigil's symbol is turned, in radians (a blade laid flat on an anvil).</summary>
+    public float Turn;
     public Hue Main, Accent;
     /// <summary>Kaleidoscope folds for the emblem's field; 0 none.</summary>
     public int Fold;

@@ -1,543 +1,545 @@
-# The symbols of each mind's sigil: id, then one or two Sym names; optionally ground=, main=, accent=, frame=
-# to settle what tools/mind_art/draft_table.py would otherwise draft from the mind's affinities.
-absolution	Halo	Kneeler
-abstinence	Bread	Lock
-acrobatics	Leaper	Ball
-aesthetic	Eye	Flower
-alchemy	Flask	Flame
-almanac	Moon	Wheat
-almsgiving	Hand	Bread
-ambition	Stairs	Crown
-ambuscade	Tree	Dagger
-anatomy_lore	Heart	Knife
-anglery	Fish	Hook
-anointing	Halo	Drop
-anonymity	Mask	Crowd
-apothecary_nose	Nose	Herb
-appraisal	Gem	Lens
-apron_making	Shears	Hammer
-archeology	Spade	Rune
-architecture	Dividers	Arch
-aristocracy	Crown	Glove
-arithmetic_logic	Abacus	Quill
-armoured_wrath	Horn	Tail
-armoury	Anvil	Helm
-armoury_lore	Helm	Book
-arms_care	Mail	Brush
-arms_joinery	Bow	Saw
-arson_fire	Flame	House
-assessment	Eye	Coins
-asylum	Halo	Door
-athletics	Runner	Wind
-avarice	Chest	Coins
-backtrail	Footprint	Nose
-bagmaking	Sack	Shears
-balance	Figure	Rope
-banter	Lips	Tankard
-bargaining	Lips	Coin
-barrack_wit	Helm	Lips
-basketry	Basket	Reed
-bastion_eye	Tower	Eye
-battlecraft	Sword	Shield
-beachcombing	Shell	Wave
-bearing	Figure	Column
-beast_call	Pipe	Bird
-beast_sense	Ox	Eye
-beggary	Bowl	Coin
-bell_ringing	Bell	Rope
-berrying	Basket	Grapes
-billeting	Door	Fist
-blacksmithing	Anvil	Hammer
-bladesmithing	Anvil	Sword
-blanching	Pot	Sprout
-bloodlines	Tree	Horse
-boasting	Bugle	Crown
-bone_carving	Bone	Knife
-bonesetting	Hand	Bone
-bookbinding	Book	Needle
-bookkeeping	Book	Coins
-bouquet	Nose	Barrel
-bowyery	Bow	Knife
-branding	Brand	Ox
-brawling	Fist	Tankard
-brewcraft	Barrel	Wheat
-bribery	Hand	Coin
-brine_sense	Wave	Nose
-brokerage	Pair	Scales
-brute_force	Fist	Rock
-burrowing	Claw	Cave
-bushcraft	Tent	Flame
-butchery	Pig	Knife
-byre_sense	Nose	Ox
-calligraphy	Quill	Scroll
-candlemaking	Hand	Candle
-canecraft	Reed	Knife
-card_sharping	Hand	Cards
-carousal	Tankard	Lute
-carrion_sense	Nose	Skull
-carting	Horse	Wheel
-cartography	Map	Dividers
-caution	Lantern	Footprint
-cellarcraft	Barrel	Key
-chandlery	Candle	Pot
-chant	Sound	Halo
-chasing	Runner	Hound
-childhood_memory	Top	Ball
-childhood_reminescence	Babe	Spiral
-civic_pride	Tower	Banner
-clairvoyance	Eye	Star
-clambering	Claw	Tree
-clenched_grit	Fist	Tooth
-clerkship	Quill	Seal
-clogmaking	Boot	Axe
-cloister_silence	Ear	Arch
-clothiery	Shears	Crowd
-cobbling	Boot	Hammer
-coin_eye	Coin	Tooth
-cold_blood	Dagger	Ice
-comeliness	Lips	Mirror
-comradeship	Crowd	Banner
-condolence	Hand	Heart
-confession	Ear	Key
-continence	Heart	Chain
-contrition	Kneeler	Rain
-cookery	Cauldron	Ladle
-cooperage	Barrel	Hammer
-coppicing	Axe	Sprout
-copying	Hand	Quill
-cosseting	Hound	Heart
-counterweight	Tail	Scales
-courtesy	Glove	Flower
-covetousness	Eye	Gem
-creature_lore	Bird	Hound
-crowd_murmur	Ear	Crowd
-cruelty	Hand	Whip
-curiosity	Eye	Door
-cutlery	Anvil	Knife
-cutpurse	Purse	Knife
-daggersmithing	Anvil	Dagger
-dairycraft	Ox	Jug
-dance	Pair	Pipe
-deadeye	Arrow	Target
-death_shake	Fang	Rat
-decipher	Lens	Rune
-deference	Kneeler	Crown
-delving	Pick	Rock
-devotion	Praying	Halo
-diagnosis	Lens	Heart
-digging	Spade	Chest
-diligence	Bee	Hourglass
-diplomacy	Seal	Pair
-dirty_labor	Fork	Pig
-discipline	Staff	Hourglass
-disdain	Nose	Crown
-disputation	Book	Lips
-doughcraft	Bowl	Bread
-dowsing	Crook	Well
-drainage	Spade	Wave
-dramaturgy	Mask	Puppet
-dreamlore	Moon	Pillow
-drill	Drum	Spear
-droving	Ox	Crook
-ducks_and_drakes	Wave	Rock
-dunging	Fork	Furrow
-eavesdropping	Ear	Door
-edge_toolmaking	Anvil	Chisel
-elegy	Lute	Rain
-embalming	Grave	Flask
-encipherment	Scroll	Lock
-endurance	Runner	Sun
-enterprise	Ship	Coins
-exorcism	Censer	Mask
-exploration	Map	Peak
-extortion	Fist	Purse
-exultation	Sword	Sun
-fables_and_tales	Book	Hearth
-falconry	Bird	Glove
-farriery	Horseshoe	Hammer
-felling	Axe	Tree
-fellow_feeling	Heart	Bird
-fencraft	Staff	Reed
-ferocity	Claw	Fang
-fieldcraft	Plough	Furrow
-fine_tailoring	Crown	Needle
-finesse	Hand	Needle
-firecraft	Flame	Tongs
-flattery	Lips	Flower
-fletching	Arrow	Feather
-floodwatch	Wave	Cloud
-forage_lore	Basket	Apple
-forcing	Lever	Lock
-fording	Boot	Wave
-foresight	Lantern	Road
-forge_ear	Ear	Hammer
-forgery	Scroll	Mask
-fortification	Wall	Pick
-foul_play	Dice	Mask
-founding	Bell	Flame
-fowling	Bird	Egg
-friendship	Pair	Heart
-gambling	Dice	Coins
-gatekeeping	Gate	Spear
-geometric_scheme	Dividers	Wheel
-gleaning	Hand	Wheat
-glissade	Ice	Runner
-glovemaking	Glove	Needle
-gnawing	Rat	Bread
-gold_fever	Pick	Coin
-goldsmithing	Crown	Hammer
-goring	Horn	Ox
-gossip	Lips	Ear
-gourmandise	Cup	Apple
-grafting	Tree	Knife
-grave_robbing	Grave	Spade
-gravesight	Skull	Eye
-gravework	Pick	Skull
-greed	Hand	Coins
-gregariousness	Crowd	Tankard
-grimacery	Mask	Mirror
-grooming	Comb	Cat
-grudgekeeping	Knot	Flame
-gut_feeling	Heart	Bolt
-hagiography	Halo	Book
-hallmark	Seal	Lens
-halloo	Sound	Peak
-hand_building	Hand	Jug
-hard_labor	Spade	Sun
-harness_making	Saddle	Needle
-harvest_joy	Sun	Wheat
-harvestry	Sickle	Wheat
-haulage	Yoke	Sack
-hawking	Sound	Coin
-hearkening	Ear	Bell
-hearthlonging	Window	Star
-hedgecraft	Thorn	Hook
-henwifery	Hen	Egg
-heraldry	Shield	Banner
-herblore	Mortar	Herb
-herd_eye	Ram	Eye
-heresy	Scroll	Flame
-hidecuring	Scroll	Knife
-high_society_manners	Cup	Crown
-hollow_ear	Ear	Cave
-homesickness	House	Moon
-homily	Altar	Book
-homing	Bird	House
-honey_hunting	Hive	Smoke
-hop_lore	Leaf	Tankard
-hopscotch	Leaper	Footprint
-horn_hook	Horn	Hook
-hornwork	Horn	Saw
-horse_sense	Horse	Heart
-horsemanship	Horse	Saddle
-hospitality	Door	Bread
-houseways	House	Stairs
-howling	Moon	Hound
-humility	Kneeler	Bowl
-hunt	Trap	Paw
-husbandry	Ram	Crook
-icecraft	Ice	Eye
-iconography	Window	Halo
-illumination	Book	Brush
-impatience	Hourglass	Flame
-incensing	Censer	Halo
-incisiveness	Dagger	Target
-inquiry	Lips	Key
-insect_chorus	Sound	Bee
-insolence	Lips	Thorn
-instinct	Paw	Bolt
-instrument_making	Dividers	Gear
-intercession	Praying	Pair
-interrogation	Lips	Chain
-intrigue	Mask	Seal
-introspection	Mirror	Spiral
-invective	Lips	Dagger
-iron_fist	Fist	Mail
-iron_nerves	Heart	Shield
-iron_stomach	Bowl	Rat
-jailcraft	Chain	Key
-joinery	Saw	Chisel
-journeyman_eye	Eye	Saw
-jurisprudence	Scales	Book
-keen_ear	Ear	Leaf
-keen_nose	Nose	Apple
-keywise	Key	Gear
-knack	Hand	Gear
-knotwork	Knot	Rope
-lambing	Ram	Babe
-largesse	Crown	Coins
-laundering	Bucket	Sun
-leather_goods	Saddle	Knife
-lineage_lore	Tree	Crown
-linguistic	Rune	Lips
-liturgy	Altar	Bell
-looting	Helm	Coins
-lope	Hound	Road
-low_blow	Fist	Snake
-loyalty	Ring	Heart
-lullaby	Moon	Babe
-lute_playing	Lute	Flower
-macesmithing	Mace	Hammer
-manhunt	Hound	Figure
-marchstone	Map	Wheat
-marksman	Target	Bow
-masquerade	Mask	Crown
-meditation	Kneeler	Spiral
-mercy	Sword	Flower
-metalcraft	Hammer	Tongs
-midwifery	Hand	Babe
-millcraft	Windmill	Wheat
-mimicry	Bird	Lips
-misanthropy	Mask	Thorn
-moonwater	Swimmer	Moon
-mortification	Whip	Kneeler
-mourning	Grave	Rain
-mudlarking	Footprint	Drop
-murmur	Lips	Wind
-musk_marking	Scent	Tree
-musk_reading	Nose	Paw
-muster	Spear	Abacus
-mysticism	Spiral	Halo
-mythomania	Mask	Lips
-natation	Swimmer	Wave
-nautical_jargon	Anchor	Lips
-navigation	Ship	Star
-needlework	Needle	Shears
-nerve	Footprint	Mask
-netting	Net	Knot
-night_ear	Ear	Moon
-nutting	Basket	Acorn
-oathmaking	Hand	Sword
-obduracy	Heart	Rock
-obedience	Yoke	Figure
-obsequies	Censer	Grave
-oil_pressing	Jug	Millstone
-open_mindedness	Door	Wind
-pack_sense	Hound	Crowd
-paddling	Wave	Footprint
-paddycraft	Reed	Rain
-pageantry	Banner	Crown
-panting	Hound	Wind
-parley	Hand	Banner
-patience	Hourglass	Rock
-patrol	Footprint	Spear
-peasantry	Ox	Plough
-pedagogy	Book	Pair
-perfumery	Flask	Flower
-petitioning	Kneeler	Scroll
-petrichor	Nose	Rain
-petty_thief	Glove	Coin
-philosophy	Owl	Book
-physic	Flask	Heart
-physiognomy	Mask	Lens
-pidgin	Pair	Coins
-piety	Praying	Candle
-pilgrimage	Staff	Halo
-pilotage	Ship	Rock
-pinmaking	Anvil	Needle
-plain_dealing	Hand	Scales
-plain_sewing	Needle	Sack
-plane_work	Ladle	Chisel
-plantership	Sprout	Abacus
-playfulness	Ball	Sun
-plunge	Swimmer	Ice
-poetry	Quill	Star
-poisoning	Flask	Skull
-polearm_making	Spear	Knife
-pomology	Apple	Tree
-potcraft	Jug	Flame
-potholing	Cave	Rope
-pounce	Cat	Rat
-precedence	Throne	Stairs
-predator	Fang	Footprint
-pride	Crown	Figure
-prosaic_grammar	Quill	Spiral
-provenance	Road	Gem
-provisioning	Sack	Bread
-prowl	Cat	Moon
-pruning	Shears	Leaf
-pugilitas	Fist	Target
-puppet_theather	Hand	Puppet
-pursemaking	Purse	Needle
-quickening	Egg	Sun
-quilting	Pillow	Needle
-rage	Fist	Flame
-rank	Helm	Stairs
-ratcatcher	Rat	Trap
-receiving	Sack	Mask
-recklessness	Leaper	Peak
-recollection	Spiral	House
-relic_lore	Bone	Halo
-relish	Lips	Grapes
-rending_grip	Fang	Bone
-resolve	Staff	Peak
-retracing	Road	Footprint
-rhetoric	Lips	Banner
-rigging	Ship	Rope
-ripelore	Hand	Apple
-rival_reading	Fang	Scales
-robemaking	Halo	Needle
-rooftops	Cat	House
-roping	Rope	Horse
-rote	Book	Heart
-rough_carpentry	Axe	Saw
-ruin_sense	Column	Thorn
-ruination	Hammer	Window
-rustling	Ox	Moon
-sacrilege	Altar	Dagger
-saddlery	Saddle	Hammer
-sailmaking	Ship	Needle
-salvage	Chest	Wave
-sand_castles	Bucket	Tower
-sandcraft	Dune	Wind
-sangfroid	Snowflake	Heart
-scaling	Rope	Wall
-scent_draw	Nose	Wind
-scenting	Scent	Hound
-scholarship	Book	Candle
-scientific_research	Lens	Flask
-scrivening	Map	Quill
-scrutiny	Lens	Eye
-sea_legs	Boot	Ship
-seamanship	Ship	Wind
-second_wind	Runner	Heart
-seduction	Lips	Heart
-seed_lore	Hand	Sprout
-self_command	Figure	Chain
-self_preservation	Shell	Runner
-sense_of_humor	Mask	Ball
-severity	Scales	Whip
-sextonry	Grave	Bell
-shanty	Sound	Rope
-sharp_practice	Scales	Mask
-shearing	Shears	Ram
-shieldmaking	Shield	Hammer
-shipwrighting	Ship	Axe
-shoemaking	Boot	Needle
-shying	Ball	Target
-siegecraft	Tower	Dividers
-signalling	Banner	Flame
-silverhaul	Net	Fish
-simony	Halo	Coins
-simpling	Basket	Herb
-sky_reading	Sun	Dividers
-sloth	Pillow	Cat
-sluicecraft	Lever	Wave
-smelting	Rock	Flame
-smockmaking	Needle	Wheat
-smoke_reading	Smoke	Nose
-smuggling	Barrel	Mask
-snarling	Hound	Fang
-snatch	Hand	Fish
-sneak_art	Boot	Moon
-snowcraft	Snowflake	Peak
-social_interaction	Pair	Tankard
-soft_mouth	Fang	Feather
-soldiery	Helm	Spear
-solfege	Pipe	Sound
-spadework	Spade	Furrow
-speleology	Cave	Lantern
-spiked_guard	Tail	Shield
-spinning	Spindle	Ram
-spite	Snake	Heart
-spoor_eye	Paw	Eye
-spoor_reading	Footprint	Leaf
-stable_ironwork	Anvil	Horseshoe
-stalking	Cat	Leaf
-statecraft	Crown	Scales
-steady_hand	Hand	Flask
-stealth	Mask	Moon
-stevedoring	Sack	Ship
-stewardry	Abacus	Key
-stillness	Owl	Leaf
-stonecutting	Rock	Chisel
-stoneface	Mask	Rock
-stonework	Wall	Hammer
-streetwise	Rat	Road
-summit_fever	Banner	Peak
-superstition	Horseshoe	Bird
-surefoot	Footprint	Rock
-surgery	Hand	Knife
-survivalism	Knife	Drop
-swarm_sense	Hive	Eye
-swine_lore	Pig	Acorn
-swinging	Rope	Leaper
-swordsmanship	Glove	Sword
-swordsmithing	Sword	Hammer
-tactics	Sword	Map
-tail_lashing	Tail	Bolt
-tailoring	Shears	Figure
-taint_sense	Nose	Bread
-tallycraft	Abacus	Sack
-tanning	Barrel	Ox
-tapstering	Jug	Tankard
-tea_lore	Cup	Leaf
-temerity	Footprint	Gate
-terracing	Stairs	Sprout
-territoriality	Paw	Gate
-theology	Halo	Scroll
-thermodynamics	Flame	Gear
-threadwork	Spindle	Needle
-threat_display	Horn	Fang
-threshery	Flail	Wheat
-thrift	Purse	Knot
-throng	Crowd	Runner
-tidewatching	Moon	Wave
-tillage	Plough	Rock
-timber_ear	Ear	Rope
-tinsmithing	Jug	Hammer
-tithing	Altar	Wheat
-toolforging	Anvil	Tongs
-toolsmithing	Anvil	Axe
-tooth_drawing	Tooth	Tongs
-topographia	Peak	Eye
-trailcraft	Road	Eye
-transhumance	Ram	Peak
-treasure_hunting	Chest	Map
-trencherman	Bread	Knife
-truffling	Hand	Mushroom
-tumbling	Leaper	Spiral
-turfcutting	Spade	Hearth
-tusk_hunting	Horn	Ice
-uppercut	Fist	Star
-usury	Coins	Hourglass
-vagabondage	Bridge	Staff
-valor	Sword	Heart
-vanitas	Gem	Mirror
-vantage	Bird	Peak
-vaulting	Leaper	Wall
-veinsight	Pick	Gem
-vibrissae	Cat	Cave
-vigil	Candle	Moon
-vigilance	Eye	Lantern
-vigor	Fist	Sun
-viniculture	Grapes	Sun
-voyage	Ship	Road
-wanderlust	Road	Bird
-war_weariness	Sword	Grave
-watchkeeping	Lantern	Moon
-water_bearing	Yoke	Well
-water_voice	Ear	Wave
-waterline	Eye	Wave
-wayfaring	Road	Cloud
-weaponsmithing	Anvil	Mace
-wear_reading	Boot	Eye
-weather_ear	Ear	Bolt
-weave_reading	Shuttle	Eye
-weaving	Shuttle	Spindle
-weeping	Eye	Rain
-wheedling	Kneeler	Coin
-wheel_throwing	Jug	Wheel
-whirligig	Hand	Top
-whistling	Pipe	Wind
-whittlecraft	Knife	Top
-wind_reading	Wind	Feather
-winnowing	Wheat	Wind
-withdrawal	Shield	Road
-woodcarving	Chisel	Bird
-woodcraft	Saw	Tree
-woodturning	Wheel	Chisel
-worldliness	Map	Pair
-worry_the_bone	Bone	Paw
-yard_ironwork	Anvil	Sickle
-zeal	Lips	Flame
+# The sigil of each mind: its id, one Sym name, and optionally ground=, main=, accent= or frame= to settle
+# what tools/mind_art/draft_table.py would otherwise draft from the mind's affinities. A concrete frame
+# (plinth, vessel, hands, chains, fangs, lightning, flower, web, door, leaves, roots, sea, anvil) is only
+# ever named here, for a mind whose one symbol needs what holds it to say what the mind is.
+absolution	Kneeler
+abstinence	Bread	frame=chains	look=0
+acrobatics	Leaper
+aesthetic	Eye	frame=flower
+alchemy	Flask
+almanac	Moon
+almsgiving	Bread	frame=hands	look=0
+ambition	Stairs
+ambuscade	Dagger	frame=leaves
+anatomy_lore	Heart
+anglery	Hook	frame=sea	look=2
+anointing	Drop
+anonymity	Crowd
+apothecary_nose	Herb	frame=vessel	look=1
+appraisal	Gem
+apron_making	Shears
+archeology	Rune	frame=roots
+architecture	Dividers
+aristocracy	Crown	frame=plinth
+arithmetic_logic	Abacus
+armoured_wrath	Tail
+armoury	Helm	frame=anvil
+armoury_lore	Helm
+arms_care	Mail
+arms_joinery	Bow
+arson_fire	House	frame=pyre
+assessment	Eye
+asylum	Halo	frame=door	look=0
+athletics	Runner
+avarice	Chest	frame=chains	look=3
+backtrail	Footprint
+bagmaking	Sack
+balance	Rope
+banter	Lips
+bargaining	Coin
+barrack_wit	Lips
+basketry	Basket
+bastion_eye	Tower
+battlecraft	Shield
+beachcombing	Shell	frame=sea	look=3
+bearing	Figure	frame=plinth
+beast_call	Pipe
+beast_sense	Ox
+beggary	Bowl	frame=hands	look=1
+bell_ringing	Bell
+berrying	Grapes	frame=leaves
+billeting	Fist	frame=door
+blacksmithing	Hammer	frame=anvil
+bladesmithing	Sword	frame=pyre
+blanching	Sprout	frame=vessel	look=2
+bloodlines	Horse	frame=roots
+boasting	Bugle
+bone_carving	Bone
+bonesetting	Bone	frame=hands
+bookbinding	Book
+bookkeeping	Coins
+bouquet	Nose
+bowyery	Bow
+branding	Brand
+brawling	Fist
+brewcraft	Barrel
+bribery	Coin	frame=hands	look=1
+brine_sense	Nose	frame=sea
+brokerage	Scales
+brute_force	Fist
+burrowing	Claw	frame=roots
+bushcraft	Tent
+butchery	Knife
+byre_sense	Ox
+calligraphy	Quill
+candlemaking	Candle	frame=hands
+canecraft	Reed
+card_sharping	Cards
+carousal	Tankard
+carrion_sense	Skull
+carting	Wheel
+cartography	Map
+caution	Lantern
+cellarcraft	Barrel	frame=door
+chandlery	Candle
+chant	Sound
+chasing	Hound
+childhood_memory	Top
+childhood_reminescence	Babe
+civic_pride	Banner
+clairvoyance	Eye
+clambering	Claw	frame=leaves
+clenched_grit	Fist
+clerkship	Seal
+clogmaking	Boot
+cloister_silence	Arch
+clothiery	Shears
+cobbling	Boot
+coin_eye	Coin	frame=fangs	look=2
+cold_blood	Dagger
+comeliness	Mirror
+comradeship	Crowd
+condolence	Heart	frame=hands
+confession	Key
+continence	Heart	frame=chains
+contrition	Kneeler
+cookery	Ladle	frame=vessel	look=3
+cooperage	Barrel
+coppicing	Sprout	frame=roots
+copying	Quill
+cosseting	Hound	frame=hands	look=1
+counterweight	Scales
+courtesy	Flower	frame=hands
+covetousness	Gem
+creature_lore	Bird
+crowd_murmur	Crowd
+cruelty	Whip
+curiosity	Eye	frame=door	look=3
+cutlery	Knife	frame=anvil
+cutpurse	Purse
+daggersmithing	Dagger	frame=anvil
+dairycraft	Jug
+dance	Pair
+deadeye	Target
+death_shake	Rat	frame=fangs	look=0
+decipher	Rune
+deference	Kneeler
+delving	Pick
+devotion	Praying
+diagnosis	Lens
+digging	Spade
+diligence	Bee
+diplomacy	Pair
+dirty_labor	Fork
+discipline	Hourglass
+disdain	Nose
+disputation	Lips
+doughcraft	Bread
+dowsing	Well
+drainage	Spade	frame=roots
+dramaturgy	Puppet
+dreamlore	Pillow
+drill	Drum
+droving	Crook
+ducks_and_drakes	Rock	frame=sea	look=0
+dunging	Furrow
+eavesdropping	Ear	frame=door	look=3
+edge_toolmaking	Chisel	frame=anvil
+elegy	Lute
+embalming	Flask
+encipherment	Scroll	frame=chains
+endurance	Runner
+enterprise	Ship
+exorcism	Censer
+exploration	Peak
+extortion	Purse	frame=hands	look=1
+exultation	Sun
+fables_and_tales	Hearth
+falconry	Bird	frame=hands	look=1
+farriery	Horseshoe
+felling	Axe
+fellow_feeling	Heart
+fencraft	Reed
+ferocity	Claw	frame=fangs	look=0
+fieldcraft	Plough
+fine_tailoring	Needle
+finesse	Needle	frame=hands	look=1
+firecraft	Flame
+flattery	Lips	frame=flower
+fletching	Arrow
+floodwatch	Wave
+forage_lore	Basket	frame=leaves
+forcing	Lock
+fording	Boot	frame=sea
+foresight	Road
+forge_ear	Ear	frame=anvil
+forgery	Scroll
+fortification	Wall
+foul_play	Dice	frame=shadow
+founding	Bell
+fowling	Bird	frame=web
+friendship	Pair
+gambling	Dice
+gatekeeping	Gate
+geometric_scheme	Dividers
+gleaning	Wheat	frame=hands
+glissade	Ice
+glovemaking	Glove
+gnawing	Rat
+gold_fever	Pick
+goldsmithing	Crown	frame=anvil
+goring	Horn
+gossip	Lips
+gourmandise	Apple
+grafting	Tree
+grave_robbing	Grave
+gravesight	Skull
+gravework	Skull	frame=roots
+greed	Coins	frame=fangs	look=2
+gregariousness	Tankard
+grimacery	Mask
+grooming	Comb
+grudgekeeping	Knot
+gut_feeling	Heart	frame=lightning
+hagiography	Halo
+hallmark	Seal
+halloo	Sound
+hand_building	Jug	frame=hands
+hard_labor	Spade
+harness_making	Saddle
+harvest_joy	Wheat
+harvestry	Sickle
+haulage	Sack
+hawking	Sound
+hearkening	Ear
+hearthlonging	Window
+hedgecraft	Thorn
+henwifery	Hen
+heraldry	Banner
+herblore	Mortar
+herd_eye	Ram
+heresy	Scroll	frame=pyre
+hidecuring	Scroll
+high_society_manners	Cup
+hollow_ear	Ear
+homesickness	House
+homily	Altar
+homing	Bird
+honey_hunting	Hive
+hop_lore	Tankard	frame=leaves
+hopscotch	Leaper
+horn_hook	Horn
+hornwork	Horn
+horse_sense	Horse
+horsemanship	Saddle
+hospitality	Bread	frame=door	look=0
+houseways	House
+howling	Moon
+humility	Kneeler
+hunt	Paw
+husbandry	Crook
+icecraft	Ice
+iconography	Window
+illumination	Brush
+impatience	Hourglass	frame=lightning
+incensing	Censer
+incisiveness	Dagger
+inquiry	Key
+insect_chorus	Bee	frame=flower
+insolence	Lips
+instinct	Paw	frame=lightning
+instrument_making	Gear
+intercession	Praying
+interrogation	Lips	frame=chains
+intrigue	Mask	frame=web
+introspection	Mirror
+invective	Lips
+iron_fist	Fist
+iron_nerves	Shield
+iron_stomach	Bowl
+jailcraft	Key	frame=chains	look=3
+joinery	Saw
+journeyman_eye	Saw
+jurisprudence	Scales
+keen_ear	Ear	frame=leaves
+keen_nose	Nose
+keywise	Key
+knack	Gear	frame=hands
+knotwork	Knot
+lambing	Ram	frame=hands	look=0
+largesse	Coins
+laundering	Bucket
+leather_goods	Saddle
+lineage_lore	Crown	frame=roots
+linguistic	Rune
+liturgy	Bell
+looting	Helm
+lope	Hound
+low_blow	Snake
+loyalty	Ring
+lullaby	Moon
+lute_playing	Lute
+macesmithing	Mace	frame=anvil
+manhunt	Figure
+marchstone	Map
+marksman	Bow
+masquerade	Mask
+meditation	Spiral
+mercy	Sword	frame=flower
+metalcraft	Tongs
+midwifery	Babe	frame=hands	look=0
+millcraft	Windmill
+mimicry	Bird
+misanthropy	Thorn
+moonwater	Moon	frame=sea	look=0
+mortification	Whip
+mourning	Grave
+mudlarking	Footprint
+murmur	Lips
+musk_marking	Scent
+musk_reading	Nose
+muster	Spear
+mysticism	Spiral
+mythomania	Mask
+natation	Swimmer	frame=sea	look=1
+nautical_jargon	Anchor
+navigation	Star
+needlework	Needle
+nerve	Footprint
+netting	Net
+night_ear	Ear
+nutting	Acorn	frame=leaves
+oathmaking	Sword	frame=hands	look=2
+obduracy	Rock
+obedience	Yoke
+obsequies	Grave
+oil_pressing	Millstone
+open_mindedness	Door
+pack_sense	Hound
+paddling	Footprint	frame=sea
+paddycraft	Rain
+pageantry	Banner
+panting	Wind
+parley	Banner
+patience	Hourglass
+patrol	Spear
+peasantry	Ox
+pedagogy	Book
+perfumery	Flask	frame=flower
+petitioning	Scroll
+petrichor	Nose
+petty_thief	Glove
+philosophy	Owl
+physic	Flask
+physiognomy	Mask
+pidgin	Pair
+piety	Praying
+pilgrimage	Staff
+pilotage	Ship	frame=sea	look=1
+pinmaking	Needle	frame=anvil
+plain_dealing	Scales	frame=hands
+plain_sewing	Needle
+plane_work	Chisel
+plantership	Sprout
+playfulness	Ball
+plunge	Ice	frame=sea	look=2
+poetry	Quill
+poisoning	Flask
+polearm_making	Spear
+pomology	Apple	frame=leaves
+potcraft	Pot
+potholing	Cave
+pounce	Cat
+precedence	Throne
+predator	Fang
+pride	Crown
+prosaic_grammar	Quill
+provenance	Gem	frame=roots
+provisioning	Sack
+prowl	Cat
+pruning	Shears	frame=leaves
+pugilitas	Fist
+puppet_theather	Puppet
+pursemaking	Purse
+quickening	Egg
+quilting	Pillow
+rage	Fist
+rank	Helm
+ratcatcher	Trap
+receiving	Sack
+recklessness	Leaper
+recollection	House
+relic_lore	Bone	frame=vessel	look=2
+relish	Grapes
+rending_grip	Bone	frame=fangs	look=0
+resolve	Peak
+retracing	Road
+rhetoric	Lips
+rigging	Rope
+ripelore	Apple
+rival_reading	Fang
+robemaking	Needle
+rooftops	Cat
+roping	Rope
+rote	Book
+rough_carpentry	Axe
+ruin_sense	Column
+ruination	Hammer
+rustling	Ox
+sacrilege	Altar
+saddlery	Saddle
+sailmaking	Ship
+salvage	Chest	frame=sea	look=2
+sand_castles	Tower
+sandcraft	Dune
+sangfroid	Snowflake
+scaling	Wall
+scent_draw	Nose
+scenting	Scent
+scholarship	Book
+scientific_research	Lens
+scrivening	Quill
+scrutiny	Lens
+sea_legs	Anchor	frame=sea	look=1
+seamanship	Ship
+second_wind	Runner
+seduction	Lips
+seed_lore	Sprout	frame=hands
+self_command	Figure	frame=chains
+self_preservation	Shell
+sense_of_humor	Mask
+severity	Whip
+sextonry	Grave
+shanty	Sound	frame=sea	look=0
+sharp_practice	Scales
+shearing	Ram
+shieldmaking	Shield	frame=anvil
+shipwrighting	Ship
+shoemaking	Boot
+shying	Ball
+siegecraft	Tower
+signalling	Flame
+silverhaul	Fish	frame=sea	look=2
+simony	Coins
+simpling	Herb
+sky_reading	Sun
+sloth	Pillow
+sluicecraft	Lever
+smelting	Rock
+smockmaking	Needle
+smoke_reading	Smoke
+smuggling	Barrel
+snarling	Hound
+snatch	Fish
+sneak_art	Boot
+snowcraft	Snowflake
+social_interaction	Pair
+soft_mouth	Feather	frame=fangs	look=0
+soldiery	Helm
+solfege	Pipe
+spadework	Spade
+speleology	Cave
+spiked_guard	Tail
+spinning	Spindle
+spite	Snake
+spoor_eye	Paw
+spoor_reading	Footprint	frame=leaves
+stable_ironwork	Horseshoe	frame=anvil
+stalking	Cat	frame=leaves
+statecraft	Crown
+steady_hand	Flask	frame=hands	look=1
+stealth	Moon
+stevedoring	Sack
+stewardry	Abacus
+stillness	Owl	frame=leaves
+stonecutting	Rock
+stoneface	Mask
+stonework	Wall
+streetwise	Rat
+summit_fever	Banner
+superstition	Horseshoe
+surefoot	Footprint
+surgery	Knife	frame=hands	look=1
+survivalism	Knife
+swarm_sense	Hive
+swine_lore	Pig
+swinging	Rope
+swordsmanship	Sword
+swordsmithing	Sword	frame=anvil
+tactics	Map
+tail_lashing	Tail	frame=lightning
+tailoring	Shears
+taint_sense	Nose
+tallycraft	Abacus
+tanning	Barrel
+tapstering	Tankard
+tea_lore	Cup	frame=leaves
+temerity	Footprint	frame=door
+terracing	Stairs
+territoriality	Paw
+theology	Halo
+thermodynamics	Flame
+threadwork	Spindle
+threat_display	Horn
+threshery	Flail
+thrift	Purse
+throng	Crowd
+tidewatching	Wave
+tillage	Plough
+timber_ear	Ear
+tinsmithing	Jug	frame=anvil
+tithing	Altar
+toolforging	Tongs	frame=anvil
+toolsmithing	Axe	frame=anvil
+tooth_drawing	Tooth
+topographia	Peak
+trailcraft	Road
+transhumance	Ram
+treasure_hunting	Chest
+trencherman	Bread
+truffling	Mushroom	frame=roots
+tumbling	Leaper
+turfcutting	Spade
+tusk_hunting	Horn
+uppercut	Fist
+usury	Coins	frame=chains	look=2
+vagabondage	Bridge
+valor	Sword
+vanitas	Gem
+vantage	Peak
+vaulting	Leaper
+veinsight	Gem
+vibrissae	Cat
+vigil	Candle
+vigilance	Eye
+vigor	Fist
+viniculture	Grapes
+voyage	Ship
+wanderlust	Road
+war_weariness	Grave
+watchkeeping	Lantern
+water_bearing	Well
+water_voice	Ear	frame=sea
+waterline	Eye	frame=sea
+wayfaring	Road
+weaponsmithing	Spear	frame=anvil
+wear_reading	Boot
+weather_ear	Ear	frame=lightning
+weave_reading	Shuttle
+weaving	Shuttle
+weeping	Eye
+wheedling	Kneeler
+wheel_throwing	Jug
+whirligig	Top
+whistling	Pipe
+whittlecraft	Knife
+wind_reading	Wind
+winnowing	Wheat
+withdrawal	Shield
+woodcarving	Chisel
+woodcraft	Tree
+woodturning	Wheel
+worldliness	Map
+worry_the_bone	Bone
+yard_ironwork	Sickle	frame=anvil
+zeal	Flame

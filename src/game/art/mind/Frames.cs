@@ -24,6 +24,12 @@ public sealed class MindRecipe
     public WindowShape? Window;
     public FolioLayout? Page;
     public ColumnOrder? Column;
+    public VesselShape? Vessel;
+    /// <summary>The look of its frame a sigil names (sigils.tsv's look=), where the mind's id would pick one
+    /// that says less: a cauldron for cookery, a fist for falconry. -1 leaves it to the id.</summary>
+    public int Look = -1;
+    /// <summary>Whether the motif is a long thing (a blade, a key, a quill), to be laid down where it rests.</summary>
+    public bool Long;
 }
 
 /// <summary>The frames: where the motif stands, what holds the field, what lies round it.</summary>
@@ -37,6 +43,7 @@ public static partial class Frames
     public static Art Draw(MindRecipe m, Frame f, int w, int h, out string lookName, int look = -1)
     {
         lookName = "";
+        if (look < 0 && f == m.Frame) look = m.Look;
         var c = new Canvas(w, h, Minds.Hash(m.Id));   // one mind, one picture: a fixed asset
         var v = new V(c, f) { Main = m.Main, Accent = m.Accent };
         var grit = new Converter.Grit();
@@ -96,6 +103,14 @@ public static partial class Frames
             case Frame.Plinth:
                 lookName = Plinth(v, m, look);
                 grit.GlitchBands = 1; grit.Tear = 0.15f; grit.Dropout = 0.008f;
+                break;
+            case Frame.Vessel:
+                lookName = Vessel(v, m, look);
+                grit.GlitchBands = 1; grit.Tear = 0.2f;
+                break;
+            default:
+                lookName = Concrete(v, m, f, look);
+                grit.GlitchBands = 2; grit.Tear = 0.25f; grit.Dropout = 0.008f;
                 break;
         }
         var art = Converter.Convert(c, grit, lookName == "" ? $"{m.Name} · {f}" : $"{m.Name} · {f} · {lookName}");

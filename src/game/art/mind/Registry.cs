@@ -31,10 +31,11 @@ public static partial class Minds
         var r = new Rng(Hash(id));
         var drawn = Symbols.Drawn.OrderBy(s => s).ToArray();
         var grounds = Enum.GetValues<Ground>();
-        var frames = Enum.GetValues<Frame>();
+        // An abstract frame: a concrete one says something of the mind, and nothing is known of this one.
+        var frames = Enum.GetValues<Frame>().Where(f => !Frames.IsConcrete(f)).ToArray();
         var hues = new[] { Hue.Gold, Hue.Purple, Hue.Grey };
         int main = r.I(0, 3);
-        return new Sigil(drawn[r.I(0, drawn.Length)], Sym.None, grounds[r.I(0, grounds.Length)],
+        return new Sigil(drawn[r.I(0, drawn.Length)], grounds[r.I(0, grounds.Length)],
             hues[main], hues[(main + r.I(1, 3)) % 3], frames[r.I(0, frames.Length)]);
     }
 
