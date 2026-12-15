@@ -748,8 +748,8 @@ fails (✗):
 - a modus mentis with no drawing and no sigil — **adding a mind means adding its line to
   `sigils.tsv`** and running `draft_table.py` — and a drawing or a sigil whose id no mind has (one
   renamed or removed), or a mind with both;
-- a sigil naming a symbol nothing draws, two sigils of one symbol in one frame, a `look=` the frame
-  does not have, two minds drawn alike;
+- a sigil naming a symbol nothing draws, a crossed pair that is not two long things, two sigils of
+  one symbol (or one pair) in one frame, a `look=` the frame does not have, two minds drawn alike;
 - a picture that throws, draws another size than 80x60 (`MindPictures.Width`/`Height`, the room of
   40x30 in half cells), draws almost nothing, has a cell of a fourth hue, or **comes out differently
   when drawn twice**: one mind is one picture in every run, and a drawing that differs means some

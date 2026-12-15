@@ -102,6 +102,12 @@ for path in glob.glob(os.path.join(root, "src/game/narrative/modimentis/*.cs")):
 
 bespoke = set(re.findall(r'Id = "([a-z_]+)"', open(os.path.join(root, "src/game/art/mind/Bespoke.cs"), encoding="utf-8").read()))
 syms = set(re.findall(r"\b([A-Z]\w+)\b", open(os.path.join(root, "src/game/art/mind/Sym.cs"), encoding="utf-8").read().split("{", 1)[1]))
+# What kind of thing each symbol is (Symbols.*.cs): only two long things may be crossed.
+kinds = {}
+for fn in os.listdir(os.path.join(root, "src/game/art/mind")):
+    if fn.startswith("Symbols"):
+        for sym, kind in re.findall(r"Def\(Sym\.(\w+),\s*SymKind\.(\w+)", open(os.path.join(root, "src/game/art/mind", fn), encoding="utf-8").read()):
+            kinds[sym] = kind
 grounds = set(GROUNDS)
 
 problems = []
@@ -119,24 +125,31 @@ for n, line in enumerate(open(os.path.join(here, "sigils.tsv"), encoding="utf-8"
         continue
     if mid in bespoke:
         problems.append(f"sigils.tsv:{n}: {mid} has a picture of its own (Bespoke.cs)")
-    if len(picks) != 1:
-        problems.append(f"sigils.tsv:{n}: {mid}: one symbol, not {len(picks)}")
+    if not 1 <= len(picks) <= 2:
+        problems.append(f"sigils.tsv:{n}: {mid}: one symbol, or two crossed, not {len(picks)}")
         if not picks:
             continue
-    if picks[0] not in syms:
-        problems.append(f"sigils.tsv:{n}: {mid}: no symbol {picks[0]}")
+    for pk in picks[:2]:
+        if pk not in syms:
+            problems.append(f"sigils.tsv:{n}: {mid}: no symbol {pk}")
+    if len(picks) == 2 and not (kinds.get(picks[0]) == "Long" and kinds.get(picks[1]) == "Long"):
+        problems.append(f"sigils.tsv:{n}: {mid}: only two long things are crossed, not {picks[0]} and {picks[1]}")
     f = opts.get("frame", "").lower()
     if f and f not in FRAMES and f not in CONCRETE:
         problems.append(f"sigils.tsv:{n}: {mid}: no frame {f}")
     if "look" in opts and not opts["look"].isdigit():
         problems.append(f"sigils.tsv:{n}: {mid}: look= is a number")
-    lines.append((mid, picks[0], opts))
+    # The pair's key is the same either way round: a sword over a hammer is a hammer over a sword.
+    lines.append((mid, picks[0] if len(picks) == 1 else "+".join(picks[:2]), opts))
+
+def Key(sym):
+    return "+".join(sorted(sym.split("+")))
 
 # The frames named by hand are taken first, so the drafted ones step round them.
 taken = collections.defaultdict(list)
 for mid, sym, opts in lines:
     if "frame" in opts:
-        taken[(sym, opts["frame"].lower())].append(mid)
+        taken[(Key(sym), opts["frame"].lower())].append(mid)
 
 entries = []
 for mid, sym, opts in sorted(lines):
@@ -148,7 +161,10 @@ for mid, sym, opts in sorted(lines):
     accent = opts.get("accent", hs[1] if hs[0] == main else hs[0])
 
     gs = sorted(GROUNDS, key=lambda g: (-dot(row, GROUNDS[g]) / math.sqrt(sum(w * w for w in GROUNDS[g].values())), g))
-    ground = opts.get("ground", gs[h % 2])
+    named = {g.lower(): g for g in GROUNDS}.get(opts.get("ground", "").lower())
+    if "ground" in opts and not named:
+        problems.append(f"{mid}: no ground {opts['ground']}")
+    ground = named or gs[h % 2]
 
     if "frame" in opts:
         frame = opts["frame"].lower()
@@ -158,9 +174,12 @@ for mid, sym, opts in sorted(lines):
         # A close second takes half of the minds that have one, so the trades are not all emblems.
         if row and fs[ranked[1]] >= 0.8 * fs[ranked[0]] and (h >> 8) % 2 == 1:
             ranked[0], ranked[1] = ranked[1], ranked[0]
-        free = [f for f in ranked if (sym, f) not in taken]
+        # Two crossed things are thin, and the shards would break each into pieces nobody can join.
+        if "+" in sym:
+            ranked = [f for f in ranked if f != "shards"]
+        free = [f for f in ranked if (Key(sym), f) not in taken]
         frame = free[0] if free else ranked[0]
-        taken[(sym, frame)].append(mid)
+        taken[(Key(sym), frame)].append(mid)
     entries.append((mid, sym, ground, main.capitalize(), accent.capitalize(), frame.capitalize(), opts.get("look")))
 
 seen = {e[0] for e in entries}
@@ -169,7 +188,7 @@ for mid in sorted(ids):
         problems.append(f"{mid}: no line in sigils.tsv")
 for (sym, frame), who in taken.items():
     if len(who) > 1:
-        problems.append(f"{sym} in the {frame} frame for {', '.join(sorted(who))}: two minds, one picture")
+        problems.append(f"{sym.replace('+', ' crossed with ')} in the {frame} frame for {', '.join(sorted(who))}: two minds, one picture")
 for p in problems:
     print(p)
 count = collections.Counter
@@ -192,8 +211,9 @@ out = ["#nullable disable",
        "    {"]
 w = max(len(e[0]) for e in entries)
 for mid, sym, ground, main, accent, frame, look in sorted(entries, key=lambda e: e[0]):
-    tail = f", Look: {look}" if look else ""
-    out.append(f'        ["{mid}"] = {" " * (w - len(mid))}new(Sym.{sym}, Ground.{ground}, Hue.{main}, Hue.{accent}, Frame.{frame}{tail}),')
+    a, _, b = sym.partition("+")
+    tail = (f", Look: {look}" if look else "") + (f", Cross: Sym.{b}" if b else "")
+    out.append(f'        ["{mid}"] = {" " * (w - len(mid))}new(Sym.{a}, Ground.{ground}, Hue.{main}, Hue.{accent}, Frame.{frame}{tail}),')
 out += ["    };", "}", ""]
 open(os.path.join(root, "src/game/art/mind/Table.cs"), "w", encoding="utf-8").write("\n".join(out))
 print("wrote src/game/art/mind/Table.cs")

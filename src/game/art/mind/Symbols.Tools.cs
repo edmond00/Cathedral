@@ -232,10 +232,32 @@ public static partial class Symbols
             }
         });
 
+        // A scourge: a bound grip and five knotted thongs swung out from its head. A single lash is a thin
+        // line and is gone at the size it is played; five, knotted, are a whip at a glance.
         Def(Sym.Whip, SymKind.Plain, p =>
         {
-            p.Fill(Role.Wood, L(-0.75f, 0.95f, -0.5f, 0.3f, 0.17f));
-            p.Fill(Role.Cord, Q(-0.5f, 0.3f, -0.3f, -0.6f, 0.3f, -0.45f, 0.11f, 0.08f) | Q(0.3f, -0.45f, 0.9f, -0.3f, 0.6f, 0.35f, 0.08f, 0.03f), 0.6f);
+            const float hx = -0.22f, hy = -0.28f;
+            float[] ends = { -0.62f, 0.86f, -0.18f, 0.94f, 0.26f, 0.86f, 0.62f, 0.64f, 0.88f, 0.3f };
+            for (int i = 0; i < ends.Length; i += 2)
+            {
+                float ex = ends[i], ey = ends[i + 1];
+                // Each thong bows a little, as if still swinging.
+                float cx = (hx + ex) / 2 + (ey - hy) * 0.12f, cy = (hy + ey) / 2 - (ex - hx) * 0.12f;
+                p.Fill(Role.Hide, Q(hx, hy, cx, cy, ex, ey, 0.14f, 0.1f), 0.7f, 0.04f);
+                // Knotted twice: halfway, and at its end.
+                float mx = 0.25f * hx + 0.5f * cx + 0.25f * ex, my = 0.25f * hy + 0.5f * cy + 0.25f * ey;
+                p.Fill(Role.Hide, C(mx, my, 0.09f), 0.8f, 0.04f);
+                p.Fill(Role.Hide, C(ex, ey, 0.12f), 0.82f, 0.05f);
+            }
+            // The grip, bound, with a ring where the thongs are tied and a knob at its end.
+            p.Fill(Role.Wood, L(-0.82f, -0.86f, hx, hy, 0.24f), 0.55f);
+            for (int i = 1; i < 6; i++)
+            {
+                float t = i / 6.5f, x = -0.82f + (hx + 0.82f) * t, y = -0.86f + (hy + 0.86f) * t;
+                p.Fill(Role.Ink, L(x - 0.1f, y + 0.09f, x + 0.1f, y - 0.09f, 0.03f));
+            }
+            p.Fill(Role.Metal, C(hx, hy, 0.15f), 0.75f);
+            p.Fill(Role.Metal, C(-0.86f, -0.9f, 0.12f), 0.7f);
         });
 
         Def(Sym.Trap, SymKind.Plain, p =>

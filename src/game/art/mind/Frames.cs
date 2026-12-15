@@ -28,6 +28,11 @@ public sealed class MindRecipe
     /// <summary>The look of its frame a sigil names (sigils.tsv's look=), where the mind's id would pick one
     /// that says less: a cauldron for cookery, a fist for falconry. -1 leaves it to the id.</summary>
     public int Look = -1;
+    /// <summary>How far below its centre the motif reaches, in its size: where a frame that stands it on
+    /// something (an anvil's face, a rock) puts its foot. A drawn mind fills its square.</summary>
+    public float Rest = 0.96f;
+    /// <summary>Half its width in its size: how far a long thing laid on its side stands above what it lies on.</summary>
+    public float Lie = 0.96f;
     /// <summary>Whether the motif is a long thing (a blade, a key, a quill), to be laid down where it rests.</summary>
     public bool Long;
 }

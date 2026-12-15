@@ -61,17 +61,25 @@ public static class MindArtAudit
         foreach (var id in MindTable.All.Keys.Where(bespoke.Contains).OrderBy(i => i))
             Fail($"{id}: both drawn by hand and given a sigil; the sigil is never used");
 
-        // The sigils: every symbol drawn, no two minds of the same symbol in the same frame.
+        // The sigils: every symbol drawn, two crossed only if both are long things, no two minds of the
+        // same symbol (or the same crossed pair, either way round) in the same frame.
         var drawn = Symbols.Drawn.ToHashSet();
         var used = new HashSet<Sym>();
-        var pairs = new Dictionary<(Sym, Frame), string>();
+        var pairs = new Dictionary<(Sym, Sym, Frame), string>();
         foreach (var (id, s) in MindTable.All.OrderBy(kv => kv.Key))
         {
             used.Add(s.Symbol);
             if (!drawn.Contains(s.Symbol)) Fail($"{id}: its sigil names {s.Symbol}, which no symbol draws (Symbols.*.cs)");
+            if (s.Cross != Sym.None)
+            {
+                used.Add(s.Cross);
+                if (!drawn.Contains(s.Cross)) Fail($"{id}: its sigil crosses {s.Cross}, which no symbol draws (Symbols.*.cs)");
+                else if (!Sigil.Crossable(s.Symbol, s.Cross)) Fail($"{id}: {s.Symbol} crossed with {s.Cross}; only two long things are crossed");
+            }
             if (s.Look >= Frames.Looks(s.Frame)) Fail($"{id}: look {s.Look} of the {s.Frame} frame, which has {Frames.Looks(s.Frame)}");
-            if (pairs.TryGetValue((s.Symbol, s.Frame), out var other)) Fail($"{id} and {other}: the same symbol in the same frame ({s.Symbol}, {s.Frame})");
-            else pairs[(s.Symbol, s.Frame)] = id;
+            var key = s.Cross != Sym.None && s.Cross < s.Symbol ? (s.Cross, s.Symbol, s.Frame) : (s.Symbol, s.Cross, s.Frame);
+            if (pairs.TryGetValue(key, out var other)) Fail($"{id} and {other}: the same symbol in the same frame ({s.Symbol}{(s.Cross != Sym.None ? $" crossed with {s.Cross}" : "")}, {s.Frame})");
+            else pairs[key] = id;
         }
         var unused = drawn.Where(s => !used.Contains(s)).OrderBy(s => s.ToString()).ToList();
         if (unused.Count > 0)

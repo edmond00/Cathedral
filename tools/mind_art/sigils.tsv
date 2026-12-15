@@ -1,7 +1,8 @@
-# The sigil of each mind: its id, one Sym name, and optionally ground=, main=, accent= or frame= to settle
-# what tools/mind_art/draft_table.py would otherwise draft from the mind's affinities. A concrete frame
-# (plinth, vessel, hands, chains, fangs, lightning, flower, web, door, leaves, roots, sea, anvil) is only
-# ever named here, for a mind whose one symbol needs what holds it to say what the mind is.
+# The sigil of each mind: its id, a tab, one Sym name, and optionally ground=, main=, accent=, frame= and
+# look= to settle what tools/mind_art/draft_table.py would otherwise draft from the mind's affinities.
+# Two Sym names cross two long things, a craft's sign (swordsmithing Sword Hammer); never in Shards.
+# A concrete frame (plinth, vessel, hands, chains, fangs, lightning, flower, web, door, leaves, roots,
+# sea, anvil) is only ever named here, for a mind whose one symbol needs what holds it to say the mind.
 absolution	Kneeler
 abstinence	Bread	frame=chains	look=0
 acrobatics	Leaper
@@ -26,7 +27,7 @@ armoured_wrath	Tail
 armoury	Helm	frame=anvil
 armoury_lore	Helm
 arms_care	Mail
-arms_joinery	Bow
+arms_joinery	Bow	Saw
 arson_fire	House	frame=pyre
 assessment	Eye
 asylum	Halo	frame=door	look=0
@@ -54,12 +55,12 @@ bladesmithing	Sword	frame=pyre
 blanching	Sprout	frame=vessel	look=2
 bloodlines	Horse	frame=roots
 boasting	Bugle
-bone_carving	Bone
+bone_carving	Bone	Knife
 bonesetting	Bone	frame=hands
 bookbinding	Book
 bookkeeping	Coins
 bouquet	Nose
-bowyery	Bow
+bowyery	Bow	Knife
 branding	Brand
 brawling	Fist
 brewcraft	Barrel
@@ -114,7 +115,7 @@ covetousness	Gem
 creature_lore	Bird
 crowd_murmur	Crowd
 cruelty	Whip
-curiosity	Eye	frame=door	look=3
+curiosity	Eye	frame=door	look=3	ground=rays
 cutlery	Knife	frame=anvil
 cutpurse	Purse
 daggersmithing	Dagger	frame=anvil
@@ -143,7 +144,7 @@ drill	Drum
 droving	Crook
 ducks_and_drakes	Rock	frame=sea	look=0
 dunging	Furrow
-eavesdropping	Ear	frame=door	look=3
+eavesdropping	Ear	frame=door	look=4
 edge_toolmaking	Chisel	frame=anvil
 elegy	Lute
 embalming	Flask
@@ -205,7 +206,7 @@ hagiography	Halo
 hallmark	Seal
 halloo	Sound
 hand_building	Jug	frame=hands
-hard_labor	Spade
+hard_labor	Spade	Pick
 harness_making	Saddle
 harvest_joy	Wheat
 harvestry	Sickle
@@ -240,7 +241,7 @@ hunt	Paw
 husbandry	Crook
 icecraft	Ice
 iconography	Window
-illumination	Brush
+illumination	Brush	Quill
 impatience	Hourglass	frame=lightning
 incensing	Censer
 incisiveness	Dagger
@@ -258,7 +259,7 @@ iron_fist	Fist
 iron_nerves	Shield
 iron_stomach	Bowl
 jailcraft	Key	frame=chains	look=3
-joinery	Saw
+joinery	Saw	Chisel
 journeyman_eye	Saw
 jurisprudence	Scales
 keen_ear	Ear	frame=leaves
@@ -279,14 +280,14 @@ low_blow	Snake
 loyalty	Ring
 lullaby	Moon
 lute_playing	Lute
-macesmithing	Mace	frame=anvil
+macesmithing	Mace	Hammer
 manhunt	Figure
 marchstone	Map
-marksman	Bow
+marksman	Bow	Arrow
 masquerade	Mask
 meditation	Spiral
 mercy	Sword	frame=flower
-metalcraft	Tongs
+metalcraft	Tongs	Hammer
 midwifery	Babe	frame=hands	look=0
 millcraft	Windmill
 mimicry	Bird
@@ -298,13 +299,13 @@ mudlarking	Footprint
 murmur	Lips
 musk_marking	Scent
 musk_reading	Nose
-muster	Spear
+muster	Spear	Banner
 mysticism	Spiral
 mythomania	Mask
 natation	Swimmer	frame=sea	look=1
 nautical_jargon	Anchor
 navigation	Star
-needlework	Needle
+needlework	Needle	Shears
 nerve	Footprint
 netting	Net
 night_ear	Ear
@@ -345,7 +346,7 @@ playfulness	Ball
 plunge	Ice	frame=sea	look=2
 poetry	Quill
 poisoning	Flask
-polearm_making	Spear
+polearm_making	Spear	Knife
 pomology	Apple	frame=leaves
 potcraft	Pot
 potholing	Cave
@@ -382,7 +383,7 @@ robemaking	Needle
 rooftops	Cat
 roping	Rope
 rote	Book
-rough_carpentry	Axe
+rough_carpentry	Axe	Saw
 ruin_sense	Column
 ruination	Hammer
 rustling	Ox
@@ -464,8 +465,8 @@ survivalism	Knife
 swarm_sense	Hive
 swine_lore	Pig
 swinging	Rope
-swordsmanship	Sword
-swordsmithing	Sword	frame=anvil
+swordsmanship	Sword	Sword
+swordsmithing	Sword	Hammer
 tactics	Map
 tail_lashing	Tail	frame=lightning
 tailoring	Shears
@@ -479,7 +480,7 @@ terracing	Stairs
 territoriality	Paw
 theology	Halo
 thermodynamics	Flame
-threadwork	Spindle
+threadwork	Spindle	Needle
 threat_display	Horn
 threshery	Flail
 thrift	Purse

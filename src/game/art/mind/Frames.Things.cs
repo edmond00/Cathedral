@@ -67,7 +67,7 @@ public static partial class Frames
                 p.M = cloud; p.L = 0.12f + 0.22f * n + 0.5f * Smooth01((sy - edge + 0.3f) / 0.3f) * n; p.Y = gy * 0.4f; p.P = gp * 0.4f;
             });
         }
-        PutMotif(v, m, 0, my, 0.46f, 1.6f, 0.9f);
+        PutMotif(v, m, 0, my, 0.54f, 1.6f, 0.9f);
 
         void Bolt(List<(float x, float y)> pts, float width, float l)
         {
@@ -228,7 +228,7 @@ public static partial class Frames
                 break;
             }
         }
-        PutMotif(v, m, 0, fy, pick == 3 ? 0.42f : 0.38f, 1.2f, 0.75f);
+        PutMotif(v, m, 0, fy, pick == 3 ? 0.48f : 0.44f, 1.2f, 0.75f);
         if (pick == 3)
         {
             // The front petals, before it.
@@ -254,7 +254,7 @@ public static partial class Frames
         float cs = k.F() < 0.5f ? -1 : 1;
         (float x, float y) hub = pick == 1 ? (cs * 0.95f, -0.72f) : (0, -0.02f);
         (float x, float y) at = pick == 1 ? (-cs * 0.12f, 0.12f) : hub;
-        PutMotif(v, m, at.x, at.y, 0.46f, 1.2f, 0.7f);
+        PutMotif(v, m, at.x, at.y, 0.56f, 1.2f, 0.7f);
         Stage(v);
 
         byte thread = v.C.Mat("thread", new[] { " ", ".", "·", ":" }, Edge.Linear, 13, sketch: false, bg: 0.5f);
@@ -326,33 +326,26 @@ public static partial class Frames
     static string Door(V v, MindRecipe m, int look)
     {
         var k = v.C.Sub("door-look");
-        int pick = look >= 0 ? look % 4 : k.I(0, 4);   // 0 a round arch, 1 a pointed arch, 2 a square lintel, 3 a keyhole
+        int pick = look >= 0 ? look % 5 : k.I(0, 4);   // 0 a round arch, 1 a pointed arch, 2 a square lintel, 3 a keyhole, 4 listened at
         float hinge = k.F() < 0.5f ? -1 : 1;
+        if (pick >= 3) return DoorFace(v, m, pick == 4, hinge);
         Void(v, 0.0f);
-        float hw = 0.46f, y1 = 0.8f, ys = pick == 1 ? -0.12f : -0.24f, top = pick == 2 ? -0.62f : ys - hw * (pick == 1 ? 1.45f : 1);
+        float hw = 0.5f, y1 = 0.8f, ys = pick == 1 ? -0.1f : -0.22f, top = pick == 2 ? -0.62f : ys - hw * (pick == 1 ? 1.45f : 1);
         float R = hw * 1.7f;
         bool Opening(float x, float y)
         {
-            if (pick == 3)
-                return V.Len(x, y + 0.24f) < 0.34f || y > -0.24f && y < 0.74f && MathF.Abs(x) < 0.16f + 0.2f * (y + 0.24f);
             if (y > y1 || MathF.Abs(x) > hw) return false;
             if (y >= ys || pick == 2) return y > top;
             return pick == 0 ? V.Len(x, y - ys) < hw : V.Len(x - (hw - R), y - ys) < R && V.Len(x + (hw - R), y - ys) < R;
         }
 
-        // The wall: stone courses, or the door itself when it is a keyhole.
-        byte wall = v.Mat("wall", pick == 3 ? new[] { " ", ".", ":", "=", "#", "▓" } : Ramps.Rock, Edge.None, 2, bg: 0.8f);
-        var (wy, wp) = pick == 3 ? v.T(Hue.Gold, 0.35f) : v.T(v.Main, 0.08f);
+        // The wall: stone courses.
+        byte wall = v.Mat("wall", Ramps.Rock, Edge.None, 2, bg: 0.8f);
+        var (wy, wp) = v.T(v.Main, 0.08f);
         v.C.Paint((float x, float y, ref Px p) =>
         {
             float sx = UX(v, x), sy = UY(v, y);
             p.M = wall; p.Y = wy; p.P = wp;
-            if (pick == 3)
-            {
-                float plank = (sx + 2) / 0.32f, f = plank - MathF.Floor(plank);
-                p.L = f < 0.06f ? 0.02f : 0.12f + 0.08f * v.N.Fbm(x * 0.12f + MathF.Floor(plank) * 5, y * 0.9f, 3);
-                return;
-            }
             int course = (int)MathF.Floor((sy + 2) / 0.16f);
             float bx = sx + (course % 2) * 0.17f;
             bool joint = (sy + 2) / 0.16f - course < 0.12f || ((bx + 4) / 0.34f) % 1 < 0.06f;
@@ -362,42 +355,27 @@ public static partial class Frames
         // The light beyond: the field, bright, and its glow thrown out on the floor.
         Backdrop(v, m, 0, 0.1f, 0.7f, Opening, (x, y) => 0.55f + 0.7f * Smooth01(1 - V.Len(x, y - 0.15f) / 0.9f), 0.15f);
         var (ly, lp) = v.T(v.Main == Hue.Grey ? Hue.Gold : v.Main, 0.5f);
-        if (pick != 3)
-            v.C.Paint((float x, float y, ref Px p) =>
-            {
-                float sx = UX(v, x), sy = UY(v, y);
-                if (sy <= y1) return;
-                float t = (sy - y1) / 0.3f, half = hw + 0.5f * t, cx = -hinge * 0.25f * t;
-                float pool = Smooth01((half - MathF.Abs(sx - cx)) / 0.12f) * (1 - 0.5f * t);
-                p.M = wall; p.L = 0.04f + 0.45f * pool; p.Y = ly * pool; p.P = lp * pool;
-            });
+        v.C.Paint((float x, float y, ref Px p) =>
+        {
+            float sx = UX(v, x), sy = UY(v, y);
+            if (sy <= y1) return;
+            float t = (sy - y1) / 0.3f, half = hw + 0.5f * t, cx = -hinge * 0.25f * t;
+            float pool = Smooth01((half - MathF.Abs(sx - cx)) / 0.12f) * (1 - 0.5f * t);
+            p.M = wall; p.L = 0.04f + 0.45f * pool; p.Y = ly * pool; p.P = lp * pool;
+        });
 
         var pen = StagePen(v);
-        if (pick != 3)
-        {
-            // The jambs and the arch, dressed stone round the opening; the threshold.
-            float spring = pick == 2 ? top : ys, apex = MathF.Acos((R - hw) / (R + 0.055f));
-            foreach (float s in new[] { -1f, 1f })
-                pen.Fill(Role.Stone, Sd.Box(s * (hw + 0.055f), (spring + y1) / 2, 0.055f, (y1 - spring) / 2), 0.42f, 0.05f);
-            if (pick != 2)
-                pen.Fill(Role.Stone, pick == 0 ? Sd.Arc(0, ys, hw + 0.055f, 0.11f, MathF.PI, 2 * MathF.PI)
-                    : Sd.Arc(hw - R, ys, R + 0.055f, 0.11f, -apex, 0) | Sd.Arc(R - hw, ys, R + 0.055f, 0.11f, MathF.PI, MathF.PI + apex), 0.46f, 0.05f);
-            else pen.Fill(Role.Stone, Sd.Box(0, top - 0.06f, hw + 0.18f, 0.08f, 0.01f), 0.5f, 0.05f);
-            pen.Fill(Role.Stone, Sd.Box(0, y1 + 0.035f, hw + 0.14f, 0.045f, 0.01f), 0.55f, 0.04f);
-        }
-        PutMotif(v, m, 0, pick == 3 ? -0.12f : 0.3f, pick == 3 ? 0.34f : 0.4f, 1.4f, 0.8f);
+        // The jambs and the arch, dressed stone round the opening; the threshold.
+        float spring = pick == 2 ? top : ys, apex = MathF.Acos((R - hw) / (R + 0.055f));
+        foreach (float s in new[] { -1f, 1f })
+            pen.Fill(Role.Stone, Sd.Box(s * (hw + 0.055f), (spring + y1) / 2, 0.055f, (y1 - spring) / 2), 0.42f, 0.05f);
+        if (pick != 2)
+            pen.Fill(Role.Stone, pick == 0 ? Sd.Arc(0, ys, hw + 0.055f, 0.11f, MathF.PI, 2 * MathF.PI)
+                : Sd.Arc(hw - R, ys, R + 0.055f, 0.11f, -apex, 0) | Sd.Arc(R - hw, ys, R + 0.055f, 0.11f, MathF.PI, MathF.PI + apex), 0.46f, 0.05f);
+        else pen.Fill(Role.Stone, Sd.Box(0, top - 0.06f, hw + 0.18f, 0.08f, 0.01f), 0.5f, 0.05f);
+        pen.Fill(Role.Stone, Sd.Box(0, y1 + 0.035f, hw + 0.14f, 0.045f, 0.01f), 0.55f, 0.04f);
+        PutMotif(v, m, 0, 0.28f, 0.48f, 1.4f, 0.8f);
         Stage(v);
-        if (pick == 3)
-        {
-            // The escutcheon round the keyhole, and the studs of the door.
-            pen.Fill(Role.Metal, Sd.Ring(0, -0.24f, 0.38f, 0.07f) - Sd.Box(0, 0.08f, 0.2f, 0.3f), 0.55f, 0.04f);
-            foreach (float s in new[] { -1f, 1f })
-                pen.Fill(Role.Metal, Sd.Line(s * 0.17f, -0.12f, s * 0.36f, 0.76f, 0.07f), 0.5f, 0.03f);
-            for (int i = 0; i < 6; i++)
-                foreach (float s in new[] { -1f, 1f })
-                    pen.Fill(Role.Metal, Sd.Circle(s * 1.05f, -0.8f + i * 0.32f, 0.04f), 0.6f, 0.03f);
-            return "seen through a keyhole";
-        }
         // The door, swung open toward us on its hinges: planks, two iron straps, a ring.
         float near = hinge * hw, far = hinge * (hw + 0.58f), lean = 0.18f;
         var leaf = Sd.Poly(near, top + 0.02f, far, top - lean, far, y1 + 0.22f, near, y1);
@@ -416,6 +394,89 @@ public static partial class Frames
         string arch = pick switch { 0 => "a round arch", 1 => "a pointed arch", _ => "a square doorway" };
         return $"seen through an open door, {arch}";
     }
+
+    /// <summary>
+    /// A shut door seen square, filling the picture: oak planks, iron straps nailed across, a lock plate
+    /// with its keyhole, and the field's light coming through it. Seen through the keyhole, the motif
+    /// is in its round, the plate's rim before it; listened at, the motif is before the door, large,
+    /// and the keyhole beside it, a beam of the light falling on it.
+    /// </summary>
+    static string DoorFace(V v, MindRecipe m, bool listened, float side)
+    {
+        var r = v.C.Sub("door-face");
+        Void(v, 0.0f);
+        // The keyhole: its round head and its flared stem, at (kx, ky), s its size.
+        float kx = listened ? side * 0.8f : 0, ky = listened ? -0.06f : -0.24f, ks = listened ? 0.5f : 1f;
+        bool Hole(float x, float y)
+        {
+            float u = (x - kx) / ks, w = (y - ky) / ks;
+            return V.Len(u, w) < 0.4f || w > -0.05f && w < 0.92f && MathF.Abs(u) < 0.15f + 0.14f * (w + 0.05f);
+        }
+        var hole = Sd.Circle(kx, ky, 0.4f * ks) | Sd.Poly(kx - 0.15f * ks, ky - 0.05f * ks, kx + 0.15f * ks, ky - 0.05f * ks,
+            kx + 0.286f * ks, ky + 0.92f * ks, kx - 0.286f * ks, ky + 0.92f * ks);
+
+        // The planks: grain along each, the joins dark, every plank its own shade.
+        byte wood = v.Mat("door-planks", new[] { " ", ".", ":", "|", "¦", "‖", "▓" }, Edge.None, 2, bg: 0.85f);
+        var (wy, wp) = v.T(Hue.Gold, 0.32f);
+        float plank = r.R(0.27f, 0.33f), off = r.R(0, 1);
+        v.C.Paint((float x, float y, ref Px p) =>
+        {
+            float sx = UX(v, x), sy = UY(v, y);
+            float pk = (sx + 3 + off * plank) / plank, i = MathF.Floor(pk), f = pk - i;
+            float shade = 0.75f + 0.5f * Hash01((int)i);
+            float grain = 0.5f + 0.5f * MathF.Sin(sx * 70 + 6 * v.N.Fbm(x * 0.05f + i * 3, y * 0.5f, 3));
+            float edge = Smooth01(f / 0.08f) * Smooth01((1 - f) / 0.08f);
+            p.M = wood; p.Y = wy; p.P = wp;
+            p.L = (0.16f + 0.12f * grain) * shade * (0.15f + 0.85f * edge) * (0.8f + 0.2f * Smooth01(1.2f - MathF.Abs(sy)));
+        });
+
+        // Through the keyhole, the field: bright in it, and a little of it thrown out over the wood.
+        Backdrop(v, m, kx, ky, listened ? 0.3f : 0.55f, Hole, (x, y) => 0.9f + 0.9f * Smooth01(1 - V.Len(x - kx, y - ky) / (0.9f * ks)), 0.12f);
+        var (ly, lp) = v.T(v.Main == Hue.Grey ? Hue.Gold : v.Main, 0.55f);
+        v.C.Glow(SX(v, kx), SY(v, ky + 0.2f * ks), listened ? 9 : 16, 0.12f, ly, lp, 1.3f);
+
+        var pen = StagePen(v);
+        // The straps, nailed across, and their nails.
+        foreach (float sy in new[] { -0.74f, 0.74f })
+        {
+            pen.Fill(Role.Metal, Sd.Box(0, sy, 1.5f, 0.055f, 0.01f), 0.22f, 0.03f);
+            for (float x = -1.25f; x <= 1.26f; x += 0.25f)
+                pen.Fill(Role.Metal, Sd.Circle(x, sy, 0.028f), 0.45f, 0.02f);
+        }
+        if (listened)
+        {
+            // The lock plate beside it, the keyhole small in it; the light from it falls on the motif.
+            pen.Fill(Role.Metal, Sd.Box(kx, ky + 0.14f, 0.2f, 0.36f, 0.06f) - hole, 0.36f, 0.05f);
+            pen.Fill(Role.Metal, hole.Grow(0.025f) - hole, 0.6f, 0.02f);
+            foreach (float dy in new[] { -0.15f, 0.43f })
+                pen.Fill(Role.Metal, Sd.Circle(kx, ky + dy, 0.025f), 0.6f, 0.02f);
+            float mx = -side * 0.14f;
+            v.C.Paint((float x, float y, ref Px p) =>
+            {
+                float sx = UX(v, x), sy = UY(v, y);
+                float t = (sx - kx) / (mx - kx);
+                if (t <= 0 || t >= 1.6f) return;
+                float half = 0.04f + 0.4f * t, cy = ky + 0.1f;
+                float beam = Smooth01((half - MathF.Abs(sy - cy)) / (0.18f * t + 0.02f)) * (1 - 0.45f * t);
+                p.L += 0.22f * beam; p.Y = p.Y + (ly - p.Y) * beam; p.P = p.P + (lp - p.P) * beam;
+            });
+            PutMotif(v, m, mx, 0.02f, 0.64f, 1.8f, 0.9f);
+            return "listened at a shut door";
+        }
+
+        // The lock plate round the keyhole, and its rim before the motif.
+        PutMotif(v, m, 0, ky, 0.44f, 1.0f, 0.6f);
+        Stage(v);
+        var plate = Sd.Box(0, 0.08f, 0.6f, 0.9f, 0.28f);
+        pen.Fill(Role.Metal, plate - hole, 0.3f, 0.07f);
+        pen.Fill(Role.Metal, hole.Grow(0.05f) - hole, 0.58f, 0.03f);
+        foreach (float dx in new[] { -0.44f, 0.44f })
+            foreach (float dy in new[] { -0.66f, 0.82f })
+                pen.Fill(Role.Metal, Sd.Circle(dx, dy, 0.035f), 0.6f, 0.02f);
+        return "seen through a keyhole";
+    }
+
+    static float Hash01(int i) { uint x = (uint)i * 2654435761u; x ^= x >> 15; x *= 2246822519u; x ^= x >> 13; return (x & 0xffff) / 65535f; }
 
     // ── Leaves: a wreath, ivy, boughs ──
 
@@ -460,7 +521,7 @@ public static partial class Frames
             Backdrop(v, m, 0, 0, 0.8f, (x, y) => V.Len(x, y) < 0.9f, (x, y) => 0.55f + 0.6f * Smooth01((0.9f - V.Len(x, y)) / 0.5f), 0.2f);
         else
             Backdrop(v, m, 0, 0, 0.9f, (x, y) => true, (x, y) => 0.6f * Smooth01(1.5f - 0.6f * V.Len(x, y * 1.2f)), 0.18f);
-        PutMotif(v, m, 0, 0.0f, pick < 2 ? 0.46f : 0.5f, 1.2f, 0.7f);
+        PutMotif(v, m, 0, 0.0f, pick < 2 ? 0.54f : 0.58f, 1.2f, 0.7f);
         var p = StagePen(v);
 
         Sd Laurel(float len, float wid)
@@ -572,7 +633,7 @@ public static partial class Frames
         var r = v.C.Sub("roots");
         float gy0 = -0.56f;
         float Surface(float x) => gy0 + 0.04f * MathF.Sin(x * 3.1f + 1) + 0.025f * MathF.Sin(x * 7.3f);
-        float hx = 0, hy = 0.32f, hrx = 0.56f, hry = 0.46f;
+        float hx = 0, hy = 0.3f, hrx = 0.62f, hry = 0.52f;
         bool Hollow(float x, float y) => V.Len((x - hx) / hrx, (y - hy) / hry) < 1;
         Void(v, 0.0f);
         // Above, the sky: the field, dim. Below, the soil in its layers.
@@ -667,7 +728,7 @@ public static partial class Frames
                 what = "held in the roots of a stump";
                 break;
         }
-        PutMotif(v, m, hx, hy, 0.4f, 1.2f, 0.7f);
+        PutMotif(v, m, hx, hy, 0.5f, 1.2f, 0.7f);
         Stage(v);
         // A rootlet or two across it, as the earth keeps what it holds.
         foreach (float s in new[] { -1f, 1f })
@@ -709,7 +770,7 @@ public static partial class Frames
                 if (MathF.Abs(x) < 0.45f) continue;
                 pen.Fill(Role.Leaf, Sd.Bez(x, 1.05f, x + r.R(-0.15f, 0.15f), 0.8f, x + r.R(-0.1f, 0.1f), r.R(0.45f, 0.7f), 0.05f, 0.015f), 0.4f, 0.02f);
             }
-            PutMotif(v, m, 0, 0.18f, 0.44f, 1.3f, 0.75f);
+            PutMotif(v, m, 0, 0.14f, 0.52f, 1.3f, 0.75f);
             for (int i = 0; i < 16; i++)
             {
                 float x = r.R(-0.2f, 0.2f) + r.R(-0.08f, 0.08f), y = r.R(-0.55f, -0.08f);
@@ -722,17 +783,25 @@ public static partial class Frames
         // The sky: the field, brighter toward where the motif stands.
         float mx = 0, my = pick == 0 ? -0.3f : pick == 1 ? 0.1f : -0.4f;
         Backdrop(v, m, mx, my, 0.8f, (x, y) => y < hz, (x, y) => 0.35f + 0.55f * Smooth01(1 - V.Len(x - mx, y - my) / 1.1f), 0.2f);
-        // The sea: rows of crests, closer together toward the horizon.
+        // The sea: swells in rows, closer together and smaller toward the horizon, each a curved crest
+        // with foam along it and a face that darkens into the trough before the next.
+        float seaPhase = k.R(0, 6.28f);
         void Waves(float from)
         {
             v.C.Paint((float x, float y, ref Px p) =>
             {
                 float sx = UX(v, x), sy = UY(v, y);
                 if (sy < MathF.Max(hz, from)) return;
-                float d = sy - hz, t = MathF.Sqrt(d) * 10, f = t - MathF.Floor(t);
-                float crest = f < 0.18f + 0.1f * d && v.N.Fbm(sx * (3 + 3 / (d + 0.2f)), MathF.Floor(t) * 2.7f, 2) > 0.44f ? 1 : 0;
-                bool glint = pick == 0 && MathF.Abs(sx - mx) < 0.08f + 0.35f * d && crest > 0;
-                p.M = water; p.L = glint ? 0.9f : 0.06f + 0.05f * v.N.Value(x, y) + 0.75f * crest * (0.4f + 0.6f * MathF.Min(1, d * 1.5f));
+                float d = sy - hz, near = MathF.Min(1, d * 1.5f);
+                float bend = (0.22f + 0.2f * near) * MathF.Sin(sx * (1.6f + 3.2f / (d + 0.35f)) + seaPhase + d * 7)
+                           + 0.18f * (v.N.Fbm(sx * 1.5f + 3, d * 4, 2) - 0.5f);
+                float t = MathF.Sqrt(d) * 9 + bend, f = t - MathF.Floor(t), row = MathF.Floor(t);
+                float broken = v.N.Fbm(sx * (2.5f + 4 / (d + 0.3f)), row * 3.1f, 2);
+                float foam = f < 0.1f + 0.08f * near && broken > 0.36f ? 1 : 0;
+                float face = MathF.Pow(1 - f, 1.6f) * (0.35f + 0.65f * near) * (0.6f + 0.5f * broken);
+                bool glint = pick == 0 && MathF.Abs(sx - mx) < 0.08f + 0.35f * d && (foam > 0 || f < 0.35f);
+                p.M = water;
+                p.L = glint ? 0.92f - 0.4f * f : 0.04f + 0.03f * v.N.Value(x, y) + 0.42f * face + 0.5f * foam * (0.45f + 0.55f * near);
                 (p.Y, p.P) = glint ? (gy, gp) : (wy, wp);
             });
         }
@@ -743,13 +812,13 @@ public static partial class Frames
             // A rock out of the water, the motif on it.
             p.Fill(Role.Stone, Sd.Poly(-0.62f, 0.32f, -0.42f, 0.04f, -0.16f, -0.06f, 0.12f, -0.04f, 0.4f, 0.06f, 0.68f, 0.32f), 0.45f, 0.08f);
             v.C.Glow(SX(v, 0), SY(v, my), 9, 0.12f, gy, gp);
-            PutMotif(v, m, 0, my, 0.4f, 1.3f, 0.75f);
+            PutMotif(v, m, 0, my, 0.48f, 1.3f, 0.75f);
             Stage(v);
             Waves(0.3f);
             return "on a rock in the sea";
         }
         v.C.Glow(SX(v, mx), SY(v, my), 12, 0.15f, gy, gp);
-        PutMotif(v, m, mx, my, pick == 0 ? 0.44f : 0.46f, 1.3f, 0.75f);
+        PutMotif(v, m, mx, my, pick == 0 ? 0.52f : 0.54f, 1.3f, 0.75f);
         if (pick == 1)
         {
             // The near waves over its foot: it floats.
@@ -771,7 +840,9 @@ public static partial class Frames
         Void(v, 0.02f);
         float fx = side * 0.8f, fyy = -0.4f;
         Backdrop(v, m, fx, fyy, 0.7f, (x, y) => true, (x, y) => 0.12f + 0.85f * Smooth01(1 - V.Len(x - fx, (y - fyy) * 1.2f) / 1.0f), 0.2f);
-        var p = StagePen(v);
+        // The anvil is drawn a size smaller than the stage and set low, so the thing on it is the larger.
+        const float As = 0.82f, Ay = 0.2f;
+        var p = StagePen(v).Child(0, Ay, As);
         float ft = 0.22f;
         // The block it stands on.
         if (pick == 2)
@@ -791,16 +862,17 @@ public static partial class Frames
         p.Fill(Role.Metal, Sd.Line(pick == 2 ? -0.54f : -1.0f, ft + 0.005f, pick == 1 ? 1.0f : 0.62f, ft + 0.005f, 0.018f), 0.95f);
         if (pick != 1) p.Fill(Role.Ink, Sd.Box(0.48f, ft + 0.035f, 0.03f, 0.015f));
 
-        // It lies on the face, hot: a long thing laid along it, anything else stood on it.
-        float ms = m.Long ? 0.56f : 0.4f, my = m.Long ? ft - 0.1f : ft - 0.96f * ms + 0.02f;
-        PutMotif(v, m, 0.02f, my, ms, 1.2f, 0.7f, m.Long ? side * MathF.PI / 2 : 0);
+        // It lies on the face, hot: a long thing laid along it, a little askew, anything else stood on it.
+        float face = Ay + As * ft, tilt = m.Long ? -side * 0.1f : 0;
+        float ms = m.Long ? 0.8f : 0.56f, my = (m.Long ? face - m.Lie * ms - 0.05f : face - m.Rest * ms) + 0.02f;
+        PutMotif(v, m, 0.02f, my, ms, 1.2f, 0.7f, m.Long ? side * MathF.PI / 2 + tilt : 0);
         var (gy, gp) = v.T(Hue.Gold, 0.9f);
         v.C.Glow(SX(v, 0.02f), SY(v, my), 10, 0.1f, gy, gp, 1.6f);
         // The sparks, flying in arcs from it.
         for (int i = 0; i < 26; i++)
         {
             float a = r.R(-2.6f, -0.5f), sp = r.R(0.4f, 1.1f), t = r.R(0.2f, 1);
-            float x = 0.02f + MathF.Cos(a) * sp * t, y = ft - 0.08f + MathF.Sin(a) * sp * t + 0.5f * t * t;
+            float x = 0.02f + MathF.Cos(a) * sp * t, y = face - 0.08f + MathF.Sin(a) * sp * t + 0.5f * t * t;
             v.C.Stamp((int)SX(v, x), (int)SY(v, y), r.Pick('*', '·', '\'', '.', '`', '+'), r.R(0.6f, 1), gy, gp);
         }
         return pick switch { 0 => "on a horned anvil", 1 => "on a double-horned anvil", _ => "on a block anvil" } + ", the forge " + (side < 0 ? "to the left" : "to the right");

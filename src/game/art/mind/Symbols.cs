@@ -11,10 +11,20 @@ public enum SymKind { Plain, Long, Sky, Holder }
 /// <summary>A symbol: how it stands, where a holder holds, and how it is drawn.</summary>
 public sealed class SymDef
 {
-    public SymKind Kind;
+    public readonly SymKind Kind;
     /// <summary>Where a held thing's centre goes, in the holder's units, and how large it is drawn.</summary>
     public float HoldX, HoldY = -0.45f, HoldK = 0.5f;
-    public Action<Pen> Draw;
+    public readonly Action<Pen> Draw;
+
+    readonly Lazy<(float X0, float Y0, float X1, float Y1)> _extent;
+    /// <summary>The box the symbol's parts really fill, within its -1..1 (measured once, on any thread).</summary>
+    public (float X0, float Y0, float X1, float Y1) Extent => _extent.Value;
+
+    public SymDef(SymKind kind, Action<Pen> draw)
+    {
+        Kind = kind; Draw = draw;
+        _extent = new(() => Pen.Measure(draw), LazyThreadSafetyMode.ExecutionAndPublication);
+    }
 }
 
 /// <summary>
@@ -32,7 +42,7 @@ public static partial class Symbols
     public static IEnumerable<Sym> Drawn => _defs.Keys;
 
     static void Def(Sym s, SymKind k, Action<Pen> draw, float hx = 0, float hy = -0.45f, float hk = 0.5f)
-        => _defs[s] = new SymDef { Kind = k, Draw = draw, HoldX = hx, HoldY = hy, HoldK = hk };
+        => _defs[s] = new SymDef(k, draw) { HoldX = hx, HoldY = hy, HoldK = hk };
 
     // Shorthands, to keep a drawing to the shapes that make it.
     static Sd C(float x, float y, float r) => Sd.Circle(x, y, r);

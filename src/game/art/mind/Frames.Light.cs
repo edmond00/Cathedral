@@ -163,26 +163,26 @@ public static partial class Frames
         float side = left ? 1 : -1;
         Hue h1 = Burning(v), h2 = h1 == Hue.Gold ? Hue.Purple : Hue.Gold;
 
-        float mS = h * 0.17f;
+        float mS = h * 0.2f;
         var lights = new List<(float x, float y, Hue hue, float reach)>();
         float mx, my;
         switch (kind)
         {
             case 1:
-                mx = w / 2f - side * w * 0.22f; my = h * 0.72f;
+                mx = w / 2f - side * w * 0.22f; my = h * 0.7f;
                 lights.Add((w / 2f - side * w * 0.54f, h * 0.86f, h1, h * 1.2f));
                 break;
             case 2:
-                mx = w / 2f + jx * 0.3f; my = h * 0.75f;
+                mx = w / 2f + jx * 0.3f; my = h * 0.72f;
                 lights.Add((w / 2f - apart, h * 1.03f, h1, h * 1.0f));
                 lights.Add((w / 2f + apart, h * 1.03f, h2, h * 1.0f));
                 break;
             case 3:
-                mx = w / 2f - side * w * 0.08f; my = h * 0.66f; mS = h * 0.16f;
+                mx = w / 2f - side * w * 0.08f; my = h * 0.64f; mS = h * 0.19f;
                 lights.Add((w / 2f - side * w * 0.22f, h * 0.82f, h1, h * 0.95f));
                 break;
             default:
-                mx = w / 2f + jx; my = h * 0.75f;
+                mx = w / 2f + jx; my = h * 0.72f;
                 lights.Add((w / 2f + jx * 0.4f, h * 1.03f, h1, h * 1.1f));
                 break;
         }

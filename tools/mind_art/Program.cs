@@ -68,8 +68,9 @@ if (args.Length > 0 && args[0] == "symbols")
 if (args.Length > 0 && args[0] == "sigils")
 {
     // dotnet run -c Release -- sigils <out.json> <spec;spec;...> [size=80x60]
-    // spec = Symbol:Ground:main:accent:frame[:look|all] — a sigil drawn as the table would draw it, for
-    // trials; a look number draws that look of the frame, `all` every look.
+    // spec = Symbol[+Symbol]:Ground:main:accent:frame[:look|all] — a sigil drawn as the table would draw
+    // it, for trials (two long symbols joined by + are crossed); a look number draws that look of the
+    // frame, `all` every look.
     string gOut = args[1];
     var gSize = (args.Length > 3 ? args[3] : "80x60").Split('x').Select(int.Parse).ToArray();
     var gJson = new StringBuilder("[");
@@ -77,11 +78,13 @@ if (args.Length > 0 && args[0] == "sigils")
     foreach (var spec in args[2].Split(';', StringSplitOptions.RemoveEmptyEntries))
     {
         var p = spec.Split(':');
-        var sg = new Sigil(Enum.Parse<Sym>(p[0], true), Enum.Parse<Ground>(p[1], true), Enum.Parse<Hue>(p[2], true), Enum.Parse<Hue>(p[3], true), Enum.Parse<Frame>(p[4], true));
+        var syms = p[0].Split('+');
+        var sg = new Sigil(Enum.Parse<Sym>(syms[0], true), Enum.Parse<Ground>(p[1], true), Enum.Parse<Hue>(p[2], true), Enum.Parse<Hue>(p[3], true), Enum.Parse<Frame>(p[4], true),
+            Cross: syms.Length > 1 ? Enum.Parse<Sym>(syms[1], true) : Sym.None);
         int[] looks = p.Length < 6 ? new[] { -1 } : p[5] == "all" ? Enumerable.Range(0, Frames.Looks(sg.Frame)).ToArray() : new[] { int.Parse(p[5]) };
         foreach (int look in looks)
         {
-            var m = Sigils.Recipe(spec, p[0], sg);
+            var m = Sigils.Recipe(spec, syms[0], sg);
             var sw = Stopwatch.StartNew();
             var art = Frames.Draw(m, sg.Frame, gSize[0], gSize[1], out string lookName, look);
             double ms = sw.Elapsed.TotalMilliseconds;
@@ -94,6 +97,53 @@ if (args.Length > 0 && args[0] == "sigils")
     gJson.Append(']');
     File.WriteAllText(gOut, gJson.ToString());
     Console.WriteLine($"wrote {gOut}");
+    return;
+}
+
+if (args.Length > 0 && args[0] == "extents")
+{
+    // dotnet run -c Release -- extents — each symbol's measured box in its -1..1, the narrowest first.
+    var sw0 = Stopwatch.StartNew();
+    var ex = Symbols.Drawn.Select(s => (s, e: Symbols.Of(s).Extent)).ToList();
+    Console.WriteLine($"measured {ex.Count} symbols in {sw0.Elapsed.TotalMilliseconds:F0} ms");
+    foreach (var (s, e) in ex.OrderBy(t => MathF.Max(t.e.X1 - t.e.X0, t.e.Y1 - t.e.Y0)))
+        Console.WriteLine($"{s,-12} {Symbols.Of(s).Kind,-6} span {MathF.Max(e.X1 - e.X0, e.Y1 - e.Y0):F2}  w {e.X1 - e.X0:F2} h {e.Y1 - e.Y0:F2}  centre {(e.X0 + e.X1) / 2:+0.00;-0.00} {(e.Y0 + e.Y1) / 2:+0.00;-0.00}");
+    return;
+}
+
+if (args.Length > 0 && args[0] == "footprint")
+{
+    // dotnet run -c Release -- footprint [ids=.] [size=80x60]
+    // How much of each picture its motif holds, smallest first: the cells the symbol's own materials
+    // cover once the frame is done with them, and the box round them. A motif that holds a few dozen
+    // cells is one nobody can read; this is where to look for them.
+    var fFilter = new Regex(args.Length > 1 ? args[1] : ".", RegexOptions.IgnoreCase);
+    var fSize = (args.Length > 2 ? args[2] : "80x60").Split('x').Select(int.Parse).ToArray();
+    var rows = new List<(string id, string frame, string sym, double cells, int bw, int bh)>();
+    foreach (var id in MindTable.All.Keys.Where(x => fFilter.IsMatch(x)).OrderBy(x => x))
+    {
+        var m = Minds.For(id, id);
+        var inner = m.Motif;
+        V seen = null; int from = 0, to = 0;
+        m.Motif = v => { seen = v; from = v.C.Mats.Count; inner(v); to = v.C.Mats.Count; };
+        Frames.Draw(m, m.Frame, fSize[0], fSize[1], out _);
+        if (seen == null) continue;
+        var c = seen.C;
+        int n = 0, x0 = int.MaxValue, y0 = int.MaxValue, x1 = -1, y1 = -1;
+        for (int i = 0; i < c.Px.Length; i++)
+        {
+            int mm = c.Px[i].M;
+            if (mm < from || mm >= to) continue;
+            n++;
+            int x = i % c.PW, y = i / c.PW;
+            x0 = Math.Min(x0, x); x1 = Math.Max(x1, x); y0 = Math.Min(y0, y); y1 = Math.Max(y1, y);
+        }
+        double cells = n / (double)(Canvas.S * Canvas.S);
+        rows.Add((id, m.Frame.ToString(), MindTable.All[id].Symbol.ToString(), cells,
+            n == 0 ? 0 : (x1 - x0) / Canvas.S + 1, n == 0 ? 0 : (y1 - y0) / Canvas.S + 1));
+    }
+    foreach (var r in rows.OrderBy(r => r.cells))
+        Console.WriteLine($"{r.cells,7:F0} cells  {r.bw,3}x{r.bh,-3} {r.frame,-10} {r.sym,-12} {r.id}");
     return;
 }
 
@@ -121,7 +171,7 @@ if (args.Length > 0 && args[0] == "table")
         double ms = sw.Elapsed.TotalMilliseconds;
         total += ms; if (ms > worst) { worst = ms; worstId = id; }
         string what = MindTable.All.TryGetValue(id, out var sg)
-            ? $"{sg.Symbol} · {sg.Ground}"
+            ? $"{sg.Symbol}{(sg.Cross != Sym.None ? $" × {sg.Cross}" : "")} · {sg.Ground}"
             : "drawn by hand";
         if (!tFirst) tJson.Append(',');
         tFirst = false;

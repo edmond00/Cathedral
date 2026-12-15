@@ -236,18 +236,49 @@ public sealed class Pen
     public float X, Y, K = 1, A;
     public bool Mirror;
     readonly Dictionary<Role, byte> _mats;
+    readonly float[] _bounds;   // a measuring pen's box (x0, y0, x1, y1): it paints nothing
 
     public Pen(V v, Dictionary<Role, byte> mats)
     {
         V = v; _mats = mats;
     }
 
+    Pen(float[] bounds) { _bounds = bounds; }
+
     /// <summary>A pen at another place, sharing this one's materials (a thing held in a hand).</summary>
     public Pen Child(float x, float y, float k, float a = 0, bool mirror = false)
     {
         // (x, y) in this pen's symbol units.
         var (u, v) = Place(x, y);
-        return new Pen(V, _mats) { X = u, Y = v, K = K * k, A = A + (Mirror ? -a : a), Mirror = Mirror ^ mirror };
+        var p = _bounds != null ? new Pen(_bounds) : new Pen(V, _mats);
+        p.X = u; p.Y = v; p.K = K * k; p.A = A + (Mirror ? -a : a); p.Mirror = Mirror ^ mirror;
+        return p;
+    }
+
+    /// <summary>
+    /// Where a drawing's parts really lie, in its own units: the box round every point inside a part,
+    /// sampled every 0.03. A symbol is drawn in -1..1 but few fill it; this is what lets a frame draw
+    /// one that leaves its square half empty at the size of one that does not.
+    /// </summary>
+    public static (float X0, float Y0, float X1, float Y1) Measure(Action<Pen> draw)
+    {
+        var b = new[] { float.MaxValue, float.MaxValue, float.MinValue, float.MinValue };
+        draw(new Pen(b));
+        return b[0] > b[2] ? (-1, -1, 1, 1) : (b[0], b[1], b[2], b[3]);
+    }
+
+    void Sample(Sd s)
+    {
+        const float step = 0.03f;
+        float x0 = MathF.Max(s.X0, -3), y0 = MathF.Max(s.Y0, -3), x1 = MathF.Min(s.X1, 3), y1 = MathF.Min(s.Y1, 3);
+        for (float y = y0; y <= y1; y += step)
+            for (float x = x0; x <= x1; x += step)
+            {
+                if (s.F(x, y) <= 0) continue;
+                var (u, v) = Place(x, y);
+                _bounds[0] = MathF.Min(_bounds[0], u); _bounds[1] = MathF.Min(_bounds[1], v);
+                _bounds[2] = MathF.Max(_bounds[2], u); _bounds[3] = MathF.Max(_bounds[3], v);
+            }
     }
 
     /// <summary>Motif coordinates of a symbol point.</summary>
@@ -350,6 +381,7 @@ public sealed class Pen
     /// </summary>
     public void Fill(Role role, Sd s, float lum = -1, float bevel = 0.09f)
     {
+        if (_bounds != null) { Sample(s); return; }
         if (lum < 0) lum = BaseLum(role);
         // Drawn small (two symbols in a narrow frame), a cord or a beam would fall between the
         // sub-pixels: every part is thickened so that nothing is thinner than about a cell.
@@ -393,6 +425,7 @@ public sealed class Pen
     /// <summary>Light round a symbol point, r in symbol units.</summary>
     public void Glow(float x, float y, float r, float k, Hue? h = null)
     {
+        if (_bounds != null) return;
         var (u, v) = Place(x, y);
         V.Glow(u, v, r * K, k, h ?? (V.Accent == Hue.Grey ? V.Main : V.Accent));
     }

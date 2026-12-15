@@ -22,9 +22,9 @@ at the whole of it. Something somewhat abstract and psychedelic that still says 
 | `Kit.cs` | `V`, the drawing context: hues (`T`), materials (`Mat`), `Field`, `Bands`, `Shape`, `Stroke`, `Curve`, `Glow`, `Mark`, `Halo`, the fold, the warp, the melt; `MRamps`, the glyph ramps |
 | `Frames.cs`, `Frames.*.cs` | the twenty-three **frames** — what holds the motif and the field. Ten **abstract** (Emblem, Vision, Lancet, Folio, Shards, Tunnel, Inkblot, Aura, Pyre, Shadow), drafted; thirteen **concrete** (Plinth, Vessel, Hands, Chains, Fangs, Lightning, Flower, Web, Door, Leaves, Roots, Sea, Anvil, `Frames.IsConcrete`), named by hand. `MindRecipe`; `Frames.Draw(recipe, frame, w, h, out look)` is the one entry point, `Frames.Looks(frame)` how many looks a frame has. `Frames.Concrete.cs` holds the stage the concrete frames are drawn on and Hands, Chains, Fangs; `Frames.Things.cs` the rest; `Frames.Vessel.cs` the vessels |
 | `Bespoke.cs` | the sixteen minds **drawn by hand**, each a `MindRecipe` with a `Field`, a `Motif` and its `Frame` |
-| `Sym.cs`, `Symbols.cs`, `Symbols.*.cs` | the **symbols**: about two hundred things, each drawn with a `Pen` (`Pen.cs`: signed-distance shapes `Sd`, materials by `Role`) in a square of -1..1, with a `SymKind` (Plain, Long, Sky, Holder): a long one is laid along the anvil's face |
+| `Sym.cs`, `Symbols.cs`, `Symbols.*.cs` | the **symbols**: about two hundred things, each drawn with a `Pen` (`Pen.cs`: signed-distance shapes `Sd`, materials by `Role`) in a square of -1..1, with a `SymKind` (Plain, Long, Sky, Holder): a long one may be crossed with another and is laid along the anvil's face. `SymDef.Extent` is the box it really fills, measured once by a measuring `Pen` (`Pen.Measure`) |
 | `Grounds.cs` | the eighteen **grounds** a sigil's field is drawn as (Ripples, Rings, Spiral, Lattice, Hex, Weave…) |
-| `Sigils.cs` | a **sigil**: one symbol, a ground, two hues, a frame and, for some, the frame's look (`Sigil`) |
+| `Sigils.cs` | a **sigil**: one symbol (or two long ones crossed), a ground, two hues, a frame and, for some, the frame's look (`Sigil`); how a symbol is fitted and set in its frame (`Motif`, `Crossed`, `Rest`/`Lie`) |
 | `Table.cs` | **generated**: the sigil of every mind not drawn by hand. Never edit it; edit `tools/mind_art/sigils.tsv` and run `draft_table.py` |
 | `Registry.cs` | `Minds.For(id, name)`: the hand-drawn recipe, else the table's sigil, else one made up from the id (`Fallback`); `Minds.Hash(id)`, the seed |
 | `src/game/art/MindPictures.cs` | the game's door: `For(ModusMentis)`, cached per mind, safe from any thread; `Warm(minds)`, drawn off the main thread as a visit opens. Outside `art/mind/` because it names game types |
@@ -57,9 +57,15 @@ sigils are held to.
 The symbol is what says what the mind is, so choose it as a player would read it: **what the mind is
 drawn to or does, as a thing** — philosophy an owl, absolution a kneeler.
 
-**Never two symbols.** A sigil used to put two side by side, over, crossed or held (abstinence a
-lock and a loaf), and the pictures read as charades: cartoonish. Where one thing does not say the
-mind alone, the **frame** says the rest, and the frame is then a concrete one, named by hand:
+**Two symbols only crossed, and only two long things.** A sigil used to put two side by side, over,
+crossed or held (abstinence a lock and a loaf), and the pictures read as charades: cartoonish. One
+pairing kept its place: **the guild's, two implements crossed** — swordsmithing a sword over a
+hammer, joinery a saw over a chisel, marksman a bow over an arrow (`Sigil.Cross`; the line is
+`swordsmithing	Sword	Hammer`). Both must be `SymKind.Long` (`Sigil.Crossable`; the drafter and the
+audit refuse anything else), they are drawn at an angle of their own from the mind's id, the second
+mirrored, and never in the Shards frame, whose cracks cut them apart. Where one thing does not say
+the mind alone and no pair of tools would, the **frame** says the rest, and the frame is then a
+concrete one, named by hand:
 
 | frame | what it says, and its looks |
 |---|---|
@@ -71,7 +77,7 @@ mind alone, the **frame** says the rest, and the frame is then a concrete one, n
 | Lightning | sudden, sensed, struck (storm, crackling, poles) |
 | Flower | grown, tended, fragrant (rose, lily, daisy, lotus) |
 | Web | caught, plotted, waited for (hub, corner, torn) |
-| Door | entered, kept out, listened at (round, pointed, square, keyhole) |
+| Door | entered, kept out, listened at (round arch, pointed arch, square lintel, seen through a keyhole, listened at a shut door) |
 | Leaves | the wood and its yield (laurel, oak, ivy, boughs) |
 | Roots | what lies beneath, lineage (tree, sprout, stump) |
 | Sea | crossed, fished, sunk (risen, afloat, sunk, rock) |
@@ -82,22 +88,31 @@ concrete frames are drawn on a **stage** (`Frames.Concrete.cs`: the centre at 0,
 height), each with the motif set where the frame holds it (`PutMotif`). A frame's look is drawn from
 the mind's id unless `look=` fixes it.
 
+**A motif is as large as its frame lets it be.** A symbol rarely fills its square, so `Sigils.Motif`
+scales it by its measured extent (`Fit`: up to 1.4 times) and centres it on what it really draws. A
+frame that stands a motif on something places it by `MindRecipe.Rest` (how far below its centre the
+thing reaches, standing) or, for a long thing laid down, `Lie` (half its length): the anvil stands a
+helm on its face and lays a sword along it. Give a concrete frame's motif the room the frame leaves,
+and check it with `footprint` (below): a motif of twenty cells in a picture sixty high is too small to
+read, and was the commonest fault of the concrete frames.
+
 Two minds never share **a symbol in a frame** (the audit fails it): a key may stand on a plinth for
 one mind and in chains for another.
 
 ## Adding or changing a mind
 
 1. **A new modus mentis** needs a line in `tools/mind_art/sigils.tsv`: its id, a tab, one `Sym`
-   name (`philosophy	Owl`). Optionally `ground=`, `main=`, `accent=`, `frame=` to settle what would
+   name (`philosophy	Owl`), or two long ones to cross (`joinery	Saw	Chisel`). Optionally `ground=`, `main=`, `accent=`, `frame=` to settle what would
    otherwise be drafted, and `look=` (a number below `Frames.Looks`) to fix the frame's look. **A
    concrete frame is always named** (`abstinence	Bread	frame=chains	look=0`); the drafter never
    picks one.
 2. Run `python3 tools/mind_art/draft_table.py`. It writes `Table.cs`, drafting what the line does not
    name from the mind's row of affinities (`MindAffinities`): the **abstract frame** whose row
    (`FRAMES` in `frame_fit.py`) the mind's row matches best (or, for half the minds, a close second),
-   stepping round one whose symbol is taken there; the **hues** whose aspects weigh most; the
+   stepping round one whose symbol is taken there (and round Shards for a crossed pair); the **hues** whose aspects weigh most; the
    **ground** one of the two best by a hash of the id. `--check` reports without writing: unknown
-   ids, unknown symbols or frames, a mind with no line, two minds of one symbol in one frame.
+   ids, unknown symbols, frames or grounds, a pair that is not two long things, a mind with no line,
+   two minds of one symbol (or one pair) in one frame.
 3. Look at it (the loop below), then `--mind-art-audit`.
 
 A mind renamed is a line renamed. A mind made from a run's own state (`ChildhoodMemoryModusMentis`)
@@ -121,8 +136,11 @@ id filter, or the default mode for the hand-drawn ones in every frame) before an
 cd tools/mind_art
 dotnet run -c Release -- table $S/t.json 80x60 '^(absolution|abstinence)$'       # minds as the game draws them
 dotnet run -c Release -- sigils $S/s.json 'Halo:Rings:gold:grey:lancet;Bread:Hex:gold:purple:chains:all'
+dotnet run -c Release -- sigils $S/x.json 'Saw+Chisel:Hex:grey:gold:emblem'       # a crossed pair
 dotnet run -c Release -- symbols $S/sym.json 32 'Owl|Book'                       # symbols alone
 dotnet run -c Release -- $S/f.json 80x60 'mycology' 'emblem:all,folio:all'      # a hand-drawn mind, every look of a frame
+dotnet run -c Release -- footprint '.' | head -40                               # the smallest motifs, in cells
+dotnet run -c Release -- extents | head -20                                      # each symbol's measured box
 python3 ../area_art/sheet.py $S/t.json $S/t.png 6 6                              # $S = your scratchpad
 ```
 
@@ -148,9 +166,10 @@ whole. See "The mind's picture" in `src/game/CLAUDE.md`.
 ## Verifying
 
 - **`--mind-art-audit`** (in `run_tests.sh audits`): every modus mentis has a drawing or a sigil, every
-  drawing and sigil is of a mind, every symbol named is drawn, no two minds share a symbol in a frame, every fixed look is one the frame has
-  or their picture, every picture draws twice the same at 80x60, not almost blank, in the three hues,
-  and every title fits its box. Notes the symbols nothing uses, the frames' counts, the slowest.
+  drawing and sigil is of a mind, every symbol named is drawn, a crossed pair is two long things, no
+  two minds share a symbol (or a pair) in a frame, every fixed look is one the frame has, no two minds
+  are drawn the same, every picture draws twice the same at 80x60, not almost blank, in the three
+  hues, and every title fits its box. Notes the symbols nothing uses, the frames' counts, the slowest.
 - **`cli/system/mind_picture.cli`**: a look, a thought, a means and an outcome each under the picture
   of the mind that wrote it, 80x60 in the room of 40x30, and the scene box still the place's at
   160x80. **`mind_picture_dialogue.cli`**: a person's line keeps the plain box, the replies a mind's

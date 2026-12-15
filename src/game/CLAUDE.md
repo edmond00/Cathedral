@@ -1315,7 +1315,8 @@ height with a progress bar.
   seed: the same picture in every run, like the sky. Sixteen minds are drawn by hand
   (`art/mind/Bespoke.cs`); the rest are sigils (`art/mind/Table.cs`) — one symbol in a frame, a
   concrete one (chains, open hands, a door, an anvil…) where the symbol alone would not say the
-  mind, never two symbols side by side — generated from `tools/mind_art/sigils.tsv` by
+  mind, never two symbols side by side; two long implements crossed are the one pairing kept (a
+  sword over a hammer for swordsmithing) — generated from `tools/mind_art/sigils.tsv` by
   `draft_table.py`. **A new modus mentis needs a line there**, and
   `--mind-art-audit` fails it until it has one.
 - **Begun with the mind, not its title.** `LlmPreviewSession.BeginPart(ModusMentis)` and

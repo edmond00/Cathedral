@@ -22,7 +22,7 @@ public static partial class Frames
     {
         Frame.Emblem => 6, Frame.Lancet => 4, Frame.Folio => 4, Frame.Tunnel => 4, Frame.Inkblot => 2, Frame.Aura => 3,
         Frame.Pyre => 4, Frame.Shadow => 4, Frame.Plinth => 4, Frame.Vessel => 4, Frame.Hands => 3, Frame.Chains => 4,
-        Frame.Fangs => 3, Frame.Lightning => 3, Frame.Flower => 4, Frame.Web => 3, Frame.Door => 4, Frame.Leaves => 4,
+        Frame.Fangs => 3, Frame.Lightning => 3, Frame.Flower => 4, Frame.Web => 3, Frame.Door => 5, Frame.Leaves => 4,
         Frame.Roots => 3, Frame.Sea => 4, Frame.Anvil => 3,
         _ => 1,
     };
@@ -128,7 +128,7 @@ public static partial class Frames
         Void(v, 0.03f);
 
         // Behind: a glory of the field round where the motif will be.
-        float my = pick == 2 ? -0.36f : pick == 1 ? 0.16f : 0.1f;
+        float my = pick == 2 ? -0.32f : pick == 1 ? 0.1f : 0.04f;
         float mx = pick == 1 ? 0.36f * side : 0;
         float nim = pick == 2 ? 0.7f : 0.86f;
         int rays = 2 * k.I(7, 12);
@@ -149,7 +149,7 @@ public static partial class Frames
                 var right = p.Child(0.09f + 1.08f * k0, 0.5f, k0);
                 var left = p.Child(-(0.09f + 1.08f * k0), 0.5f, k0, mirror: true);
                 HandThumb(left); HandThumb(right);
-                PutMotif(v, m, mx, my, 0.47f, 1.3f, 0.6f);
+                PutMotif(v, m, mx, my, 0.56f, 1.3f, 0.6f);
                 Stage(v);
                 SideHand(left, sleeve, false); SideHand(right, sleeve, ring);
                 return "held up in two hands" + (sleeve ? ", sleeved" : "");
@@ -160,7 +160,7 @@ public static partial class Frames
                 float k1 = k.R(0.4f, 0.44f);
                 var hand = p.Child(side * (0.34f + 0.35f * k1), 0.58f, k1, mirror: side < 0);
                 HandThumb(hand);
-                PutMotif(v, m, mx, my, 0.45f, 1.3f, 0.6f);
+                PutMotif(v, m, mx, my, 0.54f, 1.3f, 0.6f);
                 Stage(v);
                 SideHand(hand, sleeve, ring);
                 return "offered on one hand" + (sleeve ? ", sleeved" : "");
@@ -168,7 +168,7 @@ public static partial class Frames
             default:
             {
                 // A hand reaching up for it, fingers open, the palm to us; it hangs just out of reach.
-                PutMotif(v, m, mx, my, 0.42f, 1.5f, 0.75f);
+                PutMotif(v, m, mx, my, 0.52f, 1.5f, 0.75f);
                 Stage(v);
                 float k2 = k.R(0.38f, 0.42f);
                 var hand = p.Child(0.08f * side, 0.62f, k2, side * 0.12f, mirror: side < 0);
@@ -285,7 +285,7 @@ public static partial class Frames
         {
             case 0:
             {
-                PutMotif(v, m, 0, -0.04f, 0.54f, 1.2f, 0.7f);
+                PutMotif(v, m, 0, -0.04f, 0.6f, 1.2f, 0.7f);
                 Stage(v);
                 var c1 = Along((-1.5f, -1.15f), (0, 0.12f), (1.5f, 1.15f), link * 0.78f);
                 var c2 = Along((1.5f, -1.15f), (0, 0.12f), (-1.5f, 1.15f), link * 0.78f);
@@ -295,7 +295,7 @@ public static partial class Frames
             }
             case 1:
             {
-                PutMotif(v, m, 0, 0, 0.54f, 1.2f, 0.7f);
+                PutMotif(v, m, 0, 0, 0.6f, 1.2f, 0.7f);
                 Stage(v);
                 float y1 = k.R(-0.28f, -0.18f), y2 = k.R(0.18f, 0.3f), t = side * k.R(0.04f, 0.1f);
                 Staple(-1.22f, y1 - t); Staple(1.22f, y1 + t); Staple(-1.22f, y2 + t); Staple(1.22f, y2 - t);
@@ -306,7 +306,7 @@ public static partial class Frames
             }
             case 2:
             {
-                PutMotif(v, m, 0, 0.22f, 0.5f, 1.2f, 0.7f);
+                PutMotif(v, m, 0, 0.22f, 0.56f, 1.2f, 0.7f);
                 Stage(v);
                 float sx = k.R(0.55f, 0.8f), ax = 0.2f, ay = -0.22f;
                 Chain(Along((-sx, -1.1f), (-(sx + ax) / 2 - 0.05f, (-1.1f + ay) / 2), (-ax, ay), link * 0.78f));
@@ -328,7 +328,7 @@ public static partial class Frames
                     loop.Add((x, y, MathF.Atan2(dx * MathF.Sin(tilt) + dy * MathF.Cos(tilt), dx * MathF.Cos(tilt) - dy * MathF.Sin(tilt))));
                 }
                 Chain(loop, n / 2, n);
-                PutMotif(v, m, 0, -0.06f, 0.52f, 1.2f, 0.7f);
+                PutMotif(v, m, 0, -0.06f, 0.58f, 1.2f, 0.7f);
                 Stage(v);
                 Chain(loop, 0, n / 2);
                 var low = loop[n / 4];
@@ -344,7 +344,7 @@ public static partial class Frames
     {
         var k = v.C.Sub("fangs-look");
         int pick = look >= 0 ? look % 3 : k.I(0, 3);   // 0 a beast's maw, 1 a serpent's, 2 a skull's jaws
-        float rx = pick == 1 ? 0.92f : 1.02f, ry = pick == 1 ? 0.74f : 0.64f, cy = 0.04f;
+        float rx = pick == 1 ? 1.0f : 1.12f, ry = pick == 1 ? 0.8f : 0.72f, cy = 0.04f;
         float Mouth(float x, float y) => 1 - V.Len(x / rx, (y - cy) / ry);
         Void(v, 0.01f);
 
@@ -374,7 +374,7 @@ public static partial class Frames
             foreach (float s in new[] { -1f, 1f })
                 p.Fill(Role.Blood, Sd.Taper(0, ty + ry * 0.6f, s * 0.13f, ty + ry * 0.9f, 0.045f, 0.015f), 0.45f, 0.02f);
         }
-        PutMotif(v, m, 0, cy - 0.02f, pick == 1 ? 0.42f : 0.38f, 1.4f, 0.85f);
+        PutMotif(v, m, 0, cy - 0.02f, pick == 1 ? 0.54f : 0.5f, 1.4f, 0.85f);
         Stage(v);
 
         if (pick == 2)
