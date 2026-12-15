@@ -55,9 +55,10 @@ public static class NeutralNarration
     }
 
     /// <summary>
-    /// What the first look of a run says — the protagonist looking at themselves in the dark, before
+    /// What the scene of the first memory says, under its figure — the first text of a run, before
     /// any memory has come back: who they are is lost, their childhood is what is left of it, and
-    /// it has to be reached for.
+    /// it has to be reached for. It was the look at "myself" in the dark, which the childhood's
+    /// screen opened on; it is the same request, rewritten by the same kind of mind.
     ///
     /// <para>Chosen by trial against the shipped model, with the childhood's own persona and no
     /// place clause (fifteen wordings over four rounds, three to six samples each). Opening on the
@@ -70,6 +71,14 @@ public static class NeutralNarration
     public const string Awakening =
         "I have walked until I could walk no more, and I have forgotten who I am. Names and faces are gone. "
       + "Only my childhood is left, scattered in the dark, and I must reach for it piece by piece to know myself again.";
+
+    /// <summary>
+    /// What the scene of a later memory says as it comes back, under its own figure: the memory's
+    /// first line (<see cref="Narrative.Reminescence.ReminescenceData.ContentLines"/>), in the first
+    /// person, and no more — its fragments are what is reached for next.
+    /// </summary>
+    public static string MemoryReturns(string line)
+        => $"{Sentence(FirstPerson(line))} It comes back to me out of the dark, in pieces.";
 
     /// <summary>A clause made into a sentence: capitalised, one closing full stop.</summary>
     private static string Sentence(string clause)

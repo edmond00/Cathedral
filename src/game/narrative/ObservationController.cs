@@ -125,9 +125,6 @@ public sealed class ObservationController
             // A named NPC's appearance is a clause ("a figure hauls a barrel …"); shallow wildlife's
             // is a noun phrase ("a wiry white goat, chewing a rope").
             descriptionIsClause: element is ObservationObject { DescriptionIsClause: true });
-        // "Myself" looked at in the dark says what has been lost, not how it looks.
-        if (element is SyntheticObservationObject { PointOfInterest: Scene.GetUp.SelfPointOfInterest { Awakening: { } awakening } })
-            neutral = awakening;
         // A way out already known is said to be one.
         if (KnownWayNote(element, at) is { } known) neutral = $"{neutral} {known}";
         if (!string.IsNullOrWhiteSpace(trailing)) neutral = $"{neutral} {trailing.Trim()}";

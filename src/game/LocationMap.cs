@@ -75,13 +75,6 @@ public sealed class LocationMap
     public bool Pictures { get; init; }
 
     /// <summary>
-    /// Draws nothing of its own — no panel, no card, no line, no way out, no pad — and names nothing
-    /// under the pointer but what the overlay drew: the layout is kept only as the ground the
-    /// overlay stands on. For a screen that is one place with nothing in it to find the way about.
-    /// </summary>
-    public bool Bare { get; set; }
-
-    /// <summary>
     /// The way (by <see cref="AreaVisits"/> key) whose whole line is drawn lit, from card to card:
     /// the one whose symbol the pointer is on, or whose line it is over. A long line is hard to
     /// follow by eye across a large map.
@@ -127,8 +120,22 @@ public sealed class LocationMap
     /// A card's rows. The narration's cards carry a picture of the place above the name
     /// (<see cref="StripRows"/>); every other map keeps the plain three.
     /// </summary>
-    private int BoxH => 3 + StripRows;
-    private int StripRows => Narration ? 9 : Pictures ? MenuStripRows : 0;
+    private int BoxH => PictureOnly ? PictureOnlyRows : 3 + StripRows;
+    private int StripRows => PictureOnly ? PictureOnlyRows : Narration ? 9 : Pictures ? MenuStripRows : 0;
+    /// <summary>A card that is all picture: 26 by 13, the picture's own two to one.</summary>
+    private const int PictureOnlyRows = 13;
+
+    /// <summary>
+    /// The narration's cards are their picture and nothing else — no name band, no section panel
+    /// round them. The childhood: a memory is no place, and its picture is the whole of it. Set
+    /// before the first render: a card's height is part of the layout, which a change lays out again.
+    /// </summary>
+    public bool PictureOnly
+    {
+        get => _pictureOnly;
+        set { if (_pictureOnly != value) { _pictureOnly = value; _laidOut = null; } }
+    }
+    private bool _pictureOnly;
     /// <summary>The picture's rows on a menu's card, 18 wide: about the scene's proportions.</summary>
     private const int MenuStripRows = 6;
     private int AreaPitchX => BoxW + (Narration ? 8 : 10);
@@ -390,6 +397,14 @@ public sealed class LocationMap
     public void Recentre() => _recentre = true;
 
     /// <summary>
+    /// The view does not move: every render puts the middle of <c>here</c>'s card — where the
+    /// member's avatar stands — on the middle cell of the whole terminal, whatever the canvas's
+    /// edges, and the pad is neither drawn nor answered (the arrow keys pan nothing). The childhood
+    /// is played on one card, and its tree grows round a figure that stays where the eye left it.
+    /// </summary>
+    public bool Pinned { get; set; }
+
+    /// <summary>
     /// Records the cursor. Returns true when the pad arm under it changed, the caller's cue to tick.
     /// </summary>
     public bool SetHover(int cellX, int cellY)
@@ -459,6 +474,7 @@ public sealed class LocationMap
     /// </summary>
     public bool HandleKey(OpenTK.Windowing.GraphicsLibraryFramework.Keys key)
     {
+        if (Pinned) return false;
         switch (key)
         {
             case OpenTK.Windowing.GraphicsLibraryFramework.Keys.Up:    Pan(0, -KeyStepY); return true;
@@ -540,6 +556,12 @@ public sealed class LocationMap
         }
         _viewX = ClampView(_viewX, _canvasW, width);
         _viewY = ClampView(_viewY, _canvasH, mapH);
+        if (Pinned && here != null && _boxAt.ContainsKey(here))
+        {
+            var (mx, my) = Middle(here);
+            _viewX = mx - (terminal.Width / 2 - left);
+            _viewY = my - (terminal.Height / 2 - mapTop);
+        }
 
         var (glyphs, fgs, bgs) = Paint(scene, here, period, withheld, icons, hoveredIcon, selectedIcon, selectedLit, overlay);
         _shownAt = (left, mapTop, width, mapH);
@@ -579,7 +601,7 @@ public sealed class LocationMap
                                  bgs[at.Y * _canvasW + at.X]);
         }
 
-        if (!Bare) RenderPad(terminal, left + width - 6, top);
+        if (!Pinned) RenderPad(terminal, left + width - 6, top);
     }
 
     /// <summary>
@@ -656,14 +678,8 @@ public sealed class LocationMap
         _paintedKnown.Clear();
         foreach (var a in _boxAt.Keys) _paintedKnown[a] = AreaKnown(a);
 
-        if (Bare)
-        {
-            overlay?.Paint(new MapCanvas(this, glyphs, fgs, bgs));
-            return (glyphs, fgs, bgs);
-        }
-
         // Sections: a tinted panel inside a one-cell frame of a deeper tint, the name on a tab.
-        foreach (var (section, sx, sy, sw, sh, title) in _sectionBoxes)
+        foreach (var (section, sx, sy, sw, sh, title) in PictureOnly ? new() : _sectionBoxes)
         {
             var fill  = section.IsInterior ? InteriorFill  : OutdoorFill;
             var frame = section.IsInterior ? InteriorFrame : OutdoorFrame;
@@ -803,7 +819,7 @@ public sealed class LocationMap
             int lead = known == Known.Unknown ? 0 : overlay?.BandLead(area) ?? 0;
             var name = known == Known.Unknown ? new List<string> { "???" }
                      : WrapName(area.DisplayName, BoxW - 2 - lead - (tokenRoom > 0 ? tokenRoom + 1 : 0), BoxW - 2);
-            for (int line = 0; line < name.Count; line++)
+            for (int line = 0; line < (PictureOnly ? 0 : name.Count); line++)
                 for (int i = 0; i < name[line].Length; i++)
                     Put(bx + 1 + (line == 0 ? lead : 0) + i, nameRow + line, name[line][i], ink);
 
@@ -967,6 +983,7 @@ public sealed class LocationMap
     /// </summary>
     private void PaintGround(MapCanvas canvas, HashSet<Area> visited)
     {
+        if (PictureOnly) return;   // a memory's card stands in the dark, on no ground
         var grid = _overlay ?? _grid;
         foreach (var area in visited)
         {
@@ -2237,7 +2254,6 @@ public sealed class LocationMap
         var (left, top, w, h) = _shownAt;
         if (x < left || y < top || x >= left + w || y >= top + h) return null;
         if (IconAt(x, y) is { } tag) return iconLabel?.Invoke(tag);
-        if (Bare) return null;
         if (AreaAt(x, y) is { } area) return areaLabel?.Invoke(area) ?? AreaLabel(area);
         int cx = _viewX + x - left, cy = _viewY + y - top;
         if (cx < 0 || cy < 0 || cx >= _canvasW || cy >= _canvasH) return null;

@@ -109,10 +109,11 @@ public class NarrativeUI : TerminalPanelUI
 
     /// <summary>
     /// The whole terminal is black and nothing of the panel's own is drawn: no border, no header,
-    /// no status row, and not the sky behind the padding either — every cell is opaque. The
-    /// childhood is played so: a memory coming back in the dark, with the world, the sky and the
-    /// ordinary screen first seen when it is time to get up. The boxes a text is read in are drawn
-    /// as everywhere, and the line that says a mind is at work stays, alone on its row.
+    /// no status row, no legend, and not the sky behind the padding either — every cell is opaque.
+    /// The childhood is played so: the memory's picture alone in the dark, its tree growing round
+    /// the one remembering, with the world, the sky and the ordinary screen first seen when it is
+    /// time to get up. The boxes a text is read in are drawn as everywhere, and the line that says
+    /// a mind is at work stays, alone on its row.
     /// </summary>
     public bool Blackout { get; set; }
 
@@ -284,7 +285,7 @@ public class NarrativeUI : TerminalPanelUI
     /// </summary>
     public void RenderStatusBar(string message = "")
     {
-        // In the dark there is no status row: where the body is and what hour it is are not yet known.
+        // In the dark there is no status row: a memory has no place and no hour.
         if (!Blackout) DrawStatusBar(message);
     }
 }

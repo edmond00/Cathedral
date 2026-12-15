@@ -29,13 +29,13 @@ public partial class NarrativeController
 
     /// <summary>
     /// Whether the scene box opens by itself. Not under <c>--cli</c> unless asked
-    /// (<see cref="Config.Debug.SceneObservationForced"/>), and never in the childhood, which is a
-    /// memory in the dark and no place.
+    /// (<see cref="Config.Debug.SceneObservationForced"/>). In the childhood it opens on each memory
+    /// as it comes back, on the memory's figure.
     /// </summary>
     private bool SceneOpensBySelf
         => Config.Debug.SceneObservation
         && (!Cli.CliMode.IsActive || Config.Debug.SceneObservationForced)
-        && _scene.Phase is NarrationPhase.Exploration or NarrationPhase.GetUp;
+        && _scene.Phase is NarrationPhase.Exploration or NarrationPhase.GetUp or NarrationPhase.ChildhoodReminescence;
 
     /// <summary>
     /// Opens the scene box when the played member stands somewhere at an hour whose scene they have
@@ -86,7 +86,9 @@ public partial class NarrativeController
     /// <summary>
     /// Tells the scene of <paramref name="area"/> at <paramref name="period"/>: the picture appears
     /// glyph by glyph while the text is written under it. Free — no noetic point, nothing on the
-    /// trees — and gated by CONTINUE like every text. The get-up opens on the sleeper under the tree.
+    /// trees — and gated by CONTINUE like every text. The get-up opens on the sleeper under the tree;
+    /// a memory on its own figure, with no hour to it, and the first of them on what has been lost
+    /// (<see cref="NeutralNarration.Awakening"/>).
     /// </summary>
     private async Task TellSceneAsync(Area area, TimePeriod period)
     {
@@ -95,18 +97,20 @@ public partial class NarrativeController
             var mind = SceneMind();
             if (mind == null) return;
             bool waking = _scene.Phase == NarrationPhase.GetUp;
+            bool remembering = _scene.Phase == NarrationPhase.ChildhoodReminescence;
             var art = AreaPictures.For(area, _locationId, period, waking ? AreaPictures.Sleeper : null, _scene.Cover);
             // Seen before at another hour (this visit or an earlier one): the picture of that hour
             // dissolves into this one, as the time box turns one hour into the next.
             Cathedral.Game.AreaArt.Art? before = null;
             TimePeriod? from = null;
-            if (!waking && art != null && _scene.SeenPeriods.TryGetValue(area.StableKey, out var last) && last != period)
+            if (!waking && !remembering && art != null && _scene.SeenPeriods.TryGetValue(area.StableKey, out var last) && last != period)
             {
                 before = AreaPictures.For(area, _locationId, last, null, _scene.Cover);
                 if (before != null) from = last;
             }
             if (!waking) _scene.SeenPeriods[area.StableKey] = period;
-            var picture = art != null ? new ScenePicture(art, $"{area.DisplayName} · {period}", from: before) : null;
+            // A memory has no hour.
+            var picture = art != null ? new ScenePicture(art, remembering ? area.DisplayName : $"{area.DisplayName} · {period}", from: before) : null;
 
             _previewSession.Reset();
             var part = _previewSession.BeginAccumulatingPart(PreviewTitles.For(mind));
@@ -117,7 +121,10 @@ public partial class NarrativeController
             if (area.Descriptions.Count > 0)
                 description = area.Descriptions[SceneViewAdapter.DescriptionRng(area, _locationId).Next(area.Descriptions.Count)];
             string neutral = waking ? NeutralNarration.SceneWaking(period.Phrase())
-                                    : NeutralNarration.SceneOverview(area.ContextDescription, period.Phrase(), description);
+                           : remembering ? (_memoryTip == null || area.Descriptions.Count == 0
+                                               ? NeutralNarration.Awakening
+                                               : NeutralNarration.MemoryReturns(area.Descriptions[0]))
+                           : NeutralNarration.SceneOverview(area.ContextDescription, period.Phrase(), description);
 
             var text = await _observationController.DescribeSceneAsync(mind, neutral, part);
             if (string.IsNullOrWhiteSpace(text))
@@ -173,7 +180,7 @@ public partial class NarrativeController
     private bool _sceneOpenHovered;
 
     /// <summary>The scene where the member stands can be opened again: one was told there, with a picture.</summary>
-    private bool CanOpenScene => !MinimalScreen && SceneHere() is { Picture: not null };
+    private bool CanOpenScene => SceneHere() is { Picture: not null };
 
     /// <summary>A click on the eye: the scene told where the member stands, opened whole.</summary>
     private void OpenScene()

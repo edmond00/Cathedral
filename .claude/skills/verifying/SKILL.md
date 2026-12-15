@@ -216,11 +216,12 @@ Run `help` for the authoritative list. The essentials:
                             leads to (`"Test Yard"`) or the door, stair, path or climb itself
                             (`"Test Door"`); `in <area>` says which end it is looked at from when
                             both could be. The kind `way` is the first way on a line seen from
-                            where the member stands (a view is a THING of its card). In both
-                            opening phases "myself" is the one `person`: `click observe person`
-                            first — in the childhood it is the only symbol on the screen, and
-                            nothing else can be named before it — then what it holds by name
-                            (`click observe "a scream"`, `click observe "aching legs"`). Every card shows what stands in it, so `regions` lists the
+                            where the member stands (a view is a THING of its card). In the
+                            get-up "myself" is the one `person`: `click observe person` first,
+                            then what it holds by name (`click observe "aching legs"`). In the
+                            childhood the first memory's fragments are `thing`s on the card's
+                            frame, named at once (`click observe "a scream"`), and each later
+                            memory's hang from the fragment remembered before. Every card shows what stands in it, so `regions` lists the
                             symbols of areas nobody has been to as `(disabled)`.
                             Follow with `advance`. A look that was refused is final for the
                             visit: its symbol stays, spent, listed as `refused observe …
@@ -243,7 +244,7 @@ Run `help` for the authoritative list. The essentials:
                             What an observed holder holds is anonymous on the screen:
                             naming one (`click observe "a scream"`) looks at it, and naming
                             the holder (`click observe Myself` — in the childhood the memory
-                            at hand, even once it hangs from the fragment remembered last)
+                            at hand, on the card's frame or under the fragment remembered last)
                             takes the first thing it holds that still answers
   click speak <name> [to <member>] [with <mm-id>]
                             a speech mark after an observed element: speak of it to a companion

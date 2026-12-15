@@ -3,16 +3,15 @@ using System.Collections.Generic;
 namespace Cathedral.Game.Scene.GetUp;
 
 /// <summary>
-/// The place a run opens in: the foot of a lone tree on an open plain, where the protagonist sits
-/// spent. It is built twice and is one place — first as the ground the childhood is remembered on
-/// (<see cref="Reminescence.ReminescenceSceneFactory"/>), then as the scene the protagonist gets up
-/// from (<see cref="GetUpSceneFactory"/>) — so both name it alike. Only the second stands anything
-/// around the body: the childhood is the first screen a player meets and holds nothing but the
-/// memory at hand, so the tree, the road and the horizon first appear when it is time to get up.
+/// The place the protagonist gets up from: the foot of a lone tree on an open plain, where they sit
+/// spent (<see cref="GetUpSceneFactory"/>). The childhood before it is remembered on no place at
+/// all — a memory has its own card and its own figure (<see cref="Reminescence.ReminescenceSceneFactory"/>)
+/// — so the tree, the road and the horizon, and the body asleep under the tree, first appear when
+/// it is time to get up.
 /// </summary>
 public static class RestingPlace
 {
-    /// <summary>The one area's name, on its card in both phases.</summary>
+    /// <summary>The one area's name, on its card.</summary>
     public const string AreaName = "Under the Tree";
 
     /// <summary>The name of the ground around it, on the panel that holds the card.</summary>

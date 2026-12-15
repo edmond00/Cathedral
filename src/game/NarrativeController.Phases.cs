@@ -334,18 +334,18 @@ public partial class NarrativeController
 
     /// <summary>
     /// The fragment last remembered: the fragments of the memory at hand hang from it. Null for the
-    /// first memory, whose fragments hang from "myself".
+    /// first memory, whose fragments stand on the card's frame and are rooted from its base.
     /// </summary>
     private ThoughtNode? _memoryTip;
 
     /// <summary>
-    /// What holds the fragments of the memory at hand, as a container holds its contents: "myself"
-    /// once looked at, then each fragment remembered in its turn — so the whole childhood is one
-    /// tree, grown a memory at a time. Null outside the childhood, and before "myself" is looked at.
+    /// What holds the fragments of the memory at hand, as a container holds its contents: each
+    /// fragment remembered in its turn — so the whole childhood is one tree, rooted on the first
+    /// memory's fragments and grown a branch at a time. Null outside the childhood, and for the
+    /// first memory, whose fragments are the card's own.
     /// </summary>
     private ThoughtNode? MemoryHolder
-        => _scene.Phase != NarrationPhase.ChildhoodReminescence ? null
-         : _memoryTip ?? Mind.Roots.FirstOrDefault(r => r.Element is Cathedral.Game.Scene.GetUp.SelfPointOfInterest);
+        => _scene.Phase != NarrationPhase.ChildhoodReminescence ? null : _memoryTip;
 
     /// <summary>
     /// Puts the next memory's scene in place of the one just remembered, and keeps the tree: every

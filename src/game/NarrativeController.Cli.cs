@@ -99,7 +99,7 @@ public partial class NarrativeController
             foreach (var tool in ToolsOf(acts[i]))
                 lines.Add($"click tool {tool.Item.ItemId} on {i}{On(tool)}");
         }
-        if (!MinimalScreen && SceneHere() != null) lines.Add($"click scene{On(new SceneSymbol(_pov.Where))}");
+        if (SceneHere() != null) lines.Add($"click scene{On(new SceneSymbol(_pov.Where))}");
         // The hours the area is known at, at the foot of its card: a click passes the time to one.
         foreach (var card in frame.Cards.Where(c => c.Hours.Count > 0))
             foreach (var hour in card.Hours)
@@ -258,12 +258,15 @@ public partial class NarrativeController
                 }
                 if (Best(Mind.ElementNodes.Where(n => ContentsOf(n).Count > 0), n => MatchRank(NamesOf(n), name)) is { } holding)
                     return (FirstOf(holding), null);
-                // In the childhood the memory at hand hangs from whatever was remembered last, which
-                // a script on the real model cannot name: "Myself" asks for one of its fragments
-                // all the same.
-                if (name.Equals("Myself", StringComparison.OrdinalIgnoreCase) && MemoryHolder is { } tip
-                    && ContentsOf(tip).Count > 0)
-                    return (FirstOf(tip), null);
+                // In the childhood the memory at hand stands on the card's frame, then hangs from
+                // whatever was remembered last, which a script on the real model cannot name:
+                // "Myself" asks for one of its fragments all the same.
+                if (name.Equals("Myself", StringComparison.OrdinalIgnoreCase) && Remembering)
+                {
+                    if (MemoryHolder is { } tip && ContentsOf(tip).Count > 0) return (FirstOf(tip), null);
+                    if (MemoryHolder == null && open.FirstOrDefault(t => t.Area.Id == _pov.Where.Id && IsEnabled(t)) is { } fragment)
+                        return (fragment, null);
+                }
                 if (Best(trays.Where(t => t.Spent), t => MatchRank(NamesOf(t.Anchor), name)) is { } refused)
                     return (refused, null);
                 return (null, playerOnly ? $"'{name}' is not known — observe by kind (way, person, hostile, thing)"
@@ -469,13 +472,13 @@ public partial class NarrativeController
     }
 
     /// <summary>The middle of the legend's cartouche at the map's foot; null where none is drawn.</summary>
-    public (int X, int Y)? CliLegendCell() => MinimalScreen ? null : _ui.LegendCell();
+    public (int X, int Y)? CliLegendCell() => Remembering ? null : _ui.LegendCell();
 
     /// <summary>
     /// The screen cell of the eye before the name of where the played member stands, panned into
     /// view; null when no scene was told there (no eye is drawn).
     /// </summary>
-    public (int X, int Y)? CliSceneEyeCell() => MinimalScreen ? null : CliSymbolCell(new SceneSymbol(_pov.Where));
+    public (int X, int Y)? CliSceneEyeCell() => CliSymbolCell(new SceneSymbol(_pov.Where));
 
     /// <summary>
     /// The symbol of an hour at the foot of the card where the played member stands, or why there is
@@ -531,7 +534,7 @@ public partial class NarrativeController
     public (int X, int Y)? CliRoutineCell(string name) => CliRoutineSymbol(name).Symbol is { } s ? CliSymbolCell(s) : null;
 
     /// <summary>A click on that eye: the scene opened again. Returns an error, or null.</summary>
-    public string? CliClickScene() => MinimalScreen ? "no scene eye in this phase" : CliClickSymbol(new SceneSymbol(_pov.Where));
+    public string? CliClickScene() => CliClickSymbol(new SceneSymbol(_pov.Where));
 
     /// <summary>The CONTINUE of the scene opened from its eye, while it is open.</summary>
     public (bool Present, int X, int Y, int Width) CliSceneOpenContinue() =>
@@ -716,7 +719,7 @@ public partial class NarrativeController
                 ? $"scene box=up picture={(snap.Picture is { } pic ? $"\"{pic.Of}\" caption=\"{pic.Art.Caption}\" revealed={pic.Shown}/{pic.Total}" : "none")} "
                   + $"complete={(snap.Complete ? "yes" : "no")} mind=\"{snap.Title}\" text=\"{snap.DisplayText.Replace("\n", " ")}\""
                 : $"scene box=none opens_by_self={(SceneOpensBySelf ? "yes" : "no")}"
-                  + $" eye={(!MinimalScreen && SceneHere() != null ? "yes" : "no")}"
+                  + $" eye={(EyeShown ? "yes" : "no")}"
                   + $" reading={(!Busy && _hovered is SceneSymbol && SceneHere() != null ? "yes" : "no")}");
             foreach (var told in _scenesTold)
                 outp.Add($"scene told area=\"{told.Area.DisplayName}\" period={told.Period} from={(told.From?.ToString() ?? "black")} mind={told.Mind.ModusMentisId} "
