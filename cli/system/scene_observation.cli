@@ -91,7 +91,9 @@ advance 12 180
 expect Time passes:
 click continue
 advance 6 60
-expect-state scene scene told area="Test Yard" period=Morning from=Dawn
+# Told over the picture the passage ended on, whole: the time box already turned the place into
+# its new hour, and the scene dissolving it again was the passage played twice.
+expect-state scene scene told area="Test Yard" period=Morning from=passage
 expect-state scene box=none
 # The hour each area was last seen at is the mental map's (the field at dawn, the yard at morning),
 # what the menu maps draw each card's picture at, and it is saved with the map.

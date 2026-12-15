@@ -24,7 +24,6 @@ public partial class NarrativeController
     // Buttons of the boxes drawn over the map, as last rendered (Width 0: not shown this frame).
     private (int X, int Y, int Width) _previewContinueRegion;
     private bool _previewContinueHovered;
-    private string _lastPreviewText = "";
     private (int X, int Y, int Width) _resultContinueRegion;
     private bool _resultContinueHovered;
     // The out-of-points box: its buttons as last drawn (the way out first, then a member each), and
@@ -202,20 +201,12 @@ public partial class NarrativeController
         if (_previewSession.IsActive)
         {
             var snap = _previewSession.Snapshot();
-            // The glyph tick while a picture appears; the hover tick whenever new text streams in
-            // (typewriter feedback) — not both at once, which is a clatter.
-            TickScenePicture(snap);
-            if (snap.DisplayText != _lastPreviewText)
-            {
-                if (snap.Picture is not { Revealed: false }) PlayHoverSound();
-                _lastPreviewText = snap.DisplayText;
-            }
+            TickPreview(snap);
             var region = _ui.RenderPreviewBox(snap, _previewContinueHovered);
             _previewContinueRegion = region.Present ? (region.X, region.Y, region.Width) : default;
             _ui.RenderWaitingStatus(_loading ?? "");
             return;
         }
-        _lastPreviewText = "";
 
         if (_loading != null)
         {
@@ -886,7 +877,7 @@ public partial class NarrativeController
             return;
         }
 
-        // A picture still appearing: the press shows it whole.
+        // A picture still appearing, or a text still being written on screen: the press shows it whole.
         if (FinishScenePicture())
         {
             PlayClickSound();

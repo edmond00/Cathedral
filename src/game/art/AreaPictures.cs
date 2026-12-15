@@ -397,7 +397,16 @@ public static class AreaPictures
     /// <summary>How the light read back is lifted: a picture in glyphs is mostly dark ground between thin strokes.</summary>
     private const float StripGamma = 0.62f;
 
-    private static Art Reduce(Art full, int w, int h)
+    /// <summary>
+    /// <paramref name="full"/> brought down to <paramref name="w"/> by <paramref name="h"/> cells of
+    /// braille middle dots, as a card's <see cref="Strip"/> is: read back into light, the band the
+    /// proportions leave kept (the whole picture when they are its own), averaged down and fitted
+    /// cell by cell. Any picture: a mind's vignette on the Memory tab is one too
+    /// (<see cref="MindPictures.Vignette"/>). <paramref name="stretch"/> spreads the light averaged
+    /// down over the whole range first (a mind's picture is a lit motif on a dark field, and averaged
+    /// it sinks into its field). Pure, so safe from any thread; callers keep the result.
+    /// </summary>
+    public static Art Reduce(Art full, int w, int h, bool stretch = false)
     {
         // The picture as light, a quarter of a cell to a pixel.
         int rw = 2 * full.W, rh = 2 * full.H;
@@ -428,9 +437,14 @@ public static class AreaPictures
                 int n = 0;
                 for (int y = y0; y < y1 && y < rh; y++)
                     for (int x = x0; x < x1 && x < rw; x++) { sum += light[y * rw + x]; n++; }
-                var c = n > 0 ? sum / n : Vector3.Zero;
-                px[j * pw + i] = new Vector3(MathF.Pow(c.X, StripGamma), MathF.Pow(c.Y, StripGamma), MathF.Pow(c.Z, StripGamma));
+                px[j * pw + i] = n > 0 ? sum / n : Vector3.Zero;
             }
+        }
+        if (stretch) Stretch(px);
+        for (int k = 0; k < px.Length; k++)
+        {
+            var c = px[k];
+            px[k] = new Vector3(MathF.Pow(c.X, StripGamma), MathF.Pow(c.Y, StripGamma), MathF.Pow(c.Z, StripGamma));
         }
 
         var strip = new Art { W = w, H = h, G = new char[w * h], Fg = new uint[w * h], Bg = new uint[w * h], Caption = full.Caption };
@@ -447,6 +461,38 @@ public static class AreaPictures
             }
         return strip;
     }
+
+    /// <summary>
+    /// Spreads the light of <paramref name="px"/> from its darkest few hundredths to its brightest
+    /// few thousandths over the whole range (no less than <see cref="StretchMinRange"/> of it), by
+    /// luminance: each colour scaled, its hue kept.
+    /// </summary>
+    private static void Stretch(Vector3[] px)
+    {
+        var lum = new float[px.Length];
+        for (int k = 0; k < px.Length; k++) lum[k] = Luma(px[k]);
+        var sorted = (float[])lum.Clone();
+        Array.Sort(sorted);
+        float lo = sorted[(int)(sorted.Length * StretchLow)];
+        float hi = sorted[Math.Min(sorted.Length - 1, (int)(sorted.Length * StretchHigh))];
+        float range = Math.Max(hi - lo, StretchMinRange);
+        for (int k = 0; k < px.Length; k++)
+        {
+            float l = lum[k];
+            if (l <= 0f) continue;
+            float to = Math.Clamp((l - lo) / range, 0f, 1f);
+            px[k] = Vector3.ComponentMin(px[k] * (to / l), Vector3.One);
+        }
+    }
+
+    /// <summary>The share of a picture <see cref="Stretch"/> takes for its black, and for its white.</summary>
+    private const float StretchLow = 0.03f, StretchHigh = 0.995f;
+
+    /// <summary>
+    /// The narrowest range <see cref="Stretch"/> spreads over the whole: a picture all of one dim
+    /// field is lifted no more than two and a half times, and keeps its motif above it.
+    /// </summary>
+    private const float StretchMinRange = 0.4f;
 
     /// <summary>The dots (bit q for quarter q) and the two colours that keep four quarters best: the dots the brighter.</summary>
     private static (int Mask, Vector3 On, Vector3 Off) Fit(ReadOnlySpan<Vector3> four)

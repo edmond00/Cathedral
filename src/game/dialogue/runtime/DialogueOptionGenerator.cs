@@ -75,7 +75,7 @@ public class DialogueOptionGenerator
         // All replies accumulate in one box as "- "-prefixed lines; the title switches to each reply's
         // modus mentis as it streams, and CONTINUE unlocks only once every reply is done. The transform
         // restores real names (the rewrite streams the simpler placeholder names).
-        var part = preview?.BeginAccumulatingPart(PreviewTitles.For(sampled[0]), " - ", ctx.Names.ToReal);
+        var part = preview?.BeginAccumulatingPart(sampled[0], " - ", ctx.Names.ToReal);
 
         // Each option is offered as the speech act it would be — "ask who they are" — from its intent,
         // never its neutral replica. Intents are authored as imperative speech acts ("greet them
@@ -115,7 +115,7 @@ public class DialogueOptionGenerator
                 _llm.ResetInstance(slot);
 
                 // The chosen reply's rewrite streams as a "- " line, switching the box title to its MM.
-                var sink = part?.NextSegment(PreviewTitles.For(mm));
+                var sink = part?.NextSegment(mm);
 
                 // Rewrite the chosen option's replica in the MM's voice.
                 string expanded  = DialogueTemplate.Expand(opt.Replica, ctx);

@@ -209,7 +209,7 @@ public partial class NarrativeController
                 var refusalMind = _active.ModiMentis.FirstOrDefault(m => m.ModusMentisId == action.ActionModusMentisId)
                                   ?? action.ActionModusMentis;
                 _previewSession.Reset();
-                var part = refusalMind != null ? _previewSession.BeginPart(PreviewTitles.For(refusalMind)) : null;
+                var part = refusalMind != null ? _previewSession.BeginPart(refusalMind) : null;
                 string text = refusalMind == null ? "" : await _actionExecutor.OutcomeNarrator.NarrateRefusalAsync(
                     action, refusalMind, ruleResult.ErrorMessage ?? "", _active, CancellationToken.None,
                     preview: part?.Sink, neededTool: ruleResult.NeededTool);
@@ -231,7 +231,7 @@ public partial class NarrativeController
             {
                 Console.WriteLine("NarrativeController: the act failed the plausibility check");
                 _previewSession.Reset();
-                var part = eval.ActionModusMentis != null ? _previewSession.BeginPart(PreviewTitles.For(eval.ActionModusMentis)) : null;
+                var part = eval.ActionModusMentis != null ? _previewSession.BeginPart(eval.ActionModusMentis) : null;
                 var implausible = await _actionExecutor.GeneratePlausibilityFailureNarrationAsync(
                     eval, CancellationToken.None, preview: part?.Sink);
                 Refuse(actNode, part, new NarrationBlock(NarrationBlockType.Outcome,
@@ -516,7 +516,7 @@ public partial class NarrativeController
         try
         {
             _previewSession.Reset();
-            var part = _previewSession.BeginPart(eval.ActionModusMentis != null ? PreviewTitles.For(eval.ActionModusMentis) : "OUTCOME");
+            var part = eval.ActionModusMentis is { } outcomeMind ? _previewSession.BeginPart(outcomeMind) : _previewSession.BeginPart("OUTCOME");
             // The verb's reports are gathered up front so their verbatims can be woven into the
             // narration; the same instances are applied at commit.
             var verbReports = GatherVerbReports(eval.Action.PreselectedOutcome, succeeded, eval.Action.CombinedItem);
@@ -568,7 +568,7 @@ public partial class NarrativeController
         try
         {
             _loading = Config.LoadingMessages.NarratingOutcome;
-            var part = _previewSession.BeginPart(PreviewTitles.For(emotion.ModusMentis));
+            var part = _previewSession.BeginPart(emotion.ModusMentis);
             string text = await _actionExecutor.OutcomeNarrator.NarrateEmotionAsync(emotion, CancellationToken.None, part.Sink);
             _loading = null;
 
@@ -691,6 +691,16 @@ public partial class NarrativeController
             TurnTheDayIfWrapped(periodBefore, now);
             if (!_passagePlayed) ShowTimePassage(periodBefore, now);
             ApplyTimePeriod(now);
+            // The passage just watched turned the place into its new hour, and a scene told after it
+            // dissolved the same picture a second time. An hour an act lost or spent (a failure that
+            // wastes it) is known by the passage alone, as the hour shortcut's (EndShift); a wait is
+            // still looked at, over the picture the passage ended on, whole.
+            if (Exploring && areaBefore.Id == _pov.Where.Id)
+            {
+                _scene.SeenPeriods[_pov.Where.StableKey] = now;
+                if (_passagePlayed) _passedTo = (_pov.Where.Id, now);
+                else _scenesAsked.Add((_pov.Where.Id, now));
+            }
 
             // Night came round on somebody waiting where they had no business to: the householder
             // comes to bed and finds them. Sitting out the hours and an hour wasted both bring it on;
@@ -886,7 +896,7 @@ public partial class NarrativeController
             _previewSession.Reset();
             if (!accepted)
             {
-                var failPart = _previewSession.BeginPart(PreviewTitles.For(actionMind));
+                var failPart = _previewSession.BeginPart(actionMind);
                 string failText = await _actionExecutor.OutcomeNarrator.NarrateItemCombinationFailureAsync(
                     action, item, actionMind, failure, preview: failPart.Sink);
                 var failBlock = new NarrationBlock(NarrationBlockType.Outcome, actionMind, failText, Actions: null, ChainOrigin: action.ChainOrigin);
@@ -899,7 +909,7 @@ public partial class NarrativeController
             }
 
             // Both the reasoning and the reworded act stream into one preview box.
-            var part = _previewSession.BeginAccumulatingPart(PreviewTitles.For(actionMind));
+            var part = _previewSession.BeginAccumulatingPart(actionMind);
             string reasoning = await _thinkingExecutor.ExecuteItemReasoningAsync(
                 action, item, node, _protagonist, _worldContext, preview: part.NextSegment())
                 ?? "";

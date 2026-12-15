@@ -69,4 +69,40 @@ public static class PictureCells
             t.MarkFine(x + i, y + j);
         }
     }
+
+    private static readonly Vector4 Ground = new(0f, 0f, 0f, 1f);
+
+    /// <summary>
+    /// Draws <paramref name="art"/> in the half cells of <see cref="TerminalHUD.Fine"/> whatever
+    /// <see cref="AreaPictures.Scale"/> is, its top-left at main cell (<paramref name="x"/>,
+    /// <paramref name="y"/>), every colour passed through <paramref name="tone"/>: a picture brought
+    /// down to a vignette (<see cref="MindPictures.Vignette"/>), which is made for the half cells as a
+    /// card's strip is. Its main cells keep a glyph each for <c>dump</c>, as <see cref="Draw"/>'s do.
+    /// </summary>
+    public static void DrawHalves(TerminalHUD t, Art art, int x, int y, Func<Vector4, Vector4> tone)
+    {
+        var fine = t.Fine;
+        int w = (art.W + 1) / 2, h = (art.H + 1) / 2;
+        for (int j = 0; j < h * 2; j++)
+        for (int i = 0; i < w * 2; i++)
+        {
+            if (i >= art.W || j >= art.H) { fine.SetCell(x * 2 + i, y * 2 + j, ' ', Ground, Ground); continue; }
+            int k = j * art.W + i;
+            fine.SetCell(x * 2 + i, y * 2 + j, art.G[k], tone(AreaPictures.ToColor(art.Fg[k])), tone(AreaPictures.ToColor(art.Bg[k])));
+        }
+        for (int j = 0; j < h; j++)
+        for (int i = 0; i < w; i++)
+        {
+            char g = ' ';
+            Vector4 fg = Ground, bg = Ground;
+            for (int q = 0; q < 4 && g == ' '; q++)
+            {
+                var c = fine[(x + i) * 2 + q % 2, (y + j) * 2 + q / 2];
+                if (q == 0) bg = c.BackgroundColor;
+                if (c.Character != ' ') { g = c.Character; fg = c.TextColor; }
+            }
+            t.SetCell(x + i, y + j, g, fg, bg);
+            t.MarkFine(x + i, y + j);
+        }
+    }
 }
