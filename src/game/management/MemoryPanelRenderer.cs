@@ -683,21 +683,22 @@ public class MemoryPanelRenderer
     }
 
     /// <summary>
-    /// The mind's picture in the top-right corner of the detail box's right column, brought down as
+    /// The mind's picture in the top-left corner of the detail box's right column, brought down as
     /// a card's picture is on the narration's map (<see cref="MindPictures.Vignette"/>, braille dots
     /// in the half cells): the whole of it, 16x12 cells, in a corner of the box's own rules — the
-    /// rule under the title over it, the box's edge on its right, a rail on its left rising into
-    /// that rule and a short rule under it. The description runs on its left and then under it, the
-    /// width of the column, as text round a figure. Returns where it runs beside the picture: its
-    /// first column, its width, and the row from which it has the whole column again. The longest
-    /// description takes 17 of the column's 20 rows round it.
+    /// rule under the title over it, the column divider on its left, a rail on its right rising into
+    /// that rule, and a short rule under it joined to the divider. The description runs on its right
+    /// and then under it, the width of the column, as text round a figure. Returns where it runs
+    /// beside the picture: its first column, its width, and the row from which it has the whole
+    /// column again. The longest description takes 17 of the column's 20 rows round it.
     /// </summary>
     private (int X, int W, int Until) RenderVignette(ModusMentis mind, int row, int rightX, int rightW)
     {
         var art = MindPictures.Vignette(mind);
         if (art == null) return (rightX, rightW, row);
         const int w = MindPictures.VignetteCellsW, h = MindPictures.VignetteCellsH;
-        int x = rightX + rightW - w, rail = x - 1;
+        int divider = rightX - 2, edge = rightX + rightW - 1;
+        int x = divider + 1, rail = x + w;
         PictureCells.DrawHalves(_terminal, art, x, row, VignetteTone);
 
         var rule = Config.Colors.DarkGray35;
@@ -705,13 +706,14 @@ public class MemoryPanelRenderer
         for (int y = row; y < row + h; y++)
             _terminal.SetCell(rail, y, '│', rule, DetailBg);
         int under = row + h;
-        _terminal.SetCell(rail, under, '└', rule, DetailBg);
-        for (int cx = x; cx < x + w; cx++)
+        _terminal.SetCell(divider, under, '├', rule, DetailBg);
+        for (int cx = x; cx < rail; cx++)
             _terminal.SetCell(cx, under, '─', rule, DetailBg);
+        _terminal.SetCell(rail, under, '┘', rule, DetailBg);
 
-        // A cell of air between the text and the rail; beside it until the rule under the picture,
+        // A cell of air between the rail and the text; beside it until the rule under the picture,
         // which leaves the text's columns free, so the text has the row of the rule as well.
-        return (rightX, rail - 1 - rightX, under + 1);
+        return (rail + 2, edge - rail - 1, under + 1);
     }
 
     /// <summary>The vignette's colours a little greyed, as a card's picture where the party stands.</summary>

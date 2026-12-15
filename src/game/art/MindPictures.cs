@@ -63,7 +63,7 @@ public static class MindPictures
 
     /// <summary>
     /// The room a mind's vignette takes on the Memory tab, in the terminal's cells: the whole picture,
-    /// in its own proportions (4:3), in the top-right corner of the detail box, its description round it.
+    /// in its own proportions (4:3), in the top-left corner of the detail box, its description round it.
     /// </summary>
     public const int VignetteCellsW = 16;
     public const int VignetteCellsH = 12;

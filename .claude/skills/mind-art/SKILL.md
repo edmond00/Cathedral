@@ -243,7 +243,7 @@ keeps `SceneTextRows` (9). The picture is revealed in steps with a tick each, as
 text is written under it a word a tick once it is whole (`TextReveal`), and CONTINUE waits for both; the same mind going on from the part before keeps its picture standing,
 whole. See "The mind's picture" in `src/game/CLAUDE.md`.
 
-**On the Memory tab** a held mind's detail box carries the picture as a vignette, in the top-right
+**On the Memory tab** a held mind's detail box carries the picture as a vignette, in the top-left
 corner of its right column with the description round it (`MemoryPanelRenderer.RenderVignette`):
 `MindPictures.Vignette`, the picture brought down by `AreaPictures.Reduce` as an area's is to a
 card of the narration's map — braille dots, 16x12 cells of the half-cell layer, the whole picture —
