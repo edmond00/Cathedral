@@ -15,10 +15,11 @@ namespace Cathedral.Game.Narrative.Preview;
 /// The picture and the text used to appear together, the text's ticks and the picture's taking
 /// turns, and the text arrived as the model sent it, a burst at a time.</para>
 ///
-/// <para>Runs on the clock, from the frame its first word may be written, never on the frame count.
-/// Under <c>--cli</c> (not <c>--record</c>) it is whole at once, as the picture is. A click on the
-/// box while it is behind the model shows what has come at once (<see cref="ShowAll"/>); what
-/// comes after is written at the pace again.</para>
+/// <para>Runs on the clock, from the frame its first word may be written, never on the frame count:
+/// a slow frame writes every word that fell due since the last, with one tick. Under <c>--cli</c>
+/// (not <c>--record</c>) it is whole at once, as the picture is. A click on the box while it is
+/// behind the model shows the segment being written as far as it has come
+/// (<see cref="ShowSegment"/>); what comes after is written at the pace again.</para>
 ///
 /// <para>One per <see cref="PreviewPart"/>, read under the session's lock: the UI thread advances it
 /// as it reads the snapshot, as a picture's clock runs when it is read.</para>
@@ -28,7 +29,7 @@ public sealed class TextReveal
     private readonly bool _instant = Cli.CliMode.IsActive && !Record.RecordMode.IsActive;
     // Where the writing has reached: a segment, and how many of its characters are shown.
     private int _seg, _char;
-    private long _nextAt = long.MinValue;
+    private long _nextAt;   // when the next word is due; 0, long past, until the first
     private int _words, _ticked;
 
     /// <summary>The segment the writing is in: the first not shown whole, or the last.</summary>
@@ -42,18 +43,29 @@ public sealed class TextReveal
     {
         if (texts.Count == 0) return;
         if (_instant) { ShowAll(texts); return; }
-        Settle(texts);
-        string t = texts[_seg];
-        if (_char >= t.Length || !mayWrite(_seg)) return;
         long now = Environment.TickCount64;
-        if (now < _nextAt) return;
-        int end = NextWordEnd(t, _char);
-        long ms = (long)((end - _char) * 1000 / Config.NarrativeUI.TextMaxCharsPerSecond);
-        _nextAt = now + Math.Max(Config.NarrativeUI.RevealStepMs, ms);
-        _char = end;
-        _words++;
-        Settle(texts);
+        bool wrote = false;
+        while (true)
+        {
+            Settle(texts);
+            string t = texts[_seg];
+            if (_char >= t.Length || !mayWrite(_seg) || now < _nextAt) break;
+            // The pace is kept from word to word, so a slow frame writes the words it was owed; but
+            // after a wait (the model slower than the pace, the picture being drawn) it starts again
+            // from now, and what came in the meantime is not written in one burst.
+            if (now - _nextAt > CatchUpMs) _nextAt = now;
+            int end = NextWordEnd(t, _char);
+            long ms = (long)((end - _char) * 1000 / Config.NarrativeUI.TextMaxCharsPerSecond);
+            _nextAt += Math.Max(Config.NarrativeUI.RevealStepMs, ms);
+            _char = end;
+            wrote = true;
+        }
+        // The words a frame wrote together are one tick, as a picture's steps are.
+        if (wrote) _words++;
     }
+
+    /// <summary>How far behind the pace a frame may be and still be owed its words.</summary>
+    private const long CatchUpMs = 250;
 
     /// <summary>Passes over the segments shown whole to the next there is, and keeps the place inside the text.</summary>
     private void Settle(IReadOnlyList<string> texts)
