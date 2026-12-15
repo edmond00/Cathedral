@@ -126,7 +126,7 @@ internal sealed class UiSfxPlayer : IUiSfx
     }
 
     /// <summary>
-    /// Writes the UI sounds as WAV files (<c>hover.wav</c>, <c>click.wav</c>, <c>transition.wav</c>) — <c>--export-sfx</c>, which
+    /// Writes the UI sounds as WAV files (<c>hover.wav</c>, <c>click.wav</c>, <c>transition.wav</c>, <c>glyph.wav</c>) — <c>--export-sfx</c>, which
     /// is where tools/video gets the click it lays under a recording's cursor. The very bytes the game
     /// plays, so the video's click is the game's click.
     /// </summary>
@@ -136,6 +136,7 @@ internal sealed class UiSfxPlayer : IUiSfx
         File.WriteAllBytes(Path.Combine(directory, "hover.wav"), BuildHoverWav());
         File.WriteAllBytes(Path.Combine(directory, "click.wav"), BuildClickWav());
         File.WriteAllBytes(Path.Combine(directory, "transition.wav"), BuildTransitionWav());
+        File.WriteAllBytes(Path.Combine(directory, "glyph.wav"), BuildWav(GlyphSamples(), SfxSampleRate));
     }
 
     // ── PCM generation ────────────────────────────────────────────────────────
@@ -241,34 +242,13 @@ internal sealed class UiSfxPlayer : IUiSfx
     }
 
     /// <summary>
-    /// The glyph tick as 16-bit mono PCM at <see cref="SfxSampleRate"/>: 7 ms of a dry, bright click,
-    /// half the hover's level — a needle on a page rather than a key. It plays twenty times a second
-    /// while a picture is drawn and at every word of the text written under it, so it has to be almost
-    /// nothing; but a mind's picture appears while the model writes, under the loading wash, and at a
-    /// third of the hover it was lost there.
-    /// Deterministic (a fixed xorshift), like the other ticks.
+    /// The glyph tick as 16-bit mono PCM at <see cref="SfxSampleRate"/>: the hover's own tick, played
+    /// at every step of a picture being drawn and every word of a text being written. It was a tick of
+    /// its own, 7 ms at a third and then half the hover's level, "a needle on a page" — 11.6 dB under
+    /// the hover in energy, and under the music and the loading wash it was not heard at all: the
+    /// only tick a player ever heard from a box was the hover, played when the streamed text changed.
     /// </summary>
-    internal static short[] GlyphSamples(float amplitude = 1f)
-    {
-        const int sampleRate = SfxSampleRate;
-        const int durationMs = 7;
-        int n = sampleRate * durationMs / 1000;
-        var samples = new short[n];
-        uint noise = 0x2545F491u;
-        float prev = 0f;
-        for (int i = 0; i < n; i++)
-        {
-            float t = (float)i / n;
-            noise ^= noise << 13; noise ^= noise >> 17; noise ^= noise << 5;
-            float white = (noise & 0xFFFF) / 32767.5f - 1f;
-            float hp = white - prev * 0.85f;   // high-passed: a tick, not a thud
-            prev = white;
-            float tone = MathF.Sin(2f * MathF.PI * 3100f * i / sampleRate);
-            float decay = MathF.Exp(-t * 9f);
-            samples[i] = (short)Math.Clamp((hp * 0.6f + tone * 0.5f) * decay * 7000f * amplitude, short.MinValue, short.MaxValue);
-        }
-        return samples;
-    }
+    internal static short[] GlyphSamples(float amplitude = 1f) => HoverSamples(amplitude);
 
     private static byte[] BuildWav(short[] samples, int sampleRate)
     {
@@ -372,9 +352,11 @@ internal sealed class GlyphVoice : IDisposable
                     if ((flags & WHDR_INQUEUE) != 0) continue;   // still sounding: the next one
                     if ((flags & WHDR_PREPARED) != 0) waveOutUnprepareHeader(_hwo, hdr, WAVEHDR_SIZE);
                     Marshal.WriteInt32(hdr, OFF_dwFlags, 0);
-                    if (waveOutPrepareHeader(_hwo, hdr, WAVEHDR_SIZE) != 0
-                        || waveOutWrite(_hwo, hdr, WAVEHDR_SIZE) != 0)
+                    uint err = waveOutPrepareHeader(_hwo, hdr, WAVEHDR_SIZE);
+                    if (err == 0) err = waveOutWrite(_hwo, hdr, WAVEHDR_SIZE);
+                    if (err != 0)
                     {
+                        Console.WriteLine($"[sfx] glyph tick: waveOut failed ({err}), ticks go through PlaySound from now on");
                         Close();
                         _failed = true;
                         return false;
@@ -384,9 +366,10 @@ internal sealed class GlyphVoice : IDisposable
                 }
                 return true;   // every buffer sounding: this tick is lost in the others
             }
-            catch (Exception)
+            catch (Exception e)
             {
                 // A missing entry point or the like: never again, and PlaySound from now on.
+                Console.WriteLine($"[sfx] glyph tick: {e.GetType().Name} ({e.Message}), ticks go through PlaySound");
                 _failed = true;
                 return false;
             }
@@ -403,15 +386,18 @@ internal sealed class GlyphVoice : IDisposable
         Marshal.WriteInt32(_fmt,  8, UiSfxPlayer.SfxSampleRate * 2);
         Marshal.WriteInt16(_fmt, 12, 2);
         Marshal.WriteInt16(_fmt, 14, 16);
-        if (waveOutOpen(out _hwo, WAVE_MAPPER, _fmt, nint.Zero, nint.Zero, CALLBACK_NULL) != 0)
+        uint err = waveOutOpen(out _hwo, WAVE_MAPPER, _fmt, nint.Zero, nint.Zero, CALLBACK_NULL);
+        if (err != 0)
         {
             _hwo = nint.Zero;
             Marshal.FreeHGlobal(_fmt);
             _fmt = nint.Zero;
+            Console.WriteLine($"[sfx] glyph tick: waveOutOpen failed ({err}), ticks go through PlaySound");
             return false;
         }
         _opened = true;
         Fill();
+        Console.WriteLine($"[sfx] glyph tick: its own waveOut voice, {Buffers} buffers of {_samples.Length} samples");
         return true;
     }
 

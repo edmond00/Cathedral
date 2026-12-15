@@ -1358,8 +1358,12 @@ height with a progress bar.
   cut the ticks off and a tick asked for while the last was queued was lost. A step is now a tick
   (`ScenePicture.TickDue`, a step showing nothing but blanks excepted), a word is a tick
   (`TextReveal.TickDue`), and the tick plays on a waveOut voice of its own (`GlyphVoice` in
-  `UiSfxPlayer.cs`, four buffers in rotation, `PlaySound` only if it cannot be opened). The OpenAL
-  backend already had voices of its own.
+  `UiSfxPlayer.cs`, four buffers in rotation, `PlaySound` only if it cannot be opened; `log.txt`
+  says which, on a line starting `[sfx] glyph tick:`). The OpenAL backend already had voices of
+  its own. **The tick is the hover's own sound** (`GlyphSamples`): it was a 7 ms tick of its own,
+  11.6 dB under the hover, and under the music and the loading wash nobody heard it — the one tick
+  a player heard from a box was the hover the text used to play. `--export-sfx` writes it as
+  `glyph.wav`.
 - **Drawn off the main thread.** A picture takes some tens of milliseconds (a few up to 200 in
   Release); the parts are often begun on the main thread, before an `await`. `AdoptScene` hands
   every member's minds to `MindPictures.Warm`, which draws them on a thread of its own; the cache is
