@@ -7,17 +7,19 @@ public static partial class Frames
 {
     // ── Folio: a page of a palimpsest ──
     //
-    // The page is an object lying in the dark: an open book (the picture across the gutter, or on one
-    // page with the text on the other), a torn leaf, or a scroll between its rolls. The picture is a
-    // miniature painted on the page: its ground laid inside ruled lines (a roundel, a panel, or a
-    // panel arched at the top) and the motif standing on it, free to break out over the rules as an
-    // illuminator's figures do. The mind's own words run round whatever is drawn, and an older text
-    // in runes, scraped off, shows between the lines. The mind's id picks, in this order: the page,
-    // the miniature's shape, whether the motif is annotated like a diagram, which side the picture
-    // takes, the torn corner.
+    // The page is an object lying in the dark: an open book, the picture across the gutter, or a
+    // scroll between its rolls. The picture is a miniature painted in the middle of the page: its
+    // ground laid inside ruled lines (a roundel, a panel, or a panel arched at the top) and the motif
+    // standing on it, free to break out over the rules as an illuminator's figures do. The mind's own
+    // words run round whatever is drawn, and an older text in runes, scraped off, shows between the
+    // lines. The mind's id picks, in this order: the page, the miniature's shape, whether the motif is
+    // annotated like a diagram, the leaf's number.
     //
-    // There was once a fourth shape, a wash: the ground fading into the vellum with no edge and a
-    // tide line where it dried. It read as a stain on the page and not a picture on it.
+    // There were two other pages, the picture on one page of an open book and a torn leaf, and a
+    // fourth shape of miniature, a wash fading into the vellum with no edge. The two pages were let go
+    // for the two that read best as a book and as parchment (a book's minds went to the open book, a
+    // leaf's to the scroll); the wash read as a stain on the page and not a picture on it. The
+    // miniature stood a little high, to leave the words room under it, and read as off its page.
 
     static readonly char[] Runes = "ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ".ToCharArray();
 
@@ -25,48 +27,33 @@ public static partial class Frames
     {
         int w = v.W, h = v.H;
         var k = v.C.Sub("folio-look");
-        int pick = k.I(0, 4);
-        var layout = look >= 0 ? (FolioLayout)(look % 4) : m.Page ?? (FolioLayout)pick;
+        int pick = k.I(0, 4);                                   // four pages once: two each now
+        var layout = look >= 0 ? (FolioLayout)(look % 2) : m.Page ?? (FolioLayout)(pick / 2);
         float shape = k.F();
         int pic = shape < 0.4f ? 0 : shape < 0.72f ? 1 : 2;     // roundel, panel, arched panel
         bool labels = k.F() < 0.55f;
         bool recto = k.F() < 0.5f;
-        int corner = k.I(0, 4);
+        k.I(0, 4);                                              // the torn leaf's corner, once: still drawn, so the numbers stand
         int folioNo = k.I(9, 140);
         var hand = v.C.Sub("folio-hand");      // the scribe's: where a line breaks, the marks, the foxing
 
         float gx = w / 2f;
-        bool book = layout is FolioLayout.Spread or FolioLayout.Codex;
+        bool book = layout == FolioLayout.Spread;
         float bx0 = 3.5f, bx1 = w - 3.5f, half = gx - bx0;
         float YT(float x) { float g = MathF.Abs(x - gx) / half; return 3.6f + 1.5f * MathF.Exp(-g * half / 3.5f) - 1.0f * g * g; }
         float YB(float x) { float g = MathF.Abs(x - gx) / half; return h - 4.2f - 1.2f * MathF.Exp(-g * half / 3.5f) + 0.8f * g * g; }
         float sx0 = 9, sx1 = w - 9, rt0 = 2.0f, rt1 = 6.6f, rb0 = h - 6.6f, rb1 = h - 2.0f;
-        float lx0 = 5, lx1 = w - 5, ly0 = 3, ly1 = h - 3.5f;
-        float ccx = corner % 2 == 0 ? lx0 : lx1, ccy = corner < 2 ? ly0 : ly1;
 
         // > 0 on the page: cells in from its edge.
         float Page(float x, float y)
         {
-            switch (layout)
+            if (layout == FolioLayout.Scroll)
             {
-                case FolioLayout.Leaf:
-                {
-                    float e = 1.1f * (v.N.Fbm(x * 0.35f + 50, y * 0.35f, 2) - 0.5f);
-                    float s = MathF.Min(MathF.Min(x - lx0, lx1 - x), MathF.Min(y - ly0, ly1 - y)) + e;
-                    float cut = MathF.Abs(x - ccx) + MathF.Abs(y - ccy) * 1.3f - 12 + 2.4f * (v.N.Fbm(x * 0.9f, y * 0.9f + 9, 2) - 0.5f);
-                    return MathF.Min(s, cut);
-                }
-                case FolioLayout.Scroll:
-                {
-                    float e = 0.9f * (v.N.Fbm(y * 0.3f, 7, 2) - 0.5f);
-                    return MathF.Min(MathF.Min(x - sx0 - e, sx1 - x + e), MathF.Min(y - rt1 + 0.5f, rb0 + 0.5f - y));
-                }
-                default:
-                    return MathF.Min(MathF.Min(x - bx0, bx1 - x), MathF.Min(y - YT(x), YB(x) - y));
+                float e = 0.9f * (v.N.Fbm(y * 0.3f, 7, 2) - 0.5f);
+                return MathF.Min(MathF.Min(x - sx0 - e, sx1 - x + e), MathF.Min(y - rt1 + 0.5f, rb0 + 0.5f - y));
             }
+            return MathF.Min(MathF.Min(x - bx0, bx1 - x), MathF.Min(y - YT(x), YB(x) - y));
         }
-        // Which side of the gutter holds the picture, for a codex.
-        bool Side(float x) => layout != FolioLayout.Codex || (recto ? x > gx + 1.2f : x < gx - 1.2f);
 
         // The vellum's tone at a point: dim and warm, the gutter in shadow, the leaf bowed, a few foxed spots.
         var fox = new List<(float x, float y, float r)>();
@@ -111,7 +98,6 @@ public static partial class Frames
                 return;
             }
             p.M = desk; p.L = 0.01f + 0.015f * v.N.Fbm(x * 0.06f, y * 0.4f, 2); p.Y = 0.05f; p.P = 0;
-            if (layout == FolioLayout.Leaf && Page(x - 0.9f, y - 0.7f) > 0) p.L *= 0.3f;   // the leaf's shadow
             if (book && x > bx0 - 1.6f && x < bx1 + 1.6f && y > YT(x) - 0.3f && y < YB(x) + 1.5f)
             {
                 p.M = board; p.L = 0.09f + 0.04f * v.N.Value(x * 0.8f, y * 0.8f); p.Y = my; p.P = mp;
@@ -140,16 +126,11 @@ public static partial class Frames
             }
         }
 
-        // Where the picture stands, and how big.
-        switch (layout)
-        {
-            case FolioLayout.Spread: v.Cx = gx; v.Cy = h * 0.40f; v.S = h * 0.26f; break;
-            case FolioLayout.Codex: v.Cx = recto ? (gx + bx1) / 2 : (bx0 + gx) / 2; v.Cy = h * 0.38f; v.S = h * 0.2f; break;
-            case FolioLayout.Leaf: v.Cx = recto ? w * 0.6f : w * 0.4f; v.Cy = h * 0.42f; v.S = h * 0.23f; break;
-            default: v.Cx = w / 2f; v.Cy = h * 0.41f; v.S = h * 0.23f; break;
-        }
-        float roomX = layout == FolioLayout.Codex ? half / 2 - 1.5f : 99;
-        float rc = MathF.Min(v.S * 1.3f, roomX - 0.5f), pw = MathF.Min(v.S * 1.3f, roomX - 0.5f), ph = v.S * 1.28f;
+        // Where the picture stands, and how big: in the middle of the page, which on both is the
+        // middle of the picture (the book's leaves bow as much at its head as at its foot, the
+        // scroll's rolls are the same height).
+        v.Cx = gx; v.Cy = h / 2f; v.S = h * (book ? 0.26f : 0.23f);
+        float rc = v.S * 1.3f, pw = v.S * 1.3f, ph = v.S * 1.28f;
         // The miniature's rule: < 0 inside it, in cells from the inner line.
         float Rim(float x, float y)
         {
@@ -168,7 +149,7 @@ public static partial class Frames
 
         // The picture: the ground laid inside the rule, the motif free to break out over it.
         int fieldFrom = v.C.Mats.Count;
-        v.Inside = (x, y) => Rim(x, y) < -0.7f && Page(x, y) > 1 && Side(x);
+        v.Inside = (x, y) => Rim(x, y) < -0.7f && Page(x, y) > 1;
         m.Field(v);
         // The ground is paint laid on the vellum, never darker than the page under it: a field drawn
         // dark on dark vellum is a blot. Its darks become the vellum's own tone and its lights are
@@ -180,7 +161,7 @@ public static partial class Frames
             float base0 = Vellum(x, y, Page(x, y));
             p.L = base0 * 1.15f + 0.03f + p.L * 0.4f;
         });
-        v.Inside = (x, y) => Page(x, y) > 0.8f && Side(x) && Rim(x, y) < v.S * 0.3f;
+        v.Inside = (x, y) => Page(x, y) > 0.8f && Rim(x, y) < v.S * 0.3f;
         v.BeginMotif();
         m.Motif(v);
         v.Halo(1.7f, 0.9f);
@@ -193,7 +174,7 @@ public static partial class Frames
         var (gy0, gp0) = v.T(Hue.Gold, 0.9f);
         v.C.Paint((float x, float y, ref Px p) =>
         {
-            if (p.M >= v.MotifFrom || Page(x, y) < 0.6f || !Side(x)) return;
+            if (p.M >= v.MotifFrom || Page(x, y) < 0.6f) return;
             float d = Rim(x, y);
             if (pic != 0)
             {
@@ -382,13 +363,7 @@ public static partial class Frames
                     break;
                 }
         }
-        string layoutName = layout switch
-        {
-            FolioLayout.Spread => "open book, across the gutter",
-            FolioLayout.Codex => $"open book, on the {(recto ? "right" : "left")} page",
-            FolioLayout.Leaf => "torn leaf",
-            _ => "scroll",
-        };
+        string layoutName = book ? "open book, across the gutter" : "scroll";
         return $"{layoutName}, {(pic == 0 ? "roundel" : pic == 1 ? "panel" : "arched panel")}{(labels ? ", labelled" : "")}";
     }
 

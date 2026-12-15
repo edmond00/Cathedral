@@ -145,7 +145,10 @@ mind is just as much about. What went wrong before, so it is not drawn again:
 - **A picture on a page has an edge.** Folio's miniature is ruled — a roundel, a panel or an arched
   panel with gilt corners — its ground laid inside the rules before the motif, so the motif's halo
   cuts it out of a light ground. A wash fading into the vellum with no edge read as a stain on the
-  page; illumination is an illuminated initial, not a brush and a quill.
+  page; illumination is an illuminated initial, not a brush and a quill. The page is one of two, an
+  open book with the picture across the gutter's shadow or a scroll between its rolls, and the
+  miniature stands in its middle: the picture on one page of a book and the torn leaf were let go,
+  and a miniature set high to leave the words room under it read as off its page.
 - **Some roles draw dark.** `Paper` and `Feather` are dim by design: a card, a quill's vane or a page
   that must stand out is `Bone`.
 - **An exact thing is drawn exact.** The vision-like frames bend the motif through the melt (`V.Melt`),
