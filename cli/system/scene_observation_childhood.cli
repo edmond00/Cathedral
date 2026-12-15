@@ -1,12 +1,12 @@
-# scene observation in the childhood — every memory opens on its picture
+# scene observation in the childhood — told once, on the first memory
 #
 # The childhood is played on the narration's map, and like any place it opens the scene box: on
-# the picture of the memory at hand (an abstract one, MemoryArt, its seed the memory's own) and a
-# text written by the remembering mind. The first says what has been lost — who they are — and that
-# the childhood is all that is left; every memory after it, on the CONTINUE of the act that reached
-# for it, says which memory comes back. The box costs no point and puts nothing on the tree. The
-# card's picture is drawn once the box has shown it whole, and with it the fragments on its frame.
-# There is no eye before a name to open it again: the memory's card is its picture and nothing else.
+# the childhood's picture (an abstract one, MemoryArt) and a text written by the remembering mind,
+# saying what has been lost — who they are — and that the childhood is all that is left. It opens
+# once: every memory after it grows the tree on the same picture, with no box and no new picture.
+# The box costs no point and puts nothing on the tree. The card's picture is drawn once the box
+# has shown it whole, and with it the fragments on its frame. There is no eye before a name to
+# open it again: the memory's card is its picture and nothing else.
 #
 # FLAGS: --playground --debug --seed 42 --no-encounters --scene-observation
 
@@ -30,7 +30,7 @@ expect-state scene eye=no
 expect-no-state trees element
 expect-state symbols click observe thing in "A Memory"
 
-# --- reaching for a fragment brings the next memory back, on a picture of its own ---
+# --- reaching for a fragment brings the next memory back, on the same picture, with no box ---
 click observe "a scream" with childhood_reminescence
 advance 12 180
 click think "a scream" with childhood_reminescence
@@ -42,9 +42,9 @@ advance 12 180
 expect SUCCESS
 click continue
 wait
-expect-state scene box=up
-expect-state scene It comes back to me out of the dark
-advance 6 60
 expect-state scene box=none
+expect-no-state scene It comes back to me out of the dark
+# Offered at once: the next memory's fragments wait for the picture to have been shown whole,
+# and the first memory's telling is that showing for all of them.
 expect-state symbols click observe "manure smelt" in "a scream"
 quit

@@ -29,6 +29,12 @@ public sealed class ReminescenceSceneFactory : SceneFactory
     /// <summary>The panel that holds it.</summary>
     public const string SectionName = "Childhood";
 
+    /// <summary>
+    /// The key of every memory's area: one for the whole childhood, so its picture, seeded from the
+    /// key, is one picture, on which every memory grows the tree further.
+    /// </summary>
+    public const string MemoryKey = "memory";
+
     private readonly ReminescenceData _data;
 
     public ReminescenceSceneFactory(ReminescenceData data, string? sessionPath = null)
@@ -40,8 +46,8 @@ public sealed class ReminescenceSceneFactory : SceneFactory
     protected override void BuildSections(Random rng, int locationId, Scene scene)
     {
         // A memory, not a place: what is said of it to the narrator is the memory's own lines, and
-        // its picture is the memory's own figure, drawn from its key and not from the get-up's
-        // tree — every memory looks like itself, and like no other.
+        // its picture is the childhood's one figure, drawn from its key and not from the get-up's
+        // tree — the same for every memory, which only grows the tree on it.
         var area = new MemoryArea(
             displayName:           AreaName,
             contextDescription:    "remembering fragments of your childhood",
@@ -49,7 +55,7 @@ public sealed class ReminescenceSceneFactory : SceneFactory
             descriptions:          new List<string>(_data.ContentLines),
             moods:                 new[] { "fuzzy", "fading", "half-remembered", "shimmering", "veiled", "hazy" })
         {
-            StableKey = $"memory:{_data.Id}",
+            StableKey = MemoryKey,
         };
 
         // Wire the fragments as PoIs, in an order drawn from the world's seed: the catalogue order

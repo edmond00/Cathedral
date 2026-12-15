@@ -151,7 +151,15 @@ public sealed class LocationMap
     private int SectionPadBottom => Narration ? 1 : 3;
     private int SectionGapX => Narration ? 4 : 8;
     private int SectionGapY => Narration ? 2 : 4;
-    private const int CanvasMargin = 4;
+    /// <summary>
+    /// The empty room round the sections. A card that is all picture (<see cref="PictureOnly"/>)
+    /// is pinned to the middle of the screen and its tree grows every way out of it, so there the
+    /// canvas reaches past every edge of the screen: a map of one card is otherwise not much wider
+    /// than the card, and a branch that outgrew it was cut short, its symbol off the canvas and its
+    /// line ending on nothing.
+    /// </summary>
+    private int CanvasMargin => PictureOnly ? PictureOnlyMargin : 4;
+    private const int PictureOnlyMargin = 40;
     private const int PanStepX = 12, PanStepY = 6;
     private const int KeyStepX = 4,  KeyStepY = 2;
 
@@ -1622,7 +1630,8 @@ public sealed class LocationMap
     private RouteGrid BuildGrid()
     {
         var g = new RouteGrid(_canvasW, _canvasH);
-        foreach (var (_, sx, sy, sw, sh, title) in _sectionBoxes)
+        // A card that is all picture stands in no drawn panel, and nothing is kept off its edges.
+        foreach (var (_, sx, sy, sw, sh, title) in PictureOnly ? new() : _sectionBoxes)
         {
             for (int x = sx + 1; x < sx + sw - 1; x++)
             {

@@ -409,6 +409,10 @@ public sealed partial class MapTreeOverlay
             s.X = childX; s.Y = rows[^1];
         }
         else { s.X = s.Px + 3 * s.Dir; s.Y = s.Py + (_upward ? -1 : 1); }
+        // Never off the canvas: a symbol there is not drawn, and its link ran on to nothing.
+        var c = _layCanvas!;
+        s.X = Math.Clamp(s.X, 1, Math.Max(1, c.Width - 1 - s.Width));
+        s.Y = Math.Clamp(s.Y, 1, Math.Max(1, c.Height - 2));
         TakeLink(s, s.X, s.Y, owner);
         TakeCells(s);
         s.Kids.Clear();

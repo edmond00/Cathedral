@@ -72,14 +72,6 @@ public static class NeutralNarration
         "I have walked until I could walk no more, and I have forgotten who I am. Names and faces are gone. "
       + "Only my childhood is left, scattered in the dark, and I must reach for it piece by piece to know myself again.";
 
-    /// <summary>
-    /// What the scene of a later memory says as it comes back, under its own figure: the memory's
-    /// first line (<see cref="Narrative.Reminescence.ReminescenceData.ContentLines"/>), in the first
-    /// person, and no more — its fragments are what is reached for next.
-    /// </summary>
-    public static string MemoryReturns(string line)
-        => $"{Sentence(FirstPerson(line))} It comes back to me out of the dark, in pieces.";
-
     /// <summary>A clause made into a sentence: capitalised, one closing full stop.</summary>
     private static string Sentence(string clause)
     {

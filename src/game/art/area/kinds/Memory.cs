@@ -10,8 +10,8 @@ namespace Cathedral.Game.AreaArt;
 /// The childhood's picture: abstract and psychedelic, one of four figures drawn by the seed — a
 /// kaleidoscope, a vortex, a marbling, a field of crossing ripples — laid in bands that alternate
 /// gold, violet and grey, each band lit along its middle and bounded by a bright contour, round a
-/// light at the middle. Each memory is its own area, with a seed of its own, so each memory opens
-/// on another figure.
+/// light at the middle. Every memory's area shares one key, so the whole childhood is one figure,
+/// which a world's seed draws.
 /// </summary>
 public sealed class MemoryArt : AreaArtGenerator
 {

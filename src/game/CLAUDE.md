@@ -1229,8 +1229,8 @@ menu is one of them: it opens over the narration's map, which the tree is kept o
 member stands in an area at an hour this visit (`_scenesAsked`, keyed by area and `TimePeriod`): on
 arrival, after a walk or a move into a new area, after a wait that changes the hour, on a switch to a
 member standing elsewhere. It waits for the screen to be free (`ScenePending`: nothing busy, no
-popup, no out-of-points box, no phase transition). In the childhood it opens on every memory, on
-that memory's picture (see "The two opening phases"), and no eye opens it again.
+popup, no out-of-points box, no phase transition). In the childhood it opens once, on the first
+memory (see "The two opening phases"), and no eye opens it again.
 
 - **The picture** is the area's (`AreaPictures.For`, 160x80 in the room of 80x40, by the area's **type**; see the
   `area-art` skill), at the hour's light, seeded from the location id and the area's key so a place
@@ -1329,7 +1329,7 @@ wants a word in it.
 They are the first two screens a player meets, and each teaches one thing. The get-up is played on
 the `RestingPlace` (`AreaName` "Under the Tree", `SectionName` "The Plain", built by
 `GetUpSceneFactory`); the childhood on a `MemoryArea` of its own for every memory (`AreaName`
-"A Memory", `SectionName` "Childhood", `StableKey` `memory:<id>`, built by
+"A Memory", `SectionName` "Childhood", `StableKey` `memory` for all of them, built by
 `ReminescenceSceneFactory`). Neither has a way out.
 
 **"Myself" is an element of the get-up** (`Scene.GetUp.SelfPointOfInterest`). It *holds* the three
@@ -1347,7 +1347,15 @@ still names a fragment (`click observe "a scream"`), which pins that one observa
   - **One card, all picture** (`LocationMap.PictureOnly`): 26 by 13, the picture's own two to one,
     with no name band, no section panel round it and no ground marks. The picture is `MemoryArt`
     (`kinds/Memory.cs`, see the `area-art` skill): abstract, a kaleidoscope, a vortex, marbling or
-    ripples, seeded by the memory, so each memory has its own.
+    ripples, seeded by the one key every memory's area shares (`ReminescenceSceneFactory.MemoryKey`),
+    so the whole childhood is one picture: a memory reached for grows the tree on it and changes
+    nothing else.
+  - **The canvas reaches past every edge of the screen** (`LocationMap.CanvasMargin`, 40 round a
+    card that is all picture, against 4 on any other map). A map of one card was the card and a
+    margin of 4, and the childhood's tree, which climbs a branch further with every memory, outgrew
+    it: a branch laid where nothing fitted was put off the canvas, its symbol never drawn and its
+    line running on to nothing. Nothing of a section is kept off either (`BuildGrid`), since none
+    is drawn. `Force`'s blind placement is held inside the canvas on every map.
   - **The avatar stays on the middle of the screen** (`LocationMap.Pinned`): every render puts the
     card's middle, where the one remembering stands, on the terminal's middle cell, and the pad is
     neither drawn nor answered, nor do the arrow keys pan.
@@ -1359,10 +1367,12 @@ still names a fragment (`click observe "a scream"`), which pins that one observa
   - **The first memory's fragments are its roots**: tips on the card's frame, as anything unknown
     in a place is, but **spread all round it, the top included** (`MapFrame.TipsAllRound`,
     `Spread`: each next cell as far from those before as the ring allows), not down the sides first.
-  - **Every memory opens the scene box**, on its picture (`SceneOpensBySelf`, keyed by the memory's
-    area): the first with `NeutralNarration.Awakening` — who they are is lost, the childhood is
-    what is left, it must be reached for — every later one with `NeutralNarration.MemoryReturns`
-    on the memory's first line. **The Awakening wording was chosen by trial against the shipped
+  - **The first memory opens the scene box, and no other** (`SceneOpensBySelf`; `ScenePending`
+    asks nothing once `_memoryTip` is set): with `NeutralNarration.Awakening` — who they are is
+    lost, the childhood is what is left, it must be reached for. Each later memory used to open it
+    again, with a new picture and a text of its own, which read as arriving somewhere new; now the
+    card already carries its picture (`StripShown` counts the first scene told for every memory)
+    and only the tree grows. **The Awakening wording was chosen by trial against the shipped
     model** (its doc comment has what was tried and why the others lost); change it the same way,
     with `tools/prompts/prompt_lib.py` and the childhood persona, not by taste. There is no eye to
     open it again (`EyeShown`): the card has no name to stand before.
