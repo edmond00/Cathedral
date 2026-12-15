@@ -3807,6 +3807,24 @@ public class LocationTravelGameController : IDisposable
         // They differ exactly when the autosave has not fired since the last change.
         if (subject == "save")     return CliSaveDump();
 
+        // The picture over the text being written, in whichever preview box is up — a conversation's
+        // or the narration's: a place's in the scene box, or the picture of the mind writing.
+        if (subject == "picture")
+        {
+            var snap = _dialogueAdapter?.Controller is { } dc && dc.CliPreviewSnapshot() is { Active: true } d ? d
+                     : _narrativeController?.CliPreviewSnapshot() ?? Cathedral.Game.Narrative.Preview.PreviewSnapshot.Inactive;
+            if (!snap.Active) return new List<string> { "picture box=none" };
+            if (snap.Picture is not { } pic) return new List<string> { $"picture box=plain title=\"{snap.Title}\"" };
+            int cw = Cathedral.Game.AreaArt.PictureCells.CellsW(pic.Art), ch = Cathedral.Game.AreaArt.PictureCells.CellsH(pic.Art);
+            return new List<string>
+            {
+                $"picture box={(pic.IsMind ? "mind" : "scene")} title=\"{snap.Title}\" of=\"{pic.Of}\""
+                + (pic.IsMind ? $" mind={pic.Mind}" : "")
+                + $" size={pic.Art.W}x{pic.Art.H} cells={cw}x{ch} caption=\"{pic.Art.Caption}\" revealed={pic.Shown}/{pic.Total}"
+                + $" complete={(snap.Complete ? "yes" : "no")} ready={(snap.Ready ? "yes" : "no")}"
+            };
+        }
+
         // The purse and the world's money are facts of the run, not of a visit: readable on the map,
         // in a menu and in narration alike.
         if (subject == "coins" && _protagonist != null) return _protagonist.Party.CliLines().ToList();

@@ -191,10 +191,14 @@ public class DialogueTreeController
     {
         if (_state.IsDiceRollActive) _dice.Advance();
         var preview = _preview.Snapshot();
-        // Play the hover tick whenever new preview text streams in (typewriter feedback).
+        // The glyph tick while the mind's picture appears over the replies; the hover tick whenever new
+        // preview text streams in (typewriter feedback) — not both at once, which is a clatter.
+        if (preview.Picture is { } picture && picture.TickDue())
+            _ambianceEngine?.PlaySoundEffect(Cathedral.Audio.SoundEffectType.GlyphTick);
         if (preview.Active && preview.DisplayText != _lastPreviewText)
         {
-            _ambianceEngine?.TriggerGameEvent(Cathedral.Audio.GameEventType.SmallInteraction);
+            if (preview.Picture is not { Revealed: false })
+                _ambianceEngine?.TriggerGameEvent(Cathedral.Audio.GameEventType.SmallInteraction);
             _lastPreviewText = preview.DisplayText;
         }
         else if (!preview.Active)
@@ -247,6 +251,14 @@ public class DialogueTreeController
     public void OnMouseClick(int mx, int my)
     {
         if (_state.RequestedExit) return;
+
+        // A mind's picture still appearing over the replies: the press shows it whole.
+        if (_preview.Snapshot().Picture is { Revealed: false } drawing)
+        {
+            _ambianceEngine?.TriggerGameEvent(Cathedral.Audio.GameEventType.StrongInteraction);
+            drawing.RevealAll();
+            return;
+        }
 
         // Footer exit button: LEAVE (normal exit after the tree ends, or on error)
         // or INTERRUPT (early exit mid-conversation, with consequences).
@@ -431,6 +443,9 @@ public class DialogueTreeController
         var s = _preview.Snapshot();
         return (s.Active, s.Title, s.DisplayText, s.Complete);
     }
+
+    /// <summary>The preview box as the renderer reads it: its picture among the rest (<c>inspect picture</c>).</summary>
+    public PreviewSnapshot CliPreviewSnapshot() => _preview.Snapshot();
 
     /// <summary>Press the preview box [ CONTINUE ] (commits the replies). Returns an error, or null.</summary>
     public string? CliPreviewContinue()
@@ -890,7 +905,7 @@ public class DialogueTreeController
 
         try
         {
-            var part = _preview.BeginPart(PreviewTitles.For(emotion.ModusMentis));
+            var part = _preview.BeginPart(emotion.ModusMentis);
             string text = await _outcomeNarrator.NarrateEmotionAsync(
                 emotion, System.Threading.CancellationToken.None, part.Sink);
 

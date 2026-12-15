@@ -17,6 +17,10 @@ light into the next as the hours pass.
 
 **You cannot judge a picture from its characters.** Render it to a PNG and look (see "The loop").
 
+The pictures of the minds (the `mind-art` skill) are drawn with this kit too — its `Canvas`,
+`Converter`, `Palette` — and shown in the same box at their own size: a change to the converter, the
+palette or the dials changes them as well, so render a sheet of both.
+
 ## Where things are
 
 | | |

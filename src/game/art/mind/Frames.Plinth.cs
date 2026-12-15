@@ -1,7 +1,7 @@
 #nullable disable
 using Cathedral.Game.AreaArt;
 
-namespace MindArtTool;
+namespace Cathedral.Game.MindArt;
 
 public static partial class Frames
 {
@@ -14,7 +14,7 @@ public static partial class Frames
     // shadow thrown on it. The id picks, in this order: the order, the shaft (plain, fluted,
     // twisted), the steps, the ground, the side the light comes from, the shaft's girth and taper.
 
-    static string Plinth(V v, Mind m, int look)
+    static string Plinth(V v, MindRecipe m, int look)
     {
         int w = v.W, h = v.H;
         var k = v.C.Sub("plinth-look");

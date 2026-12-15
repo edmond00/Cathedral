@@ -147,6 +147,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --npc-audit                        Print the NPC generation report (determinism, trait resolution, body/skill/inventory shape) and exit");
     Console.WriteLine("  --item-audit                       Print the item catalogue report (identity, reachability, weights, trade coverage) and exit");
     Console.WriteLine("  --area-art-audit                   Every area kind has a scene picture, and every picture draws (sizes, hues) and exit");
+    Console.WriteLine("  --mind-art-audit                   Every modus mentis has a picture, and every picture draws (sizes, hues, one per mind) and exit");
     Console.WriteLine("  --area-art-tour <out.json> [filter] [ids] [hours] [all]");
     Console.WriteLine("                                     Build every kind of location and draw its outdoor areas' pictures against");
     Console.WriteLine("                                     their real surroundings, as the gallery's JSON (and <out>.spec.jsonl); exit");
@@ -520,6 +521,14 @@ if (args.Length >= 1 && args[0] == "--building-audit")
 if (args.Length >= 1 && args[0] == "--area-art-audit")
 {
     Console.WriteLine(Cathedral.Game.AreaArt.AreaArtAudit.BuildReport());
+    return;
+}
+
+// Mind art audit: every modus mentis has a picture (drawn by hand or a sigil of the table), and every
+// picture draws, the same twice, at the right size, in the three hues. Headless.
+if (args.Length >= 1 && args[0] == "--mind-art-audit")
+{
+    Console.WriteLine(Cathedral.Game.AreaArt.MindArtAudit.BuildReport());
     return;
 }
 

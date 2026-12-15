@@ -1,7 +1,7 @@
 #nullable disable
 using Cathedral.Game.AreaArt;
 
-namespace MindArtTool;
+namespace Cathedral.Game.MindArt;
 
 public static partial class Frames
 {
@@ -14,7 +14,7 @@ public static partial class Frames
     // the tunnel's section (round, or a square, a hexagon, an octagon), its turn, how deep a ring is,
     // whether the far end is lit or an abyss, where the point is, how often the field goes round.
 
-    static string Tunnel(V v, Mind m, int look)
+    static string Tunnel(V v, MindRecipe m, int look)
     {
         int w = v.W, h = v.H;
         var k = v.C.Sub("tunnel-look");
@@ -113,7 +113,7 @@ public static partial class Frames
     // across the fold, or two facing each other over it. The id picks, in this order: one figure or
     // two, the blot's breadth and height, its lobes, the second ink, the spatter.
 
-    static string Inkblot(V v, Mind m, int look)
+    static string Inkblot(V v, MindRecipe m, int look)
     {
         int w = v.W, h = v.H;
         var k = v.C.Sub("inkblot-look");
@@ -186,6 +186,7 @@ public static partial class Frames
         v.S = pair ? h * 0.19f : h * 0.26f;
         v.Cx = pair ? ax - v.S * 0.72f : ax;
         v.Pre = (x, y) => (ax - MathF.Abs(x - ax), y);
+        v.PreReach = 2 * MathF.Abs(ax - v.Cx) + 2.2f * v.S;   // the mirrored half lies across the fold
         float mcx = v.Cx;
         v.Inside = (x, y) => V.Len(ax - MathF.Abs(x - ax) - mcx, y - v.Cy) < v.S * 1.35f;
         v.Melt = 0.02f;
@@ -193,6 +194,7 @@ public static partial class Frames
         m.Motif(v);
         v.Melt = 0;
         v.Pre = null;
+        v.PreReach = 4;
         v.Inside = (x, y) => true;
         v.Halo(1.3f, 0.8f);
 
@@ -207,7 +209,7 @@ public static partial class Frames
     // order: how the bands are told apart (the field and the dark in turn, lines on the field, the two
     // hues in turn), their width, their turn, their wavering, how far they reach.
 
-    static string Aura(V v, Mind m, int look)
+    static string Aura(V v, MindRecipe m, int look)
     {
         int w = v.W, h = v.H;
         var k = v.C.Sub("aura-look");

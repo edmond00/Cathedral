@@ -1,13 +1,15 @@
 #nullable disable
 using Cathedral.Game.AreaArt;
 
-namespace MindArtTool;
+namespace Cathedral.Game.MindArt;
 
 /// <summary>A modus mentis under trial: its hues, its field and its motif.</summary>
-public sealed class Mind
+public sealed class MindRecipe
 {
     public string Id, Name, Persona;
     public Hue Main, Accent;
+    /// <summary>The frame the mind is shown in, in the game: the one its affinities fit best.</summary>
+    public Frame Frame = Frame.Emblem;
     /// <summary>The emblem's folds (6 by default; 0 leaves the field unfolded).</summary>
     public int Fold = 6;
     public Action<V> Field;
@@ -32,12 +34,10 @@ public static partial class Frames
     /// window, its page); -1 takes the mind's own, from its recipe or else from its id. <paramref name="lookName"/>
     /// says which was drawn.
     /// </summary>
-    public static Art Draw(Mind m, Frame f, int w, int h, out string lookName, int look = -1)
+    public static Art Draw(MindRecipe m, Frame f, int w, int h, out string lookName, int look = -1)
     {
         lookName = "";
-        uint seed = 2166136261u;
-        foreach (char ch in m.Id) seed = (seed ^ ch) * 16777619u;   // one mind, one picture: a fixed asset
-        var c = new Canvas(w, h, seed);
+        var c = new Canvas(w, h, Minds.Hash(m.Id));   // one mind, one picture: a fixed asset
         var v = new V(c, f) { Main = m.Main, Accent = m.Accent };
         var grit = new Converter.Grit();
 
@@ -137,7 +137,7 @@ public static partial class Frames
 
     // ── Shards: the vision struck like a mirror ──
 
-    static void Shards(V v, Mind m)
+    static void Shards(V v, MindRecipe m)
     {
         int w = v.W, h = v.H;
         float ix = w * 0.57f, iy = h * 0.43f;
@@ -193,6 +193,7 @@ public static partial class Frames
             float dx = x - ix, dy = y - iy, c = MathF.Cos(turn[k]), s = MathF.Sin(turn[k]);
             return (ix + dx * c - dy * s + push[k].x, iy + dx * s + dy * c + push[k].y);
         };
+        v.PreReach = 7;   // a shard is pushed a few cells and turned a little about the knock
 
         Void(v, 0.05f);
         v.Cx = w / 2f; v.Cy = h / 2f; v.S = h * 0.40f;
@@ -204,6 +205,7 @@ public static partial class Frames
         m.Motif(v);
         v.Halo(1.8f, 0.85f);
         v.Pre = null;
+        v.PreReach = 4;
 
         // The cracks, dark, with a glint on the edge of the outer shard; a shard that fell is black.
         byte crack = v.Mat("crack", new[] { " " }, Edge.Linear, 13, bg: 0.1f);

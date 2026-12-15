@@ -1293,6 +1293,49 @@ puts the pointer on the eye before the played member's area name, `click scene` 
 because the box takes the screen one tick after a walk or a result frees it.
 `cli/system/scene_observation.cli`, `scene_observation_getup.cli`.
 
+#### The mind's picture: every text a mind writes is headed by it
+
+**Every modus mentis has a picture, and every text a mind writes is shown under it**: a look, a
+thought, a means taking an act on or refusing it, a will declining, an outcome, an emotion, a
+conversation's replies. 80x60 in half cells, in the room of 40x30 (`MindPictures`; see the
+`mind-art` skill for how they are drawn). It is the scene box's layout at the picture's size: the
+box is as wide as the picture (44), half the scene box's 84, so **the look at the whole place keeps
+the larger box**. Under it `MindTextRows` (16) rows of text at the least, where the scene box keeps
+`SceneTextRows` (9); a longer text grows the box downward rather than lose its first lines, which
+the scene box's auto-scroll would. It replaced a picture-less box of half the content's width and
+height with a progress bar.
+
+- **A fixed asset, not a generator.** A mind is drawn from its id (`Minds.Hash`), never from the run's
+  seed: the same picture in every run, like the sky. Sixteen minds are drawn by hand
+  (`art/mind/Bespoke.cs`); the rest are sigils (`art/mind/Table.cs`), generated from
+  `tools/mind_art/sigils.tsv` by `draft_table.py`. **A new modus mentis needs a line there**, and
+  `--mind-art-audit` fails it until it has one.
+- **Begun with the mind, not its title.** `LlmPreviewSession.BeginPart(ModusMentis)` and
+  `BeginAccumulatingPart(ModusMentis)` title the part (`PreviewTitles.For`) and give it the picture
+  (`ScenePicture` with `Mind` set, `IsMind`); `PreviewPart.NextSegment(ModusMentis)` turns both to
+  another mind, which is how the replies of a conversation each show the mind voicing them. A part
+  begun with a string has no picture and keeps the plain box: what a person spoken to says, an
+  outcome no mind narrates ("OUTCOME"). The scene part is begun with a string and given the place's
+  picture.
+- **Shown as the scene's is**: revealed glyph by glyph over 2.5 s with a `GlyphTick`, CONTINUE
+  waiting for it, a click finishing it (`FinishScenePicture` in the narration, the first branch of
+  `DialogueTreeController.OnMouseClick` in a conversation); whole at once under `--cli`. **The same
+  mind going on from the part begun before keeps its picture standing**, shown whole
+  (`LlmPreviewSession._lastMind`): a look and the thought that follows by one mind are one picture,
+  not two reveals.
+- **Drawn off the main thread.** A picture takes some tens of milliseconds (a few up to 200 in
+  Release); the parts are often begun on the main thread, before an `await`. `AdoptScene` hands
+  every member's minds to `MindPictures.Warm`, which draws them on a thread of its own; the cache is
+  per mind (`Lazy`), so two minds draw at once and a second ask waits for the first. The kit keeps
+  no state outside its canvas for that reason, and the audit draws every mind in parallel, twice,
+  to catch it.
+- **`SceneBoxUp` asks for a place's picture** (`Picture is not { IsMind: true }`): a scene's title is
+  a mind's title, and the part after it by the same mind used to read as the scene box still up.
+
+`inspect picture` reads whichever preview box is up, a conversation's or the narration's:
+`picture box=mind|scene|plain|none title= of= mind= size= cells= caption= revealed= complete=
+ready=`. `cli/system/mind_picture.cli`, `mind_picture_dialogue.cli`.
+
 #### The legend: a cartouche at the map's foot
 
 The narration's map carries its own legend (`NarrationLegend`), drawn after the map and before any

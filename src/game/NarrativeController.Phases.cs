@@ -273,7 +273,7 @@ public partial class NarrativeController
 
         _loading = Config.LoadingMessages.Remembering;
         _previewSession.Reset();
-        var part = _previewSession.BeginPart(PreviewTitles.For(actionMind));
+        var part = _previewSession.BeginPart(actionMind);
 
         string text;
         try
@@ -454,7 +454,7 @@ public partial class NarrativeController
                 : new InlineNarratable("the effort", "your exhausted body refuses to rise — you slump back against the tree");
 
             _previewSession.Reset();
-            var part = _previewSession.BeginPart(PreviewTitles.For(actionMind));
+            var part = _previewSession.BeginPart(actionMind);
 
             string narration;
             try

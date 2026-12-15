@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Cathedral.Game.AreaArt;
 using Cathedral.Game.Narrative.Sanitizer;
 
 namespace Cathedral.Game.Narrative.Preview;
@@ -14,7 +15,7 @@ public readonly record struct PreviewSegment(string Text);
 /// Immutable view of the preview box for one rendered frame. The renderer reads only this.
 /// </summary>
 public readonly record struct PreviewSnapshot(bool Active, string Title, IReadOnlyList<PreviewSegment> Segments, bool Complete,
-                                              Cathedral.Game.AreaArt.ScenePicture? Picture = null)
+                                              ScenePicture? Picture = null)
 {
     /// <summary>
     /// Whether CONTINUE may be offered: the text is written, and a picture over it — the scene box —
@@ -49,6 +50,8 @@ public sealed class LlmPreviewSession
     private bool _productionEnded;
     private bool _active;
     private string _lastTitle = "";
+    /// <summary>The mind of the part begun last, whose picture the next part of the same mind keeps.</summary>
+    private string? _lastMind;
 
     /// <summary>True while the box should be shown (generation in flight or awaiting CONTINUE).</summary>
     public bool IsActive { get { lock (_lock) return _active; } }
@@ -75,18 +78,15 @@ public sealed class LlmPreviewSession
     /// → real name substitution) so the preview shows what the committed text will.
     /// </summary>
     public PreviewPart BeginPart(string title, Func<string, string>? transform = null)
-    {
-        lock (_lock)
-        {
-            var part = new PreviewPart(title, _lock, accumulate: false, linePrefix: "", transform: transform);
-            part.StartSegment();
-            _active = true;
-            _lastTitle = title;
-            if (_current == null) _current = part;
-            else _pending.Enqueue(part);
-            return part;
-        }
-    }
+        => Begin(title, accumulate: false, linePrefix: "", transform, mind: null);
+
+    /// <summary>
+    /// <see cref="BeginPart(string, Func{string, string}?)"/> for a text <paramref name="mind"/> writes:
+    /// titled with its name and level, and headed by its picture (<see cref="MindPictures"/>), in a box
+    /// sized to the picture.
+    /// </summary>
+    public PreviewPart BeginPart(ModusMentis mind, Func<string, string>? transform = null)
+        => Begin(PreviewTitles.For(mind), accumulate: false, linePrefix: "", transform, mind);
 
     /// <summary>
     /// Begins an accumulating preview part: several streamed segments are appended as separate lines
@@ -96,10 +96,29 @@ public sealed class LlmPreviewSession
     /// Used for the two-sentence observation, the three-line speaking block, and the dialogue replies.
     /// </summary>
     public PreviewPart BeginAccumulatingPart(string title, string linePrefix = "", Func<string, string>? transform = null)
+        => Begin(title, accumulate: true, linePrefix, transform, mind: null);
+
+    /// <summary>
+    /// <see cref="BeginAccumulatingPart(string, string, Func{string, string}?)"/> for what
+    /// <paramref name="mind"/> writes, headed by its picture.
+    /// </summary>
+    public PreviewPart BeginAccumulatingPart(ModusMentis mind, string linePrefix = "", Func<string, string>? transform = null)
+        => Begin(PreviewTitles.For(mind), accumulate: true, linePrefix, transform, mind);
+
+    private PreviewPart Begin(string title, bool accumulate, string linePrefix, Func<string, string>? transform, ModusMentis? mind)
     {
+        // The picture is drawn (or taken from the cache) before the lock: a first drawing takes
+        // tens of milliseconds, and the UI thread reads the snapshot under this lock every frame.
+        var art = mind != null ? MindPictures.For(mind) : null;
         lock (_lock)
         {
-            var part = new PreviewPart(title, _lock, accumulate: true, linePrefix: linePrefix, transform: transform);
+            var part = new PreviewPart(title, _lock, accumulate, linePrefix, transform);
+            if (!accumulate) part.StartSegment();
+            // The same mind going on from the part before keeps its picture standing: it is shown
+            // whole, not drawn again from the black.
+            if (art != null)
+                part.Picture = new ScenePicture(art, mind!.DisplayName, whole: _lastMind == mind.ModusMentisId) { Mind = mind.ModusMentisId };
+            _lastMind = mind?.ModusMentisId;
             _active = true;
             _lastTitle = title;
             if (_current == null) _current = part;
@@ -158,6 +177,7 @@ public sealed class LlmPreviewSession
             _productionEnded = false;
             _active = false;
             _lastTitle = "";
+            _lastMind = null;
         }
     }
 }
@@ -208,10 +228,11 @@ public sealed class PreviewPart
     public string Title { get { lock (_lock) return _title; } }
 
     /// <summary>
-    /// The picture the part is written under: the scene box's, drawn above the text. Null for every
-    /// other part.
+    /// The picture the part is written under, drawn above the text: a place's in the scene box, or
+    /// the picture of the mind writing (<see cref="ScenePicture.Mind"/>) in a box sized to it. Null for
+    /// a part no mind writes (a line of a person spoken to, an outcome nobody narrates).
     /// </summary>
-    public Cathedral.Game.AreaArt.ScenePicture? Picture { get; set; }
+    public ScenePicture? Picture { get; set; }
 
     public bool IsComplete { get { lock (_lock) return _complete; } }
     internal Action? CommitAction { get { lock (_lock) return _commit; } }
@@ -254,6 +275,23 @@ public sealed class PreviewPart
     public ILlmPreviewSink NextSegment(string? title = null)
     {
         lock (_lock) { if (title != null) _title = title; }
+        StartSegment();
+        return new PreviewSegmentSink(this);
+    }
+
+    /// <summary>
+    /// Start a new streamed segment written by <paramref name="mind"/>: the title and the picture turn
+    /// to it (the dialogue replies, each in the voice of its own mind). The same mind keeps its picture.
+    /// </summary>
+    public ILlmPreviewSink NextSegment(ModusMentis mind)
+    {
+        var art = MindPictures.For(mind);
+        lock (_lock)
+        {
+            _title = PreviewTitles.For(mind);
+            if (art != null && Picture?.Mind != mind.ModusMentisId)
+                Picture = new ScenePicture(art, mind.DisplayName) { Mind = mind.ModusMentisId };
+        }
         StartSegment();
         return new PreviewSegmentSink(this);
     }

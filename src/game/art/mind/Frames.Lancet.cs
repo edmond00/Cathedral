@@ -1,7 +1,7 @@
 #nullable disable
 using Cathedral.Game.AreaArt;
 
-namespace MindArtTool;
+namespace Cathedral.Game.MindArt;
 
 public static partial class Frames
 {
@@ -11,7 +11,7 @@ public static partial class Frames
     // one opening or three, and a rose has tracery of its own. The mind's id picks, in this order: the
     // opening, how the glass is leaded, the wall, and whether the light falls on a floor below.
 
-    static string Lancet(V v, Mind m, int look)
+    static string Lancet(V v, MindRecipe m, int look)
     {
         int w = v.W, h = v.H;
         var k = v.C.Sub("window-look");

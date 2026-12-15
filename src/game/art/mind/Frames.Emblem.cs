@@ -1,7 +1,7 @@
 #nullable disable
 using Cathedral.Game.AreaArt;
 
-namespace MindArtTool;
+namespace Cathedral.Game.MindArt;
 
 public static partial class Frames
 {
@@ -12,7 +12,7 @@ public static partial class Frames
     // order and always all of it (so forcing the shape keeps the rest): the shape, the rim, the ground
     // round it, and how a shield's field is divided.
 
-    static string Emblem(V v, Mind m, int look)
+    static string Emblem(V v, MindRecipe m, int look)
     {
         int w = v.W, h = v.H;
         var k = v.C.Sub("emblem-look");

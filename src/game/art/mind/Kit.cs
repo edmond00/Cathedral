@@ -1,7 +1,7 @@
 #nullable disable
 using Cathedral.Game.AreaArt;
 
-namespace MindArtTool;
+namespace Cathedral.Game.MindArt;
 
 /// <summary>The three hues a picture may use (the root CLAUDE.md's rule).</summary>
 public enum Hue { Grey, Gold, Purple }
@@ -82,6 +82,8 @@ public sealed class V
 
     /// <summary>A transform of canvas points ahead of everything placed (the shards' knocks); null for none.</summary>
     public Func<float, float, (float x, float y)> Pre;
+    /// <summary>How far, in cells, <see cref="Pre"/> may carry a point: a knock a few cells, a cast shadow the whole picture.</summary>
+    public float PreReach = 4;
 
     /// <summary>Local coordinates of a canvas point, through <see cref="Pre"/>.</summary>
     public (float u, float v) L(float x, float y)
@@ -215,7 +217,21 @@ public sealed class V
 
     /// <summary>A shape: where inside(u,v) &gt; 0 (motif coordinates), painted with light(u,v, depth).</summary>
     public void Shape(byte mat, Func<float, float, float> inside, Func<float, float, float, float> light, Hue h, float tint = 0.6f, bool clip = true)
+        => Shape(mat, inside, light, h, tint, clip, -1e9f, -1e9f, 1e9f, 1e9f);
+
+    /// <summary>
+    /// A shape painted only within a box of motif coordinates (u0,v0)-(u1,v1): what the symbols use,
+    /// so a small thing costs the canvas it covers and not the whole picture.
+    /// </summary>
+    public void Shape(byte mat, Func<float, float, float> inside, Func<float, float, float, float> light, Hue h, float tint, bool clip,
+        float u0, float v0, float u1, float v1)
     {
+        var (ty, tp) = T(h, tint);
+        // Whatever bends a point before it is placed (a shard's knock, the vision's melt) can bring
+        // a canvas point from a little outside the box into it.
+        float m = 1 + (Pre != null ? PreReach : 0) + Melt * 1.7f * S;
+        float x0 = u0 < -1e8f ? 0 : Cx + u0 * S - m, x1 = u1 > 1e8f ? float.MaxValue : Cx + u1 * S + m;
+        float y0 = v0 < -1e8f ? 0 : Cy + v0 * S - m, y1 = v1 > 1e8f ? float.MaxValue : Cy + v1 * S + m;
         C.Paint((float x, float y, ref Px p) =>
         {
             if (clip && !Inside(x, y)) return;
@@ -223,9 +239,8 @@ public sealed class V
             float d = inside(u, v);
             if (d <= 0) return;
             float l = light(u, v, d);
-            var (ty, tp) = T(h, tint);
             p.M = mat; p.L = Math.Clamp(l, 0, 1); p.Y = ty; p.P = tp;
-        });
+        }, MathF.Max(0, x0), MathF.Max(0, y0), x1, y1);
     }
 
     /// <summary>A stroke through points (motif coordinates), <paramref name="w"/> local units wide.</summary>

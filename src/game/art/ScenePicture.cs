@@ -5,7 +5,8 @@ namespace Cathedral.Game.AreaArt;
 /// <summary>
 /// A picture as the scene box shows it: drawn glyph by glyph, as a text is written, in reading
 /// order and quickly (<see cref="RevealMs"/>), every new glyph a tick. The first time a scene opens
-/// it is revealed; opened again from the eye before the area's name it is whole at once.
+/// it is revealed; opened again from the eye before the area's name it is whole at once. A mind's
+/// picture over the text it writes (<see cref="Mind"/>) is shown the same way.
 ///
 /// <para>The reveal runs on the clock from the first frame it is drawn, never on the frame count,
 /// so it takes as long at any frame rate. A click on the box while it runs finishes it. Under
@@ -28,8 +29,17 @@ public sealed class ScenePicture
     /// <summary>The picture it dissolves from, the place at the hour it was last seen; null to reveal it from black.</summary>
     public Art? From { get; }
 
-    /// <summary>What it is a picture of, for the CLI: the area's name and the hour.</summary>
+    /// <summary>What it is a picture of, for the CLI: the area's name and the hour, or the mind's name.</summary>
     public string Of { get; }
+
+    /// <summary>
+    /// The id of the mind it is the picture of (<see cref="MindPictures"/>), shown over the text that
+    /// mind writes in a box sized to it; null for a place's picture, shown in the scene box.
+    /// </summary>
+    public string? Mind { get; init; }
+
+    /// <summary>Whether it is a mind's picture and not a place's.</summary>
+    public bool IsMind => Mind != null;
 
     private long _start = -1;
     private bool _whole;

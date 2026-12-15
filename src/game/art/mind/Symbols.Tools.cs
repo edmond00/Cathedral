@@ -1,0 +1,399 @@
+#nullable disable
+namespace Cathedral.Game.MindArt;
+
+public static partial class Symbols
+{
+    static void Tools()
+    {
+        // Long things are drawn upright, haft at the foot, so that two of them cross as a saltire.
+
+        Def(Sym.Hammer, SymKind.Long, p =>
+        {
+            p.Fill(Role.Wood, L(0, 0.95f, 0, -0.55f, 0.18f));
+            p.Fill(Role.Metal, B(0.05f, -0.64f, 0.4f, 0.17f, 0.03f) | B(-0.38f, -0.64f, 0.08f, 0.2f, 0.03f));
+        });
+
+        Def(Sym.Anvil, SymKind.Holder, p =>
+        {
+            var top = P(-0.95f, -0.28f, -0.5f, -0.4f, 0.62f, -0.4f, 0.62f, -0.12f, -0.5f, -0.12f);
+            var waist = P(-0.3f, -0.12f, 0.42f, -0.12f, 0.3f, 0.35f, -0.18f, 0.35f);
+            var foot = P(-0.5f, 0.72f, -0.3f, 0.35f, 0.42f, 0.35f, 0.62f, 0.72f);
+            p.Fill(Role.Metal, top | waist | foot | B(0.72f, -0.32f, 0.12f, 0.08f));
+            p.Fill(Role.Wood, B(0.05f, 0.85f, 0.75f, 0.13f, 0.03f), 0.45f);
+        }, -0.05f, -0.75f, 0.55f);
+
+        Def(Sym.Tongs, SymKind.Long, p =>
+        {
+            p.Fill(Role.Metal, Pa(0.12f, -0.25f, 0.95f, 0.04f, -0.2f, 0.1f, -0.8f, 0.0f, -0.92f), 0.7f);
+            p.Fill(Role.Metal, Pa(0.12f, 0.25f, 0.95f, -0.04f, -0.2f, -0.1f, -0.8f, 0.0f, -0.92f), 0.55f);
+            p.Fill(Role.Metal, C(0, -0.2f, 0.07f), 0.85f);
+            p.Fill(Role.Fire, E(0, -0.95f, 0.12f, 0.08f), 0.9f);
+        });
+
+        Def(Sym.Saw, SymKind.Long, p =>
+        {
+            var blade = P(-0.12f, 0.35f, 0.12f, 0.35f, 0.06f, -0.95f, -0.12f, -0.95f);
+            p.Fill(Role.Metal, blade, 0.75f);
+            for (int i = 0; i < 9; i++)
+            {
+                float y = 0.3f - i * 0.14f;
+                p.Fill(Role.Metal, P(-0.12f, y, -0.12f, y - 0.13f, -0.3f, y - 0.02f), 0.55f);
+            }
+            p.Fill(Role.Wood, B(0, 0.62f, 0.2f, 0.32f, 0.12f) - E(0, 0.62f, 0.08f, 0.16f));
+        });
+
+        Def(Sym.Axe, SymKind.Long, p =>
+        {
+            p.Fill(Role.Wood, Q(0.05f, 0.95f, -0.05f, 0.2f, 0, -0.85f, 0.18f, 0.15f));
+            var head = P(0.02f, -0.75f, 0.42f, -0.95f, 0.62f, -0.6f, 0.42f, -0.25f, 0.02f, -0.45f);
+            p.Fill(Role.Metal, head | B(-0.03f, -0.6f, 0.1f, 0.15f, 0.02f));
+            p.Fill(Role.Light, Q(0.42f, -0.95f, 0.66f, -0.6f, 0.42f, -0.25f, 0.03f, 0.03f), 0.8f);
+        });
+
+        Def(Sym.Chisel, SymKind.Long, p =>
+        {
+            p.Fill(Role.Wood, B(0, 0.55f, 0.13f, 0.4f, 0.08f));
+            p.Fill(Role.Metal, B(0, -0.3f, 0.1f, 0.5f) | P(-0.08f, -0.8f, 0.08f, -0.8f, 0.1f, -0.95f, -0.1f, -0.95f) | B(0, 0.15f, 0.12f, 0.05f));
+        });
+
+        Def(Sym.Needle, SymKind.Long, p =>
+        {
+            p.Fill(Role.Metal, T(0, -0.9f, 0, 0.95f, 0.15f, 0.02f) - E(0, -0.72f, 0.035f, 0.1f), 0.85f, 0.04f);
+            p.Fill(Role.Cord, Q(0, -0.72f, 0.55f, -0.85f, 0.45f, -0.3f, 0.06f, 0.06f) | Q(0.45f, -0.3f, 0.35f, 0.2f, 0.65f, 0.5f, 0.06f, 0.06f), 0.65f);
+        });
+
+        Def(Sym.Spindle, SymKind.Long, p =>
+        {
+            p.Fill(Role.Wood, T(0, -0.95f, 0, 0.95f, 0.05f, 0.08f), 0.55f);
+            p.Fill(Role.Cloth, E(0, -0.15f, 0.3f, 0.5f), 0.65f);
+            for (int i = 0; i < 6; i++) p.Fill(Role.Ink, L(-0.28f, -0.45f + i * 0.12f, 0.28f, -0.35f + i * 0.12f, 0.02f) & E(0, -0.15f, 0.3f, 0.5f));
+            p.Fill(Role.Wood, E(0, 0.62f, 0.3f, 0.08f), 0.5f);
+        });
+
+        Def(Sym.Shuttle, SymKind.Plain, p =>
+        {
+            var body = (C(0, 1.6f, 1.82f) & C(0, -1.6f, 1.82f)).Turn(-0.5f);
+            p.Fill(Role.Wood, body, 0.6f);
+            p.Fill(Role.Ink, E(0, 0, 0.32f, 0.08f).Turn(-0.5f));
+            p.Fill(Role.Cloth, B(0, 0, 0.2f, 0.06f).Turn(-0.5f), 0.7f);
+            p.Fill(Role.Cord, Q(0.15f, 0.0f, 0.4f, 0.5f, 0.95f, 0.55f, 0.04f, 0.04f), 0.6f);
+        });
+
+        Def(Sym.Shears, SymKind.Long, p =>
+        {
+            p.Fill(Role.Metal, P(-0.04f, 0.1f, -0.2f, -0.9f, 0.08f, 0.0f), 0.75f);
+            p.Fill(Role.Metal, P(0.04f, 0.1f, 0.2f, -0.9f, -0.08f, 0.0f), 0.6f);
+            p.Fill(Role.Metal, Q(-0.05f, 0.1f, -0.15f, 0.4f, -0.3f, 0.5f, 0.07f, 0.07f) | Q(0.05f, 0.1f, 0.15f, 0.4f, 0.3f, 0.5f, 0.07f, 0.07f)
+                | R(-0.35f, 0.7f, 0.2f, 0.08f) | R(0.35f, 0.7f, 0.2f, 0.08f), 0.65f);
+            p.Fill(Role.Metal, C(0, 0.05f, 0.05f), 0.9f);
+        });
+
+        Def(Sym.Knife, SymKind.Long, p =>
+        {
+            p.Fill(Role.Metal, P(-0.1f, 0.15f, 0.15f, 0.15f, 0.15f, -0.45f, -0.08f, -0.95f, -0.15f, -0.5f), 0.78f);
+            p.Fill(Role.Wood, B(0.02f, 0.55f, 0.11f, 0.38f, 0.08f));
+            p.Fill(Role.Metal, C(0.02f, 0.4f, 0.03f) | C(0.02f, 0.7f, 0.03f), 0.9f);
+        });
+
+        Def(Sym.Spade, SymKind.Long, p =>
+        {
+            p.Fill(Role.Wood, L(0, 0.1f, 0, -0.8f, 0.16f) | B(0, -0.88f, 0.2f, 0.06f, 0.04f));
+            p.Fill(Role.Metal, P(-0.3f, 0.12f, 0.3f, 0.12f, 0.28f, 0.7f, 0, 0.95f, -0.28f, 0.7f));
+            p.Fill(Role.Ink, L(0, 0.15f, 0, 0.55f, 0.025f));
+        });
+
+        Def(Sym.Sickle, SymKind.Long, p =>
+        {
+            p.Fill(Role.Wood, B(-0.05f, 0.7f, 0.1f, 0.26f, 0.06f));
+            p.Fill(Role.Metal, A(0.15f, -0.2f, 0.55f, 0.13f, Pi * 0.35f, Pi * 1.55f) | L(-0.05f, 0.45f, -0.03f, 0.25f, 0.09f), 0.75f, 0.05f);
+            p.Fill(Role.Light, A(0.15f, -0.2f, 0.47f, 0.03f, Pi * 0.6f, Pi * 1.45f), 0.8f);
+        });
+
+        Def(Sym.Plough, SymKind.Plain, p =>
+        {
+            p.Fill(Role.Wood, Pa(0.15f, -0.95f, -0.35f, 0.1f, 0.25f, 0.75f, 0.25f) | Pa(0.13f, 0.1f, 0.25f, 0.3f, -0.6f, 0.55f, -0.75f));
+            p.Fill(Role.Metal, P(0.55f, 0.12f, 0.95f, 0.38f, 0.58f, 0.42f) | L(0.6f, 0.25f, 0.65f, -0.15f, 0.14f));
+            p.Fill(Role.Stone, B(0, 0.62f, 0.95f, 0.08f), 0.3f);
+        });
+
+        Def(Sym.Fork, SymKind.Long, p =>
+        {
+            p.Fill(Role.Wood, L(0, 0.95f, 0, -0.25f, 0.16f));
+            p.Fill(Role.Metal, A(0, -0.25f, 0.22f, 0.11f, 0, Pi) | L(-0.22f, -0.3f, -0.22f, -0.9f, 0.1f) | L(0, -0.3f, 0, -0.95f, 0.1f) | L(0.22f, -0.3f, 0.22f, -0.9f, 0.1f), 0.72f, 0.04f);
+        });
+
+        Def(Sym.Flail, SymKind.Long, p =>
+        {
+            p.Fill(Role.Wood, L(0.05f, 0.95f, 0, -0.05f, 0.17f));
+            p.Fill(Role.Cord, Q(0, -0.08f, -0.08f, -0.22f, 0.02f, -0.3f, 0.05f, 0.05f), 0.6f);
+            p.Fill(Role.Wood, L(0.05f, -0.32f, 0.45f, -0.88f, 0.17f), 0.65f);
+        });
+
+        Def(Sym.Rope, SymKind.Plain, p =>
+        {
+            for (int i = 0; i < 3; i++)
+                p.Fill(Role.Cord, Sd.ERing(0, 0.05f - i * 0.05f, 0.62f - i * 0.12f, 0.42f - i * 0.08f, 0.13f), 0.65f - i * 0.05f, 0.06f);
+            p.Fill(Role.Cord, Q(0.6f, 0.15f, 0.9f, 0.4f, 0.6f, 0.9f, 0.12f, 0.1f), 0.6f, 0.06f);
+        });
+
+        Def(Sym.Knot, SymKind.Plain, p =>
+        {
+            p.Fill(Role.Cord, Q(-0.95f, 0.3f, -0.3f, 0.35f, 0.05f, -0.1f, 0.15f, 0.15f) | A(0.05f, -0.35f, 0.28f, 0.15f, Pi * 0.4f, Pi * 2.1f), 0.6f, 0.06f);
+            p.Fill(Role.Cord, Q(0.95f, 0.3f, 0.3f, 0.35f, -0.05f, -0.1f, 0.15f, 0.15f) | Q(-0.15f, 0.15f, 0.0f, 0.35f, 0.25f, 0.08f, 0.15f, 0.15f), 0.72f, 0.06f);
+        });
+
+        Def(Sym.Net, SymKind.Plain, p =>
+        {
+            var hang = E(0, -0.1f, 0.85f, 0.85f) & B(0, 0.25f, 0.9f, 0.7f);
+            for (int i = -4; i <= 4; i++)
+            {
+                p.Fill(Role.Cord, (L(i * 0.22f - 0.6f, -0.5f, i * 0.22f + 0.6f, 0.95f, 0.04f) & hang), 0.6f, 0.02f);
+                p.Fill(Role.Cord, (L(i * 0.22f + 0.6f, -0.5f, i * 0.22f - 0.6f, 0.95f, 0.04f) & hang), 0.6f, 0.02f);
+            }
+            p.Fill(Role.Wood, L(-0.95f, -0.45f, 0.95f, -0.45f, 0.1f));
+            p.Fill(Role.Bone, C(-0.5f, 0.55f, 0.08f) | C(0.4f, 0.4f, 0.08f), 0.7f);
+        });
+
+        Def(Sym.Pick, SymKind.Long, p =>
+        {
+            p.Fill(Role.Wood, L(0, 0.95f, 0, -0.55f, 0.17f));
+            p.Fill(Role.Metal, Q(-0.85f, -0.35f, -0.4f, -0.8f, 0, -0.72f, 0.06f, 0.22f) | Q(0.85f, -0.35f, 0.4f, -0.8f, 0, -0.72f, 0.06f, 0.22f));
+        });
+
+        Def(Sym.Hook, SymKind.Long, p =>
+        {
+            p.Fill(Role.Cord, L(0, -0.95f, 0, -0.55f, 0.09f), 0.55f);
+            p.Fill(Role.Metal, R(0, -0.6f, 0.08f, 0.05f) | L(0, -0.52f, 0, 0.35f, 0.12f) | A(-0.25f, 0.35f, 0.25f, 0.12f, 0, Pi * 1.05f) | T(-0.5f, 0.35f, -0.5f, 0.05f, 0.12f, 0.01f), 0.72f, 0.04f);
+        });
+
+        Def(Sym.Bucket, SymKind.Holder, p =>
+        {
+            p.Fill(Role.Metal, A(0, -0.2f, 0.62f, 0.06f, Pi, Pi * 2), 0.6f);
+            p.Fill(Role.Wood, P(-0.62f, -0.2f, 0.62f, -0.2f, 0.48f, 0.85f, -0.48f, 0.85f));
+            p.Fill(Role.Metal, B(0, -0.05f, 0.6f, 0.05f) | B(0, 0.6f, 0.52f, 0.05f), 0.55f);
+            p.Fill(Role.Water, E(0, -0.2f, 0.58f, 0.08f), 0.7f);
+        }, 0, -0.55f, 0.45f);
+
+        Def(Sym.Yoke, SymKind.Plain, p =>
+        {
+            p.Fill(Role.Wood, Q(-0.95f, -0.15f, 0, -0.55f, 0.95f, -0.15f, 0.14f, 0.14f));
+            foreach (float s in new[] { -1f, 1f })
+            {
+                p.Fill(Role.Cord, L(s * 0.82f, -0.12f, s * 0.82f, 0.25f, 0.04f), 0.5f);
+                p.Fill(Role.Wood, P(s * 0.82f - 0.25f, 0.25f, s * 0.82f + 0.25f, 0.25f, s * 0.82f + 0.2f, 0.85f, s * 0.82f - 0.2f, 0.85f), 0.55f);
+                p.Fill(Role.Water, E(s * 0.82f, 0.27f, 0.24f, 0.05f), 0.7f);
+            }
+        });
+
+        Def(Sym.Ladle, SymKind.Long, p =>
+        {
+            p.Fill(Role.Wood, Q(0.05f, 0.95f, 0.1f, 0.0f, 0, -0.45f, 0.14f, 0.11f));
+            p.Fill(Role.Wood, E(0, -0.62f, 0.32f, 0.24f) & B(0, -0.5f, 0.35f, 0.15f), 0.65f);
+            p.Fill(Role.Ink, E(0, -0.62f, 0.28f, 0.07f));
+        });
+
+        Def(Sym.Mortar, SymKind.Holder, p =>
+        {
+            p.Fill(Role.Wood, Q(0.15f, -0.25f, 0.5f, -0.6f, 0.62f, -0.95f, 0.16f, 0.11f), 0.6f);
+            p.Fill(Role.Stone, (E(0, 0.0f, 0.68f, 0.68f) & B(0, 0.3f, 0.7f, 0.3f)) | B(0, 0.7f, 0.38f, 0.14f, 0.05f), 0.6f);
+            p.Fill(Role.Ink, E(0, -0.02f, 0.62f, 0.09f));
+        }, 0, -0.35f, 0.42f);
+
+        Def(Sym.Brush, SymKind.Long, p =>
+        {
+            p.Fill(Role.Wood, T(0, 0.95f, 0, -0.2f, 0.11f, 0.15f));
+            p.Fill(Role.Metal, B(0, -0.28f, 0.08f, 0.1f), 0.7f);
+            p.Fill(Role.Fur, Q(0, -0.35f, -0.12f, -0.7f, 0.05f, -0.98f, 0.24f, 0.03f), 0.62f);
+            p.Fill(Role.Body, E(0.03f, -0.9f, 0.05f, 0.09f), 0.7f);
+        });
+
+        Def(Sym.Lens, SymKind.Plain, p =>
+        {
+            p.Fill(Role.Wood, L(0.3f, 0.3f, 0.88f, 0.88f, 0.16f));
+            p.Fill(Role.Metal, R(-0.12f, -0.12f, 0.52f, 0.12f), 0.65f);
+            p.Fill(Role.Glass, C(-0.12f, -0.12f, 0.46f), 0.55f);
+            p.Fill(Role.Light, A(-0.12f, -0.12f, 0.32f, 0.06f, -Pi * 0.95f, -Pi * 0.6f), 0.9f);
+        });
+
+        Def(Sym.Mirror, SymKind.Plain, p =>
+        {
+            p.Fill(Role.Gold, E(0, -0.2f, 0.52f, 0.68f) | B(0, 0.62f, 0.09f, 0.3f, 0.05f) | C(0, 0.95f, 0.1f), 0.7f);
+            p.Fill(Role.Glass, E(0, -0.2f, 0.42f, 0.58f), 0.5f);
+            p.Fill(Role.Light, L(-0.25f, -0.4f, -0.05f, -0.68f, 0.05f) | L(-0.18f, -0.15f, 0.08f, -0.52f, 0.04f), 0.85f);
+        });
+
+        Def(Sym.Comb, SymKind.Plain, p =>
+        {
+            p.Fill(Role.Bone, B(0, -0.45f, 0.85f, 0.2f, 0.1f), 0.75f);
+            for (int i = 0; i < 13; i++)
+            {
+                float x = -0.78f + i * 0.13f;
+                p.Fill(Role.Bone, B(x, 0.15f, 0.035f, 0.45f, 0.02f), 0.7f);
+            }
+        });
+
+        Def(Sym.Whip, SymKind.Plain, p =>
+        {
+            p.Fill(Role.Wood, L(-0.75f, 0.95f, -0.5f, 0.3f, 0.17f));
+            p.Fill(Role.Cord, Q(-0.5f, 0.3f, -0.3f, -0.6f, 0.3f, -0.45f, 0.11f, 0.08f) | Q(0.3f, -0.45f, 0.9f, -0.3f, 0.6f, 0.35f, 0.08f, 0.03f), 0.6f);
+        });
+
+        Def(Sym.Trap, SymKind.Plain, p =>
+        {
+            p.Fill(Role.Metal, Sd.ERing(0, 0.15f, 0.75f, 0.42f, 0.12f), 0.65f);
+            for (int i = 0; i < 9; i++)
+            {
+                float a = Pi + i * Pi / 8, x = MathF.Cos(a) * 0.72f, y = 0.15f + MathF.Sin(a) * 0.4f;
+                p.Fill(Role.Metal, T(x, y, x * 0.85f, y + 0.22f, 0.12f, 0.01f), 0.75f);
+            }
+            p.Fill(Role.Metal, B(0, 0.15f, 0.12f, 0.06f), 0.5f);
+            p.Fill(Role.Metal, Pa(0.08f, 0.1f, 0.55f, 0.35f, 0.9f, 0.8f, 0.9f), 0.5f);
+        });
+
+        Def(Sym.Lever, SymKind.Long, p =>
+        {
+            p.Fill(Role.Metal, L(0.05f, 0.95f, -0.05f, -0.6f, 0.17f) | Q(-0.05f, -0.6f, -0.1f, -0.92f, 0.25f, -0.9f, 0.17f, 0.08f), 0.68f);
+            p.Fill(Role.Ink, L(0.18f, -0.88f, 0.26f, -0.95f, 0.03f));
+        });
+
+        Def(Sym.Brand, SymKind.Long, p =>
+        {
+            p.Fill(Role.Wood, L(0, 0.95f, 0, 0.3f, 0.17f));
+            p.Fill(Role.Metal, L(0, 0.3f, 0, -0.45f, 0.1f), 0.6f);
+            p.Fill(Role.Fire, Pa(0.14f, -0.35f, -0.9f, -0.35f, -0.5f, 0.35f, -0.5f, 0.35f, -0.9f) | L(-0.35f, -0.7f, 0.35f, -0.7f, 0.14f), 0.95f);
+            p.Glow(0, -0.7f, 0.7f, 0.35f, Hue.Gold);
+        });
+
+        Def(Sym.Gear, SymKind.Plain, p =>
+        {
+            var teeth = C(0, 0, 0.62f);
+            for (int i = 0; i < 10; i++)
+            {
+                float a = i * Pi / 5;
+                teeth |= B(0, -0.75f, 0.11f, 0.18f, 0.03f).Turn(a);
+            }
+            p.Fill(Role.Metal, teeth - C(0, 0, 0.22f), 0.68f);
+            p.Fill(Role.Metal, R(0, 0, 0.42f, 0.05f), 0.45f);
+        });
+
+        Def(Sym.Dividers, SymKind.Long, p =>
+        {
+            p.Fill(Role.Metal, T(-0.03f, -0.75f, -0.42f, 0.95f, 0.15f, 0.02f), 0.75f);
+            p.Fill(Role.Metal, T(0.03f, -0.75f, 0.42f, 0.95f, 0.15f, 0.02f), 0.6f);
+            p.Fill(Role.Gold, C(0, -0.78f, 0.12f) | L(0, -0.9f, 0, -1.0f, 0.06f), 0.75f);
+            p.Fill(Role.Metal, A(0, -0.78f, 0.85f, 0.04f, Pi * 0.36f, Pi * 0.64f), 0.5f);
+        });
+
+        Def(Sym.Hourglass, SymKind.Plain, p =>
+        {
+            p.Fill(Role.Wood, B(0, -0.85f, 0.55f, 0.08f, 0.03f) | B(0, 0.85f, 0.55f, 0.08f, 0.03f) | L(-0.48f, -0.8f, -0.48f, 0.8f, 0.07f) | L(0.48f, -0.8f, 0.48f, 0.8f, 0.07f));
+            var glass = P(-0.35f, -0.76f, 0.35f, -0.76f, 0.05f, 0, 0.35f, 0.76f, -0.35f, 0.76f, -0.05f, 0);
+            p.Fill(Role.Glass, glass, 0.45f);
+            p.Fill(Role.Gold, P(-0.14f, -0.32f, 0.14f, -0.32f, 0.03f, -0.05f, -0.03f, -0.05f) | L(0, 0, 0, 0.5f, 0.025f) | P(-0.3f, 0.73f, 0.3f, 0.73f, 0, 0.45f), 0.8f);
+        });
+
+        Def(Sym.Scales, SymKind.Plain, p =>
+        {
+            p.Fill(Role.Metal, L(0, -0.75f, 0, 0.8f, 0.09f) | B(0, 0.85f, 0.35f, 0.06f, 0.03f) | L(-0.72f, -0.62f, 0.72f, -0.62f, 0.07f) | C(0, -0.78f, 0.08f), 0.7f);
+            foreach (float s in new[] { -1f, 1f })
+            {
+                float x = s * 0.72f;
+                p.Fill(Role.Cord, L(x, -0.62f, x - 0.25f, 0.1f, 0.025f) | L(x, -0.62f, x + 0.25f, 0.1f, 0.025f), 0.5f);
+                p.Fill(Role.Gold, E(x, 0.12f, 0.3f, 0.12f) & B(x, 0.18f, 0.32f, 0.08f), 0.75f);
+            }
+        });
+
+        Def(Sym.Abacus, SymKind.Plain, p =>
+        {
+            p.Fill(Role.Wood, Sd.Box(0, 0, 0.85f, 0.7f, 0.04f) - Sd.Box(0, 0, 0.72f, 0.58f));
+            for (int r = 0; r < 4; r++)
+            {
+                float y = -0.42f + r * 0.28f;
+                p.Fill(Role.Metal, L(-0.72f, y, 0.72f, y, 0.025f), 0.5f);
+                int left = 2 + (r * 3) % 4;
+                for (int i = 0; i < 6; i++)
+                {
+                    float x = i < left ? -0.6f + i * 0.17f : 0.6f - (5 - i) * 0.17f;
+                    p.Fill(Role.Body, E(x, y, 0.08f, 0.1f), 0.65f);
+                }
+            }
+        });
+
+        Def(Sym.Wheel, SymKind.Plain, p =>
+        {
+            p.Fill(Role.Wood, R(0, 0, 0.78f, 0.17f));
+            for (int i = 0; i < 6; i++)
+            {
+                float a = i * Pi / 3;
+                p.Fill(Role.Wood, L(0, 0, MathF.Cos(a) * 0.72f, MathF.Sin(a) * 0.72f, 0.09f), 0.5f);
+            }
+            p.Fill(Role.Metal, C(0, 0, 0.17f) | R(0, 0, 0.86f, 0.05f), 0.65f);
+        });
+
+        Def(Sym.Millstone, SymKind.Plain, p =>
+        {
+            p.Fill(Role.Stone, E(0, 0.35f, 0.9f, 0.32f) | B(0, 0.2f, 0.9f, 0.16f), 0.45f);
+            p.Fill(Role.Stone, E(0, 0.05f, 0.9f, 0.32f), 0.65f);
+            p.Fill(Role.Ink, E(0, 0.05f, 0.16f, 0.06f));
+            for (int i = 0; i < 6; i++)
+            {
+                float a = i * Pi / 3 + 0.3f;
+                p.Fill(Role.Ink, L(MathF.Cos(a) * 0.2f, 0.05f + MathF.Sin(a) * 0.07f, MathF.Cos(a + 0.3f) * 0.82f, 0.05f + MathF.Sin(a + 0.3f) * 0.28f, 0.025f));
+            }
+            p.Fill(Role.Gold, E(0, -0.45f, 0.3f, 0.12f), 0.7f);
+        });
+
+        Def(Sym.Staff, SymKind.Long, p =>
+        {
+            p.Fill(Role.Wood, Q(0, 0.95f, 0.08f, 0.0f, -0.02f, -0.75f, 0.16f, 0.14f));
+            p.Fill(Role.Wood, A(0.12f, -0.78f, 0.14f, 0.13f, -Pi * 1.05f, Pi * 0.1f), 0.6f);
+            p.Fill(Role.Cloth, B(0, -0.2f, 0.09f, 0.1f, 0.03f), 0.6f);
+            p.Fill(Role.Bone, C(0.06f, -0.38f, 0.14f) & B(0.06f, -0.45f, 0.14f, 0.09f), 0.8f);
+        });
+
+        Def(Sym.Crook, SymKind.Long, p =>
+        {
+            p.Fill(Role.Wood, L(0, 0.95f, 0, -0.55f, 0.16f) | A(-0.25f, -0.55f, 0.25f, 0.16f, -Pi * 1.15f, 0));
+        });
+
+        Def(Sym.Lantern, SymKind.Plain, p =>
+        {
+            p.Fill(Role.Metal, R(0, -0.82f, 0.12f, 0.05f) | P(-0.32f, -0.55f, 0.32f, -0.55f, 0.12f, -0.72f, -0.12f, -0.72f) | B(0, 0.72f, 0.38f, 0.08f, 0.03f), 0.6f);
+            p.Fill(Role.Glass, B(0, 0.08f, 0.32f, 0.6f, 0.05f), 0.55f);
+            p.Fill(Role.Metal, L(-0.32f, -0.55f, -0.32f, 0.68f, 0.06f) | L(0.32f, -0.55f, 0.32f, 0.68f, 0.06f) | L(0, -0.55f, 0, -0.25f, 0.04f), 0.65f);
+            p.Fill(Role.Fire, E(0, 0.15f, 0.12f, 0.22f), 1f);
+            p.Glow(0, 0.1f, 1.0f, 0.4f, Hue.Gold);
+        });
+
+        Def(Sym.Candle, SymKind.Long, p =>
+        {
+            p.Fill(Role.Paper, B(0, 0.3f, 0.16f, 0.55f, 0.03f) | E(-0.17f, -0.1f, 0.05f, 0.12f), 0.8f);
+            p.Fill(Role.Gold, E(0, 0.9f, 0.42f, 0.08f) | B(0, 0.85f, 0.25f, 0.05f), 0.6f);
+            p.Fill(Role.Ink, L(0, -0.25f, 0, -0.35f, 0.025f));
+            p.Fill(Role.Fire, Q(0, -0.3f, -0.15f, -0.5f, 0, -0.85f, 0.18f, 0.01f), 1f);
+            p.Glow(0, -0.55f, 0.9f, 0.45f, Hue.Gold);
+        });
+
+        Def(Sym.Key, SymKind.Long, p =>
+        {
+            p.Fill(Role.Gold, R(0, -0.6f, 0.26f, 0.15f) | L(0, -0.34f, 0, 0.88f, 0.15f) | B(0.15f, 0.78f, 0.14f, 0.06f) | B(0.12f, 0.56f, 0.1f, 0.05f));
+            p.Fill(Role.Gold, R(0, -0.6f, 0.13f, 0.03f), 0.5f);
+        });
+
+        Def(Sym.Lock, SymKind.Plain, p =>
+        {
+            p.Fill(Role.Metal, A(0, -0.25f, 0.38f, 0.14f, Pi, Pi * 2) | L(-0.38f, -0.25f, -0.38f, 0.05f, 0.14f) | L(0.38f, -0.25f, 0.38f, 0.05f, 0.14f), 0.62f);
+            p.Fill(Role.Gold, B(0, 0.42f, 0.6f, 0.45f, 0.1f), 0.68f);
+            p.Fill(Role.Ink, C(0, 0.32f, 0.1f) | P(-0.06f, 0.35f, 0.06f, 0.35f, 0.09f, 0.65f, -0.09f, 0.65f));
+        });
+
+        Def(Sym.Bell, SymKind.Plain, p =>
+        {
+            var bell = P(-0.32f, -0.55f, 0.32f, -0.55f, 0.42f, 0.25f, 0.75f, 0.62f, -0.75f, 0.62f, -0.42f, 0.25f) | E(0, -0.55f, 0.32f, 0.2f);
+            p.Fill(Role.Gold, bell, 0.72f);
+            p.Fill(Role.Gold, R(0, -0.82f, 0.1f, 0.06f) | B(0, 0.62f, 0.78f, 0.06f, 0.03f), 0.55f);
+            p.Fill(Role.Metal, C(0.12f, 0.78f, 0.12f), 0.65f);
+            p.Fill(Role.Bone, A(0, 0.1f, 1.0f, 0.04f, -Pi * 0.18f, Pi * 0.0f) | A(0, 0.1f, 1.0f, 0.04f, Pi * 1.0f, Pi * 1.18f), 0.5f);
+        });
+    }
+}

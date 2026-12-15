@@ -1,24 +1,24 @@
 #nullable disable
 using Cathedral.Game.AreaArt;
 
-namespace MindArtTool;
+namespace Cathedral.Game.MindArt;
 
 /// <summary>
 /// The minds under trial. Each is a field (the abstract, psychedelic ground that carries the mind's
 /// temper) and a motif (the thing a player would name it by), both in local coordinates. Written by
 /// hand from each mind's PersonaTone and MenuDescription.
 /// </summary>
-public static class Minds
+public static partial class Minds
 {
     static float Fract(float x) => x - MathF.Floor(x);
     static float Smooth(float a, float b, float x) { float t = Math.Clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
 
-    public static readonly Mind[] All =
+    public static readonly MindRecipe[] All =
     {
         // ── Nightwalking: the feet and ears that know a place without its light ──
-        new Mind
+        new MindRecipe
         {
-            Id = "nightwalking", Name = "Nightwalking", Main = Hue.Grey, Accent = Hue.Purple, Fold = 4,
+            Id = "nightwalking", Frame = Frame.Tunnel, Name = "Nightwalking", Main = Hue.Grey, Accent = Hue.Purple, Fold = 4,
             Persona = "a sure-footed creature of unlit passages that hears the shape of a room",
             Sample = "Twelve steps from the yard door, then the cold. The floor rings here: flagstone, a passage. The draught is the open door, and it breathes on the left cheek. We go through it without a light.",
             Field = v =>
@@ -71,9 +71,9 @@ public static class Minds
         },
 
         // ── Algebraic Analysis: everything reduced to variables, patterns, transformations ──
-        new Mind
+        new MindRecipe
         {
-            Id = "algebraic_analysis", Name = "Algebraic Analysis", Main = Hue.Grey, Accent = Hue.Gold, Fold = 4,
+            Id = "algebraic_analysis", Frame = Frame.Folio, Name = "Algebraic Analysis", Main = Hue.Grey, Accent = Hue.Gold, Fold = 4,
             Persona = "a cold, abstract thinker who reduces everything to variables, patterns, and mathematical transformations",
             Sample = "Let the guard be g and the door d. The guard turns every forty breaths; the door is twelve paces off. Twelve paces take nine breaths. The inequality holds. Strip the fear out of it and it is a small problem.",
             Field = v =>
@@ -112,9 +112,9 @@ public static class Minds
         },
 
         // ── Astronomy: the embers, their returns, the eggmoons that name the worlds ──
-        new Mind
+        new MindRecipe
         {
-            Id = "astronomy", Name = "Astronomy", Main = Hue.Gold, Accent = Hue.Purple, Fold = 0,
+            Id = "astronomy", Frame = Frame.Folio, Name = "Astronomy", Main = Hue.Gold, Accent = Hue.Purple, Fold = 0,
             Persona = "a star-watcher who tells the hour from the heavens",
             Sample = "The third ember has cleared the roof-ridge, so it is past the middle of the night. Low in the east the green-veined eggmoon is rising: that is the world called Ashvale, and it rises late this month.",
             Field = v =>
@@ -157,9 +157,9 @@ public static class Minds
         },
 
         // ── Augury: reads birds and reads people ──
-        new Mind
+        new MindRecipe
         {
-            Id = "augury", Name = "Augury", Main = Hue.Gold, Accent = Hue.Purple, Fold = 0,
+            Id = "augury", Frame = Frame.Lancet, Name = "Augury", Main = Hue.Gold, Accent = Hue.Purple, Fold = 0,
             Persona = "an augur who reads birds and reads people",
             Sample = "Three crows went over from the left, low, and none of them called. A bad sign for a bargain. The innkeeper has the same look: he talks to the window and not to us.",
             Field = v =>
@@ -198,9 +198,9 @@ public static class Minds
         },
 
         // ── Blood Lust: more dangerous with every blow ──
-        new Mind
+        new MindRecipe
         {
-            Id = "blood_lust", Name = "Blood Lust", Main = Hue.Purple, Accent = Hue.Grey, Fold = 8,
+            Id = "blood_lust", Frame = Frame.Shards, Name = "Blood Lust", Main = Hue.Purple, Accent = Hue.Grey, Fold = 8,
             Persona = "a fighter intoxicated by bloodshed who grows more dangerous with every blow struck",
             Sample = "He bleeds from the ear and it only makes the next blow come quicker. Again. The arm is not tired, the arm has never been less tired. Again, before he gets his feet.",
             Field = v =>
@@ -241,9 +241,9 @@ public static class Minds
         },
 
         // ── Gluttony: the smell of pies and stews from a long way off ──
-        new Mind
+        new MindRecipe
         {
-            Id = "gluttony", Name = "Gluttony", Main = Hue.Gold, Accent = Hue.Grey, Fold = 6,
+            Id = "gluttony", Frame = Frame.Pyre, Name = "Gluttony", Main = Hue.Gold, Accent = Hue.Grey, Fold = 6,
             Persona = "a soul that catches the smell of pies and stews from a long way off",
             Sample = "Mutton, and onions gone soft in the fat, and something with cloves. Down the lane, the door with the bench outside it. Whatever we came for can wait until there is a bowl in front of us.",
             Field = v =>
@@ -274,9 +274,9 @@ public static class Minds
         },
 
         // ── Mycology: decomposition, symbiosis, connections everywhere ──
-        new Mind
+        new MindRecipe
         {
-            Id = "mycology", Name = "Mycology", Main = Hue.Purple, Accent = Hue.Grey, Fold = 6,
+            Id = "mycology", Frame = Frame.Vision, Name = "Mycology", Main = Hue.Purple, Accent = Hue.Grey, Fold = 6,
             Persona = "a quiet fungal expert who sees decomposition, symbiosis, and mycological connections everywhere",
             Sample = "The stump is not dead, it is being eaten slowly and politely. Those pale caps at its foot are the visible tenth of something that runs under the whole bank, as far as the alders.",
             Field = v =>
@@ -313,9 +313,9 @@ public static class Minds
         },
 
         // ── Lockpicking: a mechanism read by touch alone ──
-        new Mind
+        new MindRecipe
         {
-            Id = "lockpicking", Name = "Lockpicking", Main = Hue.Gold, Accent = Hue.Grey, Fold = 12,
+            Id = "lockpicking", Frame = Frame.Emblem, Name = "Lockpicking", Main = Hue.Gold, Accent = Hue.Grey, Fold = 12,
             Persona = "a quiet pair of hands that learnt their craft on dormitory doors with a stolen hairpin",
             Sample = "Five pins. The third is stiff, so it binds first; lift it until it gives, and hold the tension. Fourth. The second sets with a sound like a fingernail on a tooth. Now the last, and gently.",
             Field = v =>
@@ -354,9 +354,9 @@ public static class Minds
         },
 
         // ── Reverence: what has been set apart ──
-        new Mind
+        new MindRecipe
         {
-            Id = "reverence", Name = "Reverence", Main = Hue.Gold, Accent = Hue.Grey, Fold = 0,
+            Id = "reverence", Frame = Frame.Lancet, Name = "Reverence", Main = Hue.Gold, Accent = Hue.Grey, Fold = 0,
             Persona = "an instinctive respect for consecrated ground that operates whether or not anyone is watching",
             Sample = "Someone has swept this threshold, and recently. The stone is worn into a dip where a great many people have stood still. Lower the voice. Whatever is kept here is not ours to take.",
             Field = v =>
@@ -396,9 +396,9 @@ public static class Minds
         },
 
         // ── Birdsong: a wood's singing overheard, and its silence ──
-        new Mind
+        new MindRecipe
         {
-            Id = "birdsong", Name = "Birdsong", Main = Hue.Grey, Accent = Hue.Gold, Fold = 0,
+            Id = "birdsong", Frame = Frame.Vision, Name = "Birdsong", Main = Hue.Grey, Accent = Hue.Gold, Fold = 0,
             Persona = "an ear that treats a wood's singing as a conversation it is overhearing",
             Sample = "The wren is shouting its ground from the holly, the same phrase over and over. The thrushes have stopped. Everything on the far side of the stream has stopped. Something has gone in there.",
             Field = v =>
@@ -449,9 +449,9 @@ public static class Minds
         },
 
         // ── Charnel Sense: knows too much about death, by the nose ──
-        new Mind
+        new MindRecipe
         {
-            Id = "charnel_sense", Name = "Charnel Sense", Main = Hue.Purple, Accent = Hue.Grey, Fold = 6,
+            Id = "charnel_sense", Frame = Frame.Vision, Name = "Charnel Sense", Main = Hue.Purple, Accent = Hue.Grey, Fold = 6,
             Persona = "a nose that knows too much about death and cannot stop knowing it",
             Sample = "Under the lavender, under the lye: three days, perhaps four, and not an animal. It was cleaned up in a hurry by somebody who does not usually clean. The smell is in the floorboards now.",
             Field = v =>
@@ -485,9 +485,9 @@ public static class Minds
         },
 
         // ── Awe: the stillness in front of enormous things ──
-        new Mind
+        new MindRecipe
         {
-            Id = "awe", Name = "Awe", Main = Hue.Gold, Accent = Hue.Grey, Fold = 0,
+            Id = "awe", Frame = Frame.Lancet, Name = "Awe", Main = Hue.Gold, Accent = Hue.Grey, Fold = 0,
             Persona = "a stillness in front of enormous things that other people mistake for dawdling",
             Sample = "The peak takes up half the sky and does not care that we are here. The trouble at the inn this morning is very small from this side of the valley. Stand a while. It will still be small after.",
             Field = v =>
@@ -529,9 +529,9 @@ public static class Minds
         },
 
         // ── Busking: a street performer who knows when to pass the hat ──
-        new Mind
+        new MindRecipe
         {
-            Id = "busking", Name = "Busking", Main = Hue.Gold, Accent = Hue.Purple, Fold = 8,
+            Id = "busking", Frame = Frame.Aura, Name = "Busking", Main = Hue.Gold, Accent = Hue.Purple, Fold = 8,
             Persona = "a street performer who knows when to pass the hat",
             Sample = "A good corner: the well draws the water-carriers, and they have to wait their turn. Three balls first, to stop them, then the song with the chorus they all know. The hat goes round before the last verse, never after.",
             Field = v =>
@@ -571,9 +571,9 @@ public static class Minds
         },
 
         // ── Empathy: what passes between two people who say nothing ──
-        new Mind
+        new MindRecipe
         {
-            Id = "empathy", Name = "Empathy", Main = Hue.Purple, Accent = Hue.Gold, Fold = 6,
+            Id = "empathy", Frame = Frame.Inkblot, Name = "Empathy", Main = Hue.Purple, Accent = Hue.Gold, Fold = 6,
             Persona = "a reader of hearts who feels what others will not say",
             Sample = "The smile stays on his mouth and leaves his eyes. Whatever he lost, he lost it this week, and he has told nobody yet. Ask about the boy, and then say nothing for a while.",
             Field = v =>
@@ -622,9 +622,9 @@ public static class Minds
         },
 
         // ── Dread: the wrongness felt before its cause ──
-        new Mind
+        new MindRecipe
         {
-            Id = "dread", Name = "Dread", Main = Hue.Purple, Accent = Hue.Grey, Fold = 0,
+            Id = "dread", Frame = Frame.Shadow, Name = "Dread", Main = Hue.Purple, Accent = Hue.Grey, Fold = 0,
             Persona = "a physical certainty that something is wrong, arriving well before any reason for it",
             Sample = "The room is too quiet for a room with a fire in it. Nothing has moved, and that is the trouble. The back of the neck knows it before the eyes do. Leave by the way we came.",
             Field = v =>
@@ -674,9 +674,9 @@ public static class Minds
         },
 
         // ── Fealty: everything measured against an oath ──
-        new Mind
+        new MindRecipe
         {
-            Id = "fealty", Name = "Fealty", Main = Hue.Gold, Accent = Hue.Purple, Fold = 8, Column = ColumnOrder.Ionic,
+            Id = "fealty", Frame = Frame.Plinth, Name = "Fealty", Main = Hue.Gold, Accent = Hue.Purple, Fold = 8, Column = ColumnOrder.Ionic,
             Persona = "a sworn man who measures everything against his oath",
             Sample = "The steward wants the gate opened, and the steward is not the lord. What was sworn was sworn to the house, before witnesses, on the iron. The gate stays shut until he comes.",
             Field = v =>

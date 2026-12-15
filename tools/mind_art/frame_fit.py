@@ -62,7 +62,7 @@ for path in glob.glob(os.path.join(root, "src/game/narrative/fit/data/MindAffini
 minds = {}
 for path in glob.glob(os.path.join(root, "src/game/narrative/modimentis/*.cs")):
     text = open(path, encoding="utf-8").read()
-    parts = re.split(r"\bclass\s+(\w+)\s*:\s*ModusMentis\b", text)
+    parts = re.split(r"\bclass\s+(\w+)\s*:\s*\w*ModusMentis\b", text)
     for cls, body in zip(parts[1::2], parts[2::2]):
         mid = re.search(r'ModusMentisId\s*=>\s*"([^"]+)"', body)
         name = re.search(r'DisplayName\s*=>\s*"([^"]+)"', body)

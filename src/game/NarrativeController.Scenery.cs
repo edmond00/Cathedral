@@ -25,7 +25,8 @@ public partial class NarrativeController
     private PreviewPart? _scenePart;
 
     /// <summary>Whether the box on screen is the scene box.</summary>
-    private bool SceneBoxUp => _scenePart != null && _previewSession.IsActive && _previewSession.Snapshot().Title == _scenePart.Title;
+    private bool SceneBoxUp => _scenePart != null && _previewSession.IsActive && _previewSession.Snapshot() is var snap
+                               && snap.Title == _scenePart.Title && snap.Picture is not { IsMind: true };
 
     /// <summary>
     /// Whether the scene box opens by itself. Not under <c>--cli</c> unless asked

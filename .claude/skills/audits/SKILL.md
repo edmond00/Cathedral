@@ -1,6 +1,6 @@
 ---
 name: audits
-description: The twenty-one headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --fit-audit, --fit-sample, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit, --forbidden-words-audit and --area-art-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a row of the fit tables (or anything that needs one: a mind, a kind of point of interest or area, an archetype, a combinable item, a verb, a dialogue reply), a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, the Layer 1 forbidden-word list, an area kind or its picture generator, or a batch of scene content, and to find out which audit covers a change.
+description: The twenty-two headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --fit-audit, --fit-sample, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit, --forbidden-words-audit, --area-art-audit and --mind-art-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a row of the fit tables (or anything that needs one: a mind, a kind of point of interest or area, an archetype, a combinable item, a verb, a dialogue reply), a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, the Layer 1 forbidden-word list, an area kind or its picture generator, a mind's picture (its sigil, a symbol, a ground, a frame), or a batch of scene content, and to find out which audit covers a change.
 ---
 
 # The audits
@@ -213,7 +213,9 @@ optional now (nothing in a played game reads a word vector any more): without it
 and checks only the props phrase. The rules and why are in the `fit-data` skill ("Writing the
 voice"); `tools/prompts/persona_lint.py --text "…"` checks a wording before it goes in.
 
-Run it after adding or editing a modus mentis, a fighting skill, an organ, or a body region.
+Run it after adding or editing a modus mentis, a fighting skill, an organ, or a body region. A new
+modus mentis also needs its picture: a line in `tools/mind_art/sigils.tsv` and `--mind-art-audit`
+(below; the `mind-art` skill).
 
 ### Checking the fit tables
 
@@ -730,6 +732,33 @@ no picture and says so only on stderr, so this fails (✗):
 It notes the generator classes nothing registers and prints the five slowest draws. It draws the
 generators in parallel and takes about three minutes on a debug build at 160x80 (it took
 fifteen seconds at 80x40); its "slowest" times are inflated by drawing in parallel.
+
+### Checking the mind pictures
+
+```bash
+dotnet run -- --mind-art-audit
+```
+
+Every modus mentis has a picture over the texts it writes (see the `mind-art` skill): drawn by hand in
+`src/game/art/mind/Bespoke.cs`, or a sigil in `Table.cs`, which `tools/mind_art/draft_table.py`
+writes from `tools/mind_art/sigils.tsv`. A mind with neither is drawn from a sigil made up from its
+id and a drawing that throws leaves the box without a picture, both saying so only on stderr, so this
+fails (✗):
+
+- a modus mentis with no drawing and no sigil — **adding a mind means adding its line to
+  `sigils.tsv`** and running `draft_table.py` — and a drawing or a sigil whose id no mind has (one
+  renamed or removed), or a mind with both;
+- a sigil naming a symbol nothing draws, two sigils of the same two symbols, two minds drawn alike;
+- a picture that throws, draws another size than 80x60 (`MindPictures.Width`/`Height`, the room of
+  40x30 in half cells), draws almost nothing, has a cell of a fourth hue, or **comes out differently
+  when drawn twice**: one mind is one picture in every run, and a drawing that differs means some
+  state of the kit is not seeded from the mind's id (or is shared between threads: it draws every
+  mind in parallel, twice);
+- a title (the name and ten level marks) wider than the box the picture makes.
+
+It reads the registry's minds and the one built from a run's state (`ChildhoodMemoryModusMentis`),
+notes the symbols no sigil uses, counts the minds of each frame and prints the five slowest draws.
+About twenty seconds on a debug build; its times are inflated by drawing in parallel.
 
 ### Checking buildings, scenes and NPC schedules
 

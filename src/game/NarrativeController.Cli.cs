@@ -599,6 +599,9 @@ public partial class NarrativeController
         return (s.Active, s.Title, s.DisplayText, s.Complete);
     }
 
+    /// <summary>The preview box as the renderer reads it: its picture among the rest (<c>inspect picture</c>).</summary>
+    public Cathedral.Game.Narrative.Preview.PreviewSnapshot CliPreviewSnapshot() => _previewSession.Snapshot();
+
     /// <summary>The preview box's [ CONTINUE ] region, when generation is done.</summary>
     public (bool Present, int X, int Y, int Width) CliPreviewContinue() =>
         (_previewContinueRegion.Width > 0, _previewContinueRegion.X, _previewContinueRegion.Y, _previewContinueRegion.Width);

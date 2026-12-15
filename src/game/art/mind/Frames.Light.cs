@@ -1,7 +1,7 @@
 #nullable disable
 using Cathedral.Game.AreaArt;
 
-namespace MindArtTool;
+namespace Cathedral.Game.MindArt;
 
 public static partial class Frames
 {
@@ -20,7 +20,7 @@ public static partial class Frames
     // The id picks, in this order: the form, how many tongues, how tall, how sharp, how they sway,
     // the wind, cold tips, the sparks.
 
-    static string Pyre(V v, Mind m, int look)
+    static string Pyre(V v, MindRecipe m, int look)
     {
         int w = v.W, h = v.H;
         var k = v.C.Sub("pyre-look");
@@ -147,7 +147,7 @@ public static partial class Frames
     // cast two shadows, each lit by the other light. The id picks, in this order: the light, its
     // side, how much larger the shadow, its stretch, how soft, the rays, how far apart two lights.
 
-    static string Shadow(V v, Mind m, int look)
+    static string Shadow(V v, MindRecipe m, int look)
     {
         int w = v.W, h = v.H;
         var k = v.C.Sub("shadow-look");
@@ -213,10 +213,12 @@ public static partial class Frames
             };
             float reach = mS * 1.35f * s * stretch;
             v.Inside = (x, y) => V.Len(x - scx, y - scy) < reach;
+            v.PreReach = V.Len(scx - mx, scy - my) + reach;
             v.BeginMotif();
             m.Motif(v);
             v.Inside = (x, y) => true;
             v.Pre = null;
+            v.PreReach = 4;
             var mask = new float[pw * ph];
             for (int i = 0; i < mask.Length; i++) mask[i] = v.C.Px[i].M >= v.MotifFrom ? 1 : 0;
             Array.Copy(px0, v.C.Px, px0.Length);
