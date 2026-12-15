@@ -7,14 +7,17 @@ namespace MindArtTool;
 public enum Hue { Grey, Gold, Purple }
 
 /// <summary>
-/// How a mind's picture is framed — the three directions under trial.
+/// How a mind's picture is framed — the five directions under trial.
 /// <list type="bullet">
 /// <item><b>Emblem</b>: a medallion, the field folded into a kaleidoscope round the motif, a ring of signs.</item>
 /// <item><b>Vision</b>: the field fills the picture, warped like a liquid light show, the motif melting in it.</item>
-/// <item><b>Head</b>: a head in profile, the field and the motif seen inside the skull, the dark outside.</item>
+/// <item><b>Lancet</b>: a pointed window in a dark wall, the field and the motif as stained glass between leads.</item>
+/// <item><b>Folio</b>: a page of a palimpsest, the motif an illumination in a ruled panel, the mind's own words
+/// round it and an older, scraped text in runes showing through.</item>
+/// <item><b>Shards</b>: the vision struck like a mirror, its shards knocked askew round the point of impact.</item>
 /// </list>
 /// </summary>
-public enum Frame { Emblem, Vision, Head }
+public enum Frame { Emblem, Vision, Lancet, Folio, Shards }
 
 /// <summary>
 /// The kit a mind's picture is painted with. Everything a recipe draws is placed in <b>local</b>
@@ -57,8 +60,15 @@ public sealed class V
 
     public byte Mat(string name, string[] ramp, Edge e = Edge.None, int z = 1, float bg = 1f) => C.Mat(name, ramp, e, z, bg: bg);
 
-    /// <summary>Local coordinates of a canvas point, as they are.</summary>
-    public (float u, float v) L(float x, float y) => ((x - Cx) / S, (y - Cy) / S);
+    /// <summary>A transform of canvas points ahead of everything placed (the shards' knocks); null for none.</summary>
+    public Func<float, float, (float x, float y)> Pre;
+
+    /// <summary>Local coordinates of a canvas point, through <see cref="Pre"/>.</summary>
+    public (float u, float v) L(float x, float y)
+    {
+        if (Pre != null) (x, y) = Pre(x, y);
+        return ((x - Cx) / S, (y - Cy) / S);
+    }
 
     /// <summary>Local coordinates for a field: folded into a wedge for the emblem, bent for the vision.</summary>
     public (float u, float v) FL(float x, float y)

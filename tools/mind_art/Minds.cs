@@ -382,6 +382,8 @@ public static class Minds
                 byte light = v.Mat("sanctum", MRamps.Glow, Edge.None, 7, bg: 1.4f);
                 v.Shape(light, (u, w) => Arch(u, w, 0.36f, -0.2f, 0.92f), (u, w, d) => 0.35f + 0.55f * MathF.Exp(-V.Len(u, w - 0.35f) * 1.6f), Hue.Gold, 0.85f);
                 byte stone = v.Mat("arch", MRamps.Solid, Edge.Contour, 8, bg: 0.8f);
+                // In a window the window is the arch: a recipe may know its frame.
+                if (v.F != Frame.Lancet)
                 v.Shape(stone, (u, w) => Arch(u, w, 0.52f, -0.2f, 0.95f) > 0 && Arch(u, w, 0.36f, -0.2f, 0.92f) <= 0 ? 1 : -1,
                     (u, w, d) => 0.3f + 0.25f * v.N.Value(u * 14, w * 14) - 0.15f * MathF.Max(0, u), Hue.Grey, 0.3f);
                 // A flame on the sill, small and steady.

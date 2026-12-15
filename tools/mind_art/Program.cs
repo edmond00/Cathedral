@@ -5,14 +5,14 @@ using System.Text.RegularExpressions;
 using Cathedral.Game.AreaArt;
 using MindArtTool;
 
-// dotnet run -c Release -- <out.json> [size=80x60] [minds=.] [frames=emblem,vision,head]
+// dotnet run -c Release -- <out.json> [size=80x60] [minds=.] [frames=emblem,vision,lancet,folio,shards]
 // Draws the trial's minds in each frame and writes them in the area tool's JSON (for sheet.py and
 // tools/mind_art/mock.py). The pictures are fixed: one mind, one picture, whatever the run.
 
 string outPath = args.Length > 0 ? args[0] : "minds.json";
 var size = (args.Length > 1 ? args[1] : "80x60").Split('x').Select(int.Parse).ToArray();
 var filter = new Regex(args.Length > 2 ? args[2] : ".", RegexOptions.IgnoreCase);
-var frames = (args.Length > 3 ? args[3] : "emblem,vision,head").Split(',').Select(f => Enum.Parse<Frame>(f, true)).ToArray();
+var frames = (args.Length > 3 ? args[3] : "emblem,vision,lancet,folio,shards").Split(',').Select(f => Enum.Parse<Frame>(f, true)).ToArray();
 
 var json = new StringBuilder("[");
 bool first = true;
