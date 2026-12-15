@@ -168,15 +168,194 @@ public static class Sky
     /// carry its reflection.</summary>
     public enum Daylight { Veil, Cluster, HatchedEgg }
 
-    public static string Caption(Daylight d, Tod tod) => tod == Tod.Night ? "" : d switch
+    public static string Caption(Daylight d, Tod tod, bool jelly = false) => (tod == Tod.Night ? "" : d switch
     {
         Daylight.Veil => ", veiled light",
         Daylight.Cluster => ", a knot of suns",
         _ => ", hatched day-egg",
-    };
+    }) + (jelly ? ", " + JellyNote : "");
 
-    /// <summary>The sky's bodies. Returns where the light is (for reflections) and what gives the day.</summary>
-    public static (float x, float y, float r, Daylight light) Heavens(Canvas c, Tod tod, float horizon)
+    // ── The jellyfish ──
+    // The worlds are eggs laid by the giant jellyfish of the cosmic sea, and a world that hatches
+    // becomes one. Varam's, hatched in 1703, "can be seen, on certain nights, as a faint drifting
+    // veil" (lore/03_world_science.md). A rare sky has one: a translucent bell with its meridians and
+    // the four rings of its gonads, the frilled arms under it and the threads trailing far below. It
+    // shows at night, as a ghost at dawn and dusk, and not at all by day. It is the seed's, from a
+    // stream of its own and placed whatever the hour, so it does not move as the hours pass; the
+    // lesser bodies keep clear of its bell, and a sky without one is what it always was.
+
+    /// <summary>The share of skies that hold a jellyfish.</summary>
+    public const float JellyChance = 0.06f;
+    public const string JellyNote = "a jellyfish adrift in the sky";
+
+    /// <summary>Where the seed's jellyfish is and what it is made of, whatever the hour; null for the
+    /// skies that have none, or no room for one.</summary>
+    public readonly struct JellyPlan
+    {
+        public readonly float Cx, Cy, Rx, Ry, Tilt, Drift, Clover, Glow;
+        public readonly int Canals;
+        public readonly (float a, float len, float ph, float w)[] Arms;
+        public readonly (float a, float len, float ph, float sway, float trail, float freq, int gapSeed)[] Threads;
+
+        public JellyPlan(float cx, float cy, float rx, float ry, float tilt, float drift, float clover, float glow, int canals,
+            (float, float, float, float)[] arms, (float, float, float, float, float, float, int)[] threads)
+        {
+            Cx = cx; Cy = cy; Rx = rx; Ry = ry; Tilt = tilt; Drift = drift; Clover = clover; Glow = glow; Canals = canals;
+            Arms = arms; Threads = threads;
+        }
+
+        /// <summary>Whether a body of radius r at (x, y) would stand over the bell or the root of its arms.</summary>
+        public bool Covers(float x, float y, float r)
+            => MathF.Abs(x - Cx) < Rx * 1.2f + r * 1.3f && y - r * 1.3f < Cy + Ry * 0.5f && y + r * 1.3f > Cy - Ry * 1.2f;
+    }
+
+    public static JellyPlan? PlanJellyfish(Canvas c, float horizon)
+    {
+        var jr = c.Sub("jellyfish");
+        if (!jr.Chance(JellyChance)) return null;
+        // Room for a bell and some of its threads; a picture with a sliver of sky has none.
+        if (horizon < c.H * 0.24f) return null;
+        int W = c.W;
+        // Large and high: the bell may rise out of the frame, its threads hanging across the sky.
+        float rx = MathF.Min(W * jr.R(0.09f, 0.16f), horizon * 0.62f), ry = rx * jr.R(0.55f, 0.72f);
+        float tilt = jr.R(-0.35f, 0.35f);
+        float cx = jr.R(rx * 1.2f, W - rx * 1.2f);
+        float cy = jr.R(ry * 0.75f, ry * 1.05f + horizon * 0.12f);
+        float drift = jr.R(0.15f, 0.45f) * (jr.Chance(0.5f) ? 1 : -1);   // the threads trail behind it
+        var arms = new (float, float, float, float)[4];
+        for (int i = 0; i < arms.Length; i++)
+            arms[i] = ((i - 1.5f) * rx * 0.1f, ry * jr.R(1.4f, 2.4f), jr.R(0, MathF.Tau), rx * jr.R(0.08f, 0.12f));
+        int nThreads = jr.I(7, 12);
+        var threads = new (float, float, float, float, float, float, int)[nThreads];
+        for (int i = 0; i < nThreads; i++)
+            threads[i] = ((i + jr.R(0.25f, 0.75f)) / nThreads * 2 - 1, ry * jr.R(2.6f, 5.5f), jr.R(0, MathF.Tau),
+                          jr.R(0.12f, 0.3f), jr.R(0.5f, 1.3f), jr.R(2.2f, 4.2f), jr.I(0, 1 << 20));
+        int canals = jr.I(5, 8);
+        float clover = jr.R(0, MathF.Tau);
+        float glow = jr.R(0.85f, 1.15f);
+        return new JellyPlan(cx, cy, rx, ry, tilt, drift, clover, glow, canals, arms, threads);
+    }
+
+    /// <summary>Paints the jellyfish if the hour shows it. Returns whether it was drawn.</summary>
+    public static bool DrawJellyfish(Canvas c, Tod tod, float horizon, JellyPlan j)
+    {
+        float cx = j.Cx, cy = j.Cy, rx = j.Rx, ry = j.Ry, tilt = j.Tilt, drift = j.Drift, clover = j.Clover, glow = j.Glow;
+        int canals = j.Canals;
+        var arms = j.Arms;
+        var threads = j.Threads;
+
+        float vis = tod switch { Tod.Night => 1f, Tod.Day => 0f, _ => 0.45f };
+        if (vis <= 0) return false;
+        vis *= glow;
+
+        float cs = MathF.Cos(tilt), sn = MathF.Sin(tilt);
+        // Local coordinates: a across the bell, b down its axis from the rim's centre.
+        (float a, float b) Local(float x, float y) { float dx = x - cx, dy = y - cy; return (dx * cs - dy * sn, dx * sn + dy * cs); }
+        (float x, float y) World(float a, float b) => (cx + a * cs + b * sn, cy - a * sn + b * cs);
+
+        byte bell = c.Mat("jellyfish", new[] { " ", " ", ".", "·", ":", "∴" }, Edge.None, 1, bg: 1.8f);
+        byte strand = c.Mat("jellyThreads", new[] { "." }, Edge.Linear, 2);
+        // Night tints it a cold pale violet; the light it feeds on gathers gold in its gonads.
+        void Add(ref Px p, float k, float yT, float pT)
+        {
+            p.L = MathF.Min(1, p.L + k);
+            float m = MathF.Min(1, k * 2.2f);
+            p.Y += (yT - p.Y) * m; p.P += (pT - p.P) * m;
+        }
+
+        // A faint halo: the veil the Beatildists watch for.
+        c.Glow(cx, cy - ry * 0.4f, rx * 2.1f, 0.07f * vis, 0.1f, 0.6f, 1.3f);
+
+        // The frilled arms first, so the bell is seen through over their roots.
+        foreach (var (a0, len, ph, w) in arms)
+        {
+            int steps = 20;
+            for (int i = 0; i < steps; i++)
+            {
+                float t0 = i / (float)steps, t1 = (i + 1) / (float)steps;
+                float A(float t) => a0 * (1 + t * 2.2f) + MathF.Sin(t * 6 + ph) * rx * 0.1f * t + drift * t * len * 0.4f;
+                var (xa, ya) = World(A(t0), -ry * 0.15f + t0 * len);
+                var (xb, yb) = World(A(t1), -ry * 0.15f + t1 * len);
+                float width = w * (1 - t0 * 0.55f) * (0.65f + 0.35f * MathF.Sin(t0 * 31 + ph));
+                c.Paint((float x, float y, ref Px p) =>
+                {
+                    if (y > horizon) return;
+                    float dx = xb - xa, dy = yb - ya, l2 = dx * dx + dy * dy + 1e-6f;
+                    float u = Math.Clamp(((x - xa) * dx + (y - ya) * dy) / l2, 0, 1);
+                    float ex = x - (xa + u * dx), ey = y - (ya + u * dy);
+                    float d = MathF.Sqrt(ex * ex + ey * ey) / MathF.Max(0.35f, width);
+                    if (d >= 1) return;
+                    p.M = bell;
+                    Add(ref p, vis * 0.26f * (1 - d * d) * (1 - t0 * 0.75f), 0.15f, 0.45f);
+                }, MathF.Min(xa, xb) - width - 1, MathF.Min(ya, yb) - width - 1, MathF.Max(xa, xb) + width + 1, MathF.Max(ya, yb) + width + 1);
+            }
+        }
+
+        // The bell: a dome whose edge and meridians catch the light, its rim scalloped.
+        float ext = MathF.Max(rx, ry) * 1.3f;
+        c.Paint((float x, float y, ref Px p) =>
+        {
+            if (y > horizon) return;
+            var (a, b) = Local(x, y);
+            float an = a / rx;
+            if (MathF.Abs(an) > 1) return;
+            float scallop = 0.09f * ry * (0.5f + 0.5f * MathF.Cos(an * MathF.PI * 9));
+            if (b > scallop || b < -ry) return;
+            float bn = MathF.Min(0, b) / ry;
+            float r2 = an * an + bn * bn;
+            if (r2 > 1) return;
+            float half = MathF.Sqrt(MathF.Max(1e-4f, 1 - bn * bn));
+            float lon = MathF.Asin(Math.Clamp(an / half, -1, 1));             // the meridian through here
+            float fr = lon / MathF.PI * canals;
+            float meridian = MathF.Max(0, 1 - MathF.Abs(fr - MathF.Round(fr)) * 2 * half * rx / 0.9f);
+            float edge = MathF.Pow(MathF.Sqrt(r2), 6);
+            float skirt = b > -ry * 0.06f ? 0.6f : 0;                         // the rim's band
+            // The four gonads, a clover about the axis, seen a little from below.
+            float gon = 0;
+            for (int g = 0; g < 4; g++)
+            {
+                float phi = clover + g * MathF.PI / 2;
+                float ga = MathF.Cos(phi) * 0.3f * rx, gb = -ry * 0.42f + MathF.Sin(phi) * 0.1f * ry;
+                float gr = rx * 0.13f;
+                float dd = MathF.Sqrt((a - ga) * (a - ga) + (b - gb) * (b - gb) * 4f) / gr;
+                gon = MathF.Max(gon, MathF.Max(0, 1 - MathF.Abs(dd - 1) * 2.6f) * (0.7f + 0.3f * MathF.Sin(phi)));   // the nearer loops brighter
+            }
+            float k = 0.03f + 0.38f * edge + 0.2f * meridian * (1 - edge) + 0.22f * skirt;
+            p.M = bell;
+            Add(ref p, vis * k, 0.12f, 0.5f);
+            if (gon > 0) Add(ref p, vis * 0.3f * MathF.Min(1, gon), 0.8f, 0.25f);
+        }, cx - ext, cy - ext, cx + ext, cy + ext);
+
+        // The threads: fine lines from the rim, each swaying and trailing in its own way, thinning
+        // to a broken line and then to nothing.
+        foreach (var (an0, len, ph, sway, trail, freq, gapSeed) in threads)
+        {
+            float a0 = an0 * rx * 0.92f;
+            int steps = 22;
+            float px0 = 0, py0 = 0;
+            for (int i = 0; i <= steps; i++)
+            {
+                float t = i / (float)steps;
+                float a = a0 * (1 + t * 0.6f) + MathF.Sin(t * freq * MathF.PI + ph) * rx * sway * MathF.Min(1, t * 2.5f)
+                        + drift * trail * t * t * len * 0.8f;
+                var (x, y) = World(a, 0.05f * ry + t * len);
+                bool gap = t > 0.45f && Noise.Hash(i, gapSeed, c.Seed) % 100 < (int)(t * 70);
+                if (i > 0 && !gap && y < horizon && py0 < horizon)
+                {
+                    float fade = MathF.Pow(1 - t, 1.6f);
+                    c.Line(strand, px0, py0, x, y, 0.5f, MathF.Min(1, SkyL(py0) + vis * 0.3f * fade), 0.1f, 0.5f);
+                }
+                px0 = x; py0 = y;
+            }
+        }
+        return true;
+
+        float SkyL(float y) => At(tod, Math.Clamp(y / horizon, 0, 1)).L;
+    }
+
+    /// <summary>The sky's bodies. Returns where the light is (for reflections), what gives the day,
+    /// and whether a jellyfish shows (<see cref="DrawJellyfish"/>).</summary>
+    public static (float x, float y, float r, Daylight light, bool jelly) Heavens(Canvas c, Tod tod, float horizon)
     {
         var rng = c.Sub("heavens");
         byte mat = c.Mat("body", BodyRamp, Edge.Contour, 1, bg: 1.6f);
@@ -207,6 +386,10 @@ public static class Sky
         var path = new[] { ArcAt(0.1f), ArcAt(0.5f), ArcAt(0.9f) };
 
         // The lesser bodies, fixed in the sky, kept clear of the day-egg's path.
+        // The jellyfish is placed first, from its own stream, and the lesser bodies keep clear of its
+        // bell (a dark night side inside it read as an eye socket). With no jellyfish the test is
+        // always true and the sky is what it always was.
+        var jelly = PlanJellyfish(c, horizon);
         var minors = new List<Body>();
         int n = rng.I(2, 6);
         for (int tries = 0; minors.Count < n && tries < 60; tries++)
@@ -216,9 +399,13 @@ public static class Sky
             if (kind == BodyKind.Pearl) r *= 0.7f;
             float x = rng.R(r * 2, W - r * 2), y = rng.R(1 + r, horizon * 0.7f);
             bool clear = path.All(q => MathF.Abs(q.x - x) > dr * 1.6f + r * 2.4f + 2 || MathF.Abs(q.y - y) > dr + r * 1.6f + 1)
-                && minors.All(m => MathF.Abs(m.X - x) > m.R * 2.4f + r * 2.4f + 1 || MathF.Abs(m.Y - y) > m.R + r + 1);
+                && minors.All(m => MathF.Abs(m.X - x) > m.R * 2.4f + r * 2.4f + 1 || MathF.Abs(m.Y - y) > m.R + r + 1)
+                && (jelly is not { } j || !j.Covers(x, y, r));
             if (clear) minors.Add(RandomBody(rng, kind, x, y, r));
         }
+
+        // Behind the lesser bodies: it is further off than any of them, and larger than all.
+        bool jellyShown = jelly is { } jp && DrawJellyfish(c, tod, horizon, jp);
 
         float minorBright = tod switch { Tod.Day => 0.78f, Tod.Night => 1f, _ => 0.85f };
         float pNight = tod == Tod.Night ? 0.3f : 0;
@@ -232,7 +419,7 @@ public static class Sky
         if (tod == Tod.Night)
         {
             var big = minors.Count > 0 ? minors.OrderByDescending(m => m.R).First() : new Body { X = W / 2f, Y = horizon / 2, R = 1 };
-            return (big.X, big.Y, big.R, light);
+            return (big.X, big.Y, big.R, light, jellyShown);
         }
         var (ex, ey) = tod switch { Tod.Dawn => path[0], Tod.Day => path[1], _ => path[2] };
         bool low = tod != Tod.Day;
@@ -275,7 +462,7 @@ public static class Sky
                 DrawBody(c, day, ring, dayEgg, 1f, horizon, striped: low);
                 break;
         }
-        return (ex, ey, dr, light);
+        return (ex, ey, dr, light, jellyShown);
     }
 
     /// <summary>Clouds; with a hole, they part around that point (the day's light) instead of hiding it.</summary>

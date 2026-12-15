@@ -15,7 +15,7 @@ public sealed class CliffArt : AreaArtGenerator
         float orbX = rng.R(W * 0.6f, W * 0.85f); // kept so the layout stream is unchanged
         var orb = Sky.Heavens(c, tod, horizon);
         float cover = rng.R(0.3f, 0.5f);
-        Sky.Clouds(c, tod, 1, horizon * 0.8f, tod == Tod.Night ? 0.35f : cover, tod == Tod.Night ? null : (orb.x, orb.y, orb.r));
+        Sky.Clouds(c, tod, 1, horizon * 0.8f, tod == Tod.Night ? (orb.jelly ? 0.12f : 0.35f) : cover, tod == Tod.Night ? null : (orb.x, orb.y, orb.r));
 
         // A far headland across the water, paled by distance.
         var (sl, sy, sp) = Sky.At(tod, 0.95f);
@@ -125,7 +125,7 @@ public sealed class CliffArt : AreaArtGenerator
             c.Stamp(lx, (int)(horizon - 0.3f), '▪', 1f, 1f, 0);
         }
 
-        return $"{tod.ToString().ToLower()}{Sky.Caption(orb.light, tod)}";
+        return $"{tod.ToString().ToLower()}{Sky.Caption(orb.light, tod, orb.jelly)}";
     }
 }
 
@@ -325,7 +325,8 @@ public sealed class CropArt : AreaArtGenerator
         Sky.Stars(c, tod, horizon, 60);
         rng.R(0, 1); // kept so the layout stream is unchanged
         var sky = Sky.Heavens(c, tod, horizon);
-        Sky.Clouds(c, tod, 1, horizon * 0.85f, rng.R(0.25f, 0.45f), tod == Tod.Night ? null : (sky.x, sky.y, sky.r));
+        float cover = rng.R(0.25f, 0.45f);
+        Sky.Clouds(c, tod, 1, horizon * 0.85f, sky.jelly && tod == Tod.Night ? cover * 0.35f : cover, tod == Tod.Night ? null : (sky.x, sky.y, sky.r));
 
         // Hedges and a copse on the horizon, a farmhouse among them.
         var (sl, sy, sp) = Sky.At(tod, 1f);
@@ -351,6 +352,14 @@ public sealed class CropArt : AreaArtGenerator
                 p.M = house; p.L = sl * 0.25f + 0.06f; p.Y = sy * 0.3f; p.P = MathF.Max(sp * 0.5f, tod == Tod.Night ? 0.6f : 0);
             }, hx - 1, horizon - 7, hx + 6, horizon + 1);
             if (tod is Tod.Night or Tod.Dusk) { c.Glow(hx + 2, horizon - 1.5f, 2.5f, 0.4f, 1, 0); c.Stamp((int)(hx + 2), (int)(horizon - 1.5f), '▪', 1, 1, 0); }
+        }
+        // The location's landmark stands over the copse, where the field's own farmhouse is.
+        string landmark = null;
+        if (c.Around.NearLandmark)
+        {
+            var l = new Land(c, tod) { Horizon = horizon, Sun = (sky.x, sky.y, sky.r, sky.light) };
+            l.Landmark(Math.Clamp(copse, W * 0.2f, W * 0.8f));
+            landmark = string.Join(", ", l.Notes);
         }
 
         // The field in perspective: rows converge on a vanishing point on the horizon.
@@ -434,6 +443,6 @@ public sealed class CropArt : AreaArtGenerator
         int crows = rng.I(2, 6);
         if (tod != Tod.Night) Sky.Birds(c, crows, W * 0.1f, W * 0.9f, horizon * 0.25f, horizon * 0.7f, 0.12f);
         string kindName = kind.ToString().ToLower();
-        return $"{kindName}, {tod.ToString().ToLower()}{Sky.Caption(sky.light, tod)}";
+        return $"{kindName}, {tod.ToString().ToLower()}{Sky.Caption(sky.light, tod, sky.jelly)}{(landmark is { Length: > 0 } ? ", " + landmark : "")}";
     }
 }

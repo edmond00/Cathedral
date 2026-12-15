@@ -95,14 +95,14 @@ public partial class NarrativeController
             var mind = SceneMind();
             if (mind == null) return;
             bool waking = _scene.Phase == NarrationPhase.GetUp;
-            var art = AreaPictures.For(area, _locationId, period, waking ? AreaPictures.Sleeper : null, _scene.Cover);
+            var art = AreaPictures.For(area, _locationId, period, waking ? AreaPictures.Sleeper : null, _scene);
             // Seen before at another hour (this visit or an earlier one): the picture of that hour
             // dissolves into this one, as the time box turns one hour into the next.
             Cathedral.Game.AreaArt.Art? before = null;
             TimePeriod? from = null;
             if (!waking && art != null && _scene.SeenPeriods.TryGetValue(area.StableKey, out var last) && last != period)
             {
-                before = AreaPictures.For(area, _locationId, last, null, _scene.Cover);
+                before = AreaPictures.For(area, _locationId, last, null, _scene);
                 if (before != null) from = last;
             }
             if (!waking) _scene.SeenPeriods[area.StableKey] = period;

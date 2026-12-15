@@ -7,6 +7,8 @@ using Cathedral.Game.AreaArt;
 // ART_C=<0..1> in the environment overrides Converter.Contrast, to compare contrast levels.
 // ART_D=<0..1> overrides Converter.Darkness, to compare how dark the pictures are drawn.
 // ART_COVER=open|wooded|jungle draws every picture as standing in that country (Cover).
+// ART_CTX=landmark=Castle,near=0.8,terrain=Mountain,was=Temple,features=Rubble|Statue,sibling=1,siblings=4
+// draws every picture against those surroundings (Surround), as the game draws an area of such a place.
 //
 // Draws every area generator (or those whose name matches the filter) at each seed, size and hour,
 // times each one, and writes a self-contained gallery page plus the raw data beside it (<out>.json),
@@ -27,6 +29,24 @@ string beforePath = args.Length > 5 ? args[5] : null;
 if (float.TryParse(Environment.GetEnvironmentVariable("ART_C"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var artC)) Converter.Contrast = artC; // ART_C=0..1 draws at another contrast, for comparisons
 if (float.TryParse(Environment.GetEnvironmentVariable("ART_D"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var artD)) Converter.Darkness = artD; // ART_D=0..1 draws darker, for comparisons
 var cover = Enum.TryParse<Cover>(Environment.GetEnvironmentVariable("ART_COVER") ?? "", true, out var cv) ? cv : Cover.Open;
+Surround around = null;
+if (Environment.GetEnvironmentVariable("ART_CTX") is { Length: > 0 } ctx)
+{
+    var kv = ctx.Split(',').Select(p => p.Split('=')).ToDictionary(p => p[0].Trim().ToLower(), p => p.Length > 1 ? p[1].Trim() : "");
+    string V(string k) => kv.TryGetValue(k, out var v) ? v : null;
+    around = new Surround
+    {
+        Landmark = V("landmark") is { } lm ? Enum.Parse<Landmark>(lm, true) : Landmark.None,
+        Was = V("was") is { } w ? Enum.Parse<Landmark>(w, true) : Landmark.None,
+        Terrain = V("terrain") is { } t ? Enum.Parse<Terrain>(t, true) : Terrain.Unknown,
+        Near = V("near") is { } n ? float.Parse(n, System.Globalization.CultureInfo.InvariantCulture) : 0.6f,
+        Features = V("features") is { } f ? f.Split('|').Select(x => Enum.Parse<Feature>(x, true)).Aggregate(Feature.None, (a, b) => a | b) : Feature.None,
+        Sibling = V("sibling") is { } sb ? int.Parse(sb) : 0,
+        Siblings = V("siblings") is { } ss ? int.Parse(ss) : 1,
+        Salt = V("salt") is { } sl ? uint.Parse(sl) : 0,
+        Sea = V("sea") == "1",
+    };
+}
 var gens = typeof(AreaArtGenerator).Assembly.GetTypes()
     .Where(t => !t.IsAbstract && typeof(AreaArtGenerator).IsAssignableFrom(t))
     .Select(t => (AreaArtGenerator)Activator.CreateInstance(t))
@@ -49,7 +69,7 @@ foreach (var hour in hours)
     for (int r = 0; r < 3; r++)
     {
         var sw = Stopwatch.StartNew();
-        art = g.Generate(seed, W, H, hour, cover);
+        art = g.Generate(seed, W, H, hour, around, cover);
         times.Add(sw.Elapsed.TotalMilliseconds);
     }
     times.Sort();

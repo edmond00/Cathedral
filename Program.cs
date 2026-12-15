@@ -147,6 +147,9 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --npc-audit                        Print the NPC generation report (determinism, trait resolution, body/skill/inventory shape) and exit");
     Console.WriteLine("  --item-audit                       Print the item catalogue report (identity, reachability, weights, trade coverage) and exit");
     Console.WriteLine("  --area-art-audit                   Every area kind has a scene picture, and every picture draws (sizes, hues) and exit");
+    Console.WriteLine("  --area-art-tour <out.json> [filter] [ids] [hours] [all]");
+    Console.WriteLine("                                     Build every kind of location and draw its outdoor areas' pictures against");
+    Console.WriteLine("                                     their real surroundings, as the gallery's JSON (and <out>.spec.jsonl); exit");
     Console.WriteLine("  --building-audit                   Print the building/schedule report (section partition, locks, beds, hall staffing) and exit");
     Console.WriteLine("  --world-variant-audit              Print the world-variant report (land, fields, spawns, marooned spawns, regions) and exit");
     Console.WriteLine("  --coinage-audit [n] [out.json]     Generate n worlds' histories and report their coinages (3 to 10 a world, one for every realm); exit");
@@ -517,6 +520,16 @@ if (args.Length >= 1 && args[0] == "--building-audit")
 if (args.Length >= 1 && args[0] == "--area-art-audit")
 {
     Console.WriteLine(Cathedral.Game.AreaArt.AreaArtAudit.BuildReport());
+    return;
+}
+
+// Area art tour: build every kind of location and draw its areas' pictures as a visit would, against
+// the surroundings the build gives them, in the gallery's JSON format. Headless; a tool, not an audit.
+if (args.Length >= 2 && args[0] == "--area-art-tour")
+{
+    Console.WriteLine(Cathedral.Game.AreaArt.AreaArtTour.Run(args[1],
+        args.Length > 2 ? args[2] : ".", args.Length > 3 ? args[3] : "11", args.Length > 4 ? args[4] : "day",
+        args.Length > 5 && args[5] == "all"));
     return;
 }
 
