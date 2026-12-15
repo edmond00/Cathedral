@@ -1,0 +1,289 @@
+#nullable disable
+using Cathedral.Game.AreaArt;
+
+namespace MindArtTool;
+
+/// <summary>The three hues a picture may use (the root CLAUDE.md's rule).</summary>
+public enum Hue { Grey, Gold, Purple }
+
+/// <summary>
+/// How a mind's picture is framed — the three directions under trial.
+/// <list type="bullet">
+/// <item><b>Emblem</b>: a medallion, the field folded into a kaleidoscope round the motif, a ring of signs.</item>
+/// <item><b>Vision</b>: the field fills the picture, warped like a liquid light show, the motif melting in it.</item>
+/// <item><b>Head</b>: a head in profile, the field and the motif seen inside the skull, the dark outside.</item>
+/// </list>
+/// </summary>
+public enum Frame { Emblem, Vision, Head }
+
+/// <summary>
+/// The kit a mind's picture is painted with. Everything a recipe draws is placed in <b>local</b>
+/// coordinates: (0,0) is the motif's centre and 1 is the motif's size (<see cref="S"/> cells), so one
+/// recipe draws in all three frames. A field is sampled through <see cref="FL"/> (folded for the
+/// emblem, warped for the vision) and a motif through <see cref="ML"/> (melted for the vision).
+/// </summary>
+public sealed class V
+{
+    public readonly Canvas C;
+    public readonly int W, H;
+    public readonly Noise N;
+    public readonly Rng R;
+    public readonly Frame F;
+    public float Cx, Cy, S;
+    public Hue Main, Accent;
+    /// <summary>Kaleidoscope folds for the emblem's field; 0 none.</summary>
+    public int Fold;
+    /// <summary>How far the vision bends the field and the motif, in local units.</summary>
+    public float Warp, Melt;
+    /// <summary>Where a field may be painted (the medallion, the skull).</summary>
+    public Func<float, float, bool> Inside = (x, y) => true;
+    public readonly List<string> Notes = new();
+    /// <summary>Materials made from here on are the motif's: the halo clears the field round them.</summary>
+    public int MotifFrom = int.MaxValue;
+    /// <summary>Motif materials that take no halo (birds that must stand against the bright field).</summary>
+    public readonly HashSet<byte> NoHalo = new();
+
+    public V(Canvas c, Frame f)
+    {
+        C = c; W = c.W; H = c.H; N = c.N; R = c.Rng; F = f;
+    }
+
+    public (float y, float p) T(Hue h, float k) => h switch
+    {
+        Hue.Gold => (k, 0f),
+        Hue.Purple => (0f, k),
+        _ => (0f, 0f),
+    };
+
+    public byte Mat(string name, string[] ramp, Edge e = Edge.None, int z = 1, float bg = 1f) => C.Mat(name, ramp, e, z, bg: bg);
+
+    /// <summary>Local coordinates of a canvas point, as they are.</summary>
+    public (float u, float v) L(float x, float y) => ((x - Cx) / S, (y - Cy) / S);
+
+    /// <summary>Local coordinates for a field: folded into a wedge for the emblem, bent for the vision.</summary>
+    public (float u, float v) FL(float x, float y)
+    {
+        var (u, v) = L(x, y);
+        if (Fold > 0)
+        {
+            float r = MathF.Sqrt(u * u + v * v), a = MathF.Atan2(v, u) + MathF.PI / 2;
+            float w = 2 * MathF.PI / Fold;
+            a = ((a % w) + w) % w;
+            if (a > w / 2) a = w - a;
+            a -= MathF.PI / 2;
+            u = r * MathF.Cos(a); v = r * MathF.Sin(a);
+        }
+        if (Warp > 0)
+        {
+            float wu = N.Fbm(u * 1.3f + 11, v * 1.3f, 3) - 0.5f, wv = N.Fbm(u * 1.3f - 7, v * 1.3f + 31, 3) - 0.5f;
+            u += Warp * wu * 2; v += Warp * wv * 2;
+        }
+        return (u, v);
+    }
+
+    /// <summary>Local coordinates for a motif: melted a little in the vision, as they are elsewhere.</summary>
+    public (float u, float v) ML(float x, float y)
+    {
+        var (u, v) = L(x, y);
+        if (Melt > 0)
+        {
+            u += Melt * (MathF.Sin(v * 5.1f + 1.3f) + 0.6f * (N.Fbm(u * 2 + 3, v * 2, 2) - 0.5f) * 2);
+            v += Melt * 0.6f * MathF.Sin(u * 4.3f + 0.7f);
+        }
+        return (u, v);
+    }
+
+    public void BeginMotif() => MotifFrom = C.Mats.Count;
+
+    /// <summary>
+    /// A dark ring round everything the motif painted: the field is pressed down within
+    /// <paramref name="radius"/> cells of it, so the motif stands clear of the pattern behind it.
+    /// </summary>
+    public void Halo(float radius, float strength)
+    {
+        int pw = C.PW, ph = C.PH;
+        var d = new float[pw * ph];
+        for (int i = 0; i < d.Length; i++)
+        {
+            byte m = C.Px[i].M;
+            d[i] = m >= MotifFrom && !NoHalo.Contains(m) ? 0 : 1e9f;
+        }
+        const float D = 1.4142f;
+        for (int y = 0; y < ph; y++)
+            for (int x = 0; x < pw; x++)
+            {
+                int i = y * pw + x; float v = d[i];
+                if (x > 0) v = MathF.Min(v, d[i - 1] + 1);
+                if (y > 0) { v = MathF.Min(v, d[i - pw] + 1); if (x > 0) v = MathF.Min(v, d[i - pw - 1] + D); if (x < pw - 1) v = MathF.Min(v, d[i - pw + 1] + D); }
+                d[i] = v;
+            }
+        for (int y = ph - 1; y >= 0; y--)
+            for (int x = pw - 1; x >= 0; x--)
+            {
+                int i = y * pw + x; float v = d[i];
+                if (x < pw - 1) v = MathF.Min(v, d[i + 1] + 1);
+                if (y < ph - 1) { v = MathF.Min(v, d[i + pw] + 1); if (x < pw - 1) v = MathF.Min(v, d[i + pw + 1] + D); if (x > 0) v = MathF.Min(v, d[i + pw - 1] + D); }
+                d[i] = v;
+            }
+        float rp = radius * Canvas.S;
+        for (int i = 0; i < d.Length; i++)
+        {
+            if (d[i] <= 0 || d[i] >= rp) continue;
+            float k = 1 - d[i] / rp;
+            C.Px[i].L *= 1 - strength * k * k * (3 - 2 * k);
+        }
+    }
+
+    // ── Fields ──
+
+    /// <summary>A field over the whole domain: f(u,v) 0..1 drawn between lo and hi, tinted by the hue.</summary>
+    public void Field(byte mat, Func<float, float, float> f, Hue h, float lo, float hi, float tint = 0.55f, Func<float, float, float> focus = null)
+    {
+        C.Paint((float x, float y, ref Px p) =>
+        {
+            if (!Inside(x, y)) return;
+            var (u, v) = FL(x, y);
+            float k = Math.Clamp(f(u, v), 0, 1) * (focus?.Invoke(u, v) ?? 1);
+            var (ty, tp) = T(h, tint * (0.4f + 0.6f * k));
+            p.M = mat; p.L = lo + (hi - lo) * k; p.Y = ty; p.P = tp;
+        });
+    }
+
+    /// <summary>
+    /// A field cut into bands: f(u,v) quantised into <paramref name="n"/> steps, alternating two
+    /// materials (and two hues), so a contour runs between every band — the op-art of the trial.
+    /// </summary>
+    public void Bands(Func<float, float, float> f, int n, byte a, byte b, Hue ha, Hue hb, float lo, float hi, float tint = 0.85f, Func<float, float, float> focus = null)
+    {
+        C.Paint((float x, float y, ref Px p) =>
+        {
+            if (!Inside(x, y)) return;
+            var (u, v) = FL(x, y);
+            float val = Math.Clamp(f(u, v), 0, 0.9999f);
+            int band = (int)(val * n);
+            float inBand = val * n - band;              // 0..1 across a band: shades it like a ridge
+            float k = focus?.Invoke(u, v) ?? 1;
+            bool odd = (band & 1) == 1;
+            float l = lo + (hi - lo) * k * (0.35f + 0.65f * MathF.Sin(inBand * MathF.PI));
+            var (ty, tp) = T(odd ? hb : ha, tint * (0.5f + 0.5f * k));
+            p.M = odd ? b : a; p.L = l; p.Y = ty; p.P = tp;
+        });
+    }
+
+    // ── Motifs ──
+
+    /// <summary>A shape: where inside(u,v) &gt; 0 (motif coordinates), painted with light(u,v, depth).</summary>
+    public void Shape(byte mat, Func<float, float, float> inside, Func<float, float, float, float> light, Hue h, float tint = 0.6f, bool clip = true)
+    {
+        C.Paint((float x, float y, ref Px p) =>
+        {
+            if (clip && !Inside(x, y)) return;
+            var (u, v) = ML(x, y);
+            float d = inside(u, v);
+            if (d <= 0) return;
+            float l = light(u, v, d);
+            var (ty, tp) = T(h, tint);
+            p.M = mat; p.L = Math.Clamp(l, 0, 1); p.Y = ty; p.P = tp;
+        });
+    }
+
+    /// <summary>A stroke through points (motif coordinates), <paramref name="w"/> local units wide.</summary>
+    public void Stroke(byte mat, float w, float l, Hue h, float tint, params (float u, float v)[] pts)
+    {
+        float r = w / 2;
+        Shape(mat, (u, v) =>
+        {
+            float best = float.MaxValue;
+            for (int i = 1; i < pts.Length; i++)
+                best = MathF.Min(best, Seg(u, v, pts[i - 1].u, pts[i - 1].v, pts[i].u, pts[i].v));
+            return r - best;
+        }, (u, v, d) => l * (0.75f + 0.25f * MathF.Min(1, d / r)), h, tint);
+    }
+
+    /// <summary>A quadratic curve as a stroke, tapering from w0 to w1.</summary>
+    public void Curve(byte mat, float w0, float w1, float l, Hue h, float tint, (float u, float v) a, (float u, float v) c, (float u, float v) b, int steps = 14)
+    {
+        var pts = new (float u, float v, float w)[steps + 1];
+        for (int i = 0; i <= steps; i++)
+        {
+            float t = i / (float)steps, s = 1 - t;
+            pts[i] = (s * s * a.u + 2 * s * t * c.u + t * t * b.u, s * s * a.v + 2 * s * t * c.v + t * t * b.v, w0 + (w1 - w0) * t);
+        }
+        Shape(mat, (u, v) =>
+        {
+            float best = float.MinValue;
+            for (int i = 1; i < pts.Length; i++)
+            {
+                float d = Seg(u, v, pts[i - 1].u, pts[i - 1].v, pts[i].u, pts[i].v);
+                best = MathF.Max(best, pts[i].w / 2 - d);
+            }
+            return best;
+        }, (u, v, d) => l, h, tint);
+    }
+
+    /// <summary>Light added round a point (local coordinates): luminance and the hue's tint.</summary>
+    public void Glow(float u, float v, float r, float k, Hue h, float aspect = 1)
+    {
+        var (ty, tp) = T(h, 0.9f);
+        C.Glow(Cx + u * S, Cy + v * S, r * S, k, ty, tp, aspect);
+    }
+
+    /// <summary>A glyph at a point (local coordinates).</summary>
+    public void Mark(float u, float v, char ch, float l, Hue h, float k = 0.8f)
+    {
+        var (ty, tp) = T(h, k);
+        int x = (int)MathF.Round(Cx + u * S), y = (int)MathF.Round(Cy + v * S);
+        if (!Inside(x + 0.5f, y + 0.5f)) return;
+        C.Stamp(x, y, ch, l, ty, tp);
+    }
+
+    // ── Geometry ──
+
+    public static float Seg(float px, float py, float ax, float ay, float bx, float by)
+    {
+        float dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy + 1e-9f;
+        float t = Math.Clamp(((px - ax) * dx + (py - ay) * dy) / len2, 0, 1);
+        float ex = ax + dx * t - px, ey = ay + dy * t - py;
+        return MathF.Sqrt(ex * ex + ey * ey);
+    }
+
+    public static float Len(float u, float v) => MathF.Sqrt(u * u + v * v);
+
+    /// <summary>Inside an ellipse: 1 at the centre, 0 on the rim, negative outside.</summary>
+    public static float Ell(float u, float v, float cu, float cv, float ru, float rv)
+    {
+        float a = (u - cu) / ru, b = (v - cv) / rv;
+        return 1 - (a * a + b * b);
+    }
+
+    /// <summary>Inside a polygon (local coordinates), by the even-odd rule.</summary>
+    public static bool InPoly(float u, float v, (float u, float v)[] poly)
+    {
+        bool c = false;
+        for (int i = 0, j = poly.Length - 1; i < poly.Length; j = i++)
+            if ((poly[i].v > v) != (poly[j].v > v) &&
+                u < (poly[j].u - poly[i].u) * (v - poly[i].v) / (poly[j].v - poly[i].v + 1e-9f) + poly[i].u) c = !c;
+        return c;
+    }
+}
+
+/// <summary>The glyph ramps of the trial, dark to light. Every glyph is in DejaVu Sans Mono.</summary>
+public static class MRamps
+{
+    public static readonly string[] Rings = { " ", "·", ":", "∘", "○", "◎", "◉" };
+    public static readonly string[] Dots = { " ", " ", ".", "·", ":", "∴", "∷" };
+    public static readonly string[] Waves = { " ", ".", "-", "~", "≈", "≋" };
+    public static readonly string[] Smoke = { " ", ".", "·", "~", "≈", "∽", "≋" };
+    public static readonly string[] Lattice = { " ", ".", "·", "+", "╪", "╬" };
+    public static readonly string[] Mycel = { " ", ".", "·", "∙", "°", "o", "%" };
+    public static readonly string[] Broth = { " ", ".", "∘", "o", "ø", "@" };
+    public static readonly string[] Shade = { " ", "░", "▒", "▓", "█" };
+    public static readonly string[] Glow = { " ", ".", ":", "*", "☼", "@" };
+    public static readonly string[] Solid = { " ", ".", ":", "=", "#", "▓", "█" };
+    public static readonly string[] Flesh = { " ", ".", ":", "%", "&", "@", "█" };
+    public static readonly string[] Thread = { " ", "." };
+    public static readonly string[] Stars = { " ", " ", ".", "·", "∙", "*" };
+    public static readonly string[] Rays = { " ", ".", "'", ":", "¦", "|", "‖" };
+    public static readonly string[] Bone = { " ", ".", ":", "=", "▒", "▓", "█" };
+    public static readonly string[] Feather = { " ", ".", "v", "V", "W", "▼" };
+}
