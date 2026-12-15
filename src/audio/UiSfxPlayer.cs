@@ -236,9 +236,10 @@ internal sealed class UiSfxPlayer : IUiSfx
 
     /// <summary>
     /// The glyph tick as 16-bit mono PCM at <see cref="SfxSampleRate"/>: 7 ms of a dry, bright click,
-    /// a third of the hover's level — a needle on a page rather than a key. It plays up to forty
-    /// times a second while a picture is drawn, so it has to be almost nothing. Deterministic
-    /// (a fixed xorshift), like the other ticks.
+    /// half the hover's level — a needle on a page rather than a key. It plays up to forty times a
+    /// second while a picture is drawn, so it has to be almost nothing; but a mind's picture appears
+    /// while the model writes, under the loading wash, and at a third of the hover it was lost there.
+    /// Deterministic (a fixed xorshift), like the other ticks.
     /// </summary>
     internal static short[] GlyphSamples(float amplitude = 1f)
     {
@@ -257,7 +258,7 @@ internal sealed class UiSfxPlayer : IUiSfx
             prev = white;
             float tone = MathF.Sin(2f * MathF.PI * 3100f * i / sampleRate);
             float decay = MathF.Exp(-t * 9f);
-            samples[i] = (short)Math.Clamp((hp * 0.6f + tone * 0.5f) * decay * 4200f * amplitude, short.MinValue, short.MaxValue);
+            samples[i] = (short)Math.Clamp((hp * 0.6f + tone * 0.5f) * decay * 7000f * amplitude, short.MinValue, short.MaxValue);
         }
         return samples;
     }

@@ -691,6 +691,16 @@ public partial class NarrativeController
             TurnTheDayIfWrapped(periodBefore, now);
             if (!_passagePlayed) ShowTimePassage(periodBefore, now);
             ApplyTimePeriod(now);
+            // The passage just watched turned the place into its new hour, and a scene told after it
+            // dissolved the same picture a second time. An hour an act lost or spent (a failure that
+            // wastes it) is known by the passage alone, as the hour shortcut's (EndShift); a wait is
+            // still looked at, over the picture the passage ended on, whole.
+            if (Exploring && areaBefore.Id == _pov.Where.Id)
+            {
+                _scene.SeenPeriods[_pov.Where.StableKey] = now;
+                if (_passagePlayed) _passedTo = (_pov.Where.Id, now);
+                else _scenesAsked.Add((_pov.Where.Id, now));
+            }
 
             // Night came round on somebody waiting where they had no business to: the householder
             // comes to bed and finds them. Sitting out the hours and an hour wasted both bring it on;

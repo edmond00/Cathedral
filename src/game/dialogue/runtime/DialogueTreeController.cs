@@ -191,20 +191,16 @@ public class DialogueTreeController
     {
         if (_state.IsDiceRollActive) _dice.Advance();
         var preview = _preview.Snapshot();
-        // The glyph tick while the mind's picture appears over the replies; the hover tick whenever new
-        // preview text streams in (typewriter feedback) — not both at once, which is a clatter.
-        if (preview.Picture is { } picture && picture.TickDue())
+        // One tick a frame, never both, which is a clatter: the hover tick when new preview text
+        // streams in (typewriter feedback), else the glyph tick while the mind's picture appears over
+        // the replies. The text used to be muted under a picture still appearing, and a reply whose
+        // mind differs from the one before starts its picture afresh: almost no reply ticked at all.
+        bool typed = preview.Active && preview.DisplayText != _lastPreviewText;
+        _lastPreviewText = preview.Active ? preview.DisplayText : "";
+        if (typed)
+            _ambianceEngine?.TriggerGameEvent(Cathedral.Audio.GameEventType.SmallInteraction);
+        else if (preview.Picture is { } picture && picture.TickDue())
             _ambianceEngine?.PlaySoundEffect(Cathedral.Audio.SoundEffectType.GlyphTick);
-        if (preview.Active && preview.DisplayText != _lastPreviewText)
-        {
-            if (preview.Picture is not { Revealed: false })
-                _ambianceEngine?.TriggerGameEvent(Cathedral.Audio.GameEventType.SmallInteraction);
-            _lastPreviewText = preview.DisplayText;
-        }
-        else if (!preview.Active)
-        {
-            _lastPreviewText = "";
-        }
         _ui.Render(_state, _dice, preview, _state.IsPreviewHovered);
     }
 

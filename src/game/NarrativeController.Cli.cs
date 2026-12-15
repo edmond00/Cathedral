@@ -734,7 +734,7 @@ public partial class NarrativeController
                   + $" eye={(EyeShown ? "yes" : "no")}"
                   + $" reading={(!Busy && _hovered is SceneSymbol && SceneHere() != null ? "yes" : "no")}");
             foreach (var told in _scenesTold)
-                outp.Add($"scene told area=\"{told.Area.DisplayName}\" period={told.Period} from={(told.From?.ToString() ?? "black")} mind={told.Mind.ModusMentisId} "
+                outp.Add($"scene told area=\"{told.Area.DisplayName}\" period={told.Period} from={(told.Passed ? "passage" : told.From?.ToString() ?? "black")} mind={told.Mind.ModusMentisId} "
                        + $"picture={(told.Picture != null ? $"{told.Picture.Art.W}x{told.Picture.Art.H} caption=\"{told.Picture.Art.Caption}\"" : "none")} text=\"{told.Text.Replace("\n", " ")}\"");
         }
 

@@ -202,14 +202,15 @@ public partial class NarrativeController
         if (_previewSession.IsActive)
         {
             var snap = _previewSession.Snapshot();
-            // The glyph tick while a picture appears; the hover tick whenever new text streams in
-            // (typewriter feedback) — not both at once, which is a clatter.
-            TickScenePicture(snap);
-            if (snap.DisplayText != _lastPreviewText)
-            {
-                if (snap.Picture is not { Revealed: false }) PlayHoverSound();
-                _lastPreviewText = snap.DisplayText;
-            }
+            // One tick a frame, never both, which is a clatter: the hover tick when new text streams
+            // in (typewriter feedback), else the glyph tick while a picture appears. Only a place's
+            // picture keeps the text quiet while it is drawn — that reveal is the scene's sound. A
+            // mind's picture heads every text a mind writes, and muting the text under it left every
+            // look, thought and outcome silent for the reveal's 2.5 s.
+            bool typed = snap.DisplayText != _lastPreviewText;
+            _lastPreviewText = snap.DisplayText;
+            if (typed && snap.Picture is not { IsMind: false, Revealed: false }) PlayHoverSound();
+            else TickScenePicture(snap);
             var region = _ui.RenderPreviewBox(snap, _previewContinueHovered);
             _previewContinueRegion = region.Present ? (region.X, region.Y, region.Width) : default;
             _ui.RenderWaitingStatus(_loading ?? "");

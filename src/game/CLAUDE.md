@@ -1229,7 +1229,10 @@ menu is one of them: it opens over the narration's map, which the tree is kept o
 **The scene box** (`NarrativeController.Scenery.cs`) opens by itself the first time the played
 member stands in an area at an hour this visit (`_scenesAsked`, keyed by area and `TimePeriod`): on
 arrival, after a walk or a move into a new area, after a wait that changes the hour, on a switch to a
-member standing elsewhere. It waits for the screen to be free (`ScenePending`: nothing busy, no
+member standing elsewhere. **Not after an hour an act lost or spent** (a failure that wastes time,
+anything else whose passage `CommitOutcomeResult` plays): the time box's passage is the look at the
+new hour there, as for the hour shortcut (`EndShift`). It used to be told again, and its picture
+dissolved from the old hour to the new a second time, right after the time box had. It waits for the screen to be free (`ScenePending`: nothing busy, no
 popup, no out-of-points box, no phase transition). In the childhood it opens once, on the first
 memory (see "The two opening phases"), and no eye opens it again.
 
@@ -1247,7 +1250,10 @@ memory (see "The two opening phases"), and no eye opens it again.
   another hour — a wait, or a later visit — the picture of the hour last seen is shown whole and
   turns into this one cell by cell (`ScenePicture.From`, `CellSource`), in the time box's own
   order (`ScenePicture.DissolveOrder`, which `TimePassageBox` now shares), over the same 2.5 s.
-  `inspect scene` says which on each `scene told` line: `from=<Period>` or `from=black`;
+  **After a wait it is neither**: the time box has just turned the place into its hour, and the
+  scene is told over the picture it ended on, whole (`_passedTo`).
+  `inspect scene` says which on each `scene told` line: `from=<Period>`, `from=black` or
+  `from=passage`;
   `inspect mental-maps` counts the areas with an hour (`hours=`).
 - **The text** is written under the picture by a random observing mind of the played member
   (`SceneMind`: a general mind before a will, none the body can no longer carry), from
@@ -1321,10 +1327,15 @@ height with a progress bar.
   picture.
 - **Shown as the scene's is**: revealed glyph by glyph over 2.5 s with a `GlyphTick`, CONTINUE
   waiting for it, a click finishing it (`FinishScenePicture` in the narration, the first branch of
-  `DialogueTreeController.OnMouseClick` in a conversation); whole at once under `--cli`. **The same
+  `DialogueTreeController.OnMouseClick` in a conversation); whole at once under `--cli`. **One tick
+  a frame, and the text's wins**: the hover tick on a frame new text streamed in, else the glyph
+  tick. The scene box keeps its text quiet while the place's picture is drawn; a mind's box did too
+  at first, and since every text a mind writes has a picture, every look, thought and outcome was
+  silent for 2.5 s, and almost every reply of a conversation for good. **The same
   mind going on from the part begun before keeps its picture standing**, shown whole
-  (`LlmPreviewSession._lastMind`): a look and the thought that follows by one mind are one picture,
-  not two reveals.
+  (`LlmPreviewSession._lastMind`), within one session: an outcome and the emotion it stirs by one
+  mind are one picture, not two reveals (a thought begins a session of its own, so a look and the
+  thought after it are two).
 - **Drawn off the main thread.** A picture takes some tens of milliseconds (a few up to 200 in
   Release); the parts are often begun on the main thread, before an `await`. `AdoptScene` hands
   every member's minds to `MindPictures.Warm`, which draws them on a thread of its own; the cache is

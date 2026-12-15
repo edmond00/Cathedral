@@ -1,0 +1,47 @@
+# scene after a wasted hour — the passage is the look at the new hour, played once
+#
+# A failed act whose penalty wastes the hour plays the time box: the place's picture turns from one
+# hour into the next. The scene box used to open after it, the first time the member stood there at
+# the new hour, and dissolve the same picture from the old hour to the new a second time. The hour
+# is known there by the passage now, as after a click on an hour glyph: no scene is told for it.
+# A wait still tells its scene (scene_observation.cli), over the picture the passage ended on.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --start-area "Test Rock" --period dawn --observe-only "Test Cliff" --penalty-only waste_time --scene-observation
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+
+# The arrival's scene, at dawn.
+advance 6 60
+expect-state scene scene told area="Test Rock" period=Dawn from=black
+
+strategy fail-dice
+goal climb_up
+click observe "Test Cliff" with childhood_memory
+advance 12 180
+click think "Test Cliff" with ripelore
+advance 12 180
+click means
+advance 12 180
+
+click act 0
+advance 12 180
+click continue
+advance 12 180
+expect FAILURE
+expect Time wasted:
+click continue
+
+# The hour moved on, and no scene is told for it: the time box was the look at it.
+wait
+expect-state where period=Morning
+expect-state scene box=none
+expect-no-state scene period=Morning
+# The place's card carries the hour the passage ended on.
+expect-state mental-maps hours=1
+quit

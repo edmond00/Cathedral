@@ -352,6 +352,7 @@ public partial class NarrativeController
         _requestedExit = false;
         _cliMind = null;
         _result = null;
+        _passedTo = null;
         CloseScene();
         ActionPathPlanner.Forget();
         ForgetPairings();
