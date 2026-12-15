@@ -1,0 +1,64 @@
+# known areas on a return — a place remembered shows its pictures and is walked again for nothing
+#
+# What a visit learns of a place is its mental map's (MentalMap.AttachTo): the areas stood in, the
+# ways gone by, the hour each area was last seen. Coming back, a card already seen carries its
+# picture at once — it does not wait, as a new card does, for its scene to be told whole this visit —
+# and a click on it walks there by the ways gone by before, with no thought, no roll and no point.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --start-area "Test Field" --period dawn --scene-observation
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+wait
+advance 6 60
+
+# First visit: field -> yard by an act, the way not known yet.
+expect-state map picture Test Field
+expect-no-state map picture Test Yard
+strategy succeed
+goal move
+click observe "Test Yard" with childhood_memory
+advance 12 180
+click think "Test Yard" with ripelore
+advance 12 180
+click means
+advance 12 180
+click act 0
+advance 12 180
+click continue
+advance 12 180
+expect Moved to: Test Yard
+click continue
+advance 12 180
+expect-state where Test Yard
+expect-state map picture Test Yard
+
+# Leave, and come back.
+click exit
+wait mode WorldView 60
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+wait
+# The field's scene is told again on arrival; the yard, not told this visit, already has its picture.
+expect-state scene box=up
+expect-state map picture Test Yard
+advance 6 60
+expect-state scene box=none
+expect-state where Test Field
+expect-state map visited Test Yard
+expect-state map picture Test Yard
+expect-state noetic points=6
+
+# The yard is walked to for nothing, by the way gone by on the first visit.
+click area "Test Yard"
+wait
+expect-state where Test Yard
+expect-state noetic points=6
+advance 6 60
+quit

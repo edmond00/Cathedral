@@ -211,7 +211,7 @@ public class ParsedNarrativeAction : ModusMentisChainElement
     public Verb Verb => PreselectedOutcome.Verb;
 
     /// <summary>
-    /// Item combined with this action via the action popup's "Use Tool" row.
+    /// Item combined with this action via an implement symbol beside the waiting act.
     /// Null when no item is combined. When set, the action text has been reformulated
     /// by the action modusMentis to incorporate the item, and dice rolls receive a bonus
     /// equal to the item's whole UsageLevel. The hands bear on <i>whether</i> a combination is
@@ -235,8 +235,8 @@ public class ParsedNarrativeAction : ModusMentisChainElement
 
     /// <summary>
     /// Set when a coded rule refused this action for want of an implement (<c>RequiredToolRule</c>).
-    /// The action stays lit, since it is still the way forward, and its popup offers only "Use Tool":
-    /// executing it bare-handed again would be the same refusal, charged again.
+    /// The act is greyed and cannot be rolled; only an implement beside it leads on: executing it
+    /// bare-handed again would be the same refusal.
     /// </summary>
     public bool NeedsTool { get; set; } = false;
 

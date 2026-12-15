@@ -283,6 +283,9 @@ internal sealed class LegacyAmbianceEngine : IMusicEngine
     /// <summary>The first engine has no notion of a piece to end: its walks just follow the mood.</summary>
     public void Transition(float silenceSeconds) { }
 
+    /// <summary>The first engine has no standoff: it plays the place on.</summary>
+    public void SetStandoff(bool on) { }
+
     public void SetActiveTrackCount(int count)
     {
         _activeTrackCount = Math.Clamp(count, 0, 4);
@@ -390,6 +393,7 @@ internal sealed class LegacyAmbianceEngine : IMusicEngine
     /// <summary>Fires a short sound effect asynchronously on the SFX MIDI channel.</summary>
     public void PlaySoundEffect(SoundEffectType sfx)
     {
+        if (sfx == SoundEffectType.GlyphTick) { _uiSfx.PlayGlyph(); return; }
         if (!CanSend) return;
         _ = Task.Run(() => PlaySfxInternal(sfx));
     }
@@ -1679,6 +1683,9 @@ internal sealed class LegacyAmbianceEngine : IMusicEngine
     /// Sets the user master sound-effects volume (0..1). Scales the MIDI SFX channel and the
     /// PCM UI ticks (hover/click). Thread-safe; may be called from the UI thread.
     /// </summary>
+    /// <summary>The first engine plays through the system synth or a SoundFont: it has no wear.</summary>
+    public void SetMusicWear(bool on) { }
+
     public void SetMasterSfxVolume(float v01)
     {
         float v = Math.Clamp(v01, 0f, 1f);

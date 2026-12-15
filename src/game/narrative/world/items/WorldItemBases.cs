@@ -16,7 +16,6 @@ public abstract class FruitItem : ConsumableItem
     protected override HumorRichness Richness => HumorRichness.Modest;
 
     public override List<ItemTag> Tags    => new() { ItemTag.Crop };
-    public override CoinType      PriceCoin    => CoinType.Copper;
 }
 
 /// <summary>Edible root vegetable or pod. Small, light, edible raw.</summary>
@@ -30,7 +29,6 @@ public abstract class VegetableItem : ConsumableItem
     protected override HumorRichness Richness => HumorRichness.Hearty;
 
     public override List<ItemTag> Tags    => new() { ItemTag.Crop };
-    public override CoinType      PriceCoin    => CoinType.Copper;
 }
 
 /// <summary>Foraged herb sprig. Very light, used for flavour/medicine.</summary>
@@ -44,7 +42,6 @@ public abstract class HerbItem : ConsumableItem
     protected override HumorRichness Richness => HumorRichness.Sparse;
 
     public override List<ItemTag> Tags    => new() { ItemTag.Herb };
-    public override CoinType      PriceCoin    => CoinType.Copper;
 }
 
 // ── Raw materials ───────────────────────────────────────────────────────────
@@ -58,7 +55,6 @@ public abstract class WoodRawItem : Item
     public override ItemCategory Category => ItemCategory.Crafting;
 
     public override List<ItemTag> Tags    => new() { ItemTag.Wood };
-    public override CoinType      PriceCoin    => CoinType.Copper;
 }
 
 /// <summary>Stone, clay and other earthy raw material.</summary>
@@ -70,7 +66,6 @@ public abstract class StoneRawItem : Item
     public override ItemCategory Category => ItemCategory.Crafting;
 
     public override List<ItemTag> Tags    => new() { ItemTag.Mineral };
-    public override CoinType      PriceCoin    => CoinType.Copper;
 }
 
 /// <summary>Smelted or raw metal goods. Heavy for their volume.</summary>
@@ -82,7 +77,6 @@ public abstract class MetalItem : Item
     public override ItemCategory Category => ItemCategory.Crafting;
 
     public override List<ItemTag> Tags    => new() { ItemTag.Mineral };
-    public override CoinType      PriceCoin    => CoinType.Copper;
 }
 
 /// <summary>Forged iron tool. Medium, heavy-ish, gives a usage bonus when wielded.</summary>
@@ -106,7 +100,6 @@ public abstract class TextileItem : Item
     public override ItemCategory Category => ItemCategory.Crafting;
 
     public override List<ItemTag> Tags    => new() { ItemTag.Textile };
-    public override CoinType      PriceCoin    => CoinType.Copper;
 }
 
 // Hides, pelts, feathers and horns are no longer a base of their own: they are one shared body-part
@@ -124,5 +117,4 @@ public abstract class SeaFoodItem : ConsumableItem
     protected override HumorRichness Richness => HumorRichness.Hearty;
 
     public override List<ItemTag> Tags    => new() { ItemTag.Fish };
-    public override CoinType      PriceCoin    => CoinType.Copper;
 }

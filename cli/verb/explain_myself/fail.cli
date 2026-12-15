@@ -4,7 +4,7 @@
 # somebody already watching the actor, so they are caught red-handed all the same: the confrontation
 # opens at its usual difficulty, not as one the accused came forward to.
 #
-# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --grant-item knife --grant-mm brute_force --means-only brute_force --location-type test --location-id 0 --start-area "Test Roof" --period noon --observe-only "goat" --organs encephalon=2
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --grant-item knife --grant-mm brute_force --means-only brute_force --location-type test --location-id 0 --start-area "Test Roof" --period noon --observe-only "goat" --organs encephalon=4
 
 wait
 click menu New
@@ -18,17 +18,16 @@ strategy fail-dice
 goal slay
 advance 12 180
 
-click observe "goat"
-choose childhood_memory
+click observe "goat" with childhood_memory
 advance 12 180
-click think "goat"
-choose ripelore
+click think "goat" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 
-click tool 0
+click tool
 regions
-choose 0
 advance 12 180
 
 regions
@@ -45,8 +44,9 @@ expect-outcome npc_drawn_in
 click continue
 advance 12 180
 goal explain_myself
-click think "brewer"
-choose ripelore
+click think "brewer" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 click act explain_myself

@@ -71,6 +71,24 @@ public sealed class WorldHistory
 
     public IEnumerable<Organisation> LivingOrganisations => Organisations.Where(o => !o.Dissolved.IsKnown);
 
+    /// <summary>The books written on this world, in the order they were written.</summary>
+    public List<Book> Books { get; } = new();
+
+    /// <summary>The imperial expeditions that came down this world's vortex, in order.</summary>
+    public List<Expedition> Expeditions { get; } = new();
+
+    /// <summary>
+    /// Where each book is held on this world, local or brought: one entry per book per place (or
+    /// region, for a landing where nothing stood). Books are never lost, so this only grows.
+    /// </summary>
+    public List<BookHolding> Holdings { get; } = new();
+
+    /// <summary>The world's events by where they happened (<see cref="HistoricEvent.Where"/>).</summary>
+    public WhereIndex Index { get; } = new();
+
+    /// <summary>Every book held anywhere on the world, each once, in the order it first arrived.</summary>
+    public IEnumerable<Book> BooksHeld => Holdings.Select(h => h.Book).Distinct();
+
     /// <summary>The imperial province, while there is one (held worlds only).</summary>
     public Realm? Province { get; internal set; }
 
@@ -89,6 +107,12 @@ public sealed class WorldHistory
     /// whose history this build would not regenerate identically.
     /// </summary>
     public int Hash { get; internal set; }
+
+    /// <summary>
+    /// The world's money: its coinages and who reckons in which (<see cref="Economy.CoinageHistory"/>),
+    /// told from the finished chronology. Null only while the simulation runs.
+    /// </summary>
+    public Economy.WorldCoinage? Coinage { get; internal set; }
 
     /// <summary>How long generation took. Reported by the audit and the log, never part of the hash.</summary>
     public long GenerationMilliseconds { get; internal set; }
@@ -111,6 +135,15 @@ public sealed class WorldHistory
                 Mix(e.Describe());
             }
             for (int r = 0; r < history._owner.Length; r++) Mix(history._owner[r]?.Name ?? "-");
+            foreach (var hold in history.Holdings)
+                Mix($"{hold.Book.Name}@{hold.Place?.Name ?? hold.Region.ToString()}/{hold.Since}/{hold.Book.References.Count}");
+            // The coins a save names by id must come out the same, so the coinage is part of the fingerprint.
+            if (history.Coinage != null)
+            {
+                foreach (var system in history.Coinage.AllSystems)
+                    foreach (var coin in system.Coins) Mix($"{coin.Id}={coin.Name}/{coin.Value}");
+                foreach (var e in history.Coinage.Events) Mix($"{e.Date.Round}:{e.Describe()}");
+            }
             return (int)h;
         }
     }

@@ -25,11 +25,11 @@ strategy succeed
 goal grab
 advance 12 180
 
-click observe "Test Rack"
-choose childhood_memory
+click observe "Test Rack" with childhood_memory
 advance 12 180
-click think "Test Rack"
-choose ripelore
+click think "Test Rack" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 

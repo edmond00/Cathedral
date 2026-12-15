@@ -68,17 +68,17 @@ included), `timeline.jsonl`, `music.mid`, `sfx/click.wav` (the game's own click)
 ### Only what a player can do
 
 Every click goes through the window's real pointer path — hover, then press, at a pixel found by the
-same hit-test the game answers it with (popup rows, dialogue options, the sphere's ray-pick). **A
+same hit-test the game answers it with (map symbols, dialogue options, the sphere's ray-pick). **A
 target that cannot be located on screen is refused, never performed some other way.**
 
 | kind | commands |
 |---|---|
-| pointer (animated, clicked) | on a place's map `click observe <kind\|known name>`, `click think/speak <name>`, `click act/tool/reconsider <n\|word>`, `click member <name>`, `click area <name>`, `click exit`; elsewhere `click option/skill/fighter/end-turn/engage/button/continue/menu/world/moon/sky/arrow/companion-death/end-run/cell`, `click humor <queue>` and `click die <n>` (spending humors on a settled roll; `dice` shows it), `choose <n>` (scrolls a long list to the row first), `travel here/<name>/<vertex>/neighbour/back`, `travel-go`, `point moon`, `scroll up/down [n]`, and the presses `advance` makes |
+| pointer (animated, clicked) | on a place's map `click observe <kind\|known name>`, `click think/speak <name>`, `click means [<mm-id\|n>]`, `click act <n\|word>`, `click tool [<item-id\|n>]`, `click member <name>`, `click area <name>`, `click exit`; elsewhere `click option/skill/fighter/end-turn/engage/button/continue/menu/world/moon/sky/arrow/companion-death/end-run/cell`, `click humor <queue>` and `click die <n>` (spending humors on a settled roll; `dice` shows it), `travel here/<name>/<vertex>/neighbour/back`, `travel-go`, `point moon`, `scroll up/down [n]`, and the presses `advance` makes |
 | keyboard | `key <name>`, `pause` |
 | menus and screens | `pause` (Escape: opens the menu), `click menu <label>` (Continue, Protagonist, Settings…), `click tab <name>` and `click back` on the protagonist screen, `click element <id>` for any named control (settings rows, trade, work). `elements` lists the ids on screen |
 | directing the film | `clip <name>` … `clip end` (a span to cut), `mark <label>`, `note <text>`, `hold <secs>` (let the shot breathe), `cursor rest/hide/show` |
 | passive | `wait`, `state`, `regions`, `dump`, `dice`, `elements`, `world`, `destinations`, `inspect`, `expect*`, `history`, `quit` |
-| **refused** (fails the run) | `strategy`, `goal`, `observe`, `fight-*`, `wound`, `cripple`, `starve`, `clock`, `save`, `crash-report`, and the shortcuts `manage`, `select`, `routines` (open those screens through the menu instead) |
+| **refused** (fails the run) | `strategy`, `goal`, `observe`, `with <mm-id>` on a click (a player cannot name the mind: it is the one on the symbol), `fight-*`, `wound`, `cripple`, `starve`, `clock`, `save`, `crash-report`, and the shortcuts `manage`, `select`, `routines` (open those screens through the menu instead) |
 
 So **outcomes are not forcible**: the dice roll as the seed rolls them. Shape the situation with
 **starting flags** instead — they are allowed and are the intended lever: `--seed`, `--start-at`,
@@ -100,9 +100,9 @@ from them):
 
 | flag | what it buys on screen |
 |---|---|
-| `--organs all=3,encephalon=5,viscera=5` | organ part scores, by part, organ, body part or `all` (ignores the point budget). **Encephalon** sets the noetic points — thoughts per phase, encephalon ÷ 3 rounded up, so 5 everywhere in it gives 8. **Viscera** sets how many humors may be spent on one roll. Others decide which modi mentis can grow, and tool proficiency (hands). An unknown id prints the full list |
+| `--organs all=3,encephalon=5,viscera=5` | organ part scores, by part, organ, body part or `all` (ignores the point budget). **Encephalon** sets the noetic points — one for every look, thought, means, implement or roll, `encephalon / 2 + 4`. **Viscera** sets how many humors may be spent on one roll. Others decide which modi mentis can grow, and tool proficiency (hands). An unknown id prints the full list |
 | `--humors hepar=voluptas,pulmones=juvenescence,spleen=laetitia` | fills humor queues (paunch, hepar, spleen, pulmones, or bare names for all four). The rescuers: **voluptas** any die → 6, **juvenescence** +2, **blood** +1, **laetitia** 5 → 6, **zen** reroll any. Avoid black bile (unusable, and lethal when every queue is full of it) |
-| `--grant-mm stealth:4,architecture:2` | modi mentis into memory, each at its own level — the ways of thinking and acting the scene needs. `--mm` fills the rest of memory at random (a long list, which `choose` scrolls) |
+| `--grant-mm stealth:4,architecture:2` | modi mentis into memory, each at its own level — the ways of thinking and acting the scene needs. `--mm` fills the rest of memory at random |
 | `--grant-item axe,rope` | tools for the tool-gated verbs (dig, mine, fish, cut_wood, break, the climbs) |
 | `--fill-party`, `--npc-affinity`, `--spawn-beast`, `--start-area`, `--period` | companions, a warm reception, a beast in the room, the right room, the right hour |
 
@@ -111,22 +111,26 @@ otherwise misleading in promotional material).
 
 ### Getting through a scene — the levers a player has
 
-- **Look, think more, act once.** A place is played on its map: `click observe <kind>` looks at one
-  thing of that kind (a point), `click think <name>` on what was observed spends another and can
-  leave an act waiting on its tree. With 8 points, think about several things (or one thing with
-  several modi mentis) before acting: more options, and a better one among them. A successful act
-  refills the pool. Observe **by kind** on camera — naming something nobody has looked at yet pins
-  the mind's choice, which a player cannot do.
-- **Choose the way of thinking for the goal.** The thinking modus mentis decides *what* is wanted
-  (Vantage proposes heights and views, Ripelore food, Rhetoric talk); pick one whose nature fits.
-- **The acting mind can refuse** ("I won't go to the chandler's lane"). That costs a point, not the
-  scene: think again, with another modus mentis or about something else.
+- **Look, think, ask a means, roll.** A place is played on its map, and every symbol already
+  carries the mind that would answer — nothing is chosen from a list. `click observe <kind>` looks
+  at one thing of that kind (a point), `click think <name>` on what was observed spends another and
+  leaves a thought about one act with up to three means beside it, `click means` asks one of them
+  to carry it out (a third point) and leaves the act waiting, and `click act` rolls it for nothing.
+  With points to spare, think about several things before acting: more options, and a better one
+  among them. A successful act refills the pool. Observe **by kind** on camera — naming something
+  nobody has looked at yet is something a player cannot do, and neither is `with <mm-id>`.
+- **Read whose thought it is.** Each `?` beside an observed thing belongs to one mind, named when
+  the pointer is on it, and that mind thinks of the act it is most drawn to (Vantage of heights and
+  views, Ripelore of food, Rhetoric of talk). `regions` ends each line on `by <mm-id>`.
+- **A mind can refuse** — a look, or a means asked to carry an act out ("I won't go to the
+  chandler's lane"). That costs a point, not the scene, and it is final for the visit: ask another
+  means beside the thought, or think about something else.
 - **A failed roll is not final.** Read it with `dice` (the faces, SUCCESS/failing, each queue's humor
   and which dice it applies to), then `click humor <queue>` and `click die <n>`, as many times as the
   viscera allow, then `click continue`. Spend the humor on camera — it is one of the game's best
   moments to show.
 - **A container** shows what it holds once observed, each thing a symbol to look at in its turn;
-  the implement symbol beside an act (`click tool <n|word>`) needs a carried item.
+  the implements beside a waiting act (`click tool [<item-id|n>]`, a point each) are things carried.
 - **Walking by ways already taken is free**: `click area <name>`. When nothing on the map leads
   anywhere, `click exit` leaves the place (it reads RUNAWAY, and rolls, while somebody confronts
   the character). `click continue` closes an act's result box.
@@ -140,7 +144,7 @@ commands a batch at a time and read the answers between batches, exactly like a 
 make_video.py live build/rec_x --flags "--skip-childhood --seed 42 --start-at city --organs …"   # run_in_background
 make_video.py send build/rec_x "wait mode MainMenu 900" "click menu New" … "regions"
 make_video.py send build/rec_x dump                       # read the prose before choosing
-make_video.py send build/rec_x "click observe way" "choose 0" "advance 12 900" "regions"
+make_video.py send build/rec_x "click observe way" "advance 12 900" "regions"
 make_video.py send build/rec_x quit
 ```
 
@@ -155,7 +159,7 @@ around the stretches worth keeping as you go. A live take cannot be regenerated 
 
 **Invoke `verifying` first and copy a known-good sequence** (`productions/cities/city.cli`, or any
 `cli/verb/*/success.cli` minus its `strategy`/`goal` lines). Composing a narration sequence from the
-docs stalls on preview boxes — `advance` drains them, and is needed after every `choose` that
+docs stalls on preview boxes — `advance` drains them, and is needed after every click that
 starts a text; it stops at an act's result box, which `click continue` closes.
 
 Direct it like footage: `hold 2`–`3` after anything the viewer must read, `clip <name>` around every
@@ -174,7 +178,7 @@ Tune with `"fast_forward": {"speed": 8, "min": 1.5}` in the storyboard, or per s
 Because the model writes the prose, **the footage is only known after the take**: record first, read
 the take (`inspect`, a contact sheet, `grep '^\[cli\]' game.log` for what was clicked), and only then
 write the narration over the game segments. Commands that name a kind or a position (`click observe
-thing`, `click act 0`, `choose 0`) survive whatever the model writes.
+thing`, `click means`, `click act 0`) survive whatever the model writes.
 
 ### Checking a take
 
@@ -342,7 +346,7 @@ material, say only what a player can see.
 |---|---|
 | `src/game/record/` | `RecordMode` (flags, clock, timeline), `RecordGate` (filter, locator, gestures), `RecordPointer` (the eased cursor), `FrameRecorder` (capture, cursor painting, ffmpeg), `RecordSession` (start/finish, manifest) |
 | `GlyphSphereCore` | `VirtualPointerOnly`, `InjectPointer*`, `FrameSink`, `TryGetClickableVertexPixel` |
-| `Cli*Span` / `Cli*Cell` / `CliPopupChoicePixel` / `CliFindElementCell` | where each target is, asked of the component's own hit-test. **A new clickable UI element needs one**, or `--record` cannot click it |
+| `Cli*Span` / `Cli*Cell` / `CliFindElementCell` | where each target is, asked of the component's own hit-test. **A new clickable UI element needs one**, or `--record` cannot click it |
 | `src/audio/MidiCapture.cs`, `MusicExport.cs` | the music captured as MIDI; `--export-music` |
 | `src/debug/SceneExport.cs` | `--scene-export` |
 | `tools/video/vidkit/` | `build`, `recording`, `tts`, `synth`, `audio`, `dither`, `palette`, `manimkit`, `cards`, `ffmpeg` |

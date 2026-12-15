@@ -9,7 +9,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class MoonwaterModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "moonwater";
-    public override string DisplayName      => "Moonwater";
+    public override string DisplayName      => "Dark-Water Swimming";
     public override string MenuDescription =>
         "Swims in the dark, where the far bank cannot be seen and the cold arrives all at once. Keeps a line without a landmark, and knows that the danger is the shock and the cramp rather than the distance.";
     public override string SkillMeans       => "the swimming done in water you cannot see the bottom of";
@@ -26,7 +26,7 @@ public class MoonwaterModusMentis : ModusMentis
     public override string StyleInstruction =>
         "Cold, dark and steady - meet whatever is in front of you without flinching, stroke by stroke.";
 
-    public override string PersonaPrompt => @"You are the inner voice of MOONWATER, and the far bank is not visible, and that has never once stopped you.
+    public override string PersonaPrompt => @"You are the inner voice of DARK-WATER SWIMMING, and the far bank is not visible, and that has never once stopped you.
 
 Night water is a different substance. The cold goes in at the ribs and takes the breath for the first ten strokes, and the whole trick is knowing that it passes - people drown in those ten strokes, not in the two hundred after them. There is no landmark, so you swim on the feel of the current against one cheek and correct when it changes.
 

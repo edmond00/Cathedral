@@ -46,13 +46,13 @@ public static class SaveAudit
             "CharacterName",
             "CurrentLocationId",
             "Journal",            // entries and the chronicler queue, as plain data
-            "Party",              // the three coin counts
+            "Party",              // the purse, a count per coin id
             "ChildhoodHistory",
             "MentalMaps",
             "CompanionParty",
         },
         [typeof(EnemyCombatant)] = new[] { "ArchetypeId", "PersistentId", "DisplayName" },
-        [typeof(Party)]          = new[] { "Gold", "Silver", "Copper" },
+        [typeof(Party)]          = new[] { "Counts" },
         [typeof(ChildhoodHistory)] = new[] { "Location", "VisitedReminescences", "RememberedFragments" },
         [typeof(WoundInstance)]    = new[] { "Template", "InflictedOnDay", "ArtX", "ArtY", "WildcardZoneHint" },
         [typeof(ModusMentis)]      = new[] { "ModusMentisId", "Level", "CurrentXp" },
@@ -96,7 +96,7 @@ public static class SaveAudit
             ["RecordedRoutines"]    = "the routines of the mental maps, which are stored",
         },
         [typeof(EnemyCombatant)] = new() { },
-        [typeof(Party)] = new() { },
+        [typeof(Party)] = new() { ["TotalValue"] = "the counts, each at its coin's worth" },
         [typeof(ChildhoodHistory)] = new()
         {
             ["IsEmpty"] = "whether anything was recorded",
@@ -129,6 +129,13 @@ public static class SaveAudit
             ["PersonaReminder"] = "content",
             ["PersonaReminder2"]= "content",
             ["StyleInstruction"]= "content",
+            ["CanObserve"]      = "content: read off Functions",
+            ["CanThink"]        = "content: read off Functions",
+            ["IsWill"]          = "content: read off Will",
+            ["Will"]            = "content, built afresh on every read",
+            ["WillPlaces"]      = "content",
+            ["EmotionTriggers"] = "content",
+            ["Registers"]       = "content",
         },
     };
 

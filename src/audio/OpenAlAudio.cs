@@ -93,7 +93,7 @@ internal sealed class OpenAlUiSfx : IUiSfx
     private const int Voices = 4;
 
     private readonly object _lock = new();
-    private int _hover, _click, _transition;
+    private int _hover, _click, _transition, _glyph;
     private int[]? _sources;
     private int _next;
     private float _volume = 1f;
@@ -112,6 +112,7 @@ internal sealed class OpenAlUiSfx : IUiSfx
     public void PlayHover() => Play(() => _hover);
     public void PlayClick() => Play(() => _click);
     public void PlayTransition() => Play(() => _transition);
+    public void PlayGlyph() => Play(() => _glyph);
 
     // The buffer is read inside the lock, after EnsureBuffers has made it.
     private void Play(Func<int> buffer)
@@ -136,6 +137,7 @@ internal sealed class OpenAlUiSfx : IUiSfx
         _hover = OpenAlAudio.MonoBuffer(UiSfxPlayer.HoverSamples(), UiSfxPlayer.SfxSampleRate);
         _click = OpenAlAudio.MonoBuffer(UiSfxPlayer.ClickSamples(), UiSfxPlayer.SfxSampleRate);
         _transition = OpenAlAudio.MonoBuffer(UiSfxPlayer.TransitionSamples(), UiSfxPlayer.SfxSampleRate);
+        _glyph = OpenAlAudio.MonoBuffer(UiSfxPlayer.GlyphSamples(), UiSfxPlayer.SfxSampleRate);
         _sources = new int[Voices];
         for (int i = 0; i < Voices; i++)
         {
@@ -158,6 +160,7 @@ internal sealed class OpenAlUiSfx : IUiSfx
                 AL.DeleteBuffer(_hover);
                 AL.DeleteBuffer(_click);
                 AL.DeleteBuffer(_transition);
+                AL.DeleteBuffer(_glyph);
             }
             catch { /* context already gone at shutdown */ }
         }

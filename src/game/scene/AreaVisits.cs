@@ -10,26 +10,30 @@ namespace Cathedral.Game.Scene;
 /// What the party knows of a location's layout: the areas it has stood in and the ways it has gone
 /// by. Written to <see cref="Scene.VisitedAreas"/> and <see cref="Scene.TakenLinks"/>, which are the
 /// stores of the protagonist's <c>MentalMap</c> of the location, so it outlives the visit for as long
-/// as the place is remembered. What an observation
-/// took in from where the party stood (<see cref="See"/>) is kept beside them. The location map draws
-/// the visited in full, the only seen dimmed, and the rest as unknown.
+/// as the place is remembered. The ways an observation took in from where the party stood
+/// (<see cref="See"/>) are kept beside them. <b>An area is visited or unknown</b>: the location map
+/// draws the visited in full — named, with its picture, walked to for nothing by known ways — and
+/// every other area as unknown. There used to be a third state, an area "seen" (named, dimmed, no
+/// picture, no free walk) from a way looked at or a path followed past it; it decided nothing and
+/// read on the map as an area that had been visited.
 ///
 /// <para><b>Keys, not instances.</b> A scene is rebuilt on every arrival, so an area is recorded by
 /// its <see cref="Element.StableKey"/>, a connector by its own, and a way between neighbours — which
 /// has no element of its own — by the two areas' keys in a fixed order (<see cref="LinkKey"/>).</para>
 ///
-/// <para><b>A move far away is walked, not jumped.</b> Following somebody, being led to a trader's
-/// premises or presented to a reeve, tracking a quarry: each of these lands the party some areas
-/// away, and in the world it walked there. <see cref="Route"/> finds the walk — the shortest way over
-/// neighbours, stairs and doors open from this side — and every area and way on it is recorded.
-/// A private room is walked through like any other (a temple's chapel may lie past a private
-/// corridor); only a locked door stops the walk. When there is no such walk (a roof, a far bank, a
-/// house locked from outside), only the arrival is recorded. A path is a named way past the areas between its ends:
-/// following one records those areas as seen in passing — named on the map, never stood in — and
-/// makes the path itself the known way, not the plain ways it ran beside. They used to be recorded
-/// as visited, and a body that had followed a track could then walk for nothing to a barn it had
-/// only gone past. A landscape's voyage records the view taken and,
-/// where one exists, the walk.</para>
+/// <para><b>A move far away is walked, not jumped, and records only where it ends.</b> Following
+/// somebody, being led to a trader's premises or presented to a reeve, tracking a quarry: each of
+/// these lands the party some areas away, and in the world it walked there. <see cref="Route"/> finds
+/// the walk — the shortest way over neighbours, stairs and doors open from this side — and the map
+/// shows it; a private room is walked through like any other (a temple's chapel may lie past a
+/// private corridor), and only a locked door stops it. When there is no such walk (a roof, a far
+/// bank, a house locked from outside) the move is a jump. Either way the area reached is visited and
+/// nothing on the way is: its areas were gone through behind somebody, never stood in, and its ways
+/// are not known ways. Every area and way on such a walk used to be recorded, so the walk back, a
+/// LEAVE among them, went for nothing through rooms the party had never stood in, whose scene had
+/// never been told. A path is a named way past the areas between its ends: following one makes the
+/// path itself the known way, and the areas it ran past and the plain ways beside it stay unknown.
+/// A landscape's voyage records the view taken.</para>
 ///
 /// <para>Recording only: none of this decides whether a move may happen. The verbs do that.</para>
 /// </summary>
@@ -47,43 +51,38 @@ public static class AreaVisits
     public static void Arrive(Scene scene, Area area) => scene.VisitedAreas.Add(area.StableKey);
 
     /// <summary>
-    /// An observation made from <paramref name="here"/> took in <paramref name="observed"/>. A
-    /// neighbouring area looked at is seen, and so is the way to it; a door, a stair, a path, a climb
-    /// or a view looked at is a way seen, and the area at its far end with it. Anything else teaches
-    /// the map nothing. What is seen is drawn named but dimmed until it is visited or gone by.
+    /// An observation made from <paramref name="here"/> took in <paramref name="observed"/>. The way
+    /// to a neighbouring area looked at is a way seen; so is a door, a stair, a path, a climb or a view
+    /// looked at. Anything else teaches the map nothing. A way seen is known as a way — it wears the
+    /// letter of what it is and is drawn a shade brighter — but the area at its far end is not: that
+    /// is known once it is stood in.
     /// </summary>
     public static void See(Scene scene, Area here, NarrativeAnchor observed)
     {
         switch (observed)
         {
             case SyntheticAreaObservationObject { Area: var area } when area.Id != here.Id:
-                if (scene.SeenAreas.Add(area.StableKey))
-                    Console.WriteLine($"AreaVisits: {area.DisplayName} seen from {here.DisplayName}");
-                if (IsNeighbour(scene, here, area)) scene.SeenLinks.Add(LinkKey(here, area));
+                if (IsNeighbour(scene, here, area) && scene.SeenLinks.Add(LinkKey(here, area)))
+                    Console.WriteLine($"AreaVisits: the way to {area.DisplayName} seen from {here.DisplayName}");
                 break;
 
             case SyntheticObservationObject { PointOfInterest: ConnectorPointOfInterest connector }:
-                See(scene, here, connector);
+                See(scene, connector);
                 break;
         }
     }
 
-    /// <summary>A way seen from <paramref name="here"/>, and the area at its far end with it.</summary>
-    public static void See(Scene scene, Area here, ConnectorPointOfInterest connector)
-    {
-        scene.SeenLinks.Add(connector.StableKey);
-        foreach (var end in new[] { connector.AreaA, connector.AreaB })
-            if (end.Id != here.Id && scene.SeenAreas.Add(end.StableKey))
-                Console.WriteLine($"AreaVisits: {end.DisplayName} seen from {here.DisplayName} by {connector.DisplayName}");
-    }
+    /// <summary>A way seen.</summary>
+    public static void See(Scene scene, ConnectorPointOfInterest connector) => scene.SeenLinks.Add(connector.StableKey);
 
     // ── Going back ───────────────────────────────────────────────────────────
 
     /// <summary>
     /// Whether <paramref name="way"/>, seen from <paramref name="here"/>, is a way the party knows and
-    /// may go back by: the plain way to a neighbour, or a connector, already gone by. Never a
-    /// view (one way, and not back), a door locked against the comer at <paramref name="when"/>, or a
-    /// step from public ground into private — private ground is gone back to only from within it.
+    /// may go back by: the plain way to a neighbour, or a connector, already gone by, to an area
+    /// already stood in. Never a view (one way, and not back), a door locked against the comer at
+    /// <paramref name="when"/>, or a step from public ground into private — private ground is gone
+    /// back to only from within it.
     /// </summary>
     public static bool IsWayBack(Scene scene, Area here, Element way, TimePeriod when)
         => BackStep(scene, here, way, when) != null;
@@ -134,7 +133,9 @@ public static class AreaVisits
         }
         return null;
 
-        static bool Allowed(Area from, Area to) => from.IsPrivate || !to.IsPrivate;
+        // A walk for nothing goes only where the party has stood: a way gone by leads to such an
+        // area anyway, and this keeps it so whatever recorded the way.
+        bool Allowed(Area from, Area to) => (from.IsPrivate || !to.IsPrivate) && scene.VisitedAreas.Contains(to.StableKey);
     }
 
     /// <summary>
@@ -167,6 +168,46 @@ public static class AreaVisits
         }
         routes.Remove(from);
         return routes;
+    }
+
+    /// <summary>
+    /// The fewest steps from <paramref name="from"/> to <paramref name="to"/> through areas the party
+    /// has stood in, by any way between two of them that is open at <paramref name="when"/>, gone by
+    /// or not: how somebody finds their way back across ground they know when no single known way
+    /// joins it up. Null when the ground stood in does not join the two.
+    /// </summary>
+    public static List<(Area To, string? Link)>? VisitedRoute(Scene scene, Area from, Area to, TimePeriod when)
+    {
+        if (from.Id == to.Id) return new();
+        bool Visited(Area a) => a.Id == from.Id || scene.VisitedAreas.Contains(a.StableKey);
+        if (!Visited(to)) return null;
+        var routes = new Dictionary<Area, List<(Area To, string? Link)>> { [from] = new() };
+        var queue = new Queue<Area>();
+        queue.Enqueue(from);
+        while (queue.Count > 0)
+        {
+            var area = queue.Dequeue();
+            var steps = new List<(Area To, string Key)>();
+            if (scene.AreaGraph.TryGetValue(area.Id, out var outs))
+                foreach (var id in outs)
+                    if (scene.GetArea(id) is { } next) steps.Add((next, LinkKey(area, next)));
+            foreach (var (fromId, tos) in scene.AreaGraph)
+                if (tos.Contains(area.Id) && scene.GetArea(fromId) is { } prior) steps.Add((prior, LinkKey(area, prior)));
+            foreach (var c in area.PointsOfInterest.OfType<ConnectorPointOfInterest>())
+            {
+                if (c is LandscapePointOfInterest || c is PathPointOfInterest || c.AreaA.Id == c.AreaB.Id || !c.Touches(area)) continue;
+                if (c is DoorPointOfInterest door && area.Id != door.BackArea.Id && door.EffectiveState(when) == DoorState.Locked) continue;
+                steps.Add((c.Other(area), c.StableKey));
+            }
+            foreach (var (next, key) in steps)
+            {
+                if (routes.ContainsKey(next) || !Visited(next) || (!area.IsPrivate && next.IsPrivate)) continue;
+                routes[next] = new List<(Area, string?)>(routes[area]) { (next, key) };
+                if (next.Id == to.Id) return routes[next];
+                queue.Enqueue(next);
+            }
+        }
+        return null;
     }
 
     /// <summary>
@@ -203,21 +244,13 @@ public static class AreaVisits
         switch (by)
         {
             case PathPointOfInterest path:
+                // The areas a path runs past were gone by, not stood in, and stay unknown; so do the
+                // plain ways beside it. The way known afterwards is the path itself.
                 scene.TakenLinks.Add(path.StableKey);
-                // The areas a path runs past were gone by, not stood in: they are seen, and so are
-                // the plain ways between them. The way known afterwards is the path itself.
-                var route = new List<Area> { path.AreaA };
-                route.AddRange(path.Via);
-                route.Add(path.AreaB);
-                foreach (var area in path.Via) scene.SeenAreas.Add(area.StableKey);
-                for (int i = 1; i < route.Count; i++)
-                    if (IsNeighbour(scene, route[i - 1], route[i]))
-                        scene.SeenLinks.Add(LinkKey(route[i - 1], route[i]));
                 return new[] { (to, (string?)path.StableKey) };
 
             case LandscapePointOfInterest view:
                 scene.TakenLinks.Add(view.StableKey);
-                RecordWalk(scene, from, to, when);
                 return new[] { (to, (string?)view.StableKey) };
 
             case ConnectorPointOfInterest connector when connector.Touches(from) && connector.Touches(to):
@@ -230,20 +263,9 @@ public static class AreaVisits
             scene.TakenLinks.Add(LinkKey(from, to));
             return new[] { (to, (string?)LinkKey(from, to)) };
         }
-        return RecordWalk(scene, from, to, when)?.Select(s => (s.Area, (string?)s.Link)).ToList()
+        // A walk behind somebody: shown, and nothing on it recorded but where it ends.
+        return Route(scene, from, to, when)?.Select(s => (s.Area, (string?)s.Link)).ToList()
                ?? new List<(Area, string?)> { (to, null) };
-    }
-
-    private static List<(Area Area, string Link)>? RecordWalk(Scene scene, Area from, Area to, TimePeriod when)
-    {
-        var walk = Route(scene, from, to, when);
-        if (walk == null) return null;
-        foreach (var (area, link) in walk)
-        {
-            Arrive(scene, area);
-            scene.TakenLinks.Add(link);
-        }
-        return walk;
     }
 
     private static bool IsNeighbour(Scene scene, Area a, Area b)

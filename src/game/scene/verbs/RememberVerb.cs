@@ -72,7 +72,7 @@ public class RememberVerb : Verb
 
         // Coins — visible positive chips; Apply() credits the shared party wallet.
         foreach (var (coinType, amount) in outcome.Coins)
-            reports.Add(new CoinGrantOutcome(coinType, amount));
+            reports.Add(new CoinGrantOutcome(Cathedral.Game.Economy.Money.LocalSystem.AtRank(coinType), amount));
 
         // Internal: childhood history mutation (location + fragment record).
         reports.Add(new ChildhoodHistoryOutcome(origin, data.Name, data.Summary, data.ContextSummary, outcome.SetChildhoodLocation));

@@ -5,6 +5,7 @@ using Cathedral.Game.Narrative.ModiMentis;
 using Cathedral.Game.Npc;
 
 namespace Cathedral.Game.Dialogue.Tree.Trees;
+using static Cathedral.Game.Narrative.Fit.Aspect;
 
 /// <summary>
 /// "Ask to use the workshop" — the player asks a master for the use of their equipment: the anvil and
@@ -64,7 +65,7 @@ public sealed class AskToUseWorkshopTree : DialogueTree
                 "I tell {you:name} the workshop is theirs when I am not at it, so long as they leave it swept and cold.",
                 "Everyone promises that. I have mended too many broken tools to believe it.",
                 "I tell {you:name} everyone promises that, and I have mended too many broken tools to believe it.",
-                typeof(PlainDealingModusMentis))),
+                typeof(PlainDealingModusMentis))).As((Candor, 3), (Craft, 2)),
 
         new PlayerOption("plain_say_need", "say you have work that cannot wait",
             "I have work that cannot wait, and nowhere else to do it.",
@@ -74,7 +75,7 @@ public sealed class AskToUseWorkshopTree : DialogueTree
                 "I tell {you:name} to do it, and to do it properly, because I will be watching.",
                 "Your hurry is not my concern. Find somewhere else.",
                 "I tell {you:name} their hurry is not my concern.",
-                typeof(BearingModusMentis))));
+                typeof(BearingModusMentis))).As((Plea, 3), (Craft, 2)));
 
     // ── B — name the trade ───────────────────────────────────────────────────
 
@@ -92,12 +93,12 @@ public sealed class AskToUseWorkshopTree : DialogueTree
                 "I tell {you:name} that is fair, and that if their hands are good the workshop is open to them.",
                 "I have no hour to spare on watching strangers.",
                 "I tell {you:name} I have no hour to spare on watching strangers.",
-                typeof(RoteModusMentis))),
+                typeof(RoteModusMentis))).As((Candor, 3), (Craft, 2), (Sight, 1)),
 
         new PlayerOption("trade_name_master", "say where you learned it",
             "I learned it from a master who would not have let me near the work if I were careless.",
             "I tell {npc:name} I learned the work from a master who would not have let me near it if I were careless.",
-            AskWhichMaster()));
+            AskWhichMaster()).As((Pride, 3), (Craft, 2), (Past, 1)));
 
     private static NpcLineNode AskWhichMaster() => new(
         nodeId:          "which_master",
@@ -113,7 +114,7 @@ public sealed class AskToUseWorkshopTree : DialogueTree
                 "I tell {you:name} we were taught alike, and to use what they need.",
                 "A good answer. Too good. I will think on it, and the answer is no for today.",
                 "I tell {you:name} the answer is too good, and no for today.",
-                typeof(LoyaltyModusMentis))),
+                typeof(LoyaltyModusMentis))).As((Pride, 3), (Craft, 2), (Past, 1)),
 
         new PlayerOption("master_laugh", "admit they had to say it more than once",
             "They had to say it more than once. I learned in the end.",
@@ -123,7 +124,7 @@ public sealed class AskToUseWorkshopTree : DialogueTree
                 "I tell {you:name} that is honest, and to come in and remember it here.",
                 "Then learn it again somewhere else first.",
                 "I tell {you:name} to learn it again somewhere else first.",
-                typeof(PlainDealingModusMentis))));
+                typeof(PlainDealingModusMentis))).As((Candor, 3), (Past, 2), (Craft, 1)));
 
     // ── C — offer something for it ───────────────────────────────────────────
 
@@ -141,7 +142,7 @@ public sealed class AskToUseWorkshopTree : DialogueTree
                 "I tell {you:name} there is always wood to carry, and that the workshop is theirs to use.",
                 "I have hands enough. Keep your labour.",
                 "I tell {you:name} I have hands enough.",
-                typeof(EnduranceModusMentis))),
+                typeof(EnduranceModusMentis))).As((Trade, 3), (Might, 2)),
 
         new PlayerOption("offer_fuel", "offer to bring your own stock and fuel",
             "I bring my own stock and my own fuel. You lose nothing but the room.",
@@ -151,7 +152,7 @@ public sealed class AskToUseWorkshopTree : DialogueTree
                 "I tell {you:name} it costs me nothing, and to go on.",
                 "The room is what I am short of. No.",
                 "I tell {you:name} the room is what I am short of.",
-                typeof(PatienceModusMentis))));
+                typeof(PatienceModusMentis))).As((Trade, 3), (Stores, 2), (Fire, 1)));
 
     // ── Entry ────────────────────────────────────────────────────────────────
 
@@ -164,17 +165,17 @@ public sealed class AskToUseWorkshopTree : DialogueTree
         new PlayerOption("ask_plainly", "ask plainly for the use of the workshop",
             "I would like the use of your workshop and your tools, {npc:name}.",
             "I ask {npc:name} for the use of their workshop and their tools.",
-            AskPlainly()),
+            AskPlainly()).As((Candor, 3), (Craft, 3)),
 
         new PlayerOption("name_trade", "say you know the trade",
             "I know this trade. I would only need the equipment.",
             "I tell {npc:name} I know the trade and would only need the equipment.",
-            NameTheTrade()),
+            NameTheTrade()).As((Pride, 3), (Craft, 3)),
 
         new PlayerOption("offer_something", "offer something in return",
             "I would pay for the use of it, one way or another.",
             "I tell {npc:name} I would pay for the use of it, one way or another.",
-            OfferSomething()));
+            OfferSomething()).As((Trade, 3), (Craft, 2)));
 
     public override NpcLineNode EntryNode => Opening;
 

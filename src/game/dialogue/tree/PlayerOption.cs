@@ -41,6 +41,22 @@ public class PlayerOption
     /// <summary>Where choosing this option leads: another <see cref="NpcLineNode"/> or a <see cref="ResolutionNode"/>.</summary>
     public DialogueNode Next { get; }
 
+    /// <summary>
+    /// What saying this is: the manner of the reply (a plea, a jest, a threat) and what it turns on.
+    /// A speaking modus mentis is fitted to a reply by this (<c>Fit.Reply</c>), which is what decides
+    /// who voices which branch. Written with <see cref="As"/> where the option is made; the
+    /// dialogue audit names an option left with none.
+    /// </summary>
+    public Cathedral.Game.Narrative.Fit.AspectProfile About { get; private set; }
+        = Cathedral.Game.Narrative.Fit.AspectProfile.Empty;
+
+    /// <summary>Says what this reply is: two or three aspects, the manner of it first. Returns the option.</summary>
+    public PlayerOption As(params (Cathedral.Game.Narrative.Fit.Aspect Aspect, int Weight)[] aspects)
+    {
+        About = new Cathedral.Game.Narrative.Fit.AspectProfile(aspects);
+        return this;
+    }
+
     public PlayerOption(string optionId, string intent, string replica, string replicaIndirect, DialogueNode next)
     {
         OptionId        = optionId;

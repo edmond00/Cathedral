@@ -28,11 +28,11 @@ strategy fail-dice
 goal steal
 advance 12 180
 
-click observe "Test Chest"
-choose childhood_memory
+click observe "Test Chest" with childhood_memory
 advance 12 180
-click think "Test Chest"
-choose ripelore
+click think "Test Chest" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 

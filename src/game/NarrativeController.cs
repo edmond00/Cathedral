@@ -24,7 +24,8 @@ namespace Cathedral.Game;
 /// yet observed there, by kind; under it hang the thought trees of the member being played
 /// (<see cref="MapTreeOverlay"/>). A click on a symbol is the whole of the player's part: what kind of
 /// thing to observe, which observed thing to think about, which act to carry out, whom to play. Which
-/// modus mentis does it is then asked in a popup, and what the mind writes is read in the preview box
+/// modus mentis does it is on the symbol already (the fit pairs them, <c>NarrativeController.Pairing</c>),
+/// and what the mind writes is read in the preview box
 /// before it becomes a symbol on the tree, where the pointer brings the text back.</para>
 ///
 /// <para><b>A tree is the modus mentis chain.</b> Observation, thinking, action: the root is an
@@ -53,16 +54,16 @@ public partial class NarrativeController
 {
     // ── The screen ───────────────────────────────────────────────────────────
     private readonly NarrativeUI _ui;
-    private readonly LocationMap _map = new() { Narration = true };
+    private readonly LocationMap _map = new() { Narration = true, Canvas = Config.NarrativeUI.SkyVeil };
     private readonly MapTreeOverlay _overlay = new();
 
     /// <summary>
-    /// The mouse-following popup, shared with the modal popups below: the map's pointer label goes up
-    /// in it while none of them is open (<see cref="UpdateMapLabel"/>).
+    /// The mouse-following popup: the map's pointer label goes up in it
+    /// (<see cref="UpdateMapLabel"/>).
     /// </summary>
     private readonly PopupTerminalHUD _popup;
-    private readonly TerminalThinkingModusMentisPopup _modusMentisPopup;
-    private readonly TerminalItemSelectionPopup _itemSelectionPopup;
+    // The mind a script named for its next click, in place of the one paired with the symbol.
+    private ModusMentis? _cliMind;
     private readonly GlyphSphereCore _core;
     private readonly TerminalInputHandler _terminalInputHandler;
 
@@ -145,8 +146,6 @@ public partial class NarrativeController
         _ambianceEngine       = ambianceEngine;
         _ui                   = new NarrativeUI(terminal ?? throw new ArgumentNullException(nameof(terminal)));
         _popup                = popup ?? throw new ArgumentNullException(nameof(popup));
-        _modusMentisPopup     = new TerminalThinkingModusMentisPopup(popup);
-        _itemSelectionPopup   = new TerminalItemSelectionPopup(popup);
         _core                 = core ?? throw new ArgumentNullException(nameof(core));
         _terminalInputHandler = terminalInputHandler ?? throw new ArgumentNullException(nameof(terminalInputHandler));
         _thinkingExecutor     = thinkingExecutor ?? throw new ArgumentNullException(nameof(thinkingExecutor));
@@ -155,6 +154,7 @@ public partial class NarrativeController
         _protagonist          = protagonist ?? throw new ArgumentNullException(nameof(protagonist));
         _locationId           = locationId;
         _active               = protagonist;
+        _map.LocationId       = locationId;
 
         _dice.OnDiceTick      = () => _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
         _dice.OnButtonHover   = PlayHoverSound;
@@ -174,10 +174,7 @@ public partial class NarrativeController
         SceneSetting.SetPlace(scene.Phase == NarrationPhase.ChildhoodReminescence
             ? null : _worldContext.GenerateContextDescription(locationId));
 
-        _observationController = new ObservationController(llamaServer, slotManager, _worldContext)
-        {
-            MustCommit = () => InOpeningPhase,
-        };
+        _observationController = new ObservationController(llamaServer, slotManager, _worldContext);
 
         (_scene, _graph, _npcPlacement) = (null!, null!, null!);
         AdoptScene(scene);
@@ -195,6 +192,7 @@ public partial class NarrativeController
     private void AdoptScene(Scene.Scene scene)
     {
         _scene        = scene;
+        _seenBefore   = new HashSet<string>(scene.SeenPeriods.Keys);
         _graph        = new SceneSyntheticGraphFactory(scene, _locationId, _protagonist).GenerateGraph(_locationId);
         _npcPlacement = new SceneNpcPlacement(scene, _graph.AllNodes.Values);
 
@@ -210,23 +208,6 @@ public partial class NarrativeController
             foreach (var companion in _protagonist.CompanionParty)
                 _minds[companion] = new MemberMind(companion, new PoV(entry, TimePeriod.Morning));
         _active = _protagonist;
-
-        StandMyself();
-    }
-
-    /// <summary>
-    /// The childhood is played through the one who remembers: "myself" is there from the start,
-    /// observed by nobody, and holds the fragments of the memory at hand. Getting up, "myself" is
-    /// noticed like anything else under the tree; in a real place there is no such element.
-    /// </summary>
-    private void StandMyself()
-    {
-        if (_scene.Phase != NarrationPhase.ChildhoodReminescence) return;
-        var here = _pov.Where;
-        if (Mind.Roots.Any(r => r.Element is Scene.GetUp.SelfPointOfInterest)) return;
-        if (NodeForArea(here).PossibleOutcomes.OfType<SyntheticObservationObject>()
-                .FirstOrDefault(o => o.PointOfInterest is Scene.GetUp.SelfPointOfInterest) is { } myself)
-            Root(Mind, myself, here, text: null, note: ((Scene.GetUp.SelfPointOfInterest)myself.PointOfInterest).Note);
     }
 
     /// <summary>
@@ -286,9 +267,6 @@ public partial class NarrativeController
     /// <summary>Whether the visit is over and the party is to leave for the world.</summary>
     public bool HasRequestedExit() => _requestedExit;
 
-    /// <summary>Whether a modal popup (modus mentis / item / choice) is open over the map.</summary>
-    public bool IsPopupVisible => _modusMentisPopup.IsVisible || _itemSelectionPopup.IsVisible;
-
     /// <summary>
     /// The text history of the conversations held this visit: each writes its lines into it, so a
     /// second conversation scrolls back over the first. The narration itself keeps no text — its
@@ -345,39 +323,46 @@ public partial class NarrativeController
     }
 
     /// <summary>
-    /// Opens the visit in a routine's own area and hour — "you know the way" — and shows the way
-    /// walked. <paramref name="then"/> runs once the party has arrived: a Go to routine passes none,
-    /// a trade or a work routine opens its menu there.
+    /// Opens the visit again where a routine's long stay was made — its own area, at its hour — with
+    /// no way in shown and no scene told: a work stint or a gathering stay has moved the calendar on,
+    /// the scene is built afresh for it, and the party stands where it stood when the menu opened.
     /// </summary>
-    public void StartAtArea(string? areaKey, TimePeriod period, Action? then = null)
+    public void StandAt(string? areaKey, TimePeriod period)
     {
         ResetSession();
-        var entry = _pov.Where;
         if (FindArea(areaKey) is { } area)
-            foreach (var mind in _minds.Values) mind.Pov.Where = area;
+            foreach (var mind in _minds.Values)
+            {
+                mind.Pov.Where = area;
+                if (Exploring) AreaVisits.Arrive(_scene, area);
+            }
         ApplyTimePeriod(period);
-        Console.WriteLine($"NarrativeController: routine opens at {period} in '{_pov.Where.DisplayName}'");
-
+        foreach (var mind in _minds.Values) _scenesAsked.Add((mind.Pov.Where.Id, period));
+        Console.WriteLine($"NarrativeController: the visit goes on at {period} in '{_pov.Where.DisplayName}'");
         ArmRoutineRecorder();
-        WalkTheApproach(entry, then);
     }
 
     private void ResetSession()
     {
+        _thinkMemo.Clear();
         _error = null;
         _loading = null;
         _requestedExit = false;
-        _pending = null;
+        _cliMind = null;
         _result = null;
+        CloseScene();
         ActionPathPlanner.Forget();
+        ForgetPairings();
         foreach (var mind in _minds.Values)
         {
+            mind.RefusedLooks.Clear();
             mind.Roots.Clear();
             mind.Strays.Clear();
+            mind.StrayAbout.Clear();
+            mind.WayStrays.Clear();
             mind.Refill();
         }
         _active = _protagonist;
-        StandMyself();
     }
 
     /// <summary>
@@ -400,7 +385,7 @@ public partial class NarrativeController
     private void ArmRoutineRecorder()
     {
         if (Exploring)
-            _recorder = new RoutineRecorder(_protagonist, _locationId, _worldContext.DisplayName, _pov.Where);
+            _recorder = new RoutineRecorder(_protagonist, _locationId, _worldContext.DisplayName);
     }
 
     // ── Routine moments the game controller sees first ─────────────────────────
@@ -418,16 +403,6 @@ public partial class NarrativeController
     public void RecordCraftRoutine(Cathedral.Game.Narrative.Crafting.CraftingRequest request)
         => _recorder?.OnCraftingOpened(request, _scene, _pov, _active);
 
-    /// <summary>
-    /// Lets the visit's recorder learn its last routine — where the player is leaving from. Called by
-    /// the game controller when the visit ends.
-    /// </summary>
-    public void FinalizeRoutineRecording()
-    {
-        _recorder?.FinalizeAtNarrationEnd(_pov);
-        _recorder = null;
-    }
-
     // ── The hour, and the scene's upkeep ─────────────────────────────────────
 
     /// <summary>
@@ -444,6 +419,9 @@ public partial class NarrativeController
     /// </summary>
     private void ApplyTimePeriod(TimePeriod period)
     {
+        // A routine learned at this hour was waited for where the protagonist stands now.
+        if (period != _graph.CurrentPeriod && _minds.TryGetValue(_protagonist, out var own))
+            _recorder?.OnHourTurned(new PoV(own.Pov.Where, period));
         _graph.SetCurrentPeriod(period);
         foreach (var mind in _minds.Values) mind.Pov.When = period;
         // A place at night plays its night music; the opening phases are not a place.
@@ -473,6 +451,8 @@ public partial class NarrativeController
     /// </summary>
     private void RefreshSceneVerbs()
     {
+        // Every act is made again below: what was paired with the old ones is paired with nothing.
+        ForgetPairings();
         foreach (var node in _graph.AllNodes.Values.OfType<SyntheticNarrationNode>())
         {
             if (node.Area is not { } area) continue;
@@ -573,6 +553,146 @@ public partial class NarrativeController
 
     /// <summary>Whether the played member has a point to spend, or is in a phase that asks none.</summary>
     private bool HasPoint => InOpeningPhase || Mind.Noetic > 0;
+
+    /// <summary>
+    /// The played member has spent their last point in a place: nothing is left to them there but
+    /// the way out. Every look, every thought and every roll costs a point, so an act left waiting
+    /// waits for a pool that refills. The screen says so in a box of its own
+    /// (<see cref="SpentBoxUp"/>) rather than leaving a small glyph at the map's edge as the only
+    /// thing that still answers.
+    /// </summary>
+    private bool OutOfPoints => Exploring && Mind.Noetic <= 0 && !_requestedExit;
+
+    /// <summary>Whether a member could still do something: a point to spend.</summary>
+    private static bool CanStillAct(MemberMind mind) => mind.Noetic > 0;
+
+    /// <summary>Whether the box that says so is up: when nothing else holds the screen, and the view is not about to go to a companion.</summary>
+    private bool SpentBoxUp => OutOfPoints && !Busy && !SwitchDue;
+
+    /// <summary>
+    /// The members who could still do something here, those standing with the played member first:
+    /// who the view goes to when the played member's last point is spent, and who that box offers.
+    /// </summary>
+    private List<PartyMember> MembersWithPoints
+        => _minds.Values.Where(m => !ReferenceEquals(m, Mind) && CanStillAct(m) && !HeldBack(m))
+                 .OrderBy(m => m.Pov.Where.Id == _pov.Where.Id ? 0 : 1).Select(m => m.Member).ToList();
+
+    /// <summary>The members somebody confronts right now.</summary>
+    private List<MemberMind> ConfrontedMinds
+        => Exploring ? _minds.Values.Where(m => ConfrontationOf(m) != null).ToList() : new List<MemberMind>();
+
+    /// <summary>
+    /// A confrontation anywhere holds the whole party: while somebody confronts one member, the
+    /// members nobody confronts do nothing — they are not played, look at nothing, think of nothing
+    /// and do not leave — until it is settled. A fight about to break out is not waited through by
+    /// somebody two rooms away going on with their errand, and the player is not left to forget
+    /// the member who is in trouble.
+    /// </summary>
+    private bool HeldBack(MemberMind mind)
+        => Exploring && ConfrontationOf(mind) == null
+           && _minds.Values.Any(m => !ReferenceEquals(m, mind) && ConfrontationOf(m) != null);
+
+    // The members seen played with an empty pool, until it refills: the view leaves each of them once.
+    private readonly HashSet<MemberMind> _spentSeen = new();
+
+    /// <summary>The played member has just spent their last point and a companion still has one.</summary>
+    private bool SwitchDue => OutOfPoints && !_spentSeen.Contains(Mind) && MembersWithPoints.Count > 0;
+
+    /// <summary>
+    /// A member with nothing left hands over: the first time the played member is found with an
+    /// empty pool and nothing holding the screen, the view goes to a companion who still has a
+    /// point — and a member with none cannot be played again until their pool refills. Only once:
+    /// a member the game itself puts in front of the player with an empty pool (stopped on the way
+    /// out, the one left standing) stays there, with the box that says what is left to them. When
+    /// nobody has a point, that box is all there is.
+    /// </summary>
+    private void SettleSpent()
+    {
+        _spentSeen.RemoveWhere(m => CanStillAct(m) || !_minds.ContainsValue(m));
+        // Somebody is confronted and it is not the member played: the view goes to them — one who
+        // still has a point first — since nobody else may do anything until it is settled.
+        if (!Busy && !_requestedExit && HeldBack(Mind))
+        {
+            var confronted = ConfrontedMinds.OrderBy(m => m.Noetic > 0 ? 0 : 1).First();
+            Console.WriteLine($"NarrativeController: {confronted.Member.DisplayName} is confronted — the view goes to them from {_active.DisplayName}");
+            Switch(confronted.Member);
+            _overlay.Frame = BuildFrame();
+        }
+        if (!OutOfPoints || Busy || _spentSeen.Contains(Mind)) return;
+        var others = MembersWithPoints;
+        _spentSeen.Add(Mind);
+        if (others.Count == 0) return;
+        Console.WriteLine($"NarrativeController: {_active.DisplayName} has no noetic point left — the view goes to {others[0].DisplayName}");
+        Switch(others[0]);
+        // What the screen offers is read off the frame: it is the new member's from now, not from
+        // the next render.
+        _overlay.Frame = BuildFrame();
+    }
+
+    /// <summary>
+    /// Whether <paramref name="node"/> is under an element the player has folded away
+    /// (<see cref="ThoughtNode.Folded"/>) — or, with <paramref name="self"/>, is that element: what
+    /// it holds and offers is folded with it.
+    /// </summary>
+    private bool FoldedAway(ThoughtNode node, bool self = false)
+    {
+        for (var n = self ? node : node.Parent; n != null; n = n.Parent)
+            if (n.Folded) return true;
+        return AreaFolded(node) || Elsewhere(node);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="node"/> belongs to the tree of an area the member played does not
+    /// stand in. Only the tree of where they stand is drawn, and what is not drawn answers nothing:
+    /// walking there brings the tree back. A way's tree is the tree of either of its ends the
+    /// member stands at.
+    /// </summary>
+    private bool Elsewhere(ThoughtNode node)
+    {
+        if (!Exploring) return false;
+        var top = node;
+        while (top.Parent != null) top = top.Parent;
+        if (top.Kind != ThoughtNodeKind.Element)
+        {
+            if (Mind.Strays.FirstOrDefault(s => ReferenceEquals(s.Node, top)) is { Node: not null } stray)
+                return stray.Area.Id != _pov.Where.Id;
+            if (Mind.WayStrays.FirstOrDefault(s => ReferenceEquals(s.Node, top)) is { Node: not null } wayStray)
+                return !AreaVisits.AllLinks(_scene).Any(l => l.Key == wayStray.Way
+                                                             && (l.A.Id == _pov.Where.Id || l.B.Id == _pov.Where.Id));
+            return false;
+        }
+        return Locate(top) is not { } at || at.Where.Id != _pov.Where.Id;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="node"/> belongs to the tree of an area the player has folded whole
+    /// (<see cref="MemberMind.FoldedAreas"/>, the root symbol under the card): the tree of an
+    /// element standing there now, or a refusal standing alone on that card. A way's tree hangs
+    /// from its line and is no area's.
+    /// </summary>
+    private bool AreaFolded(ThoughtNode node)
+    {
+        if (Mind.FoldedAreas.Count == 0) return false;
+        var top = node;
+        while (top.Parent != null) top = top.Parent;
+        if (top.Kind != ThoughtNodeKind.Element)
+            return Mind.Strays.Any(s => ReferenceEquals(s.Node, top) && Mind.FoldedAreas.Contains(s.Area.Id));
+        return WayKeyOf(top) == null && Locate(top) is { } at && Mind.FoldedAreas.Contains(at.Where.Id);
+    }
+
+    /// <summary>Whether an area's tree hangs from a root symbol that folds it: while exploring, as an element's own fold.</summary>
+    private bool AreaRoots => Exploring;
+
+    /// <summary>
+    /// Whether a click on an observed element folds or unfolds its tree: when there is something
+    /// under it to put away, or it is folded already. Not in the two opening phases, whose screens
+    /// hold one thing and teach one click each.
+    /// </summary>
+    private bool CanFold(ThoughtNode element)
+        => Exploring && element.Kind == ThoughtNodeKind.Element
+           && (element.Folded || element.Children.Count > 0 || ContentsOf(element).Count > 0 || StubsOf(element).Count > 0
+               // A way with nothing under it but refusals to look at it still has those to put away.
+               || (WayKeyOf(element) is { } way && Mind.WayStrays.Any(s => s.Way == way)));
 
     /// <summary>
     /// Puts a text a mind wrote in the journal, credited to the member who was played when it was

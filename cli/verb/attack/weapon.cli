@@ -23,19 +23,18 @@ strategy succeed
 goal attack
 advance 12 180
 
-click observe "brewer"
-choose childhood_memory
+click observe "brewer" with childhood_memory
 advance 12 180
-click think "brewer"
-choose ripelore
+click think "brewer" with ripelore
+advance 12 180
+click means
 advance 12 180
 
 # Combining does not execute: it rewrites the action to include the weapon and offers THAT as a new
 # act. Executing the reformulated one is what puts CombinedItem on the action, which is how the
 # blow learns which weapon is in the hand.
-click tool 0
+click tool
 regions
-choose 0
 advance 12 180
 regions
 click act 1

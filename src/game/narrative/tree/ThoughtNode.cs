@@ -23,6 +23,8 @@ public enum ThoughtNodeKind
     Emotion,
     /// <summary>What was said of the element to a companion.</summary>
     Speech,
+    /// <summary>A conversation held with somebody of the place: what was said in it and what it came to.</summary>
+    Dialogue,
 }
 
 /// <summary>Where an act node stands.</summary>
@@ -32,8 +34,8 @@ public enum ActState
     Waiting,
     /// <summary>Carried out, whatever came of it.</summary>
     Done,
-    /// <summary>Reconsidered: another act, by another means, took its place.</summary>
-    Superseded,
+    /// <summary>Refused on the click by a rule of the moment: it is not tried again.</summary>
+    Refused,
     /// <summary>No longer possible as the world now stands.</summary>
     Lapsed,
 }
@@ -74,7 +76,43 @@ public sealed class ThoughtNode
     /// </summary>
     public string? Note { get; init; }
 
+    /// <summary>
+    /// The conversation, for a <see cref="ThoughtNodeKind.Dialogue"/> node: the replies chosen and
+    /// what it changed. Its own screen is gone once it closes, so this is where it is read again.
+    /// </summary>
+    public Cathedral.Game.Dialogue.Runtime.DialogueRecord? Dialogue { get; init; }
+
+    /// <summary>
+    /// For a <see cref="ThoughtNodeKind.Thought"/> that is the thought of an act: the act thought
+    /// of, as the scene offered it then. It is found again among what the element offers now by
+    /// what it is (<see cref="ActionProposalLedger.Same"/>), since the scene makes its acts afresh.
+    /// </summary>
+    public Cathedral.Game.Scene.VerbAction? About { get; init; }
+
+    /// <summary>
+    /// For such a thought: the minds that may carry it out, best fit first, as they stood when it
+    /// was written, and those of them already asked — each is asked once.
+    /// </summary>
+    public List<ModusMentis> Means { get; } = new();
+    public HashSet<ModusMentis> MeansAsked { get; } = new();
+
+    /// <summary>
+    /// For such a thought: its act was carried out, or the world no longer allows it. No means is
+    /// asked about it any more, and it may be thought of afresh.
+    /// </summary>
+    public bool Closed { get; set; }
+
+    /// <summary>For an act: the things carried that were already reached for with it — each once.</summary>
+    public HashSet<Item> ToolsTried { get; } = new();
+
     public ActState State { get; set; } = ActState.Waiting;
+
+    /// <summary>
+    /// An element whose tree the player has folded away: only its own symbol is drawn, with a mark
+    /// that there is more, until a click unfolds it. Nothing under it is lost or changed — folding
+    /// is the screen's, not the game's — and what is folded offers no click of its own meanwhile.
+    /// </summary>
+    public bool Folded { get; set; }
 
     public ThoughtNode? Parent { get; private set; }
 
@@ -123,8 +161,10 @@ public sealed class ThoughtNode
     }
 
     /// <summary>
-    /// Whether anything under this node is still to be done: an act waiting. A branch with nothing
-    /// left is drawn dimmed, and stays as the record of what was thought.
+    /// Whether anything under this node is still to be done: an act waiting, or a thought with a
+    /// means still to ask. A branch with nothing left is drawn dimmed, and stays as the record of
+    /// what was thought.
     /// </summary>
-    public bool IsLive => SelfAndDescendants().Any(n => n.IsWaitingAct);
+    public bool IsLive => SelfAndDescendants().Any(n => n.IsWaitingAct
+        || (n.Kind == ThoughtNodeKind.Thought && n.About != null && !n.Closed && n.Means.Any(m => !n.MeansAsked.Contains(m))));
 }

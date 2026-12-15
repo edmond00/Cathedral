@@ -33,7 +33,15 @@ public abstract class WorldProfile
         SowImperial(sim);
         sim.Sow(new HatchingSeed());
         SowLore(sim);
+        using (sim.Library()) sim.Sow(new BookPulseSeed(HistoryCalendar.LocalHistoryStart + sim.Rng.Next(60, 160)));
     }
+
+    /// <summary>
+    /// True when the profile writes this world's expeditions itself (<see cref="ExpeditionSeed"/>s at
+    /// the lore's dates). The first contact then lands no expedition of its own, and the profile sows the
+    /// <see cref="ExpeditionPulseSeed"/> that takes over after its last one.
+    /// </summary>
+    public virtual bool HandwrittenExpeditions => false;
 
     // ── The native past ─────────────────────────────────────────────────────────
 

@@ -1,24 +1,26 @@
-# routine — learn a Buy routine, then walk it straight into the trade menu
+# routine — learn a Buy routine after a wait, then play it from the narration's map
 #
-# The round trip of the routine system: a routine is learned by playing, the player leaves and comes
-# back, and the routine enters its own area and hour in the phase it names — here the trade menu,
-# with no walk and no conversation in front of it.
+# The round trip of the routine system: a routine is learned by playing, and played again by a click
+# on its icon on the card of its area. The replay does what the protagonist did to get there: the
+# tree goes back in, the protagonist walks by known ways to where the routine's hour was waited for,
+# the hours pass there, the walk goes on to the routine's area, and the trade menu opens over the map.
+# Closing it leaves the party in that area at that hour, and the narration goes on.
 #
-# WHAT IS LEARNED. Walking into the wood is not recorded at all. The farmer agreeing to sell teaches a Buy routine (the auto-dialogue path
-# reads the same flags the played one does — LocationTravelGameController.RecordAgreementRoutines);
-# and leaving from the wood, which is not where the visit opened, teaches a Go to routine.
+# WHAT IS LEARNED. The visit opens at dawn in the yard. A wait on the bench turns the hour to noon
+# there; then the walk into the wood and the farmer agreeing to sell teach a Buy routine (the
+# auto-dialogue path reads the same flags the played one does —
+# LocationTravelGameController.RecordAgreementRoutines) — at noon in the wood, waited for in the yard.
+# Walking is not recorded at all.
 #
-# WHAT ENTERING MUST GET RIGHT. The trade menu is opened from a rebuilt scene, and the rebuild starts
-# at the location's default opening area (Test Yard). The routine carries its area so the scene is
-# repositioned before the menu opens; `expect-state where Test Wood` at the end is that — without it
-# the player would close the menu and find themselves in the yard.
+# WHAT PLAYING MUST GET RIGHT. Played from dawn the next day, the routine is at another hour, so the
+# protagonist must stand where it was waited for (the yard), pass the hours to noon there, and only
+# then walk into the wood: `map walk from Test Yard to Test Wood` and `period=Noon` say so.
 #
 # THE SETUP. The farmer sells crops and roams: at noon she is in Test Wood, one plain path from Test
 # Yard. --npc-affinity is what makes propose_to_buy possible at all (TradeGate wants an
-# acquaintance), and is also what lets the Buy routine be walked. --observe-only pins the FIRST
-# phase, in the yard, on the wood; the `observe` command pins the second, in the wood, on the farmer.
+# acquaintance), and is also what lets the Buy routine be played.
 #
-# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --npc-affinity CloseFriend --location-type test --location-id 0 --start-area "Test Yard" --period noon --observe-only "Test Wood"
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --npc-affinity CloseFriend --location-type test --location-id 0 --start-area "Test Yard" --period dawn --observe-only "Test Bench"
 
 wait
 click menu New
@@ -29,34 +31,52 @@ travel here
 wait mode LocationInteraction 60
 strategy succeed
 
+# --- wait in the yard until noon ---------------------------------------------
+goal sit_and_wait
+click observe "Test Bench" with childhood_memory
+advance 12 180
+click think "Test Bench" with ripelore
+advance 12 180
+click means
+advance 12 180
+click act 0
+wait
+expect-state time box=choosing
+click period noon
+wait
+click continue
+advance 12 180
+expect Time passes: Noon
+click continue
+advance 12 180
+expect-state where period=Noon
+
 # --- walk into the wood ------------------------------------------------------
 goal move
+click observe "Test Wood" with childhood_memory
 advance 12 180
-click observe "Test Wood"
-choose childhood_memory
+click think "Test Wood" with ripelore
 advance 12 180
-click think "Test Wood"
-choose ripelore
+click means
 advance 12 180
 click act 0
 advance 12 180
 click continue
 advance 12 180
-
 expect Moved to: Test Wood
 click continue
 advance 12 180
 expect-state where Test Wood
-# Open ground: the wood is nobody's, so what is learned here can be walked.
+# Open ground: the wood is nobody's, so what is learned here can be played.
 expect-state where trespass=no
 
 # --- the trade, which teaches the Buy routine ---------------------------------
 goal propose_to_buy
-click observe "farmer"
-choose childhood_memory
+click observe "farmer" with childhood_memory
 advance 12 180
-click think "farmer"
-choose ripelore
+click think "farmer" with ripelore
+advance 12 180
+click means
 advance 12 180
 # Proposing to buy is asked without a roll; the result's CONTINUE opens the conversation, which
 # --auto-dialogue settles as won.
@@ -64,24 +84,67 @@ click act propose_to_buy
 advance 12 180
 click continue
 advance 12 180
+wait mode LocationInteraction 60
 
 # Learned as it happens — asserted by kind and place, never by name: the name carries the
-# farmer's rolled name, which is content.
+# farmer's rolled name, which is content. The hour was turned in the yard: that is where it is waited.
 inspect routines
 expect-state routines category=buy location=
-expect-state routines Test Wood
-expect-state routines time=Noon
+expect-state routines area=Test Wood time=Noon wait=Test Yard
+expect-no-state routines category=goto
 
-# --- leave, go elsewhere, and come back on the routine ------------------------
+# Its icon is on the wood's card, and playable from here: the wood at noon is where it is now.
+inspect map
+expect-state map map routine kind=buy area=Test Wood time=Noon wait=Test Yard state=ready
+expect-state symbols click routine buy
+point routine buy
+wait
+inspect pointer-label
+expect-state pointer-label ground=yellow text=Buy from
+expect-state pointer-label · noon
+
+# --- another hour, elsewhere -------------------------------------------------
+# Back to the yard by the way just walked, and round to dawn by the hour known there: free, both.
+click area "Test Yard"
+wait
+click hour dawn
+wait
+inspect where
+expect-state where Test Yard
+expect-state where period=Dawn
+expect-state where day=1
+
+# --- play it ------------------------------------------------------------------
+# The yard at dawn is not the wood at noon: the hours pass in the yard, where noon was waited for,
+# and the walk to the wood comes after. The menu opens when all of it has played.
+click routine buy
+wait mode Trading 150
+inspect map
+expect-state map map routine buy played in Test Wood at Noon
+expect-state map map walk from Test Yard to Test Wood
+inspect where
+expect-state where Test Wood
+expect-state where period=Noon
+expect-state where day=1
+inspect trade
+expect-state trade trade mode=Buy
+
+# Closing the menu goes back to the narration where the routine was played: the wood, at noon.
+trade leave
+wait mode LocationInteraction 60
+inspect where
+expect-state where Test Wood
+expect-state where period=Noon
+inspect map
+expect-state map map routine kind=buy area=Test Wood time=Noon wait=Test Yard state=ready
+
+# --- the save, and the Chorography tab ----------------------------------------
 click exit
 wait mode WorldView 90
 
-# Leaving from the wood, not the yard it opened in, is the Go to routine.
-expect-state routines category=goto location=
-
 # Routines go into the save as a list of an abstract type, which System.Text.Json drops the fields
 # of — and refuses to read back — unless every kind is registered. One unregistered kind would make
-# the whole save unloadable; this is the assertion that says so, for the kinds learned here.
+# the whole save unloadable; this is the assertion that says so, for the kind learned here.
 save roundtrip
 
 # The Chorography tab shows the Buy routine with the merchant's catalogue and their standing with you,
@@ -94,17 +157,7 @@ expect WHAT THEY SELL
 # The line is asserted, not its level: TestSceneFactory spawns its people without the location's
 # affinity store (every real factory passes it), so the test location remembers no standing at all.
 expect relation:
-# Under the porthole, `< n/N >` steps through the place's routines kind by kind (Go to, Buy),
-# round the end.
-expect 2/2
-manage Chorography next
-wait 10
-expect 1/2
-expect Go to ·
-manage Chorography prev
-wait 10
-expect 2/2
-expect Buy · Test Wood · noon
+expect 1/1
 # A tab's initial opens it.
 key J
 wait 10
@@ -121,44 +174,4 @@ wait mode ProtagonistManagement 20
 expect A N A T O M Y
 pause
 wait mode WorldView 20
-
-travel neighbour
-travel-go
-wait mode LocationInteraction 120
-advance 12 180
-click exit
-wait mode WorldView 90
-
-travel back
-routines
-# The box steps through its routines as the Chorography tab does, the one stepped to read out
-# below the map.
-wait 10
-expect 1/2
-# The box's map has no key either: the pointer over a card names it in a grey label.
-point card Test Wood
-wait 10
-expect-state pointer-label ground=grey text=Test Wood · public
-# Stepping only selects; CONFIRM sets out for the routine selected.
-routines next
-wait 10
-expect 2/2
-expect BUY
-expect [ CONFIRM ]
-routines confirm
-# The way in is shown first: the party walks on the map from the way in to the wood, by the ways
-# it knows, and the menu opens when the walk ends by itself.
-wait mode Trading 150
-inspect map
-expect-state map walk in to Test Wood
-
-# The point of the whole script: the menu opened in the routine's own area, not the one the rebuilt
-# scene opens at.
-expect-state where Test Wood
-expect-state where period=Noon
-
-# A trade a routine opened was the whole visit, so closing it returns to the world map rather than
-# dropping into a narration that never began.
-trade leave
-wait mode WorldView 60
 quit

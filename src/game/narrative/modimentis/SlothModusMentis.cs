@@ -22,7 +22,6 @@ public class SlothModusMentis : ModusMentis
     /// is offered everywhere, so no list of targets could make it a desire.
     /// </summary>
     public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking, ModusMentisFunction.Emotion };
-    public override DoubtLevel? Doubt => DoubtLevel.Low;
     public override string[] Organs        => new[] { "trunk" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
     public override MoralLevel MoralLevel => MoralLevel.Low;

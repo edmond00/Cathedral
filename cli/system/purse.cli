@@ -1,0 +1,35 @@
+# the Purse tab — the party's coin, every coinage of the world a card, every coin of it a row.
+#
+# The purse is seeded by rank of the coinage spoken where the party wakes (--grant-coins), so the
+# script names no generated coin: it asserts the layout's fixed words and reads the counts back
+# from `inspect coins`.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --grant-coins low=7,high=1
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+
+inspect coinage
+expect-state coinage world=yes
+inspect coins
+expect-state coins kinds=2
+
+# P opens the tab from the world map, as every tab's letter does.
+key p
+wait mode ProtagonistManagement 20
+wait
+expect P U R S E
+expect The party holds 8 coins of 2 kinds
+# The local coinage is marked, and every card says who strikes it.
+expect here
+expect struck in
+expect trader takes the coin of another coinage
+# No worth in base coins is shown: only what a coin is in the next smaller one of its coinage.
+expect =
+dump
+manage
+wait mode WorldView 20
+quit

@@ -281,40 +281,6 @@ public static class LLMLogger
     }
     
     /// <summary>
-    /// Logs a Critic evaluation with probability scores.
-    /// </summary>
-    public static void LogCriticEvaluation(int slotId, string question, double ratio, double pYes, double pNo, double durationMs)
-    {
-        if (!_isEnabled || _logFilePath == null) return;
-        
-        try
-        {
-            var sb = new StringBuilder();
-            sb.AppendLine($"[{DateTime.Now:HH:mm:ss.fff}] CRITIC EVALUATION (Slot {slotId})");
-            sb.AppendLine($"{'-',-80}");
-            sb.AppendLine($"QUESTION:");
-            sb.AppendLine(WrapText(question, 76));
-            sb.AppendLine();
-            sb.AppendLine($"PROBABILITIES:");
-            sb.AppendLine($"  Yes: {pYes:F4} ({pYes * 100:F1}%)");
-            sb.AppendLine($"  No:  {pNo:F4} ({pNo * 100:F1}%)");
-            sb.AppendLine();
-            sb.AppendLine($"RATIO: {ratio:F4} ({ratio * 100:F1}% confidence)");
-            sb.AppendLine($"Duration: {durationMs:F0}ms");
-            sb.AppendLine($"{'=',-80}\n");
-            
-            lock (_lockObject)
-            {
-                File.AppendAllText(_logFilePath, sb.ToString());
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"LLMLogger: Failed to log critic evaluation: {ex.Message}");
-        }
-    }
-    
-    /// <summary>
     /// Logs session statistics.
     /// </summary>
     public static void LogStatistics(int totalRequests, int successCount, int failureCount, double avgDurationMs)
@@ -400,50 +366,6 @@ public static class LLMLogger
     }
     
     /// <summary>
-    /// Logs the second Critic pass evaluation (difficulty and failure consequences).
-    /// </summary>
-    public static void LogCriticSecondPass(
-        string actionText,
-        string difficulty,
-        double difficultyScore,
-        string mostPlausibleFailure,
-        Dictionary<string, double> failureConsequencePlausibilities)
-    {
-        if (!_isEnabled || _logFilePath == null) return;
-        
-        try
-        {
-            var sb = new StringBuilder();
-            sb.AppendLine($"[{DateTime.Now:HH:mm:ss.fff}] CRITIC SECOND PASS - VerbAction Difficulty Evaluation");
-            sb.AppendLine($"{'-',-80}");
-            sb.AppendLine($"ACTION:");
-            sb.AppendLine($"  {actionText}");
-            sb.AppendLine();
-            sb.AppendLine($"DIFFICULTY:");
-            sb.AppendLine($"  Label: {difficulty}");
-            sb.AppendLine($"  Score: {difficultyScore:F4} ({difficultyScore * 100:F1}%)");
-            sb.AppendLine();
-            sb.AppendLine($"FAILURE CONSEQUENCE PLAUSIBILITIES:");
-            foreach (var kvp in failureConsequencePlausibilities.OrderByDescending(kvp => kvp.Value))
-            {
-                sb.AppendLine($"  {kvp.Key,-20}: {kvp.Value:F4} ({kvp.Value * 100:F1}%)");
-            }
-            sb.AppendLine();
-            sb.AppendLine($"SELECTED FAILURE: {mostPlausibleFailure}");
-            sb.AppendLine($"{'=',-80}\n");
-            
-            lock (_lockObject)
-            {
-                File.AppendAllText(_logFilePath, sb.ToString());
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"LLMLogger: Failed to log second critic pass: {ex.Message}");
-        }
-    }
-    
-    /// <summary>
     /// Logs general errors.
     /// </summary>
     public static void LogError(string errorMessage)
@@ -469,74 +391,6 @@ public static class LLMLogger
         }
     }
     
-    /// <summary>
-    /// Logs a Critic tree evaluation trace.
-    /// </summary>
-    public static void LogCriticTreeTrace(int slotId, CriticTreeResult treeResult, string? treeDescription = null)
-    {
-        if (!_isEnabled || _logFilePath == null) return;
-        
-        try
-        {
-            var sb = new StringBuilder();
-            var status = treeResult.OverallSuccess ? "✓ SUCCESS" : "✗ FAILURE";
-            sb.AppendLine($"[{DateTime.Now:HH:mm:ss.fff}] CRITIC TREE EVALUATION (Slot {slotId}) - {status}");
-            sb.AppendLine($"{'-',-80}");
-            
-            if (!string.IsNullOrEmpty(treeDescription))
-            {
-                sb.AppendLine($"Tree: {treeDescription}");
-                sb.AppendLine();
-            }
-            
-            sb.AppendLine($"TRACE ({treeResult.Trace.Count} nodes evaluated):");
-            sb.AppendLine();
-            
-            for (int i = 0; i < treeResult.Trace.Count; i++)
-            {
-                var node = treeResult.Trace[i];
-                var nodeStatus = node.IsFailure ? "✗" : "✓";
-
-                sb.AppendLine($"  [{i + 1}] {nodeStatus} {node.NodeName}");
-                sb.AppendLine($"      Question: {TruncateForLog(node.Question, 100)}");
-                sb.AppendLine($"      Chosen: {node.ChosenId}");
-                sb.AppendLine($"      Duration: {node.DurationMs:F0}ms");
-
-                if (node.IsFailure && !string.IsNullOrEmpty(node.ErrorMessage))
-                {
-                    sb.AppendLine($"      Error: {node.ErrorMessage}");
-                }
-                sb.AppendLine();
-            }
-
-            sb.AppendLine($"SUMMARY:");
-            sb.AppendLine($"  Total Nodes: {treeResult.Trace.Count}");
-            sb.AppendLine($"  Overall Success: {treeResult.OverallSuccess}");
-            sb.AppendLine($"  Final Chosen: {treeResult.FinalChosenId}");
-            sb.AppendLine($"  Total Duration: {treeResult.TotalDurationMs:F0}ms");
-
-            if (!treeResult.OverallSuccess)
-            {
-                sb.AppendLine();
-                sb.AppendLine($"  Failure: {treeResult.FirstErrorMessage}");
-                foreach (var error in treeResult.AllErrorMessages)
-                {
-                    sb.AppendLine($"  - {error}");
-                }
-            }
-            
-            sb.AppendLine($"{'=',-80}\n");
-            
-            lock (_lockObject)
-            {
-                File.AppendAllText(_logFilePath, sb.ToString());
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"LLMLogger: Failed to log critic tree trace: {ex.Message}");
-        }
-    }
     
     /// <summary>
     /// Truncates text for logging purposes.

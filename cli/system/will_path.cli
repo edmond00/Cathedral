@@ -26,15 +26,15 @@ expect-state will "will lockpicking steps=2 first="
 expect-state will "unlock and open the test door"
 
 # Observing with the will: the yard is on its way, so it keeps it, and the reason is the path.
-click observe "Test Yard"
-choose lockpicking
+click observe "Test Yard" with lockpicking
 advance 12 180
 expect-state texts "Through it I could"
 
 # Thinking with the will on the yard: the first step, voiced as the way to the goal, by the judged means.
 means woodcraft
-click think "Test Yard"
-choose lockpicking
+click think "Test Yard" with lockpicking
+advance 12 180
+click means
 advance 12 180
 expect-state texts "To get there I must first"
 expect-state texts "so I will"
@@ -53,15 +53,14 @@ wait 60
 advance 12 180
 
 # In the yard the door is the goal itself.
-click observe "Test Door"
-choose childhood_memory
+click observe "Test Door" with childhood_memory
 advance 12 180
-click think "Test Door"
-choose lockpicking
+click think "Test Door" with lockpicking
+advance 12 180
+click means
 advance 12 180
 expect-state trees means=lockpicking
-click tool unlock_door
-choose 0
+click tool
 advance 12 180
 click act hairpin
 advance 12 180

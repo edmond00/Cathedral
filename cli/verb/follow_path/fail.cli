@@ -21,11 +21,11 @@ strategy fail-dice
 goal follow_path
 advance 12 180
 
-click observe "Field–Rock Track"
-choose childhood_memory
+click observe "Field–Rock Track" with childhood_memory
 advance 12 180
-click think "Field–Rock Track"
-choose ripelore
+click think "Field–Rock Track" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 

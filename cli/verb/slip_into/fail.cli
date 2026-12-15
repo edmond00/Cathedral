@@ -21,11 +21,11 @@ strategy fail-dice
 goal slip_into
 advance 12 180
 
-click observe "Test Chimney"
-choose childhood_memory
+click observe "Test Chimney" with childhood_memory
 advance 12 180
-click think "Test Chimney"
-choose ripelore
+click think "Test Chimney" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 

@@ -36,6 +36,7 @@ public partial class NarrativeController
         public Action? Then { get; init; }
         public int Shown;
         public DateTime Start = DateTime.UtcNow;
+        public DateTime Created = DateTime.UtcNow;
         public double StepMs;
         public DateTime? SettledAt;
         public bool Settled => Shown >= Steps.Count - 1;
@@ -47,6 +48,11 @@ public partial class NarrativeController
     private const double WalkStepMs = 90, WalkMaxMs = 6000;
     /// <summary>How long a walker stands where it arrived before what follows is drawn.</summary>
     private const int WalkDwellMs = 650;
+    /// <summary>The longest a walk waits for the tree it leaves to go back into its base.</summary>
+    private const int WitherWaitMs = 2500;
+
+    private static bool InstantWalk
+        => Cli.CliMode.IsActive && !Record.RecordMode.IsActive && !Config.Debug.TreeGrowthForced;
 
     private void StartWalk(List<LocationMap.WalkStep> steps, IReadOnlyList<(Area To, string? Link)> hops,
                            string status, Action? then, HashSet<string>? fresh = null,
@@ -57,14 +63,15 @@ public partial class NarrativeController
         var walk = new MapWalk
         {
             Steps = steps, Hops = hops, Fresh = fresh ?? new(), Status = status, Then = then, Walkers = walkers,
-            // A script has nothing to watch: the walk is settled at once.
-            StepMs = Cli.CliMode.IsActive && !Record.RecordMode.IsActive ? 0 : Math.Min(WalkStepMs, WalkMaxMs / steps.Count),
+            // A script has nothing to watch: the walk is settled at once (unless --tree-growth asks
+            // for the animations a player sees).
+            StepMs = InstantWalk ? 0 : Math.Min(WalkStepMs, WalkMaxMs / steps.Count),
         };
         // A walk waits for the hours to finish passing, and takes over what their Continue would resume.
         if (_timeBox.IsVisible)
         {
             var after = _afterTimeBox;
-            _afterTimeBox = () => { walk.Start = DateTime.UtcNow; _walk = walk; after?.Invoke(); };
+            _afterTimeBox = () => { walk.Start = walk.Created = DateTime.UtcNow; _walk = walk; after?.Invoke(); };
             return;
         }
         _walk = walk;
@@ -96,6 +103,14 @@ public partial class NarrativeController
     private void AdvanceWalk()
     {
         if (_walk is not { } walk) return;
+        // The tree that stood where the walk sets out goes back into its base first: the walker
+        // leaves once it is in.
+        // Never for long: a tree that does not go in (its clock held by a box) does not hold the walk.
+        if (_overlay.Withering && walk.Shown == 0 && (DateTime.UtcNow - walk.Created).TotalMilliseconds < WitherWaitMs)
+        {
+            walk.Start = DateTime.UtcNow;
+            return;
+        }
         if (!walk.Settled)
         {
             int last = walk.Steps.Count - 1;
@@ -107,7 +122,7 @@ public partial class NarrativeController
             if (!walk.Settled) return;
         }
         walk.SettledAt ??= DateTime.UtcNow;
-        bool instant = Cli.CliMode.IsActive && !Record.RecordMode.IsActive;
+        bool instant = InstantWalk;
         if (!instant && (DateTime.UtcNow - walk.SettledAt.Value).TotalMilliseconds < WalkDwellMs) return;
         _walk = null;
         walk.Then?.Invoke();
@@ -173,7 +188,6 @@ public partial class NarrativeController
         mind.Pov.Focus = null;
         if (!Exploring) return;
         AreaVisits.Arrive(_scene, area);
-        _recorder?.OnAreaEntered(mind.Pov);
         SceneDebugManager.UpdatePoV(_pov);
     }
 
@@ -187,8 +201,11 @@ public partial class NarrativeController
     /// in the first where an enemy or a witness would stop them, they stand, confronted, and what
     /// they set out to do is dropped. No roll is made — only RUNAWAY rolls. Arriving, whatever they
     /// came to do is judged there as anything done there is.</para>
+    ///
+    /// <para><paramref name="stopped"/> follows in place of <paramref name="then"/> when the walk is
+    /// stopped, or no known way leads there.</para>
     /// </summary>
-    private void WalkTo(Area target, Action then)
+    private void WalkTo(Area target, Action then, Action? stopped = null)
     {
         var mind = Mind;
         var from = mind.Pov.Where;
@@ -197,6 +214,7 @@ public partial class NarrativeController
         {
             Console.WriteLine($"NarrativeController: no known way from '{from.DisplayName}' to '{target.DisplayName}'");
             _loading = null;
+            stopped?.Invoke();
             return;
         }
 
@@ -207,11 +225,15 @@ public partial class NarrativeController
 
         var leg = stop < 0 ? hops : hops.Take(stop + 1).ToList();
         var arrive = leg[^1].To;
+        // A path is walked along its own line, as the act that first followed it was: opened up,
+        // the walker went card by card through the areas it runs past, which nobody has stood in.
+        // Those areas are weighed for who would stop the walk; only a walk stopped in one goes there.
+        var shown = stop < 0 ? route : leg;
         // The areas gone through are said too: which known ways a walk took is the whole of the rule.
         _lastWalk = $"walk from {from.DisplayName} to {arrive.DisplayName}" + (stop < 0 ? "" : " stopped")
-                  + $" by way of {string.Join(" > ", leg.Select(h => h.To.DisplayName))}";
+                  + $" by way of {string.Join(" > ", shown.Select(h => h.To.DisplayName))}";
         Console.WriteLine($"NarrativeController: {_lastWalk}");
-        StartWalk(_map.Walk(_scene, from, leg), leg, "Walking...", then: () =>
+        StartWalk(_map.Walk(_scene, from, shown), shown, "Walking...", then: () =>
         {
             // Nothing new is recorded on the way: a known way's ends were stood in when it was
             // taken, and the areas a path runs past are gone by, not stood in. Where the walk ends
@@ -223,6 +245,7 @@ public partial class NarrativeController
             Console.WriteLine($"NarrativeController: stopped in '{arrive.DisplayName}' by "
                             + $"'{ConfrontationOf(mind)?.Npc.DisplayName}' — what was set out for is dropped");
             _loading = null;
+            stopped?.Invoke();
         });
     }
 
@@ -240,8 +263,9 @@ public partial class NarrativeController
         var fresh = _scene.VisitedAreas.Where(k => !areasBefore.Contains(k))
                     .Concat(_scene.TakenLinks.Where(k => !linksBefore.Contains(k)))
                     .ToHashSet();
+        // The areas it went through are said, though the walk records none of them but the last.
         _lastWalk = $"walk from {from.DisplayName} to {to.DisplayName} "
-                  + $"via={string.Join(",", hops.Select(h => h.Link == null ? "jump" : "line"))}";
+                  + $"via={string.Join(",", hops.Select(h => h.Link == null ? "jump" : "line"))}" + WayOf(hops);
         Console.WriteLine($"NarrativeController: {_lastWalk}");
         StartWalk(_map.Walk(_scene, from, hops), hops, "Walking...", then: null, fresh);
     }
@@ -254,26 +278,6 @@ public partial class NarrativeController
         var steps = _map.WalkIn(_scene, _pov.Where);
         _lastWalk = $"walk in to {_pov.Where.DisplayName}";
         StartWalk(steps, Array.Empty<(Area, string?)>(), "Entering...", then: null, walkers: _minds.Keys.ToList());
-    }
-
-    /// <summary>
-    /// A routine opens in its own area — "you know the way" — and this shows the way: the party
-    /// walking on the map from where the place is entered (<paramref name="entry"/>) to the routine's
-    /// area, by the ways the protagonist knows (a jump, card to card, when the map holds none at that
-    /// hour). Nothing is rolled and nothing new is learned. <paramref name="then"/> runs on arrival.
-    /// </summary>
-    private void WalkTheApproach(Area entry, Action? then)
-    {
-        var steps = _map.WalkIn(_scene, entry);
-        IReadOnlyList<(Area To, string? Link)> hops = Array.Empty<(Area, string?)>();
-        if (entry.Id != _pov.Where.Id)
-        {
-            hops = AreaVisits.MoveBack(_scene, entry, _pov.Where, Period);
-            var onward = _map.Walk(_scene, entry, hops);
-            steps = steps.Count > 1 ? steps.Concat(onward.Skip(1)).ToList() : onward;
-        }
-        _lastWalk = $"walk in to {_pov.Where.DisplayName}";
-        StartWalk(steps, hops, "Entering...", then, walkers: _minds.Keys.ToList());
     }
 
     // ── Being taken somewhere ────────────────────────────────────────────────
@@ -325,11 +329,10 @@ public partial class NarrativeController
     private void LedTo(Area where, SceneNpc whom)
     {
         var from = _pov.Where;
-        if (ElementMemory.KeyOf(whom) is { } key) _scene.KnownElements.Add(key);
+        ElementMemory.Learn(_scene, whom, _active);
         if (from.Id == where.Id) return;
         Mind.Pov.Where = where;
         AreaVisits.Arrive(_scene, where);
-        _recorder?.OnAreaEntered(_pov);
         MoveOnMap(from, where, by: null);
         Console.WriteLine($"NarrativeController: led to {whom.Entity.DisplayName} in {where.DisplayName}");
     }
@@ -362,6 +365,10 @@ public partial class NarrativeController
     /// the way would confront one of them they stand, confronted, the leaving ends there, and the
     /// view goes to whoever was stopped — the rest stay where they had got to.
     /// </summary>
+    /// <summary>" by way of A > B" for a walk that crosses areas, nothing for one that crosses none.</summary>
+    private static string WayOf(IReadOnlyList<(Area To, string? Link)> way)
+        => way.Count == 0 ? "" : $" by way of {string.Join(" > ", way.Select(h => h.To.DisplayName))}";
+
     private void Leave(List<MemberMind> remaining)
     {
         if (remaining.Count == 0)
@@ -376,10 +383,14 @@ public partial class NarrativeController
         var entry = _map.EntryAreaOf(_scene) ?? from;
         var walkers = group.Select(m => m.Member).ToList();
 
-        IReadOnlyList<(Area To, string? Link)> hops =
+        // The way out as it is walked (a path along its own line), and opened up into the areas a
+        // path runs past, each weighed for who would stop the party there.
+        IReadOnlyList<(Area To, string? Link)> way =
               from.Id == entry.Id ? Array.Empty<(Area, string?)>()
-            : Reach(group[0]).TryGetValue(entry, out var route) ? ThroughPaths(from, route)
-            : new[] { (entry, (string?)null) };
+            : Reach(group[0]).TryGetValue(entry, out var route) ? route
+            : (IReadOnlyList<(Area To, string? Link)>?)AreaVisits.VisitedRoute(_scene, from, entry, Period)
+              ?? Array.Empty<(Area, string?)>();
+        var hops = ThroughPaths(from, way);
 
         // Standing where they are, and then each area on the way: is one of them stopped?
         MemberMind? stopped = group.FirstOrDefault(m => ConfrontationOf(m) != null);
@@ -404,12 +415,14 @@ public partial class NarrativeController
             return;
         }
 
-        _lastWalk = $"walk out from {from.DisplayName}";
+        // The areas gone through are said, as a free walk's are: a way out goes only through areas
+        // stood in (cli/system/leave_known_route.cli).
+        _lastWalk = $"walk out from {from.DisplayName}" + WayOf(way);
         Console.WriteLine($"NarrativeController: {_lastWalk}");
         // The way out ends in the area the place is entered by, and that one is stood in. What a
         // path ran past on the way there is not.
-        if (hops.Count > 0) AreaVisits.Arrive(_scene, hops[^1].To);
-        StartWalk(_map.WalkOut(_scene, from, hops), hops, "Leaving...", walkers: walkers, then: () =>
+        if (way.Count > 0) AreaVisits.Arrive(_scene, way[^1].To);
+        StartWalk(_map.WalkOut(_scene, from, way), way, "Leaving...", walkers: walkers, then: () =>
         {
             foreach (var m in group) GoneOut(m);
             Leave(rest);
@@ -467,7 +480,8 @@ public partial class NarrativeController
         IReadOnlyList<(Area To, string? Link)> hops =
               here.Id == entry.Id ? Array.Empty<(Area, string?)>()
             : Reach(who[0]).TryGetValue(entry, out var route) ? ThroughPaths(here, route)
-            : new[] { (entry, (string?)null) };
+            : (IReadOnlyList<(Area To, string? Link)>?)AreaVisits.VisitedRoute(_scene, here, entry, Period)
+              ?? Array.Empty<(Area, string?)>();
         return new EscapeRoute { Who = who, Hops = hops };
     }
 
@@ -573,7 +587,7 @@ public partial class NarrativeController
 
         var rest = e.Hops.Skip(e.Done).ToList();
         _escape = null;
-        _lastWalk = $"walk out from {from.DisplayName}";
+        _lastWalk = $"walk out from {from.DisplayName}" + WayOf(rest);
         Console.WriteLine($"NarrativeController: {_lastWalk}");
         if (rest.Count > 0) AreaVisits.Arrive(_scene, rest[^1].To);
         StartWalk(_map.WalkOut(_scene, from, rest), rest, "Running away...", walkers: walkers, then: () =>

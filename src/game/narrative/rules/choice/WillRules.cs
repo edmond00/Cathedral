@@ -7,28 +7,32 @@ using Cathedral.Game.Scene.Verbs;
 namespace Cathedral.Game.Narrative.Rules.Choice;
 
 /// <summary>
-/// A modus mentis with the <see cref="ModusMentisFunction.Will"/> function wants one thing, and at
-/// every stage of the chain it holds an office in, it wants only that: a short path of actions to its
-/// <see cref="ModusMentis.Will"/> target (<see cref="ActionPathPlanner"/>), and of that path, only the
-/// first step. Observing, it attends by the shortest path alone; thinking, it accepts a slightly
-/// longer one through the object it is asked about.
+/// A modus mentis with the <see cref="ModusMentisFunction.Will"/> function wants a few things, and at
+/// every stage of the chain it holds an office in, it wants only those: for each of its targets, one
+/// <b>course</b> (<see cref="ActionPathPlanner.Course"/>) — the shortest path of actions to that
+/// target from any area the body walks to for nothing — and of that course, only the first step.
+///
+/// <para><b>One course per target.</b> Walking by known ways is free, so every area the body could
+/// walk to is as near as the one it stands in, and the will does not offer itself in each of them: a
+/// course begins in one area, the one nearest its target in acts (between equally near ones, one
+/// chosen once), and the will is offered there and nowhere else. A will with several targets may be
+/// offered in several areas, one course each. The courses are planned again whenever the scene
+/// changes (<see cref="ActionPathPlanner.Forget"/>).</para>
 /// <list type="bullet">
-/// <item>observing, it is never the one that opens a phase while any other observer is held; given a
-///       focus, it keeps it only when the object offers the path's first step, and otherwise turns to
-///       the object that does (<c>ObservationPhaseController</c>);</item>
-/// <item>thinking, it is offered no goal but the first step of a way to it through what the object
-///       offers — a way of at most <see cref="Config.Narrative.WillMaxPathSteps"/> actions, or one as short
-///       as the place's shortest however long — and of those, only the shortest; between equally short
-///       ones the will chooses (<see cref="WaysOn"/>, <c>ThinkingExecutor</c>). On an object offering no
-///       such way it proposes nothing. A step on the way has its means judged like any goal's, and is
-///       tried again with another means when one refuses it;</item>
+/// <item>observing, it is paired with the thing its course begins on, in the area the course begins
+///       in, and looks at it with the course as its reason; named for anything else, it refuses and
+///       names its first step;</item>
+/// <item>thinking, it is offered no goal but the first step of a course that begins on the element
+///       thought about (<see cref="CoursesFrom"/>, <c>ThinkingExecutor</c>). On any other element it
+///       proposes nothing. A step on the way has its means judged like any goal's, and is tried again
+///       with another means when one refuses it;</item>
 /// <item>acting, when it bears the Action function it carries out the act it wants — the means is not
-///       chosen — and never refuses a step of its own path (<see cref="WillActionNeverRefusesItsPathRule"/>);</item>
+///       chosen — and never refuses a step of its own course (<see cref="WillActionNeverRefusesItsPathRule"/>);</item>
 /// <item>speaking, it is any other modus mentis: one bearing the Speaking function replies in every
 ///       conversation, whatever its target, and one without it replies in none.</item>
 /// </list>
-/// When no path exists in this place, every stage refuses and says why: the will cannot be done here,
-/// and the body would have to leave.
+/// When no course exists in this place, every stage refuses and says why: the will cannot be done
+/// here, and the body would have to leave.
 ///
 /// <para>Only in exploration. The childhood reminescence and the get-up phase have one verb each, and
 /// a will that refused it would leave the player with no way onward.</para>
@@ -39,75 +43,40 @@ public static class WillPriority
     public static bool Steers(ModusMentis mm, Scene.Scene? scene)
         => mm.Will != null && scene?.Phase == NarrationPhase.Exploration;
 
-    /// <summary>The will's path from this standing, or null when it cannot be done in this place.</summary>
+    /// <summary>
+    /// The will's courses, one for each target that can be reached in this place, in the order the
+    /// targets are declared. <paramref name="pov"/> says where the body stands and at what hour; the
+    /// courses are the same from any area it walks to for nothing.
+    /// </summary>
+    public static IReadOnlyList<ActionPath> CoursesOf(ModusMentis mm, Scene.Scene scene, PoV pov, PartyMember actor)
+    {
+        if (mm.Will is not { } will) return Array.Empty<ActionPath>();
+        var courses = new List<ActionPath>();
+        foreach (var target in will)
+            if (ActionPathPlanner.Course(scene, pov, actor, target) is { } course) courses.Add(course);
+        return courses;
+    }
+
+    /// <summary>The courses that begin in <paramref name="area"/>: what the will is offered for there.</summary>
+    public static IReadOnlyList<ActionPath> CoursesFrom(ModusMentis mm, Scene.Scene scene, PoV pov, PartyMember actor, Area area)
+        => CoursesOf(mm, scene, pov, actor).Where(c => c.Start == area.Id).ToList();
+
+    /// <summary>
+    /// The will's nearest course, or null when it cannot be done in this place: the fewest steps, and
+    /// between equally short ones the target declared first. What a refusal names as the way on.
+    /// </summary>
     public static ActionPath? PathOf(ModusMentis mm, Scene.Scene scene, PoV pov, PartyMember actor)
-        => TargetsOf(mm, scene, pov, actor) is { } will ? ActionPathPlanner.Plan(scene, pov, actor, will) : null;
+        => CoursesOf(mm, scene, pov, actor).OrderBy(c => c.Steps.Count).FirstOrDefault();
 
-    /// <summary>
-    /// The target this visit was made for (<see cref="Scene.Scene.WillPursuit"/>), when it is this
-    /// will's and can still be reached from here; null otherwise — no pursuit, another will's, or the
-    /// target met or gone, after which the will wants all its targets again as on any visit.
-    /// </summary>
-    public static WillTargets? PursuedOf(ModusMentis mm, Scene.Scene scene, PoV pov, PartyMember actor)
-    {
-        if (scene.WillPursuit is not { } p || p.ModusMentisId != mm.ModusMentisId || mm.Will is not { } will) return null;
-        if (will.FirstOrDefault(t => t.Describe() == p.TargetKey) is not { } target) return null;
-        WillTargets pursued = target;
-        return ActionPathPlanner.Plan(scene, pov, actor, pursued) != null ? pursued : null;
-    }
-
-    /// <summary>
-    /// What the will steers by here: the pursued target alone when this visit was made for one of its
-    /// targets (<see cref="PursuedOf"/>) — its main target, however far — else every target it has.
-    /// The plan, the phase opener and a focus all go by this.
-    /// </summary>
-    public static WillTargets? TargetsOf(ModusMentis mm, Scene.Scene scene, PoV pov, PartyMember actor)
-        => PursuedOf(mm, scene, pov, actor) ?? mm.Will;
-
-    /// <summary>
-    /// The shortest path to the will that begins with something <paramref name="anchor"/> — an observed
-    /// object — offers, or null when nothing it offers begins one. Not only the plan's own first step:
-    /// of two people equally near to strike, either is on the way (<see cref="ActionPathPlanner.PathThrough"/>).
-    /// </summary>
-    public static ActionPath? PathOn(NarrativeAnchor anchor, ModusMentis mm, Scene.Scene scene, PoV pov,
-                                     PartyMember actor, ActionPath path)
+    /// <summary>Whether <paramref name="anchor"/>, an object not yet observed, offers the first step of <paramref name="course"/>.</summary>
+    public static bool Begins(NarrativeAnchor anchor, ActionPath course)
         => anchor is ObservationObject o
-            ? ActionPathPlanner.PathThrough(scene, pov, actor, TargetsOf(mm, scene, pov, actor)!, path, o.SubOutcomes.OfType<VerbAction>())
-            : null;
+           && o.SubOutcomes.OfType<VerbAction>().Any(a => ActionPathPlanner.SameAction(a, course.First.Action));
 
-    /// <summary>
-    /// The ways to the will a thinking mind may take through what an object offers — the shortest of
-    /// those within reach, one per first action (<see cref="ActionPathPlanner.WaysThrough"/>). Empty when
-    /// the object offers none, or the will cannot be done in this place at all.
-    ///
-    /// <para>On a visit made for one of its targets, that target comes first: a way to it through the
-    /// object is taken however long the place makes it, and only when the object offers none is a way
-    /// to the will's other targets looked for — and then only one of at most
-    /// <see cref="Config.Narrative.WillMaxPathSteps"/>, never "as short as the place's shortest".</para>
-    /// </summary>
-    public static IReadOnlyList<ActionPath> WaysOn(ModusMentis mm, Scene.Scene scene, PoV pov, PartyMember actor,
-                                                   IEnumerable<VerbAction> offered)
-    {
-        var actions = offered.ToList();
-        if (PursuedOf(mm, scene, pov, actor) is { } pursued)
-        {
-            var main = ActionPathPlanner.Plan(scene, pov, actor, pursued)!;
-            var ways = ActionPathPlanner.WaysThrough(scene, pov, actor, pursued, main, actions);
-            if (ways.Count > 0) return ways;
-            var others = WillTargets.Of(mm.Will!.Where(t => t.Describe() != pursued[0].Describe()).ToArray());
-            if (others.Count == 0 || ActionPathPlanner.Plan(scene, pov, actor, others) is not { } rest)
-                return Array.Empty<ActionPath>();
-            return ActionPathPlanner.WaysThrough(scene, pov, actor, others, rest, actions,
-                                                 reachCap: Config.Narrative.WillMaxPathSteps);
-        }
-        return PathOf(mm, scene, pov, actor) is { } path
-            ? ActionPathPlanner.WaysThrough(scene, pov, actor, mm.Will!, path, actions)
-            : Array.Empty<ActionPath>();
-    }
-
-    /// <summary>Whether <paramref name="goal"/> is the act the will wants, or the first step of a way to it it would take.</summary>
+    /// <summary>Whether <paramref name="goal"/> is an act the will wants, or the first step of one of its courses.</summary>
     public static bool OnItsWay(ModusMentis mm, Scene.Scene scene, PoV pov, PartyMember actor, VerbAction goal)
-        => ActionPathPlanner.IsGoal(mm.Will!, goal, actor) || WaysOn(mm, scene, pov, actor, new[] { goal }).Count > 0;
+        => ActionPathPlanner.IsGoal(mm.Will!, goal, actor)
+           || CoursesOf(mm, scene, pov, actor).Any(c => ActionPathPlanner.SameAction(goal, c.First.Action));
 
     /// <summary>
     /// Whether a will carries its step out itself: it bears the Action function and the body can still

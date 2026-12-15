@@ -54,6 +54,23 @@ public static class NeutralNarration
                               : $"{(plural ? "These are" : "This is")} {phrase}.";
     }
 
+    /// <summary>
+    /// What the first look of a run says — the protagonist looking at themselves in the dark, before
+    /// any memory has come back: who they are is lost, their childhood is what is left of it, and
+    /// it has to be reached for.
+    ///
+    /// <para>Chosen by trial against the shipped model, with the childhood's own persona and no
+    /// place clause (fifteen wordings over four rounds, three to six samples each). Opening on the
+    /// long walk gives the rewrite one concrete thing to hold, and it kept the loss, the childhood
+    /// "scattered in the dark" and the reaching for it in every sample. Wordings that opened on
+    /// darkness, on tiredness or on a hollow drifted into things nobody gave it — an old room, a
+    /// dusty attic, a forgotten shore; a plain "I do not know who I am, I remember nothing" came
+    /// back copied nearly word for word; and "who am I?" lost the question altogether.</para>
+    /// </summary>
+    public const string Awakening =
+        "I have walked until I could walk no more, and I have forgotten who I am. Names and faces are gone. "
+      + "Only my childhood is left, scattered in the dark, and I must reach for it piece by piece to know myself again.";
+
     /// <summary>A clause made into a sentence: capitalised, one closing full stop.</summary>
     private static string Sentence(string clause)
     {
@@ -73,6 +90,29 @@ public static class NeutralNarration
         => $"{ObservationAttention(simpleName, isReminescence)} {ObservationDetail(description, isReminescence, descriptionIsClause)}";
 
     /// <summary>
+    /// The overall scene, as it opens on a member who has just come into an area or whose hour has
+    /// just turned: where they stand, at what hour, and what the place is. Nothing in it is named
+    /// that a symbol stands for — a thing is named by being looked at, never before — so the text is
+    /// of the place as a whole and the picture above it.
+    /// </summary>
+    public static string SceneOverview(string where, string when, string? description)
+    {
+        var parts = new List<string> { $"I find myself {FirstPerson(where.Trim().TrimEnd('.'))}, {when}." };
+        if (!string.IsNullOrWhiteSpace(description))
+            parts.Add($"This place is {NounPhrase(FirstPerson(description))}.");
+        parts.Add("I take in the whole of it before anything in particular.");
+        return string.Join(" ", parts);
+    }
+
+    /// <summary>
+    /// The scene the get-up opens on: the body asleep under the tree, waking. Nothing of the place is
+    /// known yet, and the text says no more than the picture over it shows.
+    /// </summary>
+    public static string SceneWaking(string when)
+        => $"I wake {when}, lying in the grass at the foot of a lone tree, on a wide plain. " +
+           "My body is heavy with a long sleep and I do not yet know how I came here.";
+
+    /// <summary>
     /// Trailing sentence for a way out already known — a neighbouring place already stood in, or a
     /// door, stair, path or climb already gone by — so the narration says the way is a way back.
     /// </summary>
@@ -87,16 +127,10 @@ public static class NeutralNarration
         => "They heard me and have come looking for me — this one means me harm, and I must stay wary and ready.";
 
     /// <summary>
-    /// What is said of whoever confronts me, where an observation of them would be: nobody chose to
-    /// look at them, and nothing else may be looked at while they stand there.
+    /// What is said of somebody a conversation was held with before they were ever looked at — they
+    /// stopped me on my way out and spoke first — where an observation of them would be.
     /// </summary>
-    public static string ConfrontedBy(Scene.ConfrontationKind kind) => kind switch
-    {
-        Scene.ConfrontationKind.Enemy        => "This one means me harm, right here — I must stay wary and ready.",
-        Scene.ConfrontationKind.CameForYou   => ArrivalWitnessNotice(),
-        Scene.ConfrontationKind.FoundWaiting => "They have found me waiting in their house, and want to know what I am doing here.",
-        _                                    => "They have seen me where I have no business to be; they will not let me simply walk away.",
-    };
+    public static string SpokenWith() => "They stopped me and had their say before I had so much as looked at them.";
 
     /// <summary>
     /// The same of a witness who heard a crime go wrong and has just walked in. Not a threat: they
@@ -147,8 +181,7 @@ public static class NeutralNarration
     /// <summary>
     /// Neutral reasoning for the "ignore and move on" path: the thinking Modus Mentis was offered the
     /// goals this object affords and settled on none of them — either because the object affords
-    /// nothing, or because the choice judge found none of them worth this mind's while and took the
-    /// decline option (see <c>ThinkingExecutor.ChooseGoalAsync</c>).
+    /// nothing, or because none of them is worth this mind's while.
     /// Both mean the same thing to the player: nothing here is worth acting on, look elsewhere.
     /// </summary>
     public static string ReasoningIgnore(string targetPhrase, bool isReminescence = false)
@@ -166,22 +199,6 @@ public static class NeutralNarration
         var opener = isReminescence ? "I remember" : "I notice";
         return $"{opener} {NounPhrase(FirstPerson(targetPhrase))}. I want to {FirstPerson(goalPhrase)}, but I find no way to do it, and let it go.";
     }
-
-    // ── Reconsider (an act already offered, thought over again by another mind) ──
-
-    /// <summary>The reconsidering mind keeps the act, and gives it to another means.</summary>
-    public static string ReasoningReconsidered(string goalPhrase, string skillMeans)
-        => $"I think again about how to {FirstPerson(goalPhrase)}. It is worth doing, but another way would serve better: "
-         + $"I will do it relying on {FirstPerson(skillMeans)}.";
-
-    /// <summary>The reconsidering mind wants no part of the act. The act offered before still stands.</summary>
-    public static string ReasoningReconsiderRefused(string goalPhrase)
-        => $"I think again about how to {FirstPerson(goalPhrase)}, and I want no part of it.";
-
-    /// <summary>No other means could carry the act out, before the click or on it. The act offered before still stands.</summary>
-    public static string ReasoningReconsiderNoMeans(string goalPhrase, string? reason)
-        => $"I think again about how to {FirstPerson(goalPhrase)}, but no other way to do it comes to me"
-         + (string.IsNullOrWhiteSpace(reason) ? "." : $": {reason!.Trim().TrimEnd('.')}.");
 
     // ── Will (ModusMentisFunction.Will, ActionPathPlanner) ─────────────────────────
 
@@ -284,8 +301,10 @@ public static class NeutralNarration
     /// </summary>
     public static string WillObservationNotThisWay(string targetPhrase, Cathedral.Game.Scene.ActionPath path,
                                                    Cathedral.Game.Narrative.PartyMember? actor = null)
-        => $"I am not interested in {targetPhrase}: what I want is to {WillStep(path.Goal, actor)}, "
-         + $"and the way to it begins elsewhere, for I must {WillStep(path.First, actor)} first.";
+        => path.Steps.Count == 1
+            ? $"I am not interested in {targetPhrase}: what I want is to {WillStep(path.Goal, actor)}, and that is not this."
+            : $"I am not interested in {targetPhrase}: what I want is to {WillStep(path.Goal, actor)}, "
+              + $"and the way to it begins elsewhere, for I must {WillStep(path.First, actor)} first.";
 
     /// <summary>
     /// The reasoning of a will shown an object that is no step of its path. The want comes first:
@@ -305,67 +324,6 @@ public static class NeutralNarration
     /// <summary>The reasoning of a will that has nothing to do in this place.</summary>
     public static string WillReasoningNotHere(string targetPhrase, string purpose)
         => $"I notice {NounPhrase(FirstPerson(targetPhrase))}. {WillNotHere(purpose)}";
-
-    /// <summary>
-    /// The whole observation of a will that opened a phase (no other observer was held) and found
-    /// nothing in view on its way.
-    /// </summary>
-    public static string WillNothing(Cathedral.Game.Scene.ActionPath? path, string purpose,
-                                     Cathedral.Game.Narrative.PartyMember? actor = null)
-        => path == null
-            ? $"Nothing here draws my attention. {WillNotHere(purpose)}"
-            : $"Nothing here draws my attention: what I want is to {WillStep(path.Goal, actor)}, "
-            + $"and I must {WillStep(path.First, actor)} first.";
-
-    // ── Iterative thinking and doubt (ModusMentis.Doubt) ──────────
-
-    /// <summary>
-    /// The reasoning of a retry within one thinking: the object was already named by the first
-    /// reasoning, so this one names only the new goal and its means. Follows
-    /// <see cref="IterationRetry"/> or <see cref="DoubtRejected"/> in a rewrite of its own: rewritten
-    /// together, the model kept the lead and dropped the new goal.
-    /// </summary>
-    public static string ReasoningRetry(string goalPhrase, string skillMeans)
-    {
-        var parts = new List<string> { $"I could {FirstPerson(goalPhrase)} instead." };
-        if (!string.IsNullOrWhiteSpace(skillMeans)) parts.Add($"I will rely on {FirstPerson(skillMeans)}.");
-        return string.Join(" ", parts);
-    }
-
-    /// <summary>
-    /// The reasoning of a retry that comes back to the same goal with another means: the refusal (or the
-    /// doubt) was the means's, so only the way of doing it changes.
-    /// </summary>
-    public static string ReasoningRetrySameGoal(string goalPhrase, string skillMeans)
-        => string.IsNullOrWhiteSpace(skillMeans)
-            ? $"I could still {FirstPerson(goalPhrase)}, another way."
-            : $"I could still {FirstPerson(goalPhrase)}, another way: I will rely on {FirstPerson(skillMeans)}.";
-
-    /// <summary>What the thinking mind says when what it proposed was refused, before trying again.</summary>
-    public static string IterationRetry(string goalPhrase)
-        => $"So I will not {FirstPerson(goalPhrase)}. That will not do, and I think again.";
-
-    /// <summary>
-    /// The end of a chain of retries: everything the object offered has been tried, or nothing left
-    /// appeals. Takes the place of the plain "nothing here worth doing" once a retry has happened.
-    /// </summary>
-    public static string IterationExhausted(string targetPhrase)
-        => $"I turn {NounPhrase(FirstPerson(targetPhrase))} over once more, but nothing else comes to mind, and I let it go.";
-
-    /// <summary>
-    /// The question a reasoning ends on when the player may doubt it: the box then asks YES or NO.
-    /// A question, so the rewrite leaves the decision open rather than announcing it.
-    /// </summary>
-    public static string DoubtQuestion(string goalPhrase)
-        => $"But is it truly wise to {FirstPerson(goalPhrase)}?";
-
-    /// <summary>The doubt answered YES: the mind weighs its doubt and holds to the idea.</summary>
-    public static string DoubtConfirmed(string goalPhrase)
-        => $"I weigh the doubt, and it does not hold: I am resolved to {FirstPerson(goalPhrase)}.";
-
-    /// <summary>The doubt answered NO: the idea is set aside. A retry's reasoning follows it.</summary>
-    public static string DoubtRejected(string goalPhrase)
-        => $"I weigh the doubt, and it holds: I will not {FirstPerson(goalPhrase)} after all.";
 
     /// <summary>
     /// The intended action as a first-person "I will …" statement (e.g. "I will climb the tree").
@@ -608,7 +566,7 @@ public static class NeutralNarration
     /// <summary>
     /// Neutral sentence for an implement combined with an act no implement bears upon — a tool held
     /// out at a conversation, at a smell, at the act of sitting still. Distinct from
-    /// <see cref="ItemCombinationFailure"/>, which is a real attempt the critic judged and refused:
+    /// <see cref="ItemCombinationFailure"/>, which is a real attempt the tool fit scored and refused:
     /// this one was never a question, and the wording has to say so, or the acting modus mentis
     /// rewrites it as a near miss.
     /// </summary>
@@ -655,7 +613,7 @@ public static class NeutralNarration
 
     /// <summary>
     /// Neutral sentence for the middle case: the implement could be made to serve, and this body is
-    /// not the one to make it. The critic passed a verdict the hands could not reach, so the
+    /// not the one to make it. The fit gave a degree the hands could not reach, so the
     /// wording must credit the idea and refuse the execution.
     /// </summary>
     public static string ItemCombinationBeyondSkill(string actionDisplay, string itemWithArticle)

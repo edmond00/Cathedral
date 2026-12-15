@@ -5,6 +5,7 @@ using Cathedral.Game.Npc;
 using Cathedral.Game.Narrative;
 
 namespace Cathedral.Game.Dialogue.Tree.Trees;
+using static Cathedral.Game.Narrative.Fit.Aspect;
 
 /// <summary>
 /// "Ask to Join You" — asking somebody to leave their whole life and travel with you.
@@ -72,7 +73,7 @@ public class ProposeToJoinTree : DialogueTree
                 "Different. Yes. I will come.",
                 "I tell them different is enough, and that I will come.",
                 "Then I will keep the place I have.",
-                "I tell them I will keep the place I have.")),
+                "I tell them I will keep the place I have.")).As((Candor, 3), (Passage, 2), (Danger, 1)),
 
         new PlayerOption($"{prefix}_need", "tell them I need them, and say why",
             "Because I cannot do it alone, and I would rather it were you.",
@@ -81,7 +82,7 @@ public class ProposeToJoinTree : DialogueTree
                 "Then I had better come, had I not.",
                 "I tell them I had better come, then.",
                 "Wanting me is not the same as needing me. Ask someone else.",
-                "I tell them wanting is not needing, and to ask someone else.")));
+                "I tell them wanting is not needing, and to ask someone else.")).As((Plea, 3), (Folk, 3)));
 
     private static readonly NpcLineNode Opening = new(
         nodeId:          "join_opening",
@@ -92,17 +93,17 @@ public class ProposeToJoinTree : DialogueTree
         new PlayerOption("ask_outright", "ask outright",
             "Come with me. Leave this and come with me.",
             "I ask them outright to leave this and come with me.",
-            Weighing("outright")),
+            Weighing("outright")).As((Candor, 3), (Passage, 3)),
 
         new PlayerOption("ask_gently", "lead up to it",
             "There is a road out of here, and I would not walk it alone.",
             "I tell them there is a road out of here and that I would not walk it alone.",
-            Weighing("gentle")),
+            Weighing("gentle")).As((Charm, 3), (Passage, 2), (Folk, 1)),
 
         new PlayerOption("offer_share", "offer them a share of whatever comes",
             "Whatever I come by, you would have half of it.",
             "I offer them half of whatever I come by.",
-            Weighing("share")));
+            Weighing("share")).As((Wealth, 3), (Trade, 2)));
 
     public override NpcLineNode EntryNode => Opening;
 

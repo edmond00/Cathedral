@@ -11,7 +11,7 @@ namespace Cathedral.Game.Record;
 /// The <c>--record</c> half of the CLI driver. Every command passes through <see cref="Intercept"/>
 /// first, which sorts it into one of four kinds:
 /// <list type="bullet">
-/// <item><b>Pointer</b> (<c>click</c>, <c>choose</c>, <c>travel</c>, <c>travel-go</c>, <c>point</c>,
+/// <item><b>Pointer</b> (<c>click</c>, <c>travel</c>, <c>travel-go</c>, <c>point</c>,
 /// <c>scroll</c>): the target is located as a screen pixel — through the same hit-test the game will
 /// answer the click with — and the drawn cursor travels there and presses. The game is told through
 /// <see cref="GlyphSphereCore.InjectPointerMove"/> and friends, which is the path a real mouse takes.
@@ -45,7 +45,7 @@ public sealed class RecordGate
 
     private static readonly HashSet<string> Pointer = new(StringComparer.OrdinalIgnoreCase)
     {
-        "click", "choose", "travel", "travel-go", "point", "scroll",
+        "click", "travel", "travel-go", "point", "scroll",
     };
 
     public RecordGate(LocationTravelGameController game, CliDriver driver, RecordPointer pointer)
@@ -57,11 +57,7 @@ public sealed class RecordGate
     }
 
     /// <summary>True while a gesture or a <c>hold</c> is playing out: the driver runs nothing else meanwhile.</summary>
-    public bool Busy => _pointer.Busy || RecordMode.Now < _holdUntil || _scrollTarget != null;
-
-    /// <summary>A `choose` waiting for its row to scroll into view: the choice, its command, wheel notches so far.</summary>
-    private (int Index, string Line, int Steps)? _scrollTarget;
-    private double _nextWheel;
+    public bool Busy => _pointer.Busy || RecordMode.Now < _holdUntil;
 
     /// <summary>
     /// Called on every CLI tick. Moves the gesture on, tells the game where the pointer is, and logs
@@ -89,28 +85,6 @@ public sealed class RecordGate
         {
             var p = _pointer.Advance(now);
             if ((p - _lastInjected).LengthSquared > 0.25f) Inject(p);
-        }
-        else if (_scrollTarget is { } st && now >= _nextWheel)
-        {
-            // One notch per tick, down first and then back up, until the row is drawn.
-            if (_game.CliNarration?.CliPopupChoicePixel(st.Index) is { } row)
-            {
-                _scrollTarget = null;
-                var labels = _game.CliNarration?.CliPopup()?.Labels;
-                Press(row, labels != null && st.Index < labels.Count ? labels[st.Index] : $"choice {st.Index}", st.Line);
-            }
-            else if (st.Steps >= 40 || _game.CliNarration?.CliPopup() == null)
-            {
-                _scrollTarget = null;
-                Refuse($"could not scroll popup choice {st.Index} into view");
-            }
-            else
-            {
-                Core.InjectWheel(st.Steps < 20 ? -1f : 1f);
-                RecordMode.Log("wheel", new() { ["delta"] = st.Steps < 20 ? -1 : 1 });
-                _scrollTarget = (st.Index, st.Line, st.Steps + 1);
-                _nextWheel = now + 0.18;
-            }
         }
         return Busy;
     }
@@ -226,25 +200,6 @@ public sealed class RecordGate
                 Press(pixel, label, line, hold > 0 ? hold : (a[0].Equals("arrow", StringComparison.OrdinalIgnoreCase) ? 0.6 : 0));
                 return null;
             }
-            case "choose":
-            {
-                if (a.Length < 1 || !int.TryParse(a[0], out int idx)) return "choose <n>";
-                var labels0 = _game.CliNarration?.CliPopup()?.Labels;
-                if (labels0 == null) return "no popup on screen";
-                if (idx < 0 || idx >= labels0.Count) return $"no popup choice {idx} (0..{labels0.Count - 1})";
-                var px = _game.CliNarration?.CliPopupChoicePixel(idx);
-                if (px == null)
-                {
-                    // Out of view in a long list: scroll to it with the wheel, as a player would.
-                    if (Core.PopupTerminal?.GetScreenBounds(Core.ClientSize) is not { } pb) return "the popup has no bounds";
-                    _scrollTarget = (idx, line, 0);
-                    Move(new Vector2((pb.left + pb.right) / 2, (pb.top + pb.bottom) / 2), "popup", line);
-                    return null;
-                }
-                var labels = _game.CliNarration?.CliPopup()?.Labels;
-                Press(px.Value, labels != null && idx < labels.Count ? labels[idx] : $"choice {idx}", line);
-                return null;
-            }
             case "travel":
             {
                 var (vertex, err) = _driver.ResolveTravel(a);
@@ -354,11 +309,14 @@ public sealed class RecordGate
 
         switch (what)
         {
-            case "observe" or "think" or "speak" or "act" or "tool" or "reconsider" or "member":
+            case "observe" or "think" or "speak" or "means" or "act" or "tool" or "member":
             {
                 // A symbol of the location map, found as the script driver finds it and aimed at where
                 // it is drawn (panned into view first).
                 if (narration == null) return Fail("not in narration");
+                // A recording takes only what a player can do, and a player cannot name the mind.
+                if (arg.Contains(" with ", StringComparison.OrdinalIgnoreCase) && what is "observe" or "think" or "speak")
+                    return Fail("`with <mm-id>` is not a player's click: the mind is the one on the symbol");
                 string rest = arg, name = arg;
                 string? area = null, listener = null;
                 int at = rest.LastIndexOf(" in ", StringComparison.OrdinalIgnoreCase);
@@ -499,23 +457,6 @@ public sealed class RecordGate
                 string name = string.Join(' ', a[1..]).Trim('"');
                 return _game.CliNarration?.CliAreaCell(name) is { } ac ? At(ac, $"area {name}") : Fail($"no card for '{name}' on the map");
             }
-
-            case "want":
-                // A will's "Wants" row on the Memory tab, while it is a button (over the world map).
-                return int.TryParse(arg, out int wn) && _game.CliWantCell(wn) is { } wc2
-                    ? At(wc2, $"want {wn}") : Fail($"no clickable want \"{arg}\" on screen");
-
-            case "will-button":
-                return _game.CliWillButtonCell is { } wb ? At(wb, "will button") : Fail("no will button on screen");
-
-            case "will":
-                return _game.CliPickerWillCell(arg) is { } pw ? At(pw, $"will {arg}") : Fail($"no will \"{arg}\" in the picker");
-
-            case "picker":
-                return _game.CliPickerCell(arg.ToLowerInvariant()) is { } pc ? At(pc, $"picker {arg}") : Fail($"no picker {arg} on screen");
-
-            case "search-cancel":
-                return _game.CliWillSearchCancelCell is { } sc2 ? At(sc2, "CANCEL") : Fail("no will's search on screen");
 
             case "cell":
                 if (a.Length < 3 || !int.TryParse(a[1], out int x) || !int.TryParse(a[2], out int y)) return Fail("click cell <x> <y>");

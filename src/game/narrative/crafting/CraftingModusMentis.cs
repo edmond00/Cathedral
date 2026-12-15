@@ -26,7 +26,7 @@ namespace Cathedral.Game.Narrative.Crafting;
 /// it wants to work its station, to take up its material, to buy its material, to take up its tool, and
 /// to study what teaches it. The authorization a master's workshop requires is not a target but a step
 /// on the way (<c>ActionPathPlanner</c>), so a crafting mind that cannot speak still gets there: the
-/// conversation is carried by whichever speaking mind the means judge picks.</para>
+/// conversation is carried by whichever speaking mind is ranked first among the means.</para>
 /// </summary>
 public abstract class CraftingModusMentis : ModusMentis
 {

@@ -39,18 +39,31 @@ public sealed class MentalMap
     /// <summary>Ways gone by. See <see cref="Scene.Scene.TakenLinks"/>.</summary>
     public HashSet<string> TakenLinks { get; set; } = new();
 
-    /// <summary>Areas an observation took in. See <see cref="Scene.Scene.SeenAreas"/>.</summary>
-    public HashSet<string> SeenAreas { get; set; } = new();
-
     /// <summary>Ways an observation took in. See <see cref="Scene.Scene.SeenLinks"/>.</summary>
     public HashSet<string> SeenLinks { get; set; } = new();
 
     /// <summary>
     /// The things and the people an observation has taken in here, by <c>ElementMemory.KeyOf</c>:
     /// remembered, they are named on the map of a later visit and a click attends to them and no
-    /// other. Ways need no entry of their own — a way seen is in <see cref="SeenLinks"/>.
+    /// other. Ways need no entry of their own — a way seen is in <see cref="SeenLinks"/>. Each
+    /// entry is one member's (<c>ElementMemory.EntryOf</c>): the map is the party's, what is named on
+    /// it is whoever looked.
     /// </summary>
     public HashSet<string> KnownElements { get; set; } = new();
+
+    /// <summary>
+    /// The hour each area was last seen at, by <c>Area.StableKey</c>: which of its pictures the menu
+    /// maps draw on its card, and the one the scene box dissolves from when the area is seen again at
+    /// another hour. See <see cref="Scene.Scene.SeenPeriods"/>.
+    /// </summary>
+    public Dictionary<string, TimePeriod> SeenPeriods { get; set; } = new();
+
+    /// <summary>
+    /// Every hour each area has been stood in at, as <c>Area.StableKey@Period</c>: the hours the
+    /// card of the area shows at its foot, between which a member standing there passes the time
+    /// for nothing. See <see cref="Scene.Scene.KnownHours"/>.
+    /// </summary>
+    public HashSet<string> KnownHours { get; set; } = new();
 
     /// <summary>The routines learned here, oldest first. No cap: the map is what is limited.</summary>
     public List<Routine> Routines { get; set; } = new();
@@ -63,9 +76,10 @@ public sealed class MentalMap
     {
         scene.VisitedAreas = VisitedAreas;
         scene.TakenLinks   = TakenLinks;
-        scene.SeenAreas    = SeenAreas;
         scene.SeenLinks    = SeenLinks;
         scene.KnownElements = KnownElements;
+        scene.SeenPeriods  = SeenPeriods;
+        scene.KnownHours   = KnownHours;
     }
 
     /// <summary>
@@ -90,5 +104,5 @@ public sealed class MentalMap
     [JsonIgnore]
     public string CliLine
         => $"mental-map location={LocationId} name=\"{LocationName}\" locked={(Locked ? "yes" : "no")} "
-         + $"routines={Routines.Count} visited={VisitedAreas.Count} seen={SeenAreas.Count}";
+         + $"routines={Routines.Count} visited={VisitedAreas.Count} hours={SeenPeriods.Count} periods={KnownHours.Count}";
 }

@@ -22,10 +22,21 @@ public partial class NarrativeController
     /// <summary>The tree id of the last conversation queued — <c>inspect dialogue</c>, for scripts.</summary>
     private string _lastDialogueTreeId = "-";
 
-    /// <summary>Queues a conversation for the game controller's next tick. It opens at once: nothing waits on it.</summary>
-    private void SetPendingDialogue(DialogueTriggerOutcome outcome)
+    /// <summary>
+    /// The node the conversation about to be held hangs from once it is over: the outcome of the act
+    /// that opened it. Null for a conversation no act opened (a flight stopped by a witness), which
+    /// hangs from whoever it was with.
+    /// </summary>
+    private ThoughtNode? _dialogueFrom;
+
+    /// <summary>
+    /// Queues a conversation for the game controller's next tick. It opens at once: nothing waits on
+    /// it. <paramref name="from"/> is the outcome of the act that opened it, where its record is kept.
+    /// </summary>
+    private void SetPendingDialogue(DialogueTriggerOutcome outcome, ThoughtNode? from = null)
     {
         _result = null;
+        _dialogueFrom = from;
         _pendingDialogueOutcome = outcome;
         _lastDialogueTreeId     = (outcome.Tree?.TreeId ?? outcome.TreeId ?? "-")
                                 + (CaughtRedHandedTreeFactory.IsCameForward(outcome.Tree) ? " came_forward" : "");
@@ -45,6 +56,8 @@ public partial class NarrativeController
                 return new StartDialogueTransition(_pendingDialogueOutcome.Target, _pendingDialogueOutcome.TreeId, _pendingDialogueOutcome.Tree);
             if (_pendingCrafting != null)
                 return new StartCraftingTransition(_pendingCrafting);
+            if (_pendingRoutine != null)
+                return new StartRoutineTransition(_pendingRoutine);
             return null;
         }
     }
@@ -55,6 +68,7 @@ public partial class NarrativeController
         _pendingFightOutcome    = null;
         _pendingDialogueOutcome = null;
         _pendingCrafting        = null;
+        _pendingRoutine         = null;
     }
 
     /// <summary>
@@ -113,11 +127,13 @@ public partial class NarrativeController
     /// <summary>
     /// Called by the game controller when a conversation ends: what it settled that only the scene
     /// can keep — leave to stay the night, leave to use a workshop — and the end of the confrontation
-    /// it may have been.
+    /// it may have been. <paramref name="record"/> is what was said and what came of it, kept on the
+    /// thought tree; null when the conversation never started.
     /// </summary>
-    public void OnDialogueCompleted(NpcEntity npc)
+    public void OnDialogueCompleted(NpcEntity npc, Cathedral.Game.Dialogue.Runtime.DialogueRecord? record = null)
     {
         Console.WriteLine($"NarrativeController: conversation ended with {npc.DisplayName}");
+        KeepConversation(npc, record);
 
         // A householder who found the member waiting and let them stay: the house is theirs to wait
         // in for the rest of the visit. Read before the release below forgets who found them.
@@ -146,6 +162,35 @@ public partial class NarrativeController
         ConfrontationSelector.Release(_scene, npc, _active);
     }
 
+    /// <summary>
+    /// Hangs a conversation on the played member's trees: under the outcome of the act that opened
+    /// it, or — when no act did — under whoever it was with. The conversation's screen showed what it
+    /// changed and is gone; the node is where that is read again, with what the protagonist said.
+    ///
+    /// <para>A conversation walked away from never showed its cost at all: the screen closes on the
+    /// press. That one is put up as a result here, with its chip, as an act's is.</para>
+    /// </summary>
+    private void KeepConversation(NpcEntity npc, Cathedral.Game.Dialogue.Runtime.DialogueRecord? record)
+    {
+        var from = _dialogueFrom;
+        _dialogueFrom = null;
+        if (record == null) return;
+
+        from ??= RootSpokenWith(Mind, npc);
+        if (from == null)
+        {
+            Console.WriteLine($"NarrativeController: conversation with {npc.DisplayName} has no node to hang from — not kept");
+            return;
+        }
+        from.Add(new ThoughtNode(ThoughtNodeKind.Dialogue) { Dialogue = record });
+        Console.WriteLine($"NarrativeController: conversation with {npc.DisplayName} kept — {record.EndingWord}, "
+                        + $"{record.Replies.Count} repl{(record.Replies.Count == 1 ? "y" : "ies")}, {record.Reports.Count} chip(s)");
+
+        if (record.Ending == Cathedral.Game.Dialogue.Runtime.DialogueEnding.Interrupted)
+            ShowResult(succeeded: false, $"I walked away from {NpcLabelResolver.ShortLabel(npc, _active)}", record.Reports, then: null,
+                       title: "INTERRUPTED");
+    }
+
     // ── The member played ────────────────────────────────────────────────────
 
     /// <summary>
@@ -157,6 +202,7 @@ public partial class NarrativeController
         if (ReferenceEquals(member, _active) || !_minds.ContainsKey(member)) return;
         _active = member;
         _hovered = null;
+        _hoveredCard = null;
         _map.Recentre();
         Console.WriteLine($"NarrativeController: now playing {member.DisplayName} in '{_pov.Where.DisplayName}'");
         // Every verb is gated for the body that would perform it.
@@ -254,18 +300,19 @@ public partial class NarrativeController
             Chronicle(block);
             actNode.State = ActState.Done;
             actNode.Add(new ThoughtNode(ThoughtNodeKind.Success) { Block = block });
-            Mind.Proposals.Withdraw(action.PreselectedOutcome);
+            CloseThought(actNode, Mind);
             _ambianceEngine?.TriggerGameEvent(GameEventType.PositiveOutcome);
             ShowResult(succeeded: true, OutcomeNarrator.ActionDisplay(action), chips,
-                       then: memory == null ? null : () => NextReminescence(memory));
+                       then: memory == null ? null : () => NextReminescence(memory, actNode.ElementNode));
         });
     }
 
     /// <summary>
-    /// The memory remembered leads on: to the next memory, whose scene takes this one's place, or —
+    /// The memory remembered leads on: to the next memory, whose scene takes this one's place and
+    /// whose fragments hang from <paramref name="remembered"/>, the fragment just remembered, or —
     /// at the last — out of the childhood.
     /// </summary>
-    private void NextReminescence(ReminescenceTransitionRequest request)
+    private void NextReminescence(ReminescenceTransitionRequest request, ThoughtNode remembered)
     {
         Console.WriteLine($"NarrativeController: reminescence '{request.FromReminescenceId}' → '{request.NextReminescenceId}'");
         _scene.PendingReminescenceTransition = null;
@@ -282,19 +329,47 @@ public partial class NarrativeController
         }
 
         // The next memory's scene, in the same controller: the childhood is one sitting.
-        ReplaceMemory(new Cathedral.Game.Scene.Reminescence.ReminescenceSceneFactory(registry).Build(_locationId));
+        ReplaceMemory(new Cathedral.Game.Scene.Reminescence.ReminescenceSceneFactory(registry).Build(_locationId), remembered);
     }
 
     /// <summary>
-    /// Puts the next memory's scene in place of the one just remembered. Nothing is carried over:
-    /// the childhood's screen holds the memory at hand and no other, so that the first thing a new
-    /// player sees is a handful of fragments and what was made of them.
+    /// The fragment last remembered: the fragments of the memory at hand hang from it. Null for the
+    /// first memory, whose fragments hang from "myself".
     /// </summary>
-    private void ReplaceMemory(Scene.Scene next)
+    private ThoughtNode? _memoryTip;
+
+    /// <summary>
+    /// What holds the fragments of the memory at hand, as a container holds its contents: "myself"
+    /// once looked at, then each fragment remembered in its turn — so the whole childhood is one
+    /// tree, grown a memory at a time. Null outside the childhood, and before "myself" is looked at.
+    /// </summary>
+    private ThoughtNode? MemoryHolder
+        => _scene.Phase != NarrationPhase.ChildhoodReminescence ? null
+         : _memoryTip ?? Mind.Roots.FirstOrDefault(r => r.Element is Cathedral.Game.Scene.GetUp.SelfPointOfInterest);
+
+    /// <summary>
+    /// Puts the next memory's scene in place of the one just remembered, and keeps the tree: every
+    /// memory is its own scene — its own fragments, its own lines for the narrator — but what was
+    /// remembered stays on the screen, and the new fragments hang from <paramref name="remembered"/>.
+    ///
+    /// <para>What is carried over is a record. Its elements are of a scene that is gone, so nothing
+    /// of it is located (<see cref="Locate"/>): no thought is offered about an old fragment, and an
+    /// act that was waiting on one — a fragment looked at and thought about but not the one
+    /// remembered — is lapsed here, since the memory it reached for has closed. The texts stay to
+    /// be read.</para>
+    /// </summary>
+    private void ReplaceMemory(Scene.Scene next, ThoughtNode remembered)
     {
+        var tree = Mind.Roots.ToList();
+        foreach (var act in tree.SelectMany(r => r.SelfAndDescendants()).Where(n => n.IsWaitingAct))
+            act.State = ActState.Lapsed;
+
         AdoptScene(next);
+        Mind.Roots.AddRange(tree);
+        _memoryTip = remembered;
         ApplyTimePeriod(TimePeriod.Morning);
-        Console.WriteLine($"NarrativeController: scene replaced with reminescence '{next.CurrentReminescenceId}'");
+        Console.WriteLine($"NarrativeController: scene replaced with reminescence '{next.CurrentReminescenceId}', "
+                        + $"hung from '{remembered.Element?.DisplayName}'");
     }
 
     // ── The get-up ───────────────────────────────────────────────────────────
@@ -356,7 +431,7 @@ public partial class NarrativeController
             {
                 narration = await _actionExecutor.OutcomeNarrator.NarrateOutcomeAsync(
                     action, actionMind, forPrompt, succeeded,
-                    difficulty: CriticTrees.DifficultyLevelToScore(difficulty),
+                    difficulty: ActionExecutionController.DifficultyLevelToScore(difficulty),
                     _protagonist, CancellationToken.None, preview: part.Sink);
             }
             catch (Exception ex)
@@ -375,7 +450,7 @@ public partial class NarrativeController
                 Action              = action,
                 ActionModusMentis   = actionMind,
                 ThinkingModusMentis = action.ThinkingModusMentis ?? actionMind,
-                Difficulty          = CriticTrees.DifficultyLevelToScore(difficulty),
+                Difficulty          = ActionExecutionController.DifficultyLevelToScore(difficulty),
                 DifficultyLevel     = difficulty,
                 Succeeded           = succeeded,
                 ActualOutcome       = action.PreselectedOutcome,

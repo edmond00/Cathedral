@@ -1,0 +1,42 @@
+Volume 8 - About Cogitographia
+2026-11-22
+
+Narration is now played on the location map: the scrolling text is gone, and you look, think, speak, act and walk by clicking symbols on the map, with each party member's thoughts growing as a tree under it. Being confronted now holds the whole party, is shown on the map and has its own music. Every act now costs a noetic point, and a new glow effect can be switched on in Settings.
+
+Added
+  - The location map is the narration screen. Everything not yet observed in an area is a symbol on its card; a click observes, thinks, speaks, acts, switches member or walks.
+  - Observations, thoughts and acts hang as a thought tree under the map. A tree, or a whole area's tree, can be folded away with a click and brought back.
+  - A conversation is kept on the tree once it ends: the replies you chose, how it ended and what it changed.
+  - Using a tool and reconsidering an act are symbols beside the act, and there is one speech symbol for each companion within hearing.
+  - When nobody in the party has a noetic point left, a box says so and offers to leave, or to run away if confronted.
+  - A confronted member's card is framed in beating purple, the rest of the map is shaded, and a standoff plays its own music.
+  - Glow: lit text sheds a soft, flickering halo. Switch it on or off on the Settings screen.
+  - Hovering buttons, the will picker and the will search box now ticks.
+
+Changed
+  - Carrying out an act now costs a noetic point, like a look or a thought. A member who runs out hands over to a companion who still has points.
+  - The noetic pool is now half the encephalon plus 3, and it refills when an act succeeds.
+  - Walking to an area by a way already taken is free. A walk is stopped where somebody would confront the walker.
+  - Each way out of an area is a symbol on the line the map draws for it. Several ways between the same two areas share the line, and the mind chooses which to look at while none is known.
+  - What a container holds, a body's parts or a memory's fragments are unnamed symbols until looked at; the mind chooses which.
+  - A thing observed is remembered on later visits by the member who looked, not by the whole party. Speaking of it to a companion makes it known to them.
+  - Confronted, the whole party is held until it is settled, everything in the member's own area can still be looked at, and only acts that answer the confronter are offered, unless a discreet modus mentis is held.
+  - Whoever confronts you must be looked at like anything else before they can be thought about.
+  - Acts with nothing to go wrong (opening a door, taking the stairs, waiting, plain conversation openers) are no longer rolled and always succeed.
+  - The childhood is played in the dark as one tree of memories, each fragment unnamed until looked at.
+  - Greed, gluttony, sloth, curiosity and several other general dispositions are ordinary modi mentis again rather than wills with a single act.
+  - Sleepers are shown as people on the map and named by their role until you are introduced.
+  - An enemy on the map uses the same symbol as in a fight.
+
+Fixed
+  - A refusal for want of a tool, or a refused lockpicking, is no longer narrated as done.
+  - A wound to one eye or one arm now lowers values drawn from the whole organ or region.
+  - The nose now lowers the real chance of a road encounter, not only the forecast.
+  - Stepping into soft ground now costs its full price, not only in the preview.
+  - Running away with the R key is limited to once a turn, like the button.
+  - The first look in a location no longer crashes when the game is still loading on CPU.
+  - A character's spoken line is no longer sometimes rewritten in French.
+  - Characters that some fonts lack are now drawn by a font that has them.
+
+Internal
+  - The manual is rewritten in a plain rules-reference style, and every test script was moved to the map.

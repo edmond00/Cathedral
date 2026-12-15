@@ -1,0 +1,61 @@
+# leave known route — a walk behind somebody records only where it ends, and LEAVE walks only
+# through areas stood in.
+#
+# The poultry keeper, met at the Duck Pond in the afternoon and asked to lead the way, keeps the
+# Storage Shed at evening: the party is walked there through the Courtyard. The Courtyard was gone
+# through behind the keeper, never stood in — it is not visited, its scene was never told, and the
+# ways crossed on the walk are not known ways. Every area and way of such a walk used to be recorded,
+# so the walk out went back through the Courtyard as if it had been stood in: put an enemy there and
+# LEAVE was stopped in a room the party had never seen. Now the way out knows no route from the shed
+# to the pond, where the place is entered, and goes straight out.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --npc-affinity CloseFriend --location-type farm --location-id 1 --start-area "Duck Pond" --period afternoon --observe-only "poultry_keeper"
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+
+strategy succeed
+goal ask_to_be_led
+advance 12 180
+
+click observe "poultry_keeper" with childhood_memory
+advance 12 180
+click think "poultry_keeper" with ripelore
+advance 12 180
+click means
+advance 12 180
+
+click act 0
+advance 12 180
+click continue
+advance 12 180
+click continue
+advance 12 180
+
+expect-outcome led_to_premises
+inspect where
+expect-state where Storage Shed
+
+# The walk went through the Courtyard; only its ends are visited.
+inspect map
+expect-state map walk from Duck Pond to Storage Shed
+expect-state map by way of Courtyard > Storage Shed
+expect-state map visited Duck Pond
+expect-state map visited Storage Shed
+expect-no-state map visited Courtyard
+expect-no-state map taken
+save roundtrip
+
+# Somebody hostile in the Courtyard stops nobody who does not go through it.
+hostile poultry_keeper Courtyard
+inspect where
+expect-state where confronted=none
+expect-state where exit=LEAVE
+click exit
+wait mode WorldView 90
+quit

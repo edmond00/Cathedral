@@ -53,6 +53,12 @@ public class DialogueTreeAdapter
     /// </summary>
     public DialogueTreeController? Controller => _controller;
 
+    /// <summary>
+    /// What the conversation was, for the narration to keep once it closes; null when it never
+    /// started (no slot, no tree), which leaves nothing to keep.
+    /// </summary>
+    public DialogueRecord? Record => _controller?.Record;
+
     /// <param name="scrollBuffer">
     /// The narration session's shared text history. The conversation appends its lines to it live and
     /// the dialogue panel renders from it, so the player can scroll back into the greyed narration
@@ -147,8 +153,8 @@ public class DialogueTreeAdapter
             string systemPrompt = names.ToPlaceholder(rawPrompt);
 
             // Playground: no server, so no slot. This was the ONE place in the dialogue path that
-            // still reached for the LLM directly — everything downstream (PersonaRewriter,
-            // PersonaChoiceSelector) already answers with neutral text under playground and never
+            // still reached for the LLM directly — everything downstream (PersonaRewriter)
+            // already answers with neutral text under playground and never
             // touches the slot id. Asking for one threw "Server is not ready", the catch below logged
             // to stderr, and the conversation "completed" instantly: no greeting, no replies, no
             // resolution roll, no outcomes. Every dialogue tree in the game was unreachable under

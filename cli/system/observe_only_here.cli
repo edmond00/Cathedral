@@ -1,0 +1,57 @@
+# narration — what stands in another area is looked at from there, never across the map
+#
+# Every card shows its tray. Only the card where the played member stands answers a click on it:
+# on a card a known way leads to — one visited a moment ago — the symbols are drawn and named
+# ("go there to look") but disabled, and the member walks there first by a click on the card.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --location-type test --location-id 0 --start-area "Test Yard" --period dawn --organs all=20
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+advance 12 180
+
+# --- where the member stands, the tray answers ---
+expect-state symbols click observe thing in "Test Yard" x6 by
+expect-no-state symbols click observe thing in "Test Yard" x6 (disabled)
+
+# --- walk to the field by a way looked at and taken ---
+strategy succeed
+goal move
+click observe "Test Field" with childhood_memory
+advance 12 180
+click think "Test Field" with ripelore
+advance 12 180
+click means
+advance 12 180
+click act move
+advance 12 180
+click continue
+advance 12 180
+expect SUCCESS
+click continue
+wait
+expect-state where area=Test Field
+goal none
+
+# --- the yard was just stood in: its things are drawn, named, and answer no click ---
+expect-state symbols click observe thing in "Test Yard" x6 (disabled)
+expect-state symbols click observe person in "Test Yard" x4 (disabled)
+point observe thing in "Test Yard"
+wait
+inspect pointer-label
+expect-state pointer-label ground=grey text=go there to look
+
+# --- walked back, the yard's things answer again ---
+click area "Test Yard"
+wait
+expect-state where area=Test Yard
+expect-no-state symbols click observe thing in "Test Yard" x6 (disabled)
+point observe thing in "Test Yard"
+wait
+expect-state pointer-label ground=yellow
+quit

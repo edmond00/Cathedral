@@ -1,0 +1,32 @@
+# observation — a thing a mind turns from is spent for the visit
+#
+# Every symbol in the tray is already a particular thing, paired with the mind that fits it best.
+# Asked, that mind looks or turns away. Turning away costs its point like any observation, stands
+# on the card as a refusal, and spends the symbol: it is greyed and answers no click until the place
+# is left. The other things of that kind are other symbols, with minds of their own.
+#
+# --refuse-focus stands in for a poor fit, which --playground never lets refuse.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --start-area "Test Yard" --period dawn --refuse-focus
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+advance 12 180
+click observe thing with childhood_memory
+advance 12 180
+expect-state texts "I am not interested in"
+expect-state trees refusal area="Test Yard" mind=childhood_memory
+expect-no-state trees element
+expect-state noetic points=5/6
+inspect symbols
+# The refused thing is spent; another thing of the yard still answers, and is looked at.
+refuse-focus off
+click observe thing
+advance 12 180
+expect-state trees element
+expect-state noetic points=4/6
+quit

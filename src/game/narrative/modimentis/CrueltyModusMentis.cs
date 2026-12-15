@@ -20,7 +20,6 @@ public class CrueltyModusMentis : ModusMentis
     /// An ordinary mind, not a will. As a will it wanted to crush small things and refused the intimidation and domination its description names; cruelty is a manner of pressing any advantage, and something small to crush is offered almost everywhere, so no list of targets could make it a desire.
     /// </summary>
     public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Thinking, ModusMentisFunction.Speaking, ModusMentisFunction.Emotion };
-    public override DoubtLevel? Doubt => DoubtLevel.Medium;
     public override MoralLevel MoralLevel => MoralLevel.Low;
     public override string[] Organs => new[] { "spleen", "heart" };
 

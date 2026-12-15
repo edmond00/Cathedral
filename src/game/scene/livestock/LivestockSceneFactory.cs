@@ -25,6 +25,8 @@ namespace Cathedral.Game.Scene.Livestock;
 /// </summary>
 public sealed class LivestockSceneFactory : SettledSceneFactory
 {
+    protected override AreaArt.Landmark ArtLandmark => AreaArt.Landmark.Farm;
+
     public enum Kind { Stable, Sheepfold, Ranch, Pasture }
 
     private readonly string _key;

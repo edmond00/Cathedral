@@ -18,7 +18,6 @@ public class HumilityModusMentis : ModusMentis
     /// An ordinary mind, not a will. As a will it wanted to beg and refused the modest greeting and the lower seat its description names; humility is a manner of dealing with anybody, and begging is offered almost everywhere, so no list of targets could make it a desire.
     /// </summary>
     public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Thinking, ModusMentisFunction.Speaking, ModusMentisFunction.Emotion };
-    public override DoubtLevel? Doubt => DoubtLevel.High;
     public override string[] Organs        => new[] { "heart", "tongue" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Semantic;
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Speech;

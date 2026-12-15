@@ -1,64 +1,79 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using Cathedral.Game.Economy;
 
 namespace Cathedral.Game.Narrative;
 
 /// <summary>
-/// Holds global, party-wide state that is not attached to any single party member.
-/// Currently this is the shared coin wallet used by the buy/sell economy.
+/// Holds global, party-wide state that is not attached to any single party member: the purse.
 ///
-/// Coins have no weight and occupy no inventory slots — the wallet is just three counters,
-/// one per <see cref="CoinType"/>, and can grow without bound. Denominations are kept
-/// strictly separate: there is no automatic conversion between gold, silver and copper.
+/// <para>Coins have no weight and occupy no inventory slots. The purse is one count per coin, kept
+/// by the coin's id (<see cref="Coin.Id"/>), and every member of the party spends from it alike. It
+/// holds any coin of any coinage the world strikes: the empire's, the local realm's, a neighbour's.
+/// Counts are stored by id and resolved against the world's coinage when read, so a purse can be
+/// rebuilt from a save before the world it came from is published.</para>
 /// </summary>
 public class Party
 {
-    /// <summary>Number of gold coins held by the party.</summary>
-    public int Gold { get; private set; }
+    private readonly Dictionary<string, int> _counts = new();
 
-    /// <summary>Number of silver coins held by the party.</summary>
-    public int Silver { get; private set; }
+    /// <summary>Every coin id held with its count (zeros dropped), in id order. What a save stores.</summary>
+    public IReadOnlyDictionary<string, int> Counts
+        => _counts.Where(kv => kv.Value > 0).OrderBy(kv => kv.Key, StringComparer.Ordinal)
+                  .ToDictionary(kv => kv.Key, kv => kv.Value);
 
-    /// <summary>Number of copper coins held by the party.</summary>
-    public int Copper { get; private set; }
+    public int Get(Coin coin) => _counts.GetValueOrDefault(coin.Id);
 
-    public Party(int gold = 0, int silver = 0, int copper = 0)
+    public int Get(string coinId) => _counts.GetValueOrDefault(coinId);
+
+    /// <summary>Adds (or, with a negative amount, removes) coins of one kind. Never drops below zero.</summary>
+    public void Add(Coin coin, int amount) => Add(coin.Id, amount);
+
+    public void Add(string coinId, int amount)
     {
-        Gold   = Math.Max(0, gold);
-        Silver = Math.Max(0, silver);
-        Copper = Math.Max(0, copper);
+        int n = Math.Max(0, _counts.GetValueOrDefault(coinId) + amount);
+        if (n == 0) _counts.Remove(coinId); else _counts[coinId] = n;
     }
 
-    /// <summary>Returns the current count of the given coin type.</summary>
-    public int Get(CoinType type) => type switch
-    {
-        CoinType.Gold   => Gold,
-        CoinType.Silver => Silver,
-        CoinType.Copper => Copper,
-        _               => 0,
-    };
+    public bool CanAfford(Coin coin, int amount) => Get(coin) >= amount;
 
-    /// <summary>Adds (or, with a negative amount, removes) coins of one type. Never drops below zero.</summary>
-    public void Add(CoinType type, int amount)
+    /// <summary>Spends coins of one kind if the party holds enough; false (and nothing changed) otherwise.</summary>
+    public bool TrySpend(Coin coin, int amount)
     {
-        switch (type)
-        {
-            case CoinType.Gold:   Gold   = Math.Max(0, Gold   + amount); break;
-            case CoinType.Silver: Silver = Math.Max(0, Silver + amount); break;
-            case CoinType.Copper: Copper = Math.Max(0, Copper + amount); break;
-        }
-    }
-
-    /// <summary>True when the party holds at least <paramref name="amount"/> coins of the given type.</summary>
-    public bool CanAfford(CoinType type, int amount) => Get(type) >= amount;
-
-    /// <summary>
-    /// Spends <paramref name="amount"/> coins of one type if the party can afford it.
-    /// Returns false (and changes nothing) when there are not enough coins of that type.
-    /// </summary>
-    public bool TrySpend(CoinType type, int amount)
-    {
-        if (amount < 0 || !CanAfford(type, amount)) return false;
-        Add(type, -amount);
+        if (amount < 0 || !CanAfford(coin, amount)) return false;
+        Add(coin, -amount);
         return true;
     }
+
+    /// <summary>
+    /// Pays <paramref name="baseValue"/> base coins into the purse in <paramref name="system"/>'s coins,
+    /// largest first. What no coin is small enough for is lost. Returns what was paid.
+    /// </summary>
+    public List<(Coin Coin, int Count)> AddValue(int baseValue, CoinSystem system)
+    {
+        var paid = system.PayOut(baseValue, out _);
+        foreach (var (coin, n) in paid) Add(coin, n);
+        return paid;
+    }
+
+    /// <summary>The coins held, resolved against the world (an id the world does not strike is left out).</summary>
+    public List<(Coin Coin, int Count)> Holdings()
+        => Counts.Select(kv => (Coin: Money.CoinById(kv.Key), Count: kv.Value))
+                 .Where(h => h.Coin != null).Select(h => (h.Coin!, h.Count)).ToList();
+
+    /// <summary>
+    /// The purse for <c>inspect coins</c>: its worth in base coins (which nothing on screen shows) and
+    /// one line per coin held, by id, name and coinage.
+    /// </summary>
+    public IEnumerable<string> CliLines()
+    {
+        var held = Holdings();
+        yield return $"coins value={TotalValue} kinds={held.Count}";
+        foreach (var (coin, n) in held)
+            yield return $"coin {coin.Id} name={coin.Name} system={coin.System?.Id} count={n}";
+    }
+
+    /// <summary>The purse's whole worth in base coins at full value (for scripts and logs, never shown).</summary>
+    public int TotalValue => Holdings().Sum(h => h.Coin.Value * h.Count);
 }

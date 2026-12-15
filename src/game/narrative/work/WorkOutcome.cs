@@ -38,8 +38,8 @@ public sealed class WorkOutcome
 
     public required Job      Job   { get; init; }
     public required int      Days  { get; init; }
-    public required CoinType Coin  { get; init; }
-    public required int      Coins { get; init; }
+    public required Cathedral.Game.Economy.Coin Coin { get; init; }
+    public required int  Coins { get; init; }
     public required List<WorkMmResult> Skills { get; init; }
 
     /// <summary>XP the skill at ordinal <paramref name="index"/> (0..2) earns over <paramref name="days"/>.</summary>
@@ -50,8 +50,8 @@ public sealed class WorkOutcome
         _ => days / (DaysPerXp * 5),
     };
 
-    private static int CoinsFor(Job job, int days)
-        => job.DaysPerCoin <= 0f ? 0 : (int)Math.Floor(days / job.DaysPerCoin);
+    private static int CoinsFor(float daysPerCoin, int days)
+        => daysPerCoin <= 0f ? 0 : (int)Math.Floor(days / daysPerCoin);
 
     /// <summary>Computes the outcome for the UI preview without changing any game state.</summary>
     public static WorkOutcome Preview(Job job, int days, PartyMember member)
@@ -63,9 +63,11 @@ public sealed class WorkOutcome
 
     private static WorkOutcome Build(Job job, int days, PartyMember member, bool apply, Party? party)
     {
-        int coins = CoinsFor(job, days);
+        // Paid in the coin of the coinage spoken where the work is done (Job.PayIn).
+        var (coin, daysPerCoin) = job.PayIn(Cathedral.Game.Economy.Money.LocalSystem);
+        int coins = CoinsFor(daysPerCoin, days);
         if (apply && party != null && coins > 0)
-            party.Add(job.PayCoin, coins);
+            party.Add(coin, coins);
 
         int threshold = member.GetModusMentisXpThreshold();
         var skills = new List<WorkMmResult>();
@@ -130,7 +132,7 @@ public sealed class WorkOutcome
         {
             Job    = job,
             Days   = days,
-            Coin   = job.PayCoin,
+            Coin   = coin,
             Coins  = coins,
             Skills = skills,
         };

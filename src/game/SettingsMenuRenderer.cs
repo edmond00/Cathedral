@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using OpenTK.Mathematics;
 using Cathedral.Terminal;
 using Cathedral.LLM;
@@ -57,6 +58,15 @@ public class SettingsMenuRenderer
 
     /// <summary>Fired with the new state when the glow toggle is clicked.</summary>
     public Action<bool>? OnGlowChanged { get; set; }
+
+    /// <summary>
+    /// Whether the music plays as a worn copy (reduced rate and bits, rare tape faults), the sound's
+    /// match for the dither. Read back from the engine. Initialize before Render().
+    /// </summary>
+    public bool MusicWear { get; set; } = true;
+
+    /// <summary>Fired with the new state when the worn-music toggle is clicked.</summary>
+    public Action<bool>? OnMusicWearChanged { get; set; }
 
     /// <summary>
     /// Whether the window is borderless-fullscreen. Read back from <c>WindowMode</c> rather than
@@ -167,6 +177,7 @@ public class SettingsMenuRenderer
     private const int CtlWorldWeightMinus = 19;
     private const int CtlWorldWeightPlus  = 20;
     private const int CtlGlow             = 21;
+    private const int CtlWear             = 22;
     private int _hoveredControl = -1;
 
     private const int Step = 10; // percent per click
@@ -191,24 +202,25 @@ public class SettingsMenuRenderer
     private const int AudioHeadRow  = 34;
     private const int MusicRow      = 37;
     private const int SfxRow        = 40;
-    private const int VideoHeadRow  = 45;
-    private const int FullscreenRow = 48;
-    private const int DitherRow     = 51;
+    private const int WearRow       = 43;   // the music worn or clean, with the volumes
+    private const int VideoHeadRow  = 48;
+    private const int FullscreenRow = 51;
+    private const int DitherRow     = 54;
     // The four glyph settings are a 2x2 block rather than four rows: SIZE and WEIGHT down the
     // side, UI and WORLD across. Two rows instead of four, and the pairing is the point — the
     // question a player has is "is this about the text or about the world?", which a column
     // heading answers once for both rows and a stack of four prefixed labels never quite does.
-    private const int GlyphHeadRow  = 54;   // the U I / W O R L D column headings
-    private const int SizeRow       = 56;
-    private const int WeightRow     = 58;
-    private const int GlyphNoteRow  = 60;   // what a dimmed value means
-    private const int ModelHeadRow  = 64;
-    private const int DeviceRow     = 67;
-    private const int LayersRow     = 70;
-    private const int ThreadsRow    = 73;
-    private const int RedetectRow   = 76;
-    private const int ModelInfoRow  = 79;   // and the row below it
-    private const int BackRow       = 84;
+    private const int GlyphHeadRow  = 57;   // the U I / W O R L D column headings
+    private const int SizeRow       = 59;
+    private const int WeightRow     = 61;
+    private const int GlyphNoteRow  = 63;   // what a dimmed value means
+    private const int ModelHeadRow  = 67;
+    private const int DeviceRow     = 70;
+    private const int LayersRow     = 73;
+    private const int ThreadsRow    = 76;
+    private const int RedetectRow   = 79;
+    private const int ModelInfoRow  = 82;   // and the row below it
+    private const int BackRow       = 87;
     private const int BarWidth      = 20;
     private const int RowWidth      = 47; // total width of a volume row (see column math below)
     private const string BackLabel = "[ Back ]";
@@ -247,6 +259,7 @@ public class SettingsMenuRenderer
         DrawSectionHeading(AudioHeadRow, "A U D I O");
         DrawVolumeRow(MusicRow, "MUSIC", MusicVolume, CtlMusicMinus, CtlMusicPlus);
         DrawVolumeRow(SfxRow, "SFX", SfxVolume, CtlSfxMinus, CtlSfxPlus);
+        DrawWearRow();
 
         // Coarsest lever first: fullscreen changes the cell size the two glyph rows are tuned
         // against, so a player who is going to change it should meet it before them.
@@ -305,6 +318,23 @@ public class SettingsMenuRenderer
     /// Dither on/off. Laid out on the same columns as a volume row — label at the left,
     /// toggle where the [ - ] button sits — so the three rows read as one stack.
     /// </summary>
+    private void DrawWearRow()
+    {
+        int startX = RowStartX;
+        _terminal.FillRect(startX, WearRow, RowWidth, 1, ' ', Config.Colors.White, Config.Colors.Black);
+
+        _terminal.Text(startX, WearRow, "WORN".PadRight(7), Config.Colors.MediumGray60, Config.Colors.Black);
+
+        bool hovered = _hoveredControl == CtlWear;
+        Vector4 textColor = hovered   ? Config.Colors.BrightYellow
+                          : MusicWear ? Config.Colors.White
+                          :             Config.Colors.DarkGray35;
+        Vector4 bgColor = hovered ? Config.Colors.DarkYellow : Config.Colors.Black;
+
+        string label = (MusicWear ? "[ ON ]" : "[ OFF ]").PadRight(ToggleW);
+        _terminal.Text(MinusX, WearRow, label, textColor, bgColor);
+    }
+
     private void DrawDitherRow()
     {
         int startX = RowStartX;
@@ -559,8 +589,15 @@ public class SettingsMenuRenderer
     private static string Truncate(string text, int width)
         => width <= 1 || text.Length <= width ? text : text[..Math.Max(0, width - 1)] + "…";
 
+    /// <summary>
+    /// Steppers drawn dim at their limit as this frame drew them. A press on one does nothing, so it
+    /// neither ticks nor clicks (<see cref="GetHoveredControlId"/>): it used to sound like a live button.
+    /// </summary>
+    private readonly HashSet<int> _dimControls = new();
+
     private void DrawStepButton(int x, int row, string text, int ctl, bool enabled)
     {
+        if (enabled) _dimControls.Remove(ctl); else _dimControls.Add(ctl);
         Vector4 textColor, bgColor;
         if (!enabled)
         {
@@ -610,6 +647,7 @@ public class SettingsMenuRenderer
             case CtlSfxPlus:    SetSfx(SfxVolume + Step); break;
             case CtlDither:     ToggleDither(); break;
             case CtlGlow:       ToggleGlow(); break;
+            case CtlWear:       ToggleWear(); break;
             case CtlFullscreen: ToggleFullscreen(); break;
             case CtlWeightMinus: SetGlyphWeight(GlyphWeight - 1); break;
             case CtlWeightPlus:  SetGlyphWeight(GlyphWeight + 1); break;
@@ -738,6 +776,13 @@ public class SettingsMenuRenderer
         Render();
     }
 
+    private void ToggleWear()
+    {
+        MusicWear = !MusicWear;
+        OnMusicWearChanged?.Invoke(MusicWear);
+        Render();
+    }
+
     private void ToggleDither()
     {
         DitherEnabled = !DitherEnabled;
@@ -802,6 +847,10 @@ public class SettingsMenuRenderer
             if (x >= MinusX && x < MinusX + BtnW) return CtlSfxMinus;
             if (x >= PlusX  && x < PlusX + BtnW)  return CtlSfxPlus;
         }
+        else if (y == WearRow)
+        {
+            if (x >= MinusX && x < MinusX + ToggleW) return CtlWear;
+        }
         else if (y == DitherRow)
         {
             if (x >= MinusX && x < MinusX + ToggleW) return CtlDither;
@@ -853,7 +902,10 @@ public class SettingsMenuRenderer
     }
 
     /// <summary>Stable hover id for the controller's hover-tick logic, or null.</summary>
-    public string? GetHoveredControlId(int x, int y) => GetControlAtPosition(x, y) switch
+    public string? GetHoveredControlId(int x, int y)
+        => GetControlAtPosition(x, y) is var ctl && _dimControls.Contains(ctl) ? null : HoverIdOf(ctl);
+
+    private static string? HoverIdOf(int ctl) => ctl switch
     {
         CtlMusicMinus => "settings:music-minus",
         CtlMusicPlus  => "settings:music-plus",
@@ -861,6 +913,7 @@ public class SettingsMenuRenderer
         CtlSfxPlus    => "settings:sfx-plus",
         CtlDither     => "settings:dither",
         CtlGlow       => "settings:glow",
+        CtlWear       => "settings:music-wear",
         CtlFullscreen => "settings:fullscreen",
         CtlWeightMinus => "settings:glyph-weight-minus",
         CtlWeightPlus  => "settings:glyph-weight-plus",

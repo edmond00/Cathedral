@@ -23,8 +23,13 @@ advance 12 180
 strategy succeed
 goal appease
 # The beast confronts whoever walks in, and so is on the map already observed.
-click think "wolf"
-choose ripelore
+# The beast stands over me, but nothing is thought about before it has been looked at: it is
+# the hostile symbol on the card until a mind observes it.
+click observe hostile with childhood_memory
+advance 12 180
+click think "wolf" with ripelore
+advance 12 180
+click means
 advance 12 180
 click act 0
 advance 12 180

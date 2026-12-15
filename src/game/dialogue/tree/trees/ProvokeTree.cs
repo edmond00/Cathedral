@@ -7,6 +7,7 @@ using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.ModiMentis;
 
 namespace Cathedral.Game.Dialogue.Tree.Trees;
+using static Cathedral.Game.Narrative.Fit.Aspect;
 
 /// <summary>
 /// "Provoke" — saying the thing that cannot be let pass.
@@ -98,7 +99,7 @@ public class ProvokeTree : DialogueTree
                 "I tell them to come outside, now.",
                 "No. You are not worth the trouble.",
                 "I tell them they are not worth the trouble.",
-                pressed)),
+                pressed)).As((Wrath, 3), (Violence, 2), (Danger, 1)),
 
         new PlayerOption($"{prefix}_mock", "laugh at the warning",
             "That is the best you have?",
@@ -108,7 +109,7 @@ public class ProvokeTree : DialogueTree
                 "I tell them they will find out what the best I have is.",
                 "Laugh, then. Laugh on your own.",
                 "I tell them to laugh on their own.",
-                mocked)));
+                mocked)).As((Mirth, 3), (Danger, 2)));
 
     private static readonly NpcLineNode Opening = new(
         nodeId:          "opening",
@@ -119,17 +120,17 @@ public class ProvokeTree : DialogueTree
         new PlayerOption("say_yes", "say yes, and hold their eye",
             "It was. And you know it was true.",
             "I say it was meant for them, and that they know it was true.",
-            Warned("yes", typeof(NerveModusMentis), typeof(BoastingModusMentis))),
+            Warned("yes", typeof(NerveModusMentis), typeof(BoastingModusMentis))).As((Pride, 3), (Danger, 2)),
 
         new PlayerOption("insult_work", "say something about their work",
             "I have seen better done by children.",
             "I tell them I have seen better done by children.",
-            Warned("work", typeof(InsolenceModusMentis), typeof(SenseOfHumorModusMentis))),
+            Warned("work", typeof(InsolenceModusMentis), typeof(SenseOfHumorModusMentis))).As((Wrath, 3), (Craft, 2)),
 
         new PlayerOption("insult_standing", "say something about their standing here",
             "Nobody in this place would miss you.",
             "I tell them nobody here would miss them.",
-            Warned("standing", typeof(PrideModusMentis), typeof(MisanthropyModusMentis))));
+            Warned("standing", typeof(PrideModusMentis), typeof(MisanthropyModusMentis))).As((Wrath, 3), (Folk, 2)));
 
     public override NpcLineNode EntryNode => Opening;
 

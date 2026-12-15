@@ -865,6 +865,7 @@ namespace Cathedral.Glyph.Microworld
         private void BuildSettlement()
         {
             Cathedral.Game.History.WorldSites.Clear();
+            Cathedral.Game.Economy.Money.Clear();
             if (History == null) return;
 
             var map = Cathedral.Game.History.SettlementSprawl.Build(
@@ -892,6 +893,10 @@ namespace Cathedral.Glyph.Microworld
             Settlement = map;
             Cathedral.Game.History.WorldSites.Publish(map, History,
                 v => vertexData.TryGetValue(v, out var d) ? d.Biome.Name : null);
+            // The money spoken where the avatar stands is its region's holder's: read live, since the
+            // avatar moves and the coinage follows it.
+            Cathedral.Game.Economy.Money.Publish(History.Coinage,
+                v => v >= 0 && Regions != null ? Regions.RegionAt(v) : -1, () => _protagonistVertex);
             Console.WriteLine($"[Settlement] {map.Count(Cathedral.Game.History.SiteRole.Historic)} place(s), "
                             + $"{map.Count(Cathedral.Game.History.SiteRole.Ruin)} ruin(s), {map.Count(Cathedral.Game.History.SiteRole.City)} city(ies), "
                             + $"{map.Count(Cathedral.Game.History.SiteRole.Agriculture)} farmland, {map.Count(Cathedral.Game.History.SiteRole.Settlement)} settlement(s), "
@@ -1187,20 +1192,6 @@ namespace Cathedral.Glyph.Microworld
             var purple = new Vector4(1.0f, 1.0f, 1.0f, 2.0f);
             SetVertexGlyph(vertexIndex, Config.GlyphSphere.ForbiddenDestinationChar,
                 purple, 1.5f);
-        }
-
-        /// <summary>
-        /// Marks the cell a will's search is reading: its own glyph (the location or biome icon),
-        /// lit like the avatar whatever the range darkening, and enlarged (times <paramref name="pulse"/>,
-        /// which the caller swings to make it beat).
-        /// <see cref="RestoreCellGlyph"/> puts it back.
-        /// </summary>
-        public void HighlightSearchedCell(int vertexIndex, float pulse = 1f)
-        {
-            if (vertexIndex < 0 || vertexIndex == _protagonistVertex
-                || !vertexData.TryGetValue(vertexIndex, out var data)) return;
-            float size = (data.Location?.Size ?? data.Biome.Size) * Config.GlyphSphere.SearchedCellScale * pulse;
-            core.SetVertexGlyph(vertexIndex, data.GlyphChar, new Vector4(1f, 1f, 1f, 1f), size, isUIElement: true);
         }
 
         /// <summary>Restores a cell previously decorated by <see cref="FlashForbiddenCell"/>.</summary>

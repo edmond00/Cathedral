@@ -1,14 +1,12 @@
-# routine — leaving from somewhere else is a Go to routine
+# routine — walking teaches nothing
 #
-# A routine is an entry point: an area, an hour and what opens there. The walking that got the
-# player to an area is not recorded at all; what is recorded is that they ended up there. A session
-# that LEAVES the location from an area other than the one it opened in teaches a Go to routine for
-# that area (RoutineRecorder.FinalizeAtNarrationEnd) — following a track somewhere and leaving from
-# there is a "go there" routine.
+# A routine is an entry point: an area, an hour and the menu that opens there — a trade, work, a
+# bench, a gathering stay. The walking that got the player to an area is not recorded at all: a way
+# once gone by is walked again for nothing by a click on its card, so there is nothing for a routine
+# to save. (A "go to" routine once did, and was dropped with the walks the map made free.)
 #
-# So: one move, nothing else, and the visit teaches exactly one routine, of kind goto, for the area
-# walked into. Read after LEAVING, because that is when a session's last routine is learned. `inspect`
-# answers `routines` with no narration in progress for exactly this reason.
+# So: one move, nothing else, and the visit teaches no routine — none on the map while it lasts, and
+# none in the place's memory once it is left.
 #
 # FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --npc-static --start-area "Test Field" --period dawn --observe-only "Test Yard"
 
@@ -24,11 +22,11 @@ wait mode LocationInteraction 60
 strategy succeed
 goal move
 advance 12 180
-click observe "Test Yard"
-choose childhood_memory
+click observe "Test Yard" with childhood_memory
 advance 12 180
-click think "Test Yard"
-choose ripelore
+click think "Test Yard" with ripelore
+advance 12 180
+click means
 advance 12 180
 click act 0
 advance 12 180
@@ -37,17 +35,19 @@ advance 12 180
 expect-verb move
 expect Moved to:
 
-# The result is closed, then the place is left by its way out.
+# The result is closed: no routine on the map.
 click continue
 wait 60
 advance 12 180
+inspect map
+expect-no-state map map routine kind=
+expect-no-state symbols click routine
+
+# Then the place is left by its way out, from the yard it was not entered by: still nothing.
 click exit
 wait mode WorldView 90
-
-# The area left from, at the hour it was left at, as a Go to routine — and nothing else.
 inspect routines
-expect-state routines category=goto location=
-expect-state routines Test Yard
-expect-state routines time=Dawn
-expect-no-state routines category=gather
+expect-no-state routines routine category=
+inspect mental-maps
+expect-state mental-maps routines=0
 quit

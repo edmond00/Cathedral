@@ -27,8 +27,8 @@ from the game's (very chatty) diagnostic logging on the same stdout.
 | `--skip-childhood` | Skips the childhood + get-up phases and fills starting skills/items randomly — from the master seed, so the same seed gives the same kit. |
 | `--debug` | Lets `strategy` force action outcomes. Under `--cli` it never prompts — see below. |
 | `--start-at <name>` | Spawns the protagonist on the first biome or location matching `<name>` (`village`, `farm`, `wheat field`, `castle`, `cave`…). Without it you get wherever the seed puts you, which is usually plain or forest — testing anything village-specific otherwise means hunting for a lucky seed.  It searches the spawn candidates first and then any land, so a climate biome (`desert`, `glacier`, `sea ice`…) is reachable even in a world whose temperate ground outranks it as a waking place — pair it with `--world-variant arid` or the like so there is one to find. |
-| `--start-area <name>` | Opens narration in the first area of the location whose name matches `<name>` (`pigsty`, `smithy`, `hall`…). `--start-at` picks the location, this picks the room. Without it you arrive in whichever area the factory built first — a farm's courtyard — and reaching any other one costs an observation, a think and an act **per step** the first time (a way once taken is walked for nothing), with a mind choosing which way it looks at. It also moves the way out: the exit glyph joins the map at the area the place is entered by. Anything that lives in one room (a pigsty's pigs, a smithy's anvil) is otherwise a long walk away. Inert when the location has no such area, so it can be left on across a multi-location run. |
-| `--observe-only <name>` | Narrows which element an observation attends to: a click on an anonymous symbol asks a mind to look at *something of that kind*, and the mind picks — with this flag, only among the elements matching `<name>`. Without it a script that wants the pig is waiting on a draw among every person on the card. Whole words match before substrings (`pig` means the pig, not the Orchard–Pigsty Track), and where nothing of the clicked kind matches the mind chooses among them all — **silently**: unlike the other narrowing flags this one records no `DebugFlagAudit` miss, since a run that pins "brewer" must still be able to look at a way. **A script has a second, sharper tool**: `click observe "<name>"` pins that one observation to the element named, whatever kind it is, so most scripts name the thing at the click and keep this flag only as a belt for the run. It still matters by hand (`playtest`), where there is no such click. |
+| `--start-area <name>` | Opens narration in the first area of the location whose name matches `<name>` (`pigsty`, `smithy`, `hall`…). `--start-at` picks the location, this picks the room. Without it you arrive in whichever area the factory built first — a farm's courtyard — and reaching any other one costs a look, a thought and a means **per step** the first time, and a roll (a way once taken is walked for nothing). It also moves the way out: the exit glyph joins the map at the area the place is entered by. Anything that lives in one room (a pigsty's pigs, a smithy's anvil) is otherwise a long walk away. Inert when the location has no such area, so it can be left on across a multi-location run. |
+| `--observe-only <name>` | Narrows which element `click observe <kind>` lands on. Every anonymous symbol on a card is one element already paired with the mind that would look at it, and a click on a kind takes the first of that kind — with this flag, the first matching `<name>`. Whole words match before substrings (`pig` means the pig, not the Orchard–Pigsty Track), and where nothing of the clicked kind matches the click lands on the first of the kind as if the flag were absent — **silently**: unlike the other narrowing flags this one records no `DebugFlagAudit` miss, since a run that pins "brewer" must still be able to look at a way. **A script has a second, sharper tool**: `click observe "<name>"` names the element itself, whatever kind it is, so most scripts name the thing at the click and keep this flag only as a belt for the run. The `observe <name\|none>` command sets the same switch mid-run. It is read by the script driver only: a click by hand is on one symbol and is not narrowed. |
 | `--no-encounters` | Suppresses random travel encounters. **Pass this in every script that travels.** An encounter puts the game in `EncounterPrompt`, where a script waiting for `LocationInteraction` sits until its timeout and reports a failure that has nothing to do with what it was testing. |
 | `--allow-reentry` | Lets a world-map click on the vertex the avatar already stands on enter that location. **The game refuses it** — arriving somewhere already opens it (`OnProtagonistArrived` starts the interaction itself), so that click is only ever a way back into the place just walked out of, and a visit is meant to cost a journey. `travel here` is exactly that click, and the spawn vertex is the only one a script can name from a cold start, so **`run_tests.sh` passes this on every script** — you do not put it in a `# FLAGS:` header. |
 | `--period <name>` | Pins the arrival time of day (`dawn`…`night`) instead of the location's own arrival hour. Every location opens at a fixed daytime period hashed from its id (`SceneFactory.ArrivalPeriodFor`) — never night — so anything period-gated needs this: every building's entry door shuts at `night`, which no arrival reaches otherwise. The dice draw the old random period used is still made and discarded, so seeded rolls did not move. |
@@ -40,14 +40,15 @@ from the game's (very chatty) diagnostic logging on the same stdout.
 | `--organs <part\|organ\|body part\|all>=<n>[,…]` | Sets organ part scores when the protagonist is accepted, ignoring the creation point budget — before memory, noetic points and humor queues are derived from them. The scores are otherwise whatever the creation screen rolled, so anything that depends on them (how many thoughts a phase allows, how many humors a roll may spend, which modi mentis can grow) is luck. An unknown id prints every valid one. |
 | `--humors <humor>[,…]` / `--humors <queue>=<humor>,…` | Fills humor queues (paunch, hepar, spleen, pulmones; bare names fill all four, named queues override) with the given humors, after creation rebuilds them. What makes the dice humor layer testable: which humor sits at a queue's tail decides which dice it can change, and that is otherwise rolled. `--black-bile` remains the starvation-specific form. |
 | `--spawn-beast <name>` | Puts a beast (`wolf`, `boar`, `bear`, `black bear`, `stray dog`, `fox`, `cat`, and the climate beasts `lion`, `hyena`, `jaguar`, `tiger`, `puma`, `warthog`, `snow leopard`, `white bear`, `white wolf`, and the great reptiles — `crocodile`, `giant monitor`, `horned lizard`, `cave lizard`, `carnotaurus`, `stegosaurus`, `triceratops`, `ankylosaurus`) in the **opening area** of every scene, at every period, flagged an enemy by the same first-contact pass that flags a rolled one. An enemy where the visit opens **confronts the party at once**: only it can be looked at, and the way out is RUNAWAY — which is what a script about a beast wants, and what any other script must avoid. Everything a script does *to* a beast — appease, tame, track — starts with one being where the script opens, and no factory guarantees that: a wolf is rolled 10–20% of the time, a boar 25–40%, and whichever is rolled then roams between areas with the hour. Follows `--start-area`, since it spawns into whichever area narration opens in. |
-| `--goal-only <verb-id>` | Forces the playground's goal choice onto one verb. `--playground` replaces the persona's "what do you want to do?" with a **uniform draw over every goal the observed object offers**, so a script meaning to `appease` a beast — and then `tame` it — is otherwise picking out of a dozen. The CLI's `goal` command sets the same switch, which is what a script that needs two different goals in one run should use. Inert when no goal of a thinking matches, which then draws as usual. **Without `--playground` it narrows the real goal judge's list the same way**, which is how a real-model script reaches a given verb (the item critic is only consulted for a verb that admits a tool). |
-| `--means-only <mm-id>` | Forces the playground's choice of **means** — which action modus mentis carries the goal out — onto one modus mentis. The draw is otherwise uniform over every action modus mentis held, and willingness rules now refuse by kind of mind: **examining is refused by any action modus mentis without the Observation function**, so a script that means to examine grants one and pins it (`--grant-mm woodcraft --means-only woodcraft`). The CLI's `means` command sets the same switch. A miss goes through `DebugFlagAudit`. |
+| `--goal-only <verb-id>` | Names the act a thought comes to. A click on a `?` otherwise takes that mind's best-fitting offer — deterministic, no draw — so a script meaning to `appease` a beast and then `tame` it would get whichever the mind is most drawn to. With the pin, `click think` takes the `?` of the mind that would think of that verb, and the thought is of it: that mind's own offer, else another mind's offer of the verb, else any act of that verb the element affords and that is not on the tree yet, thought of by the clicked mind all the same. The CLI's `goal` command sets the same switch, which is what a script that needs two different goals in one run should use. When the element affords no such act the mind's best offer is taken and the miss goes through `DebugFlagAudit`. |
+| `--means-only <mm-id>` | Names the **means** that stands beside a thought — the action modus mentis asked to carry the act out. A thought otherwise leaves its three best-fitted means; with the pin that one stands first and the best-fitted others after it, so a bare `click means` asks it and a refusal still leaves another to ask. A will thinking of its own goal stands first all the same, unless a rule bars it. The coded rules still answer: **examining is refused by any action modus mentis without the Observation function**, so a script that means to examine grants one and pins it (`--grant-mm woodcraft --means-only woodcraft`). The CLI's `means` command sets the same switch. A modus mentis the member does not hold as an action mind is a miss, through `DebugFlagAudit`. |
 | `--no-chronicler` | The journal records as usual, but no background session writes it up: closed visits stay pending, so the queue and its save can be read (`cli/system/journal_capture.cli`), and a real-model run can be timed without it (`tools/journal/latency.cli`). |
 | `--llm-threads <n>` / `--llm-seed <n>` | Real-model runs only: llama-server's `-t` for this run over the saved setting, and a sampler seed on every request so two runs of one script take the same narrative path. What `tools/journal/` measures latency with. |
-| `--refuse-focus` | Makes an observing modus mentis decline wherever it is still allowed to: asked about a kind it "lets its focus go", asked about a named element it is "not interested". The refusal is a text and a `✗` on the map, and costs its point. **A mind may decline once** about a given thing — asked again it must observe, flag or no flag — so the second identical click succeeds; that pair is the test. `--playground` never declines a choice, so this is the only way a script reaches the branch. No effect in the two opening phases or on a speaking mind asked about a person, which never decline. |
-| `--refuse-means <n>` | Under `--playground`, the first `n` willingness questions answer "unwilling" (only those that offer a refusal at all). The playground otherwise answers "willing" every time, so an action modus mentis's refusal — and the retries of iterative thinking after one — is unreachable from a script. Pair it with `--doubt <low|medium|high>`, which sets every thinking mind's level of doubt: low takes no retry, medium one, high two, and the player may doubt at medium and high. See `cli/system/thinking_iterates.cli`. |
-| `--willingness <eager\|willing\|reluctant>` | Under `--playground`, the willingness question answers this instead of "willing" (narrowed to what the rules offer; `--refuse-means` answers first). An action's difficulty is the verb's base plus −1 / 0 / +1 for it, and **difficulty 0 rolls no dice and succeeds**, so this is how a script reaches both ends: `eager` takes a difficulty-1 act to 0 (`cli/system/difficulty_zero_eager.cli`), `reluctant` raises a difficulty-0 act to 1 so it can fail — every base-0 verb's `fail.cli` runs with it. |
-| `--doubt <low\|medium\|high>` | Every thinking modus mentis thinks at this `DoubtLevel` instead of the one it declares (`ModusMentis.Doubt`): low tries once and is never doubted, medium may try again once, high twice, and the player may doubt at medium and high while a try remains. A script about iterative thinking or doubt pins it, so the mind a popup happens to offer first does not decide its tries. See `cli/system/thinking_iterates.cli` and `thinking_doubt.cli`. |
+| `--refuse-focus` | Makes the mind paired with a symbol turn from what it is asked to look at. The refusal is a text and costs its point, and **it is final for the visit**: the symbol stays on its card spent and greyed, `regions` lists it as `refused observe … (disabled) by <mind>`, and a second click reports that the mind turned from it already. `--playground` without `--fit` takes every step asked, so this is how a script reaches the branch; the script command `refuse-focus on|off` turns it on for one look. No effect in the two opening phases, on a speaking mind asked about a person (it never turns from one), or on a will, which looks at what its course begins on and refuses anything else with or without the flag. |
+| `--scene-observation` | Lets the scene box open by itself under `--cli`: the area's picture and a free look at the whole place, the first time a member stands in an area at an hour (arrival, a new area, a new period, the get-up). Off under `--cli` otherwise, so no other script has one more box to press through on arrival. `advance` presses it away like any preview, and `wait` holds until it is up — a script that wants to read it after a walk or a result `wait`s rather than `advance`s. `inspect scene`, `point scene`; `cli/system/scene_observation.cli`, `scene_observation_getup.cli`. |
+| `--refuse-means <n>` | The first `n` means asked to carry an act out answer "unwilling" (only those a refusal is left to: a means a coded rule bars refuses anyway, and one a rule makes eager or forbids to refuse is not counted). The playground otherwise takes every means asked as willing, so an action modus mentis's refusal is unreachable from a script without it or `--fit`. A refused means leaves a refusal node and its `⟐` is gone; it is not asked again, and the next `click means` asks the next one beside the thought. |
+| `--willingness <eager\|willing\|reluctant>` | A means that takes an act on takes it this way instead of as the fit says (`--refuse-means` and the coded rules answer first). An action's difficulty is the verb's base plus −1 / 0 / +1 for it, and **difficulty 0 rolls no dice and succeeds**, so this is how a script reaches both ends: `eager` takes a difficulty-1 act to 0 (`cli/system/difficulty_zero_eager.cli`), `reluctant` raises a difficulty-0 act to 1 so it can fail — every base-0 verb's `fail.cli` runs with it. |
+| `--fit` | Under `--playground`, lets the fit decide as it does in play: a mind may turn from a thing, an act its best mind would not think of is not offered, a means may be unwilling or reluctant, an implement beyond the hand is refused. Without it the playground takes every step asked — which mind stands on which symbol is the fit's either way, and so is every coded rule — so a script's course does not hang on which minds a seed dealt. Pass it in a script that is *about* a refusal the tables make. |
 | `--penalty-only <kind>` | Narrows a failed act's penalty draw to one kind: `wound`, `get_lost`, `waste_time` or `lose_focus`. Every failure costs something now — one entry is drawn uniformly from a table of one to seven — so a script that means to see the way lost, the hour wasted or a noetic point gone is otherwise asserting on a coin flip. **It also changes what your `fail.cli` does next**: a failed `move`, `follow_path`, `track`, `stalk` or `voyage_toward` may lose the way, and the `click continue` that closes the result box then leaves the location; a failed climb, swim or crossing may move the hour on. A table with none of the kind is a `DebugFlagAudit` miss. |
 | `--advance-days <n>` | Pushes the world clock forward `n` days on first arrival at the world map. The clock only moves on travel arrival and work stints while a wound needs 100–1000 days to close, so without this nothing about healing is observable. Fires once, before anything has happened — for healing *a wound taken in play*, use the `clock` command instead. |
 | `--location-type test` | Builds the **test location** (`TestSceneFactory`) — a kitchen sink holding one of everything, under names that never change. This is what the whole CLI suite runs in; see "The test location" below. It is attached to no biome, so this flag is the only way in. |
@@ -58,7 +59,8 @@ from the game's (very chatty) diagnostic logging on the same stdout.
 | `--location-id <n>` | Builds every scene as location id `n`. A scene is a pure function of its id (`CreateSeededRandom(locationId)`), so the id decides the layout, the room names, the objects and the people — a village rolls a Chain or a Hub with entirely different rooms. Together with `--location-type` it determines the whole scene, which is what makes `--verb-probe`'s reported rooms actually exist in the run. |
 | `--npc-static` | Pins every NPC to the area they spend most of the day in, instead of following their schedule. Where somebody stands at a given hour is drawn from the location seed across six periods, so an NPC verb's test cannot otherwise name the room — and a test that names the wrong one finds it empty. `--verb-probe` sets the same flag, so its rooms and the run's agree by construction. |
 | `--auto-dialogue` | Settles every conversation as an immediate success instead of holding one. A dozen verbs only *open* a dialogue and the tree decides what follows, so without this a **verb** test has to walk somebody else's tree to reach its own assertion — and breaks whenever that tree is re-authored. `DialogueAutoResolve` performs exactly the writes a won conversation makes, so nothing reading the world afterwards can tell. The conversation still starts on the CONTINUE of the act's result box, so assert its outcomes *after* that press. The trees themselves are covered by `cli/system/dialogue_*.cli`. |
-| `--grant-item <id[,id…]>` | Puts named items in the starting pack (`axe`, `pick`, `shovel`, `fishing_rod`, `knife`…). Seven verbs are `ToolUsage.Required` and `RequiredToolRule` refuses them outright without one; the starting kit is random, so their success test is unwritable otherwise. Note the rule accepts only `Action.CombinedItem` — **carrying** the tool is not enough, the script must combine it with the act (`click tool 0` → `choose` the item → `advance` → `click act 1`, the combined act, which waits beside the plain one; or `click act <a word of it>`). Grant the verb's own **reference tool**, which auto-passes with no critic call: under `--playground` the item critic picks its verdict at random, so a substitute makes the test a coin flip. |
+| `--grant-item <id[,id…]>` | Puts named items in the starting pack (`axe`, `pick`, `shovel`, `fishing_rod`, `knife`…). Seven verbs are `ToolUsage.Required` and `RequiredToolRule` refuses them outright without one; the starting kit is random, so their success test is unwritable otherwise. Note the rule accepts only `Action.CombinedItem` — **carrying** the tool is not enough, the script must reach for it beside the waiting act (`click tool <item-id>` → `advance` → `click act 1`, the combined act, which waits beside the plain one; or `click act <a word of it>`). Grant the verb's own **reference tool**, which serves whatever the hand (`MadeForIt`). A substitute is scored by the fit against the hand's band: under `--playground` without `--fit` a wrong or too-hard implement is taken as accepted, but the coded gates (no proficiency, not its purpose, an excluded verb, too heavy) refuse all the same. |
+| `--grant-coins <coin=n[,coin=n…]>` | Puts coins in the party's purse once the protagonist is accepted. A coin is `low`, `middle` or `high` — a rank in the coinage spoken where the party wakes — or a coin's name, plural or id from any coinage of the world (`inspect coinage` lists them; names are generated, so a script that must survive a content change uses the ranks). The starting purse is otherwise whatever the kit rolled, and a trade script needs to know what it can offer. |
 
 A typical invocation:
 
@@ -89,10 +91,6 @@ Run `help` for the authoritative list. The essentials:
                             characters and never colours, so this is how to judge a screen's palette
                             and layout (works under --hidden; the frame is drawn into a target of
                             its own). Not with --record, which already owns the frame
-  doubt <yes|no>            queue the answer to the next doubt of a thinking (a mind of Medium or High doubt): the
-                            preview box asks YES / NO in place of CONTINUE. `advance` answers each
-                            with the next queued answer, YES when none is queued — a script that never
-                            says `doubt` runs unchanged. Pin `--doubt …` when it matters
   regions                   what is actionable right now — the handles `click` accepts
   world                     avatar vertex, biome, location, the region under the avatar, and which
                             world variant this world was built to
@@ -144,20 +142,44 @@ Run `help` for the authoritative list. The essentials:
                             states with separate looks and are held at the same time; `click moon`
                             drives both, so this is the only way to assert that a choice survives
                             the cursor moving off it
-  point card <area>         hover an area's card on the menu map shown (the Chorography tab, the routine
-                            box), panned into view. The location map has no legend: what the
+  point card <area>         hover an area's card on the menu map shown (the Chorography tab),
+                            panned into view. A menu map has no legend: what the
                             pointer is over is named in a label above it, in the mouse-following
                             popup, which `dump` does not see — read it with `inspect pointer-label`
                             In the narration it hovers the card on the narration's own map: a
                             card a click would walk to reads "walk to the test yard", on the
                             clickable ground
-  point observe|think|speak|act|member <what>
+  point observe|think|speak|means|act|tool|member <what>
                             hover a symbol of the narration's map, named exactly as `click`
                             names it, without pressing it. What only the pointer shows is read
                             after it: the symbol's label (`inspect pointer-label`, with
-                            `ground=yellow` when a click would act), an act's dice and sixes or
+                            `ground=yellow` when a click would act) — which names the mind
+                            that would answer — an act's dice and sixes or
                             a node's text in the reading box (`expect`), a way's whole line lit
+  point knot <name>         hover the knot (•) on the card's frame where an observed element
+                            stood: its whole branch is lit. `inspect map` reads `map lit
+                            spots=<n>`, the spots of the tree the pointer lights
+  point dialogue <who|last> hover a conversation kept on the trees (the « under the outcome of
+                            the act that opened it), by whom it was with — name, role or
+                            archetype id — or the latest. The reading box then holds the replies
+                            the protagonist chose, `it came to: success|failure|interrupted` and
+                            the chips, for `expect`; `inspect trees` prints
+                            `dialogue with=<archetype> ending=<word> replies=<n> chips=<n>` and
+                            `inspect texts` a `text dialogue reply` / `text dialogue chip` line
+                            each. A conversation walked away from (`click button` while it runs)
+                            comes back to the map under an INTERRUPTED result box, which
+                            `click continue` takes down
   point exit                hover the way out: LEAVE, or RUNAWAY
+  point legend              hover the legend's cartouche at the narration map's foot. It stays
+                            (`inspect map` → `map legend=shown|hidden`), and the pointer over it
+                            is over nothing of the map (`map hover-card=none`, no label)
+  point scene               hover the eye (ʘ) before the played member's area name on the narration map: the
+                            last scene told there is read at the bottom, as any symbol's text is.
+                            `inspect scene` then reads `reading=yes` (and `eye=yes|no` whether it is drawn).
+  click scene               the same eye clicked: the scene opened again, picture whole, text and
+                            CONTINUE; `inspect scene` reads `box=again`, `click continue` closes it.
+                            `inspect scene` also reads the scene box (`box=up picture="Area · Period"
+                            caption=… revealed=a/b`) and one `scene told area= period= …` line per scene
   point organ <part-id>     hover an organ part on the Anatomy tab's body art (right_arm,
                             left_hand…), so the panel shows that part's derived stats — the
                             player's hover, reached by id rather than by a cell
@@ -174,61 +196,128 @@ Run `help` for the authoritative list. The essentials:
                             `inspect map` ends on `map walk from <A> to <B> … via=line|jump`;
                             a free walk also names the areas it went by, `walk from Test Field
                             to Test Yard by way of Test Shore > Test Yard`, which is how a
-                            script asserts WHICH known ways were taken)
-  click observe <kind|name> [in <area>]
-                            an unobserved symbol on the narration map. A KIND (person, hostile,
-                            thing) is the anonymous symbol of it on a card, and the mind then
-                            chosen picks which element of that kind it looks at. A NAME is a
+                            script asserts WHICH known ways were taken; so does an act's walk
+                            behind somebody, `… via=line,line by way of Courtyard > Storage
+                            Shed`, though it visits only its end, and a LEAVE, `walk out from
+                            <A> by way of …`. Before it, `map visited <area>`, `map taken
+                            <way>` and `map seen-way <way>` (looked at, never gone by) — an area
+                            is visited or unknown, there is no area seen)
+  click observe <kind|name> [in <area>] [with <mm-id>]
+                            an unobserved symbol on the narration map: the mind paired with it
+                            looks at it, or turns from it. No popup follows — every symbol
+                            already carries its mind, and `regions` ends each line on
+                            ` by <mm-id>`. A KIND (person, hostile, thing) is the first
+                            anonymous symbol of it on the card where the member stands
+                            (`--observe-only` narrows which). A NAME is a
                             remembered element or a container's content — or, for a script only,
-                            something not yet known: the click then lands on its kind's symbol and
-                            that one observation is pinned to it, as `--observe-only` pins a run.
+                            something not yet known: the click then lands on that element's
+                            own symbol.
                             A WAY is its own symbol on its line and is always named — the area it
                             leads to (`"Test Yard"`) or the door, stair, path or climb itself
                             (`"Test Door"`); `in <area>` says which end it is looked at from when
                             both could be. The kind `way` is the first way on a line seen from
-                            where the member stands (a view is a THING of its card). In the
-                            get-up, "myself" is the one `person` under the tree: `click observe
-                            person`, then its sensations by name (`click observe "aching legs"`). Every card shows what stands in it, so `regions` lists the
+                            where the member stands (a view is a THING of its card). In both
+                            opening phases "myself" is the one `person`: `click observe person`
+                            first — in the childhood it is the only symbol on the screen, and
+                            nothing else can be named before it — then what it holds by name
+                            (`click observe "a scream"`, `click observe "aching legs"`). Every card shows what stands in it, so `regions` lists the
                             symbols of areas nobody has been to as `(disabled)`.
-                            Follow with `choose <observation mm-id>` and `advance`. A mind that
-                            has refused this very thing is listed `(refused)` by `regions`
-                            and by `inspect popup` (`minds=[childhood_memory(refused),…]`), and
-                            `choose` reports an error for it: choose another
-  click think <name|last>   the ? after an observed element: think about it. Then `choose <mm-id>`.
-                            `last` is whatever was observed last — for a script on the real
-                            model, where the mind chooses what it looks at (`speak` takes it too).
-                            Naming an observed holder in `click observe` asks for whatever it
-                            holds first (`click observe Myself`)
-  click speak <name> [to <member>]
+                            Follow with `advance`. A look that was refused is final for the
+                            visit: its symbol stays, spent, listed as `refused observe …
+                            (disabled) by <mind>`, and clicking it again reports an error
+  … with <mm-id>            after `click observe`, `click think` or `click speak`: the named
+                            mind (one the played member holds) answers in place of the one on
+                            the symbol. What a player cannot do, and what keeps a script about
+                            something else from depending on which mind the fit pairs — most
+                            scripts name the mind. It also makes a symbol no mind is paired
+                            with answer. Refused under `--record`
+  click think <name|last> [with <mm-id>]
+                            a ? after an observed element: its mind thinks of the act it is
+                            most drawn to, and leaves beside the thought the means that may
+                            carry it out. There is one ? a mind with something to think of,
+                            not one an act: a bare name takes the first (the best pairing),
+                            or, with a goal pinned (`goal`, `--goal-only`), the one that would
+                            think of that verb. `last` is whatever was observed last — for a
+                            script on the real model, which has no name to give (`speak`
+                            takes it too). Thinking never refuses.
+                            What an observed holder holds is anonymous on the screen:
+                            naming one (`click observe "a scream"`) looks at it, and naming
+                            the holder (`click observe Myself` — in the childhood the memory
+                            at hand, even once it hangs from the fragment remembered last)
+                            takes the first thing it holds that still answers
+  click speak <name> [to <member>] [with <mm-id>]
                             a speech mark after an observed element: speak of it to a companion
                             in the same or an adjacent area. There is one mark for each
-                            companion within hearing; with no `to` it is the first. Then
-                            `choose <speaking mm-id>`
-  click act <n|word>        CARRY OUT a waiting act: by position (the order proposed), or by a
+                            companion within hearing; with no `to` it is the first
+  click means [<mm-id|n>]   a ⟐ beside a thought: that mind is asked to carry the act out, and
+                            takes it on (an act then waits) or refuses — a point either way,
+                            and each is asked once. By the mind's id, by its place in
+                            `regions` (`click means <i> <mm-id> for "<verbatim>" on
+                            "<element>"`), or unnamed: the first means of the latest open
+                            thought — the best fitted, or the one `means` / `--means-only`
+                            pins. Takes no `with`
+  click act <n|word>        ROLL a waiting act: by position (the order proposed), or by a
                             word of its text or its verb id (`click act explain_myself`). PREFER
                             THE WORD once more than one act waits — a combined act leaves the
-                            uncombined one waiting beside it, so indexes shift. No popup follows:
-                            the click is the act. An act refused for want of an implement is
-                            `(disabled)` until one is combined
-  click tool <n|word>       the implement symbol beside a waiting act (named as `click act`
-                            names it): then `choose <n>` picks the thing carried, `advance`, and
-                            the combined act waits as a second act. `(disabled)` in `regions`
-                            when nothing combinable is carried or one is combined already
-  click reconsider <n|word> the think-again symbol beside a waiting act: then
-                            `choose <thinking mm-id>`. A popup is only ever a list of minds, or
-                            of things carried — never of commands
-  click member <name>       play another member of the party (their token on a card)
+                            uncombined one waiting beside it, so indexes shift. Free: no
+                            point is spent, the click throws the dice. An act that cannot be
+                            done bare-handed is `(disabled)` until an implement is combined
+  click tool [<item-id|n>]  an implement beside a waiting act (up to three, listed by `regions`
+                            as `click tool <item-id> on <i>`, `<i>` the act's index): by the
+                            thing's id or a word of its name, by its place among those
+                            offered, or unnamed for the first. It serves — `advance`, and the
+                            act with it waits as a second act — or is refused, a point either
+                            way; a refused implement is not offered for that act again
+  click root <area>         the root symbol under an area's card: folds the whole tree of what
+                            was observed there away, or unfolds it. `regions` lists it with
+                            `(folded)`; `inspect trees` says `area_folded=yes`. What is not yet
+                            observed in the area still answers
+  click fold <name>         an observed element: folds its tree away, or unfolds it. What is
+                            folded is not drawn, is not listed by `regions` and answers no click
+                            (`click act` finds no act under it); `inspect trees` says `folded=yes`
+  click member <name>       play another member of the party (their token on a card). Refused
+                            for a member with no noetic point left, and — while somebody
+                            confronts a member — for every member who is not confronted: the
+                            view goes to a confronted one by itself. `inspect known` lists what
+                            is known per member (`Protagonist>poi|…`, `<Name>>npc|…`)
   click area <name>         walk the played member to an area by ways the party knows — a click on
                             its card (panned into view first). Free: no point, no roll. Refused
                             when no known way leads there, or while they are confronted
   click exit                the way out of the place, the glyph in the map's margin: LEAVE (the
                             whole party walks out), or RUNAWAY while somebody confronts the played
-                            member (a roll). `inspect where` says which, as exit=
+                            member (a roll). `inspect where` says which, as exit=. When the
+                            played member spends their last noetic point the view goes by itself
+                            to a companion who still has one (`inspect party` → played=), and a
+                            member with none cannot be played (`click member` is refused). With
+                            nobody left a box holds the screen (`inspect where` →
+                            `out_of_points=yes`; `expect NO NOETIC POINT LEFT`): every other
+                            click is refused and `click exit` presses its button
   click period <name>       the hour a successful sit_and_wait lasts until, while the time box
                             asks (dawn…night, the five other than now). `advance` presses through
                             the box by itself, taking the NEXT period when it asks — so a script
                             that only needs to get past a wait does nothing new; one that tests the
                             choice stops after the dice `click continue`, `wait`s, then clicks
+  click hour <period>       an hour glyph at the foot of the played member's card: pass the time,
+                            for nothing, to an hour already stood through in that area (the tree
+                            folds, the time box plays the pictures with no text and closes itself,
+                            the tree grows again). `point hour <period>` hovers it ("wait until
+                            dawn", or "it is noon" for the hour it is, which answers nothing).
+                            `inspect map` carries `map hours area= known=Dawn,Morning now=Morning`
+                            and, once one has passed, `map hours from Morning to Dawn in <area>`
+                            (`stopped (meant …)` when a trespasser's wait ended at night);
+                            `inspect mental-maps` counts the hours known as `periods=`
+  click routine <kind|word> a routine's letter on the card of its area (any card): play it. The tree
+                            goes back in, the protagonist walks by known ways to where its hour was
+                            waited for, the hours pass there, the walk goes on to its area, and its
+                            menu opens over the map (`wait mode Trading|Working|Crafting|Gathering`).
+                            A kind is gather, buy, sell, work or craft (the first of it); a word is
+                            one of its name. `point routine <kind|word>` hovers it ("Buy from … ·
+                            noon", or why it cannot be played, grey). `inspect map` carries
+                            `map routine kind= area= time= wait= state=ready|"<why>"`, `map routine
+                            playing <kind>` while it plays and `map routine <kind> played in <area>
+                            at <Period>` (or `stopped in … : <why>`) after. Closing the menu goes
+                            back to the narration at the routine's area and hour — built afresh,
+                            trees gone, when a work stint or a gathering stay moved the calendar
   click humor <queue>       on any settled dice box (narration, conversation, fight, crafting): select
                             that organ's spendable humor (paunch|hepar|spleen|pulmones). Fails the
                             run when the body can spend none on this roll
@@ -250,8 +339,6 @@ Run `help` for the authoritative list. The essentials:
   click button              a CONVERSATION's footer button (END / CONTINUE). The narration has
                             no footer button: its way out is `click exit`, and an act's result
                             closes with `click continue`
-  choose <n|mm-id>          answer the visible popup by index — or a modus mentis popup by the
-                            modus mentis's id (`choose lockpicking`), which survives the popup's order
   travel here               enter the location the avatar is standing on — what most scripts
                             actually want, and one command instead of four
   travel <vertex|name>      plan a route to a vertex (bypasses 3D picking entirely). Naming
@@ -260,19 +347,11 @@ Run `help` for the authoritative list. The essentials:
   travel-go                 commit the plan and set out — the TRAVEL button
   travel neighbour          plan a route to any bordering vertex — leaving, without naming where
   travel back               plan a route to the last location entered that is not this one.
-                            Together these two are how a script makes a ROUND TRIP, which is the
-                            only way to walk a routine (a routine is entered on ARRIVAL): the
-                            vertex a run starts on is whatever the seed put under the avatar, and
-                            `travel <name>` prefers the vertex underfoot — it would walk straight
-                            back into the location it is trying to leave
-  routines                  list the routines the planned destination offers (opens the box),
-                            each with its kind and, when greyed, why
-  routines <n|kind>         pick routine n — or the first walkable of a kind (goto, gather, buy,
-                            sell, work, craft) — and set out. Entered on arrival: narration (goto),
-                            the trade, work or crafting menu, or the gathering phase.
-  routines next|prev|confirm  press the box's `< n/N >` arrows or CONFIRM (the first walkable is selected
-                            to begin with; the status line reads the selected one out;
-                            an icon click selects too, and only CONFIRM sets out)
+                            Together these two are how a script makes a ROUND TRIP — a later
+                            visit to the same place: the vertex a run starts on is whatever the
+                            seed put under the avatar, and `travel <name>` prefers the vertex
+                            underfoot — it would walk straight back into the location it is
+                            trying to leave
   gather days <n>|start|continue|leave
                             drive the gathering phase (GameMode.Gathering, only a Gather routine
                             opens it). `start` rolls at once. Assert with `inspect gather`
@@ -299,34 +378,25 @@ Run `help` for the authoritative list. The essentials:
                             (a will's targets under "Wants"). The starting kit
                             is random but seed-stable, so discover the names on one run
                             and they hold for every later run at that seed
-  click want <n>            press the selected will's n-th "Wants" row on the Memory tab (after
-                            `select mm <id>`). A button only over the world map: it goes back to
-                            the map, checks every place within reach for that target, and plans the
-                            trip to the nearest. `wait` outlasts the search; `inspect will-search`
-                            reads `state=running|proposed|none` (proposed carries vertex= name= text=)
-  click search-cancel       the search box's CANCEL (Escape does the same while it runs)
-  click will-button         the ◎ beside the ☰ on the world map: the will picker, every will the
-                            party holds on the left (scrolling), the selected one's wants on the right
-  click will <mm-id>        select a will in the open picker (scrolled into view first)
-  click picker up|down|close  the picker's ▲ / ▼ rows and CLOSE (Escape closes it too). In the picker,
-                            `click want <n>` presses the selected will's n-th want and starts the
-                            search. `inspect will-picker` reads `will-button shown|hidden` and
-                            `will-picker state=open wills= scroll= selected= shown=…`, one line per want
   scroll up|down [n]        scroll a conversation's history buffer
 
   clock <days>              push the world clock forward, then run the wound-healing sweep and
                             report how many wounds closed. The clock otherwise only moves on
                             travel arrival and work stints, so this is the only way to see a
                             wound taken in play heal within a script
-  strategy <succeed|fail-dice|fail-plausibility|auto>
-  goal <verb-id|none>       pin the playground's goal draw to one verb, the way `strategy` pins
-                            the dice — set it BEFORE the `click think` whose thinking should
-                            land on it. `goal none` hands the choice back to the RNG.
+  strategy <succeed|fail-dice|auto>
+  goal <verb-id|none>       pin the act a thought comes to to one verb, the way `strategy` pins
+                            the dice — set it BEFORE the `click think` whose thought should
+                            be of it. `goal none` hands it back to the mind's best offer.
                             Same switch as `--goal-only`; a command because a script that
                             appeases a beast and then tames it needs two different goals
-  means <mm-id|none>        pin the playground's choice of means (the action modus mentis that
-                            carries the goal out), the way `goal` pins the goal. Same switch as
-                            `--means-only`
+  means <mm-id|none>        pin the means that stands first beside a thought (the action
+                            modus mentis asked to carry the act out), the way `goal` pins the
+                            act; the ranked others stay after it. Same switch as `--means-only`
+  refuse-focus <on|off>     turn `--refuse-focus` on or off mid-script: one member turns from
+                            a thing, then another looks at it
+  observe <name|none>       pin what `click observe <kind>` lands on. Same switch as
+                            `--observe-only`
   fight-end <victory|death|runaway>
   fight-deplete [enemies|companions|<fighter>]
                             bleed a fighter's humors dry — the OTHER way to die in a fight, which
@@ -356,8 +426,8 @@ Run `help` for the authoritative list. The essentials:
                             script that does not press it cannot get past a companion dying;
                             `state` reports `companion-death=shown`
   advance [presses] [secs]  settle, then press the preview box's CONTINUE until it is gone,
-                            answering a wait's hour and a doubt on the way. USE THIS, not a bare
-                            `click continue`, after every `choose` that starts a text — see the
+                            answering a wait's hour on the way. USE THIS, not a bare
+                            `click continue`, after every click that starts a text — see the
                             trap below. It STOPS at an act's result box, which is then read
                             (`expect SUCCESS`, its chips) and closed with `click continue`
   wait [secs] | wait mode <GameMode> [secs]
@@ -370,24 +440,27 @@ Run `help` for the authoritative list. The essentials:
                             `member "<name>" area="…" noetic=<cur>/<max> played=yes|no` line each;
                             `trees` the played member's thought trees, node by node (`tree element
                             "<name>" kind= area= observer=`, `tree act state=waiting|done|
-                            superseded|lapsed verb= means= difficulty= text=`, …); `known` what
+                            refused|lapsed verb= means= difficulty= text=`, …); `known` what
                             the place remembers (`known npc|…`, `known poi|…`); and two asked for
                             BY NAME ONLY, not part of `inspect all`: `texts` what every node says
                             (`text <kind> mind=<id> "<text>"`) — the way to assert prose, since
                             a text is on screen only while its preview box is up — and `symbols`
                             what `regions` lists, for asserting what is or is NOT offered
-                            (`expect-no-state symbols think`). `time` the time
+                            (`expect-no-state symbols think`); each line ends on ` by <mm-id>`,
+                            the mind paired with the symbol, after any `(disabled)`. `time` the time
                             box (box=none|choosing|passing|settled destination=…); `will` every
-                            held will's plan (ActionPathPlanner): `will <id> steps=<n> first="…"
-                            goal="…" target=<archetype-id|name> [tool_step=<k>] aim=<k>/<n> purpose="…"` — aim is which
-                            of the will's targets the plan reaches, by declaration order — or `steps=none`
-                            where it cannot be done here. target= is the PLAN's own: any equally
-                            short path is accepted too, which is what will_equal_paths.cli asserts.
+                            held will's nearest course (ActionPathPlanner.Course, one per target):
+                            `will <id> steps=<n> first="…" goal="…" target=<archetype-id|name>
+                            from="<area>" [tool_step=<k>] aim=<k>/<n> purpose="…"` — from= is the area
+                            the course begins in, the only one the will is offered in; aim is which
+                            of the will's targets it reaches, by declaration order — or `steps=none`
+                            where it cannot be done here; then one `will-course <id> …` line, same
+                            form, for every target that can be reached (will_course_area.cli).
                             state assertions ignore double quotes on both sides, so
                             `expect-state will will lockpicking steps=2` and
                             `expect-state trees area=Test Yard` both read as written;
                             `mental-maps` each map remembered, oldest first
-                            (`mental-map location= name= locked= routines= visited= seen=`)
+                            (`mental-map location= name= locked= routines= visited= hours= periods=`)
                             and `mental-maps used= usable= grid=`;
                             `pointer-label` what the mouse-following popup shows (a map's label
                             above the pointer, the world map's location name), as
@@ -395,17 +468,22 @@ Run `help` for the authoritative list. The essentials:
                             on what it names, grey when it only tells;
                             `overlay` how much of the terminal hides the world, as `overlay world=shown|hidden
                             visible= opaque=<n>/<total>` — `dump` cannot tell an opaque-black blank from a
-                            transparent one — plus `overlay-entry <Mode> world=…` per mode, the reading taken
+                            transparent one — then `sky shows|hidden|off see_through=<n>` (now only: the
+                            narration's sky shows through its veiled empty cells), then `fine cells=<n>` (the terminal cells the half-cell layer
+                            shows through: a scene picture, unless `--area-art-coarse`), plus `overlay-entry <Mode> world=…` per mode, the reading taken
                             as that mode was last entered (for a phase gone before any command can read it);
+                            `coins` the party's purse (`coins value=<base> kinds=`, then a `coin <id>
+                            name= system= count=` line each) and `coinage` the world's money
+                            (`coinage local=<id> systems=<n> world=yes|no`, then one `coinage system`
+                            line per coinage with its realms and coins as name:value);
                             `buttons` whether the ☰ is on screen, as `buttons menu=shown|hidden`;
                             `gather` the gathering phase's forecast and yield;
                             `music` what the game last asked of the music, as `music tracks=<0-4>
-                            filter=<MusicFilter> cold= fear= mystery= intensity= festivity= night=yes|no sacred= far=` (the
+                            filter=<MusicFilter> cold= fear= mystery= intensity= festivity= night=yes|no sacred= far= confronted=yes|no wear=on|off` (the
                             target mood, not the glide). Answers under --silent: the engine starts
                             there with no sound and no composing (cli/system/pause_music_resumes.cli).
-                            `routines` and `mental-maps` are answerable with NO narration in progress, because a
-                            session's Go to routine is learned as that session ENDS — reading
-                            it from inside the location reads a moment too early.
+                            `routines` and `mental-maps` are answerable with NO narration in
+                            progress too: what a place remembers outlives the visit.
                             `world-regions` is answerable at the WORLD MAP and carries the region
                             division: counts, the region under the avatar, and two numbers about
                             the colouring, which is otherwise pixels a script cannot see —
@@ -425,16 +503,29 @@ Run `help` for the authoritative list. The essentials:
                             assert an outcome of that id was applied this run. `expect <chip>`
                             proves what the player was TOLD; this proves what ran — the only way
                             to assert the outcomes that show no chip at all
+  trade stage <line|n> <k>  stage k of a basket line, by a word of its name or its index
+  trade coin <coin> <k>     set how many of a coin are offered (buying) or asked (selling): low,
+                            middle, high (the local coinage's ranks), a name or an id. Prices are
+                            hidden, so assert with `inspect trade`: `trade mode= local= price= offer=
+                            word= acceptable= confirm=lit|dim`, a `trade line` per ware and a `trade
+                            coin` per slider (local|foreign, held=, offered=, max=). price= and
+                            offer= are in base coins, which nothing on screen shows
+  trade confirm             press CONFIRM — refused (and fails the run) while it is dim
   trade leave               close the trade menu without settling anything — enough to assert
-                            where closing it leads (a routine's trade returns to the world map)
+                            where closing it leads (a routine's trade returns to the narration,
+                            at the routine's area and hour)
   inspect avatar            the avatar's vertex against the last journey's ends:
                             `on=origin|destination|elsewhere`. How cli/system/fight_runaway_travel_arrival.cli
                             proves a flight from a last-step encounter falls back to where it came from
   expect-no-verb <verb-id>  assert an action ran and it was NOT that verb. The assertion for a
                             gate that withholds a verb: `goal` pinned to it falls back to the
-                            goals left, so whatever ran instead is the proof (pair it with
+                            mind's best offer, so whatever ran instead is the proof (pair it with
                             `allow-flag-miss --goal-only`). See cli/verb/propose_to_buy/off_premises.cli
   expect <text> | expect-not <text>
+  expect-legend <text> | expect-not-legend <text>
+                            the same with the narration legend's cells read too. `expect` leaves
+                            out what the legend wrote (it names every symbol, so `expect ⊘` would
+                            always pass); a cell a box has written over is read as the box's
   crash-report [text]       force a crash report and preserve log.txt under a name the next launch
                             cannot overwrite. Asserts on its own behalf — it reads the preserved
                             copy back and fails naming any missing section, because `expect` scans
@@ -456,10 +547,9 @@ screens **never** advance without input: `ProtagonistCreation` needs `click cont
 Under `--cli` they are suppressed and the preset strategy answers every decision instead:
 
 ```
-strategy succeed        # plausibility + difficulty pass, dice succeeds
-strategy fail-dice      # checks pass, dice fails
-strategy fail-plausibility
-strategy auto           # no override; LLM/RNG decide
+strategy succeed        # the dice succeed
+strategy fail-dice      # the dice fail
+strategy auto           # no override; the RNG decides
 ```
 
 `strategy custom` degrades to `auto`, since per-node prompting is interactive by nature.
@@ -486,10 +576,13 @@ unreachable.
 ### A worked example: the shape of every act
 
 A visit is played on a map of the location. Nothing is observed on arrival: each card carries one
-symbol per kind of thing not yet looked at, and everything a script does is one of three clicks —
-**observe** something, **think** about what was observed, carry out the **act** the thought came to.
-Each of the first two costs a noetic point and writes a text that is read in the preview box (drain
-it with `advance`); the act rolls, narrates, and ends on a result box.
+symbol per thing not yet looked at, each already paired with the mind that would answer, and
+everything a script does is a chain of four clicks — **observe** something, **think** about what was
+observed, ask a **means** to carry the thought's act out, and roll the **act** that then waits. No
+popup opens anywhere: the mind is on the symbol. All four cost a noetic point each; the first three
+write a text that is read in the preview box (drain it with `advance`), the roll narrates and
+ends on a result box — and a success hands the whole pool back. A verb that needs an implement adds
+a fifth click before the roll, `click tool`, for one more point.
 
 ```
 # FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --start-area "Test Field" --period dawn --observe-only "Test Ford"
@@ -504,18 +597,21 @@ travel here                 # enters the location under your feet; never hard-co
 wait mode LocationInteraction 60
 
 strategy succeed
-goal gather                 # pin the thinking's goal BEFORE the thought
-regions                     # what the map offers: observe / think / act / member / exit lines
+goal gather                 # pin the act BEFORE the thought that should be of it
+regions                     # what the map offers: observe / think / means / act / tool / member /
+                            # exit lines, each ending on the mind paired with it (`by <mm-id>`)
 
-click observe "Test Ford"   # the symbol → which mind looks
-choose childhood_memory     # an observation modus mentis, by id (never by position: wills sort among them)
+click observe "Test Ford" with childhood_memory   # `with` names the mind, so the script does not
+                                                  # hang on which one the fit pairs
 advance 12 180              # the observation's text; CONTINUE roots the element's tree
-click think "Test Ford"     # its ? → which mind thinks
-choose ripelore
-advance 12 180              # goal, means, reasoning, willingness → an act now waits on the tree
+click think "Test Ford" with ripelore             # its ? → a thought about one act
+advance 12 180              # the thought; up to three means now stand beside it
+click means                 # the first of them is asked to carry it out
+advance 12 180              # its answer → an act now waits on the tree (or a refusal)
 
-click act 0                 # carried out at once; or by a word: click act gather
-                            # (click tool 0 → `choose` the item; click reconsider 0 → `choose` a mind)
+click act 0                 # the roll, free; or by a word: click act gather
+                            # (an act that needs an implement: click tool <item-id>, advance,
+                            #  then the combined act)
 advance 12 180
 click continue              # the dice — ABSENT at difficulty 0, where there is no roll to confirm
 advance 12 180              # the outcome's text (and an emotion's, when one is stirred)
@@ -541,17 +637,27 @@ Things this shape depends on, each of which has cost a script:
 - **Difficulty 0 has no dice.** `open_door`, the stairs, `sit_and_wait` and the plain conversation
   openers go from `click act` straight to the outcome: one `advance`, then `expect SUCCESS`. A
   `click continue` written there for dice that are not coming closes the result box instead.
-- **Observing costs a point, so a pool of 3 is observe + think + one more.** A script that fails an
-  act and then needs to think again runs out one step earlier than it used to; give it room with
-  `--organs encephalon=2` (as `cli/verb/explain_myself/` does) rather than rearranging its steps. A
-  successful act refills the pool; a failed one does not.
-- **A second act on the same element needs no second observation**: `click think "<name>"` again.
-  Somebody who walked in (drawn by a noise, a householder at nightfall), whoever **confronts** the
-  member (the wolf in the den the visit opens in, whoever stopped a walk) and a body that has just
+- **A look, a thought, a means, an implement and the roll each cost a point, refused or not. The
+  default pool is 6** (`encephalon / 2 + 4`,
+  every organ at 1), so one chain of four leaves two points over. A success refills the pool; a
+  failure, a refusal and a refused implement do not, and at zero the out-of-points box takes the screen
+  and nothing but `click exit` answers — an act left waiting cannot be rolled either. A script that
+  needs more room takes it with `--organs encephalon=2` (9 points) or `=4` (14) rather than
+  rearranging its steps, and one that needs less with `--organs encephalon=0` (4: exactly one chain). Assert the pool with
+  `expect-state noetic points=`.
+- **A second act on the same element needs no second observation**: `click think "<name>"` again,
+  while a `?` is left on it (there is one for each mind with something still to think of).
+- **A refusal is final for the visit.** A look refused leaves its symbol spent, a means that refused
+  is gone, an implement refused is not offered for that act again — nothing is retried, and no
+  second ask is accepted. A script goes on with another symbol: the next `click means`, another
+  `?`. An act all of whose means refused is not thought of again this visit.
+  Somebody who walked in (drawn by a noise, a householder at nightfall) and a body that has just
   fallen are on the map *already observed* — think about them directly, with no `click observe`.
+  Whoever merely **confronts** the member is not (the wolf in the den the visit opens in, whoever
+  stopped a walk): `click observe hostile` (or `person`) first, which lands on the confronter.
 - **Private ground, by day.** Arriving in a private room whose householder is awake means being
   confronted at once (`inspect where` → `confronted=NoBusinessHere:…`, `exit=RUNAWAY`), and a
-  confronted member may look only at the confronter. Scripts about what is *in* such a room run at
+  confronted member is offered only the acts that answer the confronter unless a discreet means is held. Scripts about what is *in* such a room run at
   `--period night`: asleep, the householder witnesses nothing (`cli/verb/steal/`).
 - **State assertions ignore double quotes.** The tokenizer has no `\"`, and `inspect symbols` and
   `inspect trees` print names in quotes — so `expect-state` compares with the quotes taken out of
@@ -602,7 +708,7 @@ run the audits plus the scripts that reach what you touched:
   that reaches it and the text it prints; a script whose `expect` lines quote that text is affected;
 - **anything every visit passes through** (the map, observation, the trees, the preview box, the
   result box) — also the `cli/system/` scripts that do **not** pass `--observe-only`, since those
-  are the ones in which a mind chooses among a whole card: `grep -L -- --observe-only $(grep -rl '^# FLAGS:' cli/system)`.
+  are the ones that click a kind with nothing narrowing which element of it answers: `grep -L -- --observe-only $(grep -rl '^# FLAGS:' cli/system)`.
 
 Report which scripts ran and that the full suite did not. When a targeted run turns up a failure,
 read the script before changing it: a script that is right about the old behaviour and wrong about
@@ -685,8 +791,8 @@ Four things that are not obvious until a script hits them, all of them learned b
 a reason that had nothing to do with its verb:
 
 - **An enemy in the room confronts whoever stands there, whatever `--observe-only` says.** A
-  confronted member may look only at the confronter and think only about them, and the way out reads
-  RUNAWAY. A wolf in the wood would therefore lock every script that started there out of the thing
+  confronted member cannot walk away, is offered only the acts that answer the confronter unless a
+  discreet means is held, has any other means refused on the click, and the way out reads RUNAWAY. A wolf in the wood would therefore lock every script that started there out of the thing
   it came for. The wolf has a den of its own, and only the scripts that want it go in.
 - **A verb that produces an item is refused by the carry rule before it reaches the dice** if nothing
   carried can hold the result — "I have nowhere left to put a log", with no roll and no banner. A `Log`
@@ -737,8 +843,8 @@ Two things about that output are load-bearing:
 - **It reports the observable, not the target.** An item is acted on through what holds it
   (`SceneViewAdapter` folds an item's verbs into its holding PoI's action list), so `--observe-only`
   and `click observe` name the holder, and `click think` is on the holder. Pinning to `"Rock"` when
-  the rock lives in a `"Boulder"` matches nothing, and the mind then chooses among everything of
-  that kind on the card.
+  the rock lives in a `"Boulder"` matches nothing, and a click on the kind then lands on the first
+  symbol of that kind on the card.
 
 It also lists the verbs no cold start reaches, with the reason (`tame` needs an appeased beast, `cut`
 needs a corpse, `request_job` needs an acquaintance). Those need a script that builds the situation
@@ -793,7 +899,7 @@ while proving nothing about the verb the folder is named for.
 
 **A narrowing flag that narrows nothing fails the run.** `--start-at`, `--start-area`,
 `--goal-only`, `--means-only` and `--penalty-only` all *fall back* when they match nothing — open
-where the factory did, draw from every goal. (`--observe-only` is the exception: it falls back
+where the factory did, take the mind's best offer. (`--observe-only` is the exception: it falls back
 without a miss, see its row. A script that must have *that* element names it at the click, and
 `click observe "<name>"` reports an error when nothing answers to it.) That is right for a person poking at the game and
 disastrous for a test, which then exercises something else and reports whatever that did. Every miss
@@ -813,8 +919,9 @@ success vs failure replica.
 **Naming what a script looks at.** `click observe "<name>"` matches as `--observe-only` does: the
 whole name first, then a whole word of one, then any part ("pig" is the pig, not the Pigsty Track).
 For a person use the archetype id (`brewer`), never the generated name. Naming something not yet
-known pins that one observation to it — a player cannot do that, a script may — and a script that
-wants the *mind's* choice clicks the kind instead (`click observe thing`). After the observation the
+known lands on that element's own symbol — a player cannot tell them apart, a script may — and a
+script that wants whichever comes first clicks the kind instead (`click observe thing`). Add
+`with <mm-id>` unless the pairing itself is what the script is about. After the observation the
 same name finds the element for `click think` and `click speak`; `regions` prints the exact names
 when in doubt (a person is "the brewer" until introduced, a way is "the way to Test Field").
 
@@ -834,11 +941,11 @@ When you add UI, add its handles too, or it will not be testable:
 If the new phase is asynchronous, make sure `LocationTravelGameController.CliIsIdle()` accounts for
 it, otherwise `wait` will return while the phase is still building.
 
-**The trap that bites first**: the narration **preview box** sits between a `click think` and the
-act it comes to. It is generated in parts — the reasoning, a refusal and a second try, the doubt's
-question — and its CONTINUE commits *one part per press*: only then does that text's node hang on
-the tree. A script that presses once lands mid-stack, and `click act 0` then reports "no waiting act
-'0' (0 waiting)" with nothing to say why. Use `advance`, which settles and presses until the box is
+**The trap that bites first**: the narration **preview box** comes up after every click that has a
+mind write — a look, a thought, a means, an implement — and its CONTINUE commits *one text per
+press*: only then does that text's node hang on the tree. A script that goes on before the box is
+gone finds nothing there yet, and `click act 0` then reports "no waiting act '0' (0 waiting)" with
+nothing to say why. Use `advance`, which settles and presses until the box is
 gone. `state` reports `preview=none|generating|ready` so a stuck script can be diagnosed from its
 own output, and the map answers no click while a box is up ("the map does not answer a click now").
 
@@ -882,10 +989,11 @@ bordering the spawn point, while travel range reaches far further.
   while the game becomes unclickable. Keep one manual click-through in your release routine.
 - **Narration quality**: `--playground` produces placeholder prose. A passing script proves flow,
   state and layout — never that the prompts still produce good writing.
-- **Which element a mind picks.** Under `--playground` the Focus choice is a seeded draw over the
-  unobserved elements of the clicked kind — never a decline, never a preference. A script proves
-  the flow around the choice (the kinds on a card, the one decline `--refuse-focus` forces, a will's
-  rule-based refusal), not that Beast Sense looks at the wolf. That is the choice judge's, measured
-  by `tools/judge/` against the shipped model.
+- **Whether a pairing is a good one.** Which mind stands on which symbol is computed from the fit
+  tables, with or without `--playground`, and under `--playground` without `--fit` every step asked
+  is taken. A script proves the flow around a decision (what a card offers, the refusal
+  `--refuse-focus` forces, a will's rule-based refusal), not that Beast Sense *should* look at the
+  wolf. That is the tables': `--fit-audit` checks them and `--fit-sample` writes decisions out to be
+  read (the `audits` and `fit-data` skills).
 - **How the trees look.** `inspect trees` and `inspect symbols` say what is on the map and what a
   click would do; whether the panel, the trunk and the shelf read well is `snap` and an eye.

@@ -53,19 +53,15 @@ public class LocationTravelGameController : IDisposable
     private TradeMenuAdapter? _tradeAdapter = null;
     private CraftingMenuAdapter? _craftingAdapter = null;
 
-    /// <summary>The crafting menu was opened by a Craft routine, so closing it returns to the world map.</summary>
-    private bool _craftingFromRoutine;
-
     /// <summary>The crafting menu's renderer, for the CLI (<c>craft</c>, <c>inspect crafting</c>). Null when closed.</summary>
     public Cathedral.Game.Management.CraftingMenuRenderer? CliCrafting => _craftingAdapter?.Renderer;
 
     /// <summary>
-    /// True while the open trade menu was entered from a Buy or Sell routine rather than from a
-    /// conversation. Such a trade was the whole of the visit — the routine skipped the way there — so
-    /// closing it returns to the world map, as a work stint and a gathering stay do, instead of
-    /// dropping the player into a narration they never began.
+    /// The routine whose menu is open, played from the narration's map, and the day it opened on: a
+    /// work stint or a gathering stay hands the narration back where the routine was played, built
+    /// afresh when the calendar moved under it.
     /// </summary>
-    private bool _tradeFromRoutine;
+    private (Cathedral.Game.Narrative.Routines.Routine Routine, double Days)? _routineMenu;
     private WorkMenuAdapter?  _workAdapter  = null;
     private GatherMenuAdapter? _gatherAdapter = null;
 
@@ -119,10 +115,6 @@ public class LocationTravelGameController : IDisposable
     // Old-age notice shown at the start of WorldView when companions have outlived their lifetime.
     private CompanionDeathBox? _companionDeathBox;
 
-    // Routines: the list box on the travel plan, and the routine to enter once the trip arrives.
-    private TravelRoutinesBox? _travelRoutinesBox;
-    private Cathedral.Game.Narrative.Routines.Routine? _pendingReplayRoutine;
-
     // Game state
     private GameMode _currentMode;
     private LocationInstanceState? _currentLocationState;
@@ -131,8 +123,8 @@ public class LocationTravelGameController : IDisposable
     /// <summary>
     /// The last location the player was actually inside, kept after they leave it (unlike
     /// <see cref="_currentLocationVertex"/>, which resets to -1). Exists for the CLI's
-    /// <c>travel back</c>: a round trip is the only way to walk a routine, and a script cannot
-    /// name the vertex it started on — it is whatever the seed put under the avatar.
+    /// <c>travel back</c>: a round trip is how a script comes back to a place, and it cannot name
+    /// the vertex it started on — it is whatever the seed put under the avatar.
     /// </summary>
     private int _lastLocationVertex = -1;
 
@@ -154,22 +146,6 @@ public class LocationTravelGameController : IDisposable
     private TravelPlanner? _travelPlanner;
     private TravelInfoRenderer? _travelInfoRenderer;
 
-    // A will's target sought across the world map (the Memory tab's "Wants" rows): the search under
-    // way, its box, and the journey it proposed with the line that says why.
-    private WillSearch? _willSearch;
-    private WillSearchRenderer? _willSearchRenderer;
-
-    // The world map's shortcut to the same search: the corner button beside the ☰, and the box it
-    // opens, listing every will the party holds and what each wants.
-    private MenuButton? _willButton;
-    private WillPickerBox? _willPicker;
-    private string? _willProposal;
-    private int _willProposalVertex = -1;
-
-    // Which will and target the proposed trip was found for; carried by the journey that walks it
-    // (_pendingPursuit, from TRAVEL) onto the scene of the visit it ends in (Scene.WillPursuit).
-    private (string ModusMentisId, string TargetKey)? _willProposalPursuit;
-    private (int Vertex, string ModusMentisId, string TargetKey)? _pendingPursuit;
     private Cathedral.Pathfinding.AStar? _travelAStar;
     // Latest planner state cached for rendering
     private List<int>? _plannedPath;
@@ -273,7 +249,6 @@ public class LocationTravelGameController : IDisposable
 
     /// <summary>Writes the journal up in the background; pumped every frame from <see cref="Update"/>.</summary>
     private readonly Chronicler _chronicler;
-    private ItemUseCritic? _criticEvaluator;
 
     /// <summary>Where the Catalyst English models are stored — beside the executable.</summary>
     private static string CatalystModelPath
@@ -634,18 +609,17 @@ public class LocationTravelGameController : IDisposable
     public void CliClickCell(int x, int y) => OnTerminalCellClicked(x, y);
 
     /// <summary>
-    /// Puts the pointer on the middle of a card, by its area's name, on whichever menu map is up — the
-    /// Chorography tab's or the routine box's — panning it into view first. Null on success, else why not.
+    /// Puts the pointer on the middle of a card, by its area's name, on whichever map is up — the
+    /// narration's or the Chorography tab's — panning it into view first. Null on success, else why not.
     /// </summary>
     public string? CliPointAtCard(string areaName)
     {
         (int X, int Y)? cell =
               _currentMode == GameMode.ProtagonistManagement ? _managementMenuRenderer?.CliMapCardCell(areaName)
-            : _currentMode == GameMode.WorldView ? _travelRoutinesBox?.CliCardCell(areaName)
             : _isInNarrativeMode ? _narrativeController?.CliAreaCell(areaName)
             : null;
         if (cell is not { } c)
-            return $"no card named \"{areaName}\" on a map shown (the narration, the Chorography tab, or the routine box)";
+            return $"no card named \"{areaName}\" on a map shown (the narration or the Chorography tab)";
         CliHoverCell(c.X, c.Y);
         return null;
     }
@@ -919,9 +893,6 @@ public class LocationTravelGameController : IDisposable
     {
         if (_currentMode == GameMode.Traveling) return false;
 
-        // A will's search checks its places a few a frame: `wait` outlasts it.
-        if (_willSearch != null) return false;
-
         // A moon's history being built for the viewer is work in flight: `wait` must outlast it, or
         // `inspect world-preview` reads state=building.
         if (_currentMode == GameMode.WorldSelection && _previewTask is { IsCompleted: false }) return false;
@@ -946,18 +917,14 @@ public class LocationTravelGameController : IDisposable
 
         if (_narrativeController != null)
         {
-            // A preview box asking YES or NO (the doubt of a thinking) waits on the player, like a
-            // button does: the thinking behind it is loading, but nothing will happen until answered.
-            // That holds while the question is still queued behind parts to be continued past — a
-            // retry after a refusal asks its doubt before the refusal has been read — and `advance`
-            // then presses CONTINUE on the parts in front until the question is shown.
-            if (_narrativeController.CliPreviewAwaitsAnswer()) return true;
             var s = _narrativeController.CliSnapshot();
             if (s.Busy || (s.DiceActive && s.DiceRolling)) return false;
             // The hours rolling by in the time box: an animation, like the dice tumbling.
             if (_narrativeController.CliTimeBoxState() == "passing") return false;
             // Somebody walking on the map goes on by themselves: busy until they have arrived.
             if (_narrativeController.CliWalking) return false;
+            // The scene box opens on the tick after the screen is freed: wait for it to be up.
+            if (_narrativeController.CliScenePending) return false;
         }
         return true;
     }
@@ -970,6 +937,8 @@ public class LocationTravelGameController : IDisposable
         UserSettings.Load();
         _ambianceEngine?.SetMasterMusicVolume(UserSettings.MusicVolume01);
         _ambianceEngine?.SetMasterSfxVolume(UserSettings.SfxVolume01);
+        // The music's wear, unless --music-clean spoke for this run (as --dither does for the dither).
+        if (!Config.Debug.MusicClean) _ambianceEngine?.SetMusicWear(UserSettings.MusicWear);
         _core = core ?? throw new ArgumentNullException(nameof(core));
 
         // The journal's two questions, answered live: whose journal, and where the party stands.
@@ -1068,7 +1037,7 @@ public class LocationTravelGameController : IDisposable
 
         // The arrow keys turn the camera everywhere but over the location map, where they pan it.
         // Nor on a menu screen: there is no world to turn, and on the Chorography tab they pan its map.
-        _core.Camera.ArrowKeysTaken = () => IsLocationMapShowing || _travelRoutinesBox != null
+        _core.Camera.ArrowKeysTaken = () => IsLocationMapShowing
             || _currentMode is GameMode.MainMenu or GameMode.Settings or GameMode.ProtagonistManagement;
 
         // The sky's own hover and click, raised only while the core is in sky-selection mode.
@@ -1091,7 +1060,6 @@ public class LocationTravelGameController : IDisposable
             _travelInfoRenderer = new TravelInfoRenderer(_core.Terminal);
             _cameraArrowPad     = new CameraArrowPad(_core.Terminal);
             _menuButton         = new MenuButton(_core.Terminal);
-            _willButton         = new MenuButton(_core.Terminal, " ◎ ", rightOffset: 4);
         }
 
         // Show main menu on startup
@@ -1144,62 +1112,6 @@ public class LocationTravelGameController : IDisposable
             _menuButton.Draw(hovered: _menuButton.Contains(_mouseCellX, _mouseCellY));
         else
             _menuButton.Hide();
-
-        if (_willButton == null) return;
-        if (WillButtonShown)
-            _willButton.Draw(hovered: _willButton.Contains(_mouseCellX, _mouseCellY));
-        else
-            _willButton.Hide();
-    }
-
-    /// <summary>
-    /// The ◎ beside the ☰: on the interactive world map, with nothing modal over it and no search
-    /// already running, while somebody in the party holds a will.
-    /// </summary>
-    private bool WillButtonShown =>
-        _currentMode == GameMode.WorldView && _companionDeathBox == null && _companionRemovalRenderer == null
-        && _travelRoutinesBox == null && _willSearch == null && _willPicker == null
-        && _protagonist != null
-        && (_protagonist.LearnedModiMentis.Any(m => m.IsWill)
-            || _protagonist.CompanionParty.Any(c => c.LearnedModiMentis.Any(m => m.IsWill)));
-
-    /// <summary>
-    /// Every will the party holds, for the picker: the protagonist's first, then each companion's,
-    /// each by name, with its targets' purposes read once (a will builds its targets afresh per read).
-    /// </summary>
-    private List<WillPickerBox.Entry> PartyWills()
-    {
-        var list = new List<WillPickerBox.Entry>();
-        if (_protagonist == null) return list;
-        void Add(PartyMember member, bool own)
-        {
-            foreach (var mm in member.LearnedModiMentis.Where(m => m.IsWill).OrderBy(m => m.DisplayName, StringComparer.Ordinal))
-                if (mm.Will is { } will)
-                    list.Add(new WillPickerBox.Entry(member, mm.ModusMentisId,
-                        own ? mm.DisplayName : $"{mm.DisplayName} · {member.DisplayName}",
-                        will.Select(t => t.Purpose).ToList()));
-        }
-        Add(_protagonist, own: true);
-        foreach (var companion in _protagonist.CompanionParty) Add(companion, own: false);
-        return list;
-    }
-
-    /// <summary>The ◎ pressed: the picker goes up over the map, its first will selected.</summary>
-    private void OpenWillPicker()
-    {
-        if (_core.Terminal == null) return;
-        _interface.HandleVertexUnhovered();
-        _willPicker = new WillPickerBox(_core.Terminal, PartyWills());
-        Console.WriteLine($"LocationTravelGameController: will picker opened ({_willPicker.Entries.Count} will(s))");
-    }
-
-    /// <summary>Takes the picker down, giving the world back its clicks.</summary>
-    private void CloseWillPicker()
-    {
-        if (_willPicker == null) return;
-        _willPicker.Erase();
-        _willPicker = null;
-        Console.WriteLine("LocationTravelGameController: will picker closed");
     }
 
     private bool MenuButtonShown => PausedPhaseName(_currentMode) != null && _companionDeathBox == null;
@@ -1342,6 +1254,7 @@ public class LocationTravelGameController : IDisposable
             if (_currentMode == GameMode.Dialogue && _dialogueAdapter != null)
             {
                 _dialogueAdapter.Update();
+                UnderMenu();
 
                 if (_dialogueAdapter.HasRequestedExit)
                 {
@@ -1353,6 +1266,7 @@ public class LocationTravelGameController : IDisposable
             if (_currentMode == GameMode.Crafting && _craftingAdapter != null)
             {
                 _craftingAdapter.Update();
+                UnderMenu();
 
                 if (_craftingAdapter.HasRequestedExit)
                 {
@@ -1364,6 +1278,7 @@ public class LocationTravelGameController : IDisposable
             if (_currentMode == GameMode.Trading && _tradeAdapter != null)
             {
                 _tradeAdapter.Update();
+                UnderMenu();
 
                 if (_tradeAdapter.HasRequestedExit)
                 {
@@ -1375,6 +1290,7 @@ public class LocationTravelGameController : IDisposable
             if (_currentMode == GameMode.Working && _workAdapter != null)
             {
                 _workAdapter.Update();
+                UnderMenu();
 
                 if (_workAdapter.HasRequestedExit)
                 {
@@ -1386,19 +1302,12 @@ public class LocationTravelGameController : IDisposable
             if (_currentMode == GameMode.Gathering && _gatherAdapter != null)
             {
                 _gatherAdapter.Update();
+                UnderMenu();
                 if (_gatherAdapter.HasRequestedExit)
                     OnGatherCompleted();
                 return;
             }
 
-            // If popup is visible, handle all mouse updates here for consistent frame-rate timing
-            // This ensures uniform refresh rate across the entire popup (both inside and outside terminal bounds)
-            if (_narrativeController.IsPopupVisible && _core.Terminal != null)
-            {
-                Vector2 rawMouse = _core.Terminal.InputHandler.GetCorrectedMousePosition();
-                _narrativeController.OnRawMouseMove(rawMouse);
-            }
-            
             _narrativeController.Update();
 
             // Check if narrative controller wants to switch phase (fight/dialogue/…) — unified channel.
@@ -1477,15 +1386,6 @@ public class LocationTravelGameController : IDisposable
             return;
         }
 
-        // The routine list box (from the travel UI) is modal.
-        if (_currentMode == GameMode.WorldView && _travelRoutinesBox != null)
-        {
-            _travelRoutinesBox.Hold(LeftButtonHeld);
-            _travelRoutinesBox.Render();
-            UpdatePopupTerminal();
-            return;
-        }
-
         // Travel UI: tick the brief "forbidden cell" flash and redraw the bottom box.
         if (_currentMode == GameMode.WorldView)
         {
@@ -1498,17 +1398,7 @@ public class LocationTravelGameController : IDisposable
                     _forbiddenFlashVertex = -1;
                 }
             }
-            if (_willSearch != null)
-            {
-                // The arrow pad stays usable: the world can be turned to watch the search.
-                if (CameraPadActive) _cameraArrowPad!.Draw();
-                TickWillSearch();
-            }
-            else
-            {
-                RenderWorldViewUI();
-                _willPicker?.Draw();
-            }
+            RenderWorldViewUI();
         }
 
         // Render travel progress box and advance flash animation during Traveling.
@@ -1589,13 +1479,10 @@ public class LocationTravelGameController : IDisposable
 
         string? destinationName = null;
         string? destinationRegion = null, destinationRealm = null;
-        bool routinesAvailable = false;
         if (_travelPlanner.HasWaypoints)
         {
             int destVertex = _travelPlanner.FinalDestination;
             destinationName = GetLocationNameAtVertex(destVertex);
-            routinesAvailable = _protagonist != null
-                && _protagonist.RecordedRoutines.Any(r => r.LocationId == destVertex);
             (destinationRegion, destinationRealm) = RegionAndRealmAt(destVertex);
         }
 
@@ -1611,12 +1498,8 @@ public class LocationTravelGameController : IDisposable
             destinationName: destinationName,
             destinationRegion: destinationRegion,
             destinationRealm: destinationRealm,
-            routinesAvailable: routinesAvailable,
             // An overloaded member grounds the whole party until something is put down.
-            overloadWarning: _protagonist?.TravelWeightBlocker,
-            // Said only while the plan still ends where the will's search proposed.
-            proposal: _travelPlanner.HasWaypoints && _travelPlanner.FinalDestination == _willProposalVertex
-                ? _willProposal : null);
+            overloadWarning: _protagonist?.TravelWeightBlocker);
     }
 
     /// <summary>
@@ -1634,7 +1517,7 @@ public class LocationTravelGameController : IDisposable
 
     /// <summary>
     /// Attaches the local LLM server and spins up the narrative subsystems that depend on it
-    /// (modusMentis slots, thinking executor, critic, text sanitization). When no server is
+    /// (modusMentis slots, thinking executor, text sanitization). When no server is
     /// attached the game runs with fallback narration.
     /// </summary>
     public void SetLlamaServer(LlamaServerManager llamaServer)
@@ -1649,37 +1532,6 @@ public class LocationTravelGameController : IDisposable
             thinkingPromptConstructor,
             _modusMentisSlotManager);
         Console.WriteLine("LocationTravelGameController: ModusMentisSlotManager and ThinkingExecutor initialized");
-
-        // Critic evaluator
-        _criticEvaluator = new ItemUseCritic(llamaServer);
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await _criticEvaluator.InitializeAsync();
-                Console.WriteLine("LocationTravelGameController: Critic evaluator initialized");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"LocationTravelGameController: Failed to initialize Critic - {ex.Message}");
-                _criticEvaluator = null;
-            }
-        });
-
-        // Choice judge: the neutral slots, one per decision kind, that decide what a modus mentis
-        // chooses (see PersonaChoiceSelector). Initialised once.
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await Cathedral.Game.Narrative.ChoiceJudge.InitializeAsync(llamaServer);
-                Console.WriteLine("LocationTravelGameController: ChoiceJudge initialized");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"LocationTravelGameController: Failed to initialize ChoiceJudge - {ex.Message}");
-            }
-        });
 
         // Text sanitization pipeline (3-layer anachronism/entity filter). This one genuinely needs
         // the server — Layer 1 is a rewriter slot — so it stays here.
@@ -1779,39 +1631,6 @@ public class LocationTravelGameController : IDisposable
             return;
         }
 
-        // The ◎ beside it: the will picker, on the world map.
-        if (WillButtonShown && _willButton!.Contains(x, y))
-        {
-            _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
-            OpenWillPicker();
-            return;
-        }
-
-        // The will picker is modal over the map: every click is its own, and one outside it does nothing.
-        if (_currentMode == GameMode.WorldView && _willPicker != null)
-        {
-            var click = _willPicker.OnClick(x, y);
-            switch (click.Kind)
-            {
-                case WillPickerBox.ClickKind.Close:
-                    _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
-                    CloseWillPicker();
-                    break;
-                case WillPickerBox.ClickKind.Selected:
-                case WillPickerBox.ClickKind.Scrolled:
-                    _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
-                    break;
-                case WillPickerBox.ClickKind.Seek when click.Entry is { } entry:
-                    _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
-                    CloseWillPicker();
-                    var mm = entry.Member.LearnedModiMentis.FirstOrDefault(m => m.ModusMentisId == entry.ModusMentisId);
-                    if (mm?.Will is { } will && click.Want >= 0 && click.Want < will.Count)
-                        StartWillSearch(entry.Member, mm, will[click.Want]);
-                    break;
-            }
-            return;
-        }
-
         // Companion-removal overlay is modal: it captures every click while shown.
         if (_currentMode == GameMode.WorldView && _companionRemovalRenderer != null)
         {
@@ -1820,38 +1639,6 @@ public class LocationTravelGameController : IDisposable
                 _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
             if (result == CompanionRemovalRenderer.ClickResult.Confirmed)
                 ConfirmCompanionRemoval();
-            return;
-        }
-
-        // Routine list box is modal: pick a routine, CONFIRM it to set out, or RETURN to the travel plan.
-        if (_currentMode == GameMode.WorldView && _travelRoutinesBox != null)
-        {
-            var (kind, routine) = _travelRoutinesBox.OnMouseClick(x, y);
-            if (kind == TravelRoutinesBox.ResultKind.Selected && routine != null)
-            {
-                _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
-                _travelRoutinesBox    = null;
-                _pendingReplayRoutine = routine;
-                // Wipe the modal box while keeping the world visible for the travel animation — a
-                // bare Clear would leave an opaque-black terminal over the whole trip.
-                SetTransparentWorldOverlay(clickPassthrough: true);
-                StartPlannedTravel();
-            }
-            else if (kind == TravelRoutinesBox.ResultKind.Picked)
-            {
-                _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
-            }
-            else if (kind == TravelRoutinesBox.ResultKind.Return)
-            {
-                // A press, not a hover: SmallInteraction is the hover tick and reads as no click at all.
-                _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
-                _travelRoutinesBox = null;
-                _core.SetWorldInteractionsEnabled(true);
-                _interface.SetWorldInteractionsEnabled(true);
-                // Restore the transparent travel overlay (a bare Clear would leave opaque black) and
-                // let clicks fall through to the world again.
-                SetTransparentWorldOverlay(clickPassthrough: true);
-            }
             return;
         }
 
@@ -1918,15 +1705,6 @@ public class LocationTravelGameController : IDisposable
         // WorldView: only the TRAVEL and CLEAR buttons on the bottom travel info box
         // are clickable (everything else is transparent and falls through to the world
         // sphere via TerminalHUD.TransparentClickPassthrough).
-        if (_currentMode == GameMode.WorldView && _willSearch != null)
-        {
-            if (_willSearchRenderer?.IsOverCancelButton(x, y) == true)
-            {
-                _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
-                CancelWillSearch("cancelled");
-            }
-            return;
-        }
         if (_currentMode == GameMode.WorldView && _travelInfoRenderer != null)
         {
             if (_travelInfoRenderer.IsOverTravelButton(x, y))
@@ -1940,12 +1718,6 @@ public class LocationTravelGameController : IDisposable
                 // A press, not a hover — SmallInteraction is the hover tick.
                 _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
                 ClearTravelPlan();
-                return;
-            }
-            if (_travelInfoRenderer.IsOverRoutinesButton(x, y))
-            {
-                _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
-                OpenRoutinesBox();
                 return;
             }
             return;
@@ -2043,14 +1815,6 @@ public class LocationTravelGameController : IDisposable
                 return;
             }
 
-            // If popup is visible, use raw mouse coordinates
-            if (_narrativeController.IsPopupVisible)
-            {
-                Vector2 rawMouse = _core.Terminal?.InputHandler.GetCorrectedMousePosition() ?? OpenTK.Mathematics.Vector2.Zero;
-                _narrativeController.OnRawMouseClick(rawMouse);
-                return;
-            }
-            
             _narrativeController.OnMouseClick(x, y);
             return;
         }
@@ -2091,26 +1855,11 @@ public class LocationTravelGameController : IDisposable
     }
     
     /// <summary>
-    /// Global mouse click handler - intercepts clicks for popups that extend outside terminal bounds.
+    /// Global mouse click handler. Nothing of the narration reaches outside the terminal any more
+    /// (its popups went with the choice of a mind), so no click is taken here.
     /// </summary>
     private bool OnGlobalMouseClicked(Vector2 mousePosition, MouseButton button)
     {
-        // Only intercept when in narrative mode with popup visible — and not on the ☰, which stays
-        // live over a popup as over everything else (the popup is still open on resuming).
-        if (_isInNarrativeMode && _narrativeController != null && _narrativeController.IsPopupVisible
-            && !(MenuButtonShown && _menuButton!.Contains(_mouseCellX, _mouseCellY)))
-        {
-            // Only handle left clicks for popup selection
-            if (button == MouseButton.Left)
-            {
-                // Get mouse position for popup hit detection
-                Vector2 correctedPosition = _core.Terminal?.InputHandler.GetCorrectedMousePosition() ?? mousePosition;
-                Console.WriteLine($"LocationTravelGameController: Global click intercepted for popup at position {correctedPosition}");
-                _narrativeController.OnRawMouseClick(correctedPosition);
-                return true; // Consume the click
-            }
-        }
-        
         return false; // Don't consume - let other handlers process
     }
 
@@ -2136,12 +1885,9 @@ public class LocationTravelGameController : IDisposable
             ? $"menu:{i}" : null,
         GameMode.Settings => _settingsMenuRenderer?.GetHoveredControlId(x, y),
         GameMode.ProtagonistCreation => _protagonistCreationRenderer?.GetHoveredElementId(x, y),
-        // The travel box has three buttons, not two: ROUTINES was left out and so was the only one
-        // of them that highlighted without a sound.
         GameMode.WorldView => _travelInfoRenderer == null ? null
             : _travelInfoRenderer.IsOverTravelButton(x, y)   ? "travel-button"
             : _travelInfoRenderer.IsOverClearButton(x, y)    ? "travel-clear-button"
-            : _travelInfoRenderer.IsOverRoutinesButton(x, y) ? "travel-routines-button"
             : null,
         GameMode.WorldSelection => _worldSelectionRenderer == null ? null
             : _worldSelectionRenderer.IsOverConfirmButton(x, y) ? "world-confirm"
@@ -2160,8 +1906,6 @@ public class LocationTravelGameController : IDisposable
     {
         // Tracked ahead of the modal boxes below, which return early: the ☰ is drawn over them too.
         if (MenuButtonShown && _menuButton!.Contains(x, y) && !_menuButton.Contains(_mouseCellX, _mouseCellY))
-            _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
-        if (WillButtonShown && _willButton!.Contains(x, y) && !_willButton.Contains(_mouseCellX, _mouseCellY))
             _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
         _mouseCellX = x;
         _mouseCellY = y;
@@ -2182,18 +1926,8 @@ public class LocationTravelGameController : IDisposable
             return;
         }
 
-        // The routine box is modal: route hover to it.
-        if (_currentMode == GameMode.WorldView && _travelRoutinesBox != null)
-        {
-            if (_travelRoutinesBox.OnMouseMove(x, y))
-                _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
-            return;
-        }
-
         // Track hover for the travel UI so the TRAVEL button highlights.
         _travelInfoRenderer?.SetHover(x, y);
-        _willSearchRenderer?.SetHover(x, y);
-        _willPicker?.SetHover(x, y);
         _worldSelectionRenderer?.SetHover(x, y);
         if (CameraPadActive && _cameraArrowPad!.SetHover(x, y)
             && _cameraArrowPad.Hovered != CameraArrow.None)
@@ -2315,12 +2049,7 @@ public class LocationTravelGameController : IDisposable
                 return;
             }
 
-            // When popup is visible, mouse updates are handled in Update() loop for consistent timing
-            // Only handle non-popup interactions here
-            if (!_narrativeController.IsPopupVisible)
-            {
-                _narrativeController.OnMouseMove(x, y);
-            }
+            _narrativeController.OnMouseMove(x, y);
             return;
         }
         
@@ -2344,13 +2073,6 @@ public class LocationTravelGameController : IDisposable
         if (_currentMode == GameMode.ProtagonistManagement)
         {
             _managementMenuRenderer?.OnMouseWheel(delta);
-            return;
-        }
-
-        // The will picker's list scrolls under the wheel, and the camera does not zoom behind it.
-        if (_currentMode == GameMode.WorldView && _willPicker != null)
-        {
-            if (_willPicker.OnWheel(delta)) _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
             return;
         }
 
@@ -2391,8 +2113,7 @@ public class LocationTravelGameController : IDisposable
             if (_currentMode == GameMode.Gathering && _gatherAdapter != null)
                 return;   // nothing scrolls
 
-            _narrativeController.OnMouseWheel(delta);
-            return;
+            return;   // nothing of the narration scrolls
         }
         
         // Other modes don't have scroll functionality yet
@@ -2410,6 +2131,19 @@ public class LocationTravelGameController : IDisposable
     /// <summary>
     /// Sets the current game mode and triggers appropriate transitions.
     /// </summary>
+    /// <summary>The map a menu opened from the narration lies over (<see cref="MapBackdrop"/>); null otherwise.</summary>
+    private MapBackdrop? _mapBackdrop;
+
+    /// <summary>The modes a menu opened from the narration is drawn in: over its map, when it was.</summary>
+    private static bool IsMenuOverMap(GameMode mode)
+        => mode is GameMode.Dialogue or GameMode.Trading or GameMode.Crafting or GameMode.Working or GameMode.Gathering;
+
+    /// <summary>Lays the narration's map under whatever the menu left transparent this frame.</summary>
+    private void UnderMenu()
+    {
+        if (_isInNarrativeMode && _core.Terminal != null) _mapBackdrop?.Under(_core.Terminal);
+    }
+
     public void SetMode(GameMode newMode)
     {
         if (_currentMode == newMode)
@@ -2418,6 +2152,15 @@ public class LocationTravelGameController : IDisposable
         var oldMode = _currentMode;
         _currentMode = newMode;
         _lastHoveredElementId = null; // reset so first hover in new mode always sounds
+
+        // A menu opened from the narration is a window over its map: the map is captured as it
+        // stands, with nothing over it, and lies under the menu until the narration is back.
+        if (!IsMenuOverMap(newMode)) _mapBackdrop = null;
+        else if (!IsMenuOverMap(oldMode) && _isInNarrativeMode && _narrativeController != null && _core.Terminal != null)
+        {
+            _narrativeController.RenderBackdrop();
+            _mapBackdrop = MapBackdrop.Capture(_core.Terminal);
+        }
 
         // The transparent-click passthrough is only meaningful in WorldView; leaving
         // it on after a transition would silently swallow clicks elsewhere.
@@ -2431,10 +2174,6 @@ public class LocationTravelGameController : IDisposable
         {
             ClearTravelPlan();
         }
-        // A will's search reads the world map from the world map; leaving it ends the search.
-        if (oldMode == GameMode.WorldView && newMode != GameMode.WorldView && _willSearch != null)
-            CancelWillSearch($"left the world map for {newMode}");
-        if (oldMode == GameMode.WorldView && newMode != GameMode.WorldView) _willPicker = null;
 
         // The location name that follows the cursor on the world map lives in the mouse-following
         // popup, and only UpdatePopupTerminal clears it — which the narration branch of Update never
@@ -2459,7 +2198,13 @@ public class LocationTravelGameController : IDisposable
         // Here, in the one funnel, so a transition added later is marked without anyone remembering
         // to. RedrawCurrentMode (an overlay dismissed over a live phase) does not pass through here,
         // which is right: nothing changed.
-        _ambianceEngine?.TriggerGameEvent(GameEventType.Transition);
+        //
+        // One change is not like the others: the last memory closing and the world opening. The
+        // childhood is played in the dark and the get-up is the first sight of the sky, the plain
+        // and the ordinary screen, so that hand-over is struck as a blow landing in a fight is —
+        // the loudest sound and the hardest dither pulse the game has — rather than swept.
+        bool waking = oldMode == GameMode.ChildhoodReminescence && newMode == GameMode.GetUp;
+        _ambianceEngine?.TriggerGameEvent(waking ? GameEventType.Hit : GameEventType.Transition);
 
         RunModeEnter(newMode);
         if (Cathedral.Game.Cli.CliMode.IsActive) _cliOverlayOnEntry[newMode] = CliOverlayReading();
@@ -2485,7 +2230,17 @@ public class LocationTravelGameController : IDisposable
         // OnEnter. Two conditions, and both are easy to get wrong from inside a single mode: there
         // may be no world yet (nothing is generated until a run starts), and the world-selection
         // screen wants the sky unobstructed even when a previous run has left a world standing.
-        _core.WorldRenderEnabled = _interface.IsWorldGenerated && newMode != GameMode.WorldSelection;
+        // The childhood is remembered in the dark: no world and no sky, to the window's edges. Both
+        // are first seen when it is time to get up.
+        // The narration fills the screen, and so do the menus opened from it, which are windows
+        // over its map: the world is not drawn behind any of them, but the sky is, wherever the map
+        // leaves a cell empty. A conversation met on the road has no map under it and is drawn over
+        // the world as before.
+        bool dark = newMode is GameMode.ChildhoodReminescence;
+        bool overMap = newMode is GameMode.LocationInteraction or GameMode.GetUp
+                    || (IsMenuOverMap(newMode) && _isInNarrativeMode);
+        _core.SkyRenderEnabled   = !dark;
+        _core.WorldRenderEnabled = _interface.IsWorldGenerated && newMode != GameMode.WorldSelection && !dark && !overMap;
         if (newMode is not (GameMode.MainMenu or GameMode.Settings or GameMode.ProtagonistManagement))
             _musicUnderMenu = null;
 
@@ -2583,13 +2338,6 @@ public class LocationTravelGameController : IDisposable
             return;
         }
 
-        // A will's search is under way: the world is being read, not walked. Its CANCEL ends it.
-        if (_willSearch != null || _willPicker != null)
-        {
-            Console.WriteLine("LocationTravelGameController: Ignoring world map click under a will's search or its picker");
-            return;
-        }
-
         // Check if this vertex has a location
         var (location, biome) = _interface.GetCurrentLocationInfo();
         
@@ -2640,327 +2388,6 @@ public class LocationTravelGameController : IDisposable
             // Clicked on a different vertex - toggle it as a travel waypoint.
             ToggleWaypoint(vertexIndex);
         }
-    }
-
-    // ── A will's search (the Memory tab's "Wants" rows) ─────────────────────────────────────────
-
-    /// <summary>
-    /// A will's target pressed on the Memory tab: back to the world map, and check every place
-    /// within reach for it, a few a frame behind a progress box (<see cref="TickWillSearch"/>).
-    /// </summary>
-    private void BeginWillSearch(PartyMember member, string modusMentisId, int targetIndex)
-    {
-        var mm = member.LearnedModiMentis.FirstOrDefault(m => m.ModusMentisId == modusMentisId);
-        // A modus mentis builds its targets afresh on every read, so the target is read once, here.
-        if (mm?.Will is not { } will || targetIndex < 0 || targetIndex >= will.Count) return;
-        var target = will[targetIndex];
-
-        Console.WriteLine($"LocationTravelGameController: {member.DisplayName}'s {modusMentisId} seeks "
-                        + $"\"{target.Purpose}\" across the world map");
-        _core.SetNarrationMode(true);
-        _managementMenuRenderer = null;
-        _managementBackToMenu = true;
-        ResumeFromMenu();
-        // The world map may have opened on something else first (a companion to dismiss).
-        if (_currentMode != GameMode.WorldView || _travelRoutinesBox != null) return;
-        StartWillSearch(member, mm, target);
-    }
-
-    /// <summary>
-    /// Starts the search for <paramref name="target"/> over the world map, which must be up: from the
-    /// Memory tab's "Wants" rows (<see cref="BeginWillSearch"/>) or the will picker's.
-    /// </summary>
-    private void StartWillSearch(PartyMember member, ModusMentis mm, WillTarget target)
-    {
-        if (_currentMode != GameMode.WorldView) return;
-        Console.WriteLine($"LocationTravelGameController: {member.DisplayName}'s {mm.ModusMentisId} seeks \"{target.Purpose}\"");
-        ClearTravelPlan();
-        int avatar = _interface.GetAvatarVertex();
-        var graph = _interface.GetTravelGraph();
-        if (avatar < 0 || graph == null || _core.Terminal == null) return;
-
-        // Nearest by road, not by eye: one Dijkstra over the travel graph from the avatar, on the
-        // costs the trip itself will be planned on. A place with no road is never checked at all.
-        var inReach = _interface.EnumerateReachableVertices().ToHashSet();
-        var cost = RoadCosts(graph, avatar, inReach);
-        var candidates = cost.Keys.OrderBy(v => cost[v]).ThenBy(v => v).ToList();
-        _willSearch = new WillSearch(member, mm.ModusMentisId, mm.DisplayName, target, candidates);
-        _willSearchRenderer ??= new WillSearchRenderer(_core.Terminal);
-        _travelInfoRenderer?.Erase();
-        _interface.HandleVertexUnhovered();
-        Console.WriteLine($"LocationTravelGameController: will search over {candidates.Count} place(s) with a road, "
-                        + $"of {inReach.Count} within reach");
-    }
-
-    /// <summary>
-    /// The cost of the cheapest road from <paramref name="from"/> to each of <paramref name="wanted"/>
-    /// that has one: Dijkstra over the travel graph's own move costs (the ones A* plans the trip on),
-    /// stopped once every wanted vertex is settled. Unreached vertices are absent.
-    /// </summary>
-    private static Dictionary<int, float> RoadCosts(Cathedral.Pathfinding.IPathGraph graph, int from, HashSet<int> wanted)
-    {
-        var settled = new Dictionary<int, float>();
-        var best = new Dictionary<int, float> { [from] = 0f };
-        var queue = new PriorityQueue<int, float>();
-        queue.Enqueue(from, 0f);
-        int left = wanted.Count;
-        while (left > 0 && queue.TryDequeue(out int v, out float d))
-        {
-            if (settled.ContainsKey(v)) continue;
-            settled[v] = d;
-            if (wanted.Contains(v)) left--;
-            foreach (int n in graph.GetConnectedNodes(v))
-            {
-                if (settled.ContainsKey(n)) continue;
-                float nd = d + graph.GetMoveCost(v, n);
-                if (best.TryGetValue(n, out float old) && old <= nd) continue;
-                best[n] = nd;
-                queue.Enqueue(n, nd);
-            }
-        }
-        return settled.Where(kv => wanted.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
-    }
-
-    /// <summary>
-    /// One frame of the search: checks places, nearest first, until the frame's budget is spent —
-    /// never faster than one place per <see cref="Config.TravelUI.WillSearchMinSecondsPerPlace"/>
-    /// (nothing under <c>--playground</c>) — and stops at the first that will do. The box then holds on
-    /// it for <see cref="Config.TravelUI.WillSearchFoundHoldSeconds"/> before the trip is planned.
-    /// </summary>
-    private void TickWillSearch()
-    {
-        var search = _willSearch!;
-        bool instant = Config.AnimationsAreInstant;
-
-        if (!search.IsDone)
-        {
-            double perPlace = instant ? 0 : Config.TravelUI.WillSearchMinSecondsPerPlace;
-            double elapsed = (DateTime.UtcNow - search.StartedAt).TotalSeconds;
-            int allowed = perPlace <= 0 ? search.Candidates.Count : (int)(elapsed / perPlace) + 1;
-            var budget = System.Diagnostics.Stopwatch.StartNew();
-            bool first = true;
-            while (!search.IsDone && search.Checked < allowed
-                   && (first || budget.ElapsedMilliseconds < Config.TravelUI.WillSearchFrameBudgetMs))
-            {
-                first = false;
-                int v = search.Next();
-                search.Record(v, WillTargetMetAt(search, v));
-            }
-        }
-        MarkSearchedCell(search.Current);
-
-        // Over: nothing found, or the place found has been shown long enough.
-        double hold = instant ? 0 : Config.TravelUI.WillSearchFoundHoldSeconds;
-        if (search.IsDone && (search.Found < 0 || (DateTime.UtcNow - search.FoundAt).TotalSeconds >= hold))
-        {
-            FinishWillSearch();
-            return;
-        }
-        _willSearchRenderer?.Draw(search, search.Current >= 0 ? GetLocationNameAtVertex(search.Current) : null);
-    }
-
-    /// <summary>
-    /// Whether the search's target would be met at <paramref name="vertex"/> on arrival — planned from
-    /// the entry area, at the place's own arrival hour, by the member whose will it is. The road to it
-    /// was settled when the candidates were ordered.
-    /// </summary>
-    private bool WillTargetMetAt(WillSearch search, int vertex)
-    {
-        try
-        {
-            var scene = BuildSceneForLocation(vertex, out _, applyDepletion: true, probe: true);
-            if (scene == null) return false;
-            var entry = Cathedral.Game.Scene.SceneSyntheticGraphFactory.ResolveEntryArea(scene) ?? scene.AllAreas.FirstOrDefault();
-            if (entry == null) return false;
-            var period = Config.Debug.ForcedPeriod ?? scene.ArrivalPeriod;
-            return Cathedral.Game.Scene.ActionPathPlanner.Plan(scene, new PoV(entry, period), search.Member,
-                                                               WillTargets.Of(search.Target)) != null;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"LocationTravelGameController: will search could not read vertex {vertex}: {ex.Message}");
-            return false;
-        }
-        finally
-        {
-            // Every probe is a scene of its own, and the planner's caches are keyed on the scene.
-            Cathedral.Game.Scene.ActionPathPlanner.Forget();
-        }
-    }
-
-    /// <summary>
-    /// The search is over: propose the journey to the place found — the first, so the nearest by road —
-    /// planned as though it had been clicked, with the TRAVEL box saying why; or say that nowhere
-    /// within reach will do.
-    /// </summary>
-    private void FinishWillSearch()
-    {
-        var search = _willSearch!;
-        _willSearch = null;
-        MarkSearchedCell(-1);
-        _willSearchRenderer?.Erase();
-        Console.WriteLine($"LocationTravelGameController: will search done — \"{search.Target.Purpose}\" "
-                        + (search.Found >= 0 ? $"met at vertex {search.Found}, place {search.Checked} of {search.Candidates.Count}"
-                                             : $"met nowhere in {search.Candidates.Count} place(s)")
-                        + $", in {(DateTime.UtcNow - search.StartedAt).TotalSeconds:0.00}s");
-
-        if (search.Found < 0)
-        {
-            _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
-            _travelInfoRenderer?.ShowTransientMessage($"Nowhere within reach to {search.Target.Purpose}.");
-            return;
-        }
-
-        ClearTravelPlan();
-        ToggleWaypoint(search.Found);
-        if (_travelPlanner?.FinalDestination != search.Found) return;
-        _willProposalVertex = search.Found;
-        _willProposal = $"{search.ModusMentisName}: {search.Target.Purpose}";
-        _willProposalPursuit = (search.ModusMentisId, search.Target.Describe());
-    }
-
-    /// <summary>Ends a will's search without proposing anything.</summary>
-    private void CancelWillSearch(string why)
-    {
-        if (_willSearch == null) return;
-        Console.WriteLine($"LocationTravelGameController: will search {why} after "
-                        + $"{_willSearch.Checked}/{_willSearch.Candidates.Count} place(s)");
-        _willSearch = null;
-        MarkSearchedCell(-1);
-        _willSearchRenderer?.Erase();
-        Cathedral.Game.Scene.ActionPathPlanner.Forget();
-    }
-
-    /// <summary>The cell the search last read, drawn highlighted on the sphere; -1 for none.</summary>
-    private int _searchedCell = -1;
-
-    /// <summary>
-    /// Moves the sphere's highlight to <paramref name="vertex"/> (the place just read), restoring the
-    /// one before, and beats it; -1 clears it. The avatar's own cell is never repainted.
-    /// </summary>
-    private void MarkSearchedCell(int vertex)
-    {
-        if (vertex != _searchedCell && _searchedCell >= 0) _interface.RestoreCellGlyph(_searchedCell);
-        _searchedCell = vertex;
-        if (vertex < 0) return;
-        // Repainted every frame so it beats, wall-clock paced like the bar's sweeping head.
-        const float lo = Config.GlyphSphere.SearchedCellPulseMin, hi = Config.GlyphSphere.SearchedCellPulseMax;
-        double phase = (DateTime.UtcNow - DateTime.UnixEpoch).TotalSeconds * Config.GlyphSphere.SearchedCellPulseHz * 2 * Math.PI;
-        float pulse = lo + (hi - lo) * (0.5f + 0.5f * (float)Math.Sin(phase));
-        _interface.HighlightSearchedCell(vertex, pulse);
-    }
-
-    /// <summary>
-    /// The search for <c>inspect will-search</c>: under way (how far, what), or the journey it last
-    /// proposed (`proposal vertex=… text=…`), or none.
-    /// </summary>
-    public IReadOnlyList<string> CliWillSearchLines()
-    {
-        if (_willSearch is { } w)
-            return new[] { $"will-search state=running checked={w.Checked}/{w.Candidates.Count} found={w.Found} highlighted={_searchedCell} purpose=\"{w.Target.Purpose}\"" };
-        if (_willProposal != null && _travelPlanner?.HasWaypoints == true && _travelPlanner.FinalDestination == _willProposalVertex)
-            return new[] { $"will-search state=proposed vertex={_willProposalVertex} name={GetLocationNameAtVertex(_willProposalVertex)} text={_willProposal}" };
-        return new[] { "will-search state=none" };
-    }
-
-    /// <summary>The n-th want on screen (the picker's, or the Memory tab's), pressed through the click path.</summary>
-    public string? CliClickWant(int target)
-    {
-        if (_currentMode == GameMode.WorldView && _willPicker != null)
-        {
-            _willPicker.Draw();   // the rows of the will selected since the last frame
-            return CliPress(_willPicker.WantCell(target), $"want {target} in the will picker");
-        }
-        if (_currentMode != GameMode.ProtagonistManagement || _managementMenuRenderer == null)
-            return "neither the will picker nor the protagonist screen is open (`click will-button`, or `manage Memory` then `select mm <id>`)";
-        if (_managementMenuRenderer.CliWantCell(target) is not { } cell)
-            return $"no clickable want {target} (select a will with `select mm <id>`; the rows are buttons only over the world map)";
-        CliHoverCell(cell.X, cell.Y);
-        CliClickCell(cell.X, cell.Y);
-        return null;
-    }
-
-    /// <summary>
-    /// The cell of the n-th want on screen, for <c>--cli</c> and <c>--record</c>: the will picker's
-    /// selected will on the world map, or the selected will's "Wants" row on the Memory tab.
-    /// </summary>
-    public (int X, int Y)? CliWantCell(int target)
-    {
-        if (_currentMode == GameMode.WorldView)
-        {
-            // Drawn first: a will selected since the last frame shows its own rows only once drawn.
-            _willPicker?.Draw();
-            return _willPicker?.WantCell(target);
-        }
-        return _currentMode == GameMode.ProtagonistManagement ? _managementMenuRenderer?.CliWantCell(target) : null;
-    }
-
-    /// <summary>The ◎'s cell while it is on screen.</summary>
-    public (int X, int Y)? CliWillButtonCell => WillButtonShown ? _willButton?.Cell : null;
-
-    /// <summary>A will's row in the open picker (scrolled into view first, as the wheel would), or null.</summary>
-    public (int X, int Y)? CliPickerWillCell(string modusMentisId)
-    {
-        if (_willPicker == null) return null;
-        _willPicker.Draw();   // opened this frame: not drawn yet, so nothing to hit-test
-        if (_willPicker.WillCell(modusMentisId) is { } c) return c;
-        // Off the list's view: scroll to it, and redraw so the row is where the next click lands.
-        while (_willPicker.WillCell(modusMentisId) == null && _willPicker.DownCell != null && _willPicker.OnWheel(-1)) _willPicker.Draw();
-        while (_willPicker.WillCell(modusMentisId) == null && _willPicker.UpCell != null && _willPicker.OnWheel(1)) _willPicker.Draw();
-        return _willPicker.WillCell(modusMentisId);
-    }
-
-    /// <summary>The picker's ▲ / ▼ rows and CLOSE, while each is live.</summary>
-    public (int X, int Y)? CliPickerCell(string which)
-    {
-        if (_willPicker == null) return null;
-        _willPicker.Draw();   // opened this frame: not drawn yet, so nothing to hit-test
-        return which switch
-        {
-            "down"  => _willPicker.DownCell,
-            "up"    => _willPicker.UpCell,
-            "close" => _willPicker.CloseCell,
-            _       => null,
-        };
-    }
-
-    /// <summary>The picker for <c>inspect will-picker</c>: open or not, what is listed, shown and selected.</summary>
-    public IReadOnlyList<string> CliWillPickerLines()
-    {
-        var lines = new List<string> { $"will-button {(WillButtonShown ? "shown" : "hidden")}" };
-        if (_willPicker is not { } p) { lines.Add("will-picker state=closed"); return lines; }
-        lines.Add($"will-picker state=open wills={p.Entries.Count} scroll={p.Scroll} selected={p.Selected?.ModusMentisId ?? "none"} "
-                + $"shown={string.Join(",", p.VisibleWills)}");
-        if (p.Selected is { } sel)
-            for (int i = 0; i < sel.Wants.Count; i++)
-                lines.Add($"will-picker want {i} purpose=\"{sel.Wants[i]}\"");
-        return lines;
-    }
-
-    /// <summary>Presses a cell through the player's click path (hover first), for the CLI's picker commands.</summary>
-    public string? CliPress((int X, int Y)? cell, string what)
-    {
-        if (cell is not { } c) return $"no {what} on screen";
-        CliHoverCell(c.X, c.Y);
-        CliClickCell(c.X, c.Y);
-        return null;
-    }
-
-    /// <summary>The search box's CANCEL while a will's search runs, for <c>--record</c>.</summary>
-    public (int X, int Y)? CliWillSearchCancelCell => _willSearch != null ? _willSearchRenderer?.CancelCell : null;
-
-    /// <summary>The wants that are buttons on screen now, by index (the picker's, or the Memory tab's).</summary>
-    public IReadOnlyList<int> CliWantRows
-        => _currentMode == GameMode.WorldView && _willPicker?.Selected is { } sel ? Enumerable.Range(0, sel.Wants.Count).ToList()
-         : _currentMode == GameMode.ProtagonistManagement ? _managementMenuRenderer?.CliWantRows ?? Array.Empty<int>()
-         : Array.Empty<int>();
-
-    /// <summary>The search box's CANCEL, pressed through the click path. False when no search runs.</summary>
-    public bool CliCancelWillSearch()
-    {
-        if (_willSearch == null || _willSearchRenderer?.CancelCell is not { } cell) return false;
-        CliClickCell(cell.X, cell.Y);
-        return true;
     }
 
     /// <summary>
@@ -3066,9 +2493,6 @@ public class LocationTravelGameController : IDisposable
         _interface.SetHoverPathOrigin(-1);
         _plannedPath = null;
         _plannedEstimate = null;
-        _willProposal = null;
-        _willProposalVertex = -1;
-        _willProposalPursuit = null;
 
         // Cancel any pending forbidden-cell flash.
         if (_forbiddenFlashVertex >= 0)
@@ -3120,12 +2544,6 @@ public class LocationTravelGameController : IDisposable
         var path = new Cathedral.Pathfinding.Path(pathVertices, positions, 0f);
 
         _destinationVertex = pathVertices[^1];
-
-        // A trip a will's search proposed, walked as proposed: the visit it ends in is made for that
-        // will's target. Any other journey carries no pursuit, and drops one not yet delivered.
-        _pendingPursuit = _destinationVertex == _willProposalVertex && _willProposalPursuit is { } pursuit
-            ? (_destinationVertex, pursuit.ModusMentisId, pursuit.TargetKey)
-            : null;
         _interface.ClearPlannedPath();
         _travelPlanner.Clear();
         _plannedPath = null;
@@ -3339,18 +2757,6 @@ public class LocationTravelGameController : IDisposable
         // the NEXT journey running its whole progress UI with the avatar standing still.
         _interface.MovementPaused = false;
 
-        // A routine chosen from the routine box enters its own area, hour and phase instead of the
-        // ordinary arrival.
-        if (_pendingReplayRoutine != null && _pendingReplayRoutine.LocationId == vertexIndex)
-        {
-            var routine = _pendingReplayRoutine;
-            _pendingReplayRoutine  = null;
-            _currentLocationVertex = vertexIndex;
-            EnterRoutine(vertexIndex, routine);
-            return;
-        }
-        _pendingReplayRoutine = null;
-
         // Enter interaction mode - use location if available, otherwise use biome
         var locationInfo = _interface.GetDetailedBiomeInfoAt(vertexIndex);
         if (locationInfo.location.HasValue)
@@ -3508,7 +2914,6 @@ public class LocationTravelGameController : IDisposable
             // EITHER exists, and the callback picks between them.
             _mainMenuRenderer.HasGameStarted = _hasGameStarted;
             _mainMenuRenderer.CanContinue    = _hasGameStarted || HasReadableSave;
-
             // A demo says how many runs are left, and greys New out once none are. Read fresh every
             // time the menu opens: a run spent a moment ago must show here on the way back.
             if (DemoLimit.IsActive)
@@ -3766,7 +3171,7 @@ public class LocationTravelGameController : IDisposable
             _core.SelectMoon(-1);
             _previewOrdinal = -1;
             Cathedral.Debug.WorldHistoryViewerManager.ShowMessage("Choose a moon to read its history.");
-            _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
+            _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction); // a press: the click, not the hover tick
             return;
         }
 
@@ -3807,7 +3212,7 @@ public class LocationTravelGameController : IDisposable
     private void CancelWorldSelection()
     {
         Console.WriteLine("WorldSelection: cancelled");
-        _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
+        _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction); // a press: the click, not the hover tick
         LeaveWorldSelection();
         SetMode(GameMode.MainMenu);
     }
@@ -3827,8 +3232,7 @@ public class LocationTravelGameController : IDisposable
     /// <summary>The two modes the arrow pad is drawn in — the only two with a camera to turn.</summary>
     private bool CameraPadActive
         => (_currentMode == GameMode.WorldSelection
-            || (_currentMode == GameMode.WorldView && _companionRemovalRenderer == null
-                                                   && _travelRoutinesBox == null))
+            || (_currentMode == GameMode.WorldView && _companionRemovalRenderer == null))
            && _cameraArrowPad != null;
 
     /// <summary>
@@ -3893,7 +3297,7 @@ public class LocationTravelGameController : IDisposable
 
         _heldArrow = arrow;
         ApplyCameraArrow(arrow, Config.CameraPad.ClickStep);
-        _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
+        _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction); // a press: the click, not the hover tick
         return true;
     }
 
@@ -3921,6 +3325,12 @@ public class LocationTravelGameController : IDisposable
                     {
                         UserSettings.SfxVolume = v;
                         _ambianceEngine?.SetMasterSfxVolume(UserSettings.SfxVolume01);
+                        UserSettings.Save();
+                    },
+                    OnMusicWearChanged = on =>
+                    {
+                        _ambianceEngine?.SetMusicWear(on);
+                        UserSettings.MusicWear = on;
                         UserSettings.Save();
                     },
                     OnDitherChanged = on =>
@@ -4049,6 +3459,8 @@ public class LocationTravelGameController : IDisposable
         _settingsMenuRenderer.LlmCpuThreads = UserSettings.LlmCpuThreads;
         _settingsMenuRenderer.DitherEnabled = _core.PostProcess.Enabled;
         _settingsMenuRenderer.GlowEnabled   = _core.PostProcess.GlowEnabled;
+        // What the synthesiser obeys, not the store: --music-clean turns it off without touching it.
+        _settingsMenuRenderer.MusicWear     = _ambianceEngine?.MusicWear ?? UserSettings.MusicWear;
         _settingsMenuRenderer.Fullscreen    = Cathedral.Glyph.WindowMode.IsFullscreen;
         _settingsMenuRenderer.GlyphWeight   = Config.Terminal.GlyphWeightStep;
         _settingsMenuRenderer.GlyphScale    = Config.Terminal.GlyphScale;
@@ -4106,6 +3518,9 @@ public class LocationTravelGameController : IDisposable
                 protagonist.ReinitializeHumorQueues();
                 // --humors after: rebuilding the queues would overwrite whatever was put in them.
                 StartingBodyMode.ApplyHumors(protagonist);
+                // --grant-coins here, not in ResetGameState: the world, and so the coinage spoken
+                // where the party wakes, exists by now.
+                GrantCoinsMode.ApplyIfActive(protagonist);
 
                 // --black-bile is applied HERE, not in ResetGameState. The queues are rebuilt from the
                 // organ scores the player just settled, which overwrites anything put there earlier —
@@ -4205,11 +3620,6 @@ public class LocationTravelGameController : IDisposable
 
             // A Buy/Sell/Work routine's detail shows how its person stands with you today, read
             // from the location's memory (keyed by persistent id) without building the scene.
-            // Memory tab: a will's "Wants" row seeks that target in every place within reach — only
-            // over the world map, where the search can end by planning the journey there.
-            if (MenuReturnMode == GameMode.WorldView && _interface.IsWorldGenerated)
-                _managementMenuRenderer.OnSeekWillTarget = BeginWillSearch;
-
             _managementMenuRenderer.RoutineRelationLookup = (locId, npcId) =>
             {
                 if (!_locationStates.TryGetValue(locId, out var state)) return null;
@@ -4376,21 +3786,9 @@ public class LocationTravelGameController : IDisposable
     /// <summary>Run the healing sweep on demand — the CLI <c>clock</c> command's other half.</summary>
     public int CliHealPartyWounds() => HealPartyWounds();
 
-    // ── Routines (--cli) ──────────────────────────────────────────────────────
-    //
-    // The routine box is reached in play by planning a trip and pressing ROUTINES on the travel
-    // panel, then clicking a row. A script cannot press either: both are hit-tested against a
-    // rendered box whose rows move with how many routines exist. These three seams are the same
-    // three actions, addressed by index instead of by pixel — the pattern `travel`/`travel-go`
-    // already follows for the world sphere.
-
     /// <summary>
-    /// The protagonist-scoped half of <c>inspect</c>, answerable with no narration in progress.
-    ///
-    /// <para>Routines live on the protagonist and are FINALISED when a narration session ends, so
-    /// the only honest moment to read them is after leaving — by which time the narrative controller
-    /// is gone and <c>CliNarration</c> is null. Asking before leaving would be asking before the
-    /// thing under test has happened.</para>
+    /// The protagonist-scoped half of <c>inspect</c>, answerable with no narration in progress: the
+    /// mental maps and the routines in them live on the protagonist, and outlast the visit.
     ///
     /// <para>Returns null for a subject this cannot answer, so the caller falls through to the
     /// narration-scoped inspect and its "not in narration" error stays meaningful.</para>
@@ -4405,6 +3803,13 @@ public class LocationTravelGameController : IDisposable
         //   inspect savefile — what is actually ON DISK
         // They differ exactly when the autosave has not fired since the last change.
         if (subject == "save")     return CliSaveDump();
+
+        // The purse and the world's money are facts of the run, not of a visit: readable on the map,
+        // in a menu and in narration alike.
+        if (subject == "coins" && _protagonist != null) return _protagonist.Party.CliLines().ToList();
+        if (subject == "coinage") return Cathedral.Game.Economy.Money.CliLines().ToList();
+        if (subject == "trade")
+            return _tradeAdapter?.CliLines().ToList() ?? new List<string> { "trade menu=closed" };
 
         // The crafting menu, while it is open: station, trade, pool, what can be broken down, what made.
         if (subject == "crafting")
@@ -4453,10 +3858,6 @@ public class LocationTravelGameController : IDisposable
 
         // Where the avatar stands against the last journey's two ends — how a script tells that a
         // flight from an encounter on the last step fell back to where it came from.
-        // A will's search from the Memory tab: under way, the journey it proposed, or none.
-        if (subject == "will-search") return CliWillSearchLines().ToList();
-        if (subject == "will-picker") return CliWillPickerLines().ToList();
-
         if (subject == "avatar")
         {
             int v = _interface.GetAvatarVertex();
@@ -4482,7 +3883,7 @@ public class LocationTravelGameController : IDisposable
         // A second line per mode is the reading taken as that mode was last entered: a journey resumed
         // after a fight is walked within a frame under --playground, so no command can read it live.
         if (subject == "overlay")
-            return new[] { $"overlay {CliOverlayReading()}" }
+            return new[] { $"overlay {CliOverlayReading()}", CliSkyReading(), CliFineReading() }
                 .Concat(_cliOverlayOnEntry.OrderBy(e => e.Key.ToString()).Select(e => $"overlay-entry {e.Key} {e.Value}"))
                 .ToList();
 
@@ -4520,10 +3921,10 @@ public class LocationTravelGameController : IDisposable
             var r = _ambianceEngine.Requested;
             // The mood playing: at night, the place's night variant. Invariant: a script asserts
             // "cold=0.60", and a French or Japanese locale would print "0,60".
-            string mood = (r.Night && r.Mood is { } day ? day.AtNight() : r.Mood) is { } m
+            string mood = (r.Mood is { } day ? AmbianceEngine.Variant(day, r) : r.Mood) is { } m
                 ? FormattableString.Invariant($"cold={m.Coldness:0.00} fear={m.Fear:0.00} mystery={m.Mystery:0.00} intensity={m.Intensity:0.00} festivity={m.Festivity:0.00}")
                 : "mood=none";
-            return new List<string> { $"music tracks={r.Tracks} filter={r.Filter} {mood} night={(r.Night ? "yes" : "no")} sacred={(r.Mood is { } sm ? sm.Sacred : 0f):0.00} far={(r.Mood is { } fm ? fm.Far : 0f):0.00}" };
+            return new List<string> { $"music tracks={r.Tracks} filter={r.Filter} {mood} night={(r.Night ? "yes" : "no")} sacred={(r.Mood is { } sm ? sm.Sacred : 0f):0.00} far={(r.Mood is { } fm ? fm.Far : 0f):0.00} confronted={(r.Confronted ? "yes" : "no")} wear={(_ambianceEngine.MusicWear ? "on" : "off")}" };
         }
 
         if (_protagonist == null) return null;
@@ -4699,63 +4100,9 @@ public class LocationTravelGameController : IDisposable
         return lines;
     }
 
-    /// <summary>Opens the routine box for the planned destination. False when no trip is planned.</summary>
-    public bool CliOpenRoutines()
-    {
-        if (_currentMode != GameMode.WorldView) return false;
-        if (_travelPlanner is not { HasWaypoints: true }) return false;
-
-        OpenRoutinesBox();
-        return _travelRoutinesBox != null;
-    }
-
-    /// <summary>
-    /// The rows the open routine box is offering: the routine's name and kind, whether it can be
-    /// walked, and why not when it cannot. Empty when the box is closed.
-    /// </summary>
-    public IReadOnlyList<(string Name, string Category, bool Available, string? Reason)> CliRoutineEntries
-        => _travelRoutinesBox?.CliEntries ?? System.Array.Empty<(string, string, bool, string?)>();
-
-    /// <summary>
-    /// Presses the routine box's CONFIRM: sets out for the selected routine, as the click does. False
-    /// when the box is closed or the selected routine cannot be walked.
-    /// </summary>
-    public bool CliConfirmRoutineBox()
-    {
-        if (_currentMode != GameMode.WorldView || _travelRoutinesBox?.ConfirmableRoutine is not { } routine) return false;
-        _pendingReplayRoutine = routine;
-        _travelRoutinesBox    = null;
-        SetTransparentWorldOverlay(clickPassthrough: true);
-        StartPlannedTravel();
-        return true;
-    }
-
-    /// <summary>Presses the routine box's next (1) or previous (-1) arrow.</summary>
-    public bool CliStepRoutineBox(int step) =>
-        _currentMode == GameMode.WorldView && _travelRoutinesBox?.StepRoutine(step) == true;
-
-    /// <summary>
-    /// Picks row <paramref name="index"/> and sets out — the same commit the row click makes, so the
-    /// routine is entered on arrival exactly as it would be in play. False when the box is closed, the
-    /// index is out of range, or that routine cannot be walked.
-    /// </summary>
-    public bool CliSelectRoutine(int index)
-    {
-        if (_travelRoutinesBox == null) return false;
-        var entries = _travelRoutinesBox.CliEntries;
-        if (index < 0 || index >= entries.Count || !entries[index].Available) return false;
-
-        _pendingReplayRoutine = _travelRoutinesBox.CliRoutineAt(index);
-        _travelRoutinesBox    = null;
-        SetTransparentWorldOverlay(clickPassthrough: true);
-        StartPlannedTravel();
-        return true;
-    }
-
     // ── The gathering phase (--cli) ──────────────────────────────────────────
     // Its controls are a slider and three buttons hit-tested against a box whose geometry follows its
-    // contents, so a script drives them by meaning — the days, start, continue, leave — as it drives
-    // the routine box by index.
+    // contents, so a script drives them by meaning — the days, start, continue, leave.
 
     /// <summary>Sets the stay to <paramref name="days"/> (clamped to the slider's range). False when not gathering.</summary>
     public bool CliGatherSetDays(int days) => _gatherAdapter?.CliSetDays(days) ?? false;
@@ -4768,6 +4115,9 @@ public class LocationTravelGameController : IDisposable
 
     /// <summary>Presses LEAVE without staying. False when not on the configure screen.</summary>
     public bool CliGatherLeave() => _gatherAdapter?.CliLeave() ?? false;
+
+    /// <summary>The trade menu while it is open, for <c>trade stage|coin|confirm</c>; null otherwise.</summary>
+    public TradeMenuAdapter? CliTrade => _tradeAdapter;
 
     /// <summary>Presses the trade menu's LEAVE. False when no trade menu is open.</summary>
     public bool CliTradeLeave()
@@ -5008,6 +4358,38 @@ public class LocationTravelGameController : IDisposable
     }
 
     /// <summary>
+    /// Whether the sky shows now: <c>off</c> when it is not drawn, <c>hidden</c> when it is but every
+    /// terminal cell is fully opaque, <c>shows</c> when some cell lets it through (the narration's
+    /// veiled ground) — with how many cells do. A line of its own in <c>inspect overlay</c>, read
+    /// for the present only, so a script asserts it without matching another mode's reading.
+    /// </summary>
+    /// <summary>
+    /// How many terminal cells the half-cell layer shows through (a picture under
+    /// every picture but under <c>--area-art-coarse</c>), as <c>fine cells=&lt;n&gt;</c>. What `dump` reads there is each cell's
+    /// own glyph, and a snap is a picture; this is the one assertable account of the layer.
+    /// </summary>
+    private string CliFineReading()
+    {
+        int fine = 0;
+        if (_core.Terminal is { } term)
+            for (int y = 0; y < term.Height; y++)
+                for (int x = 0; x < term.Width; x++)
+                    if (term[x, y].Fine) fine++;
+        return $"fine cells={fine}";
+    }
+
+    private string CliSkyReading()
+    {
+        int through = 0;
+        if (_core.Terminal is { } term)
+            for (int y = 0; y < term.Height; y++)
+                for (int x = 0; x < term.Width; x++)
+                    if (term[x, y].BackgroundColor.W < 1f) through++;
+        string state = !_core.SkyRenderEnabled ? "off" : through > 0 ? "shows" : "hidden";
+        return $"sky {state} see_through={through}";
+    }
+
+    /// <summary>
     /// Resets the terminal to a full sheet of fully-transparent cells so the 3D world shows through,
     /// and sets whether clicks on those transparent cells fall through to the sphere. Because
     /// <see cref="TerminalHUD.Clear"/> paints opaque black, every path that wants the world visible
@@ -5217,13 +4599,6 @@ public class LocationTravelGameController : IDisposable
         if (_currentMode != GameMode.WorldView)
             return;
 
-        // The routine box is modal over the world: its map's label, not a location name.
-        if (_travelRoutinesBox != null)
-        {
-            LocationMap.ShowLabel(_core.PopupTerminal, _travelRoutinesBox.HoverLabel);
-            return;
-        }
-
         // Hide popup when mouse is over the travel box to avoid overlapping UI
         if (_travelInfoRenderer != null && _travelInfoRenderer.IsOverBox(_mouseCellX, _mouseCellY))
             return;
@@ -5316,7 +4691,7 @@ public class LocationTravelGameController : IDisposable
 
         if (_core.Terminal == null || _core.PopupTerminal == null
             || _llamaServer == null || _modusMentisSlotManager == null
-            || _thinkingExecutor == null || _criticEvaluator == null
+            || _thinkingExecutor == null
             || _protagonist == null)
         {
             Console.Error.WriteLine("ChildhoodReminescence: missing dependencies — falling back to WorldView");
@@ -5345,7 +4720,6 @@ public class LocationTravelGameController : IDisposable
             var actionExecutor = new ActionExecutionController(
                 outcomeNarrator,
                 _protagonist,
-                _criticEvaluator,
                 worldContext,
                 locationId: 0);
 
@@ -5409,7 +4783,7 @@ public class LocationTravelGameController : IDisposable
 
         if (_core.Terminal == null || _core.PopupTerminal == null
             || _llamaServer == null || _modusMentisSlotManager == null
-            || _thinkingExecutor == null || _criticEvaluator == null
+            || _thinkingExecutor == null
             || _protagonist == null)
         {
             Console.Error.WriteLine("GetUp: missing dependencies — falling back to WorldView");
@@ -5437,7 +4811,6 @@ public class LocationTravelGameController : IDisposable
             var actionExecutor = new ActionExecutionController(
                 outcomeNarrator,
                 _protagonist,
-                _criticEvaluator,
                 worldContext,
                 locationId: 0);
 
@@ -5477,17 +4850,12 @@ public class LocationTravelGameController : IDisposable
     /// <summary>
     /// Starts Phase 6 Chain-of-Thought narrative interaction.
     /// </summary>
-    private void StartNarrativeInteraction(int vertexIndex, string? startAreaKey = null,
-        Cathedral.Game.Narrative.TimePeriod? startTime = null)
+    private void StartNarrativeInteraction(int vertexIndex)
     {
         if (!EstablishNarrativeContext(vertexIndex)) return;
 
-        // A Go to routine opens at its own area and hour; any other visit where the place is entered,
-        // at the place's own hour.
-        if (startAreaKey != null && startTime != null)
-            _narrativeController!.StartAtArea(startAreaKey, startTime.Value);
-        else
-            _narrativeController!.StartVisit(arrivalPeriod: _narrativeController.Scene.ArrivalPeriod);
+        // A visit opens where the place is entered, at the place's own hour.
+        _narrativeController!.StartVisit(arrivalPeriod: _narrativeController.Scene.ArrivalPeriod);
 
         Console.WriteLine("LocationTravelGameController: Phase 6 narrative interaction started");
     }
@@ -5496,7 +4864,8 @@ public class LocationTravelGameController : IDisposable
     /// Builds the scene + <see cref="NarrativeController"/> for a location and switches to
     /// <see cref="GameMode.LocationInteraction"/>, WITHOUT starting the observation phase. Returns
     /// false (and resets narrative state) on failure. Shared by normal narration entry
-    /// (<see cref="StartNarrativeInteraction"/>) and the routines that open straight onto a menu.
+    /// (<see cref="StartNarrativeInteraction"/>) and the return from a routine's long stay
+    /// (<see cref="ReturnFromRoutineMenu"/>).
     /// </summary>
     private bool EstablishNarrativeContext(int vertexIndex)
     {
@@ -5533,12 +4902,6 @@ public class LocationTravelGameController : IDisposable
                 return false;
             }
 
-            if (_criticEvaluator == null)
-            {
-                Console.WriteLine("LocationTravelGameController: Cannot enter Phase 6 mode - Critic not initialized");
-                return false;
-            }
-
             // Create VerbAction Execution Controller dependencies
             var outcomeNarrator = new OutcomeNarrator(
                 _llamaServer,
@@ -5565,7 +4928,6 @@ public class LocationTravelGameController : IDisposable
             var actionExecutor = new ActionExecutionController(
                 outcomeNarrator,
                 protagonist,
-                _criticEvaluator,
                 worldContext,
                 vertexIndex
             );
@@ -5600,6 +4962,8 @@ public class LocationTravelGameController : IDisposable
                 _protagonist,
                 _ambianceEngine
             );
+            // A gathering routine is checked against the place with every slot in place.
+            _narrativeController.BuildCheckScene = () => BuildSceneForLocation(vertexIndex, out _, applyDepletion: false, viewOnly: true);
 
             // Mark as active
             _isInNarrativeMode = true;
@@ -5703,15 +5067,15 @@ public class LocationTravelGameController : IDisposable
                 }
                 return OpenPauseMenu(PausedPhaseName(_currentMode)!);
 
-            // The three narrative phases. A popup closes first; otherwise the menu opens as an
-            // OVERLAY, without tearing narration down — leaving a scene is the footer LEAVE
+            // The three narrative phases. A scene box reopened from its eye closes first; otherwise
+            // the menu opens as an OVERLAY, without tearing narration down — leaving a scene is the footer LEAVE
             // button's job, and childhood and get-up have no way out at all until they end.
             case GameMode.LocationInteraction:
             case GameMode.ChildhoodReminescence:
             case GameMode.GetUp:
                 if (CloseNarrativePopup())
                 {
-                    Console.WriteLine("ESC pressed - closed thinking modusMentis popup");
+                    Console.WriteLine("ESC pressed - closed the scene box");
                     return true;
                 }
                 return OpenPauseMenu(PausedPhaseName(_currentMode)!);
@@ -5726,17 +5090,6 @@ public class LocationTravelGameController : IDisposable
             // menu is the only place with an Exit button, so without this there is no way to quit
             // the game from it. Nothing is lost by pausing — the allocation lives on the
             // protagonist, not in the renderer, so resuming rebuilds the same screen.
-            // The world map backs out of a will's search first, as its CANCEL does.
-            case GameMode.WorldView when _willPicker != null:
-                Console.WriteLine("ESC pressed - closed the will picker");
-                CloseWillPicker();
-                return true;
-
-            case GameMode.WorldView when _willSearch != null:
-                Console.WriteLine("ESC pressed - cancelled the will's search");
-                CancelWillSearch("cancelled");
-                return true;
-
             case GameMode.Dialogue:
             case GameMode.Working:
             case GameMode.Gathering:
@@ -5888,7 +5241,7 @@ public class LocationTravelGameController : IDisposable
 
     /// <summary>
     /// The ☰: straight to the menu. Unlike Escape it backs out of nothing first — a fight's armed
-    /// skill and a narration popup are still there on resuming, as everything else in the phase is.
+    /// skill and a reopened scene box are still there on resuming, as everything else in the phase is.
     /// </summary>
     private bool PressMenuButton() =>
         PausedPhaseName(_currentMode) is { } over && OpenPauseMenu(over);
@@ -6315,6 +5668,11 @@ public class LocationTravelGameController : IDisposable
                 else ReturnToWorldView();
                 break;
 
+            case StartRoutineTransition r:
+                if (_narrativeController != null) OpenRoutineMenu(r.Routine);
+                else ReturnToWorldView();
+                break;
+
             case StartDialogueTransition d:
                 if (_narrativeController != null)
                     StartDialogueMode(new DialogueTriggerOutcome(d.Npc, d.TreeId, d.Tree));
@@ -6332,61 +5690,6 @@ public class LocationTravelGameController : IDisposable
         }
     }
 
-    /// <summary>
-    /// Enters a Buy, Sell or Work routine: builds narrative context at the vertex (without an
-    /// observation pass) in the routine's area and hour, finds the routine's person in the fresh scene,
-    /// and runs <paramref name="open"/> to enter the menu. Because a real
-    /// <see cref="NarrativeController"/> now exists, the normal completion handlers (OnTradeCompleted /
-    /// OnWorkCompleted) return the player to narration or the world map exactly as after a live visit.
-    /// </summary>
-    private void StartRoutineSubPhase(int vertex, Cathedral.Game.Narrative.Routines.NpcRoutine routine,
-        Action<Cathedral.Game.Npc.NpcEntity> open)
-    {
-        if (!EstablishNarrativeContext(vertex))
-        {
-            Console.Error.WriteLine("StartRoutineSubPhase: could not establish narrative context — returning to travel");
-            ReturnToWorldView();
-            return;
-        }
-
-        if (routine.FindNpc(_narrativeController!.Scene)?.Entity is not Cathedral.Game.Npc.NpcEntity npc)
-        {
-            Console.Error.WriteLine($"StartRoutineSubPhase: '{routine.NpcName}' not found in the rebuilt scene — exiting to travel");
-            ExitNarrativeMode();
-            return;
-        }
-
-        // The area matters as much as the hour: without it the player walks out of the trade menu
-        // into the square rather than the forge the routine names. The menu opens once the walk in
-        // from the place's entry has been shown.
-        _narrativeController.StartAtArea(routine.AreaName, routine.Time, () => open(npc));
-    }
-
-    /// <summary>
-    /// Enters a Craft routine: narrative context at the routine's area and hour, the walk in from the
-    /// entry, then the crafting menu at its station — no USE rolled, the routine being the USE once won.
-    /// </summary>
-    private void StartCraftRoutine(int vertex, Cathedral.Game.Narrative.Routines.CraftRoutine routine)
-    {
-        if (!EstablishNarrativeContext(vertex))
-        {
-            Console.Error.WriteLine("StartCraftRoutine: could not establish narrative context — returning to travel");
-            ReturnToWorldView();
-            return;
-        }
-        var area    = routine.FindArea(_narrativeController!.Scene);
-        var station = area != null ? routine.FindStation(area) : null;
-        if (station == null)
-        {
-            Console.Error.WriteLine($"StartCraftRoutine: '{routine.StationName}' not found in the rebuilt scene — exiting to travel");
-            ExitNarrativeMode();
-            return;
-        }
-        var request = new Cathedral.Game.Narrative.Crafting.CraftingRequest(
-            station, routine.TradeId, routine.ToolItemId.Length > 0 ? routine.ToolItemId : null);
-        _narrativeController.StartAtArea(routine.AreaName, routine.Time, () => StartCraftingMode(request, fromRoutine: true));
-    }
-
     /// <summary>Tears down any narrative context and returns to the world-travel view.</summary>
     private void ReturnToWorldView()
     {
@@ -6399,159 +5702,122 @@ public class LocationTravelGameController : IDisposable
     }
 
     /// <summary>
-    /// Opens the routine box for the current travel destination: its mental map, with the routines
-    /// learned there on it. Each routine is checked against a freshly built scene — the one the map is
-    /// drawn from — by its own kind's rule (<see cref="Cathedral.Game.Narrative.Routines.Routine.Unavailability"/>)
-    /// and greyed out, with the reason, when it cannot be walked.
+    /// A routine played from the narration's map has brought the protagonist to its area at its hour:
+    /// its menu opens over the map — the trade with its person, the work they give, the bench, the
+    /// gathering stay. The narration checked the routine on the way; what it names is looked for
+    /// once more in the scene as it stands, and a routine whose person or source has gone since hands
+    /// the narration straight back.
     /// </summary>
-    private void OpenRoutinesBox()
+    private void OpenRoutineMenu(Cathedral.Game.Narrative.Routines.Routine routine)
     {
-        if (_core.Terminal == null || _protagonist == null || _travelPlanner == null) return;
-        if (!_travelPlanner.HasWaypoints) return;
-
-        int destVertex = _travelPlanner.FinalDestination;
-        var mentalMap = _protagonist.MentalMapOf(destVertex);
-        if (mentalMap == null) return;
-        var routines = mentalMap.Routines
-            .OrderBy(r => System.Array.IndexOf(Cathedral.Game.Narrative.Routines.RoutineCategories.All, r.Category))
-            .ToList();
-
-        var ctx = RoutineCheckContextFor(destVertex);
-        var entries = routines
-            .Select(r => new TravelRoutinesBox.Entry
-            {
-                Routine = r,
-                Reason  = ctx == null ? "the place cannot be reached" : r.Unavailability(ctx),
-            })
-            .ToList();
-
-        // Keep the world non-interactive while the modal box is shown.
-        _core.SetWorldInteractionsEnabled(false);
-        _interface.SetWorldInteractionsEnabled(false);
-
-        // Modal overlay: the world stays visible behind the box, but the terminal must be reset to
-        // transparent first — the travel overlay leaves stale opaque cells that would otherwise show
-        // as a black backdrop. Capture clicks (no passthrough) so they can't fall through the box.
-        SetTransparentWorldOverlay(clickPassthrough: false);
-
-        _travelRoutinesBox = new TravelRoutinesBox(_core.Terminal, entries, mentalMap, ctx?.Scene);
-        _travelRoutinesBox.Render();
-    }
-
-    /// <summary>
-    /// What a routine at <paramref name="vertex"/> is checked against: a scene built for it as a
-    /// visit would build it, but with <b>no depletion applied</b> — a gathering routine counts the
-    /// empty slots too (see <see cref="Cathedral.Game.Narrative.Routines.RoutineCheckContext"/>).
-    /// Null when the scene cannot be built.
-    /// </summary>
-    private Cathedral.Game.Narrative.Routines.RoutineCheckContext? RoutineCheckContextFor(int vertex)
-    {
-        var scene = BuildSceneForLocation(vertex, out _, applyDepletion: false);
-        return scene == null || _protagonist == null
-            ? null
-            : new Cathedral.Game.Narrative.Routines.RoutineCheckContext(scene, _protagonist,
-                                                                      Cathedral.Game.Narrative.GameClock.Days);
-    }
-
-    /// <summary>
-    /// Enters a routine on arriving at its location: opens its area at its hour, in the phase its kind
-    /// names. Checked once more first, because the world may have changed on the road — and if it can
-    /// no longer be walked, the visit goes ahead as an ordinary arrival rather than leaving the player
-    /// standing on the map at the end of a journey.
-    /// </summary>
-    private void EnterRoutine(int vertex, Cathedral.Game.Narrative.Routines.Routine routine)
-    {
-        if (_core.Terminal == null || _protagonist == null) { ReturnToWorldView(); return; }
-
-        PlayPlaceMusic(vertex);
-
-        var ctx = RoutineCheckContextFor(vertex);
-        var why = ctx == null ? "the place cannot be reached" : routine.Unavailability(ctx);
-        if (why != null)
-        {
-            Console.Error.WriteLine($"LocationTravelGameController: routine '{routine.Name}' cannot be walked on arrival — {why}; ordinary visit instead");
-            StartNarrativeInteraction(vertex);
-            return;
-        }
-
-        Console.WriteLine($"LocationTravelGameController: entering {routine.Category.CliId()} routine '{routine.Name}' "
+        var narration = _narrativeController;
+        if (narration == null || _core.Terminal == null || _protagonist == null) { ReturnToWorldView(); return; }
+        var scene = narration.Scene;
+        Console.WriteLine($"LocationTravelGameController: opening the {routine.Category.CliId()} routine '{routine.Name}' "
                         + $"at {routine.AreaName} / {routine.Time}");
+
+        void Back(string why)
+        {
+            Console.Error.WriteLine($"LocationTravelGameController: routine '{routine.Name}' cannot be opened — {why}");
+            SetMode(GameMode.LocationInteraction);
+            narration.ResumeNarration();
+        }
 
         switch (routine)
         {
-            case Cathedral.Game.Narrative.Routines.GoToRoutine:
-                StartNarrativeInteraction(vertex, routine.AreaName, routine.Time);
-                break;
-
             case Cathedral.Game.Narrative.Routines.TradeRoutine trade:
-                StartRoutineSubPhase(vertex, trade, npc => StartTradeMode(npc, trade.Mode, fromRoutine: true));
+                if (trade.FindNpc(scene)?.Entity is not Cathedral.Game.Npc.NpcEntity seller) { Back($"'{trade.NpcName}' is not there"); return; }
+                _routineMenu = (routine, Cathedral.Game.Narrative.GameClock.Days);
+                StartTradeMode(seller, trade.Mode);
                 break;
 
             case Cathedral.Game.Narrative.Routines.WorkRoutine work:
-                StartRoutineSubPhase(vertex, work, npc =>
-                {
-                    // Checked by the routine already; a null here means the registry changed under it.
-                    var job = Cathedral.Game.Narrative.Work.JobRegistry.Instance.GetById(work.JobId);
-                    if (job == null) { ExitNarrativeMode(); return; }
-                    StartWorkMode(npc, job);
-                });
-                break;
-
-            case Cathedral.Game.Narrative.Routines.GatherRoutine gather:
-                StartGatherMode(vertex, gather);
+                if (work.FindNpc(scene)?.Entity is not Cathedral.Game.Npc.NpcEntity master) { Back($"'{work.NpcName}' is not there"); return; }
+                if (Cathedral.Game.Narrative.Work.JobRegistry.Instance.GetById(work.JobId) is not { } job) { Back("that work no longer exists"); return; }
+                _routineMenu = (routine, Cathedral.Game.Narrative.GameClock.Days);
+                StartWorkMode(master, job);
                 break;
 
             case Cathedral.Game.Narrative.Routines.CraftRoutine craft:
-                StartCraftRoutine(vertex, craft);
+            {
+                var area    = craft.FindArea(scene);
+                var station = area != null ? craft.FindStation(area) : null;
+                if (station == null) { Back($"'{craft.StationName}' is not there"); return; }
+                _routineMenu = (routine, Cathedral.Game.Narrative.GameClock.Days);
+                StartCraftingMode(new Cathedral.Game.Narrative.Crafting.CraftingRequest(
+                    station, craft.TradeId, craft.ToolItemId.Length > 0 ? craft.ToolItemId : null), record: false);
+                break;
+            }
+
+            case Cathedral.Game.Narrative.Routines.GatherRoutine gather:
+            {
+                // The stay reads every slot of the source, the empty ones too: off a build of the
+                // place with no depletion applied, whose store is the location's own.
+                var full   = BuildSceneForLocation(_currentLocationVertex, out _, applyDepletion: false, viewOnly: true);
+                var verb   = Cathedral.Game.Scene.Verbs.VerbRegistry.Instance.Get(gather.VerbId);
+                var area   = full == null ? null : gather.FindArea(full);
+                var source = area == null ? null : Cathedral.Game.Narrative.Routines.GatherYield.FindSource(gather, area);
+                if (full == null || verb == null || source == null) { Back($"'{gather.SourceName}' is not there"); return; }
+                _routineMenu = (routine, Cathedral.Game.Narrative.GameClock.Days);
+                _gatherAdapter = new GatherMenuAdapter(_core.Terminal, _protagonist, gather, verb, source, full);
+                SetMode(GameMode.Gathering);
+                break;
+            }
+
+            default:
+                Back("no menu for that kind");
                 break;
         }
     }
 
     /// <summary>
-    /// Opens the gathering phase for a Gather routine. Runs inside a narrative context, like work, so
-    /// that pausing, resuming and leaving behave as they do for every other menu-phase; the context's
-    /// own scene has depletion applied, so the phase reads its slots off a second build without it.
+    /// A routine's menu is closed: the narration takes the screen back where the routine was played,
+    /// at its area and hour. A trade or a bench leaves the day as it was, and the narration simply
+    /// resumes; a work stint or a gathering stay has moved the calendar on — wounds have closed, the
+    /// place has regrown and its people moved — so the place is built afresh and the party stands
+    /// where the menu was opened, the trees of the visit left behind with the days.
     /// </summary>
-    private void StartGatherMode(int vertex, Cathedral.Game.Narrative.Routines.GatherRoutine routine)
+    private void ReturnFromRoutineMenu()
     {
-        if (_core.Terminal == null || _protagonist == null) return;
-        if (!EstablishNarrativeContext(vertex))
+        var played = _routineMenu;
+        _routineMenu = null;
+        if (_narrativeController == null) { ReturnToWorldView(); return; }
+        if (played is not { } menu || Cathedral.Game.Narrative.GameClock.Days == menu.Days)
         {
-            Console.Error.WriteLine("StartGatherMode: could not establish narrative context — returning to travel");
-            ReturnToWorldView();
-            return;
-        }
-        var scene  = BuildSceneForLocation(vertex, out _, applyDepletion: false);
-        var verb   = Cathedral.Game.Scene.Verbs.VerbRegistry.Instance.Get(routine.VerbId);
-        var area   = scene == null ? null : routine.FindArea(scene);
-        var source = area == null ? null : Cathedral.Game.Narrative.Routines.GatherYield.FindSource(routine, area);
-        if (scene == null || verb == null || source == null)
-        {
-            Console.Error.WriteLine($"StartGatherMode: '{routine.SourceName}' not found in the rebuilt scene — exiting to travel");
-            ExitNarrativeMode();
+            SetMode(GameMode.LocationInteraction);
+            _narrativeController.ResumeNarration();
             return;
         }
 
-        var terminal = _core.Terminal;
-        var protagonist = _protagonist;
-        _narrativeController!.StartAtArea(routine.AreaName, routine.Time, () =>
+        // What the world map does on the way back to it: the wounds the days closed, and the body
+        // that did not outlive them. A companion's is the tick's sweep, as anywhere in a place.
+        HealPartyWounds();
+        if (_protagonist?.IsDeadOfOldAge() == true)
         {
-            _gatherAdapter = new GatherMenuAdapter(terminal, protagonist, routine, verb, source, scene);
-            SetMode(GameMode.Gathering);
-        });
+            Console.WriteLine("LocationTravelGameController: Protagonist died of old age during a routine's stay");
+            TriggerDeath(DeathCause.OldAge);
+            return;
+        }
+        string areaKey = (_narrativeController.AreaOf(_narrativeController.Protagonist) ?? _narrativeController.CurrentPoV.Where).DisplayName;
+        var period = _narrativeController.CurrentPoV.When;
+        int vertex = _currentLocationVertex;
+        Console.WriteLine($"LocationTravelGameController: the {menu.Routine.Category.CliId()} routine took "
+                        + $"{Cathedral.Game.Narrative.GameClock.Days - menu.Days:0} days — the place is built afresh");
+        if (!EstablishNarrativeContext(vertex)) { ReturnToWorldView(); return; }
+        _narrativeController!.StandAt(areaKey, period);
     }
 
     /// <summary>
-    /// The gathering phase is over. Like work it returns to the world map, not to narration: the stay
-    /// may have run for months, and the scene the player arrived in is long stale.
+    /// The gathering phase is over: back to the narration where the routine was played — built
+    /// afresh when the stay moved the calendar on (<see cref="ReturnFromRoutineMenu"/>).
     /// </summary>
     private void OnGatherCompleted()
     {
         if (_gatherAdapter == null) return;
-        Console.WriteLine("LocationTravelGameController: gathering finished — returning to world view");
+        Console.WriteLine("LocationTravelGameController: gathering finished — back to the narration");
         _gatherAdapter = null;
         _core.Terminal?.Clear();
-        ExitNarrativeMode();
+        ReturnFromRoutineMenu();
     }
 
     /// <summary>
@@ -6571,7 +5837,7 @@ public class LocationTravelGameController : IDisposable
     /// generator), no first-contact enmity, no name faking (which is global, and may belong to a
     /// visit the menu was opened over).</param>
     private Cathedral.Game.Scene.Scene? BuildSceneForLocation(int vertexIndex, out LocationInstanceState? lis,
-        bool applyDepletion = true, bool visit = false, bool viewOnly = false, bool probe = false)
+        bool applyDepletion = true, bool visit = false, bool viewOnly = false)
     {
         lis = null;
         if (_llamaServer == null || _protagonist == null) return null;
@@ -6621,9 +5887,7 @@ public class LocationTravelGameController : IDisposable
         if (!_locationStates.TryGetValue(vertexIndex, out var state))
         {
             state = LocationInstanceState.ForScene(vertexIndex, locationName ?? biomeName);
-            // A probe (a will's search reading a place it has not been to) keeps no state of its
-            // own: a place is remembered by being visited, not by being thought about.
-            if (!probe) _locationStates[vertexIndex] = state;
+            _locationStates[vertexIndex] = state;
         }
         lis = state;
 
@@ -6639,24 +5903,8 @@ public class LocationTravelGameController : IDisposable
         // writes into the memory and a place forgotten builds with nothing known.
         if (visit)
             _protagonist.EnterMentalMap(vertexIndex, Narrative.WorldContext.From(biomeInfo.biome, biomeInfo.location).DisplayName);
-        // The visit a will's search was walked for: that will wants its target first while it lasts.
-        // Delivered once, to the visit the journey ends in.
-        if (visit && _pendingPursuit is { } pending && pending.Vertex == vertexIndex)
-        {
-            scene.WillPursuit = (pending.ModusMentisId, pending.TargetKey);
-            _pendingPursuit = null;
-            Console.WriteLine($"LocationTravelGameController: this visit is made for {pending.ModusMentisId}'s \"{pending.TargetKey}\"");
-        }
         _protagonist.MentalMapOf(vertexIndex)?.AttachTo(scene);
         if (viewOnly) return scene;
-        // A probe reads the place as an arrival would find it — what was taken is still gone — and
-        // touches nothing else: no beasts flagged, no names faked.
-        if (probe)
-        {
-            if (applyDepletion) ApplyDepletion(scene, Cathedral.Game.Narrative.GameClock.Days);
-            return scene;
-        }
-
         // Debug: --spawn-beast puts one where the script opens. Before the first-contact pass below,
         // so it is flagged an enemy exactly like a beast the factory rolled.
         Cathedral.Game.Scene.DebugBeastSpawn.Apply(scene, vertexIndex);
@@ -6823,7 +6071,7 @@ public class LocationTravelGameController : IDisposable
         if (Config.Debug.AutoDialogue
             && Cathedral.Game.Dialogue.Runtime.DialogueAutoResolve.TryResolve(
                    dialogueOutcome.Target, _narrativeController.Protagonist,
-                   dialogueOutcome.TreeId, dialogueOutcome.Tree))
+                   dialogueOutcome.TreeId, dialogueOutcome.Tree) is { } settled)
         {
             // The flags a won trade or hire leaves are read here as well as in OnDialogueCompleted,
             // which this path never reaches: they are what teach a Buy, Sell or Work routine.
@@ -6843,7 +6091,7 @@ public class LocationTravelGameController : IDisposable
                 dialogueOutcome.Target.LeadToPremisesGranted = false;
                 _narrativeController.WalkToPremises(dialogueOutcome.Target);
             }
-            _narrativeController.OnDialogueCompleted(dialogueOutcome.Target);
+            _narrativeController.OnDialogueCompleted(dialogueOutcome.Target, settled);
             return;
         }
 
@@ -7021,7 +6269,7 @@ public class LocationTravelGameController : IDisposable
 
         Console.WriteLine($"LocationTravelGameController: Dialogue completed with {npc.DisplayName}");
 
-        _narrativeController.OnDialogueCompleted(npc);
+        _narrativeController.OnDialogueCompleted(npc, _dialogueAdapter.Record);
 
         // If the NPC demanded a fight during the dialogue (caught-red-handed provoke/rejection),
         // transition directly into fight mode instead of returning to narrative.
@@ -7054,8 +6302,10 @@ public class LocationTravelGameController : IDisposable
         // the wallet is out of its reach the same way the trade menu is.
         if (npc.AlmsGiven > 0 && _protagonist != null)
         {
-            _protagonist.Party.Add(Cathedral.Game.Narrative.CoinType.Copper, npc.AlmsGiven);
-            Console.WriteLine($"LocationTravelGameController: {npc.DisplayName} gave {npc.AlmsGiven} copper");
+            // Alms are the smallest coin of the coinage spoken here, a coin or two of it.
+            var alms = Cathedral.Game.Economy.Money.LocalSystem.Smallest;
+            _protagonist.Party.Add(alms, npc.AlmsGiven);
+            Console.WriteLine($"LocationTravelGameController: {npc.DisplayName} gave {alms.Count(npc.AlmsGiven)}");
             npc.AlmsGiven = 0;   // consume the flag
         }
 
@@ -7184,10 +6434,9 @@ public class LocationTravelGameController : IDisposable
 
     /// <summary>
     /// Opens the crafting menu at <paramref name="request"/>'s station for its trade — after a successful
-    /// USE, or on arriving by a Craft routine (<paramref name="fromRoutine"/>, which returns to the world
-    /// map on leaving, as a routine's trade does).
+    /// USE, which teaches the Craft routine (<paramref name="record"/>), or by playing that routine.
     /// </summary>
-    private void StartCraftingMode(Cathedral.Game.Narrative.Crafting.CraftingRequest request, bool fromRoutine = false)
+    private void StartCraftingMode(Cathedral.Game.Narrative.Crafting.CraftingRequest request, bool record = true)
     {
         if (_core.Terminal == null || _narrativeController == null) return;
         var member = _narrativeController.ActingMember;
@@ -7196,20 +6445,21 @@ public class LocationTravelGameController : IDisposable
         if (trade == null)
         {
             Console.Error.WriteLine($"StartCraftingMode: {request.ModusMentisId} is not held — no menu");
-            if (fromRoutine) ExitNarrativeMode();
+            if (!record) ReturnFromRoutineMenu();
             return;
         }
 
-        _craftingFromRoutine = fromRoutine;
         _craftingAdapter = new CraftingMenuAdapter(member, request.Station, trade, _core.Terminal);
-        if (!fromRoutine)
+        _craftingAdapter.Renderer.OnTick = () => _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
+        _craftingAdapter.Renderer.OnClick = () => _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
+        if (record)
             _narrativeController.RecordCraftRoutine(request);
         SetMode(GameMode.Crafting);
     }
 
     /// <summary>
-    /// The crafting menu closed: what was left in hand is thrown away, a one-line trace goes into the
-    /// narration, and a fresh segment begins — or, for a routine's menu, the world map.
+    /// The crafting menu closed: what was left in hand is thrown away, and the narration takes the
+    /// screen back where the bench stands.
     /// </summary>
     private void OnCraftingCompleted()
     {
@@ -7229,23 +6479,13 @@ public class LocationTravelGameController : IDisposable
             : $"At the {station} you {string.Join(", and ", parts)}.";
         Console.WriteLine($"LocationTravelGameController: crafting finished — {note}");
 
-        if (_craftingFromRoutine)
-        {
-            _craftingFromRoutine = false;
-            ExitNarrativeMode();
-            return;
-        }
-
-        SetMode(GameMode.LocationInteraction);
-        _narrativeController?.ResumeNarration();
+        ReturnFromRoutineMenu();
     }
 
-    private void StartTradeMode(Cathedral.Game.Npc.NpcEntity npc, Cathedral.Game.Npc.Trade.TradeMode mode,
-                                bool fromRoutine = false)
+    private void StartTradeMode(Cathedral.Game.Npc.NpcEntity npc, Cathedral.Game.Npc.Trade.TradeMode mode)
     {
         if (_core.Terminal == null || _narrativeController == null)
             return;
-        _tradeFromRoutine = fromRoutine;
 
         _tradeAdapter = new TradeMenuAdapter(
             protagonist: _narrativeController.Protagonist,
@@ -7258,8 +6498,8 @@ public class LocationTravelGameController : IDisposable
     }
 
     /// <summary>
-    /// Called when the trade menu reports completion. Begins a fresh narration segment — or, for a
-    /// trade a routine opened, returns to the world map (see <see cref="_tradeFromRoutine"/>).
+    /// Called when the trade menu reports completion: the narration takes the screen back, whether a
+    /// conversation or a routine opened the trade.
     /// </summary>
     private void OnTradeCompleted()
     {
@@ -7270,16 +6510,7 @@ public class LocationTravelGameController : IDisposable
         _tradeAdapter = null;
         _core.Terminal?.Clear();
 
-        if (_tradeFromRoutine)
-        {
-            _tradeFromRoutine = false;
-            Console.WriteLine("LocationTravelGameController: routine trade finished — returning to world view");
-            ExitNarrativeMode();
-            return;
-        }
-
-        SetMode(GameMode.LocationInteraction);
-        _narrativeController?.ResumeNarration();
+        ReturnFromRoutineMenu();
     }
 
     /// <summary>
@@ -7301,18 +6532,20 @@ public class LocationTravelGameController : IDisposable
     }
 
     /// <summary>
-    /// Called when the work menu reports completion. Unlike the other phases this does NOT return to
-    /// narration: a work stint advances <see cref="Cathedral.Game.Narrative.GameClock"/> by up to
-    /// several years, so the scene the player left is long stale. Exit to the world map instead and
-    /// let them travel somewhere with a freshly built scene.
+    /// Called when the work menu reports completion. Work a conversation opened returns to the world
+    /// map: a stint advances <see cref="Cathedral.Game.Narrative.GameClock"/> by up to several years,
+    /// so the scene the player left is long stale. Work a routine opened returns to the narration where
+    /// the routine was played, the place built afresh (<see cref="ReturnFromRoutineMenu"/>).
     /// </summary>
     private void OnWorkCompleted()
     {
         if (_workAdapter == null) return;
 
-        Console.WriteLine($"LocationTravelGameController: Work completed with {_workAdapter.TargetNpc.DisplayName} — months have passed, returning to world view");
+        Console.WriteLine($"LocationTravelGameController: Work completed with {_workAdapter.TargetNpc.DisplayName}");
         _workAdapter = null;
         _core.Terminal?.Clear();
+        if (_routineMenu != null) { ReturnFromRoutineMenu(); return; }
+        Console.WriteLine("LocationTravelGameController: months have passed — returning to world view");
         ExitNarrativeMode();
     }
     
@@ -7342,8 +6575,6 @@ public class LocationTravelGameController : IDisposable
     {
         Console.WriteLine("LocationTravelGameController: Exiting Phase 6 mode");
 
-        // Save any routine recorded during this narration session before tearing it down.
-        _narrativeController?.FinalizeRoutineRecording();
         // The visit is over: a map held without room for it in the memory is forgotten now.
         _protagonist?.LeaveMentalMap();
 
@@ -7379,8 +6610,8 @@ public class LocationTravelGameController : IDisposable
     }
 
     /// <summary>
-    /// Closes the Phase 6 thinking modusMentis popup if it's open.
-    /// Returns true if popup was closed, false otherwise.
+    /// Closes the scene box reopened from its eye, if it is up (the narration has no other popup).
+    /// Returns true if it was closed, false otherwise.
     /// </summary>
     public bool CloseNarrativePopup()
     {
@@ -7484,12 +6715,6 @@ public class LocationTravelGameController : IDisposable
         {
             _interface.ToggleRealmOverlay();
         }
-        // The routine box's map, the same way, on the world map.
-        else if (key is OpenTK.Windowing.GraphicsLibraryFramework.Keys.Left or OpenTK.Windowing.GraphicsLibraryFramework.Keys.Right or OpenTK.Windowing.GraphicsLibraryFramework.Keys.Up or OpenTK.Windowing.GraphicsLibraryFramework.Keys.Down
-                 && _currentMode == GameMode.WorldView && _travelRoutinesBox != null)
-        {
-            _travelRoutinesBox.PanMap(key);
-        }
         // Arrows pan the narration's map (the camera leaves them alone then: see the hook set in
         // the constructor).
         else if (key is OpenTK.Windowing.GraphicsLibraryFramework.Keys.Left or OpenTK.Windowing.GraphicsLibraryFramework.Keys.Right or OpenTK.Windowing.GraphicsLibraryFramework.Keys.Up or OpenTK.Windowing.GraphicsLibraryFramework.Keys.Down
@@ -7516,9 +6741,6 @@ public class LocationTravelGameController : IDisposable
         {
             _core.GlobalMouseClicked -= OnGlobalMouseClicked;
         }
-        
-        // Dispose Critic evaluator
-        _criticEvaluator?.Dispose();
         
         Console.WriteLine("LocationTravelGameController: Disposed");
     }

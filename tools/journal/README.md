@@ -2,7 +2,7 @@
 
 Measuring the chronicler — the background LLM session that writes the journal up
 (`src/game/narrative/Chronicler.cs`, prompts in `ChroniclerPrompt.cs`) — for **speed** (it must never
-slow the narration) and for **quality** (judged, not guessed). In the spirit of `tools/judge/`: the
+slow the narration) and for **quality** (judged, not guessed). The
 harness holds no copy of a prompt. The game renders every prompt it would send.
 
 | file | what |

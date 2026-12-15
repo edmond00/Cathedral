@@ -47,10 +47,7 @@ public static class LocationTravelModeLauncher
         || mode is GameMode.Fighting or GameMode.Dialogue or GameMode.ProtagonistManagement
         || Management.ManagementMenuRenderer.TabForKey(key) != null
         || (key is OpenTK.Windowing.GraphicsLibraryFramework.Keys.Left or OpenTK.Windowing.GraphicsLibraryFramework.Keys.Right or OpenTK.Windowing.GraphicsLibraryFramework.Keys.Up or OpenTK.Windowing.GraphicsLibraryFramework.Keys.Down
-            && (mode is GameMode.LocationInteraction or GameMode.ChildhoodReminescence or GameMode.GetUp
-                // On the world map they pan the routine box's map while it is open (the controller
-                // answers them only then).
-                || mode is GameMode.WorldView));
+            && mode is GameMode.LocationInteraction or GameMode.ChildhoodReminescence or GameMode.GetUp);
 
     public static void Launch(int windowWidth = 1200, int windowHeight = 900, bool useLLM = true)
     {
@@ -419,7 +416,7 @@ public static class LocationTravelModeLauncher
             {
                 (gameController as LocationTravelGameController)?.ToggleFullscreen();
             }
-            // Escape above is a player control — the pause menu and the popup dismiss — and is
+            // Escape above is a player control — the pause menu, closing a reopened scene box — and is
             // never gated. The two diagnostic dumps below are, by testing DeveloperKeys as part of
             // each branch rather than short-circuiting the whole chain: a shipped build must let D
             // and G fall through to the forwarding branch at the bottom, which is what delivers

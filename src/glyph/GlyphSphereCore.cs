@@ -155,6 +155,13 @@ namespace Cathedral.Glyph
         public bool WorldRenderEnabled { get; set; } = true;
 
         /// <summary>
+        /// Whether the star sphere is drawn. Off while a screen is to be black to its edges: the
+        /// terminal is square and the window is not, so the sky shows in the margins beside it
+        /// whatever the terminal paints.
+        /// </summary>
+        public bool SkyRenderEnabled { get; set; } = true;
+
+        /// <summary>
         /// When true, mouse movement and clicks are tested against the moons in the sky instead of
         /// the vertices of the world, raising <see cref="MoonHovered"/> and <see cref="MoonClicked"/>.
         /// Set only by the world-selection screen.
@@ -665,8 +672,10 @@ namespace Cathedral.Glyph
             int texLoc = GL.GetUniformLocation(program, "uAtlas");
             GL.Uniform1(texLoc, 0);
 
-            // Set initial projection - use ClientSize (actual renderable area, not including title bar/borders)
-            GL.Viewport(0, 0, ClientSize.X, ClientSize.Y);
+            GlfwErrors.Install();
+
+            // The viewport is in framebuffer pixels; everything else is in ClientSize units (see DrawSurface)
+            GL.Viewport(0, 0, FramebufferSize.X, FramebufferSize.Y);
             UpdateProjection();
 
             // For mouse click reading
@@ -1042,8 +1051,12 @@ namespace Cathedral.Glyph
             int outputFbo = FrameSink?.BeginFrame(ClientSize.X, ClientSize.Y) ?? 0;
             _postProcess.OutputFramebuffer = outputFbo;
 
+            // Every frame, since a snapshot frame leaves its own viewport behind it.
+            var surface = DrawSurface;
+            GL.Viewport(0, 0, surface.X, surface.Y);
+
             // Redirect the whole frame into the post-process target (no-op when disabled)
-            _postProcess.Begin(ClientSize.X, ClientSize.Y);
+            _postProcess.Begin(surface.X, surface.Y);
 
             // Clear
             GL.ClearColor(0f, 0f, 0f, 1f);
@@ -1054,7 +1067,7 @@ namespace Cathedral.Glyph
             var proj = Matrix4.CreatePerspectiveFieldOfView(MathHelper.DegreesToRadians(60f), (float)ClientSize.X / ClientSize.Y, Config.GlyphSphere.NearClipPlane, Config.GlyphSphere.FarClipPlane);
 
             // Render sky stars first (behind everything)
-            _skyCloudRenderer?.RenderSky(view, proj);
+            if (SkyRenderEnabled) _skyCloudRenderer?.RenderSky(view, proj);
 
             // The world and everything that belongs to it. Skipped whole while the sky is being
             // chosen from, and before a world exists at all — the backdrop sphere is opaque, so
@@ -1093,7 +1106,7 @@ namespace Cathedral.Glyph
             }
 
             // Final shader layer: resolve the offscreen frame to the window (no-op when disabled)
-            _postProcess.End(ClientSize.X, ClientSize.Y);
+            _postProcess.End(surface.X, surface.Y);
 
             FrameSink?.EndFrame(ClientSize.X, ClientSize.Y);
 
@@ -1856,14 +1869,8 @@ namespace Cathedral.Glyph
                 int x = cx * cellSize;
                 int y = cy * cellSize;
                 
-                // Determine which font to use for this glyph
-                Font fontToUse = font;
-                
-                // Use fallback font if this glyph is in the fallback list
-                if (Config.Terminal.FallbackGlyphs.Contains(glyphChar) && fallbackFont != null)
-                {
-                    fontToUse = fallbackFont;
-                }
+                // The font that has the glyph draws it; the fallback list is only a preference.
+                Font fontToUse = Cathedral.Terminal.GlyphFonts.Choose(glyphChar, font, fallbackFont);
 
                 // Emboldening, the rastered half of a world-weight step. Zero at the shipped
                 // weight, so this draws exactly what it always did until the player asks for
@@ -1945,9 +1952,9 @@ namespace Cathedral.Glyph
         protected override void OnResize(ResizeEventArgs e)
         {
             base.OnResize(e);
-            GL.Viewport(0, 0, ClientSize.X, ClientSize.Y);
+            GL.Viewport(0, 0, FramebufferSize.X, FramebufferSize.Y);
             UpdateProjection();
-            
+
             // Force terminal to recalculate its layout immediately
             if (_terminal != null)
             {
@@ -1955,7 +1962,23 @@ namespace Cathedral.Glyph
             }
             
             // Log window info on resize
-            Console.WriteLine($"Window resized - Client: {ClientSize}, Total: {Size}");
+            Console.WriteLine($"Window resized - Client: {ClientSize}, Framebuffer: {FramebufferSize}, Total: {Size}");
+        }
+
+        /// <summary>
+        /// A scaled Wayland or macOS display hands the window more pixels than its size in screen
+        /// units: at 200%, a 1200x900 window draws into 2400x1800. Only the viewport and the
+        /// post-process target are in pixels; the projections, the terminal layout and the mouse
+        /// stay in ClientSize units, which map onto the whole surface through NDC. Windows reports
+        /// the two as equal, so nothing there changes.
+        /// </summary>
+        private Vector2i DrawSurface => FrameSink != null ? ClientSize : FramebufferSize;
+
+        protected override void OnFramebufferResize(FramebufferResizeEventArgs e)
+        {
+            base.OnFramebufferResize(e);
+            GL.Viewport(0, 0, e.Width, e.Height);
+            Console.WriteLine($"Framebuffer resized - {e.Width}x{e.Height} (client {ClientSize})");
         }
 
         private void UpdateProjection()

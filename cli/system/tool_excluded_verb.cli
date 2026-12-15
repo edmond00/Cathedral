@@ -28,11 +28,11 @@ strategy succeed
 goal examine
 advance 12 180
 
-click observe "Test Rack"
-choose childhood_memory
+click observe "Test Rack" with childhood_memory
 advance 12 180
-click think "Test Rack"
-choose ripelore
+click think "Test Rack" with ripelore
+advance 12 180
+click means
 advance 12 180
 
 # The budget after the deliberation and before the combination. The assertion at the foot is
@@ -44,9 +44,8 @@ inspect noetic
 # regression this script exists to catch.
 regions
 expect-no-state symbols click tool 0 (disabled)
-click tool 0
+click tool
 regions
-choose 0
 advance 12 180
 
 # No reformulated action was offered: the combination was refused, so there is no action 1 and the
@@ -54,9 +53,9 @@ advance 12 180
 regions
 inspect noetic
 
-# The point was taken. A starting protagonist's encephalon gives a pool of 3, of which the
-# deliberation above spent one and this refusal spent another.
-expect-state noetic points=0/3
+# The point was taken. A starting protagonist's encephalon gives a pool of 6, of which the
+# look and the deliberation above spent one each and this refusal spent another.
+expect-state noetic points=3/6
 
 # And the band is Low, not None — so the refusal above was the VERB's doing and not the body's.
 # Without this the script would still pass if hands ever fell to nought, having proved the wrong

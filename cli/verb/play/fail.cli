@@ -18,11 +18,11 @@ strategy fail-dice
 goal play
 advance 12 180
 
-click observe "Test Pebbles"
-choose childhood_memory
+click observe "Test Pebbles" with childhood_memory
 advance 12 180
-click think "Test Pebbles"
-choose ripelore
+click think "Test Pebbles" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 

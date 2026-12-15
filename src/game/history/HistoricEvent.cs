@@ -22,6 +22,12 @@ public abstract class HistoricEvent
     public HistoricDate Date { get; }
     public HistoryScope Scope { get; }
 
+    /// <summary>
+    /// Where on the world it happened, stamped when it was recorded (<see cref="WhereRules"/>). Null
+    /// for an empire event, which happened on no generated world.
+    /// </summary>
+    public EventWhere? Where { get; internal set; }
+
     /// <summary>Every info this event is about, most important first.</summary>
     public abstract IEnumerable<HistoricInfo> Involved { get; }
 
@@ -517,4 +523,82 @@ public sealed class ChronicleEvent : HistoricEvent
     public override IEnumerable<HistoricInfo> Involved => _involved;
 
     public override string Describe() => Title.Length == 0 ? Text : $"{Title}. {Text}";
+}
+
+// ── Books and voyages ───────────────────────────────────────────────────────────
+
+/// <summary>Someone settles somewhere: an author taking a post, an expeditioner staying on.</summary>
+public sealed class ResidenceEvent : HistoricEvent
+{
+    public ResidenceEvent(HistoricDate date, HistoryScope scope, HistoricFigure figure, Place? place, int region,
+                          Place? from) : base(date, scope)
+    {
+        Figure = figure;
+        Place = place;
+        Region = region;
+        From = from;
+    }
+
+    public HistoricFigure Figure { get; }
+    public Place? Place { get; }
+    public int Region { get; }
+    public Place? From { get; }
+
+    public override IEnumerable<HistoricInfo> Involved
+    {
+        get
+        {
+            yield return Figure;
+            if (Place != null) yield return Place;
+            if (From != null) yield return From;
+        }
+    }
+
+    public override string Describe()
+    {
+        string where = Place?.Name ?? $"region {Region}";
+        return From == null ? $"{Figure.FullName} settles at {where}." : $"{Figure.FullName} leaves {From.Name} for {where}.";
+    }
+}
+
+/// <summary>A book is finished.</summary>
+public sealed class BookWrittenEvent : HistoricEvent
+{
+    public BookWrittenEvent(HistoricDate date, HistoryScope scope, Book book) : base(date, scope) => Book = book;
+
+    public Book Book { get; }
+
+    public override IEnumerable<HistoricInfo> Involved
+        => Book.Author == null ? new HistoricInfo[] { Book } : new HistoricInfo[] { Book, Book.Author };
+
+    public override string Describe()
+        => Book.Author == null ? $"{Book.Name} is written." : $"{Book.Author.FullName} writes {Book.Name}.";
+}
+
+/// <summary>An imperial expedition comes down the vortex and lands.</summary>
+public sealed class ExpeditionArrivedEvent : HistoricEvent
+{
+    public ExpeditionArrivedEvent(HistoricDate date, HistoryScope scope, Expedition expedition) : base(date, scope)
+        => Expedition = expedition;
+
+    public Expedition Expedition { get; }
+
+    public override IEnumerable<HistoricInfo> Involved
+    {
+        get
+        {
+            yield return Expedition;
+            if (Expedition.Leader != null) yield return Expedition.Leader;
+            foreach (var m in Expedition.Members) yield return m;
+            if (Expedition.Landing != null) yield return Expedition.Landing;
+        }
+    }
+
+    public override string Describe()
+    {
+        string by = Expedition.Leader == null ? "" : $" under {Expedition.Leader.Name}";
+        string where = Expedition.Landing?.Name ?? $"region {Expedition.Region}";
+        string books = Expedition.Cargo.Count == 0 ? "" : $", carrying {string.Join(", ", Expedition.Cargo.Select(b => b.Name))}";
+        return $"{Expedition.Name}{by} lands at {where}{books}.";
+    }
 }

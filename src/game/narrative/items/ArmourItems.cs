@@ -25,7 +25,6 @@ public sealed class LinenBraies : WearableItem
     public override WearSlot Slot      => WearSlot.Underwear;
     public override WeightClass Weight => WeightClass.Insignificant;
     public override List<ItemTag> Tags => new() { ItemTag.Clothing };
-    public override CoinType PriceCoin => CoinType.Copper;
 
     public override IReadOnlyList<SocialCategory> DialogueAppeal => new[] { SocialCategory.Peasant };
 }
@@ -38,7 +37,6 @@ public sealed class WoolUndershirt : WearableItem
     public override WearSlot Slot      => WearSlot.Underwear;
     public override WeightClass Weight => WeightClass.Light;
     public override List<ItemTag> Tags => new() { ItemTag.Clothing, ItemTag.Woollens };
-    public override CoinType PriceCoin => CoinType.Copper;
 
     public override int DefenseDice => 1;
     public override IReadOnlyList<SocialCategory> DialogueAppeal => new[] { SocialCategory.Peasant };
@@ -89,7 +87,6 @@ public sealed class WorkMitts : WearableItem
     public override WearSlot Slot      => WearSlot.Handwear;
     public override WeightClass Weight => WeightClass.Insignificant;
     public override List<ItemTag> Tags => new() { ItemTag.Clothing, ItemTag.Textile };
-    public override CoinType PriceCoin => CoinType.Copper;
 
     // Sacking and twine — not bought, made. Nobody above the poorest mistakes them for anything else.
     public override IReadOnlyList<SocialCategory> DialogueAppeal =>
@@ -140,7 +137,6 @@ public sealed class LinenBlindfold : WearableItem
     public override WearSlot Slot      => WearSlot.Eyewear;
     public override WeightClass Weight => WeightClass.Insignificant;
     public override List<ItemTag> Tags => new() { ItemTag.Clothing };
-    public override CoinType PriceCoin => CoinType.Copper;
 
     public override IReadOnlyList<SocialCategory> DialogueAppeal => new[] { SocialCategory.Religious };
 }

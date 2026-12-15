@@ -1,0 +1,56 @@
+# A refusal to look at a thing known by name belongs to that thing's tree, and folds with it.
+#
+# A mind asked to look at a named thing may turn it down. Nothing of the thing is on that member's
+# trees yet, so the refusal stands alone on the area's card — and a refusal is final for the visit,
+# so this member will not look at it again. A companion who did look can still tell them of it:
+# the thing is then planted on their trees, and the refusal is hung under it, as part of what they
+# made of it. Folding the thing's tree therefore puts the refusal away too — it used to stay out, a
+# branch of its own beside the fold.
+#
+# `refuse-focus on` stands in for a poor fit, which --playground never lets refuse. --fill-party
+# gives the protagonist the hyena Brindletail at seed 42, both in the yard.
+#
+# FLAGS: --playground --skip-childhood --fill-party --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --npc-static --start-area "Test Yard" --period noon --organs encephalon=6
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+advance 12 180
+# The protagonist looks at the rack.
+click observe "Test Rack" with childhood_memory
+advance 12 180
+expect-state trees element "Test Rack"
+# The hyena's mind turns from it: a refusal standing on the card, with no element to hang from.
+click member Brindletail
+wait
+refuse-focus on
+click observe "Test Rack"
+advance 12 180
+refuse-focus off
+expect-state trees refusal area="Test Yard"
+expect-no-state trees element "Test Rack"
+# Told of it by the protagonist: the rack is on the hyena's trees, and the refusal under it.
+click member "Kenryc Greygate"
+wait
+click speak "Test Rack" to Brindletail
+advance 12 180
+click member Brindletail
+wait
+inspect trees
+expect-state trees element "Test Rack"
+expect-no-state trees refusal area="Test Yard"
+expect-state trees   refusal mind=
+wait
+expect ⊘
+# Folded, the refusal goes with the rest; unfolded, it is back.
+click fold "Test Rack"
+wait
+expect-state trees folded=yes
+expect-not ⊘
+click fold "Test Rack"
+wait
+expect ⊘
+quit

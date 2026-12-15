@@ -255,13 +255,64 @@ What changed once the map had been played, each answering a remark made on it.
 - **A path's passed areas are seen, not visited.**
 - **Failures and refusals are drawn in the light purple.**
 
-## 13. Tests and tools
+## 13. Settled after the third play
+
+- **A tree is drawn over the map's lines, gaps included**: on each of its rows, whatever the map
+  had between the tree's first and last cell is taken off. The way out's line no longer runs
+  between an act and the symbols beside it.
+- **A click on an observed element folds its tree away, and another brings it back.** Folded, the
+  element stands alone with `…` beside it. Nothing under it is lost; none of it answers a click.
+- **An act costs a noetic point**, like a look and a thought, and cannot be attempted without one.
+  A success still refills the pool.
+- **A member with no point left hands over**: the view goes to a companion who still has one, and
+  a member with none cannot be played until their pool refills.
+- **When nobody has a point a box takes the screen**: why nothing answers, and LEAVE — RUNAWAY when
+  confronted.
+- **Where the party stands is a warm grey card**, not a gold one, so the lit symbols on it stand
+  out; the sections' grounds are darker.
+- **The noetic pool is `encephalon / 2 + 3`**: three is one whole chain, so every body can act at
+  least once in a place.
+- **The childhood is one tree in the dark.** The screen is black to its edges — no sky, no world,
+  no header — and opens on one symbol, the one remembering. Looking at it says what has been lost
+  (a wording chosen by trial on the shipped model) and discloses the first memory; each memory
+  after it hangs from the fragment remembered before, and what is behind is a record that answers
+  no click. The hand-over to the get-up is struck like a blow in a fight.
+
+## 14. Settled after the fourth play
+
+- **What a container discloses is joined by a line** (`└◇─◇─◇`), and **is unknown**: one anonymous
+  symbol each, and the observing mind chooses which it looks at — a chest's contents, a memory's
+  fragments, the body's sensations alike.
+- **Several ways between the same two areas stand side by side on their one line**, and while
+  nothing is known of them the mind chooses which it looks at.
+
+## 15. Settled after the fifth play
+
+- **A conversation leaves a node on the tree** (`«`), under the outcome of the act that opened it:
+  pointing at it reads what the protagonist said, how it ended and what it changed. Its own screen
+  shows those chips before END and nothing kept them after.
+- **Walking away from a conversation shows what it cost**, in a result box of its own
+  (`INTERRUPTED`): the conversation's screen closes on the press and showed nothing.
+- **Whoever confronts a member must be looked at like anything else** (this undoes §10's "already
+  observed"): a thought always comes after a look.
+- **An area's tree hangs from a root symbol of its own** (first row under the card), and a
+  click on it folds the whole of that area's tree away or brings it back.
+- **The area root is a circled dot in the tree line's colour** (`⨀`), every symbol on a row is joined to the tree by a line
+  (`①─⚒─↺`, `◇─◇─?─❝`), and each text a doubt writes is a thought symbol of its own.
+- **A confrontation holds the whole party**: only the confronted members may be played or do
+  anything until it is settled.
+- **Known things and people are each member's own**; areas, ways and routines stay the party's.
+  Speaking of a thing to a companion makes it known to them.
+- **A confrontation no longer locks looking and thinking to the confronter.** Everything in the
+  member's own area answers; the rules of choice and of action decide what may be done about it.
+
+## 16. Tests and tools
 
 - `click keyword` goes; the scripts are rewritten against symbols, elements and acts named, never
   coordinates: `click observe <kind|name>`, `click think <name>`, `click speak <name>`,
   `click act <n|word>`, `click member <name>`, `click area <name>`, `click exit`.
 - `inspect trees`, `inspect texts` and `inspect known` read what the map shows; `inspect where`
   carries `exit=LEAVE|RUNAWAY`.
-- `point observe|think|speak|act|member <what>`, `point exit` and `point card <area>` put the
-  pointer on a symbol without pressing it, for what only hovering shows.
+- `point observe|think|speak|act|member <what>`, `point dialogue <who|last>`, `point exit` and
+  `point card <area>` put the pointer on a symbol without pressing it, for what only hovering shows.
 - The flags that pinned text behaviour (`--refuse-focus`, the group scripts) go or are redefined.

@@ -15,20 +15,19 @@ namespace Cathedral.Game.Narrative.Routines;
 /// <b>type</b> (see the subclasses of <see cref="Routine"/>); this enum only names it for the menus,
 /// the map icons and the CLI.
 /// </summary>
-public enum RoutineCategory { GoTo, Gather, Buy, Sell, Work, Craft }
+public enum RoutineCategory { Gather, Buy, Sell, Work, Craft }
 
 public static class RoutineCategories
 {
     /// <summary>Menu order.</summary>
     public static readonly RoutineCategory[] All =
     {
-        RoutineCategory.GoTo, RoutineCategory.Gather, RoutineCategory.Buy,
-        RoutineCategory.Sell, RoutineCategory.Work,   RoutineCategory.Craft,
+        RoutineCategory.Gather, RoutineCategory.Buy, RoutineCategory.Sell,
+        RoutineCategory.Work,   RoutineCategory.Craft,
     };
 
     public static string Label(this RoutineCategory c) => c switch
     {
-        RoutineCategory.GoTo   => "Go to",
         RoutineCategory.Gather => "Gather",
         RoutineCategory.Buy    => "Buy",
         RoutineCategory.Sell   => "Sell",
@@ -39,7 +38,6 @@ public static class RoutineCategories
     /// <summary>The handle a script names the category by — <c>inspect routines</c> and the CLI.</summary>
     public static string CliId(this RoutineCategory c) => c switch
     {
-        RoutineCategory.GoTo   => "goto",
         RoutineCategory.Gather => "gather",
         RoutineCategory.Buy    => "buy",
         RoutineCategory.Sell   => "sell",
@@ -50,7 +48,6 @@ public static class RoutineCategories
     /// <summary>The letter its icon carries on a location map, black on yellow.</summary>
     public static char Icon(this RoutineCategory c) => c switch
     {
-        RoutineCategory.GoTo   => 'G',
         RoutineCategory.Gather => 'H',
         RoutineCategory.Buy    => 'B',
         RoutineCategory.Sell   => 'S',
@@ -61,7 +58,6 @@ public static class RoutineCategories
     /// <summary>How a routine of this kind is learned.</summary>
     public static string HowLearned(this RoutineCategory c) => c switch
     {
-        RoutineCategory.GoTo   => "Walk somewhere public and leave from there.",
         RoutineCategory.Gather => "Gather, dig, mine, fish or cut wood in the open.",
         RoutineCategory.Buy    => "Agree to buy from a merchant.",
         RoutineCategory.Sell   => "Agree to sell to a merchant.",
@@ -82,10 +78,13 @@ public static class RoutineCategories
 public sealed record RoutineCheckContext(Scene.Scene Scene, Protagonist Protagonist, double Now);
 
 /// <summary>
-/// A learned way into a location: an <b>area</b>, a <b>time of day</b>, and what happens there —
-/// held in the <see cref="MentalMap"/> of that location, and forgotten with it —
-/// the phase it opens. Walking one puts the player there and then, past every path, door and climb
-/// between the location's edge and the area: the character knows the way.
+/// A thing done before in a place, to be done again from its map: an <b>area</b>, a <b>time of
+/// day</b>, and the menu it opens there — held in the <see cref="MentalMap"/> of that location, and
+/// forgotten with it. Its icon stands on its area's card on the narration's map, and a click on it
+/// plays again what led there: the protagonist walks to the area the hour turned in by known ways,
+/// waits there for the hour (<see cref="WaitAreaName"/>), walks on to the routine's area and the menu
+/// opens over the map, past the conversation or the roll that first opened it. Free, like every
+/// walk by known ways and every hour already known.
 ///
 /// <para>This replaced a recorded chain of verbs replayed headlessly. That design had to re-run the
 /// whole narration rulebook on every step and asked every verb and every outcome how it bore on a
@@ -99,7 +98,6 @@ public sealed record RoutineCheckContext(Scene.Scene Scene, Protagonist Protagon
 /// Everything computed here is <c>[JsonIgnore]</c>d: it is display, not state.</para>
 /// </summary>
 [JsonPolymorphic]
-[JsonDerivedType(typeof(GoToRoutine),   "go_to")]
 [JsonDerivedType(typeof(TradeRoutine),  "trade")]
 [JsonDerivedType(typeof(WorkRoutine),   "work")]
 [JsonDerivedType(typeof(GatherRoutine), "gather")]
@@ -122,6 +120,14 @@ public abstract class Routine
 
     /// <summary>The time of day the routine enters at.</summary>
     public TimePeriod Time { get; set; }
+
+    /// <summary>
+    /// The area the protagonist stood in when the hour turned to <see cref="Time"/> on the visit it was
+    /// learned on — where they waited for it — by display name; empty when it was the hour the visit
+    /// opened at. Played again from another hour, the wait is made there, then the walk to the
+    /// routine's area: what the protagonist did to be there then, done again.
+    /// </summary>
+    public string WaitAreaName { get; set; } = "";
 
     /// <summary>What the menu calls it, settled at record time while every name is to hand.</summary>
     public string Name { get; set; } = "";
@@ -170,6 +176,7 @@ public abstract class Routine
     /// </summary>
     public string CliLine()
         => $"routine category={Category.CliId()} location={LocationId} area=\"{AreaName}\" time={Time}"
+         + $" wait={(WaitAreaName.Length > 0 ? $"\"{WaitAreaName}\"" : "-")}"
          + (CliTarget.Length > 0 ? $" {CliTarget}" : "");
 
     [JsonIgnore] protected virtual string CliTarget => "";
@@ -178,23 +185,14 @@ public abstract class Routine
         => scene.AllAreas.FirstOrDefault(a => string.Equals(a.DisplayName, AreaName, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// An enemy standing in the area at the routine's hour, or null. A routine that opens straight
-    /// onto a menu has no narration to meet them in, so it is refused rather than walked into a
-    /// fight; one that opens narration lets the narration's own threat opener deal with them.
+    /// An enemy standing in the area at the routine's hour, or null. A routine opens straight onto a
+    /// menu, with no narration on the way to meet them in, so it is refused rather than walked into a
+    /// fight.
     /// </summary>
     protected NpcEntity? EnemyThere(RoutineCheckContext ctx, Area area)
         => ctx.Scene.GetNpcsAt(area, Time)
               .Select(n => n.Entity as NpcEntity)
               .FirstOrDefault(n => n != null && n.IsAlive && n.AffinityTable.IsEnemy(ctx.Protagonist.AffinityKey));
-}
-
-/// <summary>Opens narration in an area at an hour. Learned by leaving a location from somewhere else than where it opened.</summary>
-public sealed class GoToRoutine : Routine
-{
-    [JsonIgnore] public override RoutineCategory Category => RoutineCategory.GoTo;
-    [JsonIgnore] protected override string TargetKey => "";
-
-    protected override string? TargetUnavailability(RoutineCheckContext ctx, Area area) => null;
 }
 
 /// <summary>A routine about one particular person, who must be found where and when they were.</summary>
@@ -232,7 +230,6 @@ public sealed class TradeLine
 {
     public string Name { get; set; } = "";
     public int Price { get; set; }
-    public CoinType Coin { get; set; }
 }
 
 /// <summary>

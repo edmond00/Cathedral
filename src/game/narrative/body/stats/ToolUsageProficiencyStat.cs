@@ -4,8 +4,8 @@ namespace Cathedral.Game.Narrative;
 
 /// <summary>
 /// How well a body handles an implement at all. Four bands rather than a number, because what this
-/// governs is not an amount but a <b>threshold</b>: which of the item-use critic's verdicts count as
-/// good enough to proceed.
+/// governs is not an amount but a <b>threshold</b>: which of the tool fit's degrees
+/// (<c>ToolDegree</c>) are within this hand's reach.
 /// </summary>
 public enum ToolProficiency
 {
@@ -28,10 +28,10 @@ public enum ToolProficiency
 /// the cap said a clumsy body draws less from a fine tool, and the band now says it cannot reach for
 /// a doubtful one at all. The dice a combination lends are the implement's own level, whole.</para>
 ///
-/// <para>Read through <see cref="Of"/> at exactly two moments, both in
-/// <c>NarrativeController.ExecuteItemCombinationAsync</c>: <see cref="ToolProficiency.None"/> fails
-/// the combination outright with no critic call — there is no verdict a bodiless hand could pass —
-/// and otherwise the band is compared against the verdict the critic returned.</para>
+/// <para>Read through <see cref="Of"/> by <c>ToolCombinationRules.Resolve</c>:
+/// <see cref="ToolProficiency.None"/> fails the combination outright — there is no degree a bodiless
+/// hand could reach — and otherwise the band is compared against the one the fit's degree requires
+/// (<c>ToolCombinationRules.RequiredFor</c>).</para>
 /// </summary>
 public class ToolUsageProficiencyStat : DerivedStat
 {

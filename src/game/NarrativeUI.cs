@@ -17,7 +17,12 @@ namespace Cathedral.Game;
 /// </summary>
 public class NarrativeUI : TerminalPanelUI
 {
-    public NarrativeUI(TerminalHUD terminal) : base(terminal) { }
+    /// <summary>
+    /// The narration fills the terminal: no padding, and neither the world nor the sky is drawn
+    /// round it (<c>LocationTravelGameController.RunModeEnter</c>). The menus opened from it keep
+    /// their paddings and are windows over this map (<see cref="MapBackdrop"/>).
+    /// </summary>
+    public NarrativeUI(TerminalHUD terminal) : base(terminal, 0, 0, 0, 0) { }
 
     /// <summary>
     /// Render the header: the member played (left), whose ground they stand on (centre) and their
@@ -30,9 +35,10 @@ public class NarrativeUI : TerminalPanelUI
     public void RenderHeader(string memberName, int noeticPoints, int maxNoeticPoints,
         bool showNoeticPoints = true, bool? trespassing = null)
     {
+        if (Blackout) return;
         int headerY = _layout.TOP_PADDING;
         _terminal.Text(_layout.CONTENT_START_X, headerY, $"[{memberName.ToUpper()}]",
-                       Config.NarrativeUI.HeaderColor, Config.NarrativeUI.BackgroundColor);
+                       Config.NarrativeUI.HeaderColor, Ground);
 
         // Centre: the ground. Shown in both states rather than only as a warning, so its absence is
         // never mistaken for safety — the one fact that turns every act here into a crime.
@@ -42,7 +48,7 @@ public class NarrativeUI : TerminalPanelUI
             var fg = trespass ? Config.Colors.BrightPurple : Config.NarrativeUI.HistoryColor;
             int groundX = _layout.CONTENT_START_X
                         + (_layout.CONTENT_END_X - _layout.CONTENT_START_X - ground.Length) / 2;
-            _terminal.Text(groundX, headerY, ground, fg, Config.NarrativeUI.BackgroundColor);
+            _terminal.Text(groundX, headerY, ground, fg, Ground);
         }
 
         // Right: the noetic points, named. The markers alone were a row of unexplained circles — the
@@ -52,13 +58,13 @@ public class NarrativeUI : TerminalPanelUI
             const string label = "NOETIC ";
             int labelX  = _layout.CONTENT_END_X - (label.Length + 1 + maxNoeticPoints + 1);
             int markerX = labelX + label.Length + 1;
-            _terminal.Text(labelX, headerY, label, Config.NarrativeUI.HeaderColor, Config.NarrativeUI.BackgroundColor);
-            _terminal.Text(markerX - 1, headerY, "[", Config.NarrativeUI.StatusBarColor, Config.NarrativeUI.BackgroundColor);
+            _terminal.Text(labelX, headerY, label, Config.NarrativeUI.HeaderColor, Ground);
+            _terminal.Text(markerX - 1, headerY, "[", Config.NarrativeUI.StatusBarColor, Ground);
             for (int i = 0; i < maxNoeticPoints; i++)
                 _terminal.Text(markerX + i, headerY, Config.Symbols.NoeticPointMarker.ToString(),
                     i < noeticPoints ? Config.NarrativeUI.LoadingColor : Config.NarrativeUI.HistoryColor,
-                    Config.NarrativeUI.BackgroundColor);
-            _terminal.Text(markerX + maxNoeticPoints, headerY, "]", Config.NarrativeUI.StatusBarColor, Config.NarrativeUI.BackgroundColor);
+                    Ground);
+            _terminal.Text(markerX + maxNoeticPoints, headerY, "]", Config.NarrativeUI.StatusBarColor, Ground);
         }
 
         DrawHorizontalLine(_layout.TOP_PADDING + 1);
@@ -77,6 +83,23 @@ public class NarrativeUI : TerminalPanelUI
         int width = _layout.TERMINAL_WIDTH - _layout.RIGHT_PADDING - 1 - left;
         map.Render(_terminal, scene, here, period, left, _layout.CONTENT_START_Y, width, _layout.NARRATIVE_HEIGHT,
                    walker, follow: true, withheld, overlay: overlay);
+        DrawSideRails();
+    }
+
+    /// <summary>The map's legend, the cartouche in its corner (<see cref="NarrationLegend"/>); not
+    /// while a box is <paramref name="covered"/> over the map.</summary>
+    public void RenderLegend(bool covered)
+    {
+        if (Blackout || covered) { NarrationLegend.Forget(); return; }
+        NarrationLegend.Draw(_terminal, _layout.CONTENT_START_X, _layout.CONTENT_END_Y);
+    }
+
+    /// <summary>The middle cell of the legend's cartouche, for a script to point at; null in the blackout.</summary>
+    public (int X, int Y)? LegendCell()
+    {
+        if (Blackout) return null;
+        var (x, y, w, h) = NarrationLegend.Rect(_layout.CONTENT_START_X, _layout.CONTENT_END_Y);
+        return (x + w / 2, y + h / 2);
     }
 
     // The map is drawn in grounds as much as in glyphs, so it is darkened in place — hue kept —
@@ -84,10 +107,31 @@ public class NarrativeUI : TerminalPanelUI
     private const float MapShade = 0.38f;
     private bool _shaded;
 
+    /// <summary>
+    /// The whole terminal is black and nothing of the panel's own is drawn: no border, no header,
+    /// no status row, and not the sky behind the padding either — every cell is opaque. The
+    /// childhood is played so: a memory coming back in the dark, with the world, the sky and the
+    /// ordinary screen first seen when it is time to get up. The boxes a text is read in are drawn
+    /// as everywhere, and the line that says a mind is at work stays, alone on its row.
+    /// </summary>
+    public bool Blackout { get; set; }
+
+    protected override bool Chromeless => Blackout;
+
+    // The sky is drawn behind the narration (LocationTravelGameController.RunModeEnter): an empty
+    // cell lets it show through a lighter veil than a panel's. In the blackout every cell is black.
+    protected override Vector4 Ground => Blackout ? Config.Colors.Black : Config.NarrativeUI.SkyVeil;
+
+    // The map runs to the terminal's edges, so the screen is closed by a rail down each side.
+    protected override bool SideRails => !Blackout;
+
     public override void Clear()
     {
-        base.Clear();
         _shaded = false;
+        if (!Blackout) { base.Clear(); return; }
+        for (int y = 0; y < _layout.TERMINAL_HEIGHT; y++)
+            for (int x = 0; x < _layout.TERMINAL_WIDTH; x++)
+                _terminal.SetCell(x, y, ' ', Config.Colors.Black, Config.Colors.Black);
     }
 
     protected override void DimFrom(int startY)
@@ -134,11 +178,11 @@ public class NarrativeUI : TerminalPanelUI
     }
 
     /// <summary>
-    /// The box an act's result is read in, centred over the darkened map: SUCCESS or FAILURE on its
-    /// border, the act, then what it came to — one line each, marked and inked by whether it is a
+    /// The box an act's result is read in, centred over the darkened map: its <paramref name="title"/>
+    /// on its border (SUCCESS or FAILURE for an act), the act, then what it came to — one line each, marked and inked by whether it is a
     /// gain, a loss or neither — and a CONTINUE. Returns the button's region.
     /// </summary>
-    public (int X, int Y, int Width) RenderResultBox(bool succeeded, string act, IReadOnlyList<Outcome> chips, bool continueHovered)
+    public (int X, int Y, int Width) RenderResultBox(bool succeeded, string title, string act, IReadOnlyList<Outcome> chips, bool continueHovered)
     {
         DimContent();
         // As wide as its longest line asks, within the panel.
@@ -155,7 +199,7 @@ public class NarrativeUI : TerminalPanelUI
 
         _terminal.FillRect(x, y, width, height, ' ', Config.Colors.White, ground);
         _terminal.DrawBox(x, y, width, height, BoxStyle.Single, succeeded ? Config.Colors.DarkYellow : Config.Colors.DarkPurple, ground);
-        _terminal.Text(x + width / 2, y, succeeded ? " SUCCESS " : " FAILURE ", ink, ground, TextAlignment.Center);
+        _terminal.Text(x + width / 2, y, $" {title} ", ink, ground, TextAlignment.Center);
 
         int row = y + 2;
         foreach (var line in actLines)
@@ -169,6 +213,48 @@ public class NarrativeUI : TerminalPanelUI
             continueHovered ? Config.NarrativeUI.ContinueButtonHoverColor : Config.NarrativeUI.ContinueButtonColor,
             continueHovered ? Config.NarrativeUI.ContinueButtonHoverBackgroundColor : Config.NarrativeUI.ContinueButtonBackgroundColor);
         return (buttonX, buttonY, button.Length);
+    }
+
+    /// <summary>
+    /// The box that stands over the map when the played member's last noetic point is spent: a
+    /// title, why nothing else answers, and one button a row — the way out first, then each member
+    /// who can still act. Purple, as a loss is. Returns each button's cells, in order.
+    /// </summary>
+    public List<(int X, int Y, int Width)> RenderSpentBox(string title, string message, IReadOnlyList<string> buttons, int hovered)
+    {
+        DimContent();
+        // As wide as its line asks, so a short notice is one line and not a word left over on a
+        // second; a long one wraps within the same bounds.
+        int width = Math.Clamp(message.Length + 8, 40, Math.Min(72, _layout.CONTENT_WIDTH - 2));
+        int inner = width - 8;
+        var lines = WrapText(message, inner);
+        // Border, blank, the message, blank, a button a row with a blank between, blank, border.
+        int height = lines.Count + buttons.Count * 2 + 4;
+        int x = (_layout.TERMINAL_WIDTH - width) / 2;
+        int y = _layout.CONTENT_START_Y + (_layout.NARRATIVE_HEIGHT - height) / 2;
+        var ground = Config.NarrativeUI.BackgroundColor;
+
+        _terminal.FillRect(x, y, width, height, ' ', Config.Colors.White, ground);
+        _terminal.DrawBox(x, y, width, height, BoxStyle.Single, Config.Colors.DarkPurple, ground);
+        _terminal.Text(x + width / 2, y, title, Config.Colors.LightPurple, ground, TextAlignment.Center);
+
+        int row = y + 2;
+        foreach (var line in lines)
+            _terminal.Text(x + 4, row++, line, Config.Colors.LightGray85, ground);
+        row++;
+
+        var regions = new List<(int X, int Y, int Width)>();
+        for (int i = 0; i < buttons.Count; i++, row += 2)
+        {
+            string button = $"[ {buttons[i]} ]";
+            int buttonX = x + (width - button.Length) / 2;
+            bool over = i == hovered;
+            _terminal.Text(buttonX, row, button,
+                over ? Config.NarrativeUI.ContinueButtonHoverColor : Config.NarrativeUI.ContinueButtonColor,
+                over ? Config.NarrativeUI.ContinueButtonHoverBackgroundColor : Config.NarrativeUI.ContinueButtonBackgroundColor);
+            regions.Add((buttonX, row, button.Length));
+        }
+        return regions;
     }
 
     /// <summary>
@@ -196,5 +282,9 @@ public class NarrativeUI : TerminalPanelUI
     /// Render the footer status bar: where the member stands and the hour while nothing is happening,
     /// or what is.
     /// </summary>
-    public void RenderStatusBar(string message = "") => DrawStatusBar(message);
+    public void RenderStatusBar(string message = "")
+    {
+        // In the dark there is no status row: where the body is and what hour it is are not yet known.
+        if (!Blackout) DrawStatusBar(message);
+    }
 }

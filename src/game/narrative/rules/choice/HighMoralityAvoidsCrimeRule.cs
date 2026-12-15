@@ -24,7 +24,9 @@ public class HighMoralityAvoidsCrimeRule : IGoalChoiceRule
         var lawful = offered.Where(o => !CrimeGoals.IsCrime(o, ctx)).ToList();
         if (lawful.Count == offered.Count) return offered;
 
-        Console.WriteLine($"ChoiceRules: [{ctx.ModusMentis.DisplayName}] is principled — withholding "
+        if (!ctx.Probe)
+
+            Console.WriteLine($"ChoiceRules: [{ctx.ModusMentis.DisplayName}] is principled — withholding "
                           + $"{offered.Count - lawful.Count} illegal goal(s) of {offered.Count}.");
         return lawful;
     }

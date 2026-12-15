@@ -27,15 +27,14 @@ goal slay
 advance 12 180
 regions
 
-click observe "chicken"
-choose childhood_memory
+click observe "chicken" with childhood_memory
 advance 12 180
-click think "chicken"
-choose ripelore
+click think "chicken" with ripelore
 advance 12 180
-click tool 0
+click means
+advance 12 180
+click tool
 regions
-choose 0
 advance 12 180
 regions
 click act 1
@@ -53,14 +52,14 @@ advance 12 180
 regions
 
 goal cut
-click think "chicken"
-choose ripelore
+click think "chicken" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 
-click tool 0
+click tool
 regions
-choose 0
 advance 12 180
 regions
 click act 1

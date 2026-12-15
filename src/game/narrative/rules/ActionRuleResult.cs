@@ -18,7 +18,7 @@ public class ActionRuleResult
     /// The implement whose absence is the whole reason ("a knife", "a rod or a net"), when the
     /// refusal is one a tool would lift. Null for every other refusal. It changes two things: the
     /// refusal is narrated as a missing tool, said outright, and the action is left standing for
-    /// "Use Tool" rather than greyed out as impossible.
+    /// an implement to be reached for beside it rather than closed as impossible.
     /// </summary>
     public string? NeededTool { get; private init; }
 

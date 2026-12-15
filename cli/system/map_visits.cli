@@ -1,14 +1,15 @@
 # map visits — the areas stood in and the ways gone by are recorded, and outlive the visit
 #
-# AreaVisits writes them to the location's saved state, and the location map draws from them. The
-# Field–Rock Track runs past the Test Yard, so following it from the field to the rock records the
-# yard as SEEN — gone by, never stood in — and the track itself as the way taken: the plain ways it
-# ran beside are seen, not taken, so nobody can afterwards walk for nothing to an area they only
-# passed. Then the location is left and entered again: the scene is rebuilt from its factory on
-# arrival, and the record must come back with it — and walking out along the track must not have
-# turned the yard into ground stood on.
+# AreaVisits writes them to the location's saved state, and the location map draws from them. An
+# area is visited or unknown: a way looked at is a way seen, and the area at its far end stays
+# unknown until it is stood in. The Field–Rock Track runs past the Test Yard, so following it from the
+# field to the rock records the track itself as the way taken, and neither the yard it ran past nor
+# the plain ways beside it: nobody can afterwards walk for nothing to an area they only passed. Then
+# the location is left and entered again: the scene is rebuilt from its factory on arrival, and the
+# record must come back with it — and walking out along the track must not have turned the yard into
+# ground stood on.
 #
-# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --start-area "Test Field" --period dawn --observe-only "Field–Rock Track"
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --start-area "Test Field" --period dawn --observe-only "Field–Rock Track" --organs encephalon=2
 
 wait
 click menu New
@@ -23,21 +24,22 @@ expect-state map visited Test Field
 expect-no-state map visited Test Rock
 expect-no-state map taken
 
-# A look at the mud, the crossing to the wood: the way is seen, and the wood at its far end with it.
-click observe "Test Mud"
-choose childhood_memory
+# A look at the mud, the crossing to the wood: the way is seen, and the wood at its far end is not.
+click observe "Test Mud" with childhood_memory
 advance 12 180
-expect-state map seen Test Wood
+inspect map
+expect-state map seen-way Test Mud
+expect-no-state map visited Test Wood
 
 strategy succeed
 goal follow_path
 advance 12 180
 
-click observe "Field–Rock Track"
-choose childhood_memory
+click observe "Field–Rock Track" with childhood_memory
 advance 12 180
-click think "Field–Rock Track"
-choose ripelore
+click think "Field–Rock Track" with ripelore
+advance 12 180
+click means
 advance 12 180
 
 click act 0
@@ -50,15 +52,17 @@ expect Moved to: Test Rock
 inspect map
 expect-state map visited Test Rock
 expect-state map taken Field–Rock Track
-# The yard was gone by: seen, not visited, and the plain ways through it are not known ways.
-expect-state map seen Test Yard
+# The yard was gone by, never stood in: not visited, and the plain ways beside the track are neither
+# taken nor seen.
 expect-no-state map visited Test Yard
+expect-no-state map seen-way between Test Field and Test Yard
+expect-no-state map seen-way between Test Rock and Test Yard
 expect-no-state map taken between Test Field and Test Yard
 expect-no-state map taken between Test Rock and Test Yard
 # The move was shown on the map: the party walked the track's own line, from card to card.
 expect-state map walk from Test Field to Test Rock
 expect-state map via=line
-# The wood is off the path: seen from the field, never stood in, and no way to it taken.
+# The wood is off the path: its way seen from the field, never stood in, and no way to it taken.
 expect-no-state map visited Test Wood
 expect-no-state map taken Test Mud
 save roundtrip
@@ -75,10 +79,10 @@ wait mode LocationInteraction 60
 inspect map
 expect-state map visited Test Rock
 expect-state map taken Field–Rock Track
-expect-state map seen Test Yard
 expect-no-state map visited Test Yard
 expect-no-state map taken between Test Field and Test Yard
-# What an observation took in is seen, and only that: the Test Mud was looked at from the field, so
-# the wood is seen without ever being stood in.
-expect-state map seen Test Wood
+# What an observation took in is remembered, and only that: the Test Mud was looked at from the
+# field, so the way is seen, and the wood is not visited for it.
+expect-state map seen-way Test Mud
+expect-no-state map visited Test Wood
 quit

@@ -14,7 +14,7 @@ public enum ToolFailureKind
 {
     /// <summary>Not a refusal — the combination was accepted.</summary>
     None,
-    /// <summary>The critic judged the implement unequal to the act. The only kind an LLM was asked about.</summary>
+    /// <summary>What the implement can do does not meet what the act needs (<c>ToolFit</c>: of no use).</summary>
     WrongTool,
     /// <summary>The act admits of no implement at all, and this one carried no exception for it.</summary>
     Senseless,
@@ -30,7 +30,7 @@ public enum ToolFailureKind
     TooHeavy,
 }
 
-/// <summary>What combining this implement with this act comes to, before anything is asked of the critic.</summary>
+/// <summary>What combining this implement with this act comes to, before what it can do is weighed against the act.</summary>
 public enum ToolCombinationGate
 {
     /// <summary>The body has no craft in its hands at all. Nothing can be used for anything.</summary>
@@ -51,16 +51,16 @@ public enum ToolCombinationGate
     /// <summary>The act is struck with a fighting medium, and neither arm can bear this weapon.</summary>
     TooHeavy,
 
-    /// <summary>Nothing settles it here; the critic must judge the implement.</summary>
-    AskTheCritic,
+    /// <summary>Nothing settles it here: what the implement can do is weighed against what the act needs (<c>ToolFit</c>).</summary>
+    ByFit,
 }
 
 /// <summary>
 /// The whole of what is decided about a combined implement <b>without an LLM</b>, in one place.
 ///
-/// <para>Every gate but one ends the matter before a request is made, which is most of the point:
-/// the critic used to be asked whether an axe helps one listen to birdsong, and the answer was a
-/// second or two of inference to reach a conclusion the category already carried.</para>
+/// <para>Every gate but the last ends the matter before anything is scored: whether an axe helps
+/// one listen to birdsong is a conclusion the category already carries. The last is the fit
+/// (<c>ToolFit</c>), a table lookup; the item critic, a language model, once stood there.</para>
 ///
 /// <para><b>The order is load-bearing.</b> Proficiency is asked first because a body that can use
 /// nothing can also not use the thing it was handed, purpose or no — and that one line is the whole
@@ -77,26 +77,7 @@ public enum ToolCombinationGate
 public static class ToolCombinationRules
 {
     /// <summary>
-    /// What the critic's verdict must be for each band to proceed. A verdict absent from this table
-    /// never passes at any band — <c>cannot_serve</c>, <c>cannot_help</c>, <c>makes_no_sense</c> are
-    /// refusals about the implement rather than about the hand holding it.
-    ///
-    /// <para>The two trees are keyed together deliberately: <c>is_the_tool</c> and
-    /// <c>clearly_helps</c> are the same judgement asked of a required and an optional verb, and a
-    /// body that clears one clears the other.</para>
-    /// </summary>
-    private static readonly Dictionary<string, ToolProficiency> Threshold = new()
-    {
-        ["is_the_tool"]    = ToolProficiency.Low,
-        ["clearly_helps"]  = ToolProficiency.Low,
-        ["serves_well"]    = ToolProficiency.Medium,
-        ["plausibly_helps"] = ToolProficiency.Medium,
-        ["serves_poorly"]  = ToolProficiency.High,
-        ["detoured_use"]   = ToolProficiency.High,
-    };
-
-    /// <summary>
-    /// Everything decidable before the critic. <paramref name="verb"/> may be null when the action
+    /// Everything decidable before the fit is read. <paramref name="verb"/> may be null when the action
     /// carries no preselected verb, which is treated as an ordinary optional act.
     /// <paramref name="wieldable"/> is whether some hand of the acting body could bear the item
     /// (<see cref="PartyMember.CanWieldInSomeHand"/>); it is read only for a blow, since a weapon
@@ -108,7 +89,7 @@ public static class ToolCombinationRules
         if (proficiency == ToolProficiency.None) return ToolCombinationGate.NoProficiency;
 
         // A blow is struck with a fighting medium, and the set of things one strikes with is closed:
-        // a weapon, or the body. So both directions are settled here without a critic call — a sword
+        // a weapon, or the body. So both directions are settled here without reading the fit — a sword
         // is what attacking is done with whatever its MadeForVerbIds say, and no argument about a
         // lantern's heft makes it a weapon. See Verb.UsesFightingMedium.
         // A weapon heavier than either arm can bear is no more use in the blow than in the fight
@@ -122,14 +103,14 @@ public static class ToolCombinationRules
         if (IsMadeForOtherWork(verb, item))      return ToolCombinationGate.NotItsPurpose;
         if (verb?.ToolUse == ToolUsage.Excluded) return ToolCombinationGate.ExcludedVerb;
 
-        return ToolCombinationGate.AskTheCritic;
+        return ToolCombinationGate.ByFit;
     }
 
     /// <summary>
     /// Whether a carried item may be offered for combination with an action at all: a tool, a weapon,
     /// or anything declaring what it was made for — and never a container holding something, since
-    /// combining it would mean putting its contents down. The narration's "Use Tool" row offers
-    /// exactly these.
+    /// combining it would mean putting its contents down. The implements beside a waiting act
+    /// are drawn from exactly these.
     /// </summary>
     public static bool IsCombinable(Item item)
         => (item.Category is ItemCategory.Tool or ItemCategory.Weapon || item.MadeForVerbIds.Count > 0
@@ -165,18 +146,17 @@ public static class ToolCombinationRules
         => item.MadeForVerbIds.Count > 0
         && (verb == null || !item.MadeForVerbIds.Contains(verb.VerbId));
 
-    /// <summary>The band a critic verdict demands, or null when no band clears it.</summary>
-    public static ToolProficiency? RequiredFor(string chosenId)
-        => Threshold.TryGetValue(chosenId ?? "", out var band) ? band : null;
-
     /// <summary>
-    /// Whether a body of this band may act on this verdict. A verdict the table does not know is a
-    /// refusal about the implement and never clears — including any id a re-authored tree introduces
-    /// without updating the table, which fails closed rather than passing silently.
+    /// The skill of the hands a thing must find to serve, by how well it suits the work
+    /// (<see cref="Fit.ToolFit"/>): a thing apt for it serves any trained hand, a proper one a
+    /// practised hand, a makeshift one only a master's. Null for a thing of no use: no hand makes
+    /// it serve.
     /// </summary>
-    public static bool VerdictClears(string chosenId, ToolProficiency proficiency)
+    public static ToolProficiency? RequiredFor(Fit.ToolDegree degree) => degree switch
     {
-        var required = RequiredFor(chosenId);
-        return required != null && proficiency >= required;
-    }
+        Fit.ToolDegree.Apt       => ToolProficiency.Low,
+        Fit.ToolDegree.Proper    => ToolProficiency.Medium,
+        Fit.ToolDegree.Makeshift => ToolProficiency.High,
+        _                        => null,
+    };
 }

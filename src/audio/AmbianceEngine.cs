@@ -18,10 +18,13 @@ internal interface IMusicEngine : IDisposable
     void SetMood(MusicMoodState mood);
     void SetActiveTrackCount(int count);
     void Transition(float silenceSeconds);
+    /// <summary>Somebody confronts the party in the place being played: its standoff, until told otherwise.</summary>
+    void SetStandoff(bool on);
     void TriggerGameEvent(GameEventType evt);
     void PlaySoundEffect(SoundEffectType sfx);
     void SetMasterMusicVolume(float v01);
     void SetMasterSfxVolume(float v01);
+    void SetMusicWear(bool on);
 }
 
 /// <summary>Which composer and instrument play the music (<c>--music-engine</c>).</summary>
@@ -89,7 +92,12 @@ public sealed class AmbianceEngine : IDisposable
     public void SetFilter(MusicFilter filter) { _asked = _asked with { Filter = filter }; _engine.SetFilter(filter); }
 
     /// <summary>Sets the target mood; the music glides toward it over a few seconds.</summary>
-    public void SetMood(MusicMoodState mood) { _asked = _asked with { Mood = mood, Night = false }; _engine.SetMood(mood); }
+    public void SetMood(MusicMoodState mood)
+    {
+        if (_asked.Confronted) _engine.SetStandoff(false);
+        _asked = _asked with { Mood = mood, Night = false, Confronted = false };
+        _engine.SetMood(mood);
+    }
 
     /// <summary>
     /// Whether the place whose mood was last set is being played at night: its
@@ -100,8 +108,26 @@ public sealed class AmbianceEngine : IDisposable
     {
         if (_asked.Night == night) return;
         _asked = _asked with { Night = night };
-        if (_asked.Mood is { } m) _engine.SetMood(night ? m.AtNight() : m);
+        if (_asked.Mood is { } m) _engine.SetMood(Variant(m, _asked));
     }
+
+    /// <summary>
+    /// Whether somebody confronts a member of the party in the place whose mood was last set. The
+    /// music is then that place's <b>standoff</b>: an idiom of its own (the composer's, see the
+    /// music skill's idioms) in the place's neighbouring key — a drum that beats like a heart, low
+    /// strings creeping a semitone, a hollow dark pad, a few cold notes. It begins on a short
+    /// silence and ends through the ordinary bridge back to the place. Any new
+    /// <see cref="SetMood"/> is no confrontation again.
+    /// </summary>
+    public void SetConfronted(bool confronted)
+    {
+        if (_asked.Confronted == confronted) return;
+        _asked = _asked with { Confronted = confronted };
+        _engine.SetStandoff(confronted);
+    }
+
+    /// <summary>The place's mood as the request plays it: at night. A standoff is not a mood but an idiom over it.</summary>
+    public static MusicMoodState Variant(MusicMoodState mood, MusicRequest r) => r.Night ? mood.AtNight() : mood;
 
     /// <summary>Sets the number of active tracks (0–4).</summary>
     public void SetActiveTrackCount(int count) { _asked = _asked with { Tracks = count }; _engine.SetActiveTrackCount(count); }
@@ -118,7 +144,7 @@ public sealed class AmbianceEngine : IDisposable
     /// it), the track count and the filter. The pause menu takes it on the way in and hands it back
     /// to <see cref="Restore"/> on the way out, since resuming a phase does not set the music again.
     /// </summary>
-    public readonly record struct MusicRequest(MusicMoodState? Mood, int Tracks, MusicFilter Filter, bool Night = false);
+    public readonly record struct MusicRequest(MusicMoodState? Mood, int Tracks, MusicFilter Filter, bool Night = false, bool Confronted = false);
 
     private MusicRequest _asked = new(null, -1, MusicFilter.None);
 
@@ -129,6 +155,7 @@ public sealed class AmbianceEngine : IDisposable
     {
         if (r.Mood is { } m) SetMood(m);
         SetNight(r.Night);
+        SetConfronted(r.Confronted);
         if (r.Tracks >= 0) SetActiveTrackCount(r.Tracks);
         SetFilter(r.Filter);
     }
@@ -171,6 +198,15 @@ public sealed class AmbianceEngine : IDisposable
 
     /// <summary>Sets the master sound-effects volume (0..1): the stings and the UI ticks.</summary>
     public void SetMasterSfxVolume(float v01) => _engine.SetMasterSfxVolume(v01);
+
+    /// <summary>
+    /// The music as a worn copy (reduced rate and bits, rare tape faults: <see cref="Music.Wear"/>)
+    /// or clean. Applies at once. The Settings screen's WORN row; <c>--music-clean</c> for a run.
+    /// </summary>
+    public void SetMusicWear(bool on) { MusicWear = on; _engine.SetMusicWear(on); }
+
+    /// <summary>Whether the music is worn now: what the Settings row shows.</summary>
+    public bool MusicWear { get; private set; } = !Config.Debug.MusicClean;
 
     public void Dispose() => _engine.Dispose();
 }

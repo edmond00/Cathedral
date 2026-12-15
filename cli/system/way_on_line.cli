@@ -28,30 +28,32 @@ expect-state symbols click observe hostile in "Test Den" x1 (disabled)
 # Nor can a way neither of whose ends can be walked to.
 expect-state symbols click observe "the way to Test Den" in "Test Wood" (way) (disabled)
 
-# Under the pointer an unknown way says no more than that, on the clickable ground.
+# Under the pointer an unknown way is named by nothing but the mind that would look at it, on
+# the clickable ground: its symbol says what it is.
 point observe "Test Field"
-wait 1
-expect-state pointer-label ground=yellow text=observe · an unknown way
-point observe "Test Den"
-wait 1
-expect-state pointer-label text=a way · no known way there
+wait
+expect-state pointer-label ground=yellow text=Childhood Reminescence
+# A way that leaves another area is only a mark on its line, and draws no symbol to point at:
+# it is looked at from the roots of that area's own tree, once the member stands there.
 
 # Observed, the way is the root of a tree hung from its line; the mind was asked for that way and no other.
 strategy succeed
 goal move
-click observe "Test Field"
-choose childhood_memory
+click observe "Test Field" with childhood_memory
 advance 12 180
 expect-state trees element "the way to Test Field"
 expect-no-state symbols click observe "the way to Test Field"
+# Its ? names the mind that would think of it. Butchery once claimed it, when a will was offered on
+# any equally short way; its one course now begins on the chicken in the yard.
 point think "Test Field"
-wait 1
-expect-state pointer-label text=think about the way to the test field
+wait
+expect-state pointer-label text=Gluttony
 
 # Walked, the member stands at its other end, and the same tree is the way back to the yard: one
 # way, seen from where the member stands.
-click think "Test Field"
-choose ripelore
+click think "Test Field" with ripelore
+advance 12 180
+click means
 advance 12 180
 click act 0
 advance 12 180
@@ -65,6 +67,6 @@ expect-no-state trees element "the way to Test Field"
 
 # The way out is a symbol like the rest.
 point exit
-wait 1
+wait
 expect-state pointer-label ground=yellow text=LEAVE
 quit

@@ -1,0 +1,30 @@
+# means — what the click would refuse is refused by the means, before any act exists
+#
+# The wolf in the Test Den is an enemy in the same area, so UnderThreatImpossibleRule refuses any act
+# that is not about facing it, unless the means is discreet. That is a rule of action, the roll's —
+# and it is probed when the means are ranked, so a means it would stop ranks behind the others and,
+# asked, refuses with the threat's reason. No act is left waiting to be refused on the roll.
+#
+# Woodcraft is pinned as the means (it observes, and is not discreet).
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --location-type test --location-id 0 --npc-static --start-area "Test Den" --period noon --observe-only wolf --grant-mm woodcraft --means-only woodcraft
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+advance 12 180
+strategy succeed
+goal examine
+click observe hostile with childhood_memory
+advance 12 180
+click think "wolf" with ripelore
+advance 12 180
+click means
+advance 12 180
+expect-state trees refusal mind=woodcraft
+expect-state texts "threat"
+expect-no-state trees act state=waiting
+quit
