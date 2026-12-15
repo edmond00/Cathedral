@@ -139,8 +139,12 @@ public sealed class LocationMap
     /// <summary>The picture's rows on a menu's card, 18 wide: about the scene's proportions.</summary>
     private const int MenuStripRows = 6;
     private int AreaPitchX => BoxW + (Narration ? 8 : 10);
-    /// <summary>Rows left above a card of the narration's map for the tree growing from it.</summary>
-    private const int TreeRoom = 9;
+    /// <summary>
+    /// Rows left above a card of the narration's map for the tree growing from it. It was 9, and a
+    /// tree of four or five observations had to be packed into the seven rows over the card, its
+    /// branches a row apart and their links climbing side by side; the map pans, so room is cheap.
+    /// </summary>
+    internal const int TreeRoom = 14;
     private int AreaPitchY => BoxH + (Narration ? TreeRoom : 4);
     private int SectionPadX => Narration ? 2 : 4;
     private int SectionPadTop => Narration ? 2 : 3;

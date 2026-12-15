@@ -363,6 +363,7 @@ public partial class NarrativeController
         var tree = Mind.Roots.ToList();
         foreach (var act in tree.SelectMany(r => r.SelfAndDescendants()).Where(n => n.IsWaitingAct))
             act.State = ActState.Lapsed;
+        SettleBygone(tree, remembered);
 
         AdoptScene(next);
         Mind.Roots.AddRange(tree);
@@ -370,6 +371,35 @@ public partial class NarrativeController
         ApplyTimePeriod(TimePeriod.Morning);
         Console.WriteLine($"NarrativeController: scene replaced with reminescence '{next.CurrentReminescenceId}', "
                         + $"hung from '{remembered.Element?.DisplayName}'");
+    }
+
+    // The nodes of closed memories that led nowhere, and every node already weighed for it.
+    private readonly HashSet<ThoughtNode> _bygone = new(), _weighed = new();
+
+    /// <summary>
+    /// Whether a node is of a closed memory and led nowhere: a fragment of it that was not the one
+    /// remembered, with all that was made of it, and under the one remembered a thought that came to
+    /// no remembering and an act that lapsed. Drawn grey and left dark under the pointer: the eye
+    /// follows the branch that grew.
+    /// </summary>
+    private bool Bygone(ThoughtNode node) => _scene.Phase == NarrationPhase.ChildhoodReminescence && _bygone.Contains(node);
+
+    /// <summary>Weighs, as a memory closes, every node of it not yet weighed (see <see cref="Bygone"/>).</summary>
+    private void SettleBygone(List<ThoughtNode> tree, ThoughtNode remembered)
+    {
+        foreach (var node in tree.SelectMany(r => r.SelfAndDescendants()))
+        {
+            if (!_weighed.Add(node) || ReferenceEquals(node, remembered)) continue;
+            bool led = node.SelfAndDescendants().Any(n => ReferenceEquals(n, remembered) || n.Kind == ThoughtNodeKind.Success);
+            bool spent = node.Kind switch
+            {
+                ThoughtNodeKind.Element  => !led,
+                ThoughtNodeKind.Thought  => !led,
+                ThoughtNodeKind.Act      => node.State == ActState.Lapsed,
+                _                        => node.Parent != null && _bygone.Contains(node.Parent),
+            };
+            if (spent) _bygone.Add(node);
+        }
     }
 
     // ── The get-up ───────────────────────────────────────────────────────────

@@ -831,7 +831,7 @@ described in places below; their layout engine is the same, turned upward.
   (`Hanging`, a one-symbol list keyed `(parent, "leaf", symbol)`), and fans off its node the same
   way. The shelf (`└◇─◇─?`) is only the older flat layout's.
 - **A branch off the trunk is tried in the room over the card first** (`TrunkTries`,
-  `TrunkRoomRows` = 7, the rows up to the card above): on its own side, then the other, its leaves
+  `TrunkRoomRows` = `TreeRoom` − 2 = 12, the rows up to the card above): on its own side, then the other, its leaves
   each on a branch fanning off its node; then the same with each node's leaves on a **comb**
   (`_compact`, `Comb`, `DrawComb`): one line out of the node along its row and a short branch up
   from it to each leaf on the row above — still an end of its own for each, in two rows; only then
@@ -921,7 +921,12 @@ the stroke joining it and its whole subtree fit (`Lay`, with a budget past which
 where it first fits). What is taken is a grid (`_occ`): the cards and the ring round them, the
 sections' edges and titles, the ways' symbols, the way out, and every tree laid before, notes
 included (`ReserveNote` holds the cells a note will be written in). A place among other nodes costs
-more (`Crowd`), so branches keep air between them. A card's elements branch off the stem under its
+more (`Crowd`, two cells round, double for a symbol), and **no symbol stands within a row and two
+columns of another** (`Spaced`, `NodeCell`): siblings stacked a row apart, their links climbing side
+by side, read as one tangle, and a line seemed to end on nothing. Only where a branch fits nowhere
+with that air is it laid without it (`_loose`, the first try of `Force`), before being forced over
+whatever is there. `TreeRoom` is 14 rows for it (it was 9: a tree of four or five observations was
+packed into seven rows; the map pans). A card's elements branch off the stem under its
 root, rows downward; a way's tree off a stem from its symbol. When an element fits nowhere it is
 left out and the stem ends on `+N` — unless something under it still answers a click, in which case
 it is put where it must stand (`Force`). Nothing clickable is ever what is cut.
@@ -1372,7 +1377,12 @@ still names a fragment (`click observe "a scream"`), which pins that one observa
   - **What is behind is a record.** Its elements are of scenes that are gone, so nothing of it is
     located: no `?`, no fragment of an old memory to look at, and an act left waiting on a fragment
     that was not the one remembered is `Lapsed` in `ReplaceMemory`. The texts stay to be read under
-    the pointer.
+    the pointer. **What led nowhere is bygone** (`Bygone`, `SettleBygone`, weighed as each memory
+    closes): a fragment that was not the one remembered with all that was made of it, and under the
+    one remembered a thought that came to no remembering and a lapsed act. It is drawn grey, and the
+    pointer neither inverts it nor lights its branch, nor ticks (`MapFrame.Bygone`); its label and
+    text are still read. `inspect trees` adds `bygone=yes`; `point node <name>` puts the pointer on
+    any element or act of the trees, a record included.
   - **The labels are short, as in a visit** (`ShortLabels`, `ByLook`): a fragment, a `?` or a means
     says only the mind that would answer, "Childhood Reminescence"; an act says its text.
   - **A will is not asked here** (`Askable`, behind `ObservingMinds` / `ThinkingMinds`): a will

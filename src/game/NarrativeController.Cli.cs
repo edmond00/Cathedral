@@ -343,6 +343,15 @@ public partial class NarrativeController
                 var element = Best(Mind.ElementNodes.Where(n => Locate(n) != null && !FoldedAway(n)), n => MatchRank(NamesOf(n), name));
                 return element != null ? (new KnotSymbol(element), null) : (null, $"no observed element named '{name}'");
             }
+            case "node":
+            {
+                // Any element or act drawn on the trees, a record included (a lapsed act, a fragment
+                // of a closed memory): pointed at, for its label, its light and its text.
+                var node = Best(Mind.AllNodes.Where(n => !FoldedAway(n) && n.Kind is ThoughtNodeKind.Element or ThoughtNodeKind.Act),
+                                n => n.Kind == ThoughtNodeKind.Act ? MatchRank(new[] { n.Action!.ActionText, n.Action.Verb.VerbId }, name)
+                                                                   : MatchRank(NamesOf(n), name));
+                return node != null ? (new NodeSymbol(node), null) : (null, $"no node named '{name}'");
+            }
             case "fold":
             {
                 var element = Best(Mind.ElementNodes.Where(n => Locate(n) != null && !FoldedAway(n)), n => MatchRank(NamesOf(n), name));
@@ -847,6 +856,8 @@ public partial class NarrativeController
                         outp.Add($"tree {pad}{node.Kind.ToString().ToLowerInvariant()} mind={node.Mind?.ModusMentisId ?? "-"}");
                         break;
                 }
+                // A node of a closed memory that led nowhere is drawn grey and answers no pointer light.
+                if (Bygone(node)) outp[^1] += " bygone=yes";
                 foreach (var child in node.Children) Describe(child, depth + 1);
             }
         }

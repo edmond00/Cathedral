@@ -159,6 +159,9 @@ Run `help` for the authoritative list. The essentials:
   point knot <name>         hover the knot (•) on the card's frame where an observed element
                             stood: its whole branch is lit. `inspect map` reads `map lit
                             spots=<n>`, the spots of the tree the pointer lights
+  point node <name>         hover any element or act on the trees, a record included (a lapsed act,
+                            a fragment of a closed memory): an element by its name, an act by a word
+                            of its text. For what `point act` cannot reach (it finds waiting acts only)
   point dialogue <who|last> hover a conversation kept on the trees (the « under the outcome of
                             the act that opened it), by whom it was with — name, role or
                             archetype id — or the latest. The reading box then holds the replies

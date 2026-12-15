@@ -84,6 +84,16 @@ expect-no-state symbols click observe thing in "A Memory"
 expect-no-state symbols click think
 expect-no-state symbols click act
 expect-state trees act state=lapsed verb=remember
+# ...and what led nowhere is bygone: grey, and the pointer lights nothing of it. What was
+# remembered still lights its branch.
+expect-state trees element a whisper kind=thing area=- observer=childhood_reminescence bygone=yes
+expect-no-state trees element a scream kind=thing area=A Memory observer=childhood_reminescence bygone
+point node "a whisper"
+wait
+expect-state map map lit spots=0
+point node "a scream"
+wait
+expect-no-state map map lit spots=0
 expect-no-state trees act state=waiting
 
 # --- and its texts are still there to be read ---

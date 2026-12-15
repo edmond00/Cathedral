@@ -29,8 +29,8 @@ expect-no-state trees element
 regions
 expect-state noetic points=6/6
 
-# The arrow keys pan it. The section's tab is off the left edge while the view is centred on the
-# yard, and comes into view as the map moves right under it.
+# The arrow keys pan it. The section's tab is off the top left while the view is centred on the
+# yard (the rows over each card are room for its tree), and comes into view as the map moves under it.
 expect-not Test Grounds
 key Left
 key Left
@@ -42,6 +42,16 @@ key Left
 key Left
 key Left
 key Left
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
 wait
 expect Test Grounds
 

@@ -355,6 +355,7 @@ public partial class NarrativeController
             ElementGlyph = node => node.Element is Scene.GetUp.SelfPointOfInterest ? Config.GlyphSphere.ProtagonistChar
                                                                                     : ElementKinds.Glyph(KindOf(node)),
             IsHostile    = node => KindOf(node) == ElementKind.Hostile,
+            Bygone       = Bygone,
             Contents     = ContentsOf,
             Stubs        = StubsOf,
             Means        = MeansOf,
@@ -870,7 +871,7 @@ public partial class NarrativeController
         {
             _hovered = under;
             // The tick is for what answers the pointer: a click, or a text to read.
-            if (under != null && (under is NodeSymbol or KnotSymbol || IsEnabled(under))) PlayHoverSound();
+            if (under != null && (under is NodeSymbol { Node: var n } && !Bygone(n) || under is KnotSymbol || IsEnabled(under))) PlayHoverSound();
         }
 
         // A card a click would walk to is lit, and ticks as the pointer comes onto it. A symbol on

@@ -146,7 +146,8 @@ public sealed partial class MapTreeOverlay
     private Lit LitChain(List<Spot> spots)
     {
         var chain = new HashSet<Spot>();
-        if (Frame.Hovered is not { } hovered) return new Lit(chain, int.MaxValue, null);
+        if (Frame.Hovered is not { } hovered || hovered is NodeSymbol { Node: var bygone } && Frame.Bygone(bygone))
+            return new Lit(chain, int.MaxValue, null);
         if (hovered is KnotSymbol knot)
         {
             var branch = spots.FirstOrDefault(s => ReferenceEquals(s.Item, knot.Root));

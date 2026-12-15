@@ -59,6 +59,8 @@ public sealed partial class MapTreeOverlay
     // Owner of a taken cell: Solid for a node, a note, a run; a parent's id for its own stem, which
     // its other children may share.
     private const int Solid = 0;
+    // A cell a symbol of a tree stands on: taken as Solid is, and kept clear round (Spaced).
+    private const int NodeCell = -1;
     private readonly Dictionary<(int X, int Y), int> _occ = new();
     private readonly List<(int X, int Y)> _occLog = new();
     private int _owners;
@@ -191,7 +193,7 @@ public sealed partial class MapTreeOverlay
     }
 
     /// <summary>The rows over a card a branch of its trunk tries first: the room up to the card above it.</summary>
-    private const int TrunkRoomRows = 7;
+    private const int TrunkRoomRows = LocationMap.TreeRoom - 2;
 
     /// <summary>
     /// While set, a node's leaves (its <c>?</c>, its means, its implements) are laid on a comb
@@ -199,6 +201,9 @@ public sealed partial class MapTreeOverlay
     /// branch takes where the room over the card is too small for it spread out.
     /// </summary>
     private bool _compact;
+
+    /// <summary>While set, a symbol may stand without the air <see cref="Spaced"/> keeps round it: the last try before one is forced.</summary>
+    private bool _loose;
 
     /// <summary>How a branch off the trunk is tried, in order: (side, leaves gathered, in the room over the card only).</summary>
     private static IEnumerable<(int Side, bool Compact, bool Room)> TrunkTries(int d)
@@ -258,10 +263,29 @@ public sealed partial class MapTreeOverlay
     private float Crowd(int x, int y)
     {
         float c = 0;
-        for (int dy = -1; dy <= 1; dy++)
-            for (int dx = -1; dx <= 2; dx++)
-                if ((dx != 0 || dy != 0) && _occ.ContainsKey((x + dx, y + dy))) c += dy == 0 ? 0.4f : 0.9f;
+        for (int dy = -2; dy <= 2; dy++)
+            for (int dx = -2; dx <= 3; dx++)
+            {
+                if ((dx == 0 && dy == 0) || !_occ.TryGetValue((x + dx, y + dy), out var who)) continue;
+                bool near = Math.Abs(dy) <= 1 && dx >= -1 && dx <= 2;
+                float w = near ? (dy == 0 ? 0.8f : 1.6f) : 0.35f;
+                c += who == NodeCell ? 2 * w : w;
+            }
         return c;
+    }
+
+    /// <summary>
+    /// Whether a symbol may stand at the cell for the symbols already laid: none on its row within
+    /// two cells, none on the rows above and below within two cells. Siblings stacked a row apart,
+    /// their links climbing side by side, read as one tangle; a row and two columns of air between
+    /// any two symbols is what lets each be seen on a branch of its own.
+    /// </summary>
+    private bool Spaced(int x, int y)
+    {
+        for (int dy = -1; dy <= 1; dy++)
+            for (int dx = -2; dx <= 2; dx++)
+                if ((dx != 0 || dy != 0) && _occ.TryGetValue((x + dx, y + dy), out var who) && who == NodeCell) return false;
+        return true;
     }
 
     /// <summary>
@@ -345,9 +369,13 @@ public sealed partial class MapTreeOverlay
             if (s.Item is Comb)
                 // The comb's line along its row, and its leaves on the row above, a cell apart.
                 for (int i = 0; i < width && fits; i++)
-                    fits = Open(cx + s.Dir * i, cy, H) && (i % 2 == 1 || Open(cx + s.Dir * i, cy - 1, 0));
+                    fits = Open(cx + s.Dir * i, cy, H) && (i % 2 == 1 || Open(cx + s.Dir * i, cy - 1, 0) && (_loose || Spaced(cx + s.Dir * i, cy - 1)));
             else
-                for (int i = 0; i < width && fits; i++) fits = Open(cx + s.Dir * i, cy, i % 2 == 1 && s.Item is List<MapSymbol> ? H : 0);
+                for (int i = 0; i < width && fits; i++)
+                {
+                    bool between = i % 2 == 1 && s.Item is List<MapSymbol>;
+                    fits = Open(cx + s.Dir * i, cy, between ? H : 0) && (between || _loose || Spaced(cx + s.Dir * i, cy));
+                }
             if (!fits || !LinkOpen(s, cx, cy, owner)) continue;
 
             int mark = _occLog.Count;
@@ -365,6 +393,16 @@ public sealed partial class MapTreeOverlay
     /// <summary>Puts a spot where it must stand when no place fits: under its parent, over whatever is there.</summary>
     private bool Force(Spot s, int owner, int childX, IReadOnlyList<int>? rows)
     {
+        // First anywhere it fits without the air round it (Spaced), everything under it laid the
+        // same way: crowded is better than standing over a card or on top of another branch.
+        if (!_loose)
+        {
+            _loose = true;
+            int budget = _budget;
+            _budget = LayBudget;
+            try { if (Lay(s, owner, first: false, childX, rows)) return true; }
+            finally { _loose = false; _budget = budget; }
+        }
         if (s.Port != null)
         {
             if (rows == null || rows.Count == 0) return false;
@@ -383,8 +421,9 @@ public sealed partial class MapTreeOverlay
     {
         for (int i = 0; i < s.Width; i++)
         {
-            Take(s.X + s.Dir * i, s.Y, Solid);
-            if (s.Item is Comb && i % 2 == 0) Take(s.X + s.Dir * i, s.Y - 1, Solid);
+            bool symbol = s.Item is not Comb && (i % 2 == 0 || s.Item is not List<MapSymbol>);
+            Take(s.X + s.Dir * i, s.Y, symbol ? NodeCell : Solid);
+            if (s.Item is Comb && i % 2 == 0) Take(s.X + s.Dir * i, s.Y - 1, NodeCell);
         }
     }
 

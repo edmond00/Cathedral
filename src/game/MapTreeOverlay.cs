@@ -199,6 +199,12 @@ public sealed class MapFrame
     public required Func<ThoughtNode, char> ElementGlyph { get; init; }
     /// <summary>Whether the element counts the played member an enemy.</summary>
     public required Func<ThoughtNode, bool> IsHostile { get; init; }
+    /// <summary>
+    /// Whether a node is of a memory that has closed and led nowhere (the childhood): a fragment
+    /// looked at or thought about and not the one remembered. Drawn grey; the pointer neither
+    /// lights it nor its branch, and it does not tick.
+    /// </summary>
+    public Func<ThoughtNode, bool> Bygone { get; init; } = _ => false;
     /// <summary>What an element node holds that is disclosed and not yet observed.</summary>
     public required Func<ThoughtNode, IReadOnlyList<NarrativeAnchor>> Contents { get; init; }
     /// <summary>Which stubs an element node shows.</summary>
@@ -414,7 +420,7 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
     }
 
     /// <summary>How far up from its base the tree's trunk may branch, in rows.</summary>
-    private const int MaxTreeRows = 18;
+    private const int MaxTreeRows = 24;
     /// <summary>How many subtrees a tree may try and give up before it lays the rest where they first fit.</summary>
     private const int LayBudget = 400;
 
@@ -653,7 +659,7 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         _                       => Config.Symbols.MapRefusal,
     };
 
-    private Vector4 NodeInk(ThoughtNode node, bool live) => node.Kind switch
+    private Vector4 NodeInk(ThoughtNode node, bool live) => Frame.Bygone(node) ? DisabledInk : node.Kind switch
     {
         ThoughtNodeKind.Element => Frame.IsHostile(node) ? Config.Colors.LightPurple : Config.Colors.White,
         ThoughtNodeKind.Act when node.State == ActState.Waiting
@@ -691,7 +697,8 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         // Under the pointer a symbol is inverted when a click would act on it or it has a text to
         // read; one that answers nothing stays as it is, and only its label says why.
         if (_alarm && enabled) _lit.Add((x, y));
-        if (Equals(symbol, Frame.Hovered) && (enabled || symbol is NodeSymbol or KnotSymbol)) canvas.Put(x, y, glyph, HoverInk, HoverGround);
+        if (Equals(symbol, Frame.Hovered) && (enabled || symbol is NodeSymbol { Node: var n } && !Frame.Bygone(n) || symbol is KnotSymbol))
+            canvas.Put(x, y, glyph, HoverInk, HoverGround);
         // The root of an area's tree is drawn as the trunk is, with no ground of its own: on the
         // lit ground its line-coloured glyph was a brown square with nothing legible in it. It
         // still answers the pointer (inverted above) and the click.
