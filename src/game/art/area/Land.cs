@@ -36,6 +36,8 @@ public sealed class Land
     public readonly float K;
     public float Horizon;
     public (float x, float y, float r, Sky.Daylight light) Sun = (-100, -100, 1, Sky.Daylight.Veil);
+    /// <summary>Whether the sky shows its jellyfish at this hour (<see cref="Sky.Jellyfish"/>).</summary>
+    public bool Jelly;
     public readonly List<string> Notes = new();
 
     // The location's landmark (Landmarks), drawn once, before the first near thing painted after the
@@ -73,12 +75,15 @@ public sealed class Land
         if (bodies)
         {
             var s = Sky.Heavens(C, Tod, Horizon);
-            Sun = s;
+            Sun = (s.x, s.y, s.r, s.light);
+            Jelly = s.jelly;
             string cap = Sky.Caption(s.light, Tod);
             if (cap.Length > 2) Notes.Add(cap[2..]);
+            if (s.jelly) Notes.Add(Sky.JellyNote);
         }
+        // The jellyfish is seen on clear nights: the clouds thin out under it.
         if (clouds > 0)
-            Sky.Clouds(C, Tod, 1, Horizon * 0.85f, Tod == Tod.Night ? clouds * 0.8f : clouds,
+            Sky.Clouds(C, Tod, 1, Horizon * 0.85f, Tod == Tod.Night ? clouds * (Jelly ? 0.3f : 0.8f) : clouds,
                 Tod == Tod.Night || !bodies ? null : (Sun.x, Sun.y, Sun.r));
     }
 

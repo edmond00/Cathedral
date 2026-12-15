@@ -55,7 +55,12 @@ makes three hundred pictures one game:
 - **`Light(tod)`**: `K` (brightness), `Y`/`P` (the hour's tint), `Indoor` (ambient through openings).
   Read them (`l.Li.K`, `l.Li.Tint(y, p)`); never switch on the hour to invent a light of your own.
 - **`Sky`**: every outdoor picture has the same sky — `l.Heavens(horizon, clouds)` — with the sun,
-  the moon or the day's veil (small suns, a rare hatched day-egg) chosen by the seed.
+  the moon or the day's veil (small suns, a rare hatched day-egg) chosen by the seed. One sky in
+  about sixteen (`Sky.JellyChance`) also holds a giant jellyfish of the cosmic sea, the lore's "faint
+  drifting veil": drawn at night, a ghost at dawn and dusk, gone by day (`PlanJellyfish`,
+  `DrawJellyfish`, its own stream; the lesser bodies keep clear of its bell, and the night's clouds
+  thin under it). It needs a sky at least a quarter of the picture high. To find seeds that have one,
+  render a run of seeds at night and look for "jellyfish" in the captions.
 
 ## One seed is one place
 
