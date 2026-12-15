@@ -41,6 +41,7 @@ internal sealed class UiSfxPlayer : IUiSfx
     private nint _glyphPtr;
     private float _volume = 1f;
     private bool _disposed;
+    private readonly GlyphVoice _glyphVoice = new();
 
     public UiSfxPlayer()
     {
@@ -79,6 +80,7 @@ internal sealed class UiSfxPlayer : IUiSfx
         _transitionPtr = _transitionHandle.AddrOfPinnedObject();
         _glyphHandle = GCHandle.Alloc(BuildWav(GlyphSamples(_volume), SfxSampleRate), GCHandleType.Pinned);
         _glyphPtr = _glyphHandle.AddrOfPinnedObject();
+        _glyphVoice.SetSamples(GlyphSamples(_volume));
     }
 
     // Both ticks go through WinMM rather than the MIDI device, so --silent (which works by opening no
@@ -110,12 +112,16 @@ internal sealed class UiSfxPlayer : IUiSfx
     }
 
     /// <summary>
-    /// Play the glyph tick. WinMM plays one sound at a time, so a run of them cuts each other short,
-    /// which is what a fast typewriter sounds like anyway; the caller throttles them.
+    /// Play the glyph tick, on a waveOut voice of its own (<see cref="GlyphVoice"/>). It went through
+    /// PlaySound like the others, which plays one sound at a time: every hover and click cut the
+    /// ticks off, and every tick the hover or the click before it, and a tick asked for while the
+    /// last was still queued was dropped. A picture drawn or a text written in steps of 50 ms, a tick
+    /// each, came out as a few ticks here and there. PlaySound only when no voice can be opened.
     /// </summary>
     public void PlayGlyph()
     {
         if (Cathedral.Config.Debug.Silent) return;
+        if (_glyphVoice.Play()) return;
         PlaySound(_glyphPtr, nint.Zero, SND_ASYNC | SND_NODEFAULT | SND_MEMORY);
     }
 
@@ -236,9 +242,10 @@ internal sealed class UiSfxPlayer : IUiSfx
 
     /// <summary>
     /// The glyph tick as 16-bit mono PCM at <see cref="SfxSampleRate"/>: 7 ms of a dry, bright click,
-    /// half the hover's level — a needle on a page rather than a key. It plays up to forty times a
-    /// second while a picture is drawn, so it has to be almost nothing; but a mind's picture appears
-    /// while the model writes, under the loading wash, and at a third of the hover it was lost there.
+    /// half the hover's level — a needle on a page rather than a key. It plays twenty times a second
+    /// while a picture is drawn and at every word of the text written under it, so it has to be almost
+    /// nothing; but a mind's picture appears while the model writes, under the loading wash, and at a
+    /// third of the hover it was lost there.
     /// Deterministic (a fixed xorshift), like the other ticks.
     /// </summary>
     internal static short[] GlyphSamples(float amplitude = 1f)
@@ -287,10 +294,176 @@ internal sealed class UiSfxPlayer : IUiSfx
         if (_disposed) return;
         _disposed = true;
         PlaySound(nint.Zero, nint.Zero, 0); // stop any pending async sound
+        _glyphVoice.Dispose();
         if (_hoverHandle.IsAllocated) _hoverHandle.Free();
         if (_clickHandle.IsAllocated) _clickHandle.Free();
         if (_transitionHandle.IsAllocated) _transitionHandle.Free();
         if (_glyphHandle.IsAllocated) _glyphHandle.Free();
+    }
+}
+
+/// <summary>
+/// The glyph tick's own voice: a waveOut device opened for it alone, on the first tick, with a few
+/// buffers in rotation, each holding its own copy of the tick. A tick goes to a buffer that is not
+/// queued, so ticks never cut each other off and nothing PlaySound plays (the hover, the click, the
+/// swish) cuts them off either; the wash has a device of its own already (<see cref="BrownNoiseStreamer"/>).
+/// Windows mixes the devices.
+///
+/// <para>Fails closed: if the device cannot be opened, or a call into WinMM fails, <see cref="Play"/>
+/// answers false for good and the caller plays the tick through PlaySound as before. Not on other
+/// systems, where WinMM does not exist (the OpenAL backend has voices of its own).</para>
+///
+/// WAVEHDR field offsets are those of <see cref="BrownNoiseStreamer"/> (x64).
+/// </summary>
+internal sealed class GlyphVoice : IDisposable
+{
+    [DllImport("winmm.dll")] private static extern uint waveOutOpen(out nint hwo, uint devId, nint fmt, nint cb, nint inst, uint flags);
+    [DllImport("winmm.dll")] private static extern uint waveOutPrepareHeader(nint hwo, nint hdr, uint sz);
+    [DllImport("winmm.dll")] private static extern uint waveOutUnprepareHeader(nint hwo, nint hdr, uint sz);
+    [DllImport("winmm.dll")] private static extern uint waveOutWrite(nint hwo, nint hdr, uint sz);
+    [DllImport("winmm.dll")] private static extern uint waveOutReset(nint hwo);
+    [DllImport("winmm.dll")] private static extern uint waveOutClose(nint hwo);
+
+    private const uint WAVE_MAPPER   = 0xFFFF_FFFFu;
+    private const uint CALLBACK_NULL = 0;
+    private const uint WHDR_PREPARED = 0x00000002;
+    private const uint WHDR_INQUEUE  = 0x00000010;
+
+    private const int OFF_lpData         = 0;
+    private const int OFF_dwBufferLength = 8;
+    private const int OFF_dwFlags        = 24;
+    private const int WAVEHDR_SIZE       = 48;
+    private const int WAVEFORMATEX_SIZE  = 18;
+
+    /// <summary>How many ticks may sound at once: far more than a tick of 7 ms every 50 ms needs.</summary>
+    private const int Buffers = 4;
+
+    private readonly object _lock = new();
+    private short[] _samples = Array.Empty<short>();
+    private nint _fmt, _hwo;
+    private readonly nint[] _hdr = new nint[Buffers], _pcm = new nint[Buffers];
+    private int _next;
+    private bool _opened, _failed, _disposed;
+
+    /// <summary>The tick to play, at the volume it is played at: written into every buffer.</summary>
+    public void SetSamples(short[] samples)
+    {
+        lock (_lock)
+        {
+            _samples = samples;
+            if (_opened) Fill();
+        }
+    }
+
+    /// <summary>Plays one tick. False when this voice cannot play (not Windows, no device, a failure).</summary>
+    public bool Play()
+    {
+        lock (_lock)
+        {
+            if (_failed || _disposed || !OperatingSystem.IsWindows()) return false;
+            try
+            {
+                if (!_opened && !Open()) { _failed = true; return false; }
+                for (int k = 0; k < Buffers; k++)
+                {
+                    int i = (_next + k) % Buffers;
+                    nint hdr = _hdr[i];
+                    uint flags = (uint)Marshal.ReadInt32(hdr, OFF_dwFlags);
+                    if ((flags & WHDR_INQUEUE) != 0) continue;   // still sounding: the next one
+                    if ((flags & WHDR_PREPARED) != 0) waveOutUnprepareHeader(_hwo, hdr, WAVEHDR_SIZE);
+                    Marshal.WriteInt32(hdr, OFF_dwFlags, 0);
+                    if (waveOutPrepareHeader(_hwo, hdr, WAVEHDR_SIZE) != 0
+                        || waveOutWrite(_hwo, hdr, WAVEHDR_SIZE) != 0)
+                    {
+                        Close();
+                        _failed = true;
+                        return false;
+                    }
+                    _next = (i + 1) % Buffers;
+                    return true;
+                }
+                return true;   // every buffer sounding: this tick is lost in the others
+            }
+            catch (Exception)
+            {
+                // A missing entry point or the like: never again, and PlaySound from now on.
+                _failed = true;
+                return false;
+            }
+        }
+    }
+
+    private bool Open()
+    {
+        _fmt = Marshal.AllocHGlobal(WAVEFORMATEX_SIZE);
+        for (int i = 0; i < WAVEFORMATEX_SIZE; i++) Marshal.WriteByte(_fmt, i, 0);
+        Marshal.WriteInt16(_fmt,  0, 1);                                   // PCM
+        Marshal.WriteInt16(_fmt,  2, 1);                                   // mono
+        Marshal.WriteInt32(_fmt,  4, UiSfxPlayer.SfxSampleRate);
+        Marshal.WriteInt32(_fmt,  8, UiSfxPlayer.SfxSampleRate * 2);
+        Marshal.WriteInt16(_fmt, 12, 2);
+        Marshal.WriteInt16(_fmt, 14, 16);
+        if (waveOutOpen(out _hwo, WAVE_MAPPER, _fmt, nint.Zero, nint.Zero, CALLBACK_NULL) != 0)
+        {
+            _hwo = nint.Zero;
+            Marshal.FreeHGlobal(_fmt);
+            _fmt = nint.Zero;
+            return false;
+        }
+        _opened = true;
+        Fill();
+        return true;
+    }
+
+    /// <summary>
+    /// Gives every buffer the tick as it now is. A buffer is as long as the tick, which never changes
+    /// length (only its volume); one being played is left to finish on the samples it has.
+    /// </summary>
+    private void Fill()
+    {
+        int bytes = _samples.Length * 2;
+        for (int i = 0; i < Buffers; i++)
+        {
+            if (_pcm[i] == nint.Zero)
+            {
+                _pcm[i] = Marshal.AllocHGlobal(Math.Max(2, bytes));
+                _hdr[i] = Marshal.AllocHGlobal(WAVEHDR_SIZE + 8);
+                for (int b = 0; b < WAVEHDR_SIZE + 8; b++) Marshal.WriteByte(_hdr[i], b, 0);
+                Marshal.WriteIntPtr(_hdr[i], OFF_lpData, _pcm[i]);
+                Marshal.WriteInt32(_hdr[i], OFF_dwBufferLength, bytes);
+            }
+            else if ((Marshal.ReadInt32(_hdr[i], OFF_dwFlags) & WHDR_INQUEUE) != 0) continue;
+            for (int k = 0; k < _samples.Length; k++) Marshal.WriteInt16(_pcm[i], k * 2, _samples[k]);
+        }
+    }
+
+    private void Close()
+    {
+        if (_hwo == nint.Zero) return;
+        waveOutReset(_hwo);
+        for (int i = 0; i < Buffers; i++)
+            if (_hdr[i] != nint.Zero && ((uint)Marshal.ReadInt32(_hdr[i], OFF_dwFlags) & WHDR_PREPARED) != 0)
+                waveOutUnprepareHeader(_hwo, _hdr[i], WAVEHDR_SIZE);
+        waveOutClose(_hwo);
+        _hwo = nint.Zero;
+    }
+
+    public void Dispose()
+    {
+        lock (_lock)
+        {
+            if (_disposed) return;
+            _disposed = true;
+            try { Close(); } catch (Exception) { }
+            for (int i = 0; i < Buffers; i++)
+            {
+                if (_hdr[i] != nint.Zero) Marshal.FreeHGlobal(_hdr[i]);
+                if (_pcm[i] != nint.Zero) Marshal.FreeHGlobal(_pcm[i]);
+                _hdr[i] = _pcm[i] = nint.Zero;
+            }
+            if (_fmt != nint.Zero) Marshal.FreeHGlobal(_fmt);
+            _fmt = nint.Zero;
+        }
     }
 }
 

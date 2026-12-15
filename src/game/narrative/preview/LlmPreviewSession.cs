@@ -15,15 +15,21 @@ public readonly record struct PreviewSegment(string Text);
 /// Immutable view of the preview box for one rendered frame. The renderer reads only this.
 /// </summary>
 public readonly record struct PreviewSnapshot(bool Active, string Title, IReadOnlyList<PreviewSegment> Segments, bool Complete,
-                                              ScenePicture? Picture = null)
+                                              ScenePicture? Picture = null, bool Written = true, TextReveal? Reveal = null)
 {
     /// <summary>
-    /// Whether CONTINUE may be offered: the text is written, and a picture over it — the scene box —
-    /// has finished appearing.
+    /// Whether CONTINUE may be offered: the text is written by the model and shown on screen
+    /// (<see cref="Written"/>), and the picture over it has finished appearing.
     /// </summary>
-    public bool Ready => Complete && (Picture?.Revealed ?? true);
+    public bool Ready => Complete && Written && (Picture?.Revealed ?? true);
 
-    /// <summary>Flat text (segments joined by newlines) — used by the CLI `preview` report.</summary>
+    /// <summary>
+    /// Whether something is left to show at once on a click: the picture still appearing, or text
+    /// the model has written and the box not yet. Not the model's own pace, which no click hurries.
+    /// </summary>
+    public bool Behind => Picture is { Revealed: false } || !Written;
+
+    /// <summary>Flat text shown (segments joined by newlines) — used by the CLI `preview` report.</summary>
     public string DisplayText => string.Join("\n", Segments.Select(s => s.Text));
     public static readonly PreviewSnapshot Inactive = new(false, "", System.Array.Empty<PreviewSegment>(), false);
 }
@@ -62,9 +68,7 @@ public sealed class LlmPreviewSession
         lock (_lock)
         {
             if (!_active) return PreviewSnapshot.Inactive;
-            if (_current != null)
-                return new PreviewSnapshot(true, _current.Title, _current.Segments, _current.IsComplete,
-                                           _current.Picture);
+            if (_current != null) return _current.View();
             // Committed the last shown part but the next one hasn't been begun yet → dots, keep last title.
             return new PreviewSnapshot(true, _lastTitle, System.Array.Empty<PreviewSegment>(), false);
         }
@@ -149,8 +153,9 @@ public sealed class LlmPreviewSession
         lock (_lock)
         {
             if (_current == null || !_current.IsComplete) return false;
-            // A picture still appearing is not continued past: the press finishes it.
-            if (_current.Picture is { Revealed: false } drawing) { drawing.RevealAll(); return false; }
+            // A picture still appearing, or a text still being shown, is not continued past: the
+            // press shows it whole.
+            if (_current.FinishShowing()) return false;
             commit = _current.CommitAction;
             if (_pending.Count > 0)
             {
@@ -165,6 +170,15 @@ public sealed class LlmPreviewSession
         }
         commit?.Invoke(); // run the buffer-append outside the lock
         return true;
+    }
+
+    /// <summary>
+    /// A click on the box: the picture still appearing is shown whole, or else the text the model has
+    /// written and the box not yet. True when it showed anything; nothing for the model's own pace.
+    /// </summary>
+    public bool FinishShowing()
+    {
+        lock (_lock) return _current?.FinishShowing() ?? false;
     }
 
     /// <summary>Force-clears the session (e.g. on cancellation / mode exit). Does not run pending commits.</summary>
@@ -199,7 +213,13 @@ public sealed class PreviewPart
     private bool _complete;
 
     private readonly List<string> _finalizedSegments = new();
+    // The title and the picture each finalized segment was written under: a conversation's replies
+    // are each in the voice of their own mind, and the box shows the one being shown, not the one
+    // the model has reached.
+    private readonly List<(string Title, ScenePicture? Picture)> _finalizedLooks = new();
     private string _liveTail = "";               // gated, whole-word text of the segment being streamed
+    private bool _open;                          // a segment is begun and not yet finalized
+    private readonly TextReveal _reveal = new(); // the pace the text is shown at, apart from the model's
 
     // Active-segment incremental accumulation state (the model's raw streamed text).
     private readonly StringBuilder _rawStream = new();
@@ -245,15 +265,69 @@ public sealed class PreviewPart
     {
         get
         {
-            lock (_lock)
+            lock (_lock) return Texts(null).Select(t => new PreviewSegment(t)).ToList();
+        }
+    }
+
+    /// <summary>Every segment's text as the model has written it so far, and the look each is shown under.</summary>
+    private List<string> Texts(List<(string Title, ScenePicture? Picture)>? looks)
+    {
+        var texts = new List<string>();
+        for (int i = 0; i < _finalizedSegments.Count; i++)
+        {
+            texts.Add(_linePrefix + _finalizedSegments[i]);
+            looks?.Add(_finalizedLooks[i]);
+        }
+        if (_liveTail.Length > 0)
+        {
+            texts.Add(_linePrefix + _liveTail);
+            looks?.Add((_title, Picture));
+        }
+        return texts;
+    }
+
+    /// <summary>
+    /// The box as it is shown now: the text the model has written, brought on screen at its own
+    /// pace (<see cref="TextReveal"/>) once the picture it is written under has appeared, and the
+    /// title and picture of the segment being shown. Advances that pace; read once a frame or more.
+    /// </summary>
+    internal PreviewSnapshot View()
+    {
+        lock (_lock)
+        {
+            var looks = new List<(string Title, ScenePicture? Picture)>();
+            var texts = Texts(looks);
+            _reveal.Advance(texts, i => looks[i].Picture?.Revealed ?? true);
+            bool all = _reveal.AllShown(texts);
+            // The look of the segment being shown; once all that has come is shown and another
+            // segment is begun with nothing in it yet, that one's: its picture appears while the
+            // model starts on it.
+            var look = texts.Count == 0 || all && _open && _liveTail.Length == 0
+                ? (Title: _title, Picture: Picture)
+                : looks[Math.Min(_reveal.Segment, looks.Count - 1)];
+            var shown = new List<PreviewSegment>();
+            for (int i = 0; i < texts.Count; i++)
             {
-                var list = new List<PreviewSegment>();
-                foreach (var text in _finalizedSegments)
-                    list.Add(new PreviewSegment(_linePrefix + text));
-                if (_liveTail.Length > 0)
-                    list.Add(new PreviewSegment(_linePrefix + _liveTail));
-                return list;
+                int n = _reveal.ShownOf(i, texts[i]);
+                if (n > 0) shown.Add(new PreviewSegment(texts[i][..n]));
             }
+            return new PreviewSnapshot(true, look.Title, shown, _complete, look.Picture, all, _reveal);
+        }
+    }
+
+    /// <summary>
+    /// A click on the box: the picture of the segment being shown, still appearing, is shown whole;
+    /// or else that segment's text as far as the model has written it. True when it showed anything.
+    /// </summary>
+    internal bool FinishShowing()
+    {
+        lock (_lock)
+        {
+            var snap = View();
+            if (snap.Picture is { Revealed: false } drawing) { drawing.RevealAll(); return true; }
+            if (snap.Written) return false;
+            _reveal.ShowSegment(Texts(null));
+            return true;
         }
     }
 
@@ -301,6 +375,7 @@ public sealed class PreviewPart
     {
         lock (_lock)
         {
+            _open = true;
             _rawStream.Clear();
             _lastSeenCandidate = "";
             _liveTail = "";
@@ -357,8 +432,10 @@ public sealed class PreviewPart
     {
         lock (_lock)
         {
-            if (!_accumulate) _finalizedSegments.Clear();
+            if (!_accumulate) { _finalizedSegments.Clear(); _finalizedLooks.Clear(); }
             _finalizedSegments.Add(Display(finalText));
+            _finalizedLooks.Add((_title, Picture));
+            _open = false;
             _liveTail = "";
             _frozen = false;
             _rawStream.Clear();

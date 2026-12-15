@@ -239,8 +239,8 @@ titled with the mind and headed by its picture (`ScenePicture` with `Mind` set);
 conversation's replies, each in its own voice). A part with a string title has no picture: a line
 a person says, an outcome no mind narrates. `TerminalPanelUI.RenderSceneBox` draws both boxes; a
 mind's has `MindTextRows` (16) of text at least and grows with a longer text, where the scene box
-keeps `SceneTextRows` (9). The picture is revealed glyph by glyph with a tick, as the scene's, and
-CONTINUE waits for it; the same mind going on from the part before keeps its picture standing,
+keeps `SceneTextRows` (9). The picture is revealed in steps with a tick each, as the scene's; the
+text is written under it a word a tick once it is whole (`TextReveal`), and CONTINUE waits for both; the same mind going on from the part before keeps its picture standing,
 whole. See "The mind's picture" in `src/game/CLAUDE.md`.
 
 ## Verifying
@@ -254,5 +254,5 @@ whole. See "The mind's picture" in `src/game/CLAUDE.md`.
   of the mind that wrote it, 80x60 in the room of 40x30, and the scene box still the place's at
   160x80. **`mind_picture_dialogue.cli`**: a person's line keeps the plain box, the replies a mind's
   picture. `inspect picture` reads the box: `picture box=mind|scene|plain|none title= of= mind=
-  size= cells= caption= revealed= complete= ready=`.
+  size= cells= caption= revealed= complete= written= ready=`.
 - In the running game (`playtest`): any look. `snap` in a script shows the box as drawn.

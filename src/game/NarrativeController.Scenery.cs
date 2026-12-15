@@ -217,20 +217,20 @@ public partial class NarrativeController
     }
 
     /// <summary>
-    /// While a picture is appearing, a glyph tick each time new glyphs come, throttled; and the
-    /// press on the box finishes it.
+    /// A glyph tick each time something more comes on screen in the preview box: a step of the
+    /// picture being drawn, or a word of the text written under it once the picture is whole. The
+    /// two never run together (the text waits for its picture), so one is asked and then the other.
     /// </summary>
-    private void TickScenePicture(PreviewSnapshot snap)
+    private void TickPreview(PreviewSnapshot snap)
     {
-        if (snap.Picture is { } picture && picture.TickDue())
-            _ambianceEngine?.PlaySoundEffect(SoundEffectType.GlyphTick);
+        bool drawn = snap.Picture is { } picture && picture.TickDue();
+        bool written = snap.Reveal is { } reveal && reveal.TickDue();
+        if (drawn || written) _ambianceEngine?.PlaySoundEffect(SoundEffectType.GlyphTick);
     }
 
-    /// <summary>A press while a picture is still appearing shows it whole. True when it did.</summary>
-    private bool FinishScenePicture()
-    {
-        if (_previewSession.Snapshot().Picture is not { Revealed: false } picture) return false;
-        picture.RevealAll();
-        return true;
-    }
+    /// <summary>
+    /// A press on the box while it is behind: the picture still appearing is shown whole, or else the
+    /// text written so far. True when it showed anything.
+    /// </summary>
+    private bool FinishScenePicture() => _previewSession.FinishShowing();
 }

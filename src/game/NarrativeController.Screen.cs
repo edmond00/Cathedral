@@ -24,7 +24,6 @@ public partial class NarrativeController
     // Buttons of the boxes drawn over the map, as last rendered (Width 0: not shown this frame).
     private (int X, int Y, int Width) _previewContinueRegion;
     private bool _previewContinueHovered;
-    private string _lastPreviewText = "";
     private (int X, int Y, int Width) _resultContinueRegion;
     private bool _resultContinueHovered;
     // The out-of-points box: its buttons as last drawn (the way out first, then a member each), and
@@ -202,21 +201,12 @@ public partial class NarrativeController
         if (_previewSession.IsActive)
         {
             var snap = _previewSession.Snapshot();
-            // One tick a frame, never both, which is a clatter: the hover tick when new text streams
-            // in (typewriter feedback), else the glyph tick while a picture appears. Only a place's
-            // picture keeps the text quiet while it is drawn — that reveal is the scene's sound. A
-            // mind's picture heads every text a mind writes, and muting the text under it left every
-            // look, thought and outcome silent for the reveal's 2.5 s.
-            bool typed = snap.DisplayText != _lastPreviewText;
-            _lastPreviewText = snap.DisplayText;
-            if (typed && snap.Picture is not { IsMind: false, Revealed: false }) PlayHoverSound();
-            else TickScenePicture(snap);
+            TickPreview(snap);
             var region = _ui.RenderPreviewBox(snap, _previewContinueHovered);
             _previewContinueRegion = region.Present ? (region.X, region.Y, region.Width) : default;
             _ui.RenderWaitingStatus(_loading ?? "");
             return;
         }
-        _lastPreviewText = "";
 
         if (_loading != null)
         {
@@ -887,7 +877,7 @@ public partial class NarrativeController
             return;
         }
 
-        // A picture still appearing: the press shows it whole.
+        // A picture still appearing, or a text still being written on screen: the press shows it whole.
         if (FinishScenePicture())
         {
             PlayClickSound();

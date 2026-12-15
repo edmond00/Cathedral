@@ -487,7 +487,7 @@ public abstract class TerminalPanelUI
         if (state.Picture is { } picture)
         {
             var region = RenderSceneBox(picture, state.Title, state.Segments.Select(seg => seg.Text).ToList(),
-                                        writing: !state.Complete, button: state.Ready, continueHovered,
+                                        writing: !state.Ready, button: state.Ready, continueHovered,
                                         picture.IsMind ? MindTextRows : SceneTextRows);
             return region.Width > 0 ? (true, region.X, region.Y, region.Width) : (false, 0, 0, 0);
         }
@@ -542,7 +542,7 @@ public abstract class TerminalPanelUI
             _terminal.Text(innerX, textStartY + (i - first), lines[i], Config.NarrativeUI.NarrativeColor, black);
         }
 
-        if (state.Complete)
+        if (state.Ready)
         {
             string btn = "[ CONTINUE ]";
             int btnX = centerX - btn.Length / 2;

@@ -1240,10 +1240,11 @@ memory (see "The two opening phases"), and no eye opens it again.
   `area-art` skill), at the hour's light, seeded from the location id and the area's key so a place
   looks the same on every visit, and in the country the factory built (`Scene.Cover`: a pond in a
   forest or a jungle is drawn among trees, the same pond on a plain is not). The get-up draws `AreaPictures.Sleeper` instead: a body asleep
-  under the lone tree. `ScenePicture` reveals it glyph by glyph over 2.5 s with a `GlyphTick` per
-  few glyphs (`TickScenePicture`), and **CONTINUE waits for it**: `PreviewSnapshot.Ready` needs the
-  picture whole, and a click while it is appearing finishes it (`FinishScenePicture`). Whole at
-  once under `--cli` (not `--record`).
+  under the lone tree. `ScenePicture` reveals it glyph by glyph over 2.5 s, in steps of
+  `Config.NarrativeUI.RevealStepMs` (50 ms) with a `GlyphTick` each (`TickPreview`), and **the text
+  waits for it**: the scene's text is written once the picture is whole (see "The text on screen"
+  below). CONTINUE waits for both (`PreviewSnapshot.Ready`), and a click while either is behind
+  finishes it (`FinishScenePicture`). Whole at once under `--cli` (not `--record`).
 - **A place seen before at another hour is not drawn from the black.** Each telling writes the
   hour into `Scene.SeenPeriods` (by area key; the mental map's, so it holds across visits); where
   the box does not open by itself, standing in an area writes it (`SettleScene`). Told again at
@@ -1326,17 +1327,39 @@ height with a progress bar.
   begun with a string has no picture and keeps the plain box: what a person spoken to says, an
   outcome no mind narrates ("OUTCOME"). The scene part is begun with a string and given the place's
   picture.
-- **Shown as the scene's is**: revealed glyph by glyph over 2.5 s with a `GlyphTick`, CONTINUE
-  waiting for it, a click finishing it (`FinishScenePicture` in the narration, the first branch of
-  `DialogueTreeController.OnMouseClick` in a conversation); whole at once under `--cli`. **One tick
-  a frame, and the text's wins**: the hover tick on a frame new text streamed in, else the glyph
-  tick. The scene box keeps its text quiet while the place's picture is drawn; a mind's box did too
-  at first, and since every text a mind writes has a picture, every look, thought and outcome was
-  silent for 2.5 s, and almost every reply of a conversation for good. **The same
+- **Shown as the scene's is**: revealed in steps with a `GlyphTick` each, the text written under
+  it only once it is whole, CONTINUE waiting for both, a click finishing whichever is behind
+  (`FinishScenePicture` in the narration, the first branch of `DialogueTreeController.OnMouseClick`
+  in a conversation, both `LlmPreviewSession.FinishShowing`); whole at once under `--cli`. **The same
   mind going on from the part begun before keeps its picture standing**, shown whole
   (`LlmPreviewSession._lastMind`), within one session: an outcome and the emotion it stirs by one
   mind are one picture, not two reveals (a thought begins a session of its own, so a look and the
   thought after it are two).
+- **The text on screen is not the model's pace** (`TextReveal`, one per `PreviewPart`). The model
+  streams into the part from the moment it is begun, whatever the box shows, so a slow machine
+  loses nothing to the animation. The box writes what has come **a word at a time, each word a
+  `GlyphTick`**, never faster than `Config.NarrativeUI.TextMaxCharsPerSecond` (60) and never two
+  words closer than `RevealStepMs`; a slower model is shown as it writes. **A segment is not begun
+  on screen before the picture it is written under has finished appearing** — the picture draws,
+  then the text types, never both at once. Each segment of an accumulating part keeps the title
+  and picture it was written under (`PreviewPart._finalizedLooks`), so a conversation's replies are
+  shown each under its own mind's picture when the box reaches it, not when the model does: a
+  reply by another mind starts its picture from the black then, and its text after it.
+  `PreviewSnapshot.Written` is whether all that has come is shown; `Ready` needs it, and a click
+  while the text is behind shows the segment being written whole (`ShowSegment`), the next one
+  starting again at the pace under its own picture. `View()` advances it as the snapshot is read,
+  on the clock, under the session's lock. Instant under `--cli` (not `--record`); the CLI's
+  `preview=ready`, `advance` and `Busy` read `Ready`, so a `--record` waits for the typing as a
+  player does. `inspect picture` reads `written=`.
+- **Every step and every word ticks, and nothing cuts a tick off.** A picture used to tick when
+  28 ms had passed since the last tick, which at sixty frames a second missed one step in two, and
+  the text used the hover tick on a frame new text streamed in, a burst at a time; and on Windows
+  every tick went through WinMM `PlaySound`, which plays one sound at a time, so a hover or a click
+  cut the ticks off and a tick asked for while the last was queued was lost. A step is now a tick
+  (`ScenePicture.TickDue`, a step showing nothing but blanks excepted), a word is a tick
+  (`TextReveal.TickDue`), and the tick plays on a waveOut voice of its own (`GlyphVoice` in
+  `UiSfxPlayer.cs`, four buffers in rotation, `PlaySound` only if it cannot be opened). The OpenAL
+  backend already had voices of its own.
 - **Drawn off the main thread.** A picture takes some tens of milliseconds (a few up to 200 in
   Release); the parts are often begun on the main thread, before an `await`. `AdoptScene` hands
   every member's minds to `MindPictures.Warm`, which draws them on a thread of its own; the cache is
@@ -1348,7 +1371,7 @@ height with a progress bar.
 
 `inspect picture` reads whichever preview box is up, a conversation's or the narration's:
 `picture box=mind|scene|plain|none title= of= mind= size= cells= caption= revealed= complete=
-ready=`. `cli/system/mind_picture.cli`, `mind_picture_dialogue.cli`.
+written= ready=`. `cli/system/mind_picture.cli`, `mind_picture_dialogue.cli`.
 
 #### The legend: a cartouche at the map's foot
 

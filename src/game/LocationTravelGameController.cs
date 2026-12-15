@@ -3821,7 +3821,7 @@ public class LocationTravelGameController : IDisposable
                 $"picture box={(pic.IsMind ? "mind" : "scene")} title=\"{snap.Title}\" of=\"{pic.Of}\""
                 + (pic.IsMind ? $" mind={pic.Mind}" : "")
                 + $" size={pic.Art.W}x{pic.Art.H} cells={cw}x{ch} caption=\"{pic.Art.Caption}\" revealed={pic.Shown}/{pic.Total}"
-                + $" complete={(snap.Complete ? "yes" : "no")} ready={(snap.Ready ? "yes" : "no")}"
+                + $" complete={(snap.Complete ? "yes" : "no")} written={(snap.Written ? "yes" : "no")} ready={(snap.Ready ? "yes" : "no")}"
             };
         }
 
