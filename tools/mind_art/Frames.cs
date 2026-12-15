@@ -21,6 +21,7 @@ public sealed class Mind
     public EmblemShape? Emblem;
     public WindowShape? Window;
     public FolioLayout? Page;
+    public ColumnOrder? Column;
 }
 
 /// <summary>The frames: where the motif stands, what holds the field, what lies round it.</summary>
@@ -72,10 +73,6 @@ public static partial class Frames
                 Shards(v, m);
                 grit.GlitchBands = 6; grit.Tear = 0.8f; grit.Corrupt = 0.03f;
                 break;
-            case Frame.Vessel:
-                lookName = Vessel(v, m, look);
-                grit.GlitchBands = 2; grit.Tear = 0.2f; grit.Dropout = 0.01f; grit.Corrupt = 0.006f;
-                break;
             case Frame.Tunnel:
                 lookName = Tunnel(v, m, look);
                 grit.GlitchBands = 4; grit.Tear = 0.5f; grit.Corrupt = 0.015f;
@@ -87,6 +84,18 @@ public static partial class Frames
             case Frame.Aura:
                 lookName = Aura(v, m, look);
                 grit.GlitchBands = 3; grit.Tear = 0.45f; grit.Corrupt = 0.012f;
+                break;
+            case Frame.Pyre:
+                lookName = Pyre(v, m, look);
+                grit.GlitchBands = 3; grit.Tear = 0.4f; grit.Corrupt = 0.012f;
+                break;
+            case Frame.Shadow:
+                lookName = Shadow(v, m, look);
+                grit.GlitchBands = 2; grit.Tear = 0.3f; grit.Dropout = 0.008f;
+                break;
+            case Frame.Plinth:
+                lookName = Plinth(v, m, look);
+                grit.GlitchBands = 1; grit.Tear = 0.15f; grit.Dropout = 0.008f;
                 break;
         }
         var art = Converter.Convert(c, grit, lookName == "" ? $"{m.Name} · {f}" : $"{m.Name} · {f} · {lookName}");

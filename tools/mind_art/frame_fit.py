@@ -37,14 +37,18 @@ FRAMES = {
     # Violence, fear and wrath: the mind that breaks things.
     "shards": dict(Violence=3, Wrath=3, War=2, Threat=2, Death=2, Might=1, Danger=1, Outcast=1,
                    Pride=1, Fire=1),
-    # What is cooked, kept, steeped, brewed and left to turn: a jar, a flask, a pot, a cup.
-    "vessel": dict(Drink=3, Remedy=3, Food=3, Rot=2, Fungi=2, Stores=2, Fire=1, Scent=1),
     # The mind drawn on and down: the way, the dark, the pursuit, a tunnel falling away to a point.
     "tunnel": dict(Passage=3, Dark=3, Hunt=3, Stealth=2, Beasts=2, Danger=1, Earth=1, Agility=1, Height=1),
     # The mind that reads a person, and what a person hides: an ink blot folded on itself.
     "inkblot": dict(Charm=3, Deceit=3, Secret=2, Uncanny=2, Plea=2, Candor=2, Sorrow=2, Comfort=2, Care=1, Pride=1, Outcast=1, Threat=1),
     # Presence that radiates: the show, the song, the crowd and the proud, the outline echoed outward.
     "aura": dict(Play=3, Mirth=3, Sound=2, Folk=2, Noble=2, Pride=2, Might=1, Beauty=1, Body=1),
+    # The fire and what it is for: the hearth, the pot, the still, the forge, the burning.
+    "pyre": dict(Fire=3, Food=2, Drink=2, Remedy=2, Wrath=2, Metal=1, Sacred=1),
+    # The mind that looms larger than itself: dread, the uncanny, the thief in the half-light.
+    "shadow": dict(Uncanny=3, Dark=2, Stealth=2, Theft=2, Threat=2, Deceit=1, Secret=1, Death=1, Danger=1, Sorrow=1),
+    # The mind raised on a column: rank, rule, fealty, the proud and the ancient, war and its walls.
+    "plinth": dict(Pride=3, Noble=3, Rule=2, Might=2, Wealth=2, Past=2, Architecture=2, Beauty=1, War=1),
 }
 NORM = {f: math.sqrt(sum(w * w for w in row.values())) for f, row in FRAMES.items()}
 

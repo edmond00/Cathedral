@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 using Cathedral.Game.AreaArt;
 using MindArtTool;
 
-// dotnet run -c Release -- <out.json> [size=80x60] [minds=.] [frames=emblem,vision,lancet,folio,shards,vessel,tunnel,inkblot,aura]
+// dotnet run -c Release -- <out.json> [size=80x60] [minds=.] [frames=emblem,vision,lancet,folio,shards,tunnel,inkblot,aura,pyre,shadow,plinth]
 // Draws the trial's minds in each frame and writes them in the area tool's JSON (for sheet.py and
 // tools/mind_art/mock.py). The pictures are fixed: one mind, one picture, whatever the run.
 // A frame may name a look: `emblem:2` draws every mind as the third emblem shape, `folio:all` in
@@ -14,8 +14,8 @@ using MindArtTool;
 string outPath = args.Length > 0 ? args[0] : "minds.json";
 var size = (args.Length > 1 ? args[1] : "80x60").Split('x').Select(int.Parse).ToArray();
 var filter = new Regex(args.Length > 2 ? args[2] : ".", RegexOptions.IgnoreCase);
-int Looks(Frame f) => f switch { Frame.Emblem => 6, Frame.Lancet => 4, Frame.Folio => 4, Frame.Vessel => 3, Frame.Tunnel => 4, Frame.Inkblot => 2, Frame.Aura => 3, _ => 1 };
-var frames = (args.Length > 3 ? args[3] : "emblem,vision,lancet,folio,shards,vessel,tunnel,inkblot,aura").Split(',').SelectMany(spec =>
+int Looks(Frame f) => f switch { Frame.Emblem => 6, Frame.Lancet => 4, Frame.Folio => 4, Frame.Tunnel => 4, Frame.Inkblot => 2, Frame.Aura => 3, Frame.Pyre => 4, Frame.Shadow => 4, Frame.Plinth => 4, _ => 1 };
+var frames = (args.Length > 3 ? args[3] : "emblem,vision,lancet,folio,shards,tunnel,inkblot,aura,pyre,shadow,plinth").Split(',').SelectMany(spec =>
 {
     var parts = spec.Split(':');
     var f = Enum.Parse<Frame>(parts[0], true);

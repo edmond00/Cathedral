@@ -620,5 +620,94 @@ public static class Minds
                 foreach (var (bw, ch) in between) v.Mark(0, bw, ch, 0.85f, Hue.Gold, 0.9f);
             },
         },
+
+        // ── Dread: the wrongness felt before its cause ──
+        new Mind
+        {
+            Id = "dread", Name = "Dread", Main = Hue.Purple, Accent = Hue.Grey, Fold = 0,
+            Persona = "a physical certainty that something is wrong, arriving well before any reason for it",
+            Sample = "The room is too quiet for a room with a fire in it. Nothing has moved, and that is the trouble. The back of the neck knows it before the eyes do. Leave by the way we came.",
+            Field = v =>
+            {
+                // A pressure closing in: rings tightening on a point off to one side, crawling.
+                byte a = v.Mat("press-a", MRamps.Smoke, Edge.Contour, 2, bg: 0.6f), b = v.Mat("press-b", MRamps.Dots, Edge.None, 1, bg: 0.4f);
+                v.Bands((u, w) =>
+                {
+                    float r = V.Len((u - 0.55f) * 0.8f, w + 0.35f);
+                    return 0.5f + 0.5f * MathF.Sin(MathF.Sqrt(r) * 16 + 3.5f * v.N.Fbm(u * 1.4f, w * 1.4f, 3));
+                }, 5, a, b, Hue.Purple, Hue.Grey, 0.02f, 0.34f, focus: (u, w) => 0.3f + 0.7f * MathF.Exp(-V.Len(u - 0.55f, w + 0.35f) * 0.9f));
+            },
+            Motif = v =>
+            {
+                // Somebody seen from behind, shoulders up, too still, and what is in the dark round them.
+                byte body = v.Mat("hunched", MRamps.Solid, Edge.Contour, 8, bg: 0.9f);
+                float Body(float u, float w)
+                {
+                    float head = MathF.Max(V.Ell(u, w, 0.02f, -0.6f, 0.16f, 0.18f), V.Ell(u, w, 0.02f, -0.38f, 0.08f, 0.1f));
+                    // Shoulders raised round the neck, then the cloak falling wide to the ground.
+                    float half = w < -0.31f ? -1 : w < -0.16f ? 0.13f + (w + 0.31f) / 0.15f * 0.21f : 0.34f + 0.11f * (w + 0.16f);
+                    float cloak = w < 0.88f ? half - MathF.Abs(u + 0.03f * w) : -1;
+                    return MathF.Max(head, cloak);
+                }
+                v.Shape(body, Body, (u, w, d) =>
+                {
+                    // Pale, lit from the right, the cloak's folds running down it.
+                    float fold = 0.5f + 0.5f * MathF.Sin(u * 22 + 2 * v.N.Fbm(u * 3, w * 1.5f, 2));
+                    return 0.3f + 0.14f * fold * Math.Clamp((w + 0.2f) * 2, 0, 1) + 0.5f * MathF.Max(0, 1 - d / 0.06f) * (u > 0 ? 1 : 0.3f) + 0.15f * MathF.Max(0, u);
+                }, Hue.Purple, 0.3f);
+                // The prickle at the neck and shoulders.
+                byte prickle = v.Mat("prickle", new[] { " ", ".", "'", "|" }, Edge.Linear, 9, bg: 0.9f);
+                for (int i = 0; i < 9; i++)
+                {
+                    float a = -2.95f + i * 0.34f, r0 = 0.24f, r1 = 0.35f + 0.06f * (i % 2);
+                    float ox = 0.02f, oy = -0.58f;
+                    v.Stroke(prickle, 0.035f, 0.95f, Hue.Purple, 0.85f, (ox + MathF.Cos(a) * r0, oy + MathF.Sin(a) * r0), (ox + MathF.Cos(a) * r1, oy + MathF.Sin(a) * r1));
+                }
+                // Eyes in the dark, or nothing at all.
+                (float u, float w)[] eyes = { (-0.78f, -0.62f), (0.82f, -0.12f), (-0.62f, 0.42f), (0.7f, 0.62f) };
+                foreach (var (eu, ew) in eyes)
+                {
+                    v.Mark(eu - 0.07f, ew, '•', 0.95f, Hue.Purple, 0.95f);
+                    v.Mark(eu + 0.07f, ew, '•', 0.95f, Hue.Purple, 0.95f);
+                }
+            },
+        },
+
+        // ── Fealty: everything measured against an oath ──
+        new Mind
+        {
+            Id = "fealty", Name = "Fealty", Main = Hue.Gold, Accent = Hue.Purple, Fold = 8, Column = ColumnOrder.Ionic,
+            Persona = "a sworn man who measures everything against his oath",
+            Sample = "The steward wants the gate opened, and the steward is not the lord. What was sworn was sworn to the house, before witnesses, on the iron. The gate stays shut until he comes.",
+            Field = v =>
+            {
+                // A house's colours: bendy stripes, gold and the other, bent a little as cloth is.
+                byte a = v.Mat("bend-a", MRamps.Lattice, Edge.Contour, 2, bg: 0.6f), b = v.Mat("bend-b", MRamps.Dots, Edge.None, 1, bg: 0.4f);
+                v.Bands((u, w) =>
+                {
+                    float t = (u * 0.8f + w) * 1.6f + 0.25f * MathF.Sin(u * 3.1f + w * 1.3f);
+                    return t - MathF.Floor(t);
+                }, 2, a, b, Hue.Gold, Hue.Purple, 0.03f, 0.42f, focus: (u, w) => 0.35f + 0.65f * MathF.Exp(-V.Len(u, w) * 0.7f));
+            },
+            Motif = v =>
+            {
+                // A sword set point down, sworn on: the blade, the guard, the grip, the pommel, and a
+                // ring of light round where the hands would close.
+                byte steel = v.Mat("blade", MRamps.Solid, Edge.Contour, 8, bg: 0.9f);
+                v.Shape(steel, (u, w) =>
+                {
+                    if (w < -0.34f || w > 1.0f) return -1;
+                    float half = 0.085f * (1 - MathF.Max(0, (w - 0.62f) / 0.38f));
+                    return half - MathF.Abs(u);
+                }, (u, w, d) => MathF.Abs(u) < 0.018f ? 0.35f : (u < 0 ? 0.85f : 0.55f), Hue.Grey, 0.2f);
+                byte hilt = v.Mat("hilt", MRamps.Solid, Edge.Contour, 9, bg: 0.9f);
+                v.Shape(hilt, (u, w) => MathF.Max(0.05f - MathF.Abs(w + 0.38f) - 0.02f * MathF.Max(0, MathF.Abs(u) - 0.42f) * 6 + (MathF.Abs(u) > 0.52f ? -1 : 0),
+                        MathF.Max(0.045f - MathF.Abs(u) + (w < -0.82f || w > -0.4f ? -1 : 0), V.Ell(u, w, 0, -0.88f, 0.085f, 0.085f))),
+                    (u, w, d) => 0.75f, Hue.Gold, 0.8f);
+                byte oath = v.Mat("oath", new[] { " ", ".", "·", "∘", "○" }, Edge.None, 10, bg: 1.1f);
+                v.Shape(oath, (u, w) => 0.028f - MathF.Abs(V.Len(u, (w + 0.38f) * 1.05f) - 0.34f), (u, w, d) => 0.95f, Hue.Gold, 0.95f);
+                v.Glow(0, -0.38f, 0.45f, 0.25f, Hue.Gold);
+            },
+        },
     };
 }

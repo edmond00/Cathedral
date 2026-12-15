@@ -15,13 +15,15 @@ public enum Hue { Grey, Gold, Purple }
 /// <item><b>Folio</b>: a page of a palimpsest, the motif an illumination in a ruled panel, the mind's own words
 /// round it and an older, scraped text in runes showing through.</item>
 /// <item><b>Shards</b>: the vision struck like a mirror, its shards knocked askew round the point of impact.</item>
-/// <item><b>Vessel</b>: the mind held in a glass of no use, its form drawn from the mind's id, the field its liquid.</item>
 /// <item><b>Tunnel</b>: the field wound round a tunnel that falls away to a point, the motif at its mouth.</item>
 /// <item><b>Inkblot</b>: the mind as an ink blot folded on itself, the field the ink, the motif mirrored in it.</item>
 /// <item><b>Aura</b>: the motif's outline echoed outward in bands, each band the field turned a little further.</item>
+/// <item><b>Pyre</b>: the mind in an aureole of flames, the field the fire.</item>
+/// <item><b>Shadow</b>: one light, the motif small before it and its shadow cast large on the field behind.</item>
+/// <item><b>Plinth</b>: the mind raised on a column as a statue is, a nimbus of the field behind it.</item>
 /// </list>
 /// </summary>
-public enum Frame { Emblem, Vision, Lancet, Folio, Shards, Vessel, Tunnel, Inkblot, Aura }
+public enum Frame { Emblem, Vision, Lancet, Folio, Shards, Tunnel, Inkblot, Aura, Pyre, Shadow, Plinth }
 
 /// <summary>The emblem's outline: a roundel, a seal, a shield, a lozenge, a quatrefoil, an octagonal guild seal.</summary>
 public enum EmblemShape { Roundel, Vesica, Shield, Lozenge, Quatrefoil, Octagon }
@@ -29,11 +31,11 @@ public enum EmblemShape { Roundel, Vesica, Shield, Lozenge, Quatrefoil, Octagon 
 /// <summary>The window's opening: a pointed lancet, a round arch, a rose, three lights.</summary>
 public enum WindowShape { Lancet, RoundArch, Rose, Triplet }
 
+/// <summary>The column's order: Doric, Ionic, Corinthian, or broken off with no capital.</summary>
+public enum ColumnOrder { Doric, Ionic, Corinthian, Broken }
+
 /// <summary>What the page is: an open book with the picture across both pages or on one, a torn leaf, a scroll.</summary>
 public enum FolioLayout { Spread, Codex, Leaf, Scroll }
-
-/// <summary>The vessel's build: one round belly under a neck, chambers stacked on one another, a sealed spindle.</summary>
-public enum VesselForm { Bulb, Chambers, Spindle }
 
 /// <summary>
 /// The kit a mind's picture is painted with. Everything a recipe draws is placed in <b>local</b>
