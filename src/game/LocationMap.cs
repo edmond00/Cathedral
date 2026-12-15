@@ -810,7 +810,7 @@ public sealed class LocationMap
             {
                 // A menu's map draws each place as it was last seen; the narration's, as it is now.
                 var seenAt = !Narration && scene.SeenPeriods.TryGetValue(area.StableKey, out var last) ? last : period;
-                PaintStrip(new MapCanvas(this, glyphs, fgs, bgs), area, bx, by, isHere || !Narration, known, seenAt, scene.Cover);
+                PaintStrip(new MapCanvas(this, glyphs, fgs, bgs), area, bx, by, isHere || !Narration, known, seenAt, scene);
             }
 
             // The overlay's tokens stand at the right of the name's first row, and what it puts
@@ -925,10 +925,10 @@ public sealed class LocationMap
     /// or whose picture was not shown yet, has none: three dots where it would be.
     /// </summary>
     private void PaintStrip(MapCanvas canvas, Area area, int bx, int by, bool isHere, Known known, TimePeriod period,
-        Cathedral.Game.AreaArt.Cover cover)
+        Scene.Scene scene)
     {
         var art = known == Known.Visited && (StripShown?.Invoke(area) ?? true)
-            ? Cathedral.Game.AreaArt.AreaPictures.Strip(area, LocationId, period, 2 * BoxW, 2 * StripRows, cover)
+            ? Cathedral.Game.AreaArt.AreaPictures.Strip(area, LocationId, period, 2 * BoxW, 2 * StripRows, scene)
             : null;
         if (art == null)
         {

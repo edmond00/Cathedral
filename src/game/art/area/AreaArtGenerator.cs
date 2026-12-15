@@ -84,10 +84,14 @@ public abstract class AreaArtGenerator
     /// </summary>
     protected abstract string Draw(Canvas c, Tod tod);
 
-    /// <summary>The whole picture: paint, convert, and perhaps mirror.</summary>
-    public Art Generate(uint seed, int w, int h, Tod tod, Cover cover = Cover.Open)
+    /// <summary>
+    /// The whole picture: paint, convert, and perhaps mirror. <paramref name="around"/> is where the
+    /// place stands, read by the generator through <see cref="Canvas.Around"/>; null draws it out of
+    /// any location. <paramref name="cover"/> is what grows over the country (<see cref="Canvas.Cover"/>).
+    /// </summary>
+    public Art Generate(uint seed, int w, int h, Tod tod, Surround around = null, Cover cover = Cover.Open)
     {
-        var c = new Canvas(w, h, seed) { Cover = cover };
+        var c = new Canvas(w, h, seed) { Around = around ?? Surround.None, Cover = cover };
         string caption = Draw(c, tod);
         var art = Converter.Convert(c, Grit(), caption ?? "");
         if (Mirrorable && c.Sub("mirror").Chance(0.5f)) Converter.Mirror(art);

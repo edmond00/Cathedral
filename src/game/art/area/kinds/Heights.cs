@@ -324,45 +324,6 @@ public sealed class GorgeArt : LandArt
     }
 }
 
-public sealed class RavineArt : LandArt
-{
-    protected override void Compose(Land l)
-    {
-        // A wooded cut: walls hung with moss and fern, trees dark along both rims against the sky,
-        // a stream at the bottom.
-        l.Heavens(l.R.R(0.3f, 0.36f), 0.3f);
-        l.Vx = l.W * l.R.R(0.4f, 0.6f);
-        l.Ground(GroundKind.Moss);
-        l.Water(l.River(l.Vx, l.Vx + l.R.R(-5, 5), 0.8f, 10, 3), 0.5f);
-        var g = HeightsKit.Corridor(l, 0.9f, 2.2f, l.R.R(-0.3f, 0.3f));
-        g.ZEnd = g.F * l.R.R(0.35f, 0.5f); g.TopEnd = 1.8f; g.Strata = false; g.Jag = 0.4f; g.Wander = 0.5f; g.SunLine = 0.9f; g.Gold = 0.6f;
-        g.Paint(0.9f);
-        // Moss and ferns hanging on the walls.
-        byte fern = l.C.Mat("fern", Ramps.Foliage, Edge.Contour, 9, bg: 1.1f);
-        float o = l.R.R(0, 100);
-        var (fy, fp) = l.Li.Tint(0.35f, 0.1f);
-        l.C.Paint((float x, float y, ref Px p) =>
-        {
-            if (p.M != g.LitM && p.M != g.DarkM) return;
-            float n = l.N.Fbm(o + x * 0.18f / l.K, y * 0.3f / l.K, 3);
-            if (n < 0.52f) return;
-            bool lit = p.M == g.LitM;
-            p.M = fern; p.L = (lit ? 0.5f : 0.14f) * (0.6f + 0.8f * (n - 0.5f)) * (0.3f + 0.7f * l.Li.K) + 0.03f; p.Y = lit ? fy : 0.05f; p.P = fp;
-        });
-        // Trees along the rims, dark against the sky.
-        var r = l.C.Sub("rim trees");
-        for (int i = 0; i < 9; i++)
-        {
-            bool lft = i % 2 == 0;
-            float z = g.F * r.R(0.05f, 0.4f);
-            var (tx, ty) = g.At((lft ? -1 : 1) * (lft ? g.AL : g.AR) * r.R(1f, 1.6f), (lft ? g.TopL : g.TopR) * 0.9f, z);
-            if (ty > 0.5f && tx > -2 && tx < l.W + 2) HeightsKit.Pine(l, tx, ty, MathF.Min(2.2f, 6f / z * g.F / 30f));
-        }
-        l.Near("♣%♣", 0.35f, 0.7f, 0.3f, 0.05f, 3, (x, y) => MathF.Abs(x - l.Vx) > 5);
-        HeightsKit.Gentians(l, 4, 0.6f, 1f);
-    }
-}
-
 public sealed class CleftArt : LandArt
 {
     protected override void Compose(Land l)
@@ -399,8 +360,8 @@ public sealed class ChasmArt : LandArt
         l.Relief(ReliefKind.Mountains, 4, 0.3f);
         l.Ground(GroundKind.Grass, null, null, 0.7f);
         float far = l.H * l.R.R(0.36f, 0.42f), lipY = l.H * l.R.R(0.76f, 0.82f);
-        HeightsKit.FrontWall(l, 0, l.W, far, l.H, 1.5f, 1.1f, 1f);
         float o = l.R.R(0, 100);
+        Face(l, far, lipY);
         // The near lip, dark under foot, its stones lit on top.
         Func<float, float> lip = x => lipY + (l.N.Fbm(o + x * 0.12f, 2, 3) - 0.5f) * 3 * l.K;
         float hz = l.Horizon; l.Horizon = lipY - 6; l.Vx = l.W * l.R.R(0.4f, 0.6f);
@@ -433,16 +394,20 @@ public sealed class ChasmArt : LandArt
             float hw = half0 + (half1 - half0) * t;
             float u = (x - CxAt(t)) / hw;
             if (MathF.Abs(u) > 1) return;
-            p.M = deck;
             if (bridge)
             {
+                // Planks with the void showing between them, the side ropes' lashings along the edge.
                 float z = persp(t) * 2.2f, f = z - MathF.Floor(z);
-                bool plank = f < 0.62f && MathF.Abs(u) < 0.92f;
-                p.L = plank ? (0.55f + 0.3f * (1 - t)) * k + 0.05f : 0.04f;
-                p.Y = ly; p.P = plank ? lp : dp;
+                bool rail = MathF.Abs(u) >= 0.9f;
+                bool plank = f < 0.55f && !rail;
+                if (!plank && !rail) return;
+                p.M = deck;
+                p.L = plank ? (0.3f + 0.25f * (1 - t)) * k * (0.8f + 0.4f * l.N.Value(z * 3, u * 4)) + 0.04f : 0.08f * k + 0.02f;
+                p.Y = ly * 0.7f; p.P = plank ? lp : dp;
             }
             else
             {
+                p.M = deck;
                 float round = MathF.Sqrt(MathF.Max(0, 1 - u * u));
                 float top = Math.Clamp(-u * 0.6f + round * 0.6f, 0, 1);
                 p.L = (0.12f + 0.6f * top * (0.7f + 0.3f * l.N.Fbm(x * 0.8f, y * 2, 2))) * k + 0.03f;
@@ -463,6 +428,54 @@ public sealed class ChasmArt : LandArt
         else l.Notes.Add("a fallen trunk across");
         HeightsKit.Rubble(l, 0.3f, 2);
         l.Scatter("¬°", 0.04f, 0.5f, 0, 0.1f, 0.9f, 1f, tag: "bones");
+    }
+
+    /// <summary>
+    /// The far side's face across the gap: columns and fissures running down from its lip, the light
+    /// on their upper part, falling away into a dark that has no bottom, mist lying in the depth.
+    /// </summary>
+    static void Face(Land l, float far, float lipY)
+    {
+        var c = l.C; var N = l.N; float K = l.K;
+        float o = l.R.R(0, 100), jag = l.R.R(1f, 2.2f);
+        byte face = c.Mat("chasm face", Ramps.Rock, Edge.Contour, 5, bg: 1.2f);
+        byte mist = c.Mat("chasm mist", Ramps.Far, Edge.None, 5, bg: 1.3f);
+        var (ly, lp) = HeightsKit.Lit(l, 0.85f);
+        var (dy, dp) = HeightsKit.Shade(l, 0.5f);
+        var (fl, fy, fp) = l.Far(0.9f);
+        float k = 0.3f + 0.7f * l.Li.K;
+        float fall = l.R.R(2.2f, 3.2f);
+        bool fog = l.R.Chance(0.6f);
+        if (fog) l.Notes.Add("mist in the depth");
+        c.Paint((float x, float y, ref Px p) =>
+        {
+            float top = far + (N.Fbm(o + x * 0.12f / K, 1, 3) - 0.5f) * jag * 2 * K;
+            if (y < top) return;
+            float down = Math.Clamp((y - top) / MathF.Max(1, lipY - top), 0, 1.5f);
+            // Columns stretched down the face, split by dark fissures; a ledge here and there.
+            float col = N.Fbm(o + x * 0.32f / K, y * 0.035f / K, 3);
+            float fiss = N.Fbm(o + 40 + x * 0.9f / K, y * 0.05f / K, 2);
+            float lum = 0.62f * (0.45f + 0.8f * col) * (fiss > 0.6f ? 0.25f : 1);
+            float ledge = (y * 0.11f / K + col * 1.5f) % 1f;
+            if (ledge < 0.04f && down < 0.6f) lum *= 1.5f;
+            if (y - top < 0.8f * K) lum = MathF.Max(lum, 0.7f);   // the far lip catching the light
+            float dark = MathF.Exp(-down * fall);
+            lum = lum * dark * k + 0.015f;
+            p.M = face; p.L = lum;
+            p.Y = ly * dark; p.P = dp * (1 - dark) + lp * dark;
+            if (fog && down > 0.35f)
+            {
+                // Mist lying in the gap, in drifting bands, pale against the dark below the far lip.
+                float m = N.Fbm(o + 70 + x * 0.025f / K, y * 0.18f / K, 3) * Math.Clamp((down - 0.35f) * 3, 0, 1);
+                if (m > 0.42f)
+                {
+                    float a = Math.Clamp((m - 0.42f) * 3.5f, 0, 0.85f);
+                    p.M = a > 0.3f ? mist : face;
+                    p.L += (fl * 0.75f * (0.4f + 0.6f * l.Li.K) + 0.04f - p.L) * a;
+                    p.Y += (fy * 0.8f - p.Y) * a; p.P += (MathF.Max(fp, 0.3f) - p.P) * a;
+                }
+            }
+        }, 0, far - jag * 2 * K - 1, l.W, l.H);
     }
 }
 

@@ -887,48 +887,6 @@ public sealed class BurnArt : LandArt
     }
 }
 
-public sealed class RuinArt : LandArt
-{
-    protected override void Compose(Land l)
-    {
-        float s = l.K / 0.75f;
-        l.Heavens(l.R.R(0.4f, 0.46f), 0.4f);
-        l.Relief(ReliefKind.Hills, 3, 0.05f);
-        {
-            // A broken hall: a gable end still standing, a run of wall holed with windows, the sky through them.
-            float x = l.W * l.R.R(0.2f, 0.45f), d = 0.12f, b = l.YAt(d);
-            float w = l.R.R(28, 36) * s, h = 13 * s;
-            l.Vx = x + w * l.R.R(0.3f, 0.7f);
-            PlainsBKit.Field(l, Ramps.Grass, Ramps.Soil, 0.6f, 0f, Lay.Rows, freq: 0.6f, fill: 0.6f, wobble: 0.2f, yDark: 0.25f, pDark: 0.1f);
-            float o = l.R.R(0, 100), gable = l.R.R(0.05f, 0.25f);
-            Func<float, float> top = px =>
-            {
-                float u = (px - x) / w;
-                if (u < 0 || u > 1) return b + 1;
-                float g = MathF.Max(0, 1 - MathF.Abs(u - gable) / 0.12f);    // the gable's peak
-                return b - h * (0.35f + 0.5f * l.N.Fbm(o + px * 0.2f / l.K, 1, 3) * (1 - g) + 0.75f * g);
-            };
-            int bays = 5;
-            Func<float, float, bool> holes = (px, py) =>
-            {
-                float u = (px - x) / w, bu = u * bays - MathF.Floor(u * bays);
-                float wt = b - h * 0.62f, wb = b - h * 0.18f;
-                if (bu < 0.32f || bu > 0.68f || py > wb) return false;
-                float cxw = 0.5f, r = 0.18f / bays * w;
-                if (py > wt) return true;
-                float dx = (bu - cxw) * w / bays, dyy = py - wt;
-                return dx * dx + dyy * dyy * 1.2f < r * r;          // the round head of the window
-            };
-            PlainsBKit.Mass(l, top, b, x + w / 2, w / 2, Ramps.Stone, 0.25f, 0.06f, sil: 0.5f, strata: 0.4f, hole: holes);
-            l.Tree(TreeKind.Fig, x + w * l.R.R(0.6f, 1.05f), d + 0.02f, 1.1f, 0.4f);
-            l.Notes.Add("a broken hall");
-        }
-        l.Near("ψ'%\"", 0.25f, 0.7f, 0.3f);
-        l.Scatter("▪■", 0.03f, 0.55f, 0.05f, 0.05f, 0.4f, 1f, tag: "fallen stones");
-        PlainsBKit.Accent(l, "*•", 8, 0.3f, 1f);
-    }
-}
-
 public sealed class BadlandsArt : LandArt
 {
     protected override void Compose(Land l)

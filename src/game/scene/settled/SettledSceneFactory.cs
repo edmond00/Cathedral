@@ -26,6 +26,9 @@ namespace Cathedral.Game.Scene.Settled;
 /// </summary>
 public abstract class SettledSceneFactory : SceneFactory
 {
+    /// <summary>A settled place's pictures stand in the biome it was built for.</summary>
+    protected override AreaArt.Terrain ArtTerrainFor(int locationId) => TerrainOf(Biome);
+
     private readonly string? _forcedBiome;
 
     protected SettledSceneFactory(string? biome = null, string? sessionPath = null) : base(sessionPath)
