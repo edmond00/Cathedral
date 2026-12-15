@@ -691,7 +691,7 @@ aim exactly, and a symbol on the line says which way it is without a word. Three
   `∩` in the tray (`LocationMap.DrawsWay` is the test).
 
 **Every symbol is one element, with its mind on it.** An unknown thing is anonymous — the symbol
-of its kind, "observe · a thing" — but it is already a particular thing, paired with the mind that
+of its kind — but it is already a particular thing, paired with the mind that
 fits it best (`LookOf`; see "How a mind is paired"), and the label names that mind: the persona is
 the player's hint of what will be looked at. The player aims by choosing the symbol; nobody chooses a
 mind from a list. It replaced a click on a kind that opened a popup of minds, the mind picked then
@@ -861,12 +861,13 @@ described in places below; their layout engine is the same, turned upward.
   knot, and a way's line. The knot is inverted and ticks as it is pointed at, names what was
   observed ("the test rack", on the grey ground) and answers no click. `point knot <name>`;
   `inspect map` reads `map lit spots=<n>`. `cli/system/tree_knot_hover.cli`.
-- **The labels are short while exploring** (`LabelFor`): a symbol says the mind it would ask and no
+- **The labels are short, in every phase** (`LabelFor`): a symbol says the mind it would ask and no
   more — its glyph says what a click does. A thing or a way, known or not: `Hunt` (a
   known one used to add its name, `the cart · Hunt`, which crowded the label); a `?` or `⟐`: the mind; a speech: `Mind · to Listener`; an implement: the item's
   name; a refused symbol: `Mind · refused`; the root: `fold all` / `unfold all`; the eye:
   `look again`. The childhood labels the same way: the mind that remembers ("Childhood Reminescence")
-  and no more. Only the get-up keeps whole sentences (`observe · a sensation`), which teach.
+  and no more. The get-up labels the same way: it kept whole sentences (`observe · thing ·
+  Bushcraft`) to teach the clicks, and they read as noise beside every other screen.
 - **Every other card shows its tray and nothing else**, plain and dim (`_plain`, no lit ground).
   **Only the current area answers**: `IsEnabled(WaySymbol)` needs the way's end to be the member's
   area, a tray or content symbol the member's own area (`Within`), and `FoldedAway` asks `Elsewhere`. Walking (`click area`) to a known area is still free; it
@@ -1336,8 +1337,8 @@ the `RestingPlace` (`AreaName` "Under the Tree", `SectionName` "The Plain", buil
 facets of exhaustion, exactly as a container holds its contents (`SelfPointOfInterest.Holds`,
 `ContentsOf`). In the childhood it is there too but never drawn (`Unobserved` skips it): it is the
 anchor the first memory's fragments are held by. **What a memory or a body holds is unnamed until
-it is looked at** — in the get-up `observe · a sensation`, in the childhood the mind alone (`SelfPointOfInterest.Holding`,
-`UnnamedHolding`) — because a memory is not known before it comes back, whatever it hangs from.
+it is looked at** — under the pointer the mind alone, in both phases (`SelfPointOfInterest.Holding`,
+`UnnamedHolding`, still what a text calls it) — because a memory is not known before it comes back, whatever it hangs from.
 **Which of them is looked at is the mind's choice**, as for anything a container holds. A script
 still names a fragment (`click observe "a scream"`), which pins that one observation to it.
 
