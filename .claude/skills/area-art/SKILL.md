@@ -8,7 +8,10 @@ description: Write or change an area picture generator — the procedural 160x80
 Every area kind has a picture: 160x80 cells (`AreaPictures.Width`/`Height`), drawn in the terminal's half cells so it takes 80x40 of its own (`CellsW`/`CellsH`; `--area-art-size` tries another room, `--area-art-coarse` the terminal's own cells), drawn from a seed and an hour. The scene box shows it
 above the text a mind writes of the place (`NarrativeController.Scenery.cs`, `ScenePicture`,
 `TerminalPanelUI.RenderSceneBox`), revealing it glyph by glyph over 2.5 s with a tick each. The
-get-up opens on a picture of its own (`SleeperArt`, a body asleep under the lone tree). The time box
+get-up opens on a picture of its own (`SleeperArt`, a body asleep under the lone tree), and the
+childhood on one of its own, the same for every memory (`MemoryArt`, `kinds/Memory.cs`: abstract and
+psychedelic — a kaleidoscope, a vortex, marbling or ripples in gold, violet and grey — with no
+figure in it; the concrete sleeper is the get-up's alone). The time box
 (`TimePassageBox`) shows the same picture above its strip of periods and dissolves it from one hour's
 light into the next as the hours pass.
 
@@ -232,7 +235,8 @@ To show pictures to the user, render a sheet at `cell=7` or so (14 for an 80x40 
 - **`cli/system/scene_observation.cli`** and **`scene_observation_getup.cli`**: the box opens on
   arrival, on a new area and on a new hour, shows the whole picture under `--cli`, is read again
   under the pointer on the eye before the area's name (`point scene`) and opened again by a click on it
-  (`click scene`), and the get-up opens on the sleeper.
+  (`click scene`), and the get-up opens on the sleeper. `scene_observation_childhood.cli`: the
+  first memory opens the box on the childhood's `MemoryArt`, and no later one opens it again.
   `inspect scene` reads the box (`picture="Area · Period" caption= revealed=a/b`) and every scene
   told this visit. The box does not open by itself under `--cli` without `--scene-observation`.
 - In the running game (`playtest`): the scene box at the top of a visit, and opened again from the eye before the area name.

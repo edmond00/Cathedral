@@ -428,32 +428,3 @@ public sealed class SinkholeArt : LandArt
         l.Notes.Add("a rope into the dark");
     }
 }
-
-/// <summary>The childhood's place: a memory, which is no place. Darkness, and a few shapes in it.</summary>
-public sealed class MemoryArt : AreaArtGenerator
-{
-    protected override string Draw(Canvas c, Tod tod)
-    {
-        var m = c.Mat("dark", Ramps.Dark, Edge.None, 1);
-        var rows = c.Mat("remembered rows", Ramps.Stubble, Edge.None, 2);
-        float o = c.Rng.R(0, 100);
-        float hz = c.H * c.Rng.R(0.4f, 0.48f), vx = c.W * c.Rng.R(0.35f, 0.65f);
-        c.Paint((float x, float y, ref Px p) =>
-        {
-            float dx = (x - c.W * 0.5f) / c.W, dy = (y - c.H * 0.5f) / c.H;
-            float vig = MathF.Max(0, 1 - 3 * (dx * dx + dy * dy));
-            p.M = m; p.L = 0.1f * vig * c.N.Fbm(o + x * 0.1f, y * 0.2f, 3); p.P = 0.5f;
-            // What is left of a place: rows of a field running to a point, half gone.
-            if (y > hz + 0.5f)
-            {
-                float u = (x - vx) / (y - hz) * 3.5f;
-                float f = u - MathF.Floor(u);
-                float held = Math.Clamp((c.N.Fbm(o + 50 + x * 0.06f, y * 0.12f, 3) - 0.45f) * 4, 0, 1) * vig;
-                if (f < 0.45f && vig > 0.1f) { p.M = rows; p.L = (0.05f + 0.25f * held) * vig; p.P = 0.6f; p.Y = 0.1f; }
-            }
-        });
-        var r = c.Sub("motes");
-        for (int i = 0; i < 12; i++) c.Stamp(r.I(0, c.W), r.I(0, c.H), r.Pick('·', '.', '∙'), r.R(0.2f, 0.5f), 0, 0.5f);
-        return "a memory";
-    }
-}

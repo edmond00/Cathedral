@@ -1,8 +1,8 @@
 # scene observation in the get-up — the first sight of a place is a body asleep under a tree
 #
 # The get-up opens the scene box like any arrival, but on a picture of its own: a silhouette asleep
-# at the foot of the lone tree, at the hour's light, and the text of waking. The childhood, a memory
-# in the dark, opens none. Reaching the get-up means playing the childhood out, as
+# at the foot of the lone tree, at the hour's light, and the text of waking. The childhood opens
+# one once, on its first memory (cli/system/scene_observation_childhood.cli). Reaching the get-up means playing the childhood out, as
 # cli/verb/get_up/success.cli does; the five reminescences below are its, unrolled.
 #
 # FLAGS: --playground --debug --seed 42 --no-encounters --scene-observation
@@ -15,11 +15,8 @@ wait mode ChildhoodReminescence 60
 
 # ── The five childhood reminescences ─────────────────────────────────────────
 advance 12 180
-# The childhood opens in the dark on one symbol: whoever is remembering. Looking at it says what
-# has been lost and discloses the first memory's fragments; each memory after it hangs from the
-# fragment remembered before.
-click observe person with childhood_reminescence
-advance 12 180
+# The first memory's fragments stand on the card's frame; each memory after it hangs from the
+# fragment remembered before. `advance` presses the first memory's scene box away.
 click observe "a scream" with childhood_reminescence
 advance 12 180
 click think "a scream" with childhood_reminescence
@@ -72,8 +69,8 @@ click means
 advance 12 180
 click act 0
 advance 20 180
-# The childhood told no scene.
-expect-no-state scene scene told
+# The childhood told its scene once, on the first memory.
+expect-state scene scene told area="A Memory"
 # A bare wait: an advance here would press the get-up's scene box away before it is read.
 click continue
 wait

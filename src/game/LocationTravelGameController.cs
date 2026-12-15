@@ -1114,7 +1114,9 @@ public class LocationTravelGameController : IDisposable
             _menuButton.Hide();
     }
 
-    private bool MenuButtonShown => PausedPhaseName(_currentMode) != null && _companionDeathBox == null;
+    // Not in the childhood, whose screen is the memory alone: Escape pauses there.
+    private bool MenuButtonShown => PausedPhaseName(_currentMode) != null && _companionDeathBox == null
+                                    && _currentMode != GameMode.ChildhoodReminescence;
 
     private void UpdatePhase(float deltaTime)
     {
@@ -2230,8 +2232,9 @@ public class LocationTravelGameController : IDisposable
         // OnEnter. Two conditions, and both are easy to get wrong from inside a single mode: there
         // may be no world yet (nothing is generated until a run starts), and the world-selection
         // screen wants the sky unobstructed even when a previous run has left a world standing.
-        // The childhood is remembered in the dark: no world and no sky, to the window's edges. Both
-        // are first seen when it is time to get up.
+        // The childhood is remembered on the narration's own screen, a memory's card in a map with
+        // nothing round it, but without the sky in the margins: the world and the sky are first
+        // seen when it is time to get up.
         // The narration fills the screen, and so do the menus opened from it, which are windows
         // over its map: the world is not drawn behind any of them, but the sky is, wherever the map
         // leaves a cell empty. A conversation met on the road has no map under it and is drawn over

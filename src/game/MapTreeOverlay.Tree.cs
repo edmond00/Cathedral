@@ -146,7 +146,8 @@ public sealed partial class MapTreeOverlay
     private Lit LitChain(List<Spot> spots)
     {
         var chain = new HashSet<Spot>();
-        if (Frame.Hovered is not { } hovered) return new Lit(chain, int.MaxValue, null);
+        if (Frame.Hovered is not { } hovered || hovered is NodeSymbol { Node: var bygone } && Frame.Bygone(bygone))
+            return new Lit(chain, int.MaxValue, null);
         if (hovered is KnotSymbol knot)
         {
             var branch = spots.FirstOrDefault(s => ReferenceEquals(s.Item, knot.Root));
@@ -301,6 +302,29 @@ public sealed partial class MapTreeOverlay
     private static object? SlotKey(Tip tip) => tip.Way != null ? tip.Way.Key
         : tip.Symbol is TraySymbol t ? ElementKinds.ElementOf(t.Anchor) : null;
 
+    /// <summary>
+    /// <paramref name="cells"/> ordered so that each comes as far as it can from all before it,
+    /// starting nearest <paramref name="first"/>: any first few of them are spread over the whole set.
+    /// </summary>
+    private static List<(int X, int Y)> Spread(List<(int X, int Y)> cells, (int X, int Y) first)
+    {
+        var left = new List<(int X, int Y)>(cells);
+        var order = new List<(int X, int Y)>();
+        static int D((int X, int Y) a, (int X, int Y) b) => (a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y);
+        while (left.Count > 0)
+        {
+            int best = 0, bestD = order.Count == 0 ? int.MaxValue : -1;
+            for (int i = 0; i < left.Count; i++)
+            {
+                int d = order.Count == 0 ? D(left[i], first) : order.Min(o => D(left[i], o));
+                if (order.Count == 0 ? d < bestD : d > bestD) { best = i; bestD = d; }
+            }
+            order.Add(left[best]);
+            left.RemoveAt(best);
+        }
+        return order;
+    }
+
     private void PaintRoots(LocationMap.MapCanvas canvas, CardFrame card, List<WayFrame> ways,
                             int bx, int by, int w, int h, int tx, int ty, object? litRoot)
     {
@@ -315,6 +339,14 @@ public sealed partial class MapTreeOverlay
         foreach (int x in new[] { x0, x1 })
             for (int y = by; y < y1; y++) ((y - by) % 2 == 1 ? gaps : between).Add((x, y));
         for (int x = bx; x < x1; x++) ((x - bx) % 2 == 1 ? gaps : between).Add((x, y1));
+        if (Frame.TipsAllRound)
+        {
+            // All round: the top too, clear of the trunk, and the cells a cell apart ordered so that
+            // the first few are as far from one another as the ring allows.
+            for (int x = bx; x < x1; x++)
+                if (Math.Abs(x - tx) > 2) ((x - bx) % 2 == 1 ? gaps : between).Add((x, y0));
+            gaps = Spread(gaps.Where(c => canvas.InBounds(c.X, c.Y) && !canvas.IsLine(c.X, c.Y)).ToList(), (x0, ty));
+        }
         var order = gaps.Concat(between).Where(c => canvas.InBounds(c.X, c.Y) && !canvas.IsLine(c.X, c.Y)).ToList();
 
         var tips = Tips(card, ways);
@@ -330,8 +362,9 @@ public sealed partial class MapTreeOverlay
         }
 
         // The cells kept from earlier frames, while the card has not moved.
-        if (!_slots.TryGetValue(card.Area.Id, out var kept) || kept.Card != (bx, by))
-            _slots[card.Area.Id] = kept = ((bx, by), new Dictionary<object, (int X, int Y)>());
+        var slots = Frame.HereKey ?? card.Area.Id;
+        if (!_slots.TryGetValue(slots, out var kept) || kept.Card != (bx, by))
+            _slots[slots] = kept = ((bx, by), new Dictionary<object, (int X, int Y)>());
         var at = kept.At;
         // The things observed here keep their cell as a knot, for their root.
         var observed = card.Roots.Where(n => n.Element != null).Select(n => (object)n.Element!).ToHashSet();
@@ -399,7 +432,7 @@ public sealed partial class MapTreeOverlay
                 int n = tip.Count.Length;
                 for (int c = 0; c < n; c++)
                 {
-                    var (cx, cy) = x == x0 ? (x - n + c, y) : x == x1 ? (x + 1 + c, y) : (x + c, y + 1);
+                    var (cx, cy) = x == x0 ? (x - n + c, y) : x == x1 ? (x + 1 + c, y) : y == y0 ? (x + c, y - 1) : (x + c, y + 1);
                     Symbol(canvas, cx, cy, tip.Count[c], tip.Ink, symbol);
                 }
             }
@@ -657,7 +690,7 @@ public sealed partial class MapTreeOverlay
         _prevBase = _recBase;
         // Another area or another member: the tree that was goes back into its base, and the tree
         // there grows from its base again once it has.
-        var key = Frame.Here is { } here ? (here.Id, Frame.Active) : ((Guid, PartyMember?)?)null;
+        var key = Frame.Here is { } here ? (Frame.HereKey ?? here.Id, Frame.Active) : ((Guid, PartyMember?)?)null;
         if (key != _growthFor)
         {
             if (_growthFor != null) StartWither();

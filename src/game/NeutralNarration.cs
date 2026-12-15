@@ -55,9 +55,10 @@ public static class NeutralNarration
     }
 
     /// <summary>
-    /// What the first look of a run says — the protagonist looking at themselves in the dark, before
+    /// What the scene of the first memory says, under its figure — the first text of a run, before
     /// any memory has come back: who they are is lost, their childhood is what is left of it, and
-    /// it has to be reached for.
+    /// it has to be reached for. It was the look at "myself" in the dark, which the childhood's
+    /// screen opened on; it is the same request, rewritten by the same kind of mind.
     ///
     /// <para>Chosen by trial against the shipped model, with the childhood's own persona and no
     /// place clause (fifteen wordings over four rounds, three to six samples each). Opening on the

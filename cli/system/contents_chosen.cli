@@ -5,9 +5,9 @@
 # best, and a click looks at that one. A thing is named by being looked at, never before. A script
 # may name one; naming the holder is a click on the first thing it holds.
 #
-# Played in the childhood, whose "myself" holds the fragments of the memory at hand as a chest holds
-# what is in it: the one container a script reaches with no preparation. --seed 42 fixes both the
-# memory and the order its fragments stand in.
+# Played in the childhood, whose later memories hang from the fragment just remembered as a chest
+# holds what is in it: the one container a script reaches with no preparation. --seed 42 fixes the
+# memories and the order their fragments stand in.
 #
 # FLAGS: --playground --debug --seed 42 --no-encounters
 
@@ -18,26 +18,38 @@ click continue
 wait mode ChildhoodReminescence 60
 advance 12 180
 
-click observe person with childhood_reminescence
+# The first memory's fragments stand on the card's frame; remembering one hangs the next memory's
+# from it.
+click observe "a scream" with childhood_reminescence
+advance 12 180
+click think "a scream" with childhood_reminescence
+advance 12 180
+click means
+advance 12 180
+click act scream
+advance 12 180
+expect SUCCESS
+click continue
 advance 12 180
 
-# --- six things held, none of them named on the screen ---
-expect-state symbols click observe "a scream" in "Myself"
-expect-state symbols click observe "a whisper" in "Myself"
-point observe Myself
+# --- the things held, none of them named on the screen ---
+expect-state symbols click observe "apple pie smelt" in "a scream"
+expect-state symbols click observe "manure smelt" in "a scream"
+point observe "manure smelt"
 wait
-expect-state pointer-label ground=yellow text=observe · a memory
-expect-no-state trees element "a
+expect-state pointer-label ground=yellow text=Childhood Reminescence
+expect-no-state trees element "apple
+expect-no-state trees element "manure
 
-# --- the first thing it holds ---
-click observe Myself with childhood_reminescence
+# --- naming the holder: the first thing it holds ---
+click observe "a scream" with childhood_reminescence
 advance 12 180
-expect-state trees element "a whisper"
-expect-no-state symbols click observe "a whisper"
-expect-state symbols click observe "a scream" in "Myself"
+expect-state trees element "apple pie smelt"
+expect-no-state symbols click observe "apple pie smelt"
+expect-state symbols click observe "manure smelt" in "a scream"
 
 # --- a script that names one has made the choice for it ---
-click observe "sobs" with childhood_reminescence
+click observe "manure smelt" with childhood_reminescence
 advance 12 180
-expect-state trees element "sobs"
+expect-state trees element "manure smelt"
 quit

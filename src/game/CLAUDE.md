@@ -691,7 +691,7 @@ aim exactly, and a symbol on the line says which way it is without a word. Three
   `∩` in the tray (`LocationMap.DrawsWay` is the test).
 
 **Every symbol is one element, with its mind on it.** An unknown thing is anonymous — the symbol
-of its kind, "observe · a thing" — but it is already a particular thing, paired with the mind that
+of its kind — but it is already a particular thing, paired with the mind that
 fits it best (`LookOf`; see "How a mind is paired"), and the label names that mind: the persona is
 the player's hint of what will be looked at. The player aims by choosing the symbol; nobody chooses a
 mind from a list. It replaced a click on a kind that opened a popup of minds, the mind picked then
@@ -713,7 +713,8 @@ without the mind being asked to choose. The Chorography tab's map shows the coun
 `AreaVisits.IsWayBack` from both ends): its line is lit and a click on its card walks there, so a
 symbol would offer a look at nothing. A door, a stair, a path or a climb keeps its
 symbol however often it has been taken — there is more to do to a door than walk through it. And
-what "myself" holds in the two opening phases (below).
+what "myself" holds in the get-up, until it is observed, as for any container (below); in the
+childhood the first memory's fragments are tips on the card like anything unknown.
 
 #### A thought tree is the modus mentis chain made visible
 
@@ -830,7 +831,7 @@ described in places below; their layout engine is the same, turned upward.
   (`Hanging`, a one-symbol list keyed `(parent, "leaf", symbol)`), and fans off its node the same
   way. The shelf (`└◇─◇─?`) is only the older flat layout's.
 - **A branch off the trunk is tried in the room over the card first** (`TrunkTries`,
-  `TrunkRoomRows` = 7, the rows up to the card above): on its own side, then the other, its leaves
+  `TrunkRoomRows` = `TreeRoom` − 2 = 12, the rows up to the card above): on its own side, then the other, its leaves
   each on a branch fanning off its node; then the same with each node's leaves on a **comb**
   (`_compact`, `Comb`, `DrawComb`): one line out of the node along its row and a short branch up
   from it to each leaf on the row above — still an end of its own for each, in two rows; only then
@@ -860,11 +861,13 @@ described in places below; their layout engine is the same, turned upward.
   knot, and a way's line. The knot is inverted and ticks as it is pointed at, names what was
   observed ("the test rack", on the grey ground) and answers no click. `point knot <name>`;
   `inspect map` reads `map lit spots=<n>`. `cli/system/tree_knot_hover.cli`.
-- **The labels are short while exploring** (`LabelFor`): a symbol says the mind it would ask and no
+- **The labels are short, in every phase** (`LabelFor`): a symbol says the mind it would ask and no
   more — its glyph says what a click does. A thing or a way, known or not: `Hunt` (a
   known one used to add its name, `the cart · Hunt`, which crowded the label); a `?` or `⟐`: the mind; a speech: `Mind · to Listener`; an implement: the item's
   name; a refused symbol: `Mind · refused`; the root: `fold all` / `unfold all`; the eye:
-  `look again`. The two opening phases keep their whole sentences (`observe · a memory`), which teach.
+  `look again`. The childhood labels the same way: the mind that remembers ("Childhood Reminescence")
+  and no more. The get-up labels the same way: it kept whole sentences (`observe · thing ·
+  Bushcraft`) to teach the clicks, and they read as noise beside every other screen.
 - **Every other card shows its tray and nothing else**, plain and dim (`_plain`, no lit ground).
   **Only the current area answers**: `IsEnabled(WaySymbol)` needs the way's end to be the member's
   area, a tray or content symbol the member's own area (`Within`), and `FoldedAway` asks `Elsewhere`. Walking (`click area`) to a known area is still free; it
@@ -919,7 +922,12 @@ the stroke joining it and its whole subtree fit (`Lay`, with a budget past which
 where it first fits). What is taken is a grid (`_occ`): the cards and the ring round them, the
 sections' edges and titles, the ways' symbols, the way out, and every tree laid before, notes
 included (`ReserveNote` holds the cells a note will be written in). A place among other nodes costs
-more (`Crowd`), so branches keep air between them. A card's elements branch off the stem under its
+more (`Crowd`, two cells round, double for a symbol), and **no symbol stands within a row and two
+columns of another** (`Spaced`, `NodeCell`): siblings stacked a row apart, their links climbing side
+by side, read as one tangle, and a line seemed to end on nothing. Only where a branch fits nowhere
+with that air is it laid without it (`_loose`, the first try of `Force`), before being forced over
+whatever is there. `TreeRoom` is 14 rows for it (it was 9: a tree of four or five observations was
+packed into seven rows; the map pans). A card's elements branch off the stem under its
 root, rows downward; a way's tree off a stem from its symbol. When an element fits nowhere it is
 left out and the stem ends on `+N` — unless something under it still answers a click, in which case
 it is put where it must stand (`Force`). Nothing clickable is ever what is cut.
@@ -1208,7 +1216,7 @@ the sky fills the margins. Inside the terminal the ground is opaque black
 (`Config.NarrativeUI.SkyVeil`: the narration's `Ground` and the map's `Canvas`), so the sky is seen
 round the map and never behind it; it was a veil at 0.55 once, and the stars read as noise under the
 trees. Cards, lines, sections and boxes keep their own grounds. Only `ChildhoodReminescence`
-turns the sky off too. `inspect overlay` reads `sky shows|hidden|off see_through=<cells>`. A visit used to
+turns the sky off too, and is played chromeless (see "The two opening phases"). `inspect overlay` reads `sky shows|hidden|off see_through=<cells>`. A visit used to
 be a window with the world turning behind it.
 
 **A menu a visit opens is drawn over the map, not over the world.** Dialogue, Trading, Crafting,
@@ -1222,8 +1230,8 @@ menu is one of them: it opens over the narration's map, which the tree is kept o
 member stands in an area at an hour this visit (`_scenesAsked`, keyed by area and `TimePeriod`): on
 arrival, after a walk or a move into a new area, after a wait that changes the hour, on a switch to a
 member standing elsewhere. It waits for the screen to be free (`ScenePending`: nothing busy, no
-popup, no out-of-points box, no phase transition). Not in the childhood, which is a memory and no
-place.
+popup, no out-of-points box, no phase transition). In the childhood it opens once, on the first
+memory (see "The two opening phases"), and no eye opens it again.
 
 - **The picture** is the area's (`AreaPictures.For`, 160x80 in the room of 80x40, by the area's **type**; see the
   `area-art` skill), at the hour's light, seeded from the location id and the area's key so a place
@@ -1310,7 +1318,7 @@ wants a word in it.
   the scene opened again, the out-of-points box — or the reading box at the foot holds what the
   pointer is over: the legend is for reading the map, and drawn under a box it showed in fragments
   round its edges. `inspect map` reads `map legend=shown|hidden`; `point legend` puts the pointer
-  on it (`map hover-card=none`, no label). Not in the childhood's blackout. **`expect` leaves out the cells it wrote**
+  on it (`map hover-card=none`, no label). Not in the childhood, whose screen is the memory alone. **`expect` leaves out the cells it wrote**
   (`NarrationLegend.Drawn`, `Holds`): it names every symbol, so `expect ⊘` or `expect-not ①` would
   otherwise be answered by the key and not the map. `expect-legend` reads them too.
   `cli/system/narration_legend.cli`.
@@ -1319,50 +1327,78 @@ wants a word in it.
 
 #### The two opening phases
 
-Childhood and get-up are played on the same place: the `RestingPlace` (`AreaName` "Under the Tree",
-`SectionName` "The Plain"), built once by `ReminescenceSceneFactory` and once by
-`GetUpSceneFactory`, with no way out. They are the first two screens a player meets, and each
-teaches one thing.
+They are the first two screens a player meets, and each teaches one thing. The get-up is played on
+the `RestingPlace` (`AreaName` "Under the Tree", `SectionName` "The Plain", built by
+`GetUpSceneFactory`); the childhood on a `MemoryArea` of its own for every memory (`AreaName`
+"A Memory", `SectionName` "Childhood", `StableKey` `memory` for all of them, built by
+`ReminescenceSceneFactory`). Neither has a way out.
 
-**"Myself" is an element of that place** (`Scene.GetUp.SelfPointOfInterest`). It *holds* what each
-phase is about, exactly as a container holds its contents (`SelfPointOfInterest.Holds`,
-`ContentsOf`): the fragments of the memory at hand in the childhood, the three facets of exhaustion
-in the get-up. **What it holds is unnamed until it is looked at** — `observe · a memory`,
-`observe · a sensation` (`SelfPointOfInterest.Holding`, `UnnamedHolding`) — because a memory is not
-known before it comes back, whatever it hangs from: the later memories' fragments hang from a
-fragment, not from "myself", and used to be named at once for it. **Which of them is looked at is
-the mind's choice**, as for anything a container holds. A script still names a fragment
-(`click observe "a scream"`), which pins that one observation to it.
+**"Myself" is an element of the get-up** (`Scene.GetUp.SelfPointOfInterest`). It *holds* the three
+facets of exhaustion, exactly as a container holds its contents (`SelfPointOfInterest.Holds`,
+`ContentsOf`). In the childhood it is there too but never drawn (`Unobserved` skips it): it is the
+anchor the first memory's fragments are held by. **What a memory or a body holds is unnamed until
+it is looked at** — under the pointer the mind alone, in both phases (`SelfPointOfInterest.Holding`,
+`UnnamedHolding`, still what a text calls it) — because a memory is not known before it comes back, whatever it hangs from.
+**Which of them is looked at is the mind's choice**, as for anything a container holds. A script
+still names a fragment (`click observe "a scream"`), which pins that one observation to it.
 
-- **Childhood: one tree in the dark** (`MinimalScreen` → `LocationMap.Bare`, `MapFrame.Minimal`,
-  `NarrativeUI.Blackout`). The screen is black to the window's edges: every terminal cell opaque,
-  no border, header or status row (`Chromeless`; the line that says a mind is at work stays), and
-  the sky and the world not drawn at all (`GlyphSphereCore.SkyRenderEnabled`, set with
-  `WorldRenderEnabled` in `RunModeEnter` — the terminal is square and the window is not, so the
-  stars showed in the margins whatever the terminal painted). Only the ☰ is left, because a script
-  and a mouse both pause by it.
-  - **It opens on one symbol**: "myself", unobserved, drawn as the protagonist is (`PaintMinimal`,
-    label `observe · myself`). Looking at it does not describe it: the observing mind is given
-    `NeutralNarration.Awakening` to put in its own voice (`SelfPointOfInterest.Awakening`,
-    read in `ObservationController.DescribeAsync`) — who they are is lost, the childhood is what is
-    left, it must be reached for. **That wording was chosen by trial against the shipped model**
-    (its doc comment has what was tried and why the others lost); change it the same way, with
-    `tools/prompts/prompt_lib.py` and the childhood persona, not by taste. The opening phases never refuse.
-  - **Every memory grows the same tree.** Each memory is still a scene of its own
-    (`ReminescenceSceneFactory`: its fragments, its lines for the narrator), but `ReplaceMemory`
-    keeps the roots across `AdoptScene` and the next memory's fragments hang from the fragment
-    just remembered (`_memoryTip`; `MemoryHolder` is that, or "myself" for the first memory).
-    `Locate` answers the holder as where the remembering is done and `ContentsOf` gives it — and
-    only it — the fragments of the scene at hand. So the tree gets a row deeper and a cell further
-    right with every memory: `☻─◆─¶─○─✓`, and under it `└◆─¶─○─✓`, and so on.
+- **Childhood: the ordinary narration, kept to the memory alone** (`Remembering` in
+  `NarrativeController.Screen.cs`). The same map, tree of thoughts, preview box, result box and
+  scene box as a visit, with everything else taken off:
+  - **One card, all picture** (`LocationMap.PictureOnly`): 26 by 13, the picture's own two to one,
+    with no name band, no section panel round it and no ground marks. The picture is `MemoryArt`
+    (`kinds/Memory.cs`, see the `area-art` skill): abstract, a kaleidoscope, a vortex, marbling or
+    ripples, seeded by the one key every memory's area shares (`ReminescenceSceneFactory.MemoryKey`),
+    so the whole childhood is one picture: a memory reached for grows the tree on it and changes
+    nothing else.
+  - **The canvas reaches past every edge of the screen** (`LocationMap.CanvasMargin`, 40 round a
+    card that is all picture, against 4 on any other map). A map of one card was the card and a
+    margin of 4, and the childhood's tree, which climbs a branch further with every memory, outgrew
+    it: a branch laid where nothing fitted was put off the canvas, its symbol never drawn and its
+    line running on to nothing. Nothing of a section is kept off either (`BuildGrid`), since none
+    is drawn. `Force`'s blind placement is held inside the canvas on every map.
+  - **The avatar stays on the middle of the screen** (`LocationMap.Pinned`): every render puts the
+    card's middle, where the one remembering stands, on the terminal's middle cell, and the pad is
+    neither drawn nor answered, nor do the arrow keys pan.
+  - **Chromeless** (`NarrativeUI.Blackout`): every terminal cell opaque black, no border, header,
+    status row or legend (the line that says a mind is at work stays), and no ☰
+    (`MenuButtonShown`; Escape still pauses). The sky and the world are not drawn at all
+    (`GlyphSphereCore.SkyRenderEnabled`, set with `WorldRenderEnabled` in `RunModeEnter` — the
+    terminal is square and the window is not, so the stars would show in the margins).
+  - **The first memory's fragments are its roots**: tips on the card's frame, as anything unknown
+    in a place is, but **spread all round it, the top included** (`MapFrame.TipsAllRound`,
+    `Spread`: each next cell as far from those before as the ring allows), not down the sides first.
+  - **The first memory opens the scene box, and no other** (`SceneOpensBySelf`; `ScenePending`
+    asks nothing once `_memoryTip` is set): with `NeutralNarration.Awakening` — who they are is
+    lost, the childhood is what is left, it must be reached for. Each later memory used to open it
+    again, with a new picture and a text of its own, which read as arriving somewhere new; now the
+    card already carries its picture (`StripShown` counts the first scene told for every memory)
+    and only the tree grows. **The Awakening wording was chosen by trial against the shipped
+    model** (its doc comment has what was tried and why the others lost); change it the same way,
+    with `tools/prompts/prompt_lib.py` and the childhood persona, not by taste. There is no eye to
+    open it again (`EyeShown`): the card has no name to stand before.
+  - **Every memory grows the same tree.** Each memory is a scene of its own (its fragments, its
+    lines for the narrator), but `ReplaceMemory` keeps the roots across `AdoptScene`, and they are
+    all kept on one card (`MapFrame.HereKey` = `MemoryCard`: the tree's growth and the tips' slots
+    are keyed by it, not by each memory's area, so nothing withers between memories). The next
+    memory's fragments hang from the fragment just remembered as its contents (`_memoryTip`,
+    `MemoryHolder`; `◇` on the tree): branches unlocked by remembering, the trunk climbing one
+    branch further with every memory. `ContentsOf` gives them only once the memory's picture has
+    been shown whole.
   - **What is behind is a record.** Its elements are of scenes that are gone, so nothing of it is
     located: no `?`, no fragment of an old memory to look at, and an act left waiting on a fragment
     that was not the one remembered is `Lapsed` in `ReplaceMemory`. The texts stay to be read under
-    the pointer. That is the sequence of memories kept as it was, without clearing the screen.
-  - "Myself" is looked at once: every memory's scene has one, and `Unobserved` skips it while the
-    tree has a "myself" root. It used to be rooted from the start by `StandMyself`, undrawn.
+    the pointer. **What led nowhere is bygone** (`Bygone`, `SettleBygone`, weighed as each memory
+    closes): a fragment that was not the one remembered with all that was made of it, and under the
+    one remembered a thought that came to no remembering and a lapsed act. It is drawn grey, and the
+    pointer neither inverts it nor lights its branch, nor ticks (`MapFrame.Bygone`); its label and
+    text are still read. `inspect trees` adds `bygone=yes`; `point node <name>` puts the pointer on
+    any element or act of the trees, a record included.
+  - **The labels are short, as in a visit** (`ShortLabels`, `ByLook`): a fragment, a `?` or a means
+    says only the mind that would answer, "Childhood Reminescence"; an act says its text.
   - **A will is not asked here** (`Askable`, behind `ObservingMinds` / `ThinkingMinds`): a will
-    looks and thinks toward what it wants in a place, and a memory is no place.
+    looks and thinks toward what it wants in a place, and a memory is no place. The opening phases
+    never refuse.
   - **The hand-over to the get-up is struck, not swept**: `SetMode` fires `GameEventType.Hit` — the
     blow landing in a fight, the loudest sound and hardest dither pulse there is — in place of the
     `Transition` every other mode change gets. It is the first sight of the sky, the plain and the
@@ -1411,7 +1447,8 @@ asserted with `expect-state texts <fragment>`. State assertions compare **with d
 ignored on both sides** (`CmdExpectState`): the inspect lines put quotes round names and the
 tokenizer strips an assertion's own, so `area="Test Yard"` could never be asserted on as it reads.
 Naming an observed container in `click observe` asks for whatever it holds first (`click observe
-Myself` — which in the childhood means the memory at hand even once it hangs from a fragment), and a recording (`--record`) refuses a name nobody has learned (`CliFindSymbol(…,
+Myself` — which in the childhood means the memory at hand: the first of its fragments, on the
+card's frame or under the fragment remembered last), and a recording (`--record`) refuses a name nobody has learned (`CliFindSymbol(…,
 playerOnly: true)`) — on camera an unknown thing is clicked by its kind. `advance` drains the preview and the time box and
 **stops at the result box**, which is what lets `expect SUCCESS` and the chip expects read it.
 

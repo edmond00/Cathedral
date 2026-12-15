@@ -167,10 +167,18 @@ public sealed class MapFrame
     /// <summary>Whether the way out is drawn (a real place), for the pointer to find.</summary>
     public bool Exit { get; set; }
     /// <summary>
-    /// Whether only what hangs from the one root is drawn: no card, no token, no tray, no trunk.
-    /// The childhood's screen, where the fragments of a memory are all there is.
+    /// What the card where the member played stands is kept under from frame to frame — the growth
+    /// of its tree and the cells its tips and knots keep on its frame: its area, unless set. The
+    /// childhood sets one for every memory: each is a scene of its own, and the tree stays standing
+    /// from one to the next, a branch grown for each.
     /// </summary>
-    public bool Minimal { get; set; }
+    public Guid? HereKey { get; set; }
+    /// <summary>
+    /// The tips stand all round the card's frame, spread as far from one another as the ring
+    /// allows, the top included (but for the cells by the trunk) — the childhood's first memory,
+    /// whose fragments are the whole of the screen. Otherwise down the sides, then along the foot.
+    /// </summary>
+    public bool TipsAllRound { get; set; }
     /// <summary>An area's tree hangs from a root symbol of its own, which folds it. Not in the get-up, whose screen teaches one click.</summary>
     public bool AreaRoots { get; set; }
     public MapSymbol? Hovered { get; set; }
@@ -191,6 +199,12 @@ public sealed class MapFrame
     public required Func<ThoughtNode, char> ElementGlyph { get; init; }
     /// <summary>Whether the element counts the played member an enemy.</summary>
     public required Func<ThoughtNode, bool> IsHostile { get; init; }
+    /// <summary>
+    /// Whether a node is of a memory that has closed and led nowhere (the childhood): a fragment
+    /// looked at or thought about and not the one remembered. Drawn grey; the pointer neither
+    /// lights it nor its branch, and it does not tick.
+    /// </summary>
+    public Func<ThoughtNode, bool> Bygone { get; init; } = _ => false;
     /// <summary>What an element node holds that is disclosed and not yet observed.</summary>
     public required Func<ThoughtNode, IReadOnlyList<NarrativeAnchor>> Contents { get; init; }
     /// <summary>Which stubs an element node shows.</summary>
@@ -287,8 +301,7 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         foreach (var card in Frame.Cards)
             if (canvas.CardOf(card.Area) is { } at)
             {
-                if (Frame.Minimal) PaintMinimal(canvas, card, at.X, at.Y);
-                else if (Frame.Here != null && card.Area.Id == Frame.Here.Id) PaintTreeOfThoughts(canvas, card, at.X, at.Y);
+                if (Frame.Here != null && card.Area.Id == Frame.Here.Id) PaintTreeOfThoughts(canvas, card, at.X, at.Y);
                 else PaintCard(canvas, card, at.X, at.Y);
             }
 
@@ -320,47 +333,18 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         // The map under the tree is cast in a dark violet, the card the tree stands on a shade
         // lighter: the tree is the light thing on the screen, and the pictures on the cards do not
         // compete with it.
-        if (!Frame.Minimal)
-        {
-            var here = Frame.Here != null ? canvas.CardOf(Frame.Here) : null;
-            canvas.Tint((x, y) =>
-                // The pictures on the cards are faded by the map itself, and keep their own hues.
-                _taken.Contains((x, y)) || _keepTint.Contains((x, y)) || canvas.InStrip(x, y) || canvas.IsLitLine(x, y) ? -1f
-                : here is { } h && x >= h.X && x < h.X + canvas.CardWidth && y >= h.Y && y < h.Y + canvas.CardHeight ? HereLight
-                : MapLight);
-        }
+        var here = Frame.Here != null ? canvas.CardOf(Frame.Here) : null;
+        canvas.Tint((x, y) =>
+            // The pictures on the cards are faded by the map itself, and keep their own hues.
+            _taken.Contains((x, y)) || _keepTint.Contains((x, y)) || canvas.InStrip(x, y) || canvas.IsLitLine(x, y) ? -1f
+            : here is { } h && x >= h.X && x < h.X + canvas.CardWidth && y >= h.Y && y < h.Y + canvas.CardHeight ? HereLight
+            : MapLight);
         EndGrowth();
 
         // A confrontation takes the rest of the map out of the light: only the framed cards, what
         // hangs under them and what a click still acts on keep their colours. Nothing else answers
         // while it lasts, and the shade says so before the pointer has to.
         if (_alarm) canvas.Shade((x, y) => _lit.Contains((x, y)), ShadeInk, ShadeGround);
-    }
-
-    /// <summary>
-    /// The minimal screen: one tree in the dark, drawn from where its card would stand. Before
-    /// anything is looked at it is a single symbol — whoever is remembering, drawn as the
-    /// protagonist is everywhere — and once that is looked at, the tree that grows from it: each
-    /// memory hangs from the fragment remembered before it, so the tree gets a row deeper and a
-    /// cell further right with every memory that comes back.
-    /// </summary>
-    private void PaintMinimal(LocationMap.MapCanvas canvas, CardFrame card, int bx, int by)
-    {
-        // A little up and left of the middle: the tree grows down and to the right.
-        int x = bx + 1, y = Math.Max(0, by - 3);
-        if (card.Roots.Count == 0)
-        {
-            foreach (var symbol in card.Tray)
-            {
-                char glyph = symbol.Kind == ElementKind.Person ? Config.GlyphSphere.ProtagonistChar : ElementKinds.Glyph(symbol.Kind);
-                Symbol(canvas, x, y, glyph, TrayInk(symbol), symbol);
-                x += 2;
-            }
-            return;
-        }
-        foreach (var root in card.Roots)
-            Place(canvas, root, x, ref y, live: true, noteRow: true);
-        Flush(canvas);
     }
 
     private void PaintCard(LocationMap.MapCanvas canvas, CardFrame card, int bx, int by)
@@ -436,7 +420,7 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
     }
 
     /// <summary>How far up from its base the tree's trunk may branch, in rows.</summary>
-    private const int MaxTreeRows = 18;
+    private const int MaxTreeRows = 24;
     /// <summary>How many subtrees a tree may try and give up before it lays the rest where they first fit.</summary>
     private const int LayBudget = 400;
 
@@ -600,63 +584,6 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
     }
 
     /// <summary>
-    /// Draws <paramref name="node"/> at (<paramref name="x"/>, <paramref name="y"/>) and everything
-    /// under it, leaving <paramref name="y"/> on the first row below what was drawn. The first thing
-    /// under a node follows it on its row, <see cref="Step"/> cells on; the others each branch off a
-    /// stem down from it, a row of their own. <paramref name="noteRow"/>: the row is an element's
-    /// own, and the first words of the last text on it trail after its tip.
-    /// </summary>
-    private void Place(LocationMap.MapCanvas canvas, ThoughtNode node, int x, ref int y, bool live,
-                       bool noteRow = false, string? said = null, bool lit = true)
-    {
-        int row = y;
-        Symbol(canvas, x, row, NodeGlyph(node), NodeInk(node, live), new NodeSymbol(node));
-        if (node.Folded) FoldMark(canvas, node, x + 1, row);
-        said = TextOf(node) ?? said;
-        lit &= live;
-
-        var hanging = Hanging(node);
-        if (hanging.Count == 0)
-        {
-            if (noteRow && !node.Folded) Note(x, row, said, lit);
-            y = row + 1;
-            return;
-        }
-
-        for (int i = 0; i < hanging.Count; i++)
-        {
-            bool childLive = hanging[i] is ThoughtNode c
-                && (node.Kind == ThoughtNodeKind.Element ? c.IsLive || c.Kind == ThoughtNodeKind.Element : live);
-            var ink = hanging[i] is ThoughtNode cn ? BranchInk(cn, childLive) : live ? StemInk : DoneStemInk;
-            int cx;
-            if (i == 0)
-            {
-                cx = x + Step;
-                Run(2 * x + 2, 2 * cx - 1, row, ink, wiggle: true);
-            }
-            else
-            {
-                cx = x + 2;
-                Branch(2 * x, 2 * row + 2, N, 2 * y + Lane(x, y), 2 * cx - 1, ink);
-            }
-
-            switch (hanging[i])
-            {
-                case ThoughtNode child:
-                    // A branch with no act left waiting is the record of a thought, and is dimmed.
-                    Place(canvas, child, cx, ref y, childLive, noteRow && i == 0, said, lit);
-                    break;
-                case List<MapSymbol> shelf:
-                    int end = PaintShelf(canvas, shelf, cx, y);
-                    if (noteRow && i == 0) Note(end, row, said, lit);
-                    y++;
-                    break;
-            }
-        }
-        if (y <= row) y = row + 1;
-    }
-
-    /// <summary>
     /// A shelf: one row, every symbol on it joined to the next by a line. An element's is what it
     /// holds, then what it offers; a waiting act's is what may be done with it besides carrying it
     /// out. Returns the cell of the last symbol.
@@ -732,7 +659,7 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         _                       => Config.Symbols.MapRefusal,
     };
 
-    private Vector4 NodeInk(ThoughtNode node, bool live) => node.Kind switch
+    private Vector4 NodeInk(ThoughtNode node, bool live) => Frame.Bygone(node) ? DisabledInk : node.Kind switch
     {
         ThoughtNodeKind.Element => Frame.IsHostile(node) ? Config.Colors.LightPurple : Config.Colors.White,
         ThoughtNodeKind.Act when node.State == ActState.Waiting
@@ -770,7 +697,8 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         // Under the pointer a symbol is inverted when a click would act on it or it has a text to
         // read; one that answers nothing stays as it is, and only its label says why.
         if (_alarm && enabled) _lit.Add((x, y));
-        if (Equals(symbol, Frame.Hovered) && (enabled || symbol is NodeSymbol or KnotSymbol)) canvas.Put(x, y, glyph, HoverInk, HoverGround);
+        if (Equals(symbol, Frame.Hovered) && (enabled || symbol is NodeSymbol { Node: var n } && !Frame.Bygone(n) || symbol is KnotSymbol))
+            canvas.Put(x, y, glyph, HoverInk, HoverGround);
         // The root of an area's tree is drawn as the trunk is, with no ground of its own: on the
         // lit ground its line-coloured glyph was a brown square with nothing legible in it. It
         // still answers the pointer (inverted above) and the click.
@@ -793,9 +721,6 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
     // cells: what the pointer finds, `regions` lists and a script clicks is unchanged.
 
     private const int N = 1, E = 2, S = 4, W = 8;
-
-    /// <summary>The cells between one node and the next on a row: the second stands this far on.</summary>
-    private const int Step = 3;
 
     /// <summary>The stem of a tree: brightest where something is still to be done.</summary>
     private static readonly Vector4 StemInk     = new(0.560f, 0.490f, 0.260f, 1f);
@@ -878,22 +803,6 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
             }
         }
         Path(path, W, E, ink);
-    }
-
-    /// <summary>
-    /// A branch off a stem: down (or up) half column <paramref name="stem"/> from half row
-    /// <paramref name="from"/>, where it is open on <paramref name="open"/> to what it hangs from, to
-    /// half row <paramref name="to"/>, then along it to <paramref name="hx1"/>, open there to the
-    /// node it ends on. Branches off one stem share it, and fork from it where they leave.
-    /// </summary>
-    private void Branch(int stem, int from, int open, int to, int hx1, Vector4 ink)
-    {
-        var path = new List<(int, int)>();
-        int dy = to >= from ? 1 : -1;
-        for (int hy = from; hy != to; hy += dy) path.Add((stem, hy));
-        path.Add((stem, to));
-        for (int hx = stem + 1; hx <= hx1; hx++) path.Add((hx, to));
-        Path(path, open, E, ink);
     }
 
     // The trunk's half cells, each with the bar it is drawn with (flush against the other half, so
