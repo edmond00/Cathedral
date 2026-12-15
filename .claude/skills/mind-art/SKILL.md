@@ -148,7 +148,11 @@ mind is just as much about. What went wrong before, so it is not drawn again:
   page; illumination is an illuminated initial, not a brush and a quill. The page is one of two, an
   open book with the picture across the gutter's shadow or a scroll between its rolls, and the
   miniature stands in its middle: the picture on one page of a book and the torn leaf were let go,
-  and a miniature set high to leave the words room under it read as off its page.
+  and a miniature set high to leave the words room under it read as off its page. **The fold parts
+  the miniature in two, rules and all**: the two cells either side of it are a material with no
+  edge and a blank ramp. Darkening the paint is not enough there — the converter lights an edge, a
+  contour or a rule whatever lies under it, so the panel's lines ran on unbroken across a gutter
+  that only shaded the motif.
 - **Some roles draw dark.** `Paper` and `Feather` are dim by design: a card, a quill's vane or a page
   that must stand out is `Bone`.
 - **An exact thing is drawn exact.** The vision-like frames bend the motif through the melt (`V.Melt`),

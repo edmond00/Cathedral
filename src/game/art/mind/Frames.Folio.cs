@@ -7,8 +7,8 @@ public static partial class Frames
 {
     // ── Folio: a page of a palimpsest ──
     //
-    // The page is an object lying in the dark: an open book, the picture across the gutter, or a
-    // scroll between its rolls. The picture is a miniature painted in the middle of the page: its
+    // The page is an object lying in the dark: an open book, the picture across the gutter and parted
+    // by its fold, or a scroll between its rolls. The picture is a miniature painted in the middle of the page: its
     // ground laid inside ruled lines (a roundel, a panel, or a panel arched at the top) and the motif
     // standing on it, free to break out over the rules as an illuminator's figures do. The mind's own
     // words run round whatever is drawn, and an older text in runes, scraped off, shows between the
@@ -363,6 +363,24 @@ public static partial class Frames
                     break;
                 }
         }
+        // The fold itself: the two cells either side of it are a material with no edge and nothing
+        // in its ramp, so the miniature is parted in two there, its rules and its outlines as much
+        // as its paint. The shadow above only darkens, and the converter draws an edge or a rule
+        // lit whatever lies under it: the panel's lines ran on across the gutter unbroken.
+        if (book)
+        {
+            byte fold = v.Mat("fold", new[] { " " }, Edge.None, 5, bg: 0.3f);
+            int f0 = (int)MathF.Floor(gx) - 1, f1 = f0 + 2;
+            v.C.Paint((float x, float y, ref Px p) =>
+            {
+                if (Page(x, y) <= 0) return;
+                p.M = fold; p.L = 0.01f; p.Y = 0; p.P = 0;
+            }, f0, 0, f1, h);
+            for (int cy = 0; cy < h; cy++)
+                for (int cx = f0; cx < f1; cx++)
+                    if (Page(cx + 0.5f, cy + 0.5f) > 0) v.C.Stamps[cy * w + cx] = default;
+        }
+
         string layoutName = book ? "open book, across the gutter" : "scroll";
         return $"{layoutName}, {(pic == 0 ? "roundel" : pic == 1 ? "panel" : "arched panel")}{(labels ? ", labelled" : "")}";
     }
