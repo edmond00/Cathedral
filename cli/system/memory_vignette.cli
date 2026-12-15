@@ -1,0 +1,42 @@
+# The Memory tab's detail box carries a mind's picture brought down to a vignette, in the top-right
+# corner of its right column with the description running on its left and under it: 16x12 cells of
+# the half-cell layer, braille dots as a card's picture on the narration's map. Nothing is there
+# before a slot is chosen; choosing one draws it; leaving the tab, or the screen, takes it down with
+# the cells written over it. A description takes seventeen rows round the vignette at the most
+# (Spite's and Snowcraft's), and the column has twenty.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --grant-mm greed,spite --location-type test --location-id 0
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+manage Memory
+wait 10
+expect-state overlay fine cells=0
+
+select mm greed
+wait
+expect-state overlay fine cells=192
+expect Keeps an
+
+select mm spite
+wait
+expect-state overlay fine cells=192
+expect Remembers the
+expect thing that answers a bully.
+
+manage Inventory
+wait
+expect-state overlay fine cells=0
+
+manage Memory
+wait
+select mm greed
+wait
+expect-state overlay fine cells=192
+manage
+wait
+expect-state overlay fine cells=0
+quit

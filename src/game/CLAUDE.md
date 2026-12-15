@@ -1372,6 +1372,16 @@ height with a progress bar.
   to catch it.
 - **`SceneBoxUp` asks for a place's picture** (`Picture is not { IsMind: true }`): a scene's title is
   a mind's title, and the part after it by the same mind used to read as the scene box still up.
+- **The Memory tab shows it too, as a vignette.** A held mind's detail box carries its picture in
+  the top-right corner of the right column, the description running on its left and under it as
+  text round a figure (`MemoryPanelRenderer.RenderVignette`): brought down as an area's picture is
+  to a card of the narration's map (`MindPictures.Vignette`, `AreaPictures.Reduce`: braille dots,
+  16x12 cells of the half-cell layer whatever `--area-art-coarse` says, the whole picture, not a
+  band), its light first spread over the whole range (`stretch`, a mind's picture being a lit motif
+  on a dark field that averaging sinks into it; never lifted more than two and a half times, or an
+  all-dim field drowns its motif). Framed by the box's own rules: the rule under the title over it,
+  a rail on its left rising into that rule, a short rule under it. The longest description takes
+  17 of the column's 20 rows round it. `cli/system/memory_vignette.cli`.
 
 `inspect picture` reads whichever preview box is up, a conversation's or the narration's:
 `picture box=mind|scene|plain|none title= of= mind= size= cells= caption= revealed= complete=

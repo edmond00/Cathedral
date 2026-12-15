@@ -6,6 +6,7 @@ using Cathedral.Terminal;
 using Cathedral.Terminal.Utils;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Memory;
+using Cathedral.Game.AreaArt;
 
 namespace Cathedral.Game.Management;
 
@@ -609,28 +610,33 @@ public class MemoryPanelRenderer
                     i < filled ? fillCol : Config.Colors.DarkGray35, DetailBg);
         }
 
-        // Vertical divider
+        // Vertical divider, joined to the rule under the title
         for (int y = row; y < DetailPanelRow + panelH - 1; y++)
             _terminal.SetCell(StartX + leftW, y, '│', Config.Colors.DarkGray35, DetailBg);
+        _terminal.SetCell(StartX + leftW, row - 1, '┬', Config.Colors.DarkGray35, DetailBg);
 
-        // Right column: description word-wrap
+        // Right column: the mind's vignette in its corner, the description round it.
+        var (besideX, besideW, besideUntil) = RenderVignette(modusMentis, row, rightX, rightW);
+
+        // Right column: description word-wrap, beside the vignette and then under it
         string desc  = modusMentis.MenuDescription ?? "(no description)";
         var    words = desc.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         string dline = "";
         int descRow  = row;
+        (int X, int W) Span(int r) => r < besideUntil ? (besideX, besideW) : (rightX, rightW);
         foreach (var word in words)
         {
-            if (dline.Length + word.Length + (dline.Length > 0 ? 1 : 0) > rightW)
+            if (dline.Length + word.Length + (dline.Length > 0 ? 1 : 0) > Span(descRow).W)
             {
                 if (descRow < DetailPanelRow + panelH - 1)
-                    _terminal.Text(rightX, descRow++, dline, Config.Colors.LightGray75, DetailBg);
+                    _terminal.Text(Span(descRow).X, descRow++, dline, Config.Colors.LightGray75, DetailBg);
                 dline = word;
             }
             else
                 dline = dline.Length == 0 ? word : dline + " " + word;
         }
         if (dline.Length > 0 && descRow < DetailPanelRow + panelH - 1)
-            _terminal.Text(rightX, descRow, dline, Config.Colors.LightGray75, DetailBg);
+            _terminal.Text(Span(descRow).X, descRow, dline, Config.Colors.LightGray75, DetailBg);
 
         // VerbAction button (left column, after meta + XP bar + 1 empty line)
         int btnRow = row + metaLines.Count + 2;
@@ -674,6 +680,47 @@ public class MemoryPanelRenderer
                 RenderButton("archive", "ARCHIVE", StartX + 2, btnRow, canArchive, reason);
             }
         }
+    }
+
+    /// <summary>
+    /// The mind's picture in the top-right corner of the detail box's right column, brought down as
+    /// a card's picture is on the narration's map (<see cref="MindPictures.Vignette"/>, braille dots
+    /// in the half cells): the whole of it, 16x12 cells, in a corner of the box's own rules — the
+    /// rule under the title over it, the box's edge on its right, a rail on its left rising into
+    /// that rule and a short rule under it. The description runs on its left and then under it, the
+    /// width of the column, as text round a figure. Returns where it runs beside the picture: its
+    /// first column, its width, and the row from which it has the whole column again. The longest
+    /// description takes 17 of the column's 20 rows round it.
+    /// </summary>
+    private (int X, int W, int Until) RenderVignette(ModusMentis mind, int row, int rightX, int rightW)
+    {
+        var art = MindPictures.Vignette(mind);
+        if (art == null) return (rightX, rightW, row);
+        const int w = MindPictures.VignetteCellsW, h = MindPictures.VignetteCellsH;
+        int x = rightX + rightW - w, rail = x - 1;
+        PictureCells.DrawHalves(_terminal, art, x, row, VignetteTone);
+
+        var rule = Config.Colors.DarkGray35;
+        _terminal.SetCell(rail, row - 1, '┬', rule, DetailBg);
+        for (int y = row; y < row + h; y++)
+            _terminal.SetCell(rail, y, '│', rule, DetailBg);
+        int under = row + h;
+        _terminal.SetCell(rail, under, '└', rule, DetailBg);
+        for (int cx = x; cx < x + w; cx++)
+            _terminal.SetCell(cx, under, '─', rule, DetailBg);
+
+        // A cell of air between the text and the rail; beside it until the rule under the picture,
+        // which leaves the text's columns free, so the text has the row of the rule as well.
+        return (rightX, rail - 1 - rightX, under + 1);
+    }
+
+    /// <summary>The vignette's colours a little greyed, as a card's picture where the party stands.</summary>
+    private static Vector4 VignetteTone(Vector4 c)
+    {
+        const float grey = 0.10f, light = 1.0f;
+        float l = 0.299f * c.X + 0.587f * c.Y + 0.114f * c.Z;
+        return new Vector4((c.X + (l - c.X) * grey) * light, (c.Y + (l - c.Y) * grey) * light,
+                           (c.Z + (l - c.Z) * grey) * light, 1f);
     }
 
     // ═══════════════════════════════════════════════════════════════

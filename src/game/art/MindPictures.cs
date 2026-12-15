@@ -62,6 +62,30 @@ public static class MindPictures
     }
 
     /// <summary>
+    /// The room a mind's vignette takes on the Memory tab, in the terminal's cells: the whole picture,
+    /// in its own proportions (4:3), in the top-right corner of the detail box, its description round it.
+    /// </summary>
+    public const int VignetteCellsW = 16;
+    public const int VignetteCellsH = 12;
+
+    private static readonly ConcurrentDictionary<string, Lazy<Art?>> _vignettes = new();
+
+    /// <summary>
+    /// The vignette of <paramref name="mind"/>: its picture brought down to
+    /// <see cref="VignetteCellsW"/> by <see cref="VignetteCellsH"/> cells of the half-cell layer,
+    /// each half cell four braille dots, as an area's picture is brought down to a card of the
+    /// narration's map (<see cref="AreaPictures.Reduce"/>). Always in half cells, whatever
+    /// <see cref="AreaPictures.Scale"/> is: 32x24 of them, read off the 80x60 picture. Kept a run;
+    /// null where <see cref="For(ModusMentis)"/> is.
+    /// </summary>
+    public static Art? Vignette(ModusMentis mind)
+        => _vignettes.GetOrAdd(mind.ModusMentisId, _ => new Lazy<Art?>(() =>
+        {
+            var full = For(mind);
+            return full == null ? null : AreaPictures.Reduce(full, 2 * VignetteCellsW, 2 * VignetteCellsH, stretch: true);
+        })).Value;
+
+    /// <summary>
     /// Draws the pictures of <paramref name="minds"/> on a thread of their own, so the first text each
     /// writes does not wait for its drawing (some tens of milliseconds each) on the frame it opens.
     /// Called as a visit opens, for every member's minds.
