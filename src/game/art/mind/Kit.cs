@@ -108,6 +108,12 @@ public sealed class V
     public Func<float, float, (float x, float y)> Pre;
     /// <summary>How far, in cells, <see cref="Pre"/> may carry a point: a knock a few cells, a cast shadow the whole picture.</summary>
     public float PreReach = 4;
+    /// <summary>
+    /// Where <see cref="Pre"/> sends a point back from, when it can be undone (a cast shadow is the
+    /// motif scaled about a light): a shape is then painted in the box its own corners fall in, not
+    /// over the whole reach, which made a shadow cost as many whole pictures as the motif has parts.
+    /// </summary>
+    public Func<float, float, (float x, float y)> PreInv;
 
     /// <summary>Local coordinates of a canvas point, through <see cref="Pre"/>.</summary>
     public (float u, float v) L(float x, float y)
@@ -256,6 +262,19 @@ public sealed class V
         float m = 1 + (Pre != null ? PreReach : 0) + Melt * 1.7f * S;
         float x0 = u0 < -1e8f ? 0 : Cx + u0 * S - m, x1 = u1 > 1e8f ? float.MaxValue : Cx + u1 * S + m;
         float y0 = v0 < -1e8f ? 0 : Cy + v0 * S - m, y1 = v1 > 1e8f ? float.MaxValue : Cy + v1 * S + m;
+        if (Pre != null && PreInv != null && u0 > -1e8f && u1 < 1e8f && v0 > -1e8f && v1 < 1e8f)
+        {
+            // The box's corners, widened by the melt, sent back through the transform.
+            float mm = 1 + Melt * 1.7f * S;
+            float px0 = Cx + u0 * S - mm, px1 = Cx + u1 * S + mm, py0 = Cy + v0 * S - mm, py1 = Cy + v1 * S + mm;
+            x0 = y0 = float.MaxValue; x1 = y1 = float.MinValue;
+            foreach (var (cx, cy) in new[] { (px0, py0), (px1, py0), (px0, py1), (px1, py1) })
+            {
+                var (qx, qy) = PreInv(cx, cy);
+                x0 = MathF.Min(x0, qx - 1); x1 = MathF.Max(x1, qx + 1);
+                y0 = MathF.Min(y0, qy - 1); y1 = MathF.Max(y1, qy + 1);
+            }
+        }
         C.Paint((float x, float y, ref Px p) =>
         {
             if (clip && !Inside(x, y)) return;

@@ -15,6 +15,11 @@ public sealed class SymDef
     /// <summary>Where a held thing's centre goes, in the holder's units, and how large it is drawn.</summary>
     public float HoldX, HoldY = -0.45f, HoldK = 0.5f;
     public readonly Action<Pen> Draw;
+    /// <summary>
+    /// A thing made exact (a die, a lens, a coin, a gear): drawn ruled, out of reach of the melt a
+    /// frame gives its motif, which makes a straight edge or a true circle look drawn by hand.
+    /// </summary>
+    public bool Crisp { get; internal set; }
 
     readonly Lazy<(float X0, float Y0, float X1, float Y1)> _extent;
     /// <summary>The box the symbol's parts really fill, within its -1..1 (measured once, on any thread).</summary>
@@ -66,5 +71,14 @@ public static partial class Symbols
         Things();
         Arms();
         Places();
+        foreach (var s in Exact)
+            if (_defs.TryGetValue(s, out var d)) d.Crisp = true;
     }
+
+    /// <summary>The things made exact, drawn out of reach of a frame's melt (<see cref="SymDef.Crisp"/>).</summary>
+    static readonly Sym[] Exact =
+    {
+        Sym.Dice, Sym.Lens, Sym.Coin, Sym.Coins, Sym.Ring, Sym.Gem, Sym.Gear, Sym.Dividers, Sym.Scales, Sym.Abacus,
+        Sym.Wheel, Sym.Hourglass, Sym.Target, Sym.Key, Sym.Lock, Sym.Mirror, Sym.Cards, Sym.Initial, Sym.Seal, Sym.Millstone,
+    };
 }

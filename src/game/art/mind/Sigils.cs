@@ -95,6 +95,10 @@ public static class Sigils
         var (x0, y0, x1, y1) = def.Extent;
         float cx = (x0 + x1) / 2 * (mirror ? -1 : 1), cy = (y0 + y1) / 2;
         float c = MathF.Cos(a), s = MathF.Sin(a);
+        // A thing made exact is drawn out of reach of the melt, which is the drawing's own (one canvas).
+        float melt = v.Melt;
+        if (def.Crisp) v.Melt = 0;
         def.Draw(new Pen(v, mats) { X = x - (cx * c - cy * s) * k, Y = y - (cx * s + cy * c) * k, K = k, A = a, Mirror = mirror });
+        v.Melt = melt;
     }
 }

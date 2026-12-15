@@ -211,6 +211,12 @@ public static partial class Frames
                 float a = (rx * ux + ry * uy) / (s * stretch), b = (-rx * uy + ry * ux) / s;
                 return (mx + a * ux - b * uy, my + a * uy + b * ux);
             };
+            v.PreInv = (x, y) =>
+            {
+                float rx = x - mx, ry = y - my;
+                float a = (rx * ux + ry * uy) * s * stretch, b = (-rx * uy + ry * ux) * s;
+                return (scx + a * ux - b * uy, scy + a * uy + b * ux);
+            };
             float reach = mS * 1.35f * s * stretch;
             v.Inside = (x, y) => V.Len(x - scx, y - scy) < reach;
             v.PreReach = V.Len(scx - mx, scy - my) + reach;
@@ -218,6 +224,7 @@ public static partial class Frames
             m.Motif(v);
             v.Inside = (x, y) => true;
             v.Pre = null;
+            v.PreInv = null;
             v.PreReach = 4;
             var mask = new float[pw * ph];
             for (int i = 0; i < mask.Length; i++) mask[i] = v.C.Px[i].M >= v.MotifFrom ? 1 : 0;

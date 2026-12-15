@@ -24,23 +24,50 @@ public static partial class Symbols
             p.Fill(Role.Ink, E(-0.08f, 0.08f, 0.13f, 0.2f));
         });
 
+        // A face in profile, turned right and cut by the edge behind the cheek: brow, a long nose
+        // foremost, lips, chin; three threads of scent drawn into the nostril.
         Def(Sym.Nose, SymKind.Plain, p =>
         {
-            // A face in profile, turned right, the nose foremost: what smells is a person.
-            p.Fill(Role.Flesh, P(-0.75f, -0.95f, 0.02f, -0.95f, 0.12f, -0.62f, 0.08f, -0.38f, 0.48f, 0.08f, 0.44f, 0.18f, 0.14f, 0.22f,
-                0.22f, 0.36f, 0.12f, 0.44f, 0.2f, 0.56f, 0.1f, 0.72f, -0.08f, 0.95f, -0.75f, 0.95f));
-            p.Fill(Role.Ink, E(0.26f, 0.13f, 0.09f, 0.05f) | E(-0.08f, -0.42f, 0.1f, 0.04f) | L(0.12f, 0.44f, -0.05f, 0.44f, 0.04f));
+            var face = P(-0.98f, -0.98f, -0.3f, -0.98f, -0.2f, -0.7f, -0.18f, -0.45f, -0.24f, -0.34f,
+                -0.12f, -0.22f, 0.38f, 0.2f, 0.36f, 0.3f, 0.02f, 0.3f, 0.04f, 0.38f, -0.05f, 0.44f, 0.02f, 0.52f,
+                -0.08f, 0.64f, -0.24f, 0.74f, -0.5f, 0.7f, -0.56f, 0.98f, -0.98f, 0.98f);
+            p.Fill(Role.Flesh, face, 0.62f);
+            p.Fill(Role.Ink, A(0.06f, 0.24f, 0.08f, 0.035f, -Pi * 0.3f, Pi * 0.9f) | Q(-0.42f, -0.32f, -0.33f, -0.36f, -0.26f, -0.3f, 0.035f, 0.02f)
+                | L(-0.12f, 0.44f, -0.03f, 0.44f, 0.03f) | Q(-0.48f, -0.42f, -0.36f, -0.5f, -0.22f, -0.44f, 0.03f, 0.02f));
             for (int i = 0; i < 3; i++)
-                p.Fill(Role.Bone, Q(0.95f, -0.35f + i * 0.2f, 0.75f, -0.15f + i * 0.2f, 0.58f, 0.0f + i * 0.08f, 0.07f, 0.03f), 0.7f - i * 0.1f);
+            {
+                var pts = new List<float>();
+                float y0 = -0.42f + i * 0.38f;
+                for (int j = 0; j <= 14; j++)
+                {
+                    float t = j / 14f, x = 0.98f - t * 0.82f;
+                    pts.Add(x); pts.Add(y0 + (0.32f - y0) * t * t + 0.09f * MathF.Sin(t * 8 + i * 2) * (1 - t));
+                }
+                p.Fill(Role.Accent, Pa(0.08f - i * 0.01f, pts.ToArray()), 0.92f - i * 0.08f);
+            }
         });
 
+        // A mouth, the lips a little parted: the upper lip drawn up in the bow under the nose, the
+        // fuller lower lip with its light and its fine creases, the dark between them and the edge of
+        // the teeth. A flat, even pair of lips read as a bun.
         Def(Sym.Lips, SymKind.Plain, p =>
         {
-            var upper = (E(-0.27f, -0.05f, 0.52f, 0.24f) | E(0.27f, -0.05f, 0.52f, 0.24f)) & B(0, -0.17f, 0.82f, 0.2f);
-            var lower = E(0, 0.08f, 0.7f, 0.3f) & B(0, 0.22f, 0.82f, 0.2f);
-            p.Fill(Role.Body, upper, 0.62f);
-            p.Fill(Role.Body, lower, 0.72f);
-            p.Fill(Role.Ink, Q(-0.8f, 0.0f, 0, 0.1f, 0.8f, 0.0f, 0.05f, 0.05f));
+            var upper = P(-0.88f, 0.04f, -0.62f, -0.12f, -0.38f, -0.26f, -0.19f, -0.34f, -0.08f, -0.3f, 0.0f, -0.23f, 0.08f, -0.3f, 0.19f, -0.34f,
+                0.38f, -0.26f, 0.62f, -0.12f, 0.88f, 0.04f, 0.56f, 0.0f, 0.26f, -0.04f, 0.08f, -0.05f, 0.0f, -0.01f, -0.08f, -0.05f, -0.26f, -0.04f, -0.56f, 0.0f);
+            var lower = P(-0.88f, 0.04f, -0.56f, 0.08f, -0.26f, 0.1f, 0.0f, 0.09f, 0.26f, 0.1f, 0.56f, 0.08f, 0.88f, 0.04f,
+                0.64f, 0.26f, 0.34f, 0.42f, 0.0f, 0.47f, -0.34f, 0.42f, -0.64f, 0.26f);
+            var mouth = P(-0.8f, 0.04f, -0.56f, 0.0f, -0.26f, -0.04f, 0.0f, -0.01f, 0.26f, -0.04f, 0.56f, 0.0f, 0.8f, 0.04f,
+                0.56f, 0.08f, 0.26f, 0.1f, 0.0f, 0.09f, -0.26f, 0.1f, -0.56f, 0.08f);
+            p.Fill(Role.Ink, (upper | lower | mouth).Grow(0.04f));
+            p.Fill(Role.Ink, mouth);
+            p.Fill(Role.Bone, B(0, 0.035f, 0.3f, 0.022f, 0.02f) & mouth, 0.8f);
+            p.Fill(Role.Body, upper, 0.56f, 0.12f);
+            p.Fill(Role.Body, lower, 0.74f, 0.16f);
+            p.Fill(Role.Light, E(0.12f, 0.24f, 0.2f, 0.06f).Turn(-0.08f, 0.12f, 0.24f), 0.9f);
+            p.Fill(Role.Light, E(-0.24f, -0.2f, 0.1f, 0.03f).Turn(-0.4f, -0.24f, -0.2f), 0.75f);
+            foreach (float x in new[] { -0.42f, -0.22f, 0.3f, 0.48f })
+                p.Fill(Role.Ink, L(x, 0.17f, x * 1.06f, 0.33f, 0.012f) & lower, 0.3f);
+            p.Fill(Role.Ink, L(-0.07f, -0.36f, -0.06f, -0.5f, 0.018f) | L(0.07f, -0.36f, 0.06f, -0.5f, 0.018f), 0.3f);
         });
 
         Def(Sym.Hand, SymKind.Holder, p =>
@@ -53,38 +80,74 @@ public static partial class Symbols
             p.Fill(Role.Ink, Q(-0.22f, 0.25f, 0, 0.45f, 0.25f, 0.2f, 0.03f, 0.03f));
         }, 0, -0.32f, 0.55f);
 
+        // A fist raised, its back to us: compact as a stone, the four curled fingers a row of squat
+        // segments under the arch of the knuckles, the thumb clamped across the front of them with its
+        // nail, the heel of the hand, the wrist. Tall finger columns read as a glove or a crown, and two
+        // rows of segments as fingers held straight.
         Def(Sym.Fist, SymKind.Plain, p =>
         {
-            // Clenched, seen from the front: the four curled fingers in rows, the thumb across them.
+            var arm = P(-0.26f, 0.48f, 0.3f, 0.48f, 0.26f, 0.98f, -0.22f, 0.98f);
+            p.Fill(Role.Ink, arm.Grow(0.03f));
+            p.Fill(Role.Flesh, arm, 0.44f);
+            p.Fill(Role.Cloth, B(0.02f, 0.9f, 0.3f, 0.09f, 0.03f), 0.42f);
+            var palm = B(0.0f, 0.04f, 0.5f, 0.44f, 0.2f);
+            p.Fill(Role.Ink, palm.Grow(0.035f));
+            p.Fill(Role.Flesh, palm, 0.56f, 0.14f);
             for (int i = 0; i < 4; i++)
             {
-                float y = -0.5f + i * 0.24f, w = 0.42f - MathF.Abs(i - 1.2f) * 0.05f;
-                p.Fill(Role.Flesh, L(-w, y, w * 0.8f, y, 0.25f), 0.72f - i * 0.04f);
-                p.Fill(Role.Ink, L(-w + 0.05f, y + 0.125f, w * 0.75f, y + 0.125f, 0.035f));
+                float x = -0.36f + i * 0.24f, top = -0.56f + MathF.Abs(i - 1.3f) * 0.05f, s = i == 3 ? 0.88f : 1f;
+                var seg = B(x, top + 0.15f, 0.115f * s, 0.15f, 0.09f);
+                p.Fill(Role.Ink, seg.Grow(0.03f));
+                p.Fill(Role.Flesh, seg, 0.78f, 0.07f);
+                p.Fill(Role.Light, E(x - 0.02f, top + 0.05f, 0.06f, 0.03f), 0.9f);
             }
-            p.Fill(Role.Flesh, Q(-0.55f, 0.35f, -0.62f, -0.15f, 0.1f, -0.1f, 0.22f, 0.17f), 0.85f);
-            p.Fill(Role.Flesh, B(-0.05f, 0.62f, 0.38f, 0.3f, 0.1f), 0.6f);
+            var thumb = T(-0.6f, 0.08f, 0.12f, -0.06f, 0.18f, 0.13f);
+            p.Fill(Role.Ink, thumb.Grow(0.035f));
+            p.Fill(Role.Flesh, thumb, 0.84f, 0.07f);
+            var nail = E(0.05f, -0.06f, 0.09f, 0.065f).Turn(-0.2f, 0.05f, -0.06f);
+            p.Fill(Role.Ink, nail.Grow(0.02f));
+            p.Fill(Role.Bone, nail, 0.88f);
+            p.Fill(Role.Ink, A(-0.38f, 0.02f, 0.08f, 0.016f, Pi * 0.6f, Pi * 1.3f), 0.3f);
+            p.Fill(Role.Ink, Q(0.2f, 0.28f, 0.34f, 0.2f, 0.42f, 0.0f, 0.016f, 0.012f), 0.3f);
         });
 
+        // Two hands pressed together upright, seen a little from the side: the near hand's fingers each
+        // drawn, the thumbs crossed, the sleeves falling from the wrists.
         Def(Sym.Praying, SymKind.Plain, p =>
         {
-            var hands = P(-0.32f, 0.85f, 0.32f, 0.85f, 0.3f, -0.15f, 0.12f, -0.8f, 0, -0.92f, -0.12f, -0.8f, -0.3f, -0.15f);
-            p.Fill(Role.Flesh, hands);
-            p.Fill(Role.Ink, L(0, -0.82f, 0, 0.6f, 0.03f));
-            p.Fill(Role.Flesh, Q(-0.05f, 0.2f, -0.3f, 0.05f, -0.15f, -0.25f, 0.12f, 0.08f), 0.8f);
-            p.Fill(Role.Cloth, B(0, 0.95f, 0.36f, 0.12f, 0.04f));
+            p.Fill(Role.Cloth, P(-0.3f, 0.5f, -0.02f, 0.55f, -0.18f, 0.98f, -0.62f, 0.98f), 0.4f);
+            p.Fill(Role.Cloth, P(0.02f, 0.55f, 0.32f, 0.5f, 0.62f, 0.98f, 0.18f, 0.98f), 0.5f);
+            // The far hand, only its edge showing beyond the near one.
+            p.Fill(Role.Flesh, P(-0.02f, -0.9f, -0.14f, -0.72f, -0.22f, -0.3f, -0.28f, 0.1f, -0.26f, 0.55f, -0.02f, 0.55f), 0.5f);
+            // The near hand's four fingers, tips stepping down from the middle one.
+            float[] tip = { -0.62f, -0.92f, -0.82f, -0.66f };
+            for (int i = 3; i >= 0; i--)
+            {
+                float x = 0.04f + i * 0.07f;
+                var f = L(x, tip[i] + 0.08f, x + 0.03f, 0.05f, 0.15f);
+                p.Fill(Role.Ink, f.Grow(0.025f));
+                p.Fill(Role.Flesh, f, 0.85f - i * 0.06f);
+            }
+            p.Fill(Role.Flesh, B(0.13f, 0.32f, 0.2f, 0.26f, 0.08f), 0.72f);
+            var thumb = Q(0.06f, 0.35f, -0.08f, 0.15f, -0.06f, -0.12f, 0.13f, 0.09f);
+            p.Fill(Role.Ink, thumb.Grow(0.025f));
+            p.Fill(Role.Flesh, thumb, 0.9f);
         });
 
+        // Two bare footprints, one after the other: the sole with its arch, the heel, five toes.
         Def(Sym.Footprint, SymKind.Plain, p =>
         {
-            void Foot(float x, float y, float s)
+            void Foot(float x, float y, float s, float lum)
             {
-                p.Fill(Role.Body, E(x, y + 0.12f, 0.25f, 0.42f).Turn(0.15f * s, x, y) | E(x + 0.02f * s, y + 0.5f, 0.19f, 0.17f));
-                for (int i = 0; i < 5; i++)
-                    p.Fill(Role.Body, C(x - 0.2f * s + i * 0.1f * s, y - 0.38f + MathF.Abs(i - 1.2f) * 0.05f, 0.08f - i * 0.008f));
+                // s = 1: a right foot (the big toe on the left).
+                var sole = E(x, y - 0.06f, 0.19f, 0.22f) | E(x + 0.05f * s, y + 0.18f, 0.12f, 0.22f) | E(x + 0.01f * s, y + 0.36f, 0.14f, 0.13f);
+                sole -= E(x - 0.2f * s, y + 0.16f, 0.09f, 0.18f);
+                p.Fill(Role.Body, sole, lum);
+                float[] tx = { -0.13f, -0.01f, 0.08f, 0.15f, 0.2f }, ty = { -0.42f, -0.43f, -0.39f, -0.33f, -0.25f }, tr = { 0.085f, 0.06f, 0.055f, 0.05f, 0.045f };
+                for (int i = 0; i < 5; i++) p.Fill(Role.Body, E(x + tx[i] * s, y + ty[i], tr[i], tr[i] * 1.2f), lum);
             }
-            Foot(-0.32f, -0.3f, 1);
-            Foot(0.32f, 0.38f, -1);
+            Foot(-0.36f, 0.42f, -1, 0.62f);
+            Foot(0.32f, -0.4f, 1, 0.78f);
         });
 
         Def(Sym.Heart, SymKind.Plain, p =>
@@ -157,10 +220,21 @@ public static partial class Symbols
             p.Fill(Role.Wood, L(-0.95f, 0.75f, 0.95f, 0.75f, 0.09f) | L(-0.9f, 0.75f, -0.9f, 0.98f, 0.08f) | L(0.9f, 0.75f, 0.9f, 0.98f, 0.08f), 0.55f);
         });
 
+        // A crowd: five people shoulder to shoulder, two nearer, three behind, each cut out from the next.
         Def(Sym.Crowd, SymKind.Plain, p =>
         {
-            foreach (var (x, y, l) in new[] { (-0.55f, 0.0f, 0.42f), (0.55f, 0.0f, 0.42f), (-0.28f, 0.12f, 0.55f), (0.28f, 0.12f, 0.55f), (0f, 0.22f, 0.75f) })
-                p.Fill(Role.Body, C(x, y - 0.35f, 0.17f) | (E(x, y + 0.42f, 0.3f, 0.45f) & B(x, y + 0.38f, 0.32f, 0.35f)), l);
+            void Bust(float x, float y, float s, float l)
+            {
+                var b = C(x, y - 0.42f * s, 0.18f * s) | (E(x, y + 0.2f * s, 0.36f * s, 0.34f * s) & B(x, y + 0.26f * s, 0.4f * s, 0.28f * s))
+                      | B(x, y - 0.18f * s, 0.07f * s, 0.08f * s);
+                p.Fill(Role.Ink, b.Grow(0.04f));
+                p.Fill(Role.Body, b, l);
+            }
+            Bust(-0.6f, -0.1f, 0.72f, 0.4f);
+            Bust(0.6f, -0.1f, 0.72f, 0.42f);
+            Bust(0.0f, -0.2f, 0.76f, 0.48f);
+            Bust(-0.3f, 0.34f, 0.92f, 0.66f);
+            Bust(0.32f, 0.36f, 0.9f, 0.74f);
         });
 
         Def(Sym.Pair, SymKind.Plain, p =>
@@ -186,12 +260,21 @@ public static partial class Symbols
             }
         });
 
+        // A swaddled babe: a round sleeping face in a hood, the body wrapped close and bound crosswise.
         Def(Sym.Babe, SymKind.Plain, p =>
         {
-            p.Fill(Role.Cloth, E(0, 0.18f, 0.42f, 0.66f));
-            p.Fill(Role.Flesh, C(0, -0.5f, 0.24f));
-            for (int i = 0; i < 3; i++) p.Fill(Role.Ink, Q(-0.38f, 0.05f + i * 0.28f, 0, 0.18f + i * 0.28f, 0.38f, -0.05f + i * 0.28f, 0.04f, 0.04f));
-            p.Fill(Role.Cloth, A(0, -0.48f, 0.3f, 0.1f, -Pi * 1.05f, Pi * 0.05f), 0.7f);
+            var body = E(0, 0.28f, 0.44f, 0.66f);
+            p.Fill(Role.Cloth, body, 0.62f);
+            for (int i = 0; i < 3; i++)
+            {
+                float y = -0.05f + i * 0.3f;
+                p.Fill(Role.Cord, (L(-0.42f, y, 0.42f, y + 0.24f, 0.05f) | L(0.42f, y, -0.42f, y + 0.24f, 0.05f)) & body, 0.78f);
+            }
+            p.Fill(Role.Cloth, C(0, -0.5f, 0.38f), 0.72f);
+            p.Fill(Role.Flesh, C(0, -0.46f, 0.27f), 0.8f);
+            p.Fill(Role.Ink, A(-0.1f, -0.5f, 0.06f, 0.025f, 0, Pi) | A(0.1f, -0.5f, 0.06f, 0.025f, 0, Pi) | A(0, -0.34f, 0.05f, 0.02f, 0, Pi));
+            p.Fill(Role.Flesh, C(-0.14f, -0.4f, 0.05f) | C(0.14f, -0.4f, 0.05f), 0.92f);
         });
+
     }
 }

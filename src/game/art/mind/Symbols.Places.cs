@@ -72,16 +72,86 @@ public static partial class Symbols
             p.Glow(0, 0, 1.0f, 0.35f, Hue.Gold);
         });
 
+        // A road running away to the horizon: wide at the foot of the picture and narrowing to a point
+        // between the hills, bending as it goes, its ruts converging; a fence beside it whose posts
+        // shrink as they go, grass on the other verge, a tree on the skyline. The posts and the tufts
+        // are what make the pale wedge a road: alone it read as a mountain, on a box of land as a
+        // picture of one, and drawn flat and winding as a worm.
         Def(Sym.Road, SymKind.Plain, p =>
         {
-            var road = P(-0.08f, -0.7f, 0.08f, -0.7f, 0.85f, 0.95f, -0.85f, 0.95f);
-            p.Fill(Role.Stone, road, 0.5f);
-            for (int i = 0; i < 4; i++)
+            const float hy = -0.34f;
+            p.Fill(Role.Stone, (E(-0.5f, hy, 0.52f, 0.22f) | E(0.45f, hy, 0.6f, 0.3f)) & B(0, hy - 0.2f, 1, 0.2f), 0.3f);
+            var tree = E(-0.74f, hy - 0.24f, 0.13f, 0.16f) | L(-0.74f, hy - 0.1f, -0.74f, hy, 0.04f);
+            p.Fill(Role.Ink, tree.Grow(0.03f));
+            p.Fill(Role.Leaf, tree, 0.5f);
+            var left = new List<float>(); var right = new List<float>(); var mid = new List<(float x, float y, float w)>();
+            for (int i = 0; i <= 30; i++)
             {
-                float t = i / 4f, y = -0.6f + t * t * 1.5f;
-                p.Fill(Role.Paper, L(0, y, 0, y + 0.05f + t * 0.15f, 0.03f + t * 0.06f), 0.75f);
+                float t = i / 30f, y = 0.97f - (0.97f - hy) * (1 - MathF.Pow(1 - t, 1.7f));
+                float x = -0.3f * MathF.Sin(t * Pi * 1.2f) * (1 - t) + 0.1f * t - 0.05f, w = 0.5f * MathF.Pow(1 - t, 1.2f) + 0.012f;
+                left.Add(x - w); left.Add(y); mid.Add((x, y, w));
             }
-            p.Fill(Role.Stone, P(-0.95f, -0.62f, -0.4f, -0.85f, 0.2f, -0.68f, 0.95f, -0.82f, 0.95f, -0.65f, -0.95f, -0.55f), 0.35f);
+            for (int i = mid.Count - 1; i >= 0; i--) { right.Add(mid[i].x + mid[i].w); right.Add(mid[i].y); }
+            left.AddRange(right);
+            var road = P(left.ToArray());
+            p.Fill(Role.Ink, road.Grow(0.035f));
+            p.Fill(Role.Stone, road, 0.7f);
+            foreach (float k in new[] { -0.4f, 0.4f })
+            {
+                var rut = new List<float>();
+                foreach (var (x, y, w) in mid.Take(26)) { rut.Add(x + w * k); rut.Add(y); }
+                p.Fill(Role.Ink, Pa(0.028f, rut.ToArray()), 0.15f);
+            }
+            // The fence along the right verge: posts shrinking toward the horizon, a rail along their tops.
+            var rail = new List<float>();
+            Sd posts = default;
+            for (int i = 0; i < 7; i++)
+            {
+                var (x, y, w) = mid[i * 4];
+                float s = MathF.Pow(1 - i * 4 / 30f, 1.3f), px = x + w + 0.08f + 0.12f * s, h = 0.42f * s + 0.04f;
+                var post = B(px, y - h / 2, 0.035f * s + 0.012f, h / 2);
+                posts = i == 0 ? post : posts | post;
+                rail.Add(px); rail.Add(y - h * 0.85f);
+            }
+            var fence = posts | Pa(0.03f, rail.ToArray());
+            p.Fill(Role.Ink, fence.Grow(0.025f));
+            p.Fill(Role.Wood, fence, 0.66f);
+            // Grass on the left verge, tall near and small far.
+            for (int i = 0; i < 9; i++)
+            {
+                var (x, y, w) = mid[i * 3];
+                float s = MathF.Pow(1 - i * 3 / 30f, 1.2f), gx = x - w - 0.06f - 0.1f * s;
+                for (int j = -1; j <= 1; j++)
+                    p.Fill(Role.Leaf, T(gx + j * 0.05f * s, y, gx + j * 0.1f * s, y - 0.22f * s - 0.03f, 0.03f * s + 0.008f, 0.004f), 0.62f);
+            }
+        });
+
+        // A fingerpost at a crossing of ways: the post with its cap, three arms pointing three ways, each
+        // cut to an arrow and lettered, and the grass at its foot.
+        Def(Sym.Signpost, SymKind.Plain, p =>
+        {
+            var post = B(0, 0.08f, 0.075f, 0.88f) | P(-0.11f, -0.8f, 0.0f, -0.98f, 0.11f, -0.8f);
+            p.Fill(Role.Ink, post.Grow(0.03f));
+            p.Fill(Role.Wood, post, 0.62f);
+            (float y, float a, int dir, float len)[] arms = { (-0.6f, -0.16f, 1, 0.86f), (-0.2f, 0.12f, -1, 0.82f), (0.18f, -0.08f, 1, 0.7f) };
+            foreach (var (y, a, dir, len) in arms)
+            {
+                float x0 = -dir * 0.14f, x1 = dir * len, xt = x1 + dir * 0.16f;
+                var arm = P(x0, y - 0.12f, x1, y - 0.12f, xt, y, x1, y + 0.12f, x0, y + 0.12f).Turn(dir * a, 0, y);
+                p.Fill(Role.Ink, arm.Grow(0.035f));
+                p.Fill(Role.Wood, arm, 0.78f);
+                for (int i = 0; i < 4; i++)
+                {
+                    float lx = dir * (0.14f + i * (len - 0.2f) / 4f);
+                    p.Fill(Role.Ink, (L(lx, y - 0.05f, lx, y + 0.05f, 0.016f) | L(lx, y - 0.05f, lx + dir * 0.07f, y - 0.05f, 0.016f)).Turn(dir * a, 0, y), 0.15f);
+                }
+                p.Fill(Role.Metal, C(0, y, 0.035f).Turn(dir * a, 0, y), 0.7f);
+            }
+            for (int i = 0; i < 9; i++)
+            {
+                float x = -0.5f + i * 0.125f;
+                p.Fill(Role.Leaf, T(x, 0.97f, x + 0.04f * MathF.Sin(i * 2.1f), 0.97f - 0.14f - 0.06f * ((i * 7) % 3), 0.035f, 0.005f), 0.6f);
+            }
         });
 
         Def(Sym.Stairs, SymKind.Plain, p =>
@@ -157,11 +227,23 @@ public static partial class Symbols
             p.Fill(Role.Gold, C(0, -0.82f, 0.08f) | C(-0.58f, -0.12f, 0.06f) | C(0.58f, -0.12f, 0.06f), 0.85f);
         });
 
+        // An altar: a stone block on a step, its frontal cloth hung over it with a worked roundel, a
+        // candle burning at each end of the slab.
         Def(Sym.Altar, SymKind.Holder, p =>
         {
-            p.Fill(Role.Stone, B(0, 0.4f, 0.6f, 0.45f) | B(0, -0.12f, 0.82f, 0.1f) | B(0, 0.88f, 0.75f, 0.08f), 0.62f);
-            p.Fill(Role.Cloth, B(0, 0.12f, 0.42f, 0.15f) | P(-0.12f, 0.25f, 0.12f, 0.25f, 0, 0.5f), 0.7f);
-            p.Fill(Role.Ink, B(0, 0.6f, 0.4f, 0.03f));
+            p.Fill(Role.Stone, B(0, 0.9f, 0.86f, 0.08f), 0.45f);
+            p.Fill(Role.Stone, B(0, 0.42f, 0.62f, 0.42f), 0.55f);
+            p.Fill(Role.Stone, B(0, -0.06f, 0.76f, 0.08f), 0.75f);
+            p.Fill(Role.Cloth, B(0, 0.36f, 0.42f, 0.34f), 0.68f);
+            for (int i = 0; i < 9; i++) p.Fill(Role.Ink, L(-0.38f + i * 0.095f, 0.66f, -0.38f + i * 0.095f, 0.72f, 0.015f));
+            p.Fill(Role.Gold, R(0, 0.3f, 0.14f, 0.035f) | C(0, 0.3f, 0.05f), 0.85f);
+            foreach (float s in new[] { -1f, 1f })
+            {
+                p.Fill(Role.Gold, B(s * 0.6f, -0.16f, 0.1f, 0.03f), 0.7f);
+                p.Fill(Role.Paper, B(s * 0.6f, -0.38f, 0.06f, 0.2f), 0.85f);
+                p.Fill(Role.Fire, E(s * 0.6f, -0.68f, 0.06f, 0.11f) | P(s * 0.6f - 0.06f, -0.68f, s * 0.6f + 0.06f, -0.68f, s * 0.6f, -0.86f), 0.95f);
+                p.Glow(s * 0.6f, -0.68f, 0.3f, 0.4f, Hue.Gold);
+            }
         }, 0, -0.62f, 0.5f);
 
         Def(Sym.Tent, SymKind.Plain, p =>

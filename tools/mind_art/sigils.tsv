@@ -114,7 +114,7 @@ courtesy	Flower	frame=hands
 covetousness	Gem
 creature_lore	Bird
 crowd_murmur	Crowd
-cruelty	Whip
+cruelty	Trap
 curiosity	Eye	frame=door	look=3	ground=rays
 cutlery	Knife	frame=anvil
 cutpurse	Purse
@@ -143,7 +143,7 @@ dreamlore	Pillow
 drill	Drum
 droving	Crook
 ducks_and_drakes	Rock	frame=sea	look=0
-dunging	Furrow
+dunging	Muck
 eavesdropping	Ear	frame=door	look=4
 edge_toolmaking	Chisel	frame=anvil
 elegy	Lute
@@ -241,7 +241,7 @@ hunt	Paw
 husbandry	Crook
 icecraft	Ice
 iconography	Window
-illumination	Brush	Quill
+illumination	Initial
 impatience	Hourglass	frame=lightning
 incensing	Censer
 incisiveness	Dagger
@@ -293,7 +293,7 @@ millcraft	Windmill
 mimicry	Bird
 misanthropy	Thorn
 moonwater	Moon	frame=sea	look=0
-mortification	Whip
+mortification	Thorns
 mourning	Grave
 mudlarking	Footprint
 murmur	Lips
@@ -409,7 +409,7 @@ seed_lore	Sprout	frame=hands
 self_command	Figure	frame=chains
 self_preservation	Shell
 sense_of_humor	Mask
-severity	Whip
+severity	Pillory
 sextonry	Grave
 shanty	Sound	frame=sea	look=0
 sharp_practice	Scales
@@ -425,7 +425,7 @@ simony	Coins
 simpling	Herb
 sky_reading	Sun
 sloth	Pillow
-sluicecraft	Lever
+sluicecraft	Sluice
 smelting	Rock
 smockmaking	Needle
 smoke_reading	Smoke
@@ -516,13 +516,13 @@ vigilance	Eye
 vigor	Fist
 viniculture	Grapes
 voyage	Ship
-wanderlust	Road
+wanderlust	Signpost
 war_weariness	Grave
 watchkeeping	Lantern
 water_bearing	Well
 water_voice	Ear	frame=sea
 waterline	Eye	frame=sea
-wayfaring	Road
+wayfaring	Signpost
 weaponsmithing	Spear	frame=anvil
 wear_reading	Boot
 weather_ear	Ear	frame=lightning

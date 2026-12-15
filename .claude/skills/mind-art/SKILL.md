@@ -127,6 +127,37 @@ family: shapes in -1..1, y down, filled with `p.Fill(sd, Role.…)` and outlined
 it holds (`hx, hy, hk`). `Pen.Fill` thickens a part too thin to read at the size it is drawn. Draw it
 with the `symbols` mode first, alone, then in its frames with `sigils`.
 
+**Judge a symbol by what it is mistaken for**, and when a thing will not read, draw another thing the
+mind is just as much about. What went wrong before, so it is not drawn again:
+
+- **Anything even reads as a face.** A saddle with its two ends equal read as a bull's skull, its
+  stirrup under the middle as the nose ring; a ram from the front as a mask. Draw a thing from the
+  side, uneven: a beast whole and in profile (a running hound, a ram in its fleece with the horn
+  curling round its head); a head alone read as a boot.
+- **A thin thing is lost.** A whip in a hand read as the bones of a hand, a briar stem as a hair:
+  cruelty is a mantrap, mortification a crown of thorns, severity a pillory. Thicken a part until
+  it reads at 80x60, not at the size you draw it.
+- **A stack of discs reads as a burger.** Coins are a stack with milled edges and a few lying face
+  up, stamped; a purse is a pear-shaped pouch hanging from its strings, not a ball with a string.
+- **A scene needs what makes it one.** A road in perspective alone read as a mountain, on a box of
+  ground as a picture of a road, flat and winding as a worm: it needs its fence posts shrinking and
+  its verges. A field of furrows read as a curtain; dunging is a steaming muck heap with a fork in it.
+- **A picture on a page has an edge.** Folio's miniature is ruled — a roundel, a panel or an arched
+  panel with gilt corners — its ground laid inside the rules before the motif, so the motif's halo
+  cuts it out of a light ground. A wash fading into the vellum with no edge read as a stain on the
+  page; illumination is an illuminated initial, not a brush and a quill.
+- **Some roles draw dark.** `Paper` and `Feather` are dim by design: a card, a quill's vane or a page
+  that must stand out is `Bone`.
+- **An exact thing is drawn exact.** The vision-like frames bend the motif through the melt (`V.Melt`),
+  which is what makes a beast or a flame hand-drawn — and a die or a lens wobbly. A thing whose shape
+  is geometry (dice, a lens, coins, a ring, a gear, dividers, scales, a wheel, a key, a lock, cards,
+  a seal…) is listed in `Symbols.Exact`: its `SymDef.Crisp` is set and `Sigils.Put` draws it with no
+  melt, whatever the frame. The field and the frame still melt round it. Dice are cubes in true
+  isometric with their pips on the faces, not squares with dots.
+- **A short run of parts is one shape.** A snake, a chain of segments or a row of studs is drawn as
+  the union of its pieces, outlined and filled once: outlined piece by piece, each outline buries the
+  fill of the piece before it. One fill is also one pass over the canvas where several were several.
+
 **A new ground or frame** changes many minds at once: render a whole frame's minds (`table` with an
 id filter, or the default mode for the hand-drawn ones in every frame) before and after.
 
@@ -150,6 +181,12 @@ Does it sit with the others of its frame without being the same picture?
 
 A picture costs about 35 ms in Release (the slowest, the Shards frame, about 200). The game draws a
 party's minds on a thread of its own as a visit opens, and any other the first time it writes.
+**Each `p.Fill` is one pass over the canvas its part covers**, and a frame that bends the motif
+(`V.Pre`: the shards' knock, the cast shadow) widens that box by how far the bend reaches. A symbol
+of thirty small fills in the Shadow frame once cost 400 ms: join small parts into one fill, and give a
+bend that can be undone its inverse (`V.PreInv`, as Shadow does), so a part is painted only where it
+lands. Time a symbol in the frames it is drawn in, with nothing else running: the timings mean
+nothing while the audits or a suite hold the cores.
 
 ## Where it is shown
 

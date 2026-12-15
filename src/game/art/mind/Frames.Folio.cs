@@ -8,11 +8,16 @@ public static partial class Frames
     // ── Folio: a page of a palimpsest ──
     //
     // The page is an object lying in the dark: an open book (the picture across the gutter, or on one
-    // page with the text on the other), a torn leaf, or a scroll between its rolls. The picture is
-    // painted on the page, as a wash or inside an inked roundel the motif breaks out of, and the
-    // mind's own words run round whatever is drawn. An older text in runes, scraped off, shows
-    // between the lines. The mind's id picks, in this order: the page, the roundel or the wash,
-    // whether the motif is annotated like a diagram, which side the picture takes, the torn corner.
+    // page with the text on the other), a torn leaf, or a scroll between its rolls. The picture is a
+    // miniature painted on the page: its ground laid inside ruled lines (a roundel, a panel, or a
+    // panel arched at the top) and the motif standing on it, free to break out over the rules as an
+    // illuminator's figures do. The mind's own words run round whatever is drawn, and an older text
+    // in runes, scraped off, shows between the lines. The mind's id picks, in this order: the page,
+    // the miniature's shape, whether the motif is annotated like a diagram, which side the picture
+    // takes, the torn corner.
+    //
+    // There was once a fourth shape, a wash: the ground fading into the vellum with no edge and a
+    // tide line where it dried. It read as a stain on the page and not a picture on it.
 
     static readonly char[] Runes = "ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ".ToCharArray();
 
@@ -22,7 +27,8 @@ public static partial class Frames
         var k = v.C.Sub("folio-look");
         int pick = k.I(0, 4);
         var layout = look >= 0 ? (FolioLayout)(look % 4) : m.Page ?? (FolioLayout)pick;
-        bool roundel = k.F() < 0.4f;
+        float shape = k.F();
+        int pic = shape < 0.4f ? 0 : shape < 0.72f ? 1 : 2;     // roundel, panel, arched panel
         bool labels = k.F() < 0.55f;
         bool recto = k.F() < 0.5f;
         int corner = k.I(0, 4);
@@ -143,42 +149,60 @@ public static partial class Frames
             default: v.Cx = w / 2f; v.Cy = h * 0.41f; v.S = h * 0.23f; break;
         }
         float roomX = layout == FolioLayout.Codex ? half / 2 - 1.5f : 99;
-        float rx = MathF.Min(v.S * 1.5f, roomX), ry = v.S * 1.35f, rc = MathF.Min(v.S * 1.3f, roomX - 0.5f);
-        float Wash(float x, float y) => 1 - V.Len((x - v.Cx) / rx, (y - v.Cy) / ry) - 0.55f * (v.N.Fbm(x * 0.09f + 3, y * 0.09f, 3) - 0.5f);
+        float rc = MathF.Min(v.S * 1.3f, roomX - 0.5f), pw = MathF.Min(v.S * 1.3f, roomX - 0.5f), ph = v.S * 1.28f;
+        // The miniature's rule: < 0 inside it, in cells from the inner line.
+        float Rim(float x, float y)
+        {
+            float dx = MathF.Abs(x - v.Cx), dy = y - v.Cy;
+            switch (pic)
+            {
+                case 0: return V.Len(x - v.Cx, dy) - rc;
+                case 1: return MathF.Max(dx - pw, MathF.Abs(dy) - ph);
+                default:
+                {
+                    float ay = v.Cy - ph + pw;
+                    return y < ay ? V.Len(x - v.Cx, y - ay) - pw : MathF.Max(dx - pw, dy - ph);
+                }
+            }
+        }
 
-        // The picture: the field held by the wash or the roundel, the motif free to break out of it.
+        // The picture: the ground laid inside the rule, the motif free to break out over it.
         int fieldFrom = v.C.Mats.Count;
-        v.Inside = roundel
-            ? (x, y) => V.Len(x - v.Cx, y - v.Cy) < rc - 0.7f && Page(x, y) > 1 && Side(x)
-            : (x, y) => Wash(x, y) > 0 && Page(x, y) > 1.2f && Side(x);
+        v.Inside = (x, y) => Rim(x, y) < -0.7f && Page(x, y) > 1 && Side(x);
         m.Field(v);
-        // The motif may break out of the wash or the roundel, but not run to the edges of the page.
-        v.Inside = (x, y) => Page(x, y) > 0.8f && Side(x) && V.Len((x - v.Cx) / (rx * 1.35f), (y - v.Cy) / (ry * 1.35f)) < 1;
+        // The ground is paint laid on the vellum, never darker than the page under it: a field drawn
+        // dark on dark vellum is a blot. Its darks become the vellum's own tone and its lights are
+        // laid over it, so the pattern reads as worked into a painted ground. Before the motif, so
+        // that the halo then cuts the motif out of it.
+        v.C.Paint((float x, float y, ref Px p) =>
+        {
+            if (p.M < fieldFrom) return;
+            float base0 = Vellum(x, y, Page(x, y));
+            p.L = base0 * 1.15f + 0.03f + p.L * 0.4f;
+        });
+        v.Inside = (x, y) => Page(x, y) > 0.8f && Side(x) && Rim(x, y) < v.S * 0.3f;
         v.BeginMotif();
         m.Motif(v);
-        v.Halo(1.4f, 0.8f);
+        v.Halo(1.7f, 0.9f);
         v.Inside = (x, y) => true;
 
-        // A wash fades into the vellum and leaves a tide line where it dried; a roundel is inked.
-        if (!roundel)
-            v.C.Paint((float x, float y, ref Px p) =>
-            {
-                if (p.M < fieldFrom || p.M >= v.MotifFrom) return;
-                float mk = Wash(x, y), base0 = Vellum(x, y, Page(x, y));
-                p.L = base0 + (p.L - base0) * Smooth(0, 0.22f, mk);
-                if (mk < 0.035f) p.L = MathF.Max(p.L, base0 + 0.12f);
-            });
-        else
+        // The rule: two inked lines round the ground, and at a panel's corners a gilded boss.
+        byte ink = v.Mat("ink", new[] { " ", ".", "·", "o" }, Edge.Contour, 12, bg: 0.8f);
+        byte gilt = v.Mat("gilt", MRamps.Solid, Edge.Contour, 13, bg: 0.9f);
+        var (iy, ip) = v.T(v.Main == Hue.Grey ? Hue.Gold : v.Main, 0.75f);
+        var (gy0, gp0) = v.T(Hue.Gold, 0.9f);
+        v.C.Paint((float x, float y, ref Px p) =>
         {
-            byte ink = v.Mat("ink", new[] { " ", ".", "·", "o" }, Edge.Contour, 12, bg: 0.8f);
-            var (iy, ip) = v.T(v.Main == Hue.Grey ? Hue.Gold : v.Main, 0.75f);
-            v.C.Paint((float x, float y, ref Px p) =>
+            if (p.M >= v.MotifFrom || Page(x, y) < 0.6f || !Side(x)) return;
+            float d = Rim(x, y);
+            if (pic != 0)
             {
-                if (p.M >= v.MotifFrom || Page(x, y) < 0.6f || !Side(x)) return;
-                float d = V.Len(x - v.Cx, y - v.Cy);
-                if ((d > rc - 0.5f && d < rc) || (d > rc + 0.8f && d < rc + 1.15f)) { p.M = ink; p.L = 0.7f; p.Y = iy; p.P = ip; }
-            });
-        }
+                float bx = MathF.Abs(MathF.Abs(x - v.Cx) - pw - 0.45f), by = MathF.Abs(MathF.Abs(y - v.Cy) - ph - 0.45f);
+                bool lower = y > v.Cy;
+                if (bx < 1.3f && by < 1.3f && (pic == 1 || lower)) { p.M = gilt; p.L = 0.75f - 0.2f * MathF.Max(bx, by); p.Y = gy0; p.P = gp0; return; }
+            }
+            if ((d > -0.5f && d < 0) || (d > 0.8f && d < 1.15f)) { p.M = ink; p.L = 0.7f; p.Y = iy; p.P = ip; }
+        });
         // The gutter: the picture runs into the fold like everything else on the page.
         if (book)
             v.C.Paint((float x, float y, ref Px p) =>
@@ -365,7 +389,7 @@ public static partial class Frames
             FolioLayout.Leaf => "torn leaf",
             _ => "scroll",
         };
-        return $"{layoutName}, {(roundel ? "roundel" : "wash")}{(labels ? ", labelled" : "")}";
+        return $"{layoutName}, {(pic == 0 ? "roundel" : pic == 1 ? "panel" : "arched panel")}{(labels ? ", labelled" : "")}";
     }
 
     static float Smooth(float a, float b, float x) { float t = Math.Clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }

@@ -30,16 +30,20 @@ public static partial class Symbols
             p.Fill(Role.Fire, E(0, -0.95f, 0.12f, 0.08f), 0.9f);
         });
 
+        // A handsaw, upright: a broad blade tapering to its tip, big teeth cut along one edge, a closed
+        // wooden grip with a hole for the hand, two rivets where they meet.
         Def(Sym.Saw, SymKind.Long, p =>
         {
-            var blade = P(-0.12f, 0.35f, 0.12f, 0.35f, 0.06f, -0.95f, -0.12f, -0.95f);
-            p.Fill(Role.Metal, blade, 0.75f);
-            for (int i = 0; i < 9; i++)
+            const float y0 = 0.36f, y1 = -0.95f, l0 = -0.32f, l1 = -0.14f;
+            p.Fill(Role.Metal, P(l0, y0, 0.3f, y0, 0.08f, y1, l1, y1), 0.72f);
+            for (int i = 0; i < 7; i++)
             {
-                float y = 0.3f - i * 0.14f;
-                p.Fill(Role.Metal, P(-0.12f, y, -0.12f, y - 0.13f, -0.3f, y - 0.02f), 0.55f);
+                float y = y0 - 0.02f - i * 0.185f, x = l0 + (y0 - y) * (l1 - l0) / (y0 - y1);
+                p.Fill(Role.Metal, P(x + 0.01f, y, x + 0.01f, y - 0.185f, x - 0.16f, y - 0.02f), 0.72f);
             }
-            p.Fill(Role.Wood, B(0, 0.62f, 0.2f, 0.32f, 0.12f) - E(0, 0.62f, 0.08f, 0.16f));
+            p.Fill(Role.Metal, L(0.26f, 0.3f, 0.06f, -0.9f, 0.035f), 0.95f);
+            p.Fill(Role.Wood, P(-0.36f, 0.28f, 0.36f, 0.28f, 0.42f, 0.98f, -0.24f, 0.98f, -0.36f, 0.6f) - E(0.06f, 0.65f, 0.13f, 0.18f), 0.55f);
+            p.Fill(Role.Gold, C(-0.16f, 0.34f, 0.05f) | C(0.18f, 0.34f, 0.05f), 0.9f);
         });
 
         Def(Sym.Axe, SymKind.Long, p =>
@@ -70,13 +74,20 @@ public static partial class Symbols
             p.Fill(Role.Wood, E(0, 0.62f, 0.3f, 0.08f), 0.5f);
         });
 
+        // A weaver's shuttle: a boat of wood shod with iron points, the bobbin of weft wound in its hollow,
+        // the thread running out of its side.
         Def(Sym.Shuttle, SymKind.Plain, p =>
         {
-            var body = (C(0, 1.6f, 1.82f) & C(0, -1.6f, 1.82f)).Turn(-0.5f);
-            p.Fill(Role.Wood, body, 0.6f);
-            p.Fill(Role.Ink, E(0, 0, 0.32f, 0.08f).Turn(-0.5f));
-            p.Fill(Role.Cloth, B(0, 0, 0.2f, 0.06f).Turn(-0.5f), 0.7f);
-            p.Fill(Role.Cord, Q(0.15f, 0.0f, 0.4f, 0.5f, 0.95f, 0.55f, 0.04f, 0.04f), 0.6f);
+            const float a = -0.42f;
+            p.Fill(Role.Cord, Q(0.1f, 0.06f, 0.35f, 0.75f, 0.95f, 0.72f, 0.04f, 0.03f), 0.75f);
+            var body = P(-0.72f, 0, -0.5f, -0.22f, 0.5f, -0.22f, 0.72f, 0, 0.5f, 0.22f, -0.5f, 0.22f).Turn(a);
+            p.Fill(Role.Ink, body.Grow(0.03f));
+            p.Fill(Role.Wood, body, 0.62f);
+            p.Fill(Role.Metal, P(-0.72f, 0, -0.98f, 0, -0.68f, -0.06f).Turn(a) | P(-0.72f, 0, -0.98f, 0, -0.68f, 0.06f).Turn(a)
+                | P(0.72f, 0, 0.98f, 0, 0.68f, -0.06f).Turn(a) | P(0.72f, 0, 0.98f, 0, 0.68f, 0.06f).Turn(a), 0.85f);
+            p.Fill(Role.Ink, B(0, 0, 0.36f, 0.11f, 0.03f).Turn(a));
+            p.Fill(Role.Cord, B(0, 0, 0.28f, 0.08f, 0.04f).Turn(a), 0.8f);
+            for (int i = -3; i <= 3; i++) p.Fill(Role.Ink, L(i * 0.07f, -0.08f, i * 0.07f + 0.03f, 0.08f, 0.012f).Turn(a));
         });
 
         Def(Sym.Shears, SymKind.Long, p =>
@@ -109,11 +120,30 @@ public static partial class Symbols
             p.Fill(Role.Light, A(0.15f, -0.2f, 0.47f, 0.03f, Pi * 0.6f, Pi * 1.45f), 0.8f);
         });
 
+        // A heavy plough from the side, pulled to the right: the thick beam with its wheel at the fore
+        // end, the two handles rising behind, the knife of the coulter through the beam, the broad iron
+        // share and the curved mouldboard turning a slice of earth over, the furrow under it.
         Def(Sym.Plough, SymKind.Plain, p =>
         {
-            p.Fill(Role.Wood, Pa(0.15f, -0.95f, -0.35f, 0.1f, 0.25f, 0.75f, 0.25f) | Pa(0.13f, 0.1f, 0.25f, 0.3f, -0.6f, 0.55f, -0.75f));
-            p.Fill(Role.Metal, P(0.55f, 0.12f, 0.95f, 0.38f, 0.58f, 0.42f) | L(0.6f, 0.25f, 0.65f, -0.15f, 0.14f));
-            p.Fill(Role.Stone, B(0, 0.62f, 0.95f, 0.08f), 0.3f);
+            p.Fill(Role.Wood, P(-0.98f, 0.78f, 0.98f, 0.78f, 0.98f, 0.98f, -0.98f, 0.98f), 0.28f);
+            var handles = L(-0.36f, 0.45f, -0.9f, -0.6f, 0.13f) | L(-0.2f, 0.42f, -0.62f, -0.78f, 0.13f);
+            var beam = L(-0.42f, 0.32f, 0.9f, -0.1f, 0.16f);
+            var sole = B(-0.1f, 0.62f, 0.38f, 0.07f, 0.03f) | L(-0.3f, 0.3f, -0.25f, 0.6f, 0.12f);
+            var wheel = R(0.76f, 0.48f, 0.24f, 0.07f) | L(0.76f, 0.24f, 0.76f, 0.72f, 0.04f) | L(0.52f, 0.48f, 1.0f, 0.48f, 0.04f) | L(0.84f, -0.05f, 0.78f, 0.3f, 0.08f);
+            p.Fill(Role.Ink, (handles | beam | sole | wheel).Grow(0.035f));
+            p.Fill(Role.Wood, handles, 0.52f);
+            p.Fill(Role.Wood, wheel, 0.56f);
+            p.Fill(Role.Wood, beam | sole, 0.7f);
+            p.Fill(Role.Wood, L(-0.96f, -0.62f, -0.82f, -0.54f, 0.08f) | L(-0.69f, -0.8f, -0.55f, -0.73f, 0.08f), 0.62f);
+            var coulter = T(0.3f, -0.14f, 0.42f, 0.62f, 0.1f, 0.03f);
+            var share = P(0.18f, 0.56f, 0.62f, 0.72f, 0.18f, 0.76f);
+            var board = P(-0.15f, 0.22f, 0.12f, 0.26f, 0.32f, 0.4f, 0.4f, 0.66f, 0.05f, 0.7f, -0.15f, 0.6f);
+            p.Fill(Role.Ink, (coulter | share | board).Grow(0.035f));
+            p.Fill(Role.Metal, board, 0.58f);
+            p.Fill(Role.Metal, coulter | share, 0.85f);
+            var slice = Q(-0.2f, 0.66f, -0.6f, 0.42f, -0.85f, 0.62f, 0.1f, 0.05f);
+            p.Fill(Role.Ink, slice.Grow(0.03f));
+            p.Fill(Role.Wood, slice, 0.38f);
         });
 
         Def(Sym.Fork, SymKind.Long, p =>
@@ -122,11 +152,16 @@ public static partial class Symbols
             p.Fill(Role.Metal, A(0, -0.25f, 0.22f, 0.11f, 0, Pi) | L(-0.22f, -0.3f, -0.22f, -0.9f, 0.1f) | L(0, -0.3f, 0, -0.95f, 0.1f) | L(0.22f, -0.3f, 0.22f, -0.9f, 0.1f), 0.72f, 0.04f);
         });
 
+        // A flail: the long handle and the shorter, heavier swipple hung from it by a leather link.
         Def(Sym.Flail, SymKind.Long, p =>
         {
-            p.Fill(Role.Wood, L(0.05f, 0.95f, 0, -0.05f, 0.17f));
-            p.Fill(Role.Cord, Q(0, -0.08f, -0.08f, -0.22f, 0.02f, -0.3f, 0.05f, 0.05f), 0.6f);
-            p.Fill(Role.Wood, L(0.05f, -0.32f, 0.45f, -0.88f, 0.17f), 0.65f);
+            var handle = L(0.1f, 0.98f, 0.0f, -0.12f, 0.12f);
+            var swipple = L(0.02f, -0.3f, 0.42f, -0.92f, 0.17f);
+            p.Fill(Role.Ink, (handle | swipple).Grow(0.03f));
+            p.Fill(Role.Wood, handle, 0.62f);
+            p.Fill(Role.Wood, swipple, 0.75f);
+            p.Fill(Role.Hide, R(0.0f, -0.2f, 0.08f, 0.04f) | B(0.0f, -0.08f, 0.07f, 0.05f), 0.55f);
+            p.Fill(Role.Cord, B(0.07f, 0.55f, 0.08f, 0.03f) | B(0.08f, 0.7f, 0.08f, 0.03f), 0.5f);
         });
 
         Def(Sym.Rope, SymKind.Plain, p =>
@@ -185,11 +220,16 @@ public static partial class Symbols
             }
         });
 
+        // A ladle: a deep round bowl and its long handle, hooked at the end to hang it by.
         Def(Sym.Ladle, SymKind.Long, p =>
         {
-            p.Fill(Role.Wood, Q(0.05f, 0.95f, 0.1f, 0.0f, 0, -0.45f, 0.14f, 0.11f));
-            p.Fill(Role.Wood, E(0, -0.62f, 0.32f, 0.24f) & B(0, -0.5f, 0.35f, 0.15f), 0.65f);
-            p.Fill(Role.Ink, E(0, -0.62f, 0.28f, 0.07f));
+            var handle = L(0.08f, 0.38f, -0.08f, -0.8f, 0.09f) | A(0.02f, -0.82f, 0.1f, 0.06f, Pi, Pi * 2f);
+            var bowl = (C(0.12f, 0.45f, 0.42f) & B(0.12f, 0.7f, 0.5f, 0.27f)) | E(0.12f, 0.45f, 0.42f, 0.1f);
+            p.Fill(Role.Ink, (handle | bowl).Grow(0.03f));
+            p.Fill(Role.Metal, handle, 0.7f);
+            p.Fill(Role.Metal, bowl, 0.62f);
+            p.Fill(Role.Metal, E(0.12f, 0.45f, 0.36f, 0.07f), 0.35f);
+            p.Fill(Role.Metal, E(0.12f, 0.45f, 0.3f, 0.05f), 0.8f);
         });
 
         Def(Sym.Mortar, SymKind.Holder, p =>
@@ -207,12 +247,25 @@ public static partial class Symbols
             p.Fill(Role.Body, E(0.03f, -0.9f, 0.05f, 0.09f), 0.7f);
         });
 
+        // A magnifying glass: a true ring of brass round the glass, the light caught on the glass in an
+        // arc, the neck and its ferrules, and a turned wooden handle with a knob. Ruled, not drawn by hand.
         Def(Sym.Lens, SymKind.Plain, p =>
         {
-            p.Fill(Role.Wood, L(0.3f, 0.3f, 0.88f, 0.88f, 0.16f));
-            p.Fill(Role.Metal, R(-0.12f, -0.12f, 0.52f, 0.12f), 0.65f);
-            p.Fill(Role.Glass, C(-0.12f, -0.12f, 0.46f), 0.55f);
-            p.Fill(Role.Light, A(-0.12f, -0.12f, 0.32f, 0.06f, -Pi * 0.95f, -Pi * 0.6f), 0.9f);
+            const float cx = -0.18f, cy = -0.18f;
+            var handle = T(0.34f, 0.34f, 0.84f, 0.84f, 0.15f, 0.12f) | C(0.88f, 0.88f, 0.1f);
+            var neck = L(0.2f, 0.2f, 0.36f, 0.36f, 0.12f);
+            var ring = R(cx, cy, 0.58f, 0.14f);
+            p.Fill(Role.Ink, (handle | neck | ring).Grow(0.035f));
+            p.Fill(Role.Wood, handle, 0.6f, 0.1f);
+            foreach (float t in new[] { 0.48f, 0.7f })
+                p.Fill(Role.Ink, L(t + 0.09f, t - 0.09f, t - 0.09f, t + 0.09f, 0.016f), 0.3f);
+            p.Fill(Role.Metal, neck, 0.7f, 0.04f);
+            p.Fill(Role.Metal, L(0.33f, 0.24f, 0.24f, 0.33f, 0.04f) | L(0.4f, 0.31f, 0.31f, 0.4f, 0.04f), 0.9f, 0.02f);
+            p.Fill(Role.Glass, C(cx, cy, 0.52f), 0.4f, 0.06f);
+            p.Fill(Role.Gold, ring, 0.78f, 0.06f);
+            p.Fill(Role.Ink, R(cx, cy, 0.52f, 0.012f), 0.3f);
+            p.Fill(Role.Light, A(cx, cy, 0.38f, 0.065f, -Pi * 0.95f, -Pi * 0.6f), 0.92f);
+            p.Fill(Role.Light, C(cx - 0.2f, cy - 0.32f, 0.04f), 0.95f);
         });
 
         Def(Sym.Mirror, SymKind.Plain, p =>
@@ -260,16 +313,80 @@ public static partial class Symbols
             p.Fill(Role.Metal, C(-0.86f, -0.9f, 0.12f), 0.7f);
         });
 
+        // A mantrap, seen from in front: two arched jaws hinged at the sides, their teeth meeting across
+        // the gap between them, a coiled spring out to each side and a chain hanging to its stake.
         Def(Sym.Trap, SymKind.Plain, p =>
         {
-            p.Fill(Role.Metal, Sd.ERing(0, 0.15f, 0.75f, 0.42f, 0.12f), 0.65f);
-            for (int i = 0; i < 9; i++)
+            const float cy = 0.05f, rx = 0.66f, ru = 0.56f, rl = 0.46f;
+            foreach (float s in new[] { -1f, 1f })
             {
-                float a = Pi + i * Pi / 8, x = MathF.Cos(a) * 0.72f, y = 0.15f + MathF.Sin(a) * 0.4f;
-                p.Fill(Role.Metal, T(x, y, x * 0.85f, y + 0.22f, 0.12f, 0.01f), 0.75f);
+                p.Fill(Role.Metal, Sd.ERing(s * 0.8f, cy, 0.16f, 0.13f, 0.05f), 0.55f);
+                p.Fill(Role.Metal, Sd.ERing(s * 0.8f, cy, 0.08f, 0.06f, 0.035f), 0.7f);
             }
-            p.Fill(Role.Metal, B(0, 0.15f, 0.12f, 0.06f), 0.5f);
-            p.Fill(Role.Metal, Pa(0.08f, 0.1f, 0.55f, 0.35f, 0.9f, 0.8f, 0.9f), 0.5f);
+            var upper = Sd.ERing(0, cy, rx, ru, 0.1f) & B(0, cy - 0.5f, 1, 0.5f);
+            var lower = Sd.ERing(0, cy, rx, rl, 0.1f) & B(0, cy + 0.5f, 1, 0.5f);
+            var teeth = default(Sd);
+            bool any = false;
+            for (int i = 0; i < 6; i++)
+            {
+                // Upper teeth hang down, lower teeth stand up, set between each other's.
+                float au = Pi + (i + 0.5f) * Pi / 6, xu = MathF.Cos(au) * (rx - 0.06f), yu = cy + MathF.Sin(au) * (ru - 0.06f);
+                var tu = T(xu, yu, xu * 0.6f, cy + (yu - cy) * 0.55f, 0.2f, 0.0f);
+                teeth = any ? teeth | tu : tu; any = true;
+                if (i == 5) continue;
+                float al = (i + 1) * Pi / 6, xl = MathF.Cos(al) * (rx - 0.06f), yl = cy + MathF.Sin(al) * (rl - 0.06f);
+                teeth |= T(xl, yl, xl * 0.6f, cy + (yl - cy) * 0.5f, 0.2f, 0.0f);
+            }
+            p.Fill(Role.Ink, upper.Grow(0.03f) | lower.Grow(0.03f) | teeth.Grow(0.03f));
+            p.Fill(Role.Metal, teeth, 0.85f, 0.05f);
+            p.Fill(Role.Metal, upper, 0.7f);
+            p.Fill(Role.Metal, lower, 0.6f);
+            p.Fill(Role.Metal, L(-0.8f, cy, -rx, cy, 0.09f) | L(rx, cy, 0.8f, cy, 0.09f), 0.5f);
+            p.Fill(Role.Metal, C(-rx, cy, 0.08f) | C(rx, cy, 0.08f), 0.8f);
+            p.Fill(Role.Blood, C(0.1f, cy + 0.2f, 0.05f) | P(0.05f, cy + 0.2f, 0.15f, cy + 0.2f, 0.1f, cy + 0.07f), 0.55f);
+            for (int i = 0; i < 4; i++)
+            {
+                float y = cy + rl + 0.12f + i * 0.11f;
+                p.Fill(Role.Metal, i % 2 == 0 ? Sd.ERing(0, y, 0.05f, 0.08f, 0.025f) : B(0, y, 0.02f, 0.07f), 0.6f);
+            }
+            p.Fill(Role.Metal, B(0, 0.98f, 0.2f, 0.035f) | L(0, cy + rl + 0.55f, 0, 0.96f, 0.05f), 0.5f);
+        });
+
+        // A pillory: a board on a post, split along its holes, one for the neck and one for each wrist,
+        // bound with iron and shut with a lock.
+        Def(Sym.Pillory, SymKind.Plain, p =>
+        {
+            p.Fill(Role.Wood, B(0, 0.3f, 0.12f, 0.62f), 0.66f);
+            p.Fill(Role.Wood, B(0, 0.9f, 0.5f, 0.07f, 0.02f) | P(-0.12f, 0.68f, 0.12f, 0.68f, 0.3f, 0.84f, -0.3f, 0.84f), 0.55f);
+            p.Fill(Role.Wood, P(-0.22f, -0.86f, 0.22f, -0.86f, 0.13f, -0.64f, -0.13f, -0.64f), 0.45f);
+            var board = B(0, -0.36f, 0.94f, 0.29f, 0.03f);
+            var holes = C(0, -0.36f, 0.2f) | C(-0.6f, -0.36f, 0.12f) | C(0.6f, -0.36f, 0.12f);
+            p.Fill(Role.Wood, board - holes, 0.7f);
+            p.Fill(Role.Ink, holes | L(-0.94f, -0.36f, 0.94f, -0.36f, 0.035f));
+            p.Fill(Role.Metal, B(-0.88f, -0.36f, 0.07f, 0.31f) | B(0.88f, -0.36f, 0.07f, 0.31f), 0.6f);
+            p.Fill(Role.Metal, A(0.42f, 0.0f, 0.09f, 0.035f, Pi, Pi * 2) | B(0.42f, 0.13f, 0.15f, 0.12f, 0.03f), 0.68f);
+            p.Fill(Role.Ink, C(0.42f, 0.1f, 0.03f) | L(0.42f, 0.1f, 0.42f, 0.18f, 0.02f));
+        });
+
+        // A sluice: a plank gate between two stone posts, wound half up by the wheel and rack over it, the
+        // water bursting out under it.
+        Def(Sym.Sluice, SymKind.Plain, p =>
+        {
+            p.Fill(Role.Water, E(0, 0.75f, 0.98f, 0.24f) | B(0, 0.85f, 0.98f, 0.13f), 0.45f);
+            for (int i = 0; i < 5; i++)
+            {
+                float x = -0.6f + i * 0.3f;
+                p.Fill(Role.Water, Q(x, 0.38f, x + 0.12f, 0.62f, x + 0.05f + (i - 2) * 0.1f, 0.88f, 0.08f, 0.03f), 0.85f);
+            }
+            p.Fill(Role.Light, C(-0.5f, 0.62f, 0.05f) | C(0.1f, 0.7f, 0.04f) | C(0.55f, 0.6f, 0.05f), 0.7f);
+            p.Fill(Role.Stone, B(-0.74f, 0.0f, 0.16f, 0.62f) | B(0.74f, 0.0f, 0.16f, 0.62f) | B(0, -0.66f, 0.9f, 0.08f), 0.6f);
+            p.Fill(Role.Ink, L(-0.9f, -0.25f, -0.58f, -0.25f, 0.015f) | L(-0.9f, 0.15f, -0.58f, 0.15f, 0.015f) | L(0.58f, -0.1f, 0.9f, -0.1f, 0.015f) | L(0.58f, 0.3f, 0.9f, 0.3f, 0.015f));
+            var gate = B(0, -0.05f, 0.56f, 0.38f);
+            p.Fill(Role.Ink, gate.Grow(0.03f));
+            p.Fill(Role.Wood, gate, 0.65f);
+            for (int i = 1; i < 4; i++) p.Fill(Role.Ink, L(-0.56f, -0.43f + i * 0.19f, 0.56f, -0.43f + i * 0.19f, 0.02f));
+            p.Fill(Role.Metal, B(0, -0.6f, 0.05f, 0.25f), 0.7f);
+            p.Fill(Role.Metal, R(0, -0.82f, 0.16f, 0.04f) | L(-0.16f, -0.82f, 0.16f, -0.82f, 0.03f) | L(0, -0.98f, 0, -0.66f, 0.03f), 0.8f);
         });
 
         Def(Sym.Lever, SymKind.Long, p =>
@@ -352,17 +469,21 @@ public static partial class Symbols
             p.Fill(Role.Metal, C(0, 0, 0.17f) | R(0, 0, 0.86f, 0.05f), 0.65f);
         });
 
+        // An oil mill: the runner stone on its edge in the stone basin it crushes in, its axle beam
+        // through the square eye to the post at the middle, oil running out of the spout.
         Def(Sym.Millstone, SymKind.Plain, p =>
         {
-            p.Fill(Role.Stone, E(0, 0.35f, 0.9f, 0.32f) | B(0, 0.2f, 0.9f, 0.16f), 0.45f);
-            p.Fill(Role.Stone, E(0, 0.05f, 0.9f, 0.32f), 0.65f);
-            p.Fill(Role.Ink, E(0, 0.05f, 0.16f, 0.06f));
-            for (int i = 0; i < 6; i++)
-            {
-                float a = i * Pi / 3 + 0.3f;
-                p.Fill(Role.Ink, L(MathF.Cos(a) * 0.2f, 0.05f + MathF.Sin(a) * 0.07f, MathF.Cos(a + 0.3f) * 0.82f, 0.05f + MathF.Sin(a + 0.3f) * 0.28f, 0.025f));
-            }
-            p.Fill(Role.Gold, E(0, -0.45f, 0.3f, 0.12f), 0.7f);
+            p.Fill(Role.Stone, E(0, 0.66f, 0.95f, 0.22f) | B(0, 0.8f, 0.95f, 0.14f), 0.4f);
+            p.Fill(Role.Stone, E(0, 0.62f, 0.8f, 0.13f), 0.2f);
+            p.Fill(Role.Stone, B(0.92f, 0.72f, 0.1f, 0.05f), 0.48f);
+            p.Fill(Role.Gold, C(0.98f, 0.88f, 0.045f) | P(0.94f, 0.88f, 1.0f, 0.88f, 0.98f, 0.76f), 0.85f);
+            p.Fill(Role.Wood, B(-0.58f, 0.05f, 0.08f, 0.62f), 0.5f);
+            var wheel = C(0.25f, 0.05f, 0.55f);
+            p.Fill(Role.Ink, wheel.Grow(0.03f));
+            p.Fill(Role.Stone, wheel, 0.68f);
+            p.Fill(Role.Stone, R(0.25f, 0.05f, 0.42f, 0.03f) | R(0.25f, 0.05f, 0.28f, 0.025f), 0.45f);
+            p.Fill(Role.Wood, L(-0.62f, -0.1f, 0.95f, -0.1f, 0.12f), 0.62f);
+            p.Fill(Role.Ink, B(0.25f, 0.05f, 0.11f, 0.06f));
         });
 
         Def(Sym.Staff, SymKind.Long, p =>
