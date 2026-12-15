@@ -19,6 +19,15 @@ public enum Hue { Grey, Gold, Purple }
 /// </summary>
 public enum Frame { Emblem, Vision, Lancet, Folio, Shards }
 
+/// <summary>The emblem's outline: a roundel, a seal, a shield, a lozenge, a quatrefoil, an octagonal guild seal.</summary>
+public enum EmblemShape { Roundel, Vesica, Shield, Lozenge, Quatrefoil, Octagon }
+
+/// <summary>The window's opening: a pointed lancet, a round arch, a rose, three lights.</summary>
+public enum WindowShape { Lancet, RoundArch, Rose, Triplet }
+
+/// <summary>What the page is: an open book with the picture across both pages or on one, a torn leaf, a scroll.</summary>
+public enum FolioLayout { Spread, Codex, Leaf, Scroll }
+
 /// <summary>
 /// The kit a mind's picture is painted with. Everything a recipe draws is placed in <b>local</b>
 /// coordinates: (0,0) is the motif's centre and 1 is the motif's size (<see cref="S"/> cells), so one
@@ -36,6 +45,8 @@ public sealed class V
     public Hue Main, Accent;
     /// <summary>Kaleidoscope folds for the emblem's field; 0 none.</summary>
     public int Fold;
+    /// <summary>The field mirrored left to right (a shield's: heraldry is symmetric).</summary>
+    public bool Mirror;
     /// <summary>How far the vision bends the field and the motif, in local units.</summary>
     public float Warp, Melt;
     /// <summary>Where a field may be painted (the medallion, the skull).</summary>
@@ -74,6 +85,7 @@ public sealed class V
     public (float u, float v) FL(float x, float y)
     {
         var (u, v) = L(x, y);
+        if (Mirror) u = -MathF.Abs(u);
         if (Fold > 0)
         {
             float r = MathF.Sqrt(u * u + v * v), a = MathF.Atan2(v, u) + MathF.PI / 2;
