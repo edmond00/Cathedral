@@ -865,7 +865,8 @@ described in places below; their layout engine is the same, turned upward.
   more — its glyph says what a click does. A thing or a way, known or not: `Hunt` (a
   known one used to add its name, `the cart · Hunt`, which crowded the label); a `?` or `⟐`: the mind; a speech: `Mind · to Listener`; an implement: the item's
   name; a refused symbol: `Mind · refused`; the root: `fold all` / `unfold all`; the eye:
-  `look again`. The two opening phases keep their whole sentences (`observe · a memory`), which teach.
+  `look again`. The childhood labels the same way: the mind that remembers ("Childhood Reminescence")
+  and no more. Only the get-up keeps whole sentences (`observe · a sensation`), which teach.
 - **Every other card shows its tray and nothing else**, plain and dim (`_plain`, no lit ground).
   **Only the current area answers**: `IsEnabled(WaySymbol)` needs the way's end to be the member's
   area, a tray or content symbol the member's own area (`Within`), and `FoldedAway` asks `Elsewhere`. Walking (`click area`) to a known area is still free; it
@@ -1330,7 +1331,7 @@ the `RestingPlace` (`AreaName` "Under the Tree", `SectionName` "The Plain", buil
 facets of exhaustion, exactly as a container holds its contents (`SelfPointOfInterest.Holds`,
 `ContentsOf`). In the childhood it is there too but never drawn (`Unobserved` skips it): it is the
 anchor the first memory's fragments are held by. **What a memory or a body holds is unnamed until
-it is looked at** — `observe · a memory`, `observe · a sensation` (`SelfPointOfInterest.Holding`,
+it is looked at** — in the get-up `observe · a sensation`, in the childhood the mind alone (`SelfPointOfInterest.Holding`,
 `UnnamedHolding`) — because a memory is not known before it comes back, whatever it hangs from.
 **Which of them is looked at is the mind's choice**, as for anything a container holds. A script
 still names a fragment (`click observe "a scream"`), which pins that one observation to it.
@@ -1372,7 +1373,8 @@ still names a fragment (`click observe "a scream"`), which pins that one observa
     located: no `?`, no fragment of an old memory to look at, and an act left waiting on a fragment
     that was not the one remembered is `Lapsed` in `ReplaceMemory`. The texts stay to be read under
     the pointer.
-  - **The labels keep their whole sentences and name no mind** (`ByLook`): one mind remembers.
+  - **The labels are short, as in a visit** (`ShortLabels`, `ByLook`): a fragment, a `?` or a means
+    says only the mind that would answer, "Childhood Reminescence"; an act says its text.
   - **A will is not asked here** (`Askable`, behind `ObservingMinds` / `ThinkingMinds`): a will
     looks and thinks toward what it wants in a place, and a memory is no place. The opening phases
     never refuse.

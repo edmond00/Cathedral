@@ -645,17 +645,16 @@ public partial class NarrativeController
             // What stands in another area is looked at from there: the member walks there first.
             TraySymbol tray when Exploring && tray.Area.Id != _pov.Where.Id
                                             => new("go there to look", false),
-            // A fragment of the first memory is no thing of a place: it is a memory, unnamed until
-            // it comes back, as a later memory's are where they hang.
-            TraySymbol tray when IsOfMyself(ElementKinds.ElementOf(tray.Anchor))
+            // In the get-up what "myself" holds is a sensation, unnamed until it is looked at.
+            TraySymbol tray when !ShortLabels && IsOfMyself(ElementKinds.ElementOf(tray.Anchor))
                                             => new(ByLook($"observe · {HoldingHere ?? "a memory"}", tray.Spent ? (tray.Mind, null) : (null, tray.Mind)), enabled),
             // A thing is named once it is known, and by its kind before; the mind that would look
             // at it is named with it — or the one that turned from it, or that there is none.
             // Exploring, a symbol says only the mind it would ask, known or not: the symbol itself
             // says what kind of thing it is and what a click does.
-            TraySymbol { Spent: true } tray when Exploring => new($"{tray.Mind?.DisplayName} · refused", false),
-            TraySymbol { Mind: null } when Exploring       => new(NoMindLooks, false),
-            TraySymbol tray when Exploring                 => new(tray.Mind!.DisplayName, enabled),
+            TraySymbol { Spent: true } tray when ShortLabels => new($"{tray.Mind?.DisplayName} · refused", false),
+            TraySymbol { Mind: null } when ShortLabels       => new(NoMindLooks, false),
+            TraySymbol tray when ShortLabels                 => new(tray.Mind!.DisplayName, enabled),
             TraySymbol { Spent: true } tray => new($"{TrayName(tray)} · {tray.Mind?.DisplayName} turned from it", false),
             TraySymbol { Mind: null } tray  => new($"{TrayName(tray)} · {NoMindLooks}", false),
             TraySymbol { Known: false } tray => new($"observe · {ElementKinds.Word(tray.Kind)} · {tray.Mind!.DisplayName}", enabled),
@@ -673,12 +672,12 @@ public partial class NarrativeController
             TokenSymbol token when _frameConfronted.Count > 0 && !_frameConfronted.Contains(token.Member)
                                             => new($"{token.Member.DisplayName} · waits: confrontation", false),
             TokenSymbol token               => new($"play {token.Member.DisplayName}", enabled),
-            StubSymbol { Kind: StubKind.Think } stub when Exploring => new(stub.Mind.DisplayName, enabled),
-            StubSymbol stub when Exploring  => new($"{stub.Mind.DisplayName} · to {stub.Listener?.DisplayName}", enabled),
+            StubSymbol { Kind: StubKind.Think } stub when ShortLabels => new(stub.Mind.DisplayName, enabled),
+            StubSymbol stub when ShortLabels  => new($"{stub.Mind.DisplayName} · to {stub.Listener?.DisplayName}", enabled),
             StubSymbol { Kind: StubKind.Think } stub => new($"think about {NameOf(stub.Element)} · {stub.Mind.DisplayName}", enabled),
             StubSymbol stub                 => new($"speak of {NameOf(stub.Element)} to {stub.Listener?.DisplayName} · {stub.Mind.DisplayName}", enabled),
-            MeansSymbol means               => new(Exploring ? means.Mind.DisplayName : $"carry it out · {means.Mind.DisplayName}", enabled),
-            ToolSymbol tool                 => new(Exploring ? tool.Item.DisplayName : $"do it with {tool.Item.WithArticle()}", enabled),
+            MeansSymbol means               => new(ShortLabels ? means.Mind.DisplayName : $"carry it out · {means.Mind.DisplayName}", enabled),
+            ToolSymbol tool                 => new(ShortLabels ? tool.Item.DisplayName : $"do it with {tool.Item.WithArticle()}", enabled),
             // The root of an area's tree says what a click on it does to the whole of it.
             SceneSymbol                     => new("look again", enabled),
             PeriodSymbol hour when hour.Period == Period => new($"it is {hour.Period.Label().ToLowerInvariant()}", false),
@@ -727,10 +726,15 @@ public partial class NarrativeController
     /// <summary>A thing in the tray as its label names it: itself once known, its kind before.</summary>
     private string TrayName(TraySymbol tray) => tray.Known ? NameOf(tray.Anchor) : ElementKinds.Word(tray.Kind);
 
+    /// <summary>
+    /// A symbol says only the mind it would ask — its glyph says what a click does — while exploring
+    /// and in the childhood. The get-up, the screen that teaches the clicks, keeps whole sentences.
+    /// </summary>
+    private bool ShortLabels => Exploring || Remembering;
+
     /// <summary>A look's label with who would look: the mind that turned from it, the mind on its symbol, or that there is none.</summary>
     private string ByLook(string label, (ModusMentis? Turned, ModusMentis? Paired) minds)
-        => Remembering ? label   // one mind remembers, and the sentence is the lesson
-         : Exploring ? (minds.Turned != null ? $"{minds.Turned.DisplayName} · refused"
+        => ShortLabels ? (minds.Turned != null ? $"{minds.Turned.DisplayName} · refused"
                         : minds.Paired != null ? minds.Paired.DisplayName
                         : NoMindLooks)
          : minds.Turned != null ? $"{label} · {minds.Turned.DisplayName} turned from it"
