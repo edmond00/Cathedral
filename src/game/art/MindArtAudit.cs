@@ -76,9 +76,10 @@ public static class MindArtAudit
                 if (!drawn.Contains(s.Cross)) Fail($"{id}: its sigil crosses {s.Cross}, which no symbol draws (Symbols.*.cs)");
                 else if (!Sigil.Crossable(s.Symbol, s.Cross)) Fail($"{id}: {s.Symbol} crossed with {s.Cross}; only two long things are crossed");
             }
-            // What faces it on the other page of an open book (Folio's Diptych, a trial no mind is drawn in
-            // yet): drawn, and another thing. Not counted as used, since no page shows it in the game.
+            // What faces it on the other page of an open book (Folio's two-picture pages): drawn, and another
+            // thing. Counted as used only where the mind's own page shows it (look 2, or the staggered trial).
             if (s.Facing != Sym.None && !drawn.Contains(s.Facing)) Fail($"{id}: its sigil is faced by {s.Facing}, which no symbol draws (Symbols.*.cs)");
+            if (s.Facing != Sym.None && s.Frame == Frame.Folio && (FolioLayout)Math.Max(s.Look, 0) is FolioLayout.Diptych or FolioLayout.Staggered) used.Add(s.Facing);
             if (s.Facing != Sym.None && (s.Facing == s.Symbol || s.Facing == s.Cross)) Fail($"{id}: faced by {s.Facing}, the thing it already is");
             if (s.Look >= Frames.Looks(s.Frame)) Fail($"{id}: look {s.Look} of the {s.Frame} frame, which has {Frames.Looks(s.Frame)}");
             var key = s.Cross != Sym.None && s.Cross < s.Symbol ? (s.Cross, s.Symbol, s.Frame) : (s.Symbol, s.Cross, s.Frame);

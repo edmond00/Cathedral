@@ -106,7 +106,8 @@ one mind and in chains for another.
    otherwise be drafted, and `look=` (a number below `Frames.Looks`) to fix the frame's look. **A
    concrete frame is always named** (`abstinence	Bread	frame=chains	look=0`); the drafter never
    picks one. A Folio mind also names `facing=`, the other thing drawn on the facing page of an open
-   book with a picture on each (see "Two pictures on two pages are two things").
+   book with a picture on each, and `look=2` if it is to be drawn so (see "Two pictures on two pages
+   are two things").
 2. Run `python3 tools/mind_art/draft_table.py`. It writes `Table.cs`, drafting what the line does not
    name from the mind's row of affinities (`MindAffinities`): the **abstract frame** whose row
    (`FRAMES` in `frame_fit.py`) the mind's row matches best (or, for half the minds, a close second),
@@ -161,15 +162,26 @@ mind is just as much about. What went wrong before, so it is not drawn again:
   `MindPictures.For`), at `Ink` (0.8) over runes at about 0.45 — with no text the pages showed only
   initials, pilcrows and runes. The ruled box is a little smaller than the motif would like (half
   15.5 by 15 picture cells across a book's gutter, 14.5 by 14 on a scroll) so whole lines run either side of it; a
-  word too long for a narrow column (the mind's name) is broken with a hyphen, at its own if it has
-  one, rather than left to wait for a wide line, which emptied every column under it.
-- **Two pictures on two pages are two things.** `FolioLayout.Diptych` (a trial: no mind is drawn on
-  it; `MIND_LOOK=folio:2` in `tools/mind_art` draws a frame's minds in it) puts a small miniature on
-  each page of the open book: the mind's own symbol on the left and, on the right, `MindRecipe.Facing`
-  — `facing=` in `sigils.tsv`, a hand-drawn mind's own `Facing` — another thing that with it says the
-  mind (bookkeeping coins facing scales, physic a flask facing a herb). One thing twice read as a
-  printer's ornament. A grey book or scroll faces nothing well at that size: it is a dim slab, and a
-  book drawn in a book says little.
+  word too long for a narrow column is broken with a hyphen, at its own if it has
+  one, rather than left to wait for a wide line, which emptied every column under it. The first word,
+  the mind's name under its rubricated initial, waits for a line it fits whole instead, and is broken
+  only on a line of twelve or more it still does not fit ("Open-" / "Mindedness."): it used to be cut
+  to whatever room the first gap gave it ("Arch" for Architecture, in a roundel's corner).
+- **Two pictures on two pages are two things, in two shapes.** `FolioLayout.Diptych` (look 2) puts a
+  small miniature in the middle of each page of the open book: the mind's own symbol on the left and,
+  on the right, `MindRecipe.Facing` — `facing=` in `sigils.tsv`, a hand-drawn mind's own `Facing` —
+  another thing that with it says the mind (bookkeeping coins facing scales, tidewatching a wave facing
+  the moon). One thing twice read as a printer's ornament. A grey book or scroll faces nothing well at
+  that size: it is a dim slab, and a book drawn in a book says little. **Only some minds take it**
+  (`look=2` in `sigils.tsv`, sixteen: those whose two things read best together); the rest keep the
+  one picture across the gutter or on the scroll, and their `facing=` is drawn nowhere in the game
+  (the audit counts a facing symbol as used only on a two-picture page). The facing picture is always
+  **another shape** than the first (roundel, panel, arched panel), from a stream of its own
+  (`folio-facing-shape`), as an illuminator varies them down a book.
+  `FolioLayout.Staggered` (look 3) is a **trial no mind is drawn on**: the left page's miniature at its
+  head against the outer margin, the right page's at its foot, the words in a narrow column beside each
+  on the gutter's side and full lines across the rest. `MIND_LOOK=folio:2` or `folio:3` in
+  `tools/mind_art` draws every Folio mind on either.
 - **Some roles draw dark.** `Paper` and `Feather` are dim by design: a card, a quill's vane or a page
   that must stand out is `Bone`.
 - **An exact thing is drawn exact.** The vision-like frames bend the motif through the melt (`V.Melt`),

@@ -16,9 +16,11 @@ public static partial class Frames
     // text in runes, scraped off, shows between the lines. The mind's id picks, in this order: the page,
     // the miniature's shape, whether the motif is annotated like a diagram, the leaf's number.
     //
-    // A third page is a trial, drawn for no mind unless asked (Diptych, look 2): the open book with a
-    // small miniature on each page, the mind's own thing on the left and what faces it on the right
-    // (MindRecipe.Facing).
+    // Two more pages carry two pictures, the mind's own thing on the left and what faces it on the right
+    // (MindRecipe.Facing): the open book with a small miniature in the middle of each page (Diptych,
+    // look 2), which a few minds name (sigils.tsv's look=2), and a trial drawn for no mind unless asked
+    // (Staggered, look 3), the left page's miniature at its head against its outer margin and the right
+    // page's at its foot, the words running round both.
     //
     // There were two other pages, the picture on one page of an open book and a torn leaf, and a
     // fourth shape of miniature, a wash fading into the vellum with no edge. The two pages were let go
@@ -36,7 +38,7 @@ public static partial class Frames
         int w = v.W, h = v.H;
         var k = v.C.Sub("folio-look");
         int pick = k.I(0, 4);                                   // four pages once: two each now
-        var layout = look >= 0 ? (FolioLayout)(look % 3) : m.Page ?? (FolioLayout)(pick / 2);
+        var layout = look >= 0 ? (FolioLayout)(look % Looks(Frame.Folio)) : m.Page ?? (FolioLayout)(pick / 2);
         float shape = k.F();
         int pic = shape < 0.4f ? 0 : shape < 0.72f ? 1 : 2;     // roundel, panel, arched panel
         bool labels = k.F() < 0.55f;
@@ -46,7 +48,7 @@ public static partial class Frames
         var hand = v.C.Sub("folio-hand");      // the scribe's: where a line breaks, the marks, the foxing
 
         float gx = w / 2f;
-        bool book = layout != FolioLayout.Scroll, two = layout == FolioLayout.Diptych;
+        bool book = layout != FolioLayout.Scroll, stagger = layout == FolioLayout.Staggered, two = layout == FolioLayout.Diptych || stagger;
         float bx0 = 3.5f, bx1 = w - 3.5f, half = gx - bx0;
         float YT(float x) { float g = MathF.Abs(x - gx) / half; return 3.6f + 1.5f * MathF.Exp(-g * half / 3.5f) - 1.0f * g * g; }
         float YB(float x) { float g = MathF.Abs(x - gx) / half; return h - 4.2f - 1.2f * MathF.Exp(-g * half / 3.5f) + 0.8f * g * g; }
@@ -136,44 +138,61 @@ public static partial class Frames
 
         // Where the picture stands, and how big: in the middle of the page, which on both is the
         // middle of the picture (the book's leaves bow as much at its head as at its foot, the
-        // scroll's rolls are the same height); on the trial spread, in the middle of each page.
+        // scroll's rolls are the same height); with a picture on each page, in the middle of each, or
+        // staggered, at the head of the left page and the foot of the right, each against its outer
+        // margin so that a column of words runs beside it on the gutter's side.
         // The rule is sized in cells, so that the words have room round it and the page reads as a
         // page, and the motif from the rule: a symbol is drawn up to 1.3 times its frame's size where
         // that size is small (Sigils.Motif), which would fill a smaller box as fully as the large one.
         // A panel is a little smaller than a roundel, which leaves the words its corners.
-        float pageMid = gx - (gx - bx0) / 2f - 0.5f;
-        float[] centres = two ? new[] { pageMid, w - pageMid } : new[] { gx };
-        v.Cx = gx; v.Cy = h / 2f;
         float pw, ph, rc;
-        if (two) { pw = 11f; ph = 11.5f; rc = 12f; }
+        if (stagger) { pw = 9.5f; ph = 11f; rc = 10.5f; }
+        else if (two) { pw = 11f; ph = 11.5f; rc = 12f; }
         else if (book) { pw = 15.5f; ph = 15f; rc = 17f; }
         else { pw = 14.5f; ph = 14f; rc = 15.5f; }
-        v.S = (pic == 0 ? rc : pw) * 0.62f;
-        float Nearest(float x) { float best = centres[0]; foreach (float c in centres) if (MathF.Abs(x - c) < MathF.Abs(x - best)) best = c; return best; }
-        // The miniature's rule: < 0 inside it, in cells from the inner line.
-        float RimAt(float x, float y, float cx)
+        // Two pictures are two shapes, as an illuminator varies them down a book: the facing page's
+        // is another of the three, from a stream of its own so that nothing else the id picks moves.
+        int[] pics = two ? new[] { pic, (pic + 1 + v.C.Sub("folio-facing-shape").I(0, 2)) % 3 } : new[] { pic };
+        float HW(int s) => s == 0 ? rc : pw;
+        float HH(int s) => s == 0 ? rc : ph;
+        float pageMid = gx - (gx - bx0) / 2f - 0.5f;
+        (float x, float y)[] centres;
+        if (stagger)
         {
-            float dx = MathF.Abs(x - cx), dy = y - v.Cy;
-            switch (pic)
+            float lx = bx0 + 2.95f + HW(pics[0]), rx = w - (bx0 + 2.95f + HW(pics[1]));
+            centres = new[] { (lx, YT(lx) + 3.4f + HH(pics[0])), (rx, YB(rx) - 3.4f - HH(pics[1])) };
+        }
+        else if (two) centres = new[] { (pageMid, h / 2f), (w - pageMid, h / 2f) };
+        else centres = new[] { (gx, h / 2f) };
+        v.Cx = gx; v.Cy = h / 2f;
+        v.S = HW(pic) * 0.62f;
+        // Whose picture a point is nearest: the page it is on.
+        int Side(float x) => centres.Length == 1 || x < gx ? 0 : 1;
+        // The miniature's rule: < 0 inside it, in cells from the inner line.
+        float RimAt(float x, float y, int i)
+        {
+            var c = centres[i];
+            float dx = MathF.Abs(x - c.x), dy = y - c.y;
+            switch (pics[i])
             {
-                case 0: return V.Len(x - cx, dy) - rc;
+                case 0: return V.Len(x - c.x, dy) - rc;
                 case 1: return MathF.Max(dx - pw, MathF.Abs(dy) - ph);
                 default:
                 {
-                    float ay = v.Cy - ph + pw;
-                    return y < ay ? V.Len(x - cx, y - ay) - pw : MathF.Max(dx - pw, dy - ph);
+                    float ay = c.y - ph + pw;
+                    return y < ay ? V.Len(x - c.x, y - ay) - pw : MathF.Max(dx - pw, dy - ph);
                 }
             }
         }
-        float Rim(float x, float y) => RimAt(x, y, Nearest(x));
 
         // The picture: the ground laid inside the rule, the motif free to break out over it. On the
         // spread each page has its own, the same mind drawn twice as a book repeats its device.
         int fieldFrom = v.C.Mats.Count;
-        foreach (float cx in centres)
+        for (int i = 0; i < centres.Length; i++)
         {
-            v.Cx = cx;
-            v.Inside = (x, y) => RimAt(x, y, cx) < -0.7f && Page(x, y) > 1;
+            int ci = i;
+            v.Cx = centres[i].x; v.Cy = centres[i].y; v.S = HW(pics[i]) * 0.62f;
+            v.Inside = (x, y) => RimAt(x, y, ci) < -0.7f && Page(x, y) > 1;
             m.Field(v);
         }
         // The ground is paint laid on the vellum, never darker than the page under it: a field drawn
@@ -191,12 +210,12 @@ public static partial class Frames
         // (MindRecipe.Facing): one thing twice read as a printer's ornament, not a book about anything.
         for (int i = 0; i < centres.Length; i++)
         {
-            float cx = centres[i];
-            v.Cx = cx;
-            v.Inside = (x, y) => Page(x, y) > 0.8f && RimAt(x, y, cx) < v.S * 0.3f;
+            int ci = i;
+            v.Cx = centres[i].x; v.Cy = centres[i].y; v.S = HW(pics[i]) * 0.62f;
+            v.Inside = (x, y) => Page(x, y) > 0.8f && RimAt(x, y, ci) < v.S * 0.3f;
             (i == 1 && m.Facing != null ? m.Facing : m.Motif)(v);
         }
-        v.Cx = gx;
+        v.Cx = gx; v.Cy = h / 2f; v.S = HW(pic) * 0.62f;
         v.Halo(1.7f, 0.9f);
         v.Inside = (x, y) => true;
 
@@ -209,13 +228,14 @@ public static partial class Frames
         v.C.Paint((float x, float y, ref Px p) =>
         {
             if (p.M >= v.MotifFrom || Page(x, y) < 0.6f) return;
-            float cx = Nearest(x);
-            float d = RimAt(x, y, cx);
-            if (pic != 0)
+            int si = Side(x);
+            var c = centres[si];
+            float d = RimAt(x, y, si);
+            if (pics[si] != 0)
             {
-                float bx = MathF.Abs(MathF.Abs(x - cx) - pw - 0.45f), by = MathF.Abs(MathF.Abs(y - v.Cy) - ph - 0.45f);
-                bool lower = y > v.Cy;
-                if (bx < boss && by < boss && (pic == 1 || lower)) { p.M = gilt; p.L = 0.75f - 0.2f * MathF.Max(bx, by); p.Y = gy0; p.P = gp0; return; }
+                float bx = MathF.Abs(MathF.Abs(x - c.x) - pw - 0.45f), by = MathF.Abs(MathF.Abs(y - c.y) - ph - 0.45f);
+                bool lower = y > c.y;
+                if (bx < boss && by < boss && (pics[si] == 1 || lower)) { p.M = gilt; p.L = 0.75f - 0.2f * MathF.Max(bx, by); p.Y = gy0; p.P = gp0; return; }
             }
             if ((d > -0.5f && d < 0) || (d > 0.8f && d < 1.15f)) { p.M = ink; p.L = 0.7f; p.Y = iy; p.P = ip; }
         });
@@ -276,7 +296,8 @@ public static partial class Frames
             for (int li = 0; li < chosen.Count; li++)
             {
                 var (ax, ay) = chosen[li];
-                float dx = ax + 0.5f - Nearest(ax + 0.5f), dy = (ay + 0.5f - v.Cy) * 0.5f, dl = V.Len(dx, dy);
+                var c = centres[Side(ax + 0.5f)];
+                float dx = ax + 0.5f - c.x, dy = (ay + 0.5f - c.y) * 0.5f, dl = V.Len(dx, dy);
                 if (dl < 1e-3f) { dx = 1; dy = 0; dl = 1; }
                 dx /= dl; dy /= dl;
                 int clear = 0, lastX = -1, lastY = -1;
@@ -357,12 +378,23 @@ public static partial class Frames
                 {
                     if (first)
                     {
-                        if (cx + 2 > end) break;
-                        // The initial is the first word's first letter; the rest of the word follows it.
+                        // The initial is the first word's first letter; the rest of the word follows it. The
+                        // first word is the mind's name: it waits for a line it fits whole, and is broken only
+                        // on a line wide enough that it could never fit one (then at its own hyphen, if any).
                         string w0 = words[0];
+                        int fit = end - cx;
+                        if (w0.Length > fit)
+                        {
+                            if (fit < 12) break;
+                            int at = w0.LastIndexOf('-', fit - 1) + 1;
+                            if (at < 3) at = fit - 1;
+                            carry = w0[at..];
+                            w0 = w0[..at] + (w0[at - 1] == '-' ? "" : "-");
+                        }
                         v.C.Stamp(cx, y, char.ToUpperInvariant(w0[0]), 0.95f, py, pp);
-                        for (int i = 1; i < w0.Length && cx + i < end; i++) v.C.Stamp(cx + i, y, w0[i], Ink, 0.12f, 0);
+                        for (int i = 1; i < w0.Length; i++) v.C.Stamp(cx + i, y, w0[i], Ink, 0.12f, 0);
                         cx += w0.Length + 1; wi = 1; first = false; textRows.Add(y);
+                        if (carry != null) break;
                         continue;
                     }
                     string word = carry ?? words[wi % words.Length];
@@ -445,8 +477,9 @@ public static partial class Frames
                     if (Page(cx + 0.5f, cy + 0.5f) > 0 && v.C.Stamps[cy * w + cx].On) v.C.Stamps[cy * w + cx].L *= 0.45f;
         }
 
-        string layoutName = two ? "open book, a picture on each page" : book ? "open book, across the gutter" : "scroll";
-        return $"{layoutName}, {(pic == 0 ? "roundel" : pic == 1 ? "panel" : "arched panel")}{(labels ? ", labelled" : "")}";
+        string layoutName = stagger ? "open book, a picture at the head of one page and the foot of the other" : two ? "open book, a picture on each page" : book ? "open book, across the gutter" : "scroll";
+        static string ShapeName(int s) => s == 0 ? "roundel" : s == 1 ? "panel" : "arched panel";
+        return $"{layoutName}, {string.Join(" and ", pics.Select(ShapeName))}{(labels ? ", labelled" : "")}";
     }
 
     static float Smooth(float a, float b, float x) { float t = Math.Clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }

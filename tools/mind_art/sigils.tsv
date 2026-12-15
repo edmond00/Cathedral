@@ -8,7 +8,7 @@ abstinence	Bread	frame=chains	look=0
 acrobatics	Leaper
 aesthetic	Eye	frame=flower
 alchemy	Flask
-almanac	Moon	facing=Wheat
+almanac	Moon	facing=Wheat	look=2
 almsgiving	Bread	frame=hands	look=0
 ambition	Stairs
 ambuscade	Dagger	frame=leaves
@@ -58,7 +58,7 @@ boasting	Bugle
 bone_carving	Bone	Knife
 bonesetting	Bone	frame=hands
 bookbinding	Book
-bookkeeping	Coins	facing=Scales
+bookkeeping	Coins	facing=Scales	look=2
 bouquet	Nose
 bowyery	Bow	Knife
 branding	Brand
@@ -101,7 +101,7 @@ cold_blood	Dagger
 comeliness	Mirror
 comradeship	Crowd
 condolence	Heart	frame=hands
-confession	Key	facing=Ear
+confession	Key	facing=Ear	look=2
 continence	Heart	frame=chains
 contrition	Kneeler
 cookery	Ladle	frame=vessel	look=3
@@ -123,12 +123,12 @@ dairycraft	Jug
 dance	Pair
 deadeye	Target	facing=Arrow
 death_shake	Rat	frame=fangs	look=0
-decipher	Rune	facing=Lens
+decipher	Rune	facing=Lens	look=2
 deference	Kneeler
 delving	Pick
 devotion	Praying
 diagnosis	Lens
-digging	Spade	facing=Chest
+digging	Spade	facing=Chest	look=2
 diligence	Bee
 diplomacy	Pair
 dirty_labor	Fork
@@ -150,7 +150,7 @@ elegy	Lute
 embalming	Flask
 encipherment	Scroll	frame=chains
 endurance	Runner
-enterprise	Ship	facing=Coins
+enterprise	Ship	facing=Coins	look=2
 exorcism	Censer
 exploration	Peak
 extortion	Purse	frame=hands	look=1
@@ -174,7 +174,7 @@ forcing	Lock
 fording	Boot	frame=sea
 foresight	Road	facing=Lantern
 forge_ear	Ear	frame=anvil
-forgery	Scroll	facing=Mask
+forgery	Scroll	facing=Mask	look=2
 fortification	Wall
 foul_play	Dice	frame=shadow
 founding	Bell
@@ -304,7 +304,7 @@ mysticism	Spiral
 mythomania	Mask
 natation	Swimmer	frame=sea	look=1
 nautical_jargon	Anchor
-navigation	Star	facing=Ship
+navigation	Star	facing=Ship	look=2
 needlework	Needle	Shears
 nerve	Footprint
 netting	Net
@@ -341,7 +341,7 @@ pinmaking	Needle	frame=anvil
 plain_dealing	Scales	frame=hands
 plain_sewing	Needle
 plane_work	Chisel
-plantership	Sprout	facing=Abacus
+plantership	Sprout	facing=Abacus	look=2
 playfulness	Ball
 plunge	Ice	frame=sea	look=2
 poetry	Quill
@@ -356,7 +356,7 @@ predator	Fang
 pride	Crown
 prosaic_grammar	Quill
 provenance	Gem	frame=roots
-provisioning	Sack	facing=Bread
+provisioning	Sack	facing=Bread	look=2
 prowl	Cat
 pruning	Shears	frame=leaves
 pugilitas	Fist
@@ -398,7 +398,7 @@ scaling	Wall
 scent_draw	Nose	facing=Wind
 scenting	Scent
 scholarship	Book
-scientific_research	Lens	facing=Flask
+scientific_research	Lens	facing=Flask	look=2
 scrivening	Quill
 scrutiny	Lens
 sea_legs	Anchor	frame=sea	look=1
@@ -479,13 +479,13 @@ temerity	Footprint	frame=door
 terracing	Stairs
 territoriality	Paw
 theology	Halo	facing=Candle
-thermodynamics	Flame	facing=Gear
+thermodynamics	Flame	facing=Gear	look=2
 threadwork	Spindle	Needle
 threat_display	Horn
 threshery	Flail
 thrift	Purse
 throng	Crowd
-tidewatching	Wave	facing=Moon
+tidewatching	Wave	facing=Moon	look=2
 tillage	Plough
 timber_ear	Ear
 tinsmithing	Jug	frame=anvil
@@ -496,7 +496,7 @@ tooth_drawing	Tooth
 topographia	Peak
 trailcraft	Road
 transhumance	Ram
-treasure_hunting	Chest	facing=Map
+treasure_hunting	Chest	facing=Map	look=2
 trencherman	Bread
 truffling	Mushroom	frame=roots
 tumbling	Leaper
@@ -509,11 +509,11 @@ valor	Sword
 vanitas	Gem
 vantage	Peak
 vaulting	Leaper
-veinsight	Gem	facing=Pick
+veinsight	Gem	facing=Pick	look=2
 vibrissae	Cat	facing=Cave
 vigil	Candle
 vigilance	Eye
-vigor	Fist	facing=Sun
+vigor	Fist	facing=Sun	look=2
 viniculture	Grapes
 voyage	Ship
 wanderlust	Signpost
