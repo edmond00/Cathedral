@@ -59,42 +59,46 @@ public static partial class Symbols
             }
         });
 
-        // A short stack seen edge on, each coin a thin drum with a milled edge, and three spilled in
-        // front of it face up, rimmed and stamped. The face is what says a coin: stacked alone, rows of
-        // gold ellipses read as something else entirely.
+        // Money as it is drawn on every sign for it: two columns of coins seen a little from above, each
+        // a bright drum parted from the next by a dark line and the top one's face lit, and one coin
+        // stood on its edge in front, its face to the viewer and its thickness showing at the side.
+        // Three faces in a cluster read as eggs or a figure eight; the columns are what say coins, the
+        // stood coin what says gold.
         Def(Sym.Coins, SymKind.Plain, p =>
         {
-            const float sx = -0.42f, rx = 0.4f;
-            for (int i = 0; i < 5; i++)
+            void Stack(float x, float yb, int n, float rx, float ry, float t)
             {
-                float y = 0.12f - i * 0.15f, x = sx + (i % 2) * 0.03f - (i == 3 ? 0.04f : 0);
-                p.Fill(Role.Gold, B(x, y, rx, 0.07f, 0.03f), 0.62f + i * 0.04f);
-                for (int j = 0; j < 9; j++)
+                for (int i = 0; i < n; i++)
                 {
-                    float tx = x - rx + 0.06f + j * (2 * rx - 0.12f) / 8;
-                    p.Fill(Role.Ink, L(tx, y - 0.045f, tx, y + 0.045f, 0.022f));
+                    float y = yb - i * t, dx = (i * 7 % 5 - 2) * 0.012f;
+                    var side = B(x + dx, y - t / 2, rx, t / 2) | (E(x + dx, y, rx, ry) & B(x + dx, y + ry / 2, rx, ry / 2));
+                    p.Fill(Role.Gold, side, 0.82f - 0.1f * (i % 2));
+                    p.Fill(Role.Ink, Sd.ERing(x + dx, y, rx, ry, 0.026f) & B(x + dx, y + ry / 2, rx + 0.05f, ry / 2 + 0.02f));
                 }
+                float top = yb - n * t;
+                p.Fill(Role.Gold, E(x, top, rx, ry), 0.92f);
+                p.Fill(Role.Gold, Sd.ERing(x, top, rx * 0.72f, ry * 0.72f, 0.02f), 0.6f);
             }
-            float ty = 0.12f - 4 * 0.15f - 0.07f;
-            p.Fill(Role.Gold, E(sx + 0.03f, ty, rx, 0.12f), 0.88f);
-            p.Fill(Role.Gold, Sd.ERing(sx + 0.03f, ty, rx * 0.75f, 0.085f, 0.025f), 0.55f);
-            void Face(float x, float y, float r, float lum)
+            // Drawn small (a miniature on a page, under ten cells to a unit), two columns are bars of one
+            // cell: one column of three thicker coins stands in the same box. A measuring pen has no
+            // picture and measures the larger drawing.
+            bool small = p.V != null && p.K * p.V.S < 10;
+            if (small) Stack(-0.4f, 0.64f, 3, 0.46f, 0.18f, 0.3f);
+            else
             {
-                p.Fill(Role.Ink, C(x, y, r + 0.04f));
-                p.Fill(Role.Gold, C(x, y, r), lum);
-                p.Fill(Role.Gold, R(x, y, r * 0.78f, 0.035f), lum * 0.6f);
-                for (int i = 0; i < 20; i++)
-                {
-                    float a = i * Pi / 10;
-                    p.Fill(Role.Ink, L(x + MathF.Cos(a) * r * 0.9f, y + MathF.Sin(a) * r * 0.9f, x + MathF.Cos(a) * r, y + MathF.Sin(a) * r, 0.02f));
-                }
-                // The stamp: a crowned head, small, in profile.
-                p.Fill(Role.Gold, C(x - 0.02f * r, y - 0.05f * r, r * 0.28f) | B(x + 0.02f * r, y + 0.28f * r, r * 0.22f, r * 0.14f, 0.02f), lum * 1.15f);
-                p.Fill(Role.Gold, P(x - 0.26f * r, y - 0.3f * r, x - 0.16f * r, y - 0.48f * r, x, y - 0.36f * r, x + 0.16f * r, y - 0.48f * r, x + 0.24f * r, y - 0.3f * r), lum * 1.2f);
+                Stack(0.34f, 0.3f, 2, 0.44f, 0.17f, 0.24f);
+                Stack(-0.38f, 0.64f, 4, 0.46f, 0.17f, 0.24f);
             }
-            Face(0.48f, -0.28f, 0.4f, 0.7f);
-            Face(-0.28f, 0.56f, 0.38f, 0.8f);
-            Face(0.42f, 0.5f, 0.42f, 0.76f);
+            // The coin stood on its edge: its thickness a darker crescent behind the face, a broad rim,
+            // and a plain mark struck in the middle (a star of four points) that reads at any size.
+            float cx = small ? 0.45f : 0.46f, cy = small ? 0.52f : 0.56f, r = small ? 0.46f : 0.4f;
+            p.Fill(Role.Ink, C(cx + 0.07f, cy, r + 0.035f) | C(cx, cy, r + 0.035f));
+            p.Fill(Role.Gold, C(cx + 0.07f, cy, r), 0.42f);
+            p.Fill(Role.Gold, C(cx, cy, r), 0.88f);
+            p.Fill(Role.Ink, R(cx, cy, r * 0.74f, 0.03f));
+            p.Fill(Role.Gold, C(cx, cy, r * 0.7f), 0.62f);
+            p.Fill(Role.Gold, P(cx, cy - r * 0.48f, cx + r * 0.12f, cy - r * 0.12f, cx + r * 0.48f, cy, cx + r * 0.12f, cy + r * 0.12f,
+                cx, cy + r * 0.48f, cx - r * 0.12f, cy + r * 0.12f, cx - r * 0.48f, cy, cx - r * 0.12f, cy - r * 0.12f), 0.98f);
         });
 
         Def(Sym.Gem, SymKind.Plain, p =>

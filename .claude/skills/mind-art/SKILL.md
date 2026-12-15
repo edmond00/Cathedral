@@ -106,8 +106,9 @@ one mind and in chains for another.
    otherwise be drafted, and `look=` (a number below `Frames.Looks`) to fix the frame's look. **A
    concrete frame is always named** (`abstinence	Bread	frame=chains	look=0`); the drafter never
    picks one. A Folio mind also names `facing=`, the other thing drawn on the facing page of an open
-   book with a picture on each, and `look=2` if it is to be drawn so (see "Two pictures on two pages
-   are two things").
+   book with a picture on each, and `look=2` (in the middle of each page) or `look=3` (at the head of
+   one and the foot of the other) if it is to be drawn so (see "Two pictures on two pages are two
+   things").
 2. Run `python3 tools/mind_art/draft_table.py`. It writes `Table.cs`, drafting what the line does not
    name from the mind's row of affinities (`MindAffinities`): the **abstract frame** whose row
    (`FRAMES` in `frame_fit.py`) the mind's row matches best (or, for half the minds, a close second),
@@ -139,8 +140,13 @@ mind is just as much about. What went wrong before, so it is not drawn again:
 - **A thin thing is lost.** A whip in a hand read as the bones of a hand, a briar stem as a hair:
   cruelty is a mantrap, mortification a crown of thorns, severity a pillory. Thicken a part until
   it reads at 80x60, not at the size you draw it.
-- **A stack of discs reads as a burger.** Coins are a stack with milled edges and a few lying face
-  up, stamped; a purse is a pear-shaped pouch hanging from its strings, not a ball with a string.
+- **A stack of discs reads as a burger, and faces in a cluster as eggs.** Coins are two columns of
+  drums seen a little from above, each parted from the next by a dark line and the top one's face
+  lit, with one coin stood on its edge in front, its thickness showing at the side and a plain
+  four-pointed mark struck in it (a crowned head read as a letter). Under ten cells to a unit (a
+  miniature on a page) two columns are bars of one cell, so one column of three thicker coins
+  stands in the same box. A purse is a pear-shaped pouch hanging from its strings, not a ball with
+  a string.
 - **A scene needs what makes it one.** A road in perspective alone read as a mountain, on a box of
   ground as a picture of a road, flat and winding as a worm: it needs its fence posts shrinking and
   its verges. A field of furrows read as a curtain; dunging is a steaming muck heap with a fork in it.
@@ -172,16 +178,17 @@ mind is just as much about. What went wrong before, so it is not drawn again:
   on the right, `MindRecipe.Facing` — `facing=` in `sigils.tsv`, a hand-drawn mind's own `Facing` —
   another thing that with it says the mind (bookkeeping coins facing scales, tidewatching a wave facing
   the moon). One thing twice read as a printer's ornament. A grey book or scroll faces nothing well at
-  that size: it is a dim slab, and a book drawn in a book says little. **Only some minds take it**
-  (`look=2` in `sigils.tsv`, sixteen: those whose two things read best together); the rest keep the
-  one picture across the gutter or on the scroll, and their `facing=` is drawn nowhere in the game
-  (the audit counts a facing symbol as used only on a two-picture page). The facing picture is always
-  **another shape** than the first (roundel, panel, arched panel), from a stream of its own
-  (`folio-facing-shape`), as an illuminator varies them down a book.
-  `FolioLayout.Staggered` (look 3) is a **trial no mind is drawn on**: the left page's miniature at its
-  head against the outer margin, the right page's at its foot, the words in a narrow column beside each
-  on the gutter's side and full lines across the rest. `MIND_LOOK=folio:2` or `folio:3` in
-  `tools/mind_art` draws every Folio mind on either.
+  that size: it is a dim slab, and a book drawn in a book says little. `FolioLayout.Staggered`
+  (look 3) is the same two pictures on the same book, the left page's at its head and the right
+  page's at its foot, each across the page and set in from the leaves' edges as far as from the
+  gutter, the words running under the one and over the other. Set against the outer margin with a
+  column of words beside it, the picture read as pressed to the book's edge. **Only some minds take
+  either** (sixteen in `sigils.tsv`, `look=2` or `look=3`: those whose two things read best
+  together, eight on each); the rest keep the one picture across the gutter or on the scroll, and
+  their `facing=` is drawn nowhere in the game (the audit counts a facing symbol as used only on a
+  two-picture page). The facing picture is always **another shape** than the first (roundel, panel,
+  arched panel), from a stream of its own (`folio-facing-shape`), as an illuminator varies them down
+  a book. `MIND_LOOK=folio:2` or `folio:3` in `tools/mind_art` draws every Folio mind on either.
 - **Some roles draw dark.** `Paper` and `Feather` are dim by design: a card, a quill's vane or a page
   that must stand out is `Bone`.
 - **An exact thing is drawn exact.** The vision-like frames bend the motif through the melt (`V.Melt`),

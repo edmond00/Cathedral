@@ -58,8 +58,8 @@ public enum ColumnOrder { Doric, Ionic, Corinthian, Broken }
 
 /// <summary>What the page is: an open book with the picture across the fold, a scroll, an open book
 /// with a small picture in the middle of each page, or one with a picture at the head of the left page
-/// and the foot of the right (a trial: no mind is drawn on it unless asked for). The two last show the
-/// mind's motif on the left and <see cref="MindRecipe.Facing"/> on the right.</summary>
+/// and the foot of the right. The two last show the mind's motif on the left and
+/// <see cref="MindRecipe.Facing"/> on the right, and only for a mind that names them.</summary>
 public enum FolioLayout { Spread, Scroll, Diptych, Staggered }
 
 /// <summary>

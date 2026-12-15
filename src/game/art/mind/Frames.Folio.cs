@@ -18,9 +18,9 @@ public static partial class Frames
     //
     // Two more pages carry two pictures, the mind's own thing on the left and what faces it on the right
     // (MindRecipe.Facing): the open book with a small miniature in the middle of each page (Diptych,
-    // look 2), which a few minds name (sigils.tsv's look=2), and a trial drawn for no mind unless asked
-    // (Staggered, look 3), the left page's miniature at its head against its outer margin and the right
-    // page's at its foot, the words running round both.
+    // look 2), and the same book with the left page's miniature at its head and the right page's at its
+    // foot (Staggered, look 3), the words running under the one and over the other. A mind names
+    // either (sigils.tsv's look=2 or look=3); no mind is drawn on them otherwise.
     //
     // There were two other pages, the picture on one page of an open book and a torn leaf, and a
     // fourth shape of miniature, a wash fading into the vellum with no edge. The two pages were let go
@@ -139,15 +139,16 @@ public static partial class Frames
         // Where the picture stands, and how big: in the middle of the page, which on both is the
         // middle of the picture (the book's leaves bow as much at its head as at its foot, the
         // scroll's rolls are the same height); with a picture on each page, in the middle of each, or
-        // staggered, at the head of the left page and the foot of the right, each against its outer
-        // margin so that a column of words runs beside it on the gutter's side.
+        // staggered, across the head of the left page and the foot of the right, set in from the
+        // leaves' edges as far as from the gutter, the words running under the one and over the
+        // other. Set against the outer margin, a column of words beside it, the picture read as
+        // pressed to the book's edge.
         // The rule is sized in cells, so that the words have room round it and the page reads as a
         // page, and the motif from the rule: a symbol is drawn up to 1.3 times its frame's size where
         // that size is small (Sigils.Motif), which would fill a smaller box as fully as the large one.
         // A panel is a little smaller than a roundel, which leaves the words its corners.
         float pw, ph, rc;
-        if (stagger) { pw = 9.5f; ph = 11f; rc = 10.5f; }
-        else if (two) { pw = 11f; ph = 11.5f; rc = 12f; }
+        if (two) { pw = 11f; ph = 11.5f; rc = 12f; }
         else if (book) { pw = 15.5f; ph = 15f; rc = 17f; }
         else { pw = 14.5f; ph = 14f; rc = 15.5f; }
         // Two pictures are two shapes, as an illuminator varies them down a book: the facing page's
@@ -158,10 +159,7 @@ public static partial class Frames
         float pageMid = gx - (gx - bx0) / 2f - 0.5f;
         (float x, float y)[] centres;
         if (stagger)
-        {
-            float lx = bx0 + 2.95f + HW(pics[0]), rx = w - (bx0 + 2.95f + HW(pics[1]));
-            centres = new[] { (lx, YT(lx) + 3.4f + HH(pics[0])), (rx, YB(rx) - 3.4f - HH(pics[1])) };
-        }
+            centres = new[] { (pageMid, YT(pageMid) + 4.65f + HH(pics[0])), (w - pageMid, YB(w - pageMid) - 4.65f - HH(pics[1])) };
         else if (two) centres = new[] { (pageMid, h / 2f), (w - pageMid, h / 2f) };
         else centres = new[] { (gx, h / 2f) };
         v.Cx = gx; v.Cy = h / 2f;
