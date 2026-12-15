@@ -72,9 +72,9 @@ public static partial class Frames
                 float nx = -gx * 9, ny = -gy * 9, nz = 1, nl = MathF.Sqrt(nx * nx + ny * ny + nz * nz);
                 float lx = tx - x, ly = ty - y, lz = tz, ll = MathF.Sqrt(lx * lx + ly * ly + lz * lz);
                 float lam = MathF.Max(0, (nx * lx + ny * ly + nz * lz) / (nl * ll));
-                float fall = MathF.Exp(-ll / 60f);
+                float fall = MathF.Exp(-ll / 95f);
                 int i = py * pw + px;
-                light[i] = (0.22f + 0.78f * lam) * fall;
+                light[i] = (0.3f + 0.7f * lam) * fall;
                 grain[i] = v.N.Fbm(x * 0.6f, y * 0.6f, 2);
             }
         // Normalise: the brightest of the wall is the torch's full light.
@@ -113,7 +113,9 @@ public static partial class Frames
         for (int i = 0; i < field.Length; i++) { field[i] = v.C.Px[i].L; fmax = MathF.Max(fmax, field[i]); }
         for (int i = 0; i < field.Length; i++) field[i] /= fmax;
 
-        byte stone = v.Mat("cave-rock", Ramps.Stone, Edge.None, 0, bg: 0.6f);
+        // The rock is a sparse speckle, so the paint on it, dense and flat, is the first thing seen.
+        byte stone = v.Mat("cave-rock", new[] { " ", ".", "·", ":", "∙", ";" }, Edge.None, 0, bg: 0.45f);
+        byte paint = v.Mat("paint", new[] { " ", ":", "▒", "▓", "█" }, Edge.None, 4, bg: 0.95f);
         byte drape = v.Mat("flowstone", new[] { " ", ".", ":", "¦", "|", "‖" }, Edge.Contour, 1, bg: 0.7f);
         for (int i = 0; i < rock.Length; i++)
         {
@@ -127,8 +129,8 @@ public static partial class Frames
         if (pigB == Hue.Grey && pigA != Hue.Grey) pigB = Hue.Grey;
         void Pigment(ref Px p, int i, Hue hue, float amount)
         {
-            float l = (hue == Hue.Purple ? 0.24f : 0.16f) + 0.72f * light[i] * (0.8f + 0.2f * grain[i]);
-            var (yy, pp) = v.T(hue, hue == Hue.Purple ? 0.6f : 0.85f);
+            float l = (hue == Hue.Purple ? 0.36f : 0.28f) + 0.66f * light[i] * (0.85f + 0.15f * grain[i]);
+            var (yy, pp) = v.T(hue, hue == Hue.Purple ? 0.75f : 0.9f);
             p.L = p.L + (l * amount - p.L) * MathF.Min(1, amount * 1.4f);
             p.Y = yy; p.P = pp;
         }
@@ -208,29 +210,36 @@ public static partial class Frames
                 float mn = p.L / mmax;
                 bool flaked = v.N.Fbm(x * 0.28f + 5, y * 0.28f, 3) > 0.66f || v.N.H(px + 7, py) < 0.06f;
                 if (mn < 0.12f || flaked) { p.M = stone; p.L = rock[i]; p.Y = 0.3f * light[i]; p.P = 0; continue; }
-                p.L = 0;
-                Pigment(ref p, i, pigA, 0.5f + 0.5f * mn);
+                p.L = 0; p.M = paint;
+                Pigment(ref p, i, pigA, 0.78f + 0.22f * mn);
             }
 
         // ── Hands blown round, and a tally ──
         var hr = v.C.Sub("cave-hands");
-        var spots = new List<(float x, float y)> { (w * 0.13f, h * 0.27f), (w * 0.87f, h * 0.3f), (w * 0.12f, h * 0.72f), (w * 0.88f, h * 0.7f) };
+        var spots = new List<(float x, float y)> { (w * 0.15f, h * 0.3f), (w * 0.85f, h * 0.32f), (w * 0.14f, h * 0.72f), (w * 0.86f, h * 0.7f) };
         for (int i = spots.Count - 1; i > 0; i--) { int j = hr.I(0, i + 1); (spots[i], spots[j]) = (spots[j], spots[i]); }
-        byte spray = v.Mat("spray", new[] { " ", ".", ":", "∴", "▒" }, Edge.None, 3, bg: 0.9f);
+        if (wall == CaveWall.Overhang)
+        {
+            // Under the roof there is room for one hand a side, at mid height, and the tally below.
+            bool flip = hr.F() < 0.5f;
+            spots = new List<(float x, float y)> { (w * (flip ? 0.87f : 0.13f), h * 0.57f), (w * (flip ? 0.13f : 0.87f), h * 0.59f), (w * (flip ? 0.24f : 0.76f), h * 0.79f), (w * (flip ? 0.24f : 0.76f), h * 0.79f) };
+            hands = Math.Min(hands, 2);
+        }
+        byte spray = v.Mat("spray", new[] { " ", ".", ":", "▒", "▓" }, Edge.None, 3, bg: 0.95f);
         for (int n = 0; n < hands; n++)
         {
             var (hx, hy) = spots[n];
-            if (wall == CaveWall.Overhang) hy = Math.Clamp(hy, h * 0.3f, h * 0.76f);
-            float s = hr.R(0.9f, 1.2f), rot = hr.R(-0.5f, 0.5f);
+            float s = hr.R(1.3f, 1.6f), rot = hr.R(-0.45f, 0.45f);
             bool right = hr.F() < 0.5f;
             v.C.Paint((float x, float y, ref Px p) =>
             {
                 float d = Hand(x, y, hx, hy, s, rot, right);
-                if (d > 0 || d < -6) return;
+                if (d > 0 || d < -4.5f) return;
                 int px = (int)(x * Canvas.S), py = (int)(y * Canvas.S);
-                float a = MathF.Exp(d / 2.2f) * (0.75f + 0.5f * v.N.Fbm(x * 0.5f, y * 0.5f, 2));
+                // Densest at the hand's edge, so its outline is crisp, thinning outward.
+                float a = MathF.Exp(d / 1.7f) * (0.9f + 0.5f * v.N.Fbm(x * 0.5f, y * 0.5f, 2));
                 if (v.N.H(px + 31, py + 17) > a * 1.15f) return;
-                p.M = spray; Pigment(ref p, py * pw + px, pigB, 0.85f);
+                p.M = spray; Pigment(ref p, py * pw + px, pigB, 0.95f);
             }, hx - 11 * s, hy - 11 * s, hx + 11 * s, hy + 11 * s);
         }
         if (tally)
@@ -238,7 +247,6 @@ public static partial class Frames
             var (sx, sy) = spots[Math.Min(hands, 3)];
             int count = hr.I(5, 12);
             float x0 = sx - count * 0.7f;
-            if (wall == CaveWall.Overhang) sy = Math.Clamp(sy, h * 0.3f, h * 0.78f);
             for (int n = 0; n < count; n++)
             {
                 float lx = x0 + n * 1.45f + (n / 5) * 1.2f, lean = hr.R(-0.25f, 0.25f);
@@ -306,11 +314,12 @@ public static partial class Frames
         if (right) u = -u;
         float d = RBox(u, w, 0, 0.6f, 1.9f, 2.0f, 1.2f);
         float Cap(float ax, float ay, float bx, float by, float r) => r - V.Seg(u, w, ax, ay, bx, by);
-        d = MathF.Max(d, Cap(-1.25f, -1.1f, -1.8f, -5.0f, 0.55f));
-        d = MathF.Max(d, Cap(-0.4f, -1.3f, -0.45f, -5.6f, 0.58f));
-        d = MathF.Max(d, Cap(0.45f, -1.2f, 0.85f, -5.2f, 0.55f));
-        d = MathF.Max(d, Cap(1.25f, -0.8f, 2.0f, -3.9f, 0.48f));
-        d = MathF.Max(d, Cap(-1.6f, 0.7f, -4.0f, -1.3f, 0.62f));
+        // Fingers spread wide, so the gaps between them survive the spray at this size.
+        d = MathF.Max(d, Cap(-1.3f, -1.1f, -2.7f, -5.0f, 0.55f));
+        d = MathF.Max(d, Cap(-0.45f, -1.3f, -0.75f, -5.9f, 0.58f));
+        d = MathF.Max(d, Cap(0.45f, -1.2f, 1.35f, -5.4f, 0.55f));
+        d = MathF.Max(d, Cap(1.3f, -0.8f, 2.9f, -3.9f, 0.48f));
+        d = MathF.Max(d, Cap(-1.6f, 0.7f, -4.4f, -0.9f, 0.62f));
         d = MathF.Max(d, Cap(0, 2.4f, 0, 4.8f, 1.3f));
         return d * s;
     }
