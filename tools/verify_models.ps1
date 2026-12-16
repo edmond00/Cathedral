@@ -62,6 +62,16 @@ $Expected = @(
        # functionally identical — nothing looks <unk> up. Reported, never failed.
        AltBytes = 347117594
        AltNote  = "the 400,001-line variant with an appended <unk> vector; inert, nothing reads it" }
+
+    # The minds' voice. Optional: without it the game runs and the minds stay silent, so missing
+    # is a warning. The sherpa-onnx release tarball's copy of the same export holds the same weights.
+    @{ Path = "voice/en_US-libritts_r-medium.onnx"
+       Bytes = 78581047
+       Sha   = "acd9425049d887a4d04681010c3b2ed143898b824e5bc1f2ef6ddaee4b11ad0e"
+       Url   = "./tools/voice/fetch_voice.ps1"
+       Optional = $true
+       AltBytes = 78529840
+       AltNote  = "the sherpa-onnx release tarball's copy (vits-piper-en_US-libritts_r-medium.tar.bz2); same weights, works" }
 )
 
 # Toolchains: folder, the architecture its llama-server.exe must be, and whether it needs the
@@ -79,6 +89,10 @@ Head "Payload files"
 
 foreach ($e in $Expected) {
     $path = Join-Path $models $e.Path
+    if (-not (Test-Path $path) -and $e.Optional) {
+        Warn "$($e.Path) is missing (optional) — fetch it with $($e.Url)"
+        continue
+    }
     if (-not (Test-Path $path)) {
         Bad "$($e.Path) is missing"
         $fixes += "# fetch $($e.Path):`n#   $($e.Url)"

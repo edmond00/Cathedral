@@ -11,8 +11,11 @@ namespace Cathedral.Game.AreaArt;
 /// the text waits for it (<see cref="Narrative.Preview.TextReveal"/>).
 ///
 /// <para>The reveal runs on the clock from the first frame it is drawn, never on the frame count,
-/// so it takes as long at any frame rate. A click on the box while it runs finishes it. Under
-/// <c>--cli</c> (not <c>--record</c>) it is whole at once, as a walk is.</para>
+/// so it takes as long at any frame rate. A click on the box while it runs finishes it. Once what is
+/// to be written under it is ready (its first clause said, or its first words written where nothing
+/// is said), the rest is drawn <see cref="Config.NarrativeUI.PictureHaste"/> times faster
+/// (<see cref="Hasten"/>), from where it had got to. Under <c>--cli</c> (not <c>--record</c>, nor
+/// <c>--picture-reveal</c>) it is whole at once, as a walk is.</para>
 ///
 /// <para>It used to show as much as the clock said each frame and tick when 28 ms had passed since
 /// the last tick: at sixty frames a second a step fell between two ticks one frame in two, and a
@@ -47,7 +50,12 @@ public sealed class ScenePicture
     /// <summary>Whether it is a mind's picture and not a place's.</summary>
     public bool IsMind => Mind != null;
 
-    private long _start = -1;
+    // The reveal's own clock: how far into RevealMs it has got, at the rate it was drawn at, and the
+    // tick it was last read at (-1 before the first read, which starts it).
+    private double _elapsed;
+    private long _last = -1;
+    private double _rate = 1;
+    private readonly object _clock = new();
     // Whole: every cell shown. Silent: whole without having been drawn (shown again, under the CLI,
     // or finished by a click), which makes no sound for what it shows at once.
     private bool _whole, _silent;
@@ -58,27 +66,51 @@ public sealed class ScenePicture
         Art = art;
         Of = of;
         From = from is { } f && f.W == art.W && f.H == art.H && !ReferenceEquals(f, art) ? f : null;
-        _whole = _silent = whole || (Cli.CliMode.IsActive && !Record.RecordMode.IsActive);
+        _whole = _silent = whole || (Cli.CliMode.IsActive && !Record.RecordMode.IsActive && !Config.Debug.PictureRevealForced);
     }
 
     public int Total => Art.W * Art.H;
 
     /// <summary>
     /// The step the reveal or the dissolve has reached, 1 to <see cref="Steps"/>: the first shows at
-    /// once, the last falls on <see cref="RevealMs"/>. Starts the clock on its first read.
+    /// once, the last falls on <see cref="RevealMs"/> of the reveal's clock, which runs faster once
+    /// hastened. Starts the clock on its first read.
     /// </summary>
     private int Step
     {
         get
         {
             if (_whole) return Steps;
-            long now = Environment.TickCount64;
-            if (_start < 0) _start = now;
-            int step = (int)Math.Min(Steps, (now - _start) / Config.NarrativeUI.RevealStepMs + 1);
-            if (step >= Steps) _whole = true;
-            return step;
+            lock (_clock)
+            {
+                long now = Environment.TickCount64;
+                if (_last >= 0) _elapsed += (now - _last) * _rate;
+                _last = now;
+                int step = (int)Math.Min(Steps, _elapsed / Config.NarrativeUI.RevealStepMs + 1);
+                if (step >= Steps) _whole = true;
+                return step;
+            }
         }
     }
+
+    /// <summary>
+    /// Draws the rest <see cref="Config.NarrativeUI.PictureHaste"/> times faster, from the glyph it
+    /// has reached: what is to be written under it is ready, and is not kept waiting for the picture
+    /// at full length. Still a step a tick. Once is enough; asked again it changes nothing.
+    /// </summary>
+    public void Hasten()
+    {
+        if (_whole) return;
+        lock (_clock)
+        {
+            if (_rate >= Config.NarrativeUI.PictureHaste) return;
+            _ = Step;   // the time gone by so far counts at the rate it was drawn at
+            _rate = Config.NarrativeUI.PictureHaste;
+        }
+    }
+
+    /// <summary>Whether the rest was drawn faster (<see cref="Hasten"/>), for the CLI.</summary>
+    public bool Hastened => _rate > 1;
 
     /// <summary>How far the reveal or the dissolve has gone, 0 to 1, in whole steps.</summary>
     private double Fraction => Step / (double)Steps;

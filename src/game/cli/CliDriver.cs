@@ -37,6 +37,8 @@ public sealed class CliDriver
 
     /// <summary>Whether the in-flight wait is an `advance` — see the drain block in <see cref="Pump"/>.</summary>
     private bool _draining;
+    // `wait hold`: the wait is on the clock alone, not on the game being idle.
+    private bool _holdOnly;
 
     /// <summary>Remaining preview CONTINUE presses `advance` may make before giving up.</summary>
     private int _drainPressesLeft;
@@ -137,7 +139,7 @@ public sealed class CliDriver
         // An in-flight `wait` gates everything behind it, so a script reads as a straight sequence.
         if (_waiting)
         {
-            bool satisfied = _game.CliIsIdle() && (_waitCondition?.Invoke() ?? true);
+            bool satisfied = (_holdOnly || _game.CliIsIdle()) && (_waitCondition?.Invoke() ?? true);
             if (satisfied) _idleFramesSeen++;
             else           _idleFramesSeen = 0;
 
@@ -601,6 +603,8 @@ public sealed class CliDriver
           journal dump <file.json>  write the run's journal as JSON — material for tools/journal/
           wait for <secs>           settle, then hold that long — a player reading, which is the quiet
                                     the background chronicler waits for
+          wait hold <secs>          hold that long WITHOUT settling: read the box while a voice
+                                    paces its text (no other wait returns before the voice ends)
           expect <text>             assert text is on screen; failure sets a non-zero exit code
           expect-not <text>         assert text is absent
           expect-legend <text>      the same, with the narration legend's cells read too: `expect` and
@@ -2158,6 +2162,7 @@ public sealed class CliDriver
         _idleFramesRequired = IdleFramesToSettle;
         _waitCondition      = null;
         _waitDescription    = description;
+        _holdOnly           = false;
         _idleFramesSeen     = 0;
         _waitDeadline       = DateTime.UtcNow + (timeout ?? DefaultWaitTimeout);
         _waiting            = true;
@@ -2166,6 +2171,7 @@ public sealed class CliDriver
     private void CmdWait(string[] a)
     {
         _draining = false;
+        _holdOnly = false;
         _idleFramesRequired = IdleFramesToSettle;
         _waitCondition = null;
         _waitDescription = "idle";
@@ -2192,6 +2198,20 @@ public sealed class CliDriver
             _waitCondition = () => DateTime.UtcNow >= until;
             _waitDescription = $"held {hold:F0}s";
             timeout = TimeSpan.FromSeconds(hold + 120);
+        }
+        // `wait hold <secs>`: hold that long WITHOUT settling first. Every other wait waits for the
+        // game to be idle, and a box whose text is paced by a voice is not idle until the voice has
+        // said its last word, so nothing else can read the text and the voice while they play.
+        else if (a.Length >= 2 && a[0].Equals("hold", StringComparison.OrdinalIgnoreCase)
+                 && double.TryParse(a[1], System.Globalization.NumberStyles.Float,
+                                    System.Globalization.CultureInfo.InvariantCulture, out double held))
+        {
+            var until = DateTime.UtcNow + TimeSpan.FromSeconds(held);
+            _waitCondition = () => DateTime.UtcNow >= until;
+            _waitDescription = FormattableString.Invariant($"held {held:0.##}s unsettled");
+            _holdOnly = true;
+            _idleFramesRequired = 1;
+            timeout = TimeSpan.FromSeconds(held + 5);
         }
         else if (a.Length >= 1 && int.TryParse(a[0], out int secs))
         {

@@ -38,20 +38,20 @@ internal static class PcmStreams
     /// every Windows machine has), an OpenAL source elsewhere or with <c>--audio openal</c>. Null when
     /// there is no output, a state the engines already handle.
     /// </summary>
-    public static IPcmStream? Open(int sampleRate, PcmFill fill)
+    public static IPcmStream? Open(int sampleRate, PcmFill fill, string role = "music")
     {
         IPcmStream? s = null;
         try
         {
             s = AudioOutput.Backend == AudioBackend.OpenAL
-                ? OpenAlPcmStream.TryOpen(sampleRate, fill)
-                : WaveOutPcmStream.TryOpen(sampleRate, fill);
+                ? OpenAlPcmStream.TryOpen(sampleRate, fill, role)
+                : WaveOutPcmStream.TryOpen(sampleRate, fill, role);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"[audio] music stream: {ex.GetType().Name}: {ex.Message}");
+            Console.Error.WriteLine($"[audio] {role} stream: {ex.GetType().Name}: {ex.Message}");
         }
-        Console.WriteLine(s == null ? $"[audio] {AudioOutput.Backend}: no music output." : $"[audio] {AudioOutput.Backend}: music through {s.Name}.");
+        Console.WriteLine(s == null ? $"[audio] {AudioOutput.Backend}: no {role} output." : $"[audio] {AudioOutput.Backend}: {role} through {s.Name}.");
         return s;
     }
 
@@ -101,8 +101,8 @@ internal sealed class StreamStats
         if (_starvedAt.Count < 8) _starvedAt.Add(Seconds);
     }
 
-    public void Report(int rate) => Console.WriteLine(
-        $"[audio] music stream: {_frames / (double)rate:F1}s played in {Seconds:F1}s, {_starved} underrun(s)" +
+    public void Report(int rate, string role = "music") => Console.WriteLine(
+        $"[audio] {role} stream: {_frames / (double)rate:F1}s played in {Seconds:F1}s, {_starved} underrun(s)" +
         (_starved > 0 ? $" (at {string.Join(", ", _starvedAt.ConvertAll(t => t.ToString("F1")))}s)" : "") +
         $", slowest block {_slowestMs:F1} ms of {PcmStreams.Frames * 1000.0 / rate:F1}.");
 }
@@ -131,11 +131,13 @@ internal sealed class WaveOutPcmStream : IPcmStream
     private readonly Thread _thread;
     private volatile bool _running = true;
     private readonly StreamStats _stats = new();
+    private readonly string _role;
 
     public string Name => "waveOut (WinMM)";
 
-    private WaveOutPcmStream(int rate, PcmFill fill, nint hwo, nint fmt)
+    private WaveOutPcmStream(int rate, PcmFill fill, nint hwo, nint fmt, string role)
     {
+        _role = role;
         _rate = rate;
         _fill = fill;
         _hwo = hwo;
@@ -148,11 +150,11 @@ internal sealed class WaveOutPcmStream : IPcmStream
             Marshal.WriteIntPtr(_hdr[i], OFF_lpData, _pcm[i]);
             Marshal.WriteInt32(_hdr[i], OFF_dwBufferLength, Frames * 4);
         }
-        _thread = new Thread(Loop) { IsBackground = true, Name = "MusicWaveOut", Priority = ThreadPriority.AboveNormal };
+        _thread = new Thread(Loop) { IsBackground = true, Name = role == "music" ? "MusicWaveOut" : $"WaveOut-{role}", Priority = ThreadPriority.AboveNormal };
         _thread.Start();
     }
 
-    public static WaveOutPcmStream? TryOpen(int rate, PcmFill fill)
+    public static WaveOutPcmStream? TryOpen(int rate, PcmFill fill, string role = "music")
     {
         if (!OperatingSystem.IsWindows()) return null;
         nint fmt = Marshal.AllocHGlobal(18);
@@ -168,7 +170,7 @@ internal sealed class WaveOutPcmStream : IPcmStream
             Marshal.FreeHGlobal(fmt);
             return null;
         }
-        return new WaveOutPcmStream(rate, fill, hwo, fmt);
+        return new WaveOutPcmStream(rate, fill, hwo, fmt, role);
     }
 
     private void Loop()
@@ -213,9 +215,9 @@ internal sealed class WaveOutPcmStream : IPcmStream
         }
         catch (Exception ex)
         {
-            if (_running) Console.Error.WriteLine($"[audio] waveOut music thread: {ex.GetType().Name}: {ex.Message}");
+            if (_running) Console.Error.WriteLine($"[audio] waveOut {_role} thread: {ex.GetType().Name}: {ex.Message}");
         }
-        _stats.Report(_rate);
+        _stats.Report(_rate, _role);
     }
 
     public void Dispose()
@@ -248,21 +250,23 @@ internal sealed class OpenAlPcmStream : IPcmStream
     private readonly Thread _thread;
     private volatile bool _running = true;
     private readonly StreamStats _stats = new();
+    private readonly string _role;
 
     public string Name => "OpenAL stream";
 
-    private OpenAlPcmStream(int rate, PcmFill fill)
+    private OpenAlPcmStream(int rate, PcmFill fill, string role)
     {
+        _role = role;
         _rate = rate;
         _fill = fill;
         _source = AL.GenSource();
         _buffers = AL.GenBuffers(PcmStreams.MaxBlocks);
-        _thread = new Thread(Loop) { IsBackground = true, Name = "MusicOpenAL", Priority = ThreadPriority.AboveNormal };
+        _thread = new Thread(Loop) { IsBackground = true, Name = role == "music" ? "MusicOpenAL" : $"OpenAL-{role}", Priority = ThreadPriority.AboveNormal };
         _thread.Start();
     }
 
-    public static OpenAlPcmStream? TryOpen(int rate, PcmFill fill) =>
-        OpenAlAudio.EnsureOpen() ? new OpenAlPcmStream(rate, fill) : null;
+    public static OpenAlPcmStream? TryOpen(int rate, PcmFill fill, string role = "music") =>
+        OpenAlAudio.EnsureOpen() ? new OpenAlPcmStream(rate, fill, role) : null;
 
     private void Loop()
     {
@@ -305,9 +309,9 @@ internal sealed class OpenAlPcmStream : IPcmStream
         }
         catch (Exception ex)
         {
-            if (_running) Console.Error.WriteLine($"[audio] OpenAL music thread: {ex.GetType().Name}: {ex.Message}");
+            if (_running) Console.Error.WriteLine($"[audio] OpenAL {_role} thread: {ex.GetType().Name}: {ex.Message}");
         }
-        _stats.Report(_rate);
+        _stats.Report(_rate, _role);
     }
 
     public void Dispose()

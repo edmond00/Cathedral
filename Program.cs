@@ -106,6 +106,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
         Console.WriteLine("  --gpu                              Run the language model on the GPU, overriding detection");
         Console.WriteLine("  --no-llm-probe                     Skip hardware detection at startup");
         Console.WriteLine("  --silent                           Start with no audio device opened");
+        Console.WriteLine("  --no-voice                         The minds do not speak their texts aloud");
         Console.WriteLine("  --help, -h                         Show this help message");
         Console.WriteLine();
         Console.WriteLine("Everything else is configured in the game's Settings screen.");
@@ -148,6 +149,11 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --item-audit                       Print the item catalogue report (identity, reachability, weights, trade coverage) and exit");
     Console.WriteLine("  --area-art-audit                   Every area kind has a scene picture, and every picture draws (sizes, hues) and exit");
     Console.WriteLine("  --mind-art-audit                   Every modus mentis has a picture, and every picture draws (sizes, hues, one per mind) and exit");
+    Console.WriteLine("  --voice-audit                      Every organ a modus mentis names has a voice; list every mind's voice and exit");
+    Console.WriteLine("  --voice-render <out.wav|dir> [--voice-mind id|all] [--voice-text t]  Read a text in a mind's voice to a WAV, with its timings; exit");
+    Console.WriteLine("  --voice / --no-voice               The minds speak (default in play) / do not (default under --cli and --record)");
+    Console.WriteLine("  --voice-threads <n>                CPU threads the speech model reads with (default 2)");
+    Console.WriteLine("  --voice-inner <x>                  How much of the shared inner-voice bus is kept under the words (0-3, default 1.75; 0 = as first made)");
     Console.WriteLine("  --area-art-tour <out.json> [filter] [ids] [hours] [all]");
     Console.WriteLine("                                     Build every kind of location and draw its outdoor areas' pictures against");
     Console.WriteLine("                                     their real surroundings, as the gallery's JSON (and <out>.spec.jsonl); exit");
@@ -253,6 +259,8 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("                                     on a new area or a new hour, as a player sees it. Off under --cli by default");
     Console.WriteLine("  --tree-growth                      DEBUG: under --cli, grow the tree of thoughts a cell at a time as a player sees it,");
     Console.WriteLine("                                     instead of whole at once (`wait for` between snaps to catch it growing)");
+    Console.WriteLine("  --picture-reveal                   DEBUG: under --cli, draw a box's picture (a place's, a mind's) step by step as a");
+    Console.WriteLine("                                     player sees it, instead of whole at once");
     Console.WriteLine("  --area-art-size <WxH>              DEBUG: give the area pictures this room on screen instead of 80x40 cells (e.g. 60x30)");
     Console.WriteLine("  --area-art-coarse                  DEBUG: draw the area pictures in the terminal's own cells (80x40) instead of half cells (160x80)");
     Console.WriteLine("  --fit                              DEBUG: under --playground, let the fit decide as in play: a mind may turn from");
@@ -346,6 +354,26 @@ if (args.Any(a => a == "--npc-static")) Cathedral.Config.Debug.NpcStatic = true;
 
 // --silent: open no audio device. The test suite passes this on every script.
 if (args.Any(a => a == "--silent")) Cathedral.Config.Debug.Silent = true;
+
+// --voice / --no-voice: whether the minds speak their texts aloud (models/voice/, src/audio/voice/).
+// On in play; off for a script (--cli, --cli-script, --record), which would otherwise wait on every
+// voice to be read and said, unless --voice asks for it. --no-voice wins, and a shipped build keeps it.
+// --voice-threads n: the CPU threads the speech model reads with (default 2).
+// --voice-inner x: how strong the shared inner-voice bus is (0-3, default 1.75), for trials.
+{
+    bool scripted = args.Any(a => a is "--cli" or "--cli-script" or "--record");
+    Cathedral.Config.Voice.Enabled = !args.Contains("--no-voice") && (!scripted || args.Contains("--voice"));
+    Cathedral.Config.Voice.Forced = args.Contains("--voice") && !args.Contains("--no-voice");
+    int vt = Array.IndexOf(args, "--voice-threads");
+    if (vt >= 0 && vt + 1 < args.Length && int.TryParse(args[vt + 1], out int threads))
+        Cathedral.Config.Voice.Threads = Math.Clamp(threads, 1, 8);
+    int vi = Array.IndexOf(args, "--voice-inner");
+    if (vi >= 0 && vi + 1 < args.Length && float.TryParse(args[vi + 1], System.Globalization.NumberStyles.Float,
+                                                          System.Globalization.CultureInfo.InvariantCulture, out float inner))
+        Cathedral.Config.Voice.Inner = Math.Clamp(inner, 0f, 3f);
+    // Every mind's own speaker is written into the model's table as it loads (MindVoiceDesign).
+    Cathedral.Game.Narrative.MindVoices.Install();
+}
 
 // --audio <winmm|openal>: which audio path. Default is the platform's own (WinMM on Windows, OpenAL
 // elsewhere); naming openal on Windows is how the cross-platform path is compared with it.
@@ -529,6 +557,22 @@ if (args.Length >= 1 && args[0] == "--area-art-audit")
 if (args.Length >= 1 && args[0] == "--mind-art-audit")
 {
     Console.WriteLine(Cathedral.Game.AreaArt.MindArtAudit.BuildReport());
+    return;
+}
+
+// Voice audit: every organ a modus mentis names has a voice (a family that places it, colours it
+// lends), and every mind's voice is listed. Headless; needs no model.
+if (args.Length >= 1 && args[0] == "--voice-audit")
+{
+    Environment.ExitCode = Cathedral.Game.Narrative.VoiceTool.Audit();
+    return;
+}
+
+// --voice-render <out.wav|dir> [--voice-mind <id>|all] [--voice-text "..."]: a mind's voice, read
+// offline into a WAV (stereo, 32 kHz) with its timings; `all` writes one per mind into a folder.
+if (args.Length >= 2 && args[0] == "--voice-render")
+{
+    Environment.ExitCode = Cathedral.Game.Narrative.VoiceTool.Render(args);
     return;
 }
 
@@ -1139,6 +1183,9 @@ for (int i = 0; i < args.Length; i++)
 
     if (args[i] == "--tree-growth")
         Cathedral.Config.Debug.TreeGrowthForced = true;
+
+    if (args[i] == "--picture-reveal")
+        Cathedral.Config.Debug.PictureRevealForced = true;
 
     if (args[i] == "--area-art-coarse")
         Cathedral.Game.AreaArt.AreaPictures.Scale = 1;
