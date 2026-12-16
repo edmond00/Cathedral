@@ -77,7 +77,7 @@ public static class MindVoices
                     if (used.Add(c.Kind)) colours.Add(c);
 
         float echo = 160 + H(id, "echo") % 141;
-        // How strong the shared bus is (Config.Voice.Inner, 2 by default): at 0 the whisper and the
+        // How strong the shared bus is (Config.Voice.Inner, 1.75 by default): at 0 the whisper and the
         // closed space sank with the echo while the voice spoke and a mind its organs colour little
         // was heard as somebody in the room. As it rises the whisper grows and stops sinking, the
         // closed space shrinks and stays, the voice is toned as the skull carries it (full by 1.5),

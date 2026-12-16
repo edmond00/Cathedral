@@ -1714,7 +1714,7 @@ public static class Config
         /// 1.6 was a first try still heard as the voice in the room; 3 costs a third of the words a
         /// recogniser hears. <c>--voice-inner &lt;x&gt;</c> sets it for one run.
         /// </summary>
-        public static float Inner { get; set; } = 2f;
+        public static float Inner { get; set; } = 1.75f;
 
         /// <summary>CPU threads the speech model reads with. Two read a line in about a twentieth of its length.</summary>
         public static int Threads { get; set; } = 2;

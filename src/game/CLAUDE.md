@@ -1392,7 +1392,8 @@ height with a progress bar.
   and a tone heard from inside (a low shelf up, a high shelf down); under it, a **ghost** an octave
   down. The layers round the voice are pushed down while a word is spoken, each by a duck of its own,
   and the whisper and the space are kept under the words. One number sets all of it,
-  `Config.Voice.Inner` (2; 0 to 3, 0 being the bus as first made, `--voice-inner <x>` for one run).
+  `Config.Voice.Inner` (1.75; 0 to 3, 0 being the bus as first made, `--voice-inner <x>` for one run;
+  2 was heard as right but a little strong).
   Two lessons are in it. With every layer ducked by 0.8 the voice was a dry, practically mono voice
   whenever it spoke (L-R correlation 0.994), and a mind with few colours of its own sounded like
   somebody standing in the room. Keeping the stereo layers under the words did not cure it (heard at
