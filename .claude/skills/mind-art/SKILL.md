@@ -118,9 +118,20 @@ one mind and in chains for another.
    two minds of one symbol (or one pair) in one frame.
 3. Look at it (the loop below), then `--mind-art-audit`.
 
-A mind renamed is a line renamed. A mind made from a run's own state (`ChildhoodMemoryModusMentis`)
-is not in the registry: give it a line as any other, and the audit names it by its type. A tool's
-synthetic mind (`item:<id>`) has no line and is drawn from its id.
+A mind renamed is a line renamed. A tool's synthetic mind (`item:<id>`) has no line and is drawn from
+its id.
+
+**A later version of a mind has no line: it wears the picture of the mind it is a version of.**
+`ModusMentis.Likeness` is the mind a picture and a voice are taken from, itself for every mind but
+one: `ChildhoodMemoryModusMentis` (`childhood_memory`) is the childhood reminescence once the
+childhood is over — the same mind to the player, same name, level carried over, rebuilt with the rules
+of ordinary play — and its likeness is `ChildhoodReminescenceModusMentis`. `MindPictures.For` draws
+the likeness (its id, name and page text, so the very same cached picture), and the line in
+`sigils.tsv` is `childhood_reminescence`'s alone. `draft_table.py` recognises a version by its
+`override ModusMentis Likeness` and refuses a line for it; the audit fails a version with a drawing or
+a sigil of its own, or whose likeness is not a registered mind of the same name. Taking
+`childhood_memory`'s old line out freed the Aura frame for the top, so `whirligig` names
+`frame=emblem` to stay as it was drawn.
 
 **To draw a mind by hand**, add a `MindRecipe` to `Minds.All` in `Bespoke.cs` and take its line out
 of `sigils.tsv` (the audit fails a mind that has both).

@@ -90,7 +90,6 @@ public static class MindTable
         ["chandlery"] =              new(Sym.Candle, Ground.Weave, Hue.Gold, Hue.Grey, Frame.Emblem),
         ["chant"] =                  new(Sym.Sound, Ground.Petals, Hue.Gold, Hue.Grey, Frame.Lancet),
         ["chasing"] =                new(Sym.Hound, Ground.Scales, Hue.Gold, Hue.Purple, Frame.Tunnel),
-        ["childhood_memory"] =       new(Sym.Top, Ground.Stripes, Hue.Gold, Hue.Grey, Frame.Aura),
         ["childhood_reminescence"] = new(Sym.Babe, Ground.Marble, Hue.Grey, Hue.Gold, Frame.Folio, Facing: Sym.Top),
         ["civic_pride"] =            new(Sym.Banner, Ground.Weave, Hue.Grey, Hue.Gold, Frame.Aura),
         ["clairvoyance"] =           new(Sym.Eye, Ground.Spiral, Hue.Purple, Hue.Gold, Frame.Lancet),

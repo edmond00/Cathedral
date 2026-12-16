@@ -23,7 +23,10 @@ namespace Cathedral.Game.AreaArt;
 /// drawn the same;</item>
 /// <item>a picture that throws, is the wrong size, is almost blank, has a cell of a fourth hue, or
 /// comes out differently drawn twice (one mind, one picture, in every run);</item>
-/// <item>a mind whose title is wider than the box its picture makes.</item>
+/// <item>a mind whose title is wider than the box its picture makes;</item>
+/// <item>a later version of a mind (<see cref="ModusMentis.Likeness"/>) whose likeness is not a
+/// registered mind of the same name, or that has a drawing or a sigil of its own, which would never be
+/// drawn.</item>
 /// </list>
 /// <para>And notes the symbols no mind uses, how many minds each frame holds, and the slowest draws.</para>
 /// </summary>
@@ -40,11 +43,32 @@ public static class MindArtAudit
         // The registry's templates, and the minds built from a run's own state, which it never holds:
         // the childhood's memory carried into play. A tool's synthetic mind (`item:<id>`) is drawn from
         // a sigil made up from its id, as any mind with no line would be, and is not audited.
-        var minds = ModusMentisRegistry.Instance.GetAllModiMentis()
+        var every = ModusMentisRegistry.Instance.GetAllModiMentis()
             .Append(new Cathedral.Game.Narrative.ModiMentis.ChildhoodMemoryModusMentis(""))
             .OrderBy(m => m.ModusMentisId).ToList();
-        var ids = minds.Select(m => m.ModusMentisId).ToHashSet();
         var bespoke = Minds.All.Select(m => m.Id).ToHashSet();
+
+        // A later version of a mind wears that mind's picture (ModusMentis.Likeness): the childhood
+        // reminescence once the childhood is over. It is drawn as its likeness, so its likeness must be
+        // a mind of the registry (drawn below) and of the same name, and it has no picture of its own.
+        var versions = every.Where(m => !ReferenceEquals(m.Likeness, m)).ToList();
+        foreach (var v in versions)
+        {
+            var face = v.Likeness;
+            if (!ReferenceEquals(ModusMentisRegistry.Instance.GetModusMentis(face.ModusMentisId), face))
+                Fail($"{v.ModusMentisId}: wears the likeness of {face.ModusMentisId}, which is not the registry's mind");
+            if (!ReferenceEquals(face.Likeness, face))
+                Fail($"{v.ModusMentisId}: wears the likeness of {face.ModusMentisId}, itself a version of {face.Likeness.ModusMentisId}");
+            if (face.DisplayName != v.DisplayName)
+                Fail($"{v.ModusMentisId}: named \"{v.DisplayName}\", and wears the likeness of {face.ModusMentisId}, named \"{face.DisplayName}\"");
+            if (bespoke.Contains(v.ModusMentisId) || MindTable.All.ContainsKey(v.ModusMentisId))
+                Fail($"{v.ModusMentisId}: wears the likeness of {face.ModusMentisId}, and has a drawing or a sigil of its own that is never drawn (take its line out of tools/mind_art/sigils.tsv)");
+        }
+        if (versions.Count > 0)
+            sb.AppendLine($"versions of another mind, drawn as it: {string.Join(", ", versions.Select(v => $"{v.ModusMentisId} as {v.Likeness.ModusMentisId}"))}");
+
+        var minds = every.Except(versions).ToList();
+        var ids = minds.Select(m => m.ModusMentisId).ToHashSet();
 
         // Every mind has a picture of its own; every picture is of a mind.
         int known = 0;

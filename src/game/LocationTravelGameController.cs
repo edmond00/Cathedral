@@ -6636,10 +6636,12 @@ public class LocationTravelGameController : IDisposable
     /// <summary>
     /// Once the childhood reminescence phase ends, replaces the protagonist's
     /// <c>childhood_reminescence</c> MM (a "recollect a fuzzy memory" persona that no longer fits
-    /// ordinary exploration) with a <see cref="ChildhoodMemoryModusMentis"/> whose prompt is built
-    /// from the childhood life-experiences just recorded — a "reuse your childhood experience"
-    /// persona. No-op if the reminescence MM is absent. Called on both the normal reminescence
-    /// finish and the --skip-childhood path (which simulates the history first).
+    /// ordinary exploration) with its second version, a <see cref="ChildhoodMemoryModusMentis"/>
+    /// whose prompt is built from the childhood life-experiences just recorded — a "reuse your
+    /// childhood experience" persona. The two are one mind to the player (same name, picture and
+    /// voice, see <see cref="ModusMentis.Likeness"/>), so the level and the progress toward the next
+    /// one are carried over. No-op if the reminescence MM is absent. Called on both the normal
+    /// reminescence finish and the --skip-childhood path (which simulates the history first).
     /// </summary>
     private static void SwapReminescenceForChildhoodMemory(Protagonist protagonist)
     {
@@ -6648,7 +6650,7 @@ public class LocationTravelGameController : IDisposable
             return;
 
         var experiences = protagonist.ChildhoodHistory.ToExperienceSummary();
-        var newMm = new ChildhoodMemoryModusMentis(experiences) { Level = oldMm.Level };
+        var newMm = new ChildhoodMemoryModusMentis(experiences) { Level = oldMm.Level, CurrentXp = oldMm.CurrentXp };
 
         protagonist.RemoveModusMentis(oldMm);
         protagonist.AcquireModusMentis(newMm);

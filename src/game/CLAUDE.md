@@ -1334,7 +1334,9 @@ height with a progress bar.
   mind, never two symbols side by side; two long implements crossed are the one pairing kept (a
   sword over a hammer for swordsmithing) — generated from `tools/mind_art/sigils.tsv` by
   `draft_table.py`. **A new modus mentis needs a line there**, and
-  `--mind-art-audit` fails it until it has one.
+  `--mind-art-audit` fails it until it has one — unless it is a later version of another mind
+  (`ModusMentis.Likeness`: the childhood reminescence once the childhood is over, see "The two
+  opening phases"), which is drawn and heard as the mind it is a version of.
 - **Begun with the mind, not its title.** `LlmPreviewSession.BeginPart(ModusMentis)` and
   `BeginAccumulatingPart(ModusMentis)` title the part (`PreviewTitles.For`) and give it the picture
   (`ScenePicture` with `Mind` set, `IsMind`); `PreviewPart.NextSegment(ModusMentis)` turns both to
@@ -1441,7 +1443,7 @@ height with a progress bar.
   mysticism, dreamlore: every clause read again under the voice by the mind furthest from it,
   `VoiceProfile.Possessor`, a little slower and 90 ms ahead, at 0.4 of its loudness: at 0.6 two
   fifths of the words were left); **worn tape** (lineage lore, relic lore, elegy, childhood
-  reminescence: a narrow band, hiss, and a warble or a drag of the tape in about one clause in two,
+  reminescence, in both its versions: a narrow band, hiss, and a warble or a drag of the tape in about one clause in two,
   `Colour.Wear`); **underground** (gravesight, obsequies, sextonry, grave robbing: dark, a short
   comb and a closed room, as through earth); **whisper only** (eavesdropping, stealth, smuggling,
   sneak art: all breath, no voiced sound). They cost words: a recogniser heard 0.67 of them on
@@ -1644,6 +1646,20 @@ still names a fragment (`click observe "a scream"`), which pins that one observa
     blow landing in a fight, the loudest sound and hardest dither pulse there is — in place of the
     `Transition` every other mode change gets. It is the first sight of the sky, the plain and the
     ordinary screen.
+  - **Its mind has two versions, and the player meets one.** The childhood is played by
+    `ChildhoodReminescenceModusMentis` (`childhood_reminescence`), the only mind held then, with
+    rules that hold there alone: it observes, thinks and acts, and `ModusMentisRuleValidator` exempts
+    it from the thinking/action rule. When the childhood ends (or `--skip-childhood` simulates it),
+    `SwapReminescenceForChildhoodMemory` puts its second version in its place,
+    `ChildhoodMemoryModusMentis` (`childhood_memory`): an observer only, a row of affinities of its
+    own, a persona built from the childhood just lived, and its own id (a fresh LLM slot, saved as
+    itself by `PartyState`). **It is the same mind**: the same name, the level and the progress toward
+    the next one carried over, and the first version's picture and voice — its
+    `ModusMentis.Likeness` is the registry's `ChildhoodReminescenceModusMentis`, which `MindPictures`
+    and `MindVoices` / `MindVoiceDesign` read in its place. So it has no line in
+    `tools/mind_art/sigils.tsv` and no speaker row of its own, and the worn tape is the
+    reminescence's whichever version is held. Change the look or the voice of the childhood's mind on
+    the first version; `--mind-art-audit` fails a version with a picture of its own.
 - **Get-up: the first ordinary screen.** A new controller. Nothing is observed: the card shows
   three things (the tree, the road, the horizon) and **one person, "myself"** (`ElementKinds.Of`
   answers `Person` for it), to be noticed like the rest. Observed, it is drawn with the

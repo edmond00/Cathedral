@@ -174,9 +174,16 @@ public sealed class MindVoiceDesign
     /// <summary>Each design by mind id, built once for every mind the registry holds.</summary>
     private static readonly Lazy<Dictionary<string, MindVoiceDesign>> All = new(Build);
 
-    /// <summary>The design of <paramref name="mind"/>.</summary>
+    /// <summary>
+    /// The design of <paramref name="mind"/>: its <see cref="ModusMentis.Likeness"/>'s, so a later
+    /// version of a mind (which the registry does not hold) has the first version's speaker, delivery,
+    /// mood and rare voice rather than a design of its own with no row.
+    /// </summary>
     public static MindVoiceDesign Of(ModusMentis mind)
-        => All.Value.TryGetValue(mind.ModusMentisId, out var d) ? d : Make(mind, row: -1);
+    {
+        mind = mind.Likeness;
+        return All.Value.TryGetValue(mind.ModusMentisId, out var d) ? d : Make(mind, row: -1);
+    }
 
     /// <summary>Every mind's design, in the order of their ids.</summary>
     public static IEnumerable<MindVoiceDesign> Every => All.Value.Values.OrderBy(d => d.Id, StringComparer.Ordinal);
@@ -400,6 +407,7 @@ public sealed class MindVoiceDesign
         [typeof(LineageLoreModusMentis)] = RareVoice.WornTape,
         [typeof(RelicLoreModusMentis)] = RareVoice.WornTape,
         [typeof(ElegyModusMentis)] = RareVoice.WornTape,
+        // Both versions of it: the one after the childhood is heard as this one (ModusMentis.Likeness).
         [typeof(ChildhoodReminescenceModusMentis)] = RareVoice.WornTape,
         // Heard from the grave's side of the earth.
         [typeof(GravesightModusMentis)] = RareVoice.Underground,

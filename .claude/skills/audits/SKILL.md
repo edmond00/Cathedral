@@ -755,10 +755,14 @@ fails (✗):
   when drawn twice**: one mind is one picture in every run, and a drawing that differs means some
   state of the kit is not seeded from the mind's id (or is shared between threads: it draws every
   mind in parallel, twice);
-- a title (the name and ten level marks) wider than the box the picture makes.
+- a title (the name and ten level marks) wider than the box the picture makes;
+- a later version of a mind (`ModusMentis.Likeness`, which `childhood_memory` overrides to wear
+  `childhood_reminescence`'s picture and voice) whose likeness is not a registered mind of the same
+  name, or that has a drawing or a sigil of its own, which would never be drawn.
 
-It reads the registry's minds and the one built from a run's state (`ChildhoodMemoryModusMentis`),
-notes the symbols no sigil uses, counts the minds of each frame and prints the five slowest draws.
+It reads the registry's minds and the one built from a run's state (`ChildhoodMemoryModusMentis`,
+listed as a version and drawn as its likeness), notes the symbols no sigil uses, counts the minds of
+each frame and prints the five slowest draws.
 About twenty seconds on a debug build; its times are inflated by drawing in parallel.
 
 ### Checking the minds' voices

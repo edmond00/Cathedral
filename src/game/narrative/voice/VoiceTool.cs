@@ -87,6 +87,18 @@ public static class VoiceTool
             }
             else if (v.Possessor >= 0) problems.Add($"{m.ModusMentisId}: has a possessor and is not that rare voice");
         }
+        // A later version of a mind, which the registry does not hold (the childhood reminescence once the
+        // childhood is over), is heard as the mind it is a version of (ModusMentis.Likeness): the very
+        // voice, not one of its own with no row.
+        foreach (var version in new ModusMentis[] { new ModiMentis.ChildhoodMemoryModusMentis("") })
+        {
+            var face = version.Likeness;
+            if (ReferenceEquals(face, version) || !ReferenceEquals(MindVoices.For(version), MindVoices.For(face))
+                || !ReferenceEquals(MindVoiceDesign.Of(version), MindVoiceDesign.Of(face)))
+                problems.Add($"{version.ModusMentisId}: a version of {face.ModusMentisId}, and not heard in its voice");
+            else
+                Console.WriteLine($"voice {version.ModusMentisId} as {face.ModusMentisId} row={MindVoices.For(version).Speaker} rare={MindVoiceDesign.Of(version).Rare.ToString().ToLowerInvariant()}");
+        }
         problems.AddRange(AuditRows());
         foreach (var p in problems) Console.WriteLine($"FAIL {p}");
         Console.WriteLine(problems.Count == 0 ? "PASS voice audit" : $"FAILED voice audit: {problems.Count} problem(s)");

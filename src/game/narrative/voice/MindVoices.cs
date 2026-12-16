@@ -32,9 +32,14 @@ public static class MindVoices
 {
     private static readonly Dictionary<string, VoiceProfile> Cache = new();
 
-    /// <summary>The voice of <paramref name="mind"/>.</summary>
+    /// <summary>
+    /// The voice of <paramref name="mind"/>: its <see cref="ModusMentis.Likeness"/>'s, which is itself
+    /// for every mind but a later version of another (the childhood reminescence once the childhood is
+    /// over is heard as it was during the childhood).
+    /// </summary>
     public static VoiceProfile For(ModusMentis mind)
     {
+        mind = mind.Likeness;
         lock (Cache)
         {
             if (Cache.TryGetValue(mind.ModusMentisId, out var v)) return v;
