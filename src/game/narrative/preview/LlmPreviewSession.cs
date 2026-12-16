@@ -519,7 +519,7 @@ public sealed class PreviewPart
             while (start < text.Length && char.IsWhiteSpace(text[start])) start++;
             string said = clause.Trim();
             if (!said.Any(char.IsLetterOrDigit)) continue;   // a mark alone is shown with the clause before
-            if (Voices.Speak(said, MindVoices.For(Speaker), Speaker.ModusMentisId) is { } line)
+            if (Voices.Speak(said, MindVoices.For(Speaker), Speaker.ModusMentisId, voice.Pieces.Count) is { } line)
                 voice.Pieces.Add((start, line));
         }
     }

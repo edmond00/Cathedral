@@ -11,23 +11,20 @@ namespace Cathedral.Game.Narrative;
 /// (<c>Minds.Hash</c>), the same in every run and on every machine, never drawn from the run's seed.
 ///
 /// <list type="bullet">
-/// <item><b>Who reads</b>: one of the model's speakers, from a pool screened for being dark and for
-/// being understood (two test lines through Whisper, every word caught). The organs place the mind
-/// on that pool, sorted by the speaker's own pitch: the beasts' organs and the guts low, the mind
-/// in the middle, the senses and the spirit high; its morality and its id move it a little.</item>
+/// <item><b>Who reads</b>: a speaker of the mind's own, written into the model's table, aimed by its
+/// organs, morality and temper and made from one of a pool screened for being dark and for being
+/// understood; and <b>how it says things</b>: a delivery from its temper and a standing mood from its
+/// persona. All three are <see cref="MindVoiceDesign"/>.</item>
 /// <item><b>The pace</b> by how it remembers: what the body knows is clipped, what is learned is
 /// measured, what is sensed drifts.</item>
-/// <item><b>The pitch</b>, moved on a tape after the reading, by its morality (low minds speak
-/// lower), its organs, and its id.</item>
+/// <item><b>The pitch</b>, moved on a tape after the reading, by the body's size (a beast's organs
+/// deep, the spirit's light; a low mind lower) and the mood.</item>
 /// <item><b>The colours</b> its organs lend it (<see cref="OrganColours"/>): every organ named, each
-/// effect once.</item>
+/// effect once; then its temper's and its mood's.</item>
 /// <item><b>The bus</b> every mind shares, set by its id (the echo's time), how it remembers (the
 /// size of the closed space) and its morality (the whisper under it), and kept under the words as
-/// far as <c>Config.Voice.Inner</c> says.</item>
+/// far as <c>Config.Voice.Inner</c> says; the breath in it as the design asks.</item>
 /// </list>
-///
-/// <para>Ported from the listening tests the voices were chosen on, gentler in pitch, since the
-/// formant correction those had is not here.</para>
 /// </summary>
 public static class MindVoices
 {
@@ -39,28 +36,31 @@ public static class MindVoices
         lock (Cache)
         {
             if (Cache.TryGetValue(mind.ModusMentisId, out var v)) return v;
-            v = Derive(mind.ModusMentisId, mind.Organs, mind.MoralLevel, mind.MemoryType);
+            v = Derive(mind);
             Cache[mind.ModusMentisId] = v;
             return v;
         }
     }
 
+    /// <summary>
+    /// Writes every mind's own speaker into the model's table when it is loaded (see
+    /// <see cref="MindVoiceDesign.Speakers"/>). Called once at startup, before the first voice, and by
+    /// the voice tools; nothing until the model is loaded.
+    /// </summary>
+    public static void Install() => Voices.SpeakerDesign ??= MindVoiceDesign.Speakers;
+
     /// <summary>A number from the mind's id and a purpose, the same in every process (FNV-1a).</summary>
     private static uint H(string id, string what) => Cathedral.Game.MindArt.Minds.Hash(id + "|" + what);
 
-    private static VoiceProfile Derive(string id, string[] organs, MoralLevel moral, ModusMentisMemoryType memory)
+    private static VoiceProfile Derive(ModusMentis mind)
     {
-        // Every organ counts: none is primary (see ModusMentis.Organs).
-        var families = organs.Select(FamilyOf).ToArray();
-        float depth = families.Length == 0 ? 0.5f : families.Average(f => Depth[f]);
-        float bias = families.Length == 0 ? 0f : families.Average(f => PitchBias[f]);
-
-        float moralShift = moral switch { MoralLevel.Low => -0.12f, MoralLevel.High => 0.12f, _ => 0f };
-        float rank = Math.Clamp(depth + moralShift + ((H(id, "speaker") % 41) / 40f - 0.5f) * 0.4f, 0f, 1f);
-        int speaker = Pool[(int)Math.Round(rank * (Pool.Length - 1))].Sid;
-
-        float semitones = moral switch { MoralLevel.Low => -2.5f, MoralLevel.High => 1.5f, _ => -0.8f }
-                          + bias + ((int)(H(id, "pitch") % 9) - 4) * 0.25f;
+        string id = mind.ModusMentisId;
+        string[] organs = mind.Organs;
+        var moral = mind.MoralLevel;
+        var memory = mind.MemoryType;
+        var design = MindVoiceDesign.Of(mind);
+        int speaker = design.Row;
+        float semitones = design.Size + design.MoodSemitones;
 
         float speed = memory switch
         {
@@ -75,6 +75,9 @@ public static class MindVoices
             if (OrganColours.TryGetValue(organ, out var list))
                 foreach (var c in list)
                     if (used.Add(c.Kind)) colours.Add(c);
+        // The temper's and the mood's after the organs', even of a kind the organs lend too: a mind
+        // strained by its arms and by its wrath is strained twice, as it was heard.
+        colours.AddRange(design.Colours);
 
         float echo = 160 + H(id, "echo") % 141;
         // How strong the shared bus is (Config.Voice.Inner, 1.75 by default): at 0 the whisper and the
@@ -103,25 +106,14 @@ public static class MindVoices
             Near: Math.Min(k, 1.5f),
             WhisperDuck: Math.Max(0f, 0.8f - 0.5f * k),
             SkullDuck: Math.Max(0f, 0.8f - 0.35f * k),
-            Breath: Math.Min(0.4f, 0.11f * k),
+            Breath: design.BreathOver(Math.Min(0.4f, 0.11f * k)),
             Swell: Math.Min(0.6f, 0.18f * k),
-            Ghost: Math.Min(0.3f, 0.11f * k));
+            Ghost: Math.Min(0.3f, 0.11f * k),
+            Delivery: design.Delivery);
     }
 
     /// <summary>The kind of organ, which places a voice: deep to high.</summary>
     public enum Family { Beast, Guts, Force, Mind, Senses, Spirit }
-
-    private static readonly Dictionary<Family, float> Depth = new()
-    {
-        [Family.Beast] = 0.10f, [Family.Guts] = 0.22f, [Family.Force] = 0.34f,
-        [Family.Mind] = 0.50f, [Family.Senses] = 0.64f, [Family.Spirit] = 0.78f,
-    };
-
-    private static readonly Dictionary<Family, float> PitchBias = new()
-    {
-        [Family.Beast] = -1.5f, [Family.Guts] = -1f, [Family.Force] = -0.5f,
-        [Family.Mind] = 0f, [Family.Senses] = 0.5f, [Family.Spirit] = 1f,
-    };
 
     /// <summary>
     /// The family of every organ or region a mind may name. An id missing here is a mind with no
@@ -144,7 +136,7 @@ public static class MindVoices
         ["heart"] = Family.Spirit, ["pulmones"] = Family.Spirit,
     };
 
-    private static Family FamilyOf(string organ) => Families.TryGetValue(organ, out var f) ? f : Family.Mind;
+    internal static Family FamilyOf(string organ) => Families.TryGetValue(organ, out var f) ? f : Family.Mind;
 
     private static VoiceColour C(Colour k, float a = 0, float b = 0, float c = 0, float d = 0) => new(k, a, b, c, d);
 
@@ -194,11 +186,12 @@ public static class MindVoices
     };
 
     /// <summary>
-    /// The speakers the minds are read by: LibriTTS-R voices among the darkest of the model's 904
+    /// The speakers the minds' own are made from: LibriTTS-R voices among the darkest of the model's 904
     /// (lowest spectral centroid), each kept only if Whisper caught at least nine words in ten of
-    /// two test lines. (speaker id, its own pitch in Hz), sorted by pitch.
+    /// two test lines. (speaker id, its own pitch in Hz), sorted by pitch. Their rows of the table
+    /// are never written: a mind's own speaker goes into a row none of them is in.
     /// </summary>
-    private static readonly (int Sid, int F0)[] Pool =
+    internal static readonly (int Sid, int F0)[] Pool =
     {
         (805, 89), (132, 91), (797, 91), (36, 92), (50, 92), (564, 92), (841, 93), (182, 94), (687, 95), (743, 97),
         (594, 98), (641, 98), (518, 98), (113, 99), (543, 99), (278, 100), (736, 100), (90, 101), (811, 101), (859, 101),
@@ -224,8 +217,9 @@ public static class MindVoices
     };
 
     /// <summary>
-    /// What <c>--voice-audit</c> checks: every organ a mind names has a family and colours, and every
-    /// organ in the tables is one some mind names. Empty when all is well.
+    /// What <c>--voice-audit</c> checks: every organ a mind names has a family and colours, every
+    /// organ in the tables is one some mind names, and every mind has a row of the speakers' table
+    /// for a voice of its own. Empty when all is well.
     /// </summary>
     public static List<string> Audit(IEnumerable<ModusMentis> minds)
     {
@@ -240,6 +234,10 @@ public static class MindVoices
             }
         foreach (var o in Families.Keys.Concat(OrganColours.Keys).Distinct())
             if (!named.Contains(o)) problems.Add($"organ '{o}' is in the voice tables and no mind names it");
+        // A mind past the free rows is read by its base speaker: a voice another mind may share.
+        int count = minds.Count();
+        if (count > MindVoiceDesign.FreeRows.Count)
+            problems.Add($"{count} minds and {MindVoiceDesign.FreeRows.Count} free rows of the speakers' table: {count - MindVoiceDesign.FreeRows.Count} would have no voice of their own");
         return problems.Distinct().ToList();
     }
 }

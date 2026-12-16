@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Cathedral.Audio.Voice;
@@ -59,6 +60,9 @@ public readonly record struct VoiceColour(Colour Kind, float A = 0, float B = 0,
 /// <see cref="Breath"/>, how much of the voice itself is its own whisper (a thought is half
 /// breathed); <see cref="Swell"/>, the room played backwards, rising into each word before it is
 /// said; <see cref="Ghost"/>, the voice an octave down, dark and faint, under it.</para>
+///
+/// <para><see cref="Delivery"/> is how the voice says a phrase: its pace, its pauses, how it drifts
+/// from clause to clause and how a sentence's last words bend. None is the model's own way.</para>
 /// </summary>
 public sealed record VoiceProfile(
     int Speaker,
@@ -79,4 +83,30 @@ public sealed record VoiceProfile(
     float SkullDuck = 0.8f,
     float Breath = 0,
     float Swell = 0,
-    float Ghost = 0);
+    float Ghost = 0,
+    VoiceDelivery? Delivery = null);
+
+/// <summary>
+/// How a voice says what it says, beside who says it: the game gives each mind one from its temper
+/// and its standing mood (<c>MindVoiceDesign</c>).
+/// </summary>
+/// <param name="Pace">The reading's speed, times the profile's (1 is the profile's own).</param>
+/// <param name="Drift">How the pace moves from one clause of a text to the next, as a share a clause:
+/// a mind that hurries as it goes (anger) above 0, one that slows (sorrow) below. Held between
+/// <see cref="DriftFloor"/> and <see cref="DriftCeiling"/>, so a long text does not run away.</param>
+/// <param name="Pause">The pauses between phrases and after a clause, times their usual length.</param>
+/// <param name="Final">Semitones the last words of a sentence bend by: a fall below 0 (a statement
+/// made firm), a rise above (a plea, a fright). A clause that ends on a comma or a dash bends by
+/// <see cref="OpenShare"/> of it.</param>
+/// <param name="FinalShare">How much of a phrase's end the bend takes.</param>
+public sealed record VoiceDelivery(float Pace = 1, float Drift = 0, float Pause = 1, float Final = 0, float FinalShare = 0.35f)
+{
+    /// <summary>The share of <see cref="Final"/> a phrase gets that does not end a sentence.</summary>
+    public const float OpenShare = 0.4f;
+
+    /// <summary>The bounds of the pace a drift may reach, as a share of the voice's own.</summary>
+    public const float DriftFloor = 0.8f, DriftCeiling = 1.25f;
+
+    /// <summary>The pace of the phrase <paramref name="index"/> phrases into a text.</summary>
+    public float PaceAt(int index) => Pace * Math.Clamp(1 + Drift * index, DriftFloor, DriftCeiling);
+}

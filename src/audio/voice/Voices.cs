@@ -19,11 +19,12 @@ public sealed class VoiceLine
     private volatile bool _played;
     private long _startedAt;          // Stopwatch ticks of Play(), for a voice with no device to play on
 
-    internal VoiceLine(string text, VoiceProfile profile, string who)
+    internal VoiceLine(string text, VoiceProfile profile, string who, int index)
     {
         Text = text;
         Profile = profile;
         Who = who;
+        Index = index;
     }
 
     /// <summary>The text read, exactly as it is shown (without a line's prefix).</summary>
@@ -33,6 +34,9 @@ public sealed class VoiceLine
 
     /// <summary>Whose voice, for the log and the CLI.</summary>
     public string Who { get; }
+
+    /// <summary>Which clause of its text this is, from 0: how far the voice's pace has drifted (<see cref="VoiceDelivery.Drift"/>).</summary>
+    public int Index { get; }
 
     public VoiceClip? Clip { get; private set; }
 
@@ -94,8 +98,11 @@ public sealed class VoiceLine
     public bool Through => Failed || _played && (Clip == null
         || Position >= Math.Min(Clip.Seconds, Clip.SpeechEnd + Math.Max(0, PauseAfter - Clip.Lead)));
 
-    /// <summary>The pause after the text, by the mark it ends on: a full stop's is longer than a comma's.</summary>
-    public double PauseAfter => PauseAfterText(Text) / Cathedral.Config.Voice.Tempo;
+    /// <summary>
+    /// The pause after the text, by the mark it ends on (a full stop's is longer than a comma's), as
+    /// long as the voice's delivery makes its pauses (<see cref="VoiceDelivery.Pause"/>).
+    /// </summary>
+    public double PauseAfter => PauseAfterText(Text) * (Profile.Delivery?.Pause ?? 1) / Cathedral.Config.Voice.Tempo;
 
     internal static double PauseAfterText(string text)
     {
@@ -162,19 +169,34 @@ public static class Voices
     }
 
     /// <summary>
-    /// Begins reading <paramref name="text"/> in <paramref name="profile"/>'s voice, on the worker.
+    /// Begins reading <paramref name="text"/> in <paramref name="profile"/>'s voice, on the worker,
+    /// as the clause <paramref name="index"/> of the text it is part of (from 0).
     /// Null when voices are off; otherwise a line that settles ready, or failed, in its own time.
     /// </summary>
-    public static VoiceLine? Speak(string text, VoiceProfile profile, string who)
+    public static VoiceLine? Speak(string text, VoiceProfile profile, string who, int index = 0)
     {
         if (!Enabled || string.IsNullOrWhiteSpace(text)) return null;
-        var line = new VoiceLine(text, profile, who);
+        var line = new VoiceLine(text, profile, who, index);
         Post(() => Make(line));
         return line;
     }
 
-    /// <summary>Reads a text into a clip on the calling thread: the offline render and the audit.</summary>
-    public static VoiceClip? Render(string text, VoiceProfile profile) => Read(text, profile);
+    /// <summary>
+    /// The speakers to write into the model's table before it is loaded (see <see cref="DesignedSpeaker"/>),
+    /// from the table as the model ships it. Set by the game before the first voice; a model already
+    /// loaded is not loaded again.
+    /// </summary>
+    public static Func<float[][]?, IReadOnlyList<DesignedSpeaker>>? SpeakerDesign
+    {
+        get => VoiceModel.Design;
+        set => VoiceModel.Design = value;
+    }
+
+    /// <summary>How the speakers' table stands in the loaded model, for the audit and the log.</summary>
+    public static string SpeakerTableState => VoiceModel.TableState;
+
+    /// <summary>Reads a text into a clip on the calling thread, as the clause <paramref name="index"/> of its text: the offline render.</summary>
+    public static VoiceClip? Render(string text, VoiceProfile profile, int index = 0) => Read(text, profile, index);
 
     private static void Post(Action a)
     {
@@ -203,16 +225,22 @@ public static class Voices
         if (!line.TryBegin()) return;     // given up before its turn came
         var sw = Stopwatch.StartNew();
         VoiceClip? clip = null;
-        try { clip = Read(line.Text, line.Profile); }
+        try { clip = Read(line.Text, line.Profile, line.Index); }
         catch (Exception ex) { Console.WriteLine($"[voice] {line.Who}: {ex.GetType().Name}: {ex.Message}"); }
         line.Done(clip, sw.ElapsedMilliseconds);
         if (clip != null)
             Console.WriteLine($"[voice] {line.Who}: {clip.SpeechEnd:F1}s of voice made in {sw.ElapsedMilliseconds} ms ({line.Text.Length} chars).");
     }
 
-    private static VoiceClip? Read(string text, VoiceProfile p)
+    /// <summary>
+    /// The voice of <paramref name="text"/>, the clause <paramref name="index"/> of its text: each phrase
+    /// read at the delivery's pace for how far into the text it is, its end bent as the delivery bends
+    /// a sentence's last words, the pauses between as long as the delivery makes them.
+    /// </summary>
+    private static VoiceClip? Read(string text, VoiceProfile p, int index)
     {
         if (!VoiceModel.Ensure()) return null;
+        var d = p.Delivery ?? Plain;
         double tape = Math.Pow(2, p.Semitones / 12.0);
         float speed = (float)(p.Speed * Cathedral.Config.Voice.ModelSpeed / tape);
         int rate = VoiceModel.SampleRate;
@@ -223,10 +251,12 @@ public static class Voices
         for (int k = 0; k < phrases.Count; k++)
         {
             var (c0, c1, pause) = phrases[k];
-            var y = VoiceModel.Read(Speakable(text[c0..c1]), p.Speaker, speed);
+            pause *= d.Pause;
+            var y = VoiceModel.Read(Speakable(text[c0..c1]), p.Speaker, speed * d.PaceAt(index + k));
             if (y == null) return null;
             y = Trim(y, rate);
             if (y.Length == 0) continue;
+            if (d.Final != 0) y = Bend(y, EndsSentence(text, c1) ? d.Final : d.Final * VoiceDelivery.OpenShare, d.FinalShare);
             spans.Add(new VoiceClip.Span(c0, c1, pos, pos + y.Length));
             pieces.Add(y);
             pos += y.Length;
@@ -279,6 +309,41 @@ public static class Voices
         bool letters = false;
         for (int i = c0; i < c1 && !letters; i++) letters = char.IsLetterOrDigit(text[i]);
         if (letters) list.Add((c0, c1, pause));
+    }
+
+    private static readonly VoiceDelivery Plain = new();
+
+    /// <summary>Whether the phrase ending at <paramref name="c1"/> ends a sentence (its marks and closing quotes passed over).</summary>
+    private static bool EndsSentence(string text, int c1)
+    {
+        int i = c1 - 1;
+        while (i >= 0 && text[i] is '"' or '\'' or '”' or '’' or ')' or '»') i--;
+        return i >= 0 && text[i] is '.' or '!' or '?' or '…';
+    }
+
+    /// <summary>
+    /// The last <paramref name="share"/> of a phrase bent by <paramref name="semitones"/>, easing in, as
+    /// a tape slowed (a fall) or hurried (a rise) at its end. The phrase's span is measured after it,
+    /// so the text still follows the voice.
+    /// </summary>
+    private static float[] Bend(float[] y, float semitones, float share)
+    {
+        int s0 = (int)(y.Length * (1 - share));
+        int n = y.Length - s0;
+        if (n < 32) return y;
+        var outp = new List<float>(y.Length + n);
+        for (int i = 0; i < s0; i++) outp.Add(y[i]);
+        double pos = s0;
+        while (pos < y.Length - 1)
+        {
+            double u = (pos - s0) / n;
+            double r = Math.Pow(2, semitones * u * u / 12.0);
+            int i0 = (int)pos;
+            double f = pos - i0;
+            outp.Add((float)(y[i0] * (1 - f) + y[i0 + 1] * f));
+            pos += r;
+        }
+        return outp.ToArray();
     }
 
     /// <summary>What the phonemiser is handed: the same words, without the marks it would read or stumble on.</summary>

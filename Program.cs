@@ -371,6 +371,8 @@ if (args.Any(a => a == "--silent")) Cathedral.Config.Debug.Silent = true;
     if (vi >= 0 && vi + 1 < args.Length && float.TryParse(args[vi + 1], System.Globalization.NumberStyles.Float,
                                                           System.Globalization.CultureInfo.InvariantCulture, out float inner))
         Cathedral.Config.Voice.Inner = Math.Clamp(inner, 0f, 3f);
+    // Every mind's own speaker is written into the model's table as it loads (MindVoiceDesign).
+    Cathedral.Game.Narrative.MindVoices.Install();
 }
 
 // --audio <winmm|openal>: which audio path. Default is the platform's own (WinMM on Windows, OpenAL

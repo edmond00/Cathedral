@@ -143,6 +143,18 @@ always open a `.tar.bz2`: without a bzip2 of its own it runs one off `PATH` (con
 hung. The speaker pool in `MindVoices.Pool` (206 speakers, sorted by pitch) was measured on the
 Hugging Face copy.
 
+**The game does not load this file as it is.** Every mind has a speaker of its own
+(`MindVoiceDesign`), written into the model's table of speakers (`emb_g.weight`, 904 rows of 512) in
+rows none of the pool's speakers is in, and the runtime takes a model only by its path: so the game
+writes a copy, `minds-<hash>.onnx` in `cache/voice/` under the local application data
+(`%LOCALAPPDATA%\ProscribedPalimpsest\cache\voice\` for a player, `Cathedral` in a development
+build). It is the same 78 MB with 556 rows changed, made on the first launch that speaks, named by a
+hash of what was written and made again only when the voices change; the stale copy is removed.
+This folder's files are never written, so the hashes above still hold. Where the copy cannot be made
+or will not load, the shipped model is loaded and each mind is read by the real speaker its own was
+made from. `tools/voice/speaker_survey.json` is every speaker of this model measured
+(`tools/voice/speaker_space.py`); a new model needs a new survey.
+
 **Licences to weigh before shipping it.** The voice's training data is CC BY 4.0, which asks for
 attribution (LibriTTS-R, openslr.org/141, and Piper). The model is read by sherpa-onnx, Apache-2.0
 — but the 1.13.x NuGet package the game uses has **espeak-ng built into its native library**, and
