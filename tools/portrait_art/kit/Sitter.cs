@@ -215,6 +215,19 @@ public static class Sitters
     {
         var g = Genome.Of(seed);
         var s = Shape.Of(g, a);
+        // Prototype switches, to judge one addition at a time: PA_OFF=grain,glitch,frame,quirks,invert;
+        // PA_FRAME=<Frame>; PA_QUIRK=<Quirk>+<Quirk>.
+        var off = (Environment.GetEnvironmentVariable("PA_OFF") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+        var forceQ = Environment.GetEnvironmentVariable("PA_QUIRK");
+        if (off.Contains("strange")) g.Uncanny.Clear();
+        var qk = Quirks.Of(seed, s, off.Contains("quirks") ? new List<Quirk>()
+            : string.IsNullOrEmpty(forceQ) ? null : forceQ.Split('+').Select(Enum.Parse<Quirk>).ToList());
+        var odd = new Rng(seed * 0x2C9277B5u ^ 0x77F1u);
+        var frame = Frames.Pick(odd);
+        var forceF = Environment.GetEnvironmentVariable("PA_FRAME");
+        if (!string.IsNullOrEmpty(forceF)) frame = Enum.Parse<Frame>(forceF);
+        if (off.Contains("frame")) frame = Frame.None;
+        float grainK = 0.55f + 0.45f * a.AgeValue + 0.4f * odd.F();
         var c = new Canvas(W, H, seed);
         var nz = c.N;
         var r = c.Sub("paint");
@@ -423,10 +436,12 @@ public static class Sitters
         // ── 4. The nose: its mass, its planes, what it casts ──
         float fl = s.FaceLen, tipY = 0.4f * s.NoseLen + s.TipDrop, nwid = s.NoseW;
         float tipDz = 0.28f + s.NoseProj + 0.5f * s.Hump;
-        Vector2 root = S(0, -0.08f, 0.03f), tip = S(0, tipY, tipDz), colum = S(0, tipY + 0.075f, tipDz - 0.1f);
-        Vector2 WingP(int sd) => S(sd * 0.17f * nwid, tipY + 0.035f, 0.06f);
-        Vector2 TipP(int sd) => S(sd * 0.075f * nwid, tipY - 0.005f, tipDz - 0.03f);
-        Vector2 RootP(int sd) => S(sd * 0.07f, -0.06f, 0.02f);
+        // A crooked nose leans its lower half off the line of the face.
+        Vector2 SN(float x, float y, float dz = 0) => S(x + qk.NoseBend * Look.Smooth(-0.05f, tipY + 0.05f, y), y, dz);
+        Vector2 root = SN(0, -0.08f, 0.03f), tip = SN(0, tipY, tipDz), colum = SN(0, tipY + 0.075f, tipDz - 0.1f);
+        Vector2 WingP(int sd) => SN(sd * 0.17f * nwid, tipY + 0.035f, 0.06f);
+        Vector2 TipP(int sd) => SN(sd * 0.075f * nwid, tipY - 0.005f, tipDz - 0.03f);
+        Vector2 RootP(int sd) => SN(sd * 0.07f, -0.06f, 0.02f);
         var nosePoly = new List<Vector2> { RootP(-1), TipP(-1), WingP(-1), colum, WingP(1), TipP(1), RootP(1) };
         f.Fill(nosePoly, null, (int i, float X, float Y, ref Px p) =>
         {
@@ -436,7 +451,7 @@ public static class Sitters
         }, RNose);
         // The side of the nose turned from the light.
         int shadeSide = -(int)lsLocal;
-        f.Fill(new[] { root, tip, TipP(shadeSide), WingP(shadeSide), S(shadeSide * 0.12f, tipY - 0.12f, 0.05f) }, i => OnFace(i),
+        f.Fill(new[] { root, tip, TipP(shadeSide), WingP(shadeSide), SN(shadeSide * 0.12f, tipY - 0.12f, 0.05f) }, i => OnFace(i),
             (int i, float X, float Y, ref Px p) => { p.L *= 0.6f; p.P = MathF.Min(1, p.P + 0.08f); });
         // Its underside, and the cast shadow it throws on the lip and the cheek.
         if (fromAbove)
@@ -447,14 +462,14 @@ public static class Sitters
                 (int i, float X, float Y, ref Px p) => { p.L *= 0.55f; p.P = MathF.Min(1, p.P + 0.06f); });
         }
         // The ridge catching the light.
-        f.Stroke(new[] { S(lsLocal * 0.03f, -0.02f, 0.05f), S(lsLocal * 0.035f, tipY - 0.04f, tipDz - 0.02f) }, 0.035f, 0.045f, true, i => f.Reg[i] == RNose,
+        f.Stroke(new[] { SN(lsLocal * 0.03f, -0.02f, 0.05f), SN(lsLocal * 0.035f, tipY - 0.04f, tipDz - 0.02f) }, 0.035f, 0.045f, true, i => f.Reg[i] == RNose,
             (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 1.18f; });
         // Nostrils and the wings' creases.
         for (int sd = -1; sd <= 1; sd += 2)
         {
-            var nc = S(sd * 0.075f * nwid, tipY + 0.07f, tipDz - 0.12f);
+            var nc = SN(sd * 0.075f * nwid, tipY + 0.07f, tipDz - 0.12f);
             f.Fill(Ellipse(nc, 0.04f * nwid * (0.55f + 0.45f * MathF.Abs(hr.Cos)), 0.022f, 10), i => OnFace(i), (int i, float X, float Y, ref Px p) => { p.L *= 0.25f; });
-            var wing = Flat.Quad(S(sd * 0.1f * nwid, tipY - 0.03f, 0.12f), S(sd * 0.23f * nwid, tipY + 0.0f, 0.06f), S(sd * 0.13f * nwid, tipY + 0.085f, 0.06f), 8);
+            var wing = Flat.Quad(SN(sd * 0.1f * nwid, tipY - 0.03f, 0.12f), SN(sd * 0.23f * nwid, tipY + 0.0f, 0.06f), SN(sd * 0.13f * nwid, tipY + 0.085f, 0.06f), 8);
             f.Stroke(wing, 0.03f, 0.03f, true, i => OnFace(i), (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= sd == shadeSide ? 0.45f : 0.7f; });
         }
 
@@ -463,13 +478,13 @@ public static class Sitters
         for (int e = 0; e < 2; e++)
         {
             int sd = e == 0 ? -1 : 1;
-            float ex = sd * s.EyeSep + g.AsymEye * 0.01f * sd, ey = s.EyeY;
+            float ex = sd * s.EyeSep + g.AsymEye * 0.01f * sd, ey = s.EyeY + qk.EyeDy[e];
             eyeC[e] = new Vector2(ex, ey);
             var sock = new List<Vector2>();
             for (int q = 0; q < 18; q++)
             {
                 float t = q / 18f * MathF.PI * 2;
-                float rx = s.EyeW * 1.42f, ry = (MathF.Sin(t) < 0 ? s.EyeH + 0.12f : s.EyeH + 0.07f + 0.05f * s.Bags);
+                float rx = s.EyeW * 1.42f * qk.EyeK[e], ry = (MathF.Sin(t) < 0 ? s.EyeH + 0.12f : s.EyeH + 0.07f + 0.05f * s.Bags) * qk.EyeK[e];
                 sock.Add(S(ex - sd * 0.02f + rx * MathF.Cos(t), ey - 0.03f + ry * MathF.Sin(t), -0.04f));
             }
             float depth = (sd == shadeSide ? 0.6f : 0.8f) - 0.12f * s.Hollow;
@@ -491,7 +506,7 @@ public static class Sitters
             int sd = e == 0 ? -1 : 1;
             float ex = eyeC[e].X, ey = eyeC[e].Y;
             float tl = s.Tilt * s.EyeW * 0.45f;
-            float ew = s.EyeW * 1.08f, eh = s.EyeH * 1.3f;
+            float ew = s.EyeW * 1.08f * qk.EyeK[e], eh = s.EyeH * 1.3f * qk.EyeK[e];
             var inner = new Vector2(ex - sd * ew, ey + tl + 0.01f);
             var outer = new Vector2(ex + sd * ew, ey - tl);
             float skew = s.Skew * sd * ew * 0.5f;
@@ -508,12 +523,12 @@ public static class Sitters
                 p.M = mFeat; p.L = sclL * (0.45f + 0.55f * v) * lidShade; p.Y = skinY * 0.3f; p.P = skinP * 0.3f + 0.05f;
             }, REye);
             // The iris, turned with the gaze, cut by the lids.
-            float gx = g.GazeX * s.EyeW * 0.38f, gy = g.GazeY * s.EyeH * 0.4f;
+            float gx = (g.GazeX + qk.Gaze[e].X) * s.EyeW * 0.38f, gy = (g.GazeY + qk.Gaze[e].Y) * s.EyeH * 0.4f;
             float ir = ew * 0.5f * s.IrisK;
             var ic = S(ex + gx, ey + gy - 0.005f, -0.01f);
             float irx = MathF.Abs(S(ex + gx + ir, ey, -0.01f).X - S(ex + gx - ir, ey, -0.01f).X) / 2;
             irisAt[e] = ic; irisR[e] = ir;
-            float pr = ir * g.PupilK * (g.Has("pupils") ? 1.2f : 1);
+            float pr = ir * g.PupilK * qk.PupilK[e] * (g.Has("pupils") ? 1.2f : 1);
             f.Fill(Ellipse(ic, irx, ir, 20), i => f.Reg[i] == REye, (int i, float X, float Y, ref Px p) =>
             {
                 float dx = (X - ic.X) / MathF.Max(irx, 1e-3f), dy = (Y - ic.Y) / ir, rr = MathF.Sqrt(dx * dx + dy * dy);
@@ -533,6 +548,14 @@ public static class Sitters
             float cr = eh * (1.6f - 0.7f * s.Hood) + 0.05f;
             var crease = Flat.Quad(S(inner.X + sd * 0.03f, inner.Y - 0.05f, -0.02f), S(ex + skew, ey - cr * 2 + 0.06f, 0), S(outer.X + sd * 0.03f, outer.Y - 0.05f - 0.04f * s.Hood, -0.02f), 10);
             f.Stroke(crease, 0.025f, 0.025f, true, i => OnFace(i), (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 0.66f; });
+            if (qk.Has(Quirk.DoubleLids))
+            {
+                // A second lid under the first, and a second crease above: an eye drawn twice.
+                var low2 = lowMid.Select(q => q + new Vector2(0, 0.05f + 0.02f * s.Bags)).ToList();
+                f.Stroke(low2, 0.022f, 0.022f, true, i => OnFace(i), (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 0.6f; });
+                var cr2 = crease.Select(q => q + new Vector2(0, -0.045f)).ToList();
+                f.Stroke(cr2, 0.02f, 0.02f, true, i => OnFace(i), (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 0.72f; });
+            }
             if (s.Bags > 0.3f)
             {
                 var bag = Flat.Quad(S(inner.X + sd * 0.02f, inner.Y + 0.09f, -0.02f), S(ex, ey + s.EyeH + 0.15f, -0.01f), S(outer.X, outer.Y + 0.08f, -0.02f), 8);
@@ -557,12 +580,14 @@ public static class Sitters
 
         // ── 7. The mouth ──
         float mY = s.MouthY * fl, mw = 0.3f * s.MouthW, droop = -s.Corner * 1.4f;
+        bool[] mouthGap = null;
         Vector2 M(float x, float y, float dz = 0) => S(x, y, dz + 0.02f);
-        var cornerL = M(-mw, mY + droop + g.AsymMouth * 0.01f); var cornerR = M(mw, mY + droop - g.AsymMouth * 0.01f);
-        var line = Flat.Spline(new[] { cornerL, M(-mw * 0.5f, mY + 0.01f), M(0, mY + 0.014f), M(mw * 0.5f, mY + 0.01f), cornerR }, false, 4);
-        var upperLip = Flat.Spline(new[] { cornerL, M(-mw * 0.55f, mY - 0.045f * s.LipU), M(-0.075f, mY - 0.072f * s.LipU), M(0, mY - 0.058f * s.LipU), M(0.075f, mY - 0.072f * s.LipU), M(mw * 0.55f, mY - 0.045f * s.LipU), cornerR }, false, 4);
+        float liftL = qk.LiftL, liftR = qk.LiftR;
+        var cornerL = M(-mw, mY + droop + g.AsymMouth * 0.01f - liftL); var cornerR = M(mw, mY + droop - g.AsymMouth * 0.01f - liftR);
+        var line = Flat.Spline(new[] { cornerL, M(-mw * 0.5f, mY + 0.01f - 0.3f * liftL), M(0, mY + 0.014f), M(mw * 0.5f, mY + 0.01f - 0.3f * liftR), cornerR }, false, 4);
+        var upperLip = Flat.Spline(new[] { cornerL, M(-mw * 0.55f, mY - 0.045f * s.LipU - 0.3f * liftL), M(-0.075f, mY - 0.072f * s.LipU), M(0, mY - 0.058f * s.LipU), M(0.075f, mY - 0.072f * s.LipU), M(mw * 0.55f, mY - 0.045f * s.LipU - 0.3f * liftR), cornerR }, false, 4);
         var upperPoly = new List<Vector2>(upperLip); var back = new List<Vector2>(line); back.Reverse(); upperPoly.AddRange(back);
-        var lowerLip = Flat.Spline(new[] { cornerR, M(mw * 0.5f, mY + 0.06f * s.LipL), M(0, mY + 0.085f * s.LipL + s.Open), M(-mw * 0.5f, mY + 0.06f * s.LipL), cornerL }, false, 4);
+        var lowerLip = Flat.Spline(new[] { cornerR, M(mw * 0.5f, mY + 0.06f * s.LipL + 0.6f * s.Open - 0.3f * liftR), M(0, mY + 0.085f * s.LipL + s.Open), M(-mw * 0.5f, mY + 0.06f * s.LipL + 0.6f * s.Open - 0.3f * liftL), cornerL }, false, 4);
         var lowerPoly = new List<Vector2>(line); lowerPoly.AddRange(lowerLip);
         var (lipY, lipP) = Look.T(g.LipHue, g.LipHue == Hue.Grey ? 0 : 0.6f);
         f.Fill(upperPoly, i => OnFace(i), (int i, float X, float Y, ref Px p) =>
@@ -578,10 +603,27 @@ public static class Sitters
         }, RLip);
         if (s.Open > 0)
         {
-            var gap = Flat.Spline(new[] { cornerL, M(0, mY + s.Open * 0.8f), cornerR, M(0, mY - s.Open * 0.3f) }, true, 5);
-            f.Fill(gap, null, (int i, float X, float Y, ref Px p) => { p.M = mFeat; p.L = 0.03f; p.Y = 0; p.P = 0.25f; });
+            var gap = Flat.Spline(new[] { cornerL, M(-mw * 0.55f, mY + s.Open * 0.62f - 0.3f * liftL), M(0, mY + s.Open * 0.8f), M(mw * 0.55f, mY + s.Open * 0.62f - 0.3f * liftR), cornerR,
+                                          M(mw * 0.5f, mY - s.Open * 0.25f - 0.3f * liftR), M(0, mY - s.Open * 0.3f), M(-mw * 0.5f, mY - s.Open * 0.25f - 0.3f * liftL) }, true, 4);
+            mouthGap = new bool[PW * PH];
+            var gapMask = mouthGap;
+            f.Fill(gap, null, (int i, float X, float Y, ref Px p) => { p.M = mFeat; p.L = 0.03f; p.Y = 0; p.P = 0.25f; gapMask[i] = true; });
         }
-        f.Stroke(line, 0.035f, 0.035f, true, i => OnSkin(i), (int i, float X, float Y, float t, float u, ref Px p) => { p.M = mFeat; p.L = 0.04f; p.P = MathF.Min(1, p.P + 0.1f); });
+        bool teethShown = qk.TeethKind > 0 && s.Open > 0.04f;
+        f.Stroke(line, 0.035f, 0.035f, true, i => OnSkin(i), (int i, float X, float Y, float t, float u, ref Px p) =>
+        {
+            if (teethShown && t > 0.1f && t < 0.9f) return;
+            p.M = mFeat; p.L = 0.04f; p.P = MathF.Min(1, p.P + 0.1f);
+        });
+        // A smile presses a crease beside each lifted corner.
+        for (int sd = -1; sd <= 1; sd += 2)
+        {
+            float lift = sd < 0 ? liftL : liftR;
+            if (lift < 0.03f) continue;
+            float cy0 = mY + droop - lift;
+            var crease = Flat.Quad(M(sd * mw * 1.04f, cy0 - 0.07f), M(sd * mw * 1.2f, cy0 + 0.0f), M(sd * mw * 1.08f, cy0 + 0.08f), 8);
+            f.Stroke(crease, 0.03f, 0.022f, true, i => f.Reg[i] == RHead, (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 0.68f; });
+        }
         // The shadow under the lower lip, where the chin turns in.
         if (fromAbove)
         {
@@ -766,6 +808,17 @@ public static class Sitters
             }
         }
 
+        // ── Grain: the skin is not paint ──
+        // ── Teeth: drawn as glyphs, a tooth to a cell, since a tooth painted at this size is averaged away ──
+        if (qk.TeethKind > 0 && mouthGap != null)
+            Teeth(c, f, mouthGap, qk, mFeat, f.Cell(cornerL).X, f.Cell(cornerR).X, c.Sub("teeth"));
+
+        if (!off.Contains("grain")) Surface.Grain(c, i =>
+        {
+            byte m = c.Px[i].M;
+            return m == mSkin || m == mBody ? grainK : m == mFeat && f.Reg[i] == RLip ? grainK * 0.6f : 0;
+        }, seed * 31u + 7u);
+
         stamps.Apply(a.Hair == HairColor.Black);
 
         // ── 13. Glints, the strange ──
@@ -794,16 +847,86 @@ public static class Sitters
         }
         if (g.Has("echo")) Echo(c, f, (yaw > 0 ? -1 : 1) * 2.5f * k, -0.8f * k, accent);
 
+        // ── 14. The frame it is seen through ──
+        Frames.Draw(c, frame, c.Sub("frame"), ox, oy, scale * 1.25f, accent);
+
+        // Where the face is, in cells, for the signal's failures to find it.
+        int fx0 = W, fx1 = 0, fy0 = H, fy1 = 0;
+        for (int i = 0; i < PW * PH; i++)
+            if (f.Reg[i] is RHead or RNose)
+            {
+                int cx = i % PW / Canvas.S, cy = i / PW / Canvas.S;
+                fx0 = Math.Min(fx0, cx); fx1 = Math.Max(fx1, cx); fy0 = Math.Min(fy0, cy); fy1 = Math.Max(fy1, cy);
+            }
+        if (fx1 <= fx0) { fx0 = W / 3; fx1 = 2 * W / 3; fy0 = H / 4; fy1 = H * 3 / 4; }
+
         Backdrop.Patina(c, c.Sub("patina"));
+        var glitches = off.Contains("glitch") ? new List<string>() : Surface.Glitch(c, c.Sub("glitch"), fx0, fx1, fy0, fy1);
         var grit = Look.Grit(c.Sub("grit"));
         if (g.Has("dissolving")) { grit.Dropout = 0.06f; grit.GlitchBands = 4; }
         var art = Converter.Convert(c, grit, "");
         if (g.Has("dissolving")) Humans.Dissolve(art, c.Sub("dissolve"));
+        var inv = c.Sub("invert");
+        if (inv.Chance(0.45f) && !off.Contains("invert")) { Surface.Invert(art, inv, fx0, fx1, fy0, fy1); glitches.Add("inverted cells"); }
 
+        if (frame != Frame.None) info.Add(Frames.Name(frame));
         info.Add(string.Join("+", g.Uncanny));
+        info.Add(qk.Names);
+        info.Add(string.Join("+", glitches));
         notes = string.Join(" · ", info);
         art.Caption = notes;
         return art;
+    }
+
+    /// <summary>
+    /// Stamps teeth into the cells of the open mouth that are still mouth (nothing grown over them):
+    /// a row hanging from the lip, both rows clenched and interlocking, or filed to points. Paler at the
+    /// middle, one perhaps gone and one perhaps dark.
+    /// </summary>
+    static void Teeth(Canvas c, Flat f, bool[] gap, Quirks qk, byte mouthMat, float cxL, float cxR, Rng r)
+    {
+        int S = Canvas.S, PW = f.PW;
+        float mid = 0.5f * (cxL + cxR), half = MathF.Max(1, 0.5f * MathF.Abs(cxR - cxL));
+        int dark = r.Chance(0.4f) ? r.I(-3, 4) : 99;
+        for (int cx = 0; cx < c.W; cx++)
+        {
+            float tx = MathF.Abs(cx + 0.5f - mid) / half;
+            if (tx > 0.86f) continue;
+            int col = cx - (int)MathF.Floor(mid);
+            if (qk.GapTooth >= 0 && (col == qk.GapTooth + 1 || col == qk.GapTooth + 2)) continue;
+            int top = -1, n = 0;
+            for (int cy = 0; cy < c.H; cy++)
+            {
+                int k = 0;
+                for (int sy = 0; sy < S; sy++)
+                    for (int sx = 0; sx < S; sx++)
+                    {
+                        int i = (cy * S + sy) * PW + cx * S + sx;
+                        if (gap[i] && c.Px[i].M == mouthMat && c.Px[i].L < 0.1f) k++;
+                    }
+                if (k >= 6) { if (top < 0) top = cy; n++; }
+                else if (top >= 0) break;
+            }
+            if (top < 0) continue;
+            float L = (0.82f - 0.42f * tx * tx) * r.R(0.85f, 1f);
+            float y = 0.3f + 0.12f * tx, p = 0.03f;
+            if (col == dark) { L *= 0.5f; y = 0.45f; }
+            // Not a row of tiles: a tooth shorter than its neighbours, one set crooked.
+            bool shortT = r.Chance(0.22f), crooked = r.Chance(0.1f);
+            switch (qk.TeethKind)
+            {
+                case 2:
+                    if (n >= 2) { c.Stamp(cx, top, crooked ? '▐' : '▌', L, y, p); c.Stamp(cx, top + 1, shortT ? '▗' : crooked ? '▌' : '▐', L * 0.7f, y, p); }
+                    else c.Stamp(cx, top, crooked ? '▞' : '▚', L, y, p);
+                    break;
+                case 3:
+                    c.Stamp(cx, top, shortT ? 'v' : 'V', L, y, p);
+                    break;
+                default:
+                    c.Stamp(cx, top, n >= 2 && !shortT ? (crooked ? '▐' : '▌') : (crooked ? '▝' : '▘'), L, y, p);
+                    break;
+            }
+        }
     }
 
     static (float L, float y, float p) IrisTone(EyeColor e) => e switch
@@ -848,7 +971,7 @@ public static class Sitters
             float t = q / (float)(locks * 4), x = br.X + (bl.X - br.X) * t;
             float u = (t - 0.5f) * 2;
             float tri = MathF.Abs((t * locks) % 1 - 0.5f) * 2;
-            float y = len - 0.25f * nz.Fbm(x * 3 + 7, 1.3f, 3) - 0.3f * u * u - 0.16f * tri;
+            float y = h.Blunt ? len - 0.05f * nz.Fbm(x * 9 + 7, 1.3f, 2) - 0.04f * tri : len - 0.25f * nz.Fbm(x * 3 + 7, 1.3f, 3) - 0.3f * u * u - 0.16f * tri;
             foot.Add(new(x, y));
         }
         // Top half of the cap outline (down to y = 0.3 on each side) then the hanging sides.
@@ -936,7 +1059,7 @@ public static class Sitters
             {
                 float tt = q / (float)(locks * 4), x = br.X + (bl.X - br.X) * tt;
                 float tri = MathF.Abs((tt * locks) % 1 - 0.5f) * 2;
-                foot.Add(new(x, br.Y + 0.12f - 0.25f * tri - 0.2f * nz.Fbm(x * 4 + sd * 13, 2.1f, 2)));
+                foot.Add(new(x, h.Blunt ? br.Y - 0.03f * tri - 0.04f * nz.Fbm(x * 9 + sd * 13, 2.1f, 2) : br.Y + 0.12f - 0.25f * tri - 0.2f * nz.Fbm(x * 4 + sd * 13, 2.1f, 2)));
             }
             var poly = new List<Vector2>(right); poly.AddRange(foot); left.Reverse(); poly.AddRange(left);
             yield return poly;

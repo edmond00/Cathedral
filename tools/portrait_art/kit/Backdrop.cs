@@ -9,14 +9,22 @@ namespace Cathedral.Game.PortraitArt;
 /// </summary>
 public static class Backdrop
 {
-    public enum Kind { Void, Nimbus, Palimpsest, Drape, Stone, Niche, Smoke }
+    /// <summary>Gold leaf: a little denser than the gilt of a frame's dots, so it reads as a laid surface.</summary>
+    static readonly string[] LeafGround = { " ", ".", "·", ":", "=", "≡", "▒" };
 
-    /// <summary>The grounds of old painted portraits: a wall, a niche, smoke, an older text, a gilt halo.</summary>
+    public enum Kind { Void, Nimbus, Palimpsest, Drape, Stone, Niche, Smoke, Gilt, Vault, Glass }
+
+    /// <summary>The grounds of old painted portraits: a wall, a niche, smoke, an older text, a halo; gold leaf
+    /// tooled round a punched halo, a vault of stars, a window of stained glass.</summary>
     public static Kind Pick(Rng r)
     {
         int k = r.I(0, 100);
-        return k < 20 ? Kind.Stone : k < 36 ? Kind.Niche : k < 54 ? Kind.Smoke : k < 68 ? Kind.Palimpsest : k < 80 ? Kind.Drape : k < 90 ? Kind.Void : Kind.Nimbus;
+        return k < 14 ? Kind.Stone : k < 25 ? Kind.Niche : k < 36 ? Kind.Smoke : k < 45 ? Kind.Palimpsest : k < 53 ? Kind.Drape
+             : k < 60 ? Kind.Void : k < 70 ? Kind.Nimbus : k < 84 ? Kind.Gilt : k < 92 ? Kind.Vault : Kind.Glass;
     }
+
+    static readonly string[] Stars = { " ", " ", ".", "·", ":", "+", "*" };
+    static readonly string[] Panes = { " ", ".", "·", "░", "▒", "▓" };
 
     /// <summary>Paints the whole canvas. (hx, hy) is where the head is, in cells; hr its radius in cells.</summary>
     public static void Paint(Canvas c, Kind kind, Rng r, float hx, float hy, float hr, Hue hue)
@@ -167,6 +175,110 @@ public static class Backdrop
                 });
                 break;
             }
+            case Kind.Gilt:
+            {
+                // Gold leaf laid in squares, the field tooled in a diaper with a punch at each crossing; round
+                // the head a burnished halo with incised rays, ringed by incised lines and a row of punches.
+                byte leaf = c.Mat("gilt", LeafGround, Edge.None, 0, bg: 0.85f);
+                float R = hr * r.R(1.2f, 1.45f), cy = hy - hr * r.R(0.08f, 0.2f);
+                float lattice = r.R(3.5f, 5.5f) * k, sq = r.R(5f, 7f) * k, punch = r.R(1.1f, 1.5f) * k;
+                int rays = r.Chance(0.6f) ? r.I(24, 40) : 0;
+                bool tooled = r.Chance(0.7f);
+                c.Paint((float x, float y, ref Px p) =>
+                {
+                    float dx = x - hx, dy = y - cy, d = MathF.Sqrt(dx * dx + dy * dy);
+                    float tex = 0.82f + 0.32f * n.Fbm(x * 0.5f, y * 0.5f, 2);
+                    float su = x / sq, sv = y / sq + (MathF.Floor(x / sq) % 2) * 0.5f;
+                    float seam = MathF.Min(MathF.Abs(su - MathF.Round(su)), MathF.Abs(sv - MathF.Round(sv))) * sq;
+                    if (seam < 0.12f * k) tex *= 0.8f;
+                    float L;
+                    if (d < R)
+                    {
+                        float t = d / R, rim = R - d, ang = MathF.Atan2(dy, dx);
+                        L = 0.56f * tex;
+                        if (rays > 0 && t > 0.3f && t < 0.84f && MathF.Abs(MathF.Sin(ang * rays * 0.5f)) < 0.1f) L *= 0.6f;
+                        if (rim < 0.35f * k || MathF.Abs(rim - 2.1f * k) < 0.25f * k) L *= 0.4f;
+                        float s = ang * (R - 1.2f * k) / punch;
+                        float along = (s - MathF.Round(s)) * punch, across = rim - 1.2f * k;
+                        if (along * along + across * across < 0.32f * k * 0.32f * k) L *= 0.3f;
+                    }
+                    else
+                    {
+                        L = 0.4f * tex * (1 - 0.3f * Look.Smooth(R, W * 0.8f, d));
+                        if (tooled)
+                        {
+                            float a1 = (x + y) / lattice, a2 = (x - y) / lattice;
+                            float f1 = MathF.Abs(a1 - MathF.Round(a1)), f2 = MathF.Abs(a2 - MathF.Round(a2));
+                            if (f1 < 0.05f || f2 < 0.05f) L *= 0.62f;
+                            if (f1 < 0.14f && f2 < 0.14f) L *= 0.45f;
+                        }
+                    }
+                    p.M = leaf; p.L = L; p.Y = 0.85f; p.P = 0;
+                });
+                break;
+            }
+            case Kind.Vault:
+            {
+                // A vault painted with stars: a deep field, gilt stars set in a loose lattice, two ribs crossing.
+                byte m = c.Mat("vault", Stars, Edge.None, 0, bg: 0.7f);
+                byte rib = c.Mat("rib", Ramps.Stone, Edge.None, 0, bg: 0.8f);
+                float g = r.R(5f, 7f) * k;
+                uint salt = (uint)r.I(0, 1 << 20);
+                bool ribs = r.Chance(0.6f);
+                var (vy, vp) = Look.T(Hue.Purple, 0.9f);
+                c.Paint((float x, float y, ref Px p) =>
+                {
+                    float L = 0.05f + 0.07f * n.Fbm(x * 0.08f, y * 0.08f, 3);
+                    p.M = m; p.Y = vy; p.P = vp;
+                    int gx = (int)MathF.Floor(x / g), gy2 = (int)MathF.Floor(y / g);
+                    uint h = Noise.Hash(gx, gy2, salt);
+                    float sx = (gx + 0.2f + 0.6f * (h & 255) / 255f) * g, sy = (gy2 + 0.2f + 0.6f * ((h >> 8) & 255) / 255f) * g;
+                    float size = (h >> 16 & 3) == 0 ? 1.1f : 0.6f;
+                    float ax = MathF.Abs(x - sx), ay = MathF.Abs(y - sy);
+                    if ((ax < size * k && ay < 0.28f * k) || (ay < size * k && ax < 0.28f * k) || (ax + ay < size * 0.55f * k))
+                    { L = (h >> 16 & 3) == 0 ? 0.9f : 0.62f; p.Y = 0.95f; p.P = 0; }
+                    if (ribs)
+                    {
+                        float d1 = MathF.Abs((x - hx) - (y - hy) * 0.9f) / 1.35f, d2 = MathF.Abs((x - hx) + (y - hy) * 0.9f) / 1.35f;
+                        float dd = MathF.Min(d1, d2);
+                        if (dd < 1.1f * k && y < hy) { p.M = rib; L = 0.14f + 0.12f * (1 - dd / (1.1f * k)); p.Y = 0.2f; p.P = 0.1f; }
+                    }
+                    p.L = L;
+                });
+                break;
+            }
+            case Kind.Glass:
+            {
+                // A lancet of stained glass behind the head, lit from outside: panes in lead, iron bars across.
+                byte pane = c.Mat("glass", Panes, Edge.None, 0, bg: 0.9f);
+                byte lead = c.Mat("lead", Ramps.Dark, Edge.None, 0, bg: 0.4f);
+                float halfw = hr * r.R(1.05f, 1.35f), R = halfw * r.R(1.3f, 1.7f);
+                float spring = MathF.Max(hy - hr * 0.6f, 2f * k + MathF.Sqrt(R * R - (R - halfw) * (R - halfw)));
+                float fq = r.R(0.15f, 0.22f) / k, bar = r.R(8f, 11f) * k;
+                uint salt = (uint)r.I(0, 1 << 20);
+                c.Paint((float x, float y, ref Px p) =>
+                {
+                    float side = MathF.Abs(x - hx) - halfw;
+                    float d = y >= spring ? side
+                        : MathF.Max(MathF.Max(MathF.Sqrt((x - (hx + R - halfw)) * (x - (hx + R - halfw)) + (y - spring) * (y - spring)) - R,
+                                              MathF.Sqrt((x - (hx - R + halfw)) * (x - (hx - R + halfw)) + (y - spring) * (y - spring)) - R), side);
+                    if (d > 0)
+                    {
+                        p.M = lead; p.L = d < 0.6f * k ? 0.16f : 0.03f + 0.03f * n.Fbm(x * 0.3f, y * 0.3f, 2); p.Y = 0; p.P = 0.2f;
+                        return;
+                    }
+                    var (d1, d2, id) = n.Voronoi(x * fq, y * fq * 0.8f);
+                    float by = y / bar;
+                    if (d2 - d1 < 0.09f || MathF.Abs(by - MathF.Round(by)) * bar < 0.3f * k || d > -0.5f * k)
+                    { p.M = lead; p.L = 0.03f; p.Y = 0; p.P = 0.1f; return; }
+                    uint h = Noise.Hash((int)id, 3, salt);
+                    float lum = (0.22f + 0.3f * (h & 255) / 255f) * (1.15f - 0.45f * Look.Smooth(spring - halfw, H, y));
+                    int tint = (int)(h >> 8) % 3;
+                    p.M = pane; p.L = lum * (0.85f + 0.3f * n.Fbm(x * 0.7f, y * 0.7f, 2));
+                    p.Y = tint == 0 ? 0.85f : 0; p.P = tint == 1 ? 0.9f : 0.05f;
+                });
+                break;
+            }
             default: // Smoke
             {
                 // Smoke drifting up through the dark, lit from below by a fire out of the frame; sparks.
@@ -224,6 +336,36 @@ public static class Backdrop
                 if (rr > 0.97f && n.Fbm(x * 0.3f + 7, y * 0.3f, 3) > 0.74f) { p.L = MathF.Max(p.L * 0.6f, 0.13f); p.Y = 0.35f; p.P = 0; }
                 p.L *= 1 - 0.6f * Look.Smooth(0.62f, 1.3f, rr);
             }
+        // Scratches in the varnish: long, thin, nearly straight, lit, broken here and there.
+        int scratches = r.I(0, 4);
+        for (int q = 0; q < scratches; q++)
+        {
+            float x0 = r.R(0, c.W), slope = r.R(-0.25f, 0.25f), y0 = r.R(-0.2f, 0.5f) * c.H, len = r.R(0.35f, 1f) * c.H;
+            for (float t = 0; t < len; t += 0.25f)
+            {
+                float y = y0 + t, x = x0 + slope * t + 0.6f * (n.Fbm(t * 0.05f + q * 7, 2.2f, 2) - 0.5f);
+                if (n.Fbm(t * 0.12f + q * 13, 4.4f, 2) < 0.42f) continue;
+                int px = (int)(x * Canvas.S), py = (int)(y * Canvas.S);
+                if (px < 0 || py < 0 || px >= PW || py >= PH) continue;
+                ref Px p = ref c.Px[py * PW + px];
+                p.L = MathF.Min(1, p.L + 0.28f); p.Y *= 0.5f; p.P *= 0.5f;
+            }
+        }
+        // Foxing: rust-gold spots where damp got under the varnish.
+        int spots = r.I(1, 7);
+        for (int q = 0; q < spots; q++)
+        {
+            float sx = r.R(0, c.W), sy = r.R(0, c.H), rad = r.R(0.6f, 2.2f) * c.W / 80f;
+            for (int py = Math.Max(0, (int)((sy - rad - 1) * Canvas.S)); py < Math.Min(PH, (int)((sy + rad + 1) * Canvas.S)); py++)
+                for (int px = Math.Max(0, (int)((sx - rad - 1) * Canvas.S)); px < Math.Min(PW, (int)((sx + rad + 1) * Canvas.S)); px++)
+                {
+                    float x = px * inv, y = py * inv;
+                    float d = MathF.Sqrt((x - sx) * (x - sx) + (y - sy) * (y - sy)) / rad + 0.4f * (n.Fbm(x * 0.9f, y * 0.9f, 2) - 0.5f);
+                    if (d > 1) continue;
+                    ref Px p = ref c.Px[py * PW + px];
+                    p.L *= 0.6f + 0.25f * d; p.Y = MathF.Max(p.Y, 0.55f); p.P *= 0.3f;
+                }
+        }
     }
 
     /// <summary>
