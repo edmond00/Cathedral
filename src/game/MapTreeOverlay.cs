@@ -233,16 +233,79 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
     private const float ShadeInk = 0.42f, ShadeGround = 0.55f;
     private bool _tracking;
 
+    // One paint's answers. Nothing the frame is read from moves while it is painted, and the same
+    // things are asked of the same nodes at every level of a tree: what hangs from a node, how many
+    // rows it takes, whether a branch is live, whether a symbol answers. Each is asked once a paint.
+    private bool _painting;
+    private readonly Dictionary<ThoughtNode, List<object>> _hanging = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<ThoughtNode, int> _rows = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<ThoughtNode, bool> _live = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<MapSymbol, bool> _enabled = new();
+
+    // The cards of the frame by area, the first of each as the list has them.
+    private MapFrame? _cardsOf;
+    private int _cardsCounted;
+    private readonly Dictionary<Guid, CardFrame> _cardByArea = new();
+
+    private CardFrame? CardFor(Area area)
+    {
+        if (Frame == null) return null;
+        if (!ReferenceEquals(_cardsOf, Frame) || _cardsCounted != Frame.Cards.Count)
+        {
+            _cardByArea.Clear();
+            foreach (var card in Frame.Cards) _cardByArea.TryAdd(card.Area.Id, card);
+            _cardsOf = Frame;
+            _cardsCounted = Frame.Cards.Count;
+        }
+        return _cardByArea.TryGetValue(area.Id, out var found) ? found : null;
+    }
+
     public int BandRoom(Area area)
-        => Frame?.Cards.FirstOrDefault(c => c.Area.Id == area.Id)?.Tokens.Count ?? 0;
+        => CardFor(area)?.Tokens.Count ?? 0;
 
     // The eye, then a space before the name.
     public int BandLead(Area area)
-        => Frame?.Cards.FirstOrDefault(c => c.Area.Id == area.Id) is { Scene: true } ? 2 : 0;
+        => CardFor(area) is { Scene: true } ? 2 : 0;
 
     public void Paint(LocationMap.MapCanvas canvas)
     {
         if (Frame == null) return;
+        ForgetPaint();
+        _painting = true;
+        try { PaintFrame(canvas); }
+        finally
+        {
+            _painting = false;
+            ForgetPaint();
+        }
+    }
+
+    private void ForgetPaint()
+    {
+        _hanging.Clear();
+        _rows.Clear();
+        _live.Clear();
+        _enabled.Clear();
+    }
+
+    /// <summary>Whether a click on <paramref name="symbol"/> would act now (<see cref="MapFrame.Enabled"/>).</summary>
+    private bool Enabled(MapSymbol symbol)
+    {
+        if (!_painting) return Frame.Enabled(symbol);
+        if (_enabled.TryGetValue(symbol, out bool kept)) return kept;
+        return _enabled[symbol] = Frame.Enabled(symbol);
+    }
+
+    /// <summary>Whether anything under <paramref name="node"/> is still to be done (<see cref="ThoughtNode.IsLive"/>).</summary>
+    private bool Live(ThoughtNode node)
+    {
+        if (!_painting) return node.IsLive;
+        if (_live.TryGetValue(node, out bool kept)) return kept;
+        return _live[node] = node.IsLive;
+    }
+
+    private void PaintFrame(LocationMap.MapCanvas canvas)
+    {
         _lit.Clear();
         _alarm = Frame.Cards.Any(c => c.Confronted);
         foreach (var card in Frame.Cards)
@@ -338,7 +401,7 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
         if (card.Scene)
         {
             var eye = new SceneSymbol(card.Area);
-            Symbol(canvas, bx + 1, by, Config.Symbols.MapScene, Frame.Enabled(eye) ? Config.Colors.BrightYellow : DisabledInk, eye);
+            Symbol(canvas, bx + 1, by, Config.Symbols.MapScene, Enabled(eye) ? Config.Colors.BrightYellow : DisabledInk, eye);
         }
 
         // A confrontation frames the card, under everything else drawn on those cells. The card
@@ -403,7 +466,7 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
             Line(canvas, trunk, y, i == shown - 1 && hidden == 0 ? '└' : '├');
             Line(canvas, trunk + 1, y, '─');
             last = y;
-            Place(canvas, hanging[i], trunk + 2, ref y, live: hanging[i].Kind == ThoughtNodeKind.Element || hanging[i].IsLive);
+            Place(canvas, hanging[i], trunk + 2, ref y, live: hanging[i].Kind == ThoughtNodeKind.Element || Live(hanging[i]));
         }
         if (hidden > 0)
         {
@@ -471,8 +534,10 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
     /// <summary>The rows <paramref name="node"/> and everything under it are drawn on.</summary>
     private int Rows(ThoughtNode node)
     {
-        int rows = Hanging(node).Sum(RowsOf);
-        return Math.Max(1, rows);
+        if (_painting && _rows.TryGetValue(node, out int kept)) return kept;
+        int rows = Math.Max(1, Hanging(node).Sum(RowsOf));
+        if (_painting) _rows[node] = rows;
+        return rows;
     }
 
     /// <summary>The rows one hanging thing takes: a node its tree's, a shelf one.</summary>
@@ -549,7 +614,7 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
     /// <summary>An enemy is purple whether or not it can be looked at from here; the rest are gold, or grey out of reach.</summary>
     private Vector4 TrayInk(TraySymbol symbol)
     {
-        bool enabled = Frame.Enabled(symbol);
+        bool enabled = Enabled(symbol);
         if (symbol.Kind == ElementKind.Hostile)
             return !enabled ? Config.Colors.DarkPurple : symbol.Known ? Config.Colors.BrightPurple : Config.Colors.LightPurple;
         return !enabled ? DisabledInk : symbol.Known ? Config.Colors.BrightYellow : Config.Colors.GoldYellow;
@@ -576,7 +641,7 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
         else
         {
             var symbol = new WaySymbol(way.Key);
-            Symbol(canvas, x, y, way.Glyph, Frame.Enabled(symbol) ? Config.Colors.BrightYellow : DisabledInk, symbol);
+            Symbol(canvas, x, y, way.Glyph, Enabled(symbol) ? Config.Colors.BrightYellow : DisabledInk, symbol);
         }
         // The refusals to look at the way hang from the same symbol as its tree, and are folded
         // away with it: folding left them standing, a tree put away with its refusals still out.
@@ -610,7 +675,7 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
             {
                 case ThoughtNode child:
                     Place(canvas, child, trunk + 1, ref row,
-                          live: child.IsLive || child.Kind == ThoughtNodeKind.Element);
+                          live: Live(child) || child.Kind == ThoughtNodeKind.Element);
                     break;
                 case List<MapSymbol> shelf:
                     PaintShelf(canvas, shelf, trunk + 1, row);
@@ -629,6 +694,13 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
     /// means that would carry it out; a waiting act's, the things carried that would serve it.
     /// </summary>
     private List<object> Hanging(ThoughtNode node)
+    {
+        if (!_painting) return HangingNow(node);
+        if (_hanging.TryGetValue(node, out var kept)) return kept;
+        return _hanging[node] = HangingNow(node);
+    }
+
+    private List<object> HangingNow(ThoughtNode node)
     {
         var items = new List<object>();
         // Folded away: the element alone, whatever it holds and whatever was made of it.
@@ -690,7 +762,7 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
                 case ThoughtNode child:
                     // A branch with no act left waiting is the record of a thought, and is dimmed.
                     Place(canvas, child, cx, ref y,
-                          live: node.Kind == ThoughtNodeKind.Element ? child.IsLive || child.Kind == ThoughtNodeKind.Element : live);
+                          live: node.Kind == ThoughtNodeKind.Element ? Live(child) || child.Kind == ThoughtNodeKind.Element : live);
                     break;
                 case List<MapSymbol> shelf:
                     PaintShelf(canvas, shelf, cx, y);
@@ -721,7 +793,7 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
                 ToolSymbol                                      => Config.Symbols.MapTool,
                 _                                               => Config.Symbols.MapContent,
             };
-            var ink = !Frame.Enabled(symbol) ? DisabledInk
+            var ink = !Enabled(symbol) ? DisabledInk
                     : symbol is ContentSymbol ? Config.Colors.GoldYellow : Config.Colors.BrightYellow;
             Symbol(canvas, x, y, glyph, ink, symbol);
             x += 2;
@@ -745,7 +817,7 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
     {
         ThoughtNodeKind.Element => Frame.IsHostile(node) ? Config.Colors.LightPurple : Config.Colors.White,
         ThoughtNodeKind.Act when node.State == ActState.Waiting
-                                => Frame.Enabled(new NodeSymbol(node)) ? Config.Colors.BrightYellow : Config.Colors.DarkYellow,
+                                => Enabled(new NodeSymbol(node)) ? Config.Colors.BrightYellow : Config.Colors.DarkYellow,
         ThoughtNodeKind.Act     => node.State == ActState.Done ? Config.Colors.MediumGray50 : DeadInk,
         ThoughtNodeKind.Success => Config.Colors.GoldYellow,
         // The light purple: the standard one is too dark to read on the map's near-black ground.
@@ -773,7 +845,7 @@ public sealed class MapTreeOverlay : LocationMap.IMapOverlay
     private void Symbol(LocationMap.MapCanvas canvas, int x, int y, char glyph, Vector4 ink, MapSymbol symbol)
     {
         if (_keepOffCards && canvas.IsCard(x, y)) return;
-        bool enabled = Frame.Enabled(symbol);
+        bool enabled = Enabled(symbol);
         // Whoever confronts a member beats with the frame round the card, whatever their own ink.
         if (Frame.Confronters.Contains(symbol)) ink = Frame.BeatLit ? AlarmLit : AlarmDark;
         // Under the pointer a symbol is inverted when a click would act on it or it has a text to

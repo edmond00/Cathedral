@@ -73,6 +73,8 @@ public partial class NarrativeController
     /// </summary>
     private void CheckPairings()
     {
+        // A frame being read checked them as it began, and nothing it reads moves until it ends.
+        if (Reading) return;
         var now = (_active, _pov.Where.Id, Period, Mind.AllNodes.Count(), Mind.Noetic, Mind.Proposals.Count,
                    Mind.RefusedLooks.Count, _active.GetAllItems().Count());
         if (now.Equals(_pairedFor)) return;
@@ -147,19 +149,19 @@ public partial class NarrativeController
     private Pairing LookPairing(ModusMentis mind, Element thing)
     {
         var pairing = MindRules.Look(mind, thing)!.Value;
-        return _active.IsModusMentisBroken(mind) ? pairing with { Standing = Standing.Barred } : pairing;
+        return IsBroken(mind) ? pairing with { Standing = Standing.Barred } : pairing;
     }
 
     private IEnumerable<(NarrativeAnchor Thing, Pairing Pick)> LookClaims(
         ModusMentis will, IReadOnlyList<NarrativeAnchor> things, Area from, PoV pov)
     {
-        if (_active.IsModusMentisBroken(will)) yield break;
+        if (IsBroken(will)) yield break;
         if (WillPriority.PathOf(will, _scene, pov, _active) is not { } path) yield break;
         foreach (var thing in things)
         {
             if (ElementKinds.ElementOf(thing) is not { } element) continue;
             // What is looked at already, or was turned from, is not what the will reaches for next.
-            if (Mind.NodeOf(element, from) != null || RefusedLook(from, thing) != null) continue;
+            if (ObservedNode(element, from) != null || RefusedLook(from, thing) != null) continue;
             if (WillPriority.PathOn(thing, will, _scene, pov, _active, path) == null) continue;
             yield return (thing, new Pairing(will, Fit.Observe(will, element), Standing.Favoured));
         }
@@ -233,7 +235,7 @@ public partial class NarrativeController
         if (acts.Count == 0) return offers;
 
         // A mind the body cannot carry thinks of nothing.
-        var minds = ThinkingMinds.Where(m => !_active.IsModusMentisBroken(m)).ToList();
+        var minds = ThinkingMinds.Where(m => !IsBroken(m)).ToList();
         var wills = minds.Where(Steers).ToList();
         var general = minds.Where(m => !Steers(m)).ToList();
         var about = ElementAspects.Of(element.Element);
@@ -354,7 +356,7 @@ public partial class NarrativeController
     /// <summary>The speaking mind that would tell of a thing: the one most drawn to it, one the body can carry first.</summary>
     private ModusMentis? SpeakerOf(Element thing)
         => _active.GetSpeakingModiMentis()
-               .OrderBy(m => _active.IsModusMentisBroken(m) ? 1 : 0)
+               .OrderBy(m => IsBroken(m) ? 1 : 0)
                .ThenByDescending(m => Fit.Observe(m, thing))
                .ThenBy(m => m.ModusMentisId, StringComparer.Ordinal)
                .FirstOrDefault();

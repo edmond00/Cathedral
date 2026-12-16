@@ -240,6 +240,13 @@ public sealed class LocationMap
     private readonly Dictionary<Area, Known> _paintedKnown = new();
     private readonly Dictionary<Link, Known> _paintedLinkKnown = new();
     private Link?[] _lineAt = Array.Empty<Link?>();
+
+    // The canvas a paint fills, kept from one paint to the next and cleared at the start of each:
+    // made afresh, arrays the size of the canvas were megabytes of garbage a second at ten paints
+    // a second. What a paint returns is read before the next one starts.
+    private char[] _paintGlyphs = Array.Empty<char>();
+    private Vector4[] _paintFgs = Array.Empty<Vector4>(), _paintBgs = Array.Empty<Vector4>();
+    private Known[] _paintKnown = Array.Empty<Known>();
     private Area? _paintedHere;
 
     /// <summary>How much the party knows of an area or a way, which is how it is drawn.</summary>
@@ -528,10 +535,18 @@ public sealed class LocationMap
                                                         .ToDictionary(g => g.Key, g => g.ToList());
         var grid = _overlay ?? _grid;
         int w = _canvasW, h = _canvasH;
-        var glyphs = new char[w * h];
-        var fgs = new Vector4[w * h];
-        var bgs = new Vector4[w * h];
+        if (_paintGlyphs.Length != w * h)
+        {
+            _paintGlyphs = new char[w * h];
+            _paintFgs = new Vector4[w * h];
+            _paintBgs = new Vector4[w * h];
+            _paintKnown = new Known[w * h];
+        }
+        var glyphs = _paintGlyphs;
+        var fgs = _paintFgs;
+        var bgs = _paintBgs;
         Array.Fill(glyphs, ' ');
+        Array.Clear(fgs);
         Array.Fill(bgs, Canvas);
 
         void Put(int x, int y, char ch, Vector4 fg, Vector4? bg = null)
@@ -556,8 +571,10 @@ public sealed class LocationMap
 
         // A cell is as known as the best-known line through it: a trunk the party walked stays lit
         // where an unknown branch leaves it.
-        var cellKnown = new Known[w * h];
-        _lineAt = new Link?[w * h];
+        var cellKnown = _paintKnown;
+        Array.Clear(cellKnown);
+        if (_lineAt.Length != w * h) _lineAt = new Link?[w * h];
+        else Array.Clear(_lineAt);
         _paintedLinkKnown.Clear();
         foreach (var link in _links.Concat(_overlayLinks))
         {

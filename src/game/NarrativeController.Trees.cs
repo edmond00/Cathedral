@@ -33,6 +33,13 @@ public partial class NarrativeController
     /// </summary>
     private (NarrativeAnchor Anchor, Area Where)? Locate(ThoughtNode element)
     {
+        if (!Reading) return LocateNow(element);
+        if (_readLocated.TryGetValue(element, out var kept)) return kept;
+        return _readLocated[element] = LocateNow(element);
+    }
+
+    private (NarrativeAnchor Anchor, Area Where)? LocateNow(ThoughtNode element)
+    {
         // What holds the memory at hand is where the remembering is done, whatever scene its own
         // element was of: the fragment last remembered belongs to a memory that has closed.
         if (ReferenceEquals(element, MemoryHolder))
@@ -66,12 +73,12 @@ public partial class NarrativeController
 
             // A fragment of a memory already remembered is of a scene that is gone: its area is not
             // in this one.
-            case PointOfInterest poi when element.SeenFrom is { } from && _scene.AllAreas.Contains(from):
+            case PointOfInterest poi when element.SeenFrom is { } from && InScene(from):
                 var thing = NodeForArea(from).PossibleOutcomes.OfType<SyntheticObservationObject>()
                                 .FirstOrDefault(o => ReferenceEquals(o.PointOfInterest, poi));
                 return thing == null ? null : (thing, from);
 
-            case Area area when element.SeenFrom is { } from && _scene.AllAreas.Contains(from):
+            case Area area when element.SeenFrom is { } from && InScene(from):
                 var neighbour = NodeForArea(from).PossibleOutcomes.OfType<SyntheticAreaObservationObject>()
                                     .FirstOrDefault(o => ReferenceEquals(o.Area, area));
                 return neighbour == null ? null : (neighbour, from);
@@ -115,7 +122,14 @@ public partial class NarrativeController
         => connector is LandscapePointOfInterest || connector.AreaA.Id == connector.AreaB.Id ? null : Drawn(connector.StableKey);
 
     /// <summary>The key of the line an observed element is drawn on, or null when it hangs under a card.</summary>
-    private string? WayKeyOf(ThoughtNode element) => element.Element switch
+    private string? WayKeyOf(ThoughtNode element)
+    {
+        if (!Reading) return WayKeyOfNow(element);
+        if (_readWayKeys.TryGetValue(element, out var kept)) return kept;
+        return _readWayKeys[element] = WayKeyOfNow(element);
+    }
+
+    private string? WayKeyOfNow(ThoughtNode element) => element.Element switch
     {
         Area far when element.SeenFrom is { } near => Drawn(AreaVisits.LinkKey(near, far)),
         ConnectorPointOfInterest c when element.SeenFrom != null => WayKeyOf(c),
@@ -139,7 +153,7 @@ public partial class NarrativeController
     /// <summary>The observation object of the way of <paramref name="element"/> as seen from <paramref name="from"/>, one of its ends.</summary>
     private NarrativeAnchor? WayAnchor(ThoughtNode element, Area from)
     {
-        if (!_scene.AllAreas.Contains(from)) return null;
+        if (!InScene(from)) return null;
         return element.Element switch
         {
             ConnectorPointOfInterest c => WayAnchor(from, c.Other(from), c),
@@ -196,7 +210,7 @@ public partial class NarrativeController
             if (ElementKinds.ElementOf(anchor) is not { } element) continue;
             // A way drawn as a line has its symbol there.
             if (WayKeyOf(area, anchor) != null) continue;
-            if (!all && Mind.NodeOf(element, area) != null) continue;
+            if (!all && ObservedNode(element, area) != null) continue;
             // What "myself" holds — a memory's fragments, the body's exhaustion — is looked at from
             // there (ContentsOf).
             if (SelfPointOfInterest.Holds(element)) continue;
@@ -214,12 +228,19 @@ public partial class NarrativeController
     /// <summary>What an observed container holds that the played member has not observed in its turn.</summary>
     private IReadOnlyList<NarrativeAnchor> ContentsOf(ThoughtNode element)
     {
+        if (!Reading) return ContentsOfNow(element);
+        if (_readContents.TryGetValue(element, out var kept)) return kept;
+        return _readContents[element] = ContentsOfNow(element);
+    }
+
+    private IReadOnlyList<NarrativeAnchor> ContentsOfNow(ThoughtNode element)
+    {
         if (Locate(element) is not { } held) return Array.Empty<NarrativeAnchor>();
         return AllContentsOf(element).Where(part => part switch
         {
             SyntheticItemObservationObject item
                 => !element.Children.Any(c => c.Kind == ThoughtNodeKind.Element && ReferenceEquals(c.Element, item.Item)),
-            SyntheticObservationObject thing => Mind.NodeOf(thing.PointOfInterest, held.Where) == null,
+            SyntheticObservationObject thing => ObservedNode(thing.PointOfInterest, held.Where) == null,
             _ => true,
         }).ToList();
     }

@@ -48,7 +48,9 @@ public partial class NarrativeController
     /// Whether something holds the screen: a mind at work, a text being read, a roll, the hours
     /// passing, somebody walking, a result. Nothing on the map answers a click meanwhile.
     /// </summary>
-    private bool Busy => _error != null || _loading != null || _previewSession.IsActive || _dice.IsVisible
+    private bool Busy => Reading ? ReadBusy : BusyNow;
+
+    private bool BusyNow => _error != null || _loading != null || _previewSession.IsActive || _dice.IsVisible
                       || _timeBox.IsVisible || _walk != null || _result != null || _sceneOpen != null;
 
     // ── Each tick ────────────────────────────────────────────────────────────
@@ -97,25 +99,29 @@ public partial class NarrativeController
         }
 
         AdvanceWalk();
-        _map.Bare = MinimalScreen;
-        _overlay.Frame = BuildFrame();
-        // The way pointed at — by its symbol, by a node of its tree, or along its line — is lit whole.
-        // Only a way that answers: a symbol a click would observe, or the tree of an observed one.
-        _map.LitWay = Busy ? null : _hovered switch
+        // The frame is read once, and the map painted from that reading.
+        using (ReadFrame())
         {
-            WaySymbol way when IsEnabled(way) => way.Key,
-            NodeSymbol { Node: var over } => WayKeyOf(over.ElementNode),
-            _ => null,
-        };
+            _map.Bare = MinimalScreen;
+            _overlay.Frame = BuildFrame();
+            // The way pointed at — by its symbol, by a node of its tree, or along its line — is lit whole.
+            // Only a way that answers: a symbol a click would observe, or the tree of an observed one.
+            _map.LitWay = Busy ? null : _hovered switch
+            {
+                WaySymbol way when IsEnabled(way) => way.Key,
+                NodeSymbol { Node: var over } => WayKeyOf(over.ElementNode),
+                _ => null,
+            };
 
-        // The map is always what is drawn; everything else is a box over it.
-        if (_walk is { } walk)
-        {
-            var step = walk.Steps[walk.Shown];
-            _ui.RenderMap(_map, _scene, step.Here, Period, _overlay, (step.X, step.Y), WalkWithheld());
+            // The map is always what is drawn; everything else is a box over it.
+            if (_walk is { } walk)
+            {
+                var step = walk.Steps[walk.Shown];
+                _ui.RenderMap(_map, _scene, step.Here, Period, _overlay, (step.X, step.Y), WalkWithheld());
+            }
+            else
+                _ui.RenderMap(_map, _scene, _pov.Where, Period, _overlay);
         }
-        else
-            _ui.RenderMap(_map, _scene, _pov.Where, Period, _overlay);
 
         _previewContinueRegion = default;
         _resultContinueRegion  = default;
@@ -220,10 +226,13 @@ public partial class NarrativeController
             showNoeticPoints: !InOpeningPhase, trespassing: Exploring ? IsTrespassing : null);
         var hovered = _hovered;
         _hovered = null;
-        _overlay.Frame = BuildFrame();
-        _hovered = hovered;
-        _map.LitWay = null;
-        _ui.RenderMap(_map, _scene, _pov.Where, Period, _overlay);
+        using (ReadFrame())
+        {
+            _overlay.Frame = BuildFrame();
+            _hovered = hovered;
+            _map.LitWay = null;
+            _ui.RenderMap(_map, _scene, _pov.Where, Period, _overlay);
+        }
         _ui.RenderStatusBar(SceneInfoLine());
     }
 
@@ -279,10 +288,12 @@ public partial class NarrativeController
     /// <summary>Reads off the game everything the overlay draws this frame.</summary>
     private MapFrame BuildFrame()
     {
+        using var reading = ReadFrame();
         _frameConfrontation = ConfrontationOf(Mind);
         _frameConfronted = ConfrontedMinds.Select(m => m.Member).ToHashSet();
         _frameReach = Reach(Mind).ToDictionary(r => r.Key.Id, r => r.Value.Count);
         _frameReach[_pov.Where.Id] = 0;
+        FrameStateChanged();
 
         var frame = new MapFrame
         {
@@ -355,7 +366,7 @@ public partial class NarrativeController
         // What is not yet observed, in every area, each thing with the mind that would look at it:
         // what stands in a place nobody has been to is shown too, and answers no click until a
         // known way leads there. What a mind turned from stays, spent.
-        foreach (var area in _scene.AllAreas)
+        foreach (var area in SceneAreas)
         {
             var tray = Card(area).Tray;
             foreach (var (anchor, kind, known) in Unobserved(area))
@@ -688,6 +699,7 @@ public partial class NarrativeController
     /// </summary>
     private void UpdateMapLabel()
     {
+        using var reading = ReadFrame();
         var label = Busy ? null
                   : _map.LabelAt(_lastMouseX, _lastMouseY, tag => LabelFor((MapSymbol)tag),
                                  card => CanWalkTo(card) ? new($"walk to {NeutralNarration.AreaPhrase(card.DisplayName)}", true) : null);

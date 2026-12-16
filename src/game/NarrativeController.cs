@@ -442,8 +442,13 @@ public partial class NarrativeController
     /// bedrooms, so routing goes by identity.
     /// </summary>
     private SyntheticNarrationNode NodeForArea(Area area)
-        => (SyntheticNarrationNode)_graph.AllNodes.Values.First(
+    {
+        if (Reading && _readAreaNodes.TryGetValue(area.Id, out var kept)) return kept;
+        var node = (SyntheticNarrationNode)_graph.AllNodes.Values.First(
             n => n is SyntheticNarrationNode { Area: { } a } && a.Id == area.Id);
+        if (Reading) _readAreaNodes[area.Id] = node;
+        return node;
+    }
 
     /// <summary>
     /// Re-expands the verbs of every element of the scene against the world as it now stands, at the
@@ -563,7 +568,9 @@ public partial class NarrativeController
     /// yet. The screen says so in a box of its own (<see cref="SpentBoxUp"/>) rather than leaving
     /// a small glyph at the map's edge as the only thing that still answers.
     /// </summary>
-    private bool OutOfPoints => Exploring && Mind.Noetic <= 0 && !_requestedExit && !CanRoll;
+    private bool OutOfPoints => Reading ? ReadOutOfPoints : OutOfPointsNow;
+
+    private bool OutOfPointsNow => Exploring && Mind.Noetic <= 0 && !_requestedExit && !CanRoll;
 
     /// <summary>Whether an act of the played member waits that a click would roll now, for nothing.</summary>
     private bool CanRoll => Mind.WaitingActs.Any(a => !a.Action!.NeedsTool && !FoldedAway(a) && CanReachAct(a));
