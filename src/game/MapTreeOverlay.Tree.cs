@@ -87,6 +87,7 @@ public sealed partial class MapTreeOverlay
             // What the pointer is over, and everything it hangs from down to the base.
             var lit = LitChain(spots);
             LitCount = lit.Spots.Count;
+            Measure(spots, by);
             // The tips on the card's frame, and the roots inside it.
             PaintRoots(canvas, card, ways, bx, by, w, h, tx, ty, lit.Root);
             // The trunk waits for the first thing observed here: a trunk with nothing on it is not drawn.
@@ -118,6 +119,45 @@ public sealed partial class MapTreeOverlay
                     : Frame.Enabled(symbol) ? Config.Colors.BrightYellow : DisabledInk;
             Symbol(canvas, bx + 1 + 2 * i, y, Config.Symbols.MapPeriod(period), ink, symbol);
         }
+    }
+
+    /// <summary>
+    /// How the last tree drawn was laid (`inspect map`'s `map tree`): symbols standing on one cell,
+    /// symbols touching (side by side or a row apart with no cell between), spots put where they had
+    /// to stand over whatever was there, and how many rows over the card the highest symbol stands.
+    /// A tree laid as it should be reads `overlaps=0 touching=0 forced=0`.
+    /// </summary>
+    public (int Overlaps, int Touching, int Forced, int Height) TreeShape { get; private set; }
+
+    private void Measure(List<Spot> spots, int by)
+    {
+        var cells = new List<(int X, int Y)>();
+        void Walk(Spot s)
+        {
+            switch (s.Item)
+            {
+                case Comb comb:
+                    for (int i = 0; i < comb.Count; i++) cells.Add((s.X + 2 * s.Dir * i, s.Y - 1));
+                    break;
+                case List<MapSymbol> shelf:
+                    for (int i = 0; i < shelf.Count; i++) cells.Add((s.X + 2 * s.Dir * i, s.Y));
+                    break;
+                default:
+                    cells.Add((s.X, s.Y));
+                    break;
+            }
+            foreach (var k in s.Kids) Walk(k);
+        }
+        foreach (var s in spots) Walk(s);
+        int overlaps = cells.Count - cells.Distinct().Count();
+        var set = cells.ToHashSet();
+        int touching = 0;
+        foreach (var (x, y) in set)
+            for (int dy = 0; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                    if ((dy > 0 || dx > 0) && set.Contains((x + dx, y + dy))) touching++;
+        int height = cells.Count == 0 ? 0 : by - cells.Min(c => c.Y);
+        TreeShape = (overlaps, touching, _forced, height);
     }
 
     /// <summary>How many spots of the tree the pointer lit in the last frame drawn (`inspect map`'s `map lit`).</summary>
@@ -215,6 +255,7 @@ public sealed partial class MapTreeOverlay
         // The trunk's own row over the frame is no branch's.
         if (canvas.InBounds(tx, by - 2)) Take(tx, by - 2, Solid);
         _budget = LayBudget;
+        _forced = 0;
         _upward = true;
         _notesOn = false;
         try

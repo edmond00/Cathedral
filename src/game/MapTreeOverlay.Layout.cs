@@ -162,10 +162,11 @@ public sealed partial class MapTreeOverlay
             if (port != null && _upward && dirOf != null && rows != null)
             {
                 // A branch off the trunk: first in the room over the card, on its own side then the
-                // other, its leaves each on a branch fanning off its node, then on a comb; only then
-                // higher up. Going straight to the first place where the whole of a
-                // big branch fitted sent it to the top of the map on a trunk as tall as the screen,
-                // and what did not fit there was forced on top of itself.
+                // other, its leaves each on a branch fanning off its node; then higher up, still
+                // spread; only then on a comb, low and then high. Going straight to the first place
+                // where the whole of a big branch fitted sent it to the top of the map on a trunk as
+                // tall as the screen; keeping it in the room over the card, combed and then forced
+                // there, piled what did not fit on the room's top row, icons on icons.
                 bool laid = false;
                 foreach (var (side, compact, room) in TrunkTries(d))
                 {
@@ -179,7 +180,7 @@ public sealed partial class MapTreeOverlay
                 {
                     spot.Dir = d;
                     _compact = true;
-                    if (mustShow(item) && Force(spot, owner, cx, rows.Take(TrunkRoomRows).ToList())) laid = true;
+                    if (mustShow(item) && Force(spot, owner, cx, rows)) laid = true;
                 }
                 _compact = false;
                 if (laid) spots.Add(spot); else missed++;
@@ -202,19 +203,35 @@ public sealed partial class MapTreeOverlay
     /// </summary>
     private bool _compact;
 
+    /// <summary>How many spots of the tree being laid were put where they had to stand, over whatever was there.</summary>
+    private int _forced;
+
     /// <summary>While set, a symbol may stand without the air <see cref="Spaced"/> keeps round it: the last try before one is forced.</summary>
     private bool _loose;
 
-    /// <summary>How a branch off the trunk is tried, in order: (side, leaves gathered, in the room over the card only).</summary>
+    /// <summary>
+    /// How a branch off the trunk is tried, in order: (side, leaves gathered, in the room over the
+    /// card only). Spread before gathered: a branch climbs higher with its leaves each on a branch
+    /// of its own, with air round every symbol, before they are combed.
+    /// </summary>
     private static IEnumerable<(int Side, bool Compact, bool Room)> TrunkTries(int d)
     {
         yield return (d, false, true);
         yield return (-d, false, true);
+        yield return (d, false, false);
+        yield return (-d, false, false);
         yield return (d, true, true);
         yield return (-d, true, true);
         yield return (d, true, false);
-        yield return (d, false, false);
+        yield return (-d, true, false);
     }
+
+    /// <summary>
+    /// While set, a child looks for its place further off its parent than it otherwise would
+    /// (<see cref="Candidates"/>): the try <see cref="Force"/> makes before a spot is put anywhere
+    /// with no air round it, or over what is there.
+    /// </summary>
+    private bool _wide;
 
     /// <summary>The places a child may take off its parent, best first.</summary>
     private IEnumerable<(int X, int Y)> Candidates(Spot s, bool first, int childX, IReadOnlyList<int>? rows)
@@ -236,8 +253,8 @@ public sealed partial class MapTreeOverlay
         else if (_upward)
             // A branch grows out and up: the first child a step out and a row higher, the others
             // further up still, and down only where up is taken.
-            for (int dx = 3; dx <= 6; dx++)
-                for (int dy = -5; dy <= 3; dy++)
+            for (int dx = 3; dx <= (_wide ? 10 : 6); dx++)
+                for (int dy = _wide ? -10 : -5; dy <= (_wide ? 6 : 3); dy++)
                 {
                     int x = s.Px + d * dx, y = s.Py + dy;
                     float cost = first ? (dy == -1 ? 0f : dy == 0 ? 0.5f : 0.4f + Math.Abs(dy + 1) * 0.9f)
@@ -246,8 +263,8 @@ public sealed partial class MapTreeOverlay
                     list.Add((x, y, cost + Crowd(x, y)));
                 }
         else
-            for (int dx = 4; dx <= 7; dx++)
-                for (int dy = -6; dy <= 6; dy++)
+            for (int dx = 4; dx <= (_wide ? 10 : 7); dx++)
+                for (int dy = _wide ? -10 : -6; dy <= (_wide ? 10 : 6); dy++)
                 {
                     int x = s.Px + dx, y = s.Py + dy;
                     float cost = Math.Abs(dy) * 0.8f + (dx - 4) * 1.1f + (dy < 0 ? 0.5f : 0f) + (first && dy != 0 ? 2.5f : 0f);
@@ -400,20 +417,35 @@ public sealed partial class MapTreeOverlay
     /// <summary>Puts a spot where it must stand when no place fits: under its parent, over whatever is there.</summary>
     private bool Force(Spot s, int owner, int childX, IReadOnlyList<int>? rows)
     {
-        // First anywhere it fits without the air round it (Spaced), everything under it laid the
-        // same way: crowded is better than standing over a card or on top of another branch.
-        if (!_loose)
+        // First further off its parent with the air round it, then anywhere it fits without that
+        // air (Spaced), everything under it laid the same way: crowded is better than standing
+        // over a card or on top of another branch.
+        if (!_wide && s.Port == null)
         {
-            _loose = true;
+            _wide = true;
             int budget = _budget;
             _budget = LayBudget;
             try { if (Lay(s, owner, first: false, childX, rows)) return true; }
-            finally { _loose = false; _budget = budget; }
+            finally { _wide = false; _budget = budget; }
         }
+        if (!_loose)
+        {
+            _loose = true;
+            _wide = s.Port == null;
+            int budget = _budget;
+            _budget = LayBudget;
+            try { if (Lay(s, owner, first: false, childX, rows)) return true; }
+            finally { _loose = false; _wide = false; _budget = budget; }
+        }
+        _forced++;
         if (s.Port != null)
         {
             if (rows == null || rows.Count == 0) return false;
-            s.X = childX; s.Y = rows[^1];
+            // The lowest row whose cells the spot would stand on are free, the link aside: a branch
+            // over another's line is read, one over another's symbol hides it.
+            s.X = childX;
+            s.Y = rows.FirstOrDefault(y => Free(childX, y, s, spaced: true),
+                  rows.FirstOrDefault(y => Free(childX, y, s, spaced: false), rows[^1]));
         }
         else
         {
@@ -423,6 +455,19 @@ public sealed partial class MapTreeOverlay
             // would be walked for ever.
             if (!InCanvas(s.Px + 3 * s.Dir, s.Dir, s.Width)) s.Dir = -s.Dir;
             s.X = s.Px + 3 * s.Dir; s.Y = s.Py + (_upward ? -1 : 1);
+            // Up and out from there to the nearest place its cells are free, with air round them
+            // if there is one, else without.
+            foreach (bool spaced in new[] { true, false })
+            {
+                (int X, int Y) near = (-1, -1);
+                for (int r = 0; r <= 8 && near.X < 0; r++)
+                    near = Enumerable.Range(-r, 2 * r + 1)
+                        .SelectMany(dy => new[] { (X: s.Px + (3 + r) * s.Dir, Y: s.Py + dy), (X: s.Px + 3 * s.Dir, Y: s.Py + (_upward ? -1 : 1) - r) })
+                        .FirstOrDefault(c => InCanvas(c.X, s.Dir, s.Width) && Free(c.X, c.Y, s, spaced), (X: -1, Y: -1));
+                if (near.X < 0) continue;
+                (s.X, s.Y) = near;
+                break;
+            }
         }
         var c = _layCanvas!;
         s.X = s.Dir > 0 ? Math.Clamp(s.X, 1, Math.Max(1, c.Width - 1 - s.Width))
@@ -432,6 +477,22 @@ public sealed partial class MapTreeOverlay
         TakeCells(s);
         s.Kids.Clear();
         LaySubtree(s, strict: false);
+        return true;
+    }
+
+    /// <summary>
+    /// Whether the cells a spot would stand on from (x, y) are all free, its link aside; with
+    /// <paramref name="spaced"/>, with the air round its symbols as well (<see cref="Spaced"/>).
+    /// </summary>
+    private bool Free(int x, int y, Spot s, bool spaced)
+    {
+        for (int i = 0; i < s.Width; i++)
+        {
+            int cx = x + s.Dir * i;
+            bool symbol = s.Item is not Comb && (i % 2 == 0 || s.Item is not List<MapSymbol>);
+            if (!Open(cx, y, 0) || spaced && symbol && !Spaced(cx, y)) return false;
+            if (s.Item is Comb && i % 2 == 0 && (!Open(cx, y - 1, 0) || spaced && !Spaced(cx, y - 1))) return false;
+        }
         return true;
     }
 
