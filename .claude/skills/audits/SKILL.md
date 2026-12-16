@@ -778,6 +778,11 @@ under a second. A new organ needs a row in `MindVoices.Families` and `MindVoices
 
 To hear one, `--voice-render <out.wav> --voice-mind <id>` (or `all` into a folder) reads a text in
 that mind's voice through the same code the game plays, with its timings; that needs `models/voice/`.
+`--voice-inner <x>` beside it renders with another strength of the shared inner-voice bus
+(`Config.Voice.Inner`, 0 to 3, 2 by default), which is how a change to that bus is heard and
+measured. Piper reads a line a little differently each time, so compare several renders of each
+mind, not one, and judge a change on one speaker as well as two: a layer heard only as width is lost
+on a laptop's speakers.
 
 ### Checking buildings, scenes and NPC schedules
 

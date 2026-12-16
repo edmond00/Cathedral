@@ -22,7 +22,8 @@ namespace Cathedral.Game.Narrative;
 /// <item><b>The colours</b> its organs lend it (<see cref="OrganColours"/>): every organ named, each
 /// effect once.</item>
 /// <item><b>The bus</b> every mind shares, set by its id (the echo's time), how it remembers (the
-/// size of the closed space) and its morality (the whisper under it).</item>
+/// size of the closed space) and its morality (the whisper under it), and kept under the words as
+/// far as <c>Config.Voice.Inner</c> says.</item>
 /// </list>
 ///
 /// <para>Ported from the listening tests the voices were chosen on, gentler in pitch, since the
@@ -76,6 +77,15 @@ public static class MindVoices
                     if (used.Add(c.Kind)) colours.Add(c);
 
         float echo = 160 + H(id, "echo") % 141;
+        // How strong the shared bus is (Config.Voice.Inner, 2 by default): at 0 the whisper and the
+        // closed space sank with the echo while the voice spoke and a mind its organs colour little
+        // was heard as somebody in the room. As it rises the whisper grows and stops sinking, the
+        // closed space shrinks and stays, the voice is toned as the skull carries it (full by 1.5),
+        // and the three layers heard on one speaker come in: the breath (what costs the most words,
+        // so it rises slowest), the swell, and the ghost (which costs none).
+        float k = Math.Max(0f, Cathedral.Config.Voice.Inner);
+        float skull = memory switch { ModusMentisMemoryType.Procedural => 0.08f, ModusMentisMemoryType.Sensory => 0.24f, _ => 0.14f };
+        float whisper = moral switch { MoralLevel.Low => 0.30f, MoralLevel.High => 0.12f, _ => 0.20f };
         return new VoiceProfile(
             Speaker: speaker,
             Speed: speed,
@@ -85,11 +95,17 @@ public static class MindVoices
             EchoMsRight: echo * (1.15f + (H(id, "echo2") % 20) / 100f),
             EchoFeedback: 0.22f + (H(id, "fb") % 14) / 100f,
             EchoMix: 0.10f + (H(id, "emix") % 11) / 100f,
-            SkullSize: memory switch { ModusMentisMemoryType.Procedural => 0.08f, ModusMentisMemoryType.Sensory => 0.24f, _ => 0.14f },
-            SkullMix: 0.2f,
-            WhisperMix: moral switch { MoralLevel.Low => 0.30f, MoralLevel.High => 0.12f, _ => 0.20f },
+            SkullSize: skull * Math.Max(0.3f, 1 - 0.45f * k),
+            SkullMix: 0.2f + 0.08f * k,
+            WhisperMix: whisper * (1 + 0.5f * k),
             Duck: 0.8f,
-            Seed: H(id, "seed"));
+            Seed: H(id, "seed"),
+            Near: Math.Min(k, 1.5f),
+            WhisperDuck: Math.Max(0f, 0.8f - 0.5f * k),
+            SkullDuck: Math.Max(0f, 0.8f - 0.35f * k),
+            Breath: Math.Min(0.4f, 0.11f * k),
+            Swell: Math.Min(0.6f, 0.18f * k),
+            Ghost: Math.Min(0.3f, 0.11f * k));
     }
 
     /// <summary>The kind of organ, which places a voice: deep to high.</summary>

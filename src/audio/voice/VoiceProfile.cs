@@ -50,6 +50,15 @@ public readonly record struct VoiceColour(Colour Kind, float A = 0, float B = 0,
 /// Everything that makes one voice: which speaker of the model reads, how fast, how far the tape
 /// moves its pitch, the colours of its organs, and how the shared inner-voice bus sits round it.
 /// Built by the game from a mind (<c>MindVoices.For</c>); the audio side knows nothing of minds.
+///
+/// <para>The bus: <see cref="Near"/> tones the voice as heard from inside the skull; a whispered
+/// double (<see cref="WhisperMix"/>), a thought-echo (<see cref="EchoMix"/>) and a small closed space
+/// (<see cref="SkullMix"/>) lie round it, each sinking while the voice speaks by its own duck
+/// (<see cref="WhisperDuck"/>, <see cref="Duck"/> for the echo, <see cref="SkullDuck"/>) and
+/// blooming in its pauses. Three more are heard on one speaker as well as on two:
+/// <see cref="Breath"/>, how much of the voice itself is its own whisper (a thought is half
+/// breathed); <see cref="Swell"/>, the room played backwards, rising into each word before it is
+/// said; <see cref="Ghost"/>, the voice an octave down, dark and faint, under it.</para>
 /// </summary>
 public sealed record VoiceProfile(
     int Speaker,
@@ -64,4 +73,10 @@ public sealed record VoiceProfile(
     float SkullMix,
     float WhisperMix,
     float Duck,
-    uint Seed);
+    uint Seed,
+    float Near = 0,
+    float WhisperDuck = 0.8f,
+    float SkullDuck = 0.8f,
+    float Breath = 0,
+    float Swell = 0,
+    float Ghost = 0);

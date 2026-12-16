@@ -1384,7 +1384,25 @@ height with a progress bar.
   is derived from its organs, moral level and memory type (`MindVoices.For`), the same in every
   run, and every mind is heard `Config.Voice.Tempo` (1.5) times faster than that (the pauses divided by
   it, the model asked for `ModelSpeed` 1.8, since Piper's speed is not its pace: see the constant); `--voice-audit`
-  checks every organ has a family and colours. **Played at `Config.Voice.BaseGain` (0.6) times the
+  checks every organ has a family and colours. **Every mind then goes through one shared inner-voice
+  bus** (`InnerVoice.Bus`), which is what puts a voice inside the head rather than in the room. Round
+  the voice: a whisper of the same words, decorrelated between the ears so it sits round the head;
+  the mind's echo; a closed space the size of a skull; the room played backwards, **swelling into
+  each word** before it is said. In it: **breath** (part of the voice replaced by its own whisper)
+  and a tone heard from inside (a low shelf up, a high shelf down); under it, a **ghost** an octave
+  down. The layers round the voice are pushed down while a word is spoken, each by a duck of its own,
+  and the whisper and the space are kept under the words. One number sets all of it,
+  `Config.Voice.Inner` (2; 0 to 3, 0 being the bus as first made, `--voice-inner <x>` for one run).
+  Two lessons are in it. With every layer ducked by 0.8 the voice was a dry, practically mono voice
+  whenever it spoke (L-R correlation 0.994), and a mind with few colours of its own sounded like
+  somebody standing in the room. Keeping the stereo layers under the words did not cure it (heard at
+  1.6 as "too much like before"), because width is lost on one speaker. What cured it is the three
+  layers a single speaker carries: the breath, the swell and the ghost. They cost: at 2, words
+  heard by a recogniser fall from 0.86 to 0.73, mostly to the breath and then the swell (the ghost
+  costs none, measured by turning each off); the minds come out about 15% less distinct; a voice takes
+  0.3 of its length to make, not 0.2. **The swell needs room before the first word**:
+  each clip begins 0.14 s early (`VoiceClip.Lead`, its spans moved with it), and `VoiceLine.Through`
+  takes that lead off the pause after the clause before, so the reading is no slower. **Played at `Config.Voice.BaseGain` (0.6) times the
   Settings VOICE slider** (`UserSettings.VoiceVolume`), and only while the Settings VOICE switch is on
   (`UserSettings.VoiceEnabled`; `Voices.Enabled`), which `--voice` overrides for one run. On in play,
   off under `--cli` and `--record` unless `--voice`; `--no-voice` turns it off. Without

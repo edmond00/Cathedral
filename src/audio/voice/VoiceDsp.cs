@@ -20,6 +20,31 @@ internal static class VoiceDsp
         public static Biquad Low(float hz, float q = 0.7071f) => Make(hz, q, low: true);
         public static Biquad High(float hz, float q = 0.7071f) => Make(hz, q, low: false);
 
+        /// <summary>A shelf (slope 1): everything under <paramref name="hz"/> raised or lowered by <paramref name="db"/>.</summary>
+        public static Biquad LowShelf(float hz, float db) => Shelf(hz, db, low: true);
+
+        /// <summary>A shelf (slope 1): everything over <paramref name="hz"/> raised or lowered by <paramref name="db"/>.</summary>
+        public static Biquad HighShelf(float hz, float db) => Shelf(hz, db, low: false);
+
+        private static Biquad Shelf(float hz, float db, bool low)
+        {
+            double A = Math.Pow(10, db / 40.0);
+            double w = 2 * Math.PI * Math.Clamp(hz, 10f, Rate * 0.49f) / Rate;
+            double cos = Math.Cos(w), alpha = Math.Sin(w) / 2 * Math.Sqrt(2), sq = 2 * Math.Sqrt(A) * alpha;
+            double s = low ? 1 : -1;   // the high shelf is the low one with the cosine's sign turned
+            double b0 = A * ((A + 1) - s * (A - 1) * cos + sq);
+            double b1 = s * 2 * A * ((A - 1) - s * (A + 1) * cos);
+            double b2 = A * ((A + 1) - s * (A - 1) * cos - sq);
+            double a0 = (A + 1) + s * (A - 1) * cos + sq;
+            double a1 = -s * 2 * ((A - 1) + s * (A + 1) * cos);
+            double a2 = (A + 1) + s * (A - 1) * cos - sq;
+            return new Biquad
+            {
+                _b0 = (float)(b0 / a0), _b1 = (float)(b1 / a0), _b2 = (float)(b2 / a0),
+                _a1 = (float)(a1 / a0), _a2 = (float)(a2 / a0),
+            };
+        }
+
         private static Biquad Make(float hz, float q, bool low)
         {
             double w = 2 * Math.PI * Math.Clamp(hz, 10f, Rate * 0.49f) / Rate;
@@ -59,6 +84,49 @@ internal static class VoiceDsp
     {
         var y = (float[])x.Clone();
         Biquad.Low(hz).Run(y);
+        return y;
+    }
+
+    /// <summary>
+    /// The same sound with its phases scattered (three Schroeder all-passes, a few milliseconds each):
+    /// as loud and as coloured, but no longer the same wave, so the two sides of a layer built from
+    /// one source are heard round the head and not as one point between the ears.
+    /// </summary>
+    public static float[] Decorrelate(float[] x, float g = 0.6f)
+    {
+        var y = (float[])x.Clone();
+        foreach (float ms in new[] { 2.9f, 4.3f, 6.1f })
+        {
+            int d = Math.Max(1, (int)(Rate * ms / 1000));
+            var src = (float[])y.Clone();
+            for (int i = 0; i < y.Length; i++)
+                y[i] = -g * src[i] + (i >= d ? src[i - d] + g * y[i - d] : 0f);
+        }
+        return y;
+    }
+
+    /// <summary>
+    /// <paramref name="x"/> moved by <paramref name="semitones"/> and as long as it was: two taps
+    /// sliding along a 60 ms delay, each faded in and out as it wraps. Rough, which a layer under a
+    /// voice wants.
+    /// </summary>
+    public static float[] Shift(float[] x, float semitones)
+    {
+        double ratio = Math.Pow(2, semitones / 12.0);
+        int w = Rate * 60 / 1000;
+        var y = new float[x.Length];
+        for (int i = 0; i < x.Length; i++)
+        {
+            double ph = ((1 - ratio) * i / w) % 1.0;
+            if (ph < 0) ph += 1;
+            float sum = 0;
+            for (int tap = 0; tap < 2; tap++)
+            {
+                double q = (ph + tap * 0.5) % 1.0;
+                sum += At(x, i - q * w) * MathF.Sin(MathF.PI * (float)q);
+            }
+            y[i] = sum;
+        }
         return y;
     }
 

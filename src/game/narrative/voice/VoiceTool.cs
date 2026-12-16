@@ -27,7 +27,7 @@ public static class VoiceTool
             var v = MindVoices.For(m);
             Console.WriteLine($"voice {m.ModusMentisId} speaker={v.Speaker} speed={v.Speed:F2} semitones={v.Semitones:+0.00;-0.00} " +
                               $"organs={string.Join("+", m.Organs)} colours={string.Join(",", v.Colours.Select(c => c.Kind))} " +
-                              $"echo={v.EchoMs:F0}/{v.EchoMsRight:F0}ms skull={v.SkullSize:F2} whisper={v.WhisperMix:F2}");
+                              $"echo={v.EchoMs:F0}/{v.EchoMsRight:F0}ms skull={v.SkullSize:F2} whisper={v.WhisperMix:F2} breath={v.Breath:F2} swell={v.Swell:F2} ghost={v.Ghost:F2}");
         }
         var speakers = minds.Select(m => MindVoices.For(m).Speaker).Distinct().Count();
         Console.WriteLine($"speakers used: {speakers} for {minds.Count} minds");

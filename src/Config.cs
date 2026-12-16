@@ -1705,6 +1705,17 @@ public static class Config
         /// </summary>
         public const float ModelSpeed = 1.8f;
 
+        /// <summary>
+        /// How strong the shared inner-voice bus is (<c>MindVoices</c>, <c>InnerVoice</c>), 0 to 3:
+        /// 0 is the bus as it first was, the whispered double and the closed space sinking with the
+        /// echo while the voice spoke; as it rises they are kept under the words, louder, the space
+        /// smaller, the voice toned as the skull carries it, and three layers heard on one speaker as
+        /// well as two come in: breath in the voice, a swell into each word, a ghost an octave down.
+        /// 1.6 was a first try still heard as the voice in the room; 3 costs a third of the words a
+        /// recogniser hears. <c>--voice-inner &lt;x&gt;</c> sets it for one run.
+        /// </summary>
+        public static float Inner { get; set; } = 2f;
+
         /// <summary>CPU threads the speech model reads with. Two read a line in about a twentieth of its length.</summary>
         public static int Threads { get; set; } = 2;
 

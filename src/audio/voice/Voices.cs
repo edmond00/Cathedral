@@ -87,9 +87,12 @@ public sealed class VoiceLine
     /// <summary>
     /// The last word has been said and the pause after it waited out (<see cref="PauseAfter"/>), or
     /// nothing will be said at all: what is said next may begin. A text said a clause at a time
-    /// pauses between its clauses as a reader does, the longer at a full stop.
+    /// pauses between its clauses as a reader does, the longer at a full stop. The next clause's
+    /// swell into its first word (<see cref="VoiceClip.Lead"/>, the same for every clause of a mind)
+    /// is heard in that pause and shortens it, down to none.
     /// </summary>
-    public bool Through => Failed || _played && (Clip == null || Position >= Math.Min(Clip.Seconds, Clip.SpeechEnd + PauseAfter));
+    public bool Through => Failed || _played && (Clip == null
+        || Position >= Math.Min(Clip.Seconds, Clip.SpeechEnd + Math.Max(0, PauseAfter - Clip.Lead)));
 
     /// <summary>The pause after the text, by the mark it ends on: a full stop's is longer than a comma's.</summary>
     public double PauseAfter => PauseAfterText(Text) / Cathedral.Config.Voice.Tempo;

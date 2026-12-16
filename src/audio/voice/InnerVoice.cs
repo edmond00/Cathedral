@@ -7,9 +7,15 @@ namespace Cathedral.Audio.Voice;
 /// <summary>
 /// Turns what the speech model read into a mind's voice: the tape that moves its pitch, the colours
 /// of its organs, and the bus every mind shares, which is what makes it a voice inside the head
-/// rather than somebody in the room — a whispered double a few milliseconds behind it, a
-/// thought-echo on either side, and a small closed space, all three sinking while the voice speaks
-/// and blooming in its pauses, so the shared bus does not level the voices it is shared by.
+/// rather than somebody in the room — the voice half breathed (part of it its own whisper) and toned
+/// as the skull carries it (warmer under, less air over), a whispered double a few milliseconds
+/// behind it, wide round the head, a thought-echo on either side, a small closed space, the room
+/// played backwards rising into each word, and a ghost of the voice an octave down. Each layer
+/// around the voice sinks while it speaks by a duck of its own and blooms in its pauses: the echo
+/// almost away under the words, the whisper and the closed space kept under them. A layer heard
+/// only as width is lost on one speaker, which is why the breath, the swell and the ghost are
+/// there: without them a voice that its organs colour little still sounded like somebody speaking
+/// in the room. Ducked, the shared bus does not level the voices it is shared by.
 ///
 /// <para>Ported from the listening tests the voices were chosen on (the "Modus mentis voices" page),
 /// minus what cost too much for a first version: the formant shift and the frequency shifter.</para>
@@ -51,10 +57,22 @@ internal static class InnerVoice
         VoiceDsp.Finish(x);
         if (inserts.Count > 0) timeline = Warp(timeline, inserts);
 
+        // Room before the first word for the swell to rise in: the words move later by as much.
+        int lead = p.Swell > 0 ? (int)(Sr * LeadSeconds) : 0;
+        if (lead > 0)
+        {
+            var padded = new float[x.Length + lead];
+            Array.Copy(x, 0, padded, lead, x.Length);
+            x = padded;
+            double shift = lead / (double)Sr;
+            for (int i = 0; i < timeline.Count; i++)
+                timeline[i] = timeline[i] with { T0 = timeline[i].T0 + shift, T1 = timeline[i].T1 + shift };
+        }
+
         var (l, r) = Bus(x, p);
         FinishStereo(ref l, ref r);
         double speechEnd = timeline.Count > 0 ? timeline[^1].T1 : x.Length / (double)Sr;
-        return new VoiceClip(l, r, timeline, speechEnd, text);
+        return new VoiceClip(l, r, timeline, speechEnd, text, lead / (double)Sr);
     }
 
     // ── The colours ────────────────────────────────────────────────────────────
@@ -152,21 +170,9 @@ internal static class InnerVoice
             }
             case Colour.Layer:
             {
-                double ratio = Math.Pow(2, c.A / 12.0);
-                int w = Sr * 60 / 1000;
+                var sum = VoiceDsp.Shift(x, c.A);
                 var y = new float[x.Length];
-                for (int i = 0; i < x.Length; i++)
-                {
-                    double ph = ((1 - ratio) * i / w) % 1.0;
-                    if (ph < 0) ph += 1;
-                    float sum = 0;
-                    for (int tap = 0; tap < 2; tap++)
-                    {
-                        double q = (ph + tap * 0.5) % 1.0;
-                        sum += VoiceDsp.At(x, i - q * w) * MathF.Sin(MathF.PI * (float)q);
-                    }
-                    y[i] = (1 - c.B * 0.5f) * x[i] + c.B * sum;
-                }
+                for (int i = 0; i < x.Length; i++) y[i] = (1 - c.B * 0.5f) * x[i] + c.B * sum[i];
                 return y;
             }
             case Colour.Crush:
@@ -339,25 +345,54 @@ internal static class InnerVoice
 
     // ── The bus every mind shares ──────────────────────────────────────────────
 
+    /// <summary>Seconds of swell before a clip's first word (<see cref="VoiceClip.Lead"/>).</summary>
+    private const float LeadSeconds = 0.14f;
+
     private static (float[] L, float[] R) Bus(float[] x, VoiceProfile p)
     {
+        // A thought is half breathed: part of the voice is its own whisper, in the middle with it.
+        if (p.Breath > 0)
+        {
+            var b = VoiceDsp.Whisper(x, p.Seed ^ 31u);
+            var y = new float[x.Length];
+            for (int i = 0; i < x.Length; i++) y[i] = (1 - p.Breath) * x[i] + p.Breath * b[i];
+            x = y;
+        }
+
+        // Heard from inside: the skull carries the low of a voice and loses its air.
+        if (p.Near > 0)
+        {
+            x = (float[])x.Clone();
+            VoiceDsp.Biquad.LowShelf(220, Math.Min(5f, 3f * p.Near)).Run(x);
+            VoiceDsp.Biquad.HighShelf(5000, -Math.Min(7f, 4f * p.Near)).Run(x);
+        }
+
         int n = x.Length + (int)(Sr * 1.6);
         var l = new float[n];
         var r = new float[n];
+        var e = p.Duck > 0 || p.WhisperDuck > 0 || p.SkullDuck > 0 || p.Swell > 0 ? VoiceDsp.Envelope(x) : null;
+        float p95 = e != null ? VoiceDsp.Percentile(e, 95) + 1e-9f : 1f;
 
-        // A whispered double, a few milliseconds behind on each side.
+        // A whispered double, a few milliseconds behind, a different wave on each side.
         if (p.WhisperMix > 0)
         {
             var w = VoiceDsp.Band(VoiceDsp.Whisper(x, p.Seed ^ 29u), 1400, 9000);
+            var wr = VoiceDsp.Decorrelate(w);
             int dl = Sr * 17 / 1000, dr = Sr * 26 / 1000;
-            for (int i = 0; i < w.Length; i++) { l[i + dl] += p.WhisperMix * w[i]; r[i + dr] += p.WhisperMix * w[i]; }
+            var bl = new float[n];
+            var br = new float[n];
+            for (int i = 0; i < w.Length; i++) { bl[i + dl] = p.WhisperMix * w[i]; br[i + dr] = p.WhisperMix * wr[i]; }
+            Mix(l, r, bl, br, p.WhisperDuck, e, p95, x.Length);
         }
 
         // The thought-echo: band-passed repeats, a little apart on the two sides.
         if (p.EchoMix > 0)
         {
-            Echo(x, l, p.EchoMs, p.EchoFeedback, p.EchoMix);
-            Echo(x, r, p.EchoMsRight, p.EchoFeedback, p.EchoMix);
+            var bl = new float[n];
+            var br = new float[n];
+            Echo(x, bl, p.EchoMs, p.EchoFeedback, p.EchoMix);
+            Echo(x, br, p.EchoMsRight, p.EchoFeedback, p.EchoMix);
+            Mix(l, r, bl, br, p.Duck, e, p95, x.Length);
         }
 
         // The skull: a small dark room, a different reflection on each side.
@@ -365,23 +400,51 @@ internal static class InnerVoice
         {
             var wl = Room(x, p.SkullSize, p.Seed ^ 40u, reverse: false);
             var wr = Room(x, p.SkullSize, p.Seed ^ 43u, reverse: false);
-            for (int i = 0; i < Math.Min(n, wl.Length); i++) { l[i] += p.SkullMix * wl[i]; r[i] += p.SkullMix * wr[i]; }
+            var bl = new float[n];
+            var br = new float[n];
+            for (int i = 0; i < Math.Min(n, wl.Length); i++) { bl[i] = p.SkullMix * wl[i]; br[i] = p.SkullMix * wr[i]; }
+            Mix(l, r, bl, br, p.SkullDuck, e, p95, x.Length);
         }
 
-        // The layers sink while the voice speaks and bloom in its pauses.
-        if (p.Duck > 0)
+        // The swell: the room played backwards, rising into each word before it is said, a
+        // different reflection on each side, and sunk a little under the words it rises into.
+        if (p.Swell > 0)
         {
-            var e = VoiceDsp.Envelope(x);
-            float p95 = VoiceDsp.Percentile(e, 95) + 1e-9f;
-            for (int i = 0; i < x.Length; i++)
-            {
-                float g = 1 - p.Duck * Math.Clamp(e[i] / p95, 0f, 1f);
-                l[i] *= g; r[i] *= g;
-            }
+            var wl = Room(x, SwellSize, p.Seed ^ 50u, reverse: true);
+            var wr = Room(x, SwellSize, p.Seed ^ 53u, reverse: true);
+            var bl = new float[n];
+            var br = new float[n];
+            for (int i = 0; i < x.Length; i++) { bl[i] = p.Swell * wl[i]; br[i] = p.Swell * wr[i]; }
+            Mix(l, r, bl, br, SwellDuck, e, p95, x.Length);
+        }
+
+        // The ghost: the voice an octave down, dark and faint, in the middle under it.
+        if (p.Ghost > 0)
+        {
+            var g = VoiceDsp.LowPass(VoiceDsp.Shift(x, -12), 900);
+            float scale = p.Ghost * VoiceDsp.Rms(x) / (VoiceDsp.Rms(g) + 1e-9f);
+            for (int i = 0; i < x.Length; i++) { l[i] += scale * g[i]; r[i] += scale * g[i]; }
         }
 
         for (int i = 0; i < x.Length; i++) { l[i] += x[i]; r[i] += x[i]; }
         return (l, r);
+    }
+
+    /// <summary>The swell's room: long enough to rise, short enough not to blur the word before.</summary>
+    private const float SwellSize = 0.12f, SwellDuck = 0.6f;
+
+    /// <summary>
+    /// Adds a layer to the bus, sunk by <paramref name="duck"/> as the voice speaks (its envelope
+    /// against its own 95th percentile), and whole after the voice has ended.
+    /// </summary>
+    private static void Mix(float[] l, float[] r, float[] bl, float[] br, float duck, float[]? e, float p95, int voiced)
+    {
+        for (int i = 0; i < l.Length; i++)
+        {
+            float g = duck > 0 && e != null && i < voiced ? 1 - duck * Math.Clamp(e[i] / p95, 0f, 1f) : 1f;
+            l[i] += g * bl[i];
+            r[i] += g * br[i];
+        }
     }
 
     /// <summary>Repeats of <paramref name="x"/> every <paramref name="ms"/>, each band-passed again and lower by the feedback.</summary>

@@ -153,6 +153,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --voice-render <out.wav|dir> [--voice-mind id|all] [--voice-text t]  Read a text in a mind's voice to a WAV, with its timings; exit");
     Console.WriteLine("  --voice / --no-voice               The minds speak (default in play) / do not (default under --cli and --record)");
     Console.WriteLine("  --voice-threads <n>                CPU threads the speech model reads with (default 2)");
+    Console.WriteLine("  --voice-inner <x>                  How much of the shared inner-voice bus is kept under the words (0-3, default 2; 0 = as first made)");
     Console.WriteLine("  --area-art-tour <out.json> [filter] [ids] [hours] [all]");
     Console.WriteLine("                                     Build every kind of location and draw its outdoor areas' pictures against");
     Console.WriteLine("                                     their real surroundings, as the gallery's JSON (and <out>.spec.jsonl); exit");
@@ -358,6 +359,7 @@ if (args.Any(a => a == "--silent")) Cathedral.Config.Debug.Silent = true;
 // On in play; off for a script (--cli, --cli-script, --record), which would otherwise wait on every
 // voice to be read and said, unless --voice asks for it. --no-voice wins, and a shipped build keeps it.
 // --voice-threads n: the CPU threads the speech model reads with (default 2).
+// --voice-inner x: how strong the shared inner-voice bus is (0-3, default 2), for trials.
 {
     bool scripted = args.Any(a => a is "--cli" or "--cli-script" or "--record");
     Cathedral.Config.Voice.Enabled = !args.Contains("--no-voice") && (!scripted || args.Contains("--voice"));
@@ -365,6 +367,10 @@ if (args.Any(a => a == "--silent")) Cathedral.Config.Debug.Silent = true;
     int vt = Array.IndexOf(args, "--voice-threads");
     if (vt >= 0 && vt + 1 < args.Length && int.TryParse(args[vt + 1], out int threads))
         Cathedral.Config.Voice.Threads = Math.Clamp(threads, 1, 8);
+    int vi = Array.IndexOf(args, "--voice-inner");
+    if (vi >= 0 && vi + 1 < args.Length && float.TryParse(args[vi + 1], System.Globalization.NumberStyles.Float,
+                                                          System.Globalization.CultureInfo.InvariantCulture, out float inner))
+        Cathedral.Config.Voice.Inner = Math.Clamp(inner, 0f, 3f);
 }
 
 // --audio <winmm|openal>: which audio path. Default is the platform's own (WinMM on Windows, OpenAL

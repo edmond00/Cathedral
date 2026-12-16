@@ -25,16 +25,23 @@ public sealed class VoiceClip
     /// <summary>When the last word ends: the echoes and the room ring on after it, to <see cref="Seconds"/>.</summary>
     public double SpeechEnd { get; }
 
+    /// <summary>
+    /// Seconds of sound before the first word: the swell rising into it. Taken off the pause after
+    /// the clause before (<see cref="VoiceLine.Through"/>), so it does not slow the reading.
+    /// </summary>
+    public double Lead { get; }
+
     public int Frames => Left.Length;
     public double Seconds => Left.Length / (double)VoiceDsp.Rate;
 
-    internal VoiceClip(float[] left, float[] right, List<Span> spans, double speechEnd, string text)
+    internal VoiceClip(float[] left, float[] right, List<Span> spans, double speechEnd, string text, double lead = 0)
     {
         Left = left;
         Right = right;
         Spans = spans;
         SpeechEnd = speechEnd;
         Text = text;
+        Lead = lead;
     }
 
     /// <summary>
