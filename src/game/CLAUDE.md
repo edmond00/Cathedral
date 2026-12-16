@@ -1351,27 +1351,53 @@ height with a progress bar.
   on the clock, under the session's lock. Instant under `--cli` (not `--record`); the CLI's
   `preview=ready`, `advance` and `Busy` read `Ready`, so a `--record` waits for the typing as a
   player does. `inspect picture` reads `written=`.
-- **A mind's text is said aloud, and then the voice is the pace** (`src/audio/voice/`,
-  `src/game/narrative/voice/`). A segment a mind writes (`PreviewPart.Speaker`) is not begun on
-  screen while the model writes it: once `FinalizeSegment` has it whole, `Voices.Speak` reads it in
-  the mind's voice on a worker thread (Piper's libritts_r through sherpa-onnx, then
-  `InnerVoice`'s effects), and the segment waits for that too (`VoiceAllows`) — the picture draws,
-  the model finishes and the voice is made, in whatever order, and then the text and the voice
-  start together. `TextReveal.Advance` then shows each word as the voice reaches it
-  (`VoiceLine.CharsShown`, from the phrase timings the reading recorded, `VoiceClip.Spans`), so
-  they end together; voiced words make no tick. A voice that fails is written at the old pace.
+- **A mind's text is said aloud, a clause at a time, and the voice is the pace**
+  (`src/audio/voice/`, `src/game/narrative/voice/`). A segment a mind writes
+  (`PreviewPart.Speaker`) is cut into clauses as the model streams it (`NarrationClauses`: after
+  `, ; : . ! ? … — –` and a space, a clause under three words held for the next), and each clause
+  is sanitized, flavoured and handed to the box (`ILlmPreviewSink.OnClause`) the moment its mark
+  arrives. `Voices.Speak` reads each in the mind's voice on one worker thread, in order (Piper's
+  libritts_r through sherpa-onnx, then `InnerVoice`'s effects), so the next clause is being made
+  while this one plays: the first words are heard a clause after the model began, not after it
+  finished. The segment's clauses are one `SpokenSegment` (pieces of `(Start, VoiceLine)`); it
+  waits for its first piece (`VoiceAllows`), and `TextReveal.Advance` shows each word as the voice
+  reaches it (`VoiceLine.CharsShown`, from the phrase timings the reading recorded,
+  `VoiceClip.Spans`). A clause begins once the one before is `Through`: said, and the pause after
+  its mark waited out (`StopPause` 0.30 s after a full stop, `PartPause` 0.16, `CommaPause` 0.10,
+  divided by the tempo). `VoiceOut` mixes every line still playing, so one clause's echo rings under
+  the next. A piece that fails is written at the reading pace, and an open segment with no piece
+  left waits for the model. `FinalizeSegment` reconciles the pieces with the final text (`Reconcile`:
+  a text cut short, a refusal that ended it early) and closes the segment. Voiced words make no tick.
   **CONTINUE waits for the last word** (`Ready` needs `Written`). A click while the text is behind
-  shows it whole and the voice goes on; CONTINUE stops a voice that has not finished, with a 40 ms
-  fade (`StopVoices`), and leaves a finished one's echo to ring. **The music ducks** while a voice
-  plays (`VoiceOut.SpeakingChanged` → `AmbianceEngine`, ×`Config.Voice.MusicDuck`, held
-  `DuckHoldSeconds` after the last sample), and the asked-for volume is kept apart from the duck
-  so the Settings slider never fights it. Each mind's voice — speaker, pitch, speed, colours, echo
-  — is derived from its organs, moral level and memory type (`MindVoices.For`), the same in every
-  run; `--voice-audit` checks every organ has a family and colours. On in play, off under `--cli`
-  and `--record` unless `--voice`; `--no-voice` turns it off. Without `models/voice/` the minds stay
-  silent and everything is as before. What is not said: a part no mind writes (a person's line,
-  the scene box's look at the whole place, an outcome no mind narrates). `inspect voice`,
-  `wait hold`, `cli/system/voice_paces_text.cli`.
+  shows it whole and the voice goes on to the segment's end (where a conversation's next reply
+  follows, only the clause being said is finished); CONTINUE stops whatever is still mid-word, with a 40 ms fade
+  (`StopVoices`), and leaves a finished line's echo to ring. **The music ducks** while a voice plays
+  (`VoiceOut.SpeakingChanged` → `AmbianceEngine`, ×`Config.Voice.MusicDuck`, held
+  `DuckHoldSeconds` after the last sample), and the asked-for volume is kept apart from the duck so
+  the Settings slider never fights it. Each mind's voice — speaker, pitch, speed, colours, echo —
+  is derived from its organs, moral level and memory type (`MindVoices.For`), the same in every
+  run, and every mind is heard `Config.Voice.Tempo` (1.5) times faster than that (the pauses divided by
+  it, the model asked for `ModelSpeed` 1.8, since Piper's speed is not its pace: see the constant); `--voice-audit`
+  checks every organ has a family and colours. **Played at `Config.Voice.BaseGain` (0.6) times the
+  Settings VOICE slider** (`UserSettings.VoiceVolume`), and only while the Settings VOICE switch is on
+  (`UserSettings.VoiceEnabled`; `Voices.Enabled`), which `--voice` overrides for one run. On in play,
+  off under `--cli` and `--record` unless `--voice`; `--no-voice` turns it off. Without
+  `models/voice/` the minds stay silent and everything is as before. **The scene box is said too**:
+  `TellSceneAsync` gives the part its mind as `Speaker`, so the look at the whole place is read in
+  that mind's voice (the scene opened again from the eye is not). What is not said: a part no mind
+  writes (a person's line, an outcome no mind narrates). `inspect voice` (`pieces=` is the clause
+  count), `wait hold`, `cli/system/voice_paces_text.cli`.
+- **Nothing judges the text but a list of words.** A text a mind writes goes through
+  `TextSanitizationPipeline.Sanitize`, which is `ForbiddenWordsDictionary.Apply` (Layer 1: a
+  hand-written table of anachronisms and their period words) and nothing else, synchronously, a
+  clause at a time. There were two more layers, a named-entity recogniser for real-world names and a
+  spotter of anachronistic terms, and a hit on either sent the whole text back to the model in a slot
+  of its own to be rewritten: a second generation before the text could be shown, and before the first
+  word could be said. They are gone with their tables (`SpottedTerms`, `CommonWordLexicon`); a word
+  that slips through is added to the list (`--forbidden-words-audit`, `--forbidden-words-scan`).
+  An observation that addresses "you" or claims to be the person observed still ends before the
+  offending clause (`PersonaRewriter.LeavesTheObservation`), and the neutral text stands in when
+  that leaves nothing.
 - **Every step and every word ticks, and nothing cuts a tick off.** A picture used to tick when
   28 ms had passed since the last tick, which at sixty frames a second missed one step in two, and
   the text used the hover tick on a frame new text streamed in, a burst at a time; and on Windows

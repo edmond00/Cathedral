@@ -84,6 +84,32 @@ public sealed class VoiceLine
     /// <summary>The last word has been said (the echoes may ring on).</summary>
     public bool Finished => _played && (Clip == null || Position >= Clip.SpeechEnd);
 
+    /// <summary>
+    /// The last word has been said and the pause after it waited out (<see cref="PauseAfter"/>), or
+    /// nothing will be said at all: what is said next may begin. A text said a clause at a time
+    /// pauses between its clauses as a reader does, the longer at a full stop.
+    /// </summary>
+    public bool Through => Failed || _played && (Clip == null || Position >= Math.Min(Clip.Seconds, Clip.SpeechEnd + PauseAfter));
+
+    /// <summary>The pause after the text, by the mark it ends on: a full stop's is longer than a comma's.</summary>
+    public double PauseAfter => PauseAfterText(Text) / Cathedral.Config.Voice.Tempo;
+
+    internal static double PauseAfterText(string text)
+    {
+        int i = text.Length - 1;
+        while (i >= 0 && (char.IsWhiteSpace(text[i]) || text[i] is '"' or '\'' or '”' or '’' or ')' or '»')) i--;
+        if (i < 0) return CommaPause;
+        return text[i] switch
+        {
+            '.' or '!' or '?' or '…' => StopPause,
+            ';' or ':' or '—' or '–' => PartPause,
+            _ => CommaPause,
+        };
+    }
+
+    /// <summary>Seconds of quiet after a sentence, after a semicolon, colon or dash, and after a comma, at the model's own pace (<see cref="Config.Voice.Tempo"/> divides them).</summary>
+    internal const float StopPause = 0.30f, PartPause = 0.16f, CommaPause = 0.10f;
+
     internal bool TryBegin() => Volatile.Read(ref _state) == Waiting;
 
     internal void Done(VoiceClip? clip, long ms)
@@ -106,13 +132,29 @@ public static class Voices
     private static Thread? _worker;
     private static readonly object Gate = new();
 
-    /// <summary>Whether a text written by a mind is said aloud: the setting, the flags, and a model to say it with.</summary>
-    public static bool Enabled => Config.Voice.Enabled && VoiceModel.Problem == null;
+    /// <summary>
+    /// Whether a text written by a mind is said aloud: the flags (<see cref="Config.Voice.Enabled"/>),
+    /// the player's setting (<see cref="UserSettings.VoiceEnabled"/>, which <c>--voice</c> overrides
+    /// for a run), and a model to say it with.
+    /// </summary>
+    public static bool Enabled => Wanted && VoiceModel.Problem == null;
+
+    private static bool Wanted => Config.Voice.Enabled && (UserSettings.VoiceEnabled || Config.Voice.Forced);
+
+    /// <summary>
+    /// The volume the voices are played at, 0..1: the player's VOICE slider
+    /// (<see cref="UserSettings.VoiceVolume01"/>) over <see cref="Config.Voice.BaseGain"/>, the level a
+    /// voice sits at under the music at full slider. Read as each block is filled, so a change is heard at once.
+    /// </summary>
+    public static float Volume => Config.Voice.BaseGain * UserSettings.VoiceVolume01;
+
+    /// <summary>Stops every voice playing, faded: the player turned the voices off.</summary>
+    public static void StopAll() => VoiceOut.StopAll();
 
     /// <summary>Loads the model on the worker, so the first text does not wait for it. Nothing if voices are off.</summary>
     public static void Warm()
     {
-        if (!Config.Voice.Enabled) return;
+        if (!Wanted) return;
         Post(() => { if (VoiceModel.Ensure()) VoiceOut.EnsureOpen(); });
     }
 
@@ -169,7 +211,7 @@ public static class Voices
     {
         if (!VoiceModel.Ensure()) return null;
         double tape = Math.Pow(2, p.Semitones / 12.0);
-        float speed = (float)(p.Speed / tape);
+        float speed = (float)(p.Speed * Cathedral.Config.Voice.ModelSpeed / tape);
         int rate = VoiceModel.SampleRate;
         var pieces = new List<float[]>();
         var spans = new List<VoiceClip.Span>();
@@ -187,7 +229,7 @@ public static class Voices
             pos += y.Length;
             if (k < phrases.Count - 1)
             {
-                var gap = new float[(int)(pause * tape * rate)];
+                var gap = new float[(int)(pause / Cathedral.Config.Voice.Tempo * tape * rate)];
                 pieces.Add(gap);
                 pos += gap.Length;
             }
@@ -219,11 +261,11 @@ public static class Voices
             int j = i;
             while (j + 1 < text.Length && (text[j + 1] is '.' or '!' or '?' or '…' or '"' or '\'' or '”' or '’' or ')')) j++;
             if (j + 1 < text.Length && !char.IsWhiteSpace(text[j + 1]) && !part) { i = j; continue; }
-            Add(list, text, start, j + 1, stop ? 0.30f : 0.16f);
+            Add(list, text, start, j + 1, stop ? VoiceLine.StopPause : VoiceLine.PartPause);
             start = j + 1;
             i = j;
         }
-        Add(list, text, start, text.Length, 0.30f);
+        Add(list, text, start, text.Length, VoiceLine.StopPause);
         return list;
     }
 

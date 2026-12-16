@@ -1,12 +1,16 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
-using System.Threading;
 
 namespace Cathedral.Audio.Voice;
 
 /// <summary>
 /// Plays the minds' voices: a stream of its own beside the music's (waveOut on Windows, OpenAL
-/// elsewhere, <see cref="PcmStreams"/>), opened on the first voice and kept, one line at a time.
+/// elsewhere, <see cref="PcmStreams"/>), opened on the first voice and kept.
+///
+/// <para>A text is said a clause at a time, each clause a line of its own, so several lines are
+/// mixed at once: a clause's echoes ring on under the next. A line cut short while it still speaks
+/// (stopped, or another begun over it) is faded out over 40 ms, never cut.</para>
 ///
 /// <para>It knows when what it plays is heard: a block is filled a queue's depth before it reaches
 /// the speakers, so a line's first sample is heard that long after it was filled, and the text on
@@ -14,8 +18,8 @@ namespace Cathedral.Audio.Voice;
 ///
 /// <para>It says when a voice is speaking (<see cref="SpeakingChanged"/>), so the music can make room:
 /// raised as a line starts and again <see cref="Config.Voice.DuckHoldSeconds"/> after the last one
-/// ends, so the music does not swell back between two lines said one after the other. Raised on the
-/// stream's thread or the caller's; handlers must be thread-safe and quick.</para>
+/// ends, so the music does not swell back between two clauses or two lines said one after the other.
+/// Raised on the stream's thread or the caller's; handlers must be thread-safe and quick.</para>
 /// </summary>
 internal static class VoiceOut
 {
@@ -24,17 +28,23 @@ internal static class VoiceOut
     private static bool _opened;
     private static long _openedAt;
 
-    // The line playing, how far it is filled, and when its first sample is heard (Stopwatch ticks).
-    private static volatile VoiceLine? _line;
-    // The line whose last block is filled and still in the queue: heard on the same clock until then.
-    private static VoiceLine? _ending;
-    // A line cut short by the next one (its echoes still ringing): faded out under it, not cut.
-    private static VoiceLine? _tail;
-    private static int _tailFilled, _tailFade;
-    private static int _filled;
-    private static long _heardFrom;
-    private static long _quietSince;  // when the last line finished filling, for the hold
-    private static int _fadeLeft = -1; // frames left of a stopped line's fade; -1 while it plays on
+    /// <summary>A line being played: how far it is filled, when it is heard, its fade.</summary>
+    private sealed class Playing
+    {
+        public Playing(VoiceLine line, VoiceClip clip) { Line = line; Clip = clip; }
+        public readonly VoiceLine Line;
+        public readonly VoiceClip Clip;
+        public int Filled;
+        public long HeardFrom;    // Stopwatch ticks when its first sample is heard; 0 until it is filled
+        public long HeardTo;      // ... and its last, once all of it is filled
+        public int FadeLeft = -1; // frames left of a stopped line's fade; -1 while it plays on
+
+        public bool AllFilled => Filled >= Clip.Frames || FadeLeft == 0;
+        public bool Stopped => FadeLeft >= 0;
+    }
+
+    private static readonly List<Playing> _playing = new();
+    private static long _quietSince;  // when the last line is heard to its end, for the hold
     private const int FadeFrames = VoiceDsp.Rate * 40 / 1000;
     private static volatile bool _speaking;
 
@@ -43,42 +53,48 @@ internal static class VoiceOut
 
     public static bool Speaking => _speaking;
 
-    /// <summary>The volume voices are played at, 0..1.</summary>
-    public static float Volume { get; set; } = 1f;
-
     /// <summary>Whether there is a device to play on (false under --silent and with no output).</summary>
     public static bool HasOutput => _stream != null;
 
     public static void Play(VoiceLine line)
     {
+        if (line.Clip is not { } clip) return;
         EnsureOpen();
         lock (Gate)
         {
-            if (_line is { Clip: { } oc } old && old != line && _filled < oc.Frames)
-            {
-                _tail = old;
-                _tailFilled = _filled;
-                _tailFade = _fadeLeft >= 0 ? _fadeLeft : FadeFrames;
-            }
-            _filled = 0;
-            _heardFrom = 0;
-            _fadeLeft = -1;
-            _ending = null;
-            _line = line;
+            // Two voices never speak at once: a line still saying its words is faded under the new
+            // one. One whose words are said rings on under it.
+            long now = Stopwatch.GetTimestamp();
+            foreach (var p in _playing)
+                if (!p.Stopped && p.Line != line && StillSpeaking(p, now))
+                    p.FadeLeft = FadeFrames;
+            if (_stream != null && !_playing.Exists(p => p.Line == line))
+                _playing.Add(new Playing(line, clip));
         }
         SetSpeaking(true);
     }
 
     public static void Stop(VoiceLine line)
     {
+        bool quiet = false;
         lock (Gate)
         {
-            if (_ending == line) { _ending = null; return; }   // already filled; the queue cannot be called back
-            if (_line != line) return;
-            if (_stream == null) { _line = null; _quietSince = Stopwatch.GetTimestamp(); }
+            var p = _playing.Find(e => e.Line == line);
+            if (p == null) quiet = _stream == null;
+            // Already filled: the queue cannot be called back, and it is heard to its end.
+            else if (p.AllFilled) _playing.Remove(p);
             // Not cut: faded out over a few tens of milliseconds, a queue later.
-            else if (_fadeLeft < 0) _fadeLeft = FadeFrames;
+            else if (!p.Stopped) p.FadeLeft = FadeFrames;
         }
+        if (quiet) SetSpeaking(false);
+    }
+
+    /// <summary>Fades out every line playing: the voices were turned off.</summary>
+    public static void StopAll()
+    {
+        lock (Gate)
+            foreach (var p in _playing)
+                if (!p.AllFilled && !p.Stopped) p.FadeLeft = FadeFrames;
         if (_stream == null) SetSpeaking(false);
     }
 
@@ -89,10 +105,10 @@ internal static class VoiceOut
         lock (Gate)
         {
             double end = line.Clip?.Seconds ?? 0;
-            bool heard = _line == line && _fadeLeft < 0 || _ending == line;
-            if (!heard) return end;                                                   // finished, or stopped
-            if (_heardFrom == 0) return 0;
-            return Math.Clamp(Stopwatch.GetElapsedTime(_heardFrom).TotalSeconds, 0, end);
+            var p = _playing.Find(e => e.Line == line);
+            if (p == null || p.Stopped) return end;                                   // heard through, or stopped
+            if (p.HeardFrom == 0) return 0;
+            return Math.Clamp(Stopwatch.GetElapsedTime(p.HeardFrom).TotalSeconds, 0, end);
         }
     }
 
@@ -101,9 +117,7 @@ internal static class VoiceOut
     {
         lock (Gate)
         {
-            _line = null;
-            _ending = null;
-            _tail = null;
+            _playing.Clear();
             _stream?.Dispose();
             _stream = null;
         }
@@ -122,6 +136,10 @@ internal static class VoiceOut
         }
     }
 
+    /// <summary>Whether a line is still saying its words, by what is heard of it.</summary>
+    private static bool StillSpeaking(Playing p, long now)
+        => p.HeardFrom == 0 || (now - p.HeardFrom) / (double)Stopwatch.Frequency < p.Clip.SpeechEnd;
+
     /// <summary>The time a block filled now waits in the queue before it is heard.</summary>
     private static double QueueSeconds()
         => PcmStreams.Depth(Stopwatch.GetElapsedTime(_openedAt).TotalSeconds) * PcmStreams.Frames / (double)VoiceDsp.Rate;
@@ -133,48 +151,42 @@ internal static class VoiceOut
         bool ended = false;
         lock (Gate)
         {
-            if (_tail?.Clip is { } tc)
+            long now = Stopwatch.GetTimestamp();
+            long queue = (long)(QueueSeconds() * Stopwatch.Frequency);
+            float v = Voices.Volume;
+            bool filling = false;
+            foreach (var p in _playing)
             {
-                float tv = Volume;
-                int m = Math.Min(frames, Math.Min(tc.Frames - _tailFilled, _tailFade));
-                for (int i = 0; i < m; i++)
-                {
-                    float g = tv * (_tailFade - i) / (float)FadeFrames;
-                    left[i] += tc.Left[_tailFilled + i] * g;
-                    right[i] += tc.Right[_tailFilled + i] * g;
-                }
-                _tailFilled += m;
-                _tailFade -= m;
-                if (_tailFade <= 0 || _tailFilled >= tc.Frames) _tail = null;
-            }
-            var line = _line;
-            var clip = line?.Clip;
-            if (clip != null)
-            {
-                if (_filled == 0)
-                    _heardFrom = Stopwatch.GetTimestamp() + (long)(QueueSeconds() * Stopwatch.Frequency);
-                int n = Math.Min(frames, clip.Frames - _filled);
-                float v = Volume;
-                if (_fadeLeft >= 0) n = Math.Min(n, _fadeLeft);
+                if (p.AllFilled) continue;
+                if (p.Filled == 0) p.HeardFrom = now + queue;
+                var clip = p.Clip;
+                int n = Math.Min(frames, clip.Frames - p.Filled);
+                if (p.FadeLeft >= 0) n = Math.Min(n, p.FadeLeft);
                 for (int i = 0; i < n; i++)
                 {
-                    float g = _fadeLeft >= 0 ? v * (_fadeLeft - i) / (float)FadeFrames : v;
-                    left[i] += clip.Left[_filled + i] * g;
-                    right[i] += clip.Right[_filled + i] * g;
+                    float g = p.FadeLeft >= 0 ? v * (p.FadeLeft - i) / (float)FadeFrames : v;
+                    left[i] += clip.Left[p.Filled + i] * g;
+                    right[i] += clip.Right[p.Filled + i] * g;
                 }
-                _filled += n;
-                if (_fadeLeft >= 0) _fadeLeft -= n;
-                if (_filled >= clip.Frames || _fadeLeft == 0)
+                p.Filled += n;
+                if (p.FadeLeft >= 0) p.FadeLeft -= n;
+                if (p.AllFilled)
                 {
-                    _ending = _fadeLeft < 0 ? line : null;
-                    _line = null;
                     // Heard a queue later than filled: the hold runs from then.
-                    _quietSince = Stopwatch.GetTimestamp() + (long)(QueueSeconds() * Stopwatch.Frequency);
+                    p.HeardTo = now + queue;
+                    _quietSince = Math.Max(_quietSince, p.HeardTo);
                 }
+                else filling = true;
             }
-            else if (_speaking && _quietSince != 0
-                     && Stopwatch.GetTimestamp() - _quietSince > Config.Voice.DuckHoldSeconds * Stopwatch.Frequency)
-                ended = true;
+            // A line is let go once its last sample is heard, a stopped one at once: its position
+            // then reads as its end.
+            _playing.RemoveAll(p => p.AllFilled && (p.Stopped || now >= p.HeardTo));
+            if (filling) _quietSince = 0;
+            else if (_speaking)
+            {
+                if (_quietSince == 0) _quietSince = now;
+                ended = now - _quietSince > Config.Voice.DuckHoldSeconds * Stopwatch.Frequency;
+            }
         }
         if (ended) SetSpeaking(false);
     }
@@ -183,7 +195,7 @@ internal static class VoiceOut
     {
         if (_speaking == on) return;
         _speaking = on;
-        if (on) _quietSince = 0;
+        if (on) lock (Gate) _quietSince = 0;
         try { SpeakingChanged?.Invoke(on); }
         catch (Exception ex) { Console.WriteLine($"[voice] speaking handler: {ex.GetType().Name}: {ex.Message}"); }
     }

@@ -17,7 +17,7 @@ public readonly record struct PreviewSegment(string Text);
 /// </summary>
 public readonly record struct PreviewSnapshot(bool Active, string Title, IReadOnlyList<PreviewSegment> Segments, bool Complete,
                                               ScenePicture? Picture = null, bool Written = true, TextReveal? Reveal = null,
-                                              VoiceLine? Voice = null)
+                                              PreviewVoice? Voice = null)
 {
     /// <summary>
     /// Whether CONTINUE may be offered: the text is written by the model and shown on screen
@@ -35,6 +35,12 @@ public readonly record struct PreviewSnapshot(bool Active, string Title, IReadOn
     public string DisplayText => string.Join("\n", Segments.Select(s => s.Text));
     public static readonly PreviewSnapshot Inactive = new(false, "", System.Array.Empty<PreviewSegment>(), false);
 }
+
+/// <summary>
+/// The voice of the segment a preview box is showing, as the CLI reads it: its clauses' lines (see
+/// <see cref="SpokenSegment"/>) and whether the model has finished it.
+/// </summary>
+public sealed record PreviewVoice(IReadOnlyList<VoiceLine> Lines, bool Closed);
 
 /// <summary>
 /// Drives the live "text being generated" preview box shown over the narration/dialogue menu while an
@@ -119,12 +125,12 @@ public sealed class LlmPreviewSession
         lock (_lock)
         {
             var part = new PreviewPart(title, _lock, accumulate, linePrefix, transform);
+            part.Speaker = mind;
             if (!accumulate) part.StartSegment();
             // The same mind going on from the part before keeps its picture standing: it is shown
             // whole, not drawn again from the black.
             if (art != null)
                 part.Picture = new ScenePicture(art, mind!.DisplayName, whole: _lastMind == mind.ModusMentisId) { Mind = mind.ModusMentisId };
-            part.Speaker = mind;
             _lastMind = mind?.ModusMentisId;
             _active = true;
             _lastTitle = title;
@@ -223,19 +229,23 @@ public sealed class PreviewPart
     // are each in the voice of their own mind, and the box shows the one being shown, not the one
     // the model has reached.
     private readonly List<(string Title, ScenePicture? Picture)> _finalizedLooks = new();
-    // The voice each finalized segment is said in (null: not said aloud), begun as the model finishes
-    // it; the segment is written as it is said (TextReveal).
-    private readonly List<VoiceLine?> _finalizedVoices = new();
-    private string _liveTail = "";               // gated, whole-word text of the segment being streamed
+    // The voice each finalized segment is said in, a clause at a time (null: not said aloud); the
+    // segment is written as it is said (TextReveal).
+    private readonly List<SpokenSegment?> _finalizedVoices = new();
+    private string _liveTail = "";               // the text of the segment being streamed, as it is shown
     private bool _open;                          // a segment is begun and not yet finalized
     private readonly TextReveal _reveal = new(); // the pace the text is shown at, apart from the model's
 
-    // Active-segment incremental accumulation state (the model's raw streamed text).
+    // The segment being streamed. Said aloud, it is shown and said a clause at a time as the clauses
+    // come (OnClause), and the tokens are not shown; read only, it is shown a whole word at a time
+    // as the tokens come, through the same words of the world the clauses go through.
+    private bool _liveSpoken;
+    private SpokenSegment? _liveVoice;
+    private readonly StringBuilder _liveClauses = new();
     private readonly StringBuilder _rawStream = new();
     private string _lastSeenCandidate = "";
-    private bool _frozen;                          // a forbidden term appeared → stop updating until finalize
     private IReadOnlySet<string>? _sourceVocabulary;
-    private Sanitizer.PersonaFlavour? _flavour; // words this request supplied → never a detection hit
+    private Sanitizer.PersonaFlavour? _flavour;
 
     public PreviewPart(string title, object lockObj, bool accumulate, string linePrefix, Func<string, string>? transform = null)
     {
@@ -269,8 +279,8 @@ public sealed class PreviewPart
     /// </summary>
     internal ModusMentis? Speaker { get; set; }
 
-    /// <summary>Whether the segment being streamed will be said aloud: held off the screen until it is.</summary>
-    private bool LiveSpoken => Speaker != null && Voices.Enabled;
+    /// <summary>Whether a segment begun now is said aloud: a mind writes it, and the voices are on.</summary>
+    private bool SpeakerSpeaks => Speaker != null && Voices.Enabled;
 
     public bool IsComplete { get { lock (_lock) return _complete; } }
     internal Action? CommitAction { get { lock (_lock) return _commit; } }
@@ -306,23 +316,31 @@ public sealed class PreviewPart
 
     /// <summary>
     /// Whether segment <paramref name="i"/> may be begun on screen as far as its voice goes: a segment
-    /// said aloud waits until the model has finished it and its voice is made (or has failed, and
-    /// it is only written); one no mind says waits for nothing.
+    /// said aloud waits until its first clause is written by the model and its voice made (or failed,
+    /// and it is only written); the clauses after it are said as they come. One no mind says waits
+    /// for nothing.
     /// </summary>
     private bool VoiceAllows(int i)
-        => i < _finalizedVoices.Count ? _finalizedVoices[i]?.Settled ?? true : !LiveSpoken;
+    {
+        if (!Voices.Enabled || VoiceOf(i) is not { } v) return true;
+        return v.Pieces.Count > 0 ? v.Pieces[0].Line.Settled : v.Closed;
+    }
 
-    private VoiceLine? VoiceOf(int i) => i < _finalizedVoices.Count ? _finalizedVoices[i] : null;
+    /// <summary>The voice of segment <paramref name="i"/>: a finalized one's, or the one being streamed.</summary>
+    private SpokenSegment? VoiceOf(int i)
+        => i < _finalizedVoices.Count ? _finalizedVoices[i] : i == _finalizedVoices.Count && _open ? _liveVoice : null;
 
     /// <summary>
     /// Stops what this part is saying and gives up what it has not begun to say: the part is
-    /// continued past or thrown away. A voice whose last word is said is left to ring out.
+    /// continued past or thrown away. A clause whose last word is said is left to ring out.
     /// </summary>
     internal void StopVoices()
     {
         lock (_lock)
-            foreach (var v in _finalizedVoices)
-                if (v != null && !v.Finished) v.Stop();
+        {
+            foreach (var v in _finalizedVoices) v?.Stop();
+            _liveVoice?.Stop();
+        }
     }
 
     /// <summary>
@@ -350,7 +368,8 @@ public sealed class PreviewPart
                 int n = _reveal.ShownOf(i, texts[i]);
                 if (n > 0) shown.Add(new PreviewSegment(texts[i][..n]));
             }
-            var voice = texts.Count == 0 ? null : VoiceOf(Math.Min(_reveal.Segment, texts.Count - 1));
+            var spoken = texts.Count == 0 ? null : VoiceOf(Math.Min(_reveal.Segment, texts.Count - 1));
+            var voice = spoken == null ? null : new PreviewVoice(spoken.Pieces.ConvertAll(p => p.Line), spoken.Closed);
             return new PreviewSnapshot(true, look.Title, shown, _complete, look.Picture, all, _reveal, voice);
         }
     }
@@ -420,7 +439,9 @@ public sealed class PreviewPart
             _rawStream.Clear();
             _lastSeenCandidate = "";
             _liveTail = "";
-            _frozen = false;
+            _liveClauses.Clear();
+            _liveSpoken = SpeakerSpeaks;
+            _liveVoice = _liveSpoken ? new SpokenSegment() : null;
             _sourceVocabulary = null;   // each segment declares its own (see SetSourceVocabulary)
             _flavour = null;            // and its own voice (see SetFlavour)
         }
@@ -434,41 +455,71 @@ public sealed class PreviewPart
 
     /// <summary>
     /// The words the request feeding this segment handed the model. Set by the rewriter right after the
-    /// segment is started and before the first token, so the live gate exempts exactly what the
-    /// committed sanitizer will (see <see cref="ILlmPreviewSink.OnSourceVocabulary"/>).
+    /// segment is started and before the first token, so the words shown live are replaced exactly as
+    /// the final text's are (see <see cref="ILlmPreviewSink.OnSourceVocabulary"/>).
     /// </summary>
     internal void SetSourceVocabulary(IReadOnlySet<string>? vocabulary)
     {
         lock (_lock) _sourceVocabulary = vocabulary;
     }
 
-    /// <summary>Feed one raw token delta: accumulate the growing text and gate it on whole words + the
-    /// sanitizer. Persona rewrites stream as raw text (no JSON envelope), so the stream is the growing
-    /// sentence directly.</summary>
+    /// <summary>
+    /// Feed one raw token delta: accumulate the growing text and show it to its last whole word,
+    /// through the forbidden words and the mind's register as the final text goes. Persona rewrites
+    /// stream as raw text (no JSON envelope), so the stream is the growing sentence directly. A
+    /// segment said aloud shows its clauses instead (<see cref="FeedClause"/>).
+    /// </summary>
     internal void FeedToken(string raw)
     {
         lock (_lock)
         {
+            if (!_open || _liveSpoken) return;
             _rawStream.Append(raw);
-            if (_frozen) return;
-
             string candidate = UpToLastWordBoundary(_rawStream.ToString());
             if (candidate.Length == 0 || candidate == _lastSeenCandidate) return;
             _lastSeenCandidate = candidate;
-
-            // Layer 1 (deterministic replacement) then Layers 2/3 detection — no LLM rewrite here.
-            // Detection runs on the pre-transform text (as the committed sanitizer does); the transform
-            // (e.g. placeholder → real name) is applied only to what is displayed.
-            string layered = ForbiddenWordsDictionary.Apply(candidate, _sourceVocabulary);
-            var (anach, names) = TextSanitizationPipeline.Detect(layered, _sourceVocabulary);
-            if (anach.Count == 0 && names.Count == 0)
-                _liveTail = Display((_flavour?.Apply(layered, _sourceVocabulary) ?? layered).TrimEnd());
-            else
-                _frozen = true; // keep the last clean tail; the flagged word never shows
+            string layered = TextSanitizationPipeline.Sanitize(candidate, _sourceVocabulary, log: false);
+            _liveTail = Display((_flavour?.Apply(layered, _sourceVocabulary) ?? layered).TrimEnd());
         }
     }
 
-    /// <summary>Finalize the active segment with its authoritative post-sanitizer text.</summary>
+    /// <summary>
+    /// One clause of the segment being streamed, as it will stay: shown, and its voice begun at once
+    /// on the voice worker, which reads it while the model writes the next.
+    /// </summary>
+    internal void FeedClause(string clause)
+    {
+        lock (_lock)
+        {
+            if (!_open || !_liveSpoken || string.IsNullOrEmpty(clause)) return;
+            _liveClauses.Append(clause);
+            string before = _liveTail;
+            string now = Display(_liveClauses.ToString());
+            _liveTail = now;
+            AddPieces(_liveVoice!, now, now.StartsWith(before, StringComparison.Ordinal) ? before.Length : CommonPrefix(before, now));
+        }
+    }
+
+    /// <summary>
+    /// The voices of <paramref name="text"/> from <paramref name="from"/> on, a clause at a time, each
+    /// read as it is shown, names and all: one clause when it is fed as one, several when a text came
+    /// whole (the playground, a fallback).
+    /// </summary>
+    private void AddPieces(SpokenSegment voice, string text, int from)
+    {
+        if (Speaker == null) return;
+        foreach (var (at, clause) in NarrationClauses.Split(text[from..]))
+        {
+            int start = from + at;
+            while (start < text.Length && char.IsWhiteSpace(text[start])) start++;
+            string said = clause.Trim();
+            if (!said.Any(char.IsLetterOrDigit)) continue;   // a mark alone is shown with the clause before
+            if (Voices.Speak(said, MindVoices.For(Speaker), Speaker.ModusMentisId) is { } line)
+                voice.Pieces.Add((start, line));
+        }
+    }
+
+    /// <summary>Finalize the active segment with its authoritative text.</summary>
     internal void FinalizeSegment(string finalText)
     {
         lock (_lock)
@@ -479,17 +530,70 @@ public sealed class PreviewPart
                 _finalizedSegments.Clear(); _finalizedLooks.Clear(); _finalizedVoices.Clear();
             }
             string shown = Display(finalText);
+            SpokenSegment? voice = null;
+            if (_liveSpoken)
+            {
+                voice = _liveVoice ?? new SpokenSegment();
+                Reconcile(voice, _liveTail, shown);
+                voice.Closed = true;
+            }
             _finalizedSegments.Add(shown);
             _finalizedLooks.Add((_title, Picture));
-            // The model has finished: the voice is begun now, on the voice worker, while the picture
-            // may still be drawing. Read exactly what will be shown, the names as they are shown.
-            _finalizedVoices.Add(LiveSpoken ? Voices.Speak(shown, MindVoices.For(Speaker!), Speaker!.ModusMentisId) : null);
+            _finalizedVoices.Add(voice);
             _open = false;
             _liveTail = "";
-            _frozen = false;
+            _liveClauses.Clear();
+            _liveVoice = null;
             _rawStream.Clear();
             _lastSeenCandidate = "";
         }
+    }
+
+    /// <summary>
+    /// The voice of a segment the model has finished, brought in line with its final text. Normally
+    /// the clauses already said are that text but for its end ("..." where a text cut short stops):
+    /// nothing to do. Where the final text parts from them (a text that came whole, the neutral line
+    /// used in place of a rewrite), the clauses past where they part are given up and the rest of the
+    /// final text is said a clause at a time.
+    /// </summary>
+    private void Reconcile(SpokenSegment voice, string streamed, string final)
+    {
+        int p = CommonPrefix(streamed, final);
+        var pieces = voice.Pieces;
+        while (pieces.Count > 0 && pieces[^1].Start >= p)
+        {
+            pieces[^1].Line.Stop();
+            pieces.RemoveAt(pieces.Count - 1);
+        }
+        int from = 0;
+        if (pieces.Count > 0)
+        {
+            var (start, line) = pieces[^1];
+            // The last clause kept says what the final text says from there, but for its marks.
+            if (Letters(line.Text) == Letters(final[Math.Min(start, final.Length)..])) return;
+            if (line.Started)
+            {
+                // Already said, and what it says can no longer change: only what the final text
+                // goes on to say after it is still to be said.
+                int end = Math.Min(final.Length, start + line.Text.Length);
+                if (final[end..].Any(char.IsLetterOrDigit)) AddPieces(voice, final, end);
+                return;
+            }
+            line.Stop();
+            pieces.RemoveAt(pieces.Count - 1);
+            from = start;
+        }
+        AddPieces(voice, final, from);
+    }
+
+    private static string Letters(string s)
+        => new string(s.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
+
+    private static int CommonPrefix(string a, string b)
+    {
+        int n = Math.Min(a.Length, b.Length), i = 0;
+        while (i < n && a[i] == b[i]) i++;
+        return i;
     }
 
     // ── Word-boundary helper ─────────────────────────────────────────────────────
@@ -526,6 +630,7 @@ internal sealed class PreviewSegmentSink : ILlmPreviewSink
     public PreviewSegmentSink(PreviewPart part) => _part = part;
     public void OnToken(string rawToken) => _part.FeedToken(rawToken);
     public void OnComplete(string finalText) => _part.FinalizeSegment(finalText);
+    public void OnClause(string clause) => _part.FeedClause(clause);
     public void OnSourceVocabulary(IReadOnlySet<string>? vocabulary) => _part.SetSourceVocabulary(vocabulary);
     public void OnFlavour(Sanitizer.PersonaFlavour? flavour) => _part.SetFlavour(flavour);
 }

@@ -359,6 +359,7 @@ if (args.Any(a => a == "--silent")) Cathedral.Config.Debug.Silent = true;
 {
     bool scripted = args.Any(a => a is "--cli" or "--cli-script" or "--record");
     Cathedral.Config.Voice.Enabled = !args.Contains("--no-voice") && (!scripted || args.Contains("--voice"));
+    Cathedral.Config.Voice.Forced = args.Contains("--voice") && !args.Contains("--no-voice");
     int vt = Array.IndexOf(args, "--voice-threads");
     if (vt >= 0 && vt + 1 < args.Length && int.TryParse(args[vt + 1], out int threads))
         Cathedral.Config.Voice.Threads = Math.Clamp(threads, 1, 8);

@@ -1656,9 +1656,40 @@ public static class Config
         /// <summary>
         /// Whether the minds speak. On in play when <c>models/voice/</c> is there; off under
         /// <c>--cli</c> (a script would wait on audio it cannot hear) unless <c>--voice</c> asks for it,
-        /// and off for any run with <c>--no-voice</c>. Set once, in Program.cs, from the flags.
+        /// and off for any run with <c>--no-voice</c>. Set once, in Program.cs, from the flags. The
+        /// player's own switch is <see cref="UserSettings.VoiceEnabled"/> (Settings, VOICE).
         /// </summary>
         public static bool Enabled { get; set; } = true;
+
+        /// <summary>
+        /// <c>--voice</c> was passed: the minds speak for this run whatever the player's VOICE switch
+        /// says, so a script asking for voices gets them on a machine where they were turned off.
+        /// </summary>
+        public static bool Forced { get; set; }
+
+        /// <summary>
+        /// The level a voice is played at with the VOICE slider at full (<see cref="UserSettings.VoiceVolume"/>
+        /// scales it): under the clip's own, which sat over the music even ducked. A voice inside the
+        /// head is heard close, not loud.
+        /// </summary>
+        public const float BaseGain = 0.6f;
+
+        /// <summary>
+        /// How much faster than the model's own pace every mind is heard, on top of its own speed
+        /// (<c>MindVoices</c>: a procedural mind brisker, a sensory one slower): a text is said in two
+        /// thirds of the time. The pauses between phrases and between clauses are divided by it; the
+        /// reading itself is asked of the model at <see cref="ModelSpeed"/>.
+        /// </summary>
+        public const float Tempo = 1.5f;
+
+        /// <summary>
+        /// The speed the model is asked to read at for <see cref="Tempo"/>. Piper's speed is not its
+        /// pace: every phoneme keeps a floor of one frame, so asking 1.5 shortens a phrase to 0.73 of
+        /// its length, 1.8 to 0.67 and nothing past about 2.1 shortens it further (measured on four
+        /// speakers and four phrases). Word accuracy read back by a recogniser: 0.95 at 1, 0.89 at 1.5
+        /// and 1.8, 0.82 at 2.1, 0.79 at 2.4. Change the two together.
+        /// </summary>
+        public const float ModelSpeed = 1.8f;
 
         /// <summary>CPU threads the speech model reads with. Two read a line in about a twentieth of its length.</summary>
         public static int Threads { get; set; } = 2;

@@ -10,7 +10,7 @@ Everything the game loads at runtime that is not code. Seven things live here, a
 | `llama-arm64/` | the same runtime built for Windows-on-ARM | yes on ARM64 hosts |
 | `llama-linux/` | the same runtime for Linux x64 (fetched and pruned by `tools/linux/cloud-setup.sh`) | yes on Linux |
 | `embeddings/glove.6B.100d.txt` | GloVe vectors for `WordEmbedding` | no — read by `--mm-audit`'s persona lint alone, which checks less without them |
-| `en_scowl_40.txt` | SCOWL common-word list for the narration sanitizer | no — layer-2 guard disables itself |
+| `en_scowl_40.txt` | SCOWL common-word list; read by nothing since the sanitizer's layer 2 went (kept as a vocabulary for stand-in test models, `tools/linux/PORT-NOTES.md`) | no — not shipped |
 | `voice/` | the speech model the minds read their texts in (`src/audio/voice/`) | no — without it the minds stay silent |
 
 ## What is tracked by git, and why the binaries are not
@@ -114,8 +114,8 @@ file size) and `model_n_params` (3,397,103,616).
 > the canonical 400,000-line one is what the hash above covers.
 
 `en_scowl_40.txt` is derived from SCOWL. The hash covers the **LF** form, which is what is
-committed. A CRLF checkout is 502,767 bytes and equally correct — `CommonWordLexicon` calls
-`line.Trim()`, and `\r` is whitespace in .NET, so the terminator never reaches the word list.
+committed. A CRLF checkout is 502,767 bytes and equally correct — the reader it had (`CommonWordLexicon`,
+gone with the sanitizer's layer 2) called `line.Trim()`, and `\r` is whitespace in .NET.
 
 The two llama.cpp toolchains record their own upstream zip and build number in
 `llama/BUILD.txt` (x64) and `llama-arm64/BUILD.txt` (ARM64), both b11515 at present. Nothing

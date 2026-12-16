@@ -103,8 +103,7 @@ function Fail($text) { Write-Host "`nFAILED: $text" -ForegroundColor Red; exit 1
 #
 # Required = the game cannot run without it, so a missing one fails the build.
 # Optional = a feature degrades but the game still starts, so a missing one only warns.
-#            Only the sanitizer word lists and the voice are optional; CommonWordLexicon
-#            disables its layer-2 guard and VoiceModel its speech, and each says so rather
+#            Only the voice is optional: VoiceModel disables its speech and says so rather
 #            than throwing.
 $Payload = @(
     # Fonts and terminal art. Resolved RELATIVE TO THE WORKING DIRECTORY (Config.FontPath is
@@ -144,9 +143,7 @@ $Payload = @(
     # GloVe vectors. WordEmbedding treats these as mandatory and errors out without them.
     @{ Path = "models/embeddings";                Required = $true;  Big = $true }
 
-    # The sanitizer's common-word list (CommonWordLexicon). Optional: without it the layer-2
-    # guard disables itself and says so, rather than throwing.
-    @{ Path = "models/en_scowl_40.txt";           Required = $false }
+    # (models/en_scowl_40.txt is no longer shipped: the sanitizer's layer 2, its only reader, is gone.)
 
     # The minds' voice (Piper's libritts_r, read by sherpa-onnx; see models/README.md, which
     # also names the licences to weigh). Optional: without it the minds stay silent. Fetch it

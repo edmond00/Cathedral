@@ -44,8 +44,8 @@ was learned by getting it wrong first.
 
 **1. Is the size delta exactly the line count?** Then it is line endings, and it is inert.
 `core.autocrlf=true` gives one machine CRLF and another LF. `en_scowl_40.txt` is 452,974 bytes as
-LF and 502,767 as CRLF — a difference of exactly its 49,793 lines. `CommonWordLexicon` calls
-`line.Trim()` and `\r` is whitespace in .NET, so the terminator never reaches the word list.
+LF and 502,767 as CRLF — a difference of exactly its 49,793 lines. Nothing reads it since the
+sanitizer's layer 2 went (its reader, `CommonWordLexicon`, trimmed each line anyway).
 Confirm with `cmp <(tr -d '\r' < a) <(tr -d '\r' < b)`.
 
 **2. Is one file a byte-exact prefix of the other?** `cmp` reports `EOF on <file>` with no earlier
