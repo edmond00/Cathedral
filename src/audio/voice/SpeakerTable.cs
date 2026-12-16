@@ -154,9 +154,12 @@ internal static class SpeakerTable
         if (!(File.Exists(path) && new FileInfo(path).Length == size))
         {
             string tmp = path + $".{Environment.ProcessId}.tmp";
-            File.Copy(model, tmp, overwrite: true);
-            using (var f = new FileStream(tmp, FileMode.Open, FileAccess.Write))
+            using (var f = new FileStream(tmp, FileMode.Create, FileAccess.Write))
             {
+                // Copied through a stream, not File.Copy: a copy keeps the model's old time, and another
+                // instance sweeping the cache at that moment took the half-made file for one a stopped
+                // run had left, and deleted it under this one.
+                using (var src = File.OpenRead(model)) src.CopyTo(f);
                 foreach (var r in rows)
                 {
                     if (r.Row < 0 || r.Row >= at.Rows || r.Embedding.Length != at.Width)
