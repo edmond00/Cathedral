@@ -1,6 +1,6 @@
 ---
 name: audits
-description: The twenty-two headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --fit-audit, --fit-sample, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit, --forbidden-words-audit, --area-art-audit and --mind-art-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a row of the fit tables (or anything that needs one: a mind, a kind of point of interest or area, an archetype, a combinable item, a verb, a dialogue reply), a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, the Layer 1 forbidden-word list, an area kind or its picture generator, a mind's picture (its sigil, a symbol, a ground, a frame), or a batch of scene content, and to find out which audit covers a change.
+description: The twenty-three headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --fit-audit, --fit-sample, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit, --forbidden-words-audit, --area-art-audit, --mind-art-audit and --voice-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a row of the fit tables (or anything that needs one: a mind, a kind of point of interest or area, an archetype, a combinable item, a verb, a dialogue reply), a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, the Layer 1 forbidden-word list, an area kind or its picture generator, a mind's picture (its sigil, a symbol, a ground, a frame), a mind's organs or the voice tables, or a batch of scene content, and to find out which audit covers a change.
 ---
 
 # The audits
@@ -760,6 +760,43 @@ fails (✗):
 It reads the registry's minds and the one built from a run's state (`ChildhoodMemoryModusMentis`),
 notes the symbols no sigil uses, counts the minds of each frame and prints the five slowest draws.
 About twenty seconds on a debug build; its times are inflated by drawing in parallel.
+
+### Checking the minds' voices
+
+```bash
+dotnet run -- --voice-audit
+```
+
+Every mind's voice is derived from its organs, its moral level, its memory type, its temper (its
+`MindAffinities` row) and what it is written to feel (`src/game/narrative/voice/MindVoices.cs`,
+`MindVoiceDesign.cs`): each organ belongs to a family that places the voice (deep beast to high
+spirit) and lends it colours (a growl, a whisper, a crackle); the temper aims its own speaker and
+gives it a delivery; the persona gives it a standing mood. An organ in no table is placed nowhere
+and coloured by nothing, which reads as the plain voice and says so nowhere, so this fails (✗) an
+organ some modus mentis names that has no family or no colours, and a table key no mind names (an
+organ renamed or removed). It fails more minds than the speakers' table has free rows (698: a mind
+past them is read by its base speaker, a voice another mind may share), and — when `models/voice/`
+is there — a written row with a number that is not finite, a row of the screened pool overwritten,
+or two minds' rows nearer than 1.0 (one voice). It lists every mind's voice — its row, base, strangeness,
+target on the five traits, speed, pitch, mood and its strength, pace, pauses, drift, the bend at a
+sentence's end, colours, echo — then how the moods are shared out, and how far the rows lie from
+their bases and from each other. Headless, a few seconds. A new organ needs a row in
+`MindVoices.Families` and `MindVoices.OrganColours`; a new mind needs nothing (its row of the fit
+tables is its temper).
+
+`SpeakerSpace.cs` is generated: `python tools/voice/speaker_space.py fit` then `emit` (needs
+`pip install numpy onnx`; `survey` re-measures every speaker, which also needs `piper-tts pyworld`,
+and takes about forty minutes on four cores). Only a new voice model calls for it.
+
+To hear one, `--voice-render <out.wav> --voice-mind <id>` (or `all` into a folder) reads a text in
+that mind's voice through the same code the game plays, a clause at a time as play says it, with its
+timings; that needs `models/voice/`, and writes the model's copy with the minds' speakers (see
+`models/README.md`) the first time.
+`--voice-inner <x>` beside it renders with another strength of the shared inner-voice bus
+(`Config.Voice.Inner`, 0 to 3, 1.75 by default), which is how a change to that bus is heard and
+measured. Piper reads a line a little differently each time, so compare several renders of each
+mind, not one, and judge a change on one speaker as well as two: a layer heard only as width is lost
+on a laptop's speakers.
 
 ### Checking buildings, scenes and NPC schedules
 

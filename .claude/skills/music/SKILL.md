@@ -190,6 +190,20 @@ dotnet build
 # live-path tests: xvfb-run, pulseaudio -D --exit-idle-time=-1, parec -d auto_null.monitor --format=s16le
 ```
 
+## The voice beside the music
+
+The minds' voices (`src/audio/voice/`, see "the text on screen" in `src/game/CLAUDE.md`) play on a
+stream of their own (`PcmStreams.Open(…, role: "voice")`, 32 kHz, `[audio] voice stream:` on
+shutdown) and are not part of the composer. Their only hold on the music is the duck:
+`VoiceOut.SpeakingChanged` makes `AmbianceEngine` play the music at `Config.Voice.MusicDuck` of the
+volume asked while a voice speaks, released `Config.Voice.DuckHoldSeconds` after its last sample.
+`AmbianceEngine` keeps the asked volume and applies the duck on top, so the Settings slider and the
+pause menu never see it; `inspect music` ends `voice-duck=yes|no`. A text is said a clause at a
+time, and the duck holds across the pauses between clauses (they are shorter than the hold). The
+voice's own level is `Config.Voice.BaseGain` times the Settings VOICE slider, with a switch beside it
+(`UserSettings.VoiceVolume`, `VoiceEnabled`); it never touches the music's. A live check is
+`--cli … --voice` without `--silent`, under a pulseaudio null sink recorded with `parec`.
+
 ## Rules and pitfalls
 
 - **Never `new Random()`**: `GameRng` per piece, `Noise` in the synth.

@@ -44,6 +44,18 @@ public class SettingsMenuRenderer
     /// <summary>Fired with the new SFX volume (0–100) when an SFX button is clicked.</summary>
     public Action<int>? OnSfxVolumeChanged { get; set; }
 
+    /// <summary>The minds' voices' volume, 0–100. Initialize before Render().</summary>
+    public int VoiceVolume { get; set; } = 100;
+
+    /// <summary>Fired with the new voice volume (0–100) when a voice button is clicked.</summary>
+    public Action<int>? OnVoiceVolumeChanged { get; set; }
+
+    /// <summary>Whether the minds say their texts aloud. Initialize before Render().</summary>
+    public bool VoiceEnabled { get; set; } = true;
+
+    /// <summary>Fired with the new state when the voice toggle is clicked.</summary>
+    public Action<bool>? OnVoiceChanged { get; set; }
+
     /// <summary>
     /// Whether the final full-screen dither layer is on. Covers the resting dither and
     /// the event pulses together — they are one effect. Initialize before Render().
@@ -178,6 +190,9 @@ public class SettingsMenuRenderer
     private const int CtlWorldWeightPlus  = 20;
     private const int CtlGlow             = 21;
     private const int CtlWear             = 22;
+    private const int CtlVoiceMinus       = 23;
+    private const int CtlVoicePlus        = 24;
+    private const int CtlVoice            = 25;
     private int _hoveredControl = -1;
 
     private const int Step = 10; // percent per click
@@ -196,31 +211,32 @@ public class SettingsMenuRenderer
     // button and value lines up down the screen. Rows are three apart within a group and five
     // between groups, so the grouping reads without needing a rule drawn between them.
     //
-    // The stack runs 26 (the title's ornament) to 84 against a 100-row terminal. That is most of
+    // The stack runs 26 (the title's ornament) to 90 against a 100-row terminal. That is most of
     // the height it has: one more group wants two columns or a scroll, not another five rows.
     private const int TitleRow      = 28;
     private const int AudioHeadRow  = 34;
     private const int MusicRow      = 37;
     private const int SfxRow        = 40;
-    private const int WearRow       = 43;   // the music worn or clean, with the volumes
-    private const int VideoHeadRow  = 48;
-    private const int FullscreenRow = 51;
-    private const int DitherRow     = 54;
+    private const int VoiceRow      = 43;   // the minds' voices
+    private const int WearRow       = 46;   // the music worn or clean, and the voices on or off
+    private const int VideoHeadRow  = 51;
+    private const int FullscreenRow = 54;
+    private const int DitherRow     = 57;
     // The four glyph settings are a 2x2 block rather than four rows: SIZE and WEIGHT down the
     // side, UI and WORLD across. Two rows instead of four, and the pairing is the point — the
     // question a player has is "is this about the text or about the world?", which a column
     // heading answers once for both rows and a stack of four prefixed labels never quite does.
-    private const int GlyphHeadRow  = 57;   // the U I / W O R L D column headings
-    private const int SizeRow       = 59;
-    private const int WeightRow     = 61;
-    private const int GlyphNoteRow  = 63;   // what a dimmed value means
-    private const int ModelHeadRow  = 67;
-    private const int DeviceRow     = 70;
-    private const int LayersRow     = 73;
-    private const int ThreadsRow    = 76;
-    private const int RedetectRow   = 79;
-    private const int ModelInfoRow  = 82;   // and the row below it
-    private const int BackRow       = 87;
+    private const int GlyphHeadRow  = 60;   // the U I / W O R L D column headings
+    private const int SizeRow       = 62;
+    private const int WeightRow     = 64;
+    private const int GlyphNoteRow  = 66;   // what a dimmed value means
+    private const int ModelHeadRow  = 70;
+    private const int DeviceRow     = 73;
+    private const int LayersRow     = 76;
+    private const int ThreadsRow    = 79;
+    private const int RedetectRow   = 82;
+    private const int ModelInfoRow  = 85;   // and the row below it
+    private const int BackRow       = 90;
     private const int BarWidth      = 20;
     private const int RowWidth      = 47; // total width of a volume row (see column math below)
     private const string BackLabel = "[ Back ]";
@@ -229,6 +245,7 @@ public class SettingsMenuRenderer
 
     // GLOW shares the dither row: both are switches on the final shader layer, and the video group
     // has no row to spare above the glyph block. Its label sits over the bar column of a volume row.
+    // The VOICE switch shares the WORN row the same way, on the same columns.
     private int GlowLabelX  => BarX + 7;
     private int GlowToggleX => BarX + 13;
     // Widest of the two states, so the hit region does not change size with the label.
@@ -259,6 +276,7 @@ public class SettingsMenuRenderer
         DrawSectionHeading(AudioHeadRow, "A U D I O");
         DrawVolumeRow(MusicRow, "MUSIC", MusicVolume, CtlMusicMinus, CtlMusicPlus);
         DrawVolumeRow(SfxRow, "SFX", SfxVolume, CtlSfxMinus, CtlSfxPlus);
+        DrawVolumeRow(VoiceRow, "VOICE", VoiceVolume, CtlVoiceMinus, CtlVoicePlus);
         DrawWearRow();
 
         // Coarsest lever first: fullscreen changes the cell size the two glyph rows are tuned
@@ -333,6 +351,16 @@ public class SettingsMenuRenderer
 
         string label = (MusicWear ? "[ ON ]" : "[ OFF ]").PadRight(ToggleW);
         _terminal.Text(MinusX, WearRow, label, textColor, bgColor);
+
+        _terminal.Text(GlowLabelX - 1, WearRow, "VOICE", Config.Colors.MediumGray60, Config.Colors.Black);
+
+        bool voiceHovered = _hoveredControl == CtlVoice;
+        Vector4 voiceText = voiceHovered ? Config.Colors.BrightYellow
+                          : VoiceEnabled ? Config.Colors.White
+                          :                Config.Colors.DarkGray35;
+        Vector4 voiceBg = voiceHovered ? Config.Colors.DarkYellow : Config.Colors.Black;
+        _terminal.Text(GlowToggleX, WearRow, (VoiceEnabled ? "[ ON ]" : "[ OFF ]").PadRight(ToggleW),
+            voiceText, voiceBg);
     }
 
     private void DrawDitherRow()
@@ -645,6 +673,9 @@ public class SettingsMenuRenderer
             case CtlMusicPlus:  SetMusic(MusicVolume + Step); break;
             case CtlSfxMinus:   SetSfx(SfxVolume - Step); break;
             case CtlSfxPlus:    SetSfx(SfxVolume + Step); break;
+            case CtlVoiceMinus: SetVoice(VoiceVolume - Step); break;
+            case CtlVoicePlus:  SetVoice(VoiceVolume + Step); break;
+            case CtlVoice:      ToggleVoice(); break;
             case CtlDither:     ToggleDither(); break;
             case CtlGlow:       ToggleGlow(); break;
             case CtlWear:       ToggleWear(); break;
@@ -783,6 +814,22 @@ public class SettingsMenuRenderer
         Render();
     }
 
+    private void ToggleVoice()
+    {
+        VoiceEnabled = !VoiceEnabled;
+        OnVoiceChanged?.Invoke(VoiceEnabled);
+        Render();
+    }
+
+    private void SetVoice(int v)
+    {
+        int clamped = Math.Clamp(v, 0, 100);
+        if (clamped == VoiceVolume) return;
+        VoiceVolume = clamped;
+        OnVoiceVolumeChanged?.Invoke(clamped);
+        Render();
+    }
+
     private void ToggleDither()
     {
         DitherEnabled = !DitherEnabled;
@@ -847,9 +894,15 @@ public class SettingsMenuRenderer
             if (x >= MinusX && x < MinusX + BtnW) return CtlSfxMinus;
             if (x >= PlusX  && x < PlusX + BtnW)  return CtlSfxPlus;
         }
+        else if (y == VoiceRow)
+        {
+            if (x >= MinusX && x < MinusX + BtnW) return CtlVoiceMinus;
+            if (x >= PlusX  && x < PlusX + BtnW)  return CtlVoicePlus;
+        }
         else if (y == WearRow)
         {
             if (x >= MinusX && x < MinusX + ToggleW) return CtlWear;
+            if (x >= GlowToggleX && x < GlowToggleX + ToggleW) return CtlVoice;
         }
         else if (y == DitherRow)
         {
@@ -911,6 +964,9 @@ public class SettingsMenuRenderer
         CtlMusicPlus  => "settings:music-plus",
         CtlSfxMinus   => "settings:sfx-minus",
         CtlSfxPlus    => "settings:sfx-plus",
+        CtlVoiceMinus => "settings:voice-minus",
+        CtlVoicePlus  => "settings:voice-plus",
+        CtlVoice      => "settings:voice",
         CtlDither     => "settings:dither",
         CtlGlow       => "settings:glow",
         CtlWear       => "settings:music-wear",

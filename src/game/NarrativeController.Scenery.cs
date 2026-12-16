@@ -123,8 +123,11 @@ public partial class NarrativeController
             var picture = art != null ? new ScenePicture(art, remembering ? area.DisplayName : $"{area.DisplayName} · {period}", whole: passed, from: before) : null;
 
             _previewSession.Reset();
+            // Under the place's picture, not the mind's; but the mind writes it, and says it aloud as
+            // it writes, a clause at a time, as it says every text it writes.
             var part = _previewSession.BeginAccumulatingPart(PreviewTitles.For(mind));
             part.Picture = picture;
+            part.Speaker = mind;
             _scenePart = part;
 
             string? description = null;

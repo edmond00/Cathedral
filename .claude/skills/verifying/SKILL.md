@@ -46,6 +46,8 @@ from the game's (very chatty) diagnostic logging on the same stdout.
 | `--llm-threads <n>` / `--llm-seed <n>` | Real-model runs only: llama-server's `-t` for this run over the saved setting, and a sampler seed on every request so two runs of one script take the same narrative path. What `tools/journal/` measures latency with. |
 | `--refuse-focus` | Makes the mind paired with a symbol turn from what it is asked to look at. The refusal is a text and costs its point, and **it is final for the visit**: the symbol stays on its card spent and greyed, `regions` lists it as `refused observe … (disabled) by <mind>`, and a second click reports that the mind turned from it already. `--playground` without `--fit` takes every step asked, so this is how a script reaches the branch; the script command `refuse-focus on|off` turns it on for one look. No effect in the two opening phases, on a speaking mind asked about a person (it never turns from one), or on a will, which looks at what its course begins on and refuses anything else with or without the flag. |
 | `--scene-observation` | Lets the scene box open by itself under `--cli`: the area's picture and a free look at the whole place, the first time a member stands in an area at an hour (arrival, a new area, a new period, the get-up). Off under `--cli` otherwise, so no other script has one more box to press through on arrival. `advance` presses it away like any preview, and `wait` holds until it is up — a script that wants to read it after a walk or a result `wait`s rather than `advance`s. `inspect scene`, `point scene`; `cli/system/scene_observation.cli`, `scene_observation_getup.cli`. |
+| `--voice` | The minds speak under `--cli`, whatever the Settings VOICE switch says: each text a mind writes is read aloud a clause at a time as it streams, and the box writes it at the voice's pace (see "The voice" in `src/game/CLAUDE.md`). Off under `--cli` and `--record` otherwise, where texts are written at once; on in play. Needs `models/voice/` (`tools/linux/fetch-assets.sh --voice`). `--no-voice` turns it off in play. Under the runner's `--silent` no device opens and the voice is timed on a clock of its own. `inspect voice`, `wait hold`; `cli/system/voice_paces_text.cli`. `--voice-threads <n>` sets the threads a voice is read on, `--voice-inner <x>` how strong the shared inner-voice bus is (`Config.Voice.Inner`, 0 to 3, 1.75 by default; 0 as first made); neither changes what a script can assert. |
+| `--picture-reveal` | Draws a box's picture (a place's, a mind's) step by step under `--cli`, as a player sees it, instead of whole at once. What a script about the reveal itself needs: the text waits for the picture, and the rest of the picture is drawn twice as fast once the text under it is ready (`inspect picture` → `revealed=`, `hastened=`). Pair it with `--voice` to give the first clause a voice to be made; `cli/system/picture_haste.cli`. |
 | `--refuse-means <n>` | The first `n` means asked to carry an act out answer "unwilling" (only those a refusal is left to: a means a coded rule bars refuses anyway, and one a rule makes eager or forbids to refuse is not counted). The playground otherwise takes every means asked as willing, so an action modus mentis's refusal is unreachable from a script without it or `--fit`. A refused means leaves a refusal node and its `⟐` is gone; it is not asked again, and the next `click means` asks the next one beside the thought. |
 | `--willingness <eager\|willing\|reluctant>` | A means that takes an act on takes it this way instead of as the fit says (`--refuse-means` and the coded rules answer first). An action's difficulty is the verb's base plus −1 / 0 / +1 for it, and **difficulty 0 rolls no dice and succeeds**, so this is how a script reaches both ends: `eager` takes a difficulty-1 act to 0 (`cli/system/difficulty_zero_eager.cli`), `reluctant` raises a difficulty-0 act to 1 so it can fail — every base-0 verb's `fail.cli` runs with it. |
 | `--fit` | Under `--playground`, lets the fit decide as it does in play: a mind may turn from a thing, an act its best mind would not think of is not offered, a means may be unwilling or reluctant, an implement beyond the hand is refused. Without it the playground takes every step asked — which mind stands on which symbol is the fit's either way, and so is every coded rule — so a script's course does not hang on which minds a seed dealt. Pass it in a script that is *about* a refusal the tables make. |
@@ -185,10 +187,19 @@ Run `help` for the authoritative list. The essentials:
                             caption=… revealed=a/b`) and one `scene told area= period= …` line per scene
   inspect picture           the picture over the text in whichever preview box is up (a conversation's
                             or the narration's): `picture box=mind|scene|plain|none title= of= mind=
-                            size= cells= caption= revealed= complete= ready=`. Every text a mind writes
+                            size= cells= caption= revealed= complete= ready= hastened=`. Every text a mind writes
                             is headed by that mind's picture (box=mind, 80x60 in the room of 40x30);
                             the scene box shows the place's (box=scene); a person's line has none
-                            (box=plain). `wait` after the click, not `advance`, to read it while up
+                            (box=plain). `wait` after the click, not `advance`, to read it while up.
+                            Whole at once under --cli unless `--picture-reveal`; `hastened=yes` once
+                            the text under it was ready and the rest was drawn twice as fast
+  inspect voice             the voice reading the box's text: `voice enabled= model=loaded|not-loaded|
+                            missing output=open|none speaking=`, then `voice line=none` or `voice
+                            line=waiting|ready|failed who=<mm-id> started= finished= said=<n>/<len>
+                            speech=<s> render=<ms> pieces=<n>`: the segment is said a clause at a
+                            time, and the line reads them as one (state, who and started from the
+                            first clause; finished once every clause is said and the model is
+                            done; pieces= the clauses). `inspect music` ends on `voice-duck=yes|no`
   point organ <part-id>     hover an organ part on the Anatomy tab's body art (right_arm,
                             left_hand…), so the panel shows that part's derived stats — the
                             player's hover, reached by id rather than by a cell
@@ -384,6 +395,9 @@ Run `help` for the authoritative list. The essentials:
   wait for <secs>           settle, then hold that long — a player reading. The background
                             chronicler starts only after foreground quiet, which a bare `wait`
                             (done the moment the game is idle) never gives it
+  wait hold <secs>          hold that long WITHOUT settling first. With `--voice` a box is not
+                            idle until its voice has said its last word, so every other wait
+                            returns after it; this is how a script reads the box mid-voice
   when <GameMode> <command> run the command only in that mode — for scripts on a REAL model, whose
                             path (did the act open a conversation? a fight?) a script cannot know
   select [item name]        show a carried item's info panel; bare `select` lists what

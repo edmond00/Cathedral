@@ -579,6 +579,12 @@ public static class Config
         public static bool TreeGrowthForced { get; set; } = false;
 
         /// <summary>
+        /// <c>--picture-reveal</c>: draw a box's picture (a place's or a mind's) a step at a time under
+        /// <c>--cli</c> too, as a player sees it. Under <c>--cli</c> it is otherwise whole at once.
+        /// </summary>
+        public static bool PictureRevealForced { get; set; } = false;
+
+        /// <summary>
         /// How many means asked to carry an act out still answer "unwilling", counted down as they are
         /// asked (only those a refusal is left to). Set by <c>--refuse-means &lt;n&gt;</c>.
         /// Zero (the default) leaves the answer to the fit, or to "willing" where the fit does not decide.
@@ -1565,6 +1571,14 @@ public static class Config
         public const long RevealStepMs = 50;
 
         /// <summary>
+        /// How many times faster the rest of a picture is drawn once what is to be written under it is
+        /// ready: its first clause said aloud, or, where nothing is said, its first words written by
+        /// the model (<see cref="Game.AreaArt.ScenePicture.Hasten"/>). The picture is the wait for the
+        /// text; once the text is there it is not kept waiting the whole 2.5 s.
+        /// </summary>
+        public const double PictureHaste = 2;
+
+        /// <summary>
         /// The fastest a text is written in a box, in characters a second, whatever the model's pace:
         /// a fast machine still shows it written, a word at a time, each word a tick. A slower model
         /// is shown as fast as it writes.
@@ -1646,7 +1660,72 @@ public static class Config
         public static readonly Vector4 OutcomeReportNegativeBackground = Colors.DarkPurple;   // dark purple — wound / combat
         public static readonly Vector4 OutcomeReportNeutralBackground  = Colors.DarkGray40;   // mid grey — location / conversation
     }
-    
+
+    /// <summary>
+    /// The minds' voices: every text a modus mentis writes is said aloud in a voice of its own
+    /// (<see cref="Cathedral.Audio.Voice.Voices"/>), and the box writes it as the voice says it.
+    /// </summary>
+    public static class Voice
+    {
+        /// <summary>
+        /// Whether the minds speak. On in play when <c>models/voice/</c> is there; off under
+        /// <c>--cli</c> (a script would wait on audio it cannot hear) unless <c>--voice</c> asks for it,
+        /// and off for any run with <c>--no-voice</c>. Set once, in Program.cs, from the flags. The
+        /// player's own switch is <see cref="UserSettings.VoiceEnabled"/> (Settings, VOICE).
+        /// </summary>
+        public static bool Enabled { get; set; } = true;
+
+        /// <summary>
+        /// <c>--voice</c> was passed: the minds speak for this run whatever the player's VOICE switch
+        /// says, so a script asking for voices gets them on a machine where they were turned off.
+        /// </summary>
+        public static bool Forced { get; set; }
+
+        /// <summary>
+        /// The level a voice is played at with the VOICE slider at full (<see cref="UserSettings.VoiceVolume"/>
+        /// scales it): under the clip's own, which sat over the music even ducked. A voice inside the
+        /// head is heard close, not loud.
+        /// </summary>
+        public const float BaseGain = 0.6f;
+
+        /// <summary>
+        /// How much faster than the model's own pace every mind is heard, on top of its own speed
+        /// (<c>MindVoices</c>: a procedural mind brisker, a sensory one slower): a text is said in two
+        /// thirds of the time. The pauses between phrases and between clauses are divided by it; the
+        /// reading itself is asked of the model at <see cref="ModelSpeed"/>.
+        /// </summary>
+        public const float Tempo = 1.5f;
+
+        /// <summary>
+        /// The speed the model is asked to read at for <see cref="Tempo"/>. Piper's speed is not its
+        /// pace: every phoneme keeps a floor of one frame, so asking 1.5 shortens a phrase to 0.73 of
+        /// its length, 1.8 to 0.67 and nothing past about 2.1 shortens it further (measured on four
+        /// speakers and four phrases). Word accuracy read back by a recogniser: 0.95 at 1, 0.89 at 1.5
+        /// and 1.8, 0.82 at 2.1, 0.79 at 2.4. Change the two together.
+        /// </summary>
+        public const float ModelSpeed = 1.8f;
+
+        /// <summary>
+        /// How strong the shared inner-voice bus is (<c>MindVoices</c>, <c>InnerVoice</c>), 0 to 3:
+        /// 0 is the bus as it first was, the whispered double and the closed space sinking with the
+        /// echo while the voice spoke; as it rises they are kept under the words, louder, the space
+        /// smaller, the voice toned as the skull carries it, and three layers heard on one speaker as
+        /// well as two come in: breath in the voice, a swell into each word, a ghost an octave down.
+        /// 1.6 was a first try still heard as the voice in the room; 3 costs a third of the words a
+        /// recogniser hears. <c>--voice-inner &lt;x&gt;</c> sets it for one run.
+        /// </summary>
+        public static float Inner { get; set; } = 1.75f;
+
+        /// <summary>CPU threads the speech model reads with. Two read a line in about a twentieth of its length.</summary>
+        public static int Threads { get; set; } = 2;
+
+        /// <summary>The music's volume while a voice speaks, against what the player set it to.</summary>
+        public const float MusicDuck = 0.35f;
+
+        /// <summary>How long the voices are quiet before the music comes back up: two lines said one after another keep it down.</summary>
+        public const double DuckHoldSeconds = 0.8;
+    }
+
     #endregion
     
     #region Location UI

@@ -1243,8 +1243,13 @@ memory (see "The two opening phases"), and no eye opens it again.
   under the lone tree. `ScenePicture` reveals it glyph by glyph over 2.5 s, in steps of
   `Config.NarrativeUI.RevealStepMs` (50 ms) with a `GlyphTick` each (`TickPreview`), and **the text
   waits for it**: the scene's text is written once the picture is whole (see "The text on screen"
-  below). CONTINUE waits for both (`PreviewSnapshot.Ready`), and a click while either is behind
-  finishes it (`FinishScenePicture`). Whole at once under `--cli` (not `--record`).
+  below). **Once that text is ready the rest of the picture is drawn twice as fast**
+  (`ScenePicture.Hasten`, `Config.NarrativeUI.PictureHaste`, from the glyph it had reached, still a
+  step a tick): ready is the segment's first clause said aloud, or, where nothing is said, its first
+  words written by the model (`PreviewPart.View`). The picture is the wait for the text, and it no
+  longer keeps a text that has come waiting the whole 2.5 s. CONTINUE waits for both
+  (`PreviewSnapshot.Ready`), and a click while either is behind finishes it (`FinishScenePicture`).
+  Whole at once under `--cli` (not `--record`, nor `--picture-reveal`).
 - **A place seen before at another hour is not drawn from the black.** Each telling writes the
   hour into `Scene.SeenPeriods` (by area key; the mental map's, so it holds across visits); where
   the box does not open by itself, standing in an area writes it (`SettleScene`). Told again at
@@ -1330,7 +1335,8 @@ height with a progress bar.
 - **Shown as the scene's is**: revealed in steps with a `GlyphTick` each, the text written under
   it only once it is whole, CONTINUE waiting for both, a click finishing whichever is behind
   (`FinishScenePicture` in the narration, the first branch of `DialogueTreeController.OnMouseClick`
-  in a conversation, both `LlmPreviewSession.FinishShowing`); whole at once under `--cli`. **The same
+  in a conversation, both `LlmPreviewSession.FinishShowing`), the rest drawn twice as fast once the
+  text under it is ready; whole at once under `--cli`. **The same
   mind going on from the part begun before keeps its picture standing**, shown whole
   (`LlmPreviewSession._lastMind`), within one session: an outcome and the emotion it stirs by one
   mind are one picture, not two reveals (a thought begins a session of its own, so a look and the
@@ -1351,6 +1357,90 @@ height with a progress bar.
   on the clock, under the session's lock. Instant under `--cli` (not `--record`); the CLI's
   `preview=ready`, `advance` and `Busy` read `Ready`, so a `--record` waits for the typing as a
   player does. `inspect picture` reads `written=`.
+- **A mind's text is said aloud, a clause at a time, and the voice is the pace**
+  (`src/audio/voice/`, `src/game/narrative/voice/`). A segment a mind writes
+  (`PreviewPart.Speaker`) is cut into clauses as the model streams it (`NarrationClauses`: after
+  `, ; : . ! ? … — –` and a space, a clause under three words held for the next), and each clause
+  is sanitized, flavoured and handed to the box (`ILlmPreviewSink.OnClause`) the moment its mark
+  arrives. `Voices.Speak` reads each in the mind's voice on one worker thread, in order (Piper's
+  libritts_r through sherpa-onnx, then `InnerVoice`'s effects), so the next clause is being made
+  while this one plays: the first words are heard a clause after the model began, not after it
+  finished. The segment's clauses are one `SpokenSegment` (pieces of `(Start, VoiceLine)`); it
+  waits for its first piece (`VoiceAllows`), and `TextReveal.Advance` shows each word as the voice
+  reaches it (`VoiceLine.CharsShown`, from the phrase timings the reading recorded,
+  `VoiceClip.Spans`). A clause begins once the one before is `Through`: said, and the pause after
+  its mark waited out (`StopPause` 0.30 s after a full stop, `PartPause` 0.16, `CommaPause` 0.10,
+  divided by the tempo). `VoiceOut` mixes every line still playing, so one clause's echo rings under
+  the next. A piece that fails is written at the reading pace, and an open segment with no piece
+  left waits for the model. `FinalizeSegment` reconciles the pieces with the final text (`Reconcile`:
+  a text cut short, a refusal that ended it early) and closes the segment. Voiced words make no tick.
+  **CONTINUE waits for the last word** (`Ready` needs `Written`). A click while the text is behind
+  shows it whole and the voice goes on to the segment's end (where a conversation's next reply
+  follows, only the clause being said is finished); CONTINUE stops whatever is still mid-word, with a 40 ms fade
+  (`StopVoices`), and leaves a finished line's echo to ring. **The music ducks** while a voice plays
+  (`VoiceOut.SpeakingChanged` → `AmbianceEngine`, ×`Config.Voice.MusicDuck`, held
+  `DuckHoldSeconds` after the last sample), and the asked-for volume is kept apart from the duck so
+  the Settings slider never fights it. Each mind's voice — speaker, pitch, speed, colours, echo,
+  delivery — is derived from its organs, moral level, memory type, temper (its `MindAffinities` row)
+  and what it is written to feel (its `EmotionTriggers`) (`MindVoices.For`, `MindVoiceDesign`), the
+  same in every run, and every mind is heard `Config.Voice.Tempo` (1.5) times faster than that (the
+  pauses divided by it, the model asked for `ModelSpeed` 1.8, since Piper's speed is not its pace: see
+  the constant). **Every mind has a speaker of its own**, written into the model's table of 904
+  speakers in a row no mind is read by: aimed on five traits (pitch, brightness, pace, liveliness,
+  breath; `SpeakerSpace`, generated by `tools/voice/speaker_space.py`), made from the nearest of the
+  206 screened speakers of `MindVoices.Pool` and given a step of its own. The sherpa-onnx runtime takes
+  a model by its path, so the table is written into a copy of the model in the local application
+  data's `cache/voice/` (78 MB, named by a hash of what was written: made once, made again only when
+  the voices change, the stale copy removed); where that fails the model is loaded as shipped and
+  each mind is read by the real speaker its own was made from (`VoiceModel`, `SpeakerTable`).
+  **The temper gives a delivery** (`VoiceDelivery`): pace, pauses, a pace that drifts from clause to
+  clause (`Voices.Speak`'s index, the clause's place in its text, between 0.8 and 1.25 of the
+  voice's own), a sentence's end bent down or up, and a tremor, a creak or a strain where it is
+  strong. **The persona gives a standing mood** (`VoiceMood`, one for each emotion humor, from the
+  humors its triggers produce and its temper), laid over the delivery as far as it is strong: a
+  mind that rages is heard angry whatever it says. It follows the persona and never the moment
+  (the developer's choice, over a mood that followed what was happening); a third of the minds have
+  none and are heard by their delivery alone, and fear and anger are as strong as the others.
+  `--voice-audit` checks every organ has a family and colours, every mind a free row, and the rows
+  written (finite, apart). **Every mind then goes through one shared inner-voice
+  bus** (`InnerVoice.Bus`), which is what puts a voice inside the head rather than in the room. Round
+  the voice: a whisper of the same words, decorrelated between the ears so it sits round the head;
+  the mind's echo; a closed space the size of a skull; the room played backwards, **swelling into
+  each word** before it is said. In it: **breath** (part of the voice replaced by its own whisper)
+  and a tone heard from inside (a low shelf up, a high shelf down); under it, a **ghost** an octave
+  down. The layers round the voice are pushed down while a word is spoken, each by a duck of its own,
+  and the whisper and the space are kept under the words. One number sets all of it,
+  `Config.Voice.Inner` (1.75; 0 to 3, 0 being the bus as first made, `--voice-inner <x>` for one run;
+  2 was heard as right but a little strong).
+  Two lessons are in it. With every layer ducked by 0.8 the voice was a dry, practically mono voice
+  whenever it spoke (L-R correlation 0.994), and a mind with few colours of its own sounded like
+  somebody standing in the room. Keeping the stereo layers under the words did not cure it (heard at
+  1.6 as "too much like before"), because width is lost on one speaker. What cured it is the three
+  layers a single speaker carries: the breath, the swell and the ghost. They cost: at 2, words
+  heard by a recogniser fall from 0.86 to 0.73, mostly to the breath and then the swell (the ghost
+  costs none, measured by turning each off); the minds come out about 15% less distinct; a voice takes
+  0.3 of its length to make, not 0.2. **The swell needs room before the first word**:
+  each clip begins 0.14 s early (`VoiceClip.Lead`, its spans moved with it), and `VoiceLine.Through`
+  takes that lead off the pause after the clause before, so the reading is no slower. **Played at `Config.Voice.BaseGain` (0.6) times the
+  Settings VOICE slider** (`UserSettings.VoiceVolume`), and only while the Settings VOICE switch is on
+  (`UserSettings.VoiceEnabled`; `Voices.Enabled`), which `--voice` overrides for one run. On in play,
+  off under `--cli` and `--record` unless `--voice`; `--no-voice` turns it off. Without
+  `models/voice/` the minds stay silent and everything is as before. **The scene box is said too**:
+  `TellSceneAsync` gives the part its mind as `Speaker`, so the look at the whole place is read in
+  that mind's voice (the scene opened again from the eye is not). What is not said: a part no mind
+  writes (a person's line, an outcome no mind narrates). `inspect voice` (`pieces=` is the clause
+  count), `wait hold`, `cli/system/voice_paces_text.cli`.
+- **Nothing judges the text but a list of words.** A text a mind writes goes through
+  `TextSanitizationPipeline.Sanitize`, which is `ForbiddenWordsDictionary.Apply` (Layer 1: a
+  hand-written table of anachronisms and their period words) and nothing else, synchronously, a
+  clause at a time. There were two more layers, a named-entity recogniser for real-world names and a
+  spotter of anachronistic terms, and a hit on either sent the whole text back to the model in a slot
+  of its own to be rewritten: a second generation before the text could be shown, and before the first
+  word could be said. They are gone with their tables (`SpottedTerms`, `CommonWordLexicon`); a word
+  that slips through is added to the list (`--forbidden-words-audit`, `--forbidden-words-scan`).
+  An observation that addresses "you" or claims to be the person observed still ends before the
+  offending clause (`PersonaRewriter.LeavesTheObservation`), and the neutral text stands in when
+  that leaves nothing.
 - **Every step and every word ticks, and nothing cuts a tick off.** A picture used to tick when
   28 ms had passed since the last tick, which at sixty frames a second missed one step in two, and
   the text used the hover tick on a frame new text streamed in, a burst at a time; and on Windows
@@ -1386,7 +1476,8 @@ height with a progress bar.
 
 `inspect picture` reads whichever preview box is up, a conversation's or the narration's:
 `picture box=mind|scene|plain|none title= of= mind= size= cells= caption= revealed= complete=
-written= ready=`. `cli/system/mind_picture.cli`, `mind_picture_dialogue.cli`.
+written= ready= hastened=`. `cli/system/mind_picture.cli`, `mind_picture_dialogue.cli`,
+`picture_haste.cli` (`--picture-reveal`).
 
 #### The legend: a cartouche at the map's foot
 

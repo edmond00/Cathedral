@@ -139,12 +139,29 @@ public class PersonaRewriter
         preview?.OnSourceVocabulary(sourceVocabulary);
         preview?.OnFlavour(flavour);
 
+        // The answer is cut into clauses as it streams (NarrationClauses): each is put through the words
+        // of the world, the mind's register and the real names as soon as its comma or full stop has
+        // come, and handed to the preview, which says it aloud while the model writes the next. The
+        // text returned is those clauses joined, so what is read, heard and kept is one text.
+        string Flavoured(string s) => flavour?.Apply(s, sourceVocabulary) ?? s;
+        bool neutralAddresses = AddressesSomeone(neutralText);
+        var clauses = new NarrationClauses(
+            raw => NameFaking.Real(Flavoured(TextSanitizationPipeline.Sanitize(raw, sourceVocabulary, log: false))),
+            kind == NarrationKind.Observation
+                ? shown => LeavesTheObservation(shown, neutralAddresses, observedOtherReal)
+                : null,
+            preview == null ? null : preview.OnClause);
+
         // When a preview sink is supplied, stream the tokens through it; otherwise keep the one-shot
-        // path so the Critic / non-preview callers are byte-for-byte unchanged. The grammar produces the
-        // rewritten sentence directly, so the returned string is the text itself — no field to parse.
-        // A spoken kind arrives behind the "I say to X : " frame, which is scaffolding for the model and
-        // must not be seen: the token stream is filtered so the preview box never shows it either.
-        Action<string, int>? onToken = preview == null ? null : MakeTokenForwarder(preview, kind, addressee);
+        // path. The grammar produces the rewritten sentence directly, so the returned string is the text
+        // itself — no field to parse. A spoken kind arrives behind the "I say to X : " frame, which is
+        // scaffolding for the model and must not be seen: the token stream is filtered so the preview
+        // box never shows it either.
+        Action<string, int>? onToken = preview == null ? null : MakeTokenForwarder(kind, addressee, shown =>
+        {
+            preview.OnToken(shown);
+            lock (clauses) clauses.Feed(shown);
+        });
         var history = _llm.GetInstance(slotId)?.GetMessages();
         var started = DateTime.Now;
         string text = preview != null
@@ -161,56 +178,56 @@ public class PersonaRewriter
             ms = (DateTime.Now - started).TotalMilliseconds,
         });
 
-        if (IsSpokenKind(kind))
-            text = StripReplyFrame(text, addressee);
-
-        if (string.IsNullOrWhiteSpace(text))
+        // The whole answer as the stream showed it: a spoken kind's frame taken off, and a spoken
+        // address's quotes, as the forwarder took them off token by token. A dialogue turn keeps the
+        // quoted shape — DialogueReplicaWriter.NormalizeReply is the one place that unwraps it, on both
+        // sides of a conversation; a spoken address has no such parser waiting, so its caller is
+        // handed the words themselves. What the stream did not bring is cut into clauses now; the
+        // one-shot path brings all of it here.
+        string forwarded = IsSpokenKind(kind) ? StripReplyFrame(text ?? "", addressee) : text ?? "";
+        if (kind == NarrationKind.Speaking) forwarded = forwarded.Replace("\"", "");
+        string? said;
+        string raw;
+        lock (clauses)
         {
-            string fallback = NameFaking.Real(neutralText);
-            preview?.OnComplete(fallback);
-            return fallback;
+            clauses.Complete(forwarded);
+            // A narration kind cut off mid-sentence by the token limit ends on "..." where its last
+            // clause ended; a spoken kind is a structured string ("spoken") whose shape the parser
+            // reads as it is, cut short or not, so it is kept whole.
+            said = clauses.Finish(mayBeCutShort: !IsSpokenKind(kind));
+            raw = clauses.Raw;
         }
-        // A spoken kind is a complete structured string ("spoken") — appending "..." when it does not
-        // end in sentence punctuation (it ends in the closing quote) would corrupt that shape, so the
-        // truncation guard is skipped for it. Every other kind keeps the mid-sentence "…" cleanup.
-        string trimmed = IsSpokenKind(kind) ? text : TextTruncationUtils.TrimToLastSentence(text);
-        string sanitized = IsSpokenKind(kind)
-            ? await SanitizeSpokenAsync(trimmed, sourceVocabulary)
-            : await TextSanitizationPipeline.SanitizeAsync(trimmed, sourceVocabulary);
-        if (flavour != null)
-            sanitized = flavour.Apply(sanitized, sourceVocabulary);
-        string restored  = NameFaking.Real(sanitized);
+        TextSanitizationPipeline.Sanitize(raw, sourceVocabulary);   // said once, for the whole text: its log line
 
-        // A dialogue turn keeps the quoted shape — DialogueReplicaWriter.NormalizeReply is the one place
-        // that unwraps it, on both sides of a conversation. A spoken address has no such parser waiting,
-        // so the words between the quotes are extracted here and the caller gets the line itself.
-        if (kind == NarrationKind.Speaking)
-            restored = UnwrapSpoken(restored);
-
-        // An observation is a perception in the first person. A sociable persona handed a person to
-        // look at sometimes starts talking TO them instead — "I do find you to be curious…" — and
-        // invents a conversation the player never had. The neutral text never says "you" (FirstPerson
-        // has already turned every "you" into "me"), so a rewrite that does has left the observation:
-        // the plain neutral text replaces it. Not retried: the box has already streamed the first try,
-        // and the slot's history would carry it into a second.
-        if (kind == NarrationKind.Observation && AddressesSomeone(restored) && !AddressesSomeone(neutralText))
-        {
-            Console.WriteLine($"PersonaRewriter: observation rewrite addressed someone as 'you' — using the neutral text. Rewrite: {restored}");
-            restored = NameFaking.Real(neutralText);
-        }
-
-        // The same failure from the other side: looking at somebody, the rewrite becomes them — "I am
-        // Jeffrey, my hands never still". An NPC's appearance is a run of clauses that do not repeat
-        // their subject ("counts the herd compulsively"), and told that every "I" is its own, a small
-        // model takes them for its own. OtherPersonNote prevents most of it; this catches the rest.
-        if (kind == NarrationKind.Observation && observedOtherReal != null && ClaimsToBe(restored, observedOtherReal))
-        {
-            Console.WriteLine($"PersonaRewriter: observation rewrite took the identity of {observedOtherReal} — using the neutral text. Rewrite: {restored}");
-            restored = NameFaking.Real(neutralText);
-        }
-
+        string restored = said ?? NameFaking.Real(neutralText);
+        if (said == null)
+            Console.WriteLine($"PersonaRewriter: nothing of the rewrite kept — using the neutral text. Rewrite: {text}");
         preview?.OnComplete(restored);
         return restored;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="shown"/>, an observation as far as it has been cut into clauses, has
+    /// left the observation; the clause that does is not shown or said, and the text ends before it.
+    /// <para>An observation is a perception in the first person. A sociable persona handed a person to
+    /// look at sometimes starts talking TO them instead — "I do find you to be curious…" — and invents
+    /// a conversation the player never had. The neutral text never says "you" (FirstPerson has already
+    /// turned every "you" into "me"), so a rewrite that does has left the observation.</para>
+    /// <para>The same failure from the other side: looking at somebody, the rewrite becomes them — "I
+    /// am Jeffrey, my hands never still". An NPC's appearance is a run of clauses that do not repeat
+    /// their subject ("counts the herd compulsively"), and told that every "I" is its own, a small
+    /// model takes them for its own. OtherPersonNote prevents most of it; this catches the rest.</para>
+    /// <para>Not retried: what came before the clause is already said, and the slot's history would
+    /// carry the first try into a second. Left from the first clause, the neutral text is used.</para>
+    /// </summary>
+    private static bool LeavesTheObservation(string shown, bool neutralAddresses, string? observedOther)
+    {
+        string? why = AddressesSomeone(shown) && !neutralAddresses ? "addressed someone as 'you'"
+                    : observedOther != null && ClaimsToBe(shown, observedOther) ? $"took the identity of {observedOther}"
+                    : null;
+        if (why != null)
+            Console.WriteLine($"PersonaRewriter: observation rewrite {why} — stopped before that clause. Rewrite: {shown}");
+        return why != null;
     }
 
     /// <summary>
@@ -314,74 +331,24 @@ public class PersonaRewriter
     }
 
     /// <summary>
-    /// Extracts the spoken words from the <c>"spoken"</c> shape the grammar produces (frame already
-    /// stripped), for the callers that want the line rather than the shape. Mirrors
-    /// <c>DialogueReplicaWriter.NormalizeReply</c> — same rules, so both spoken kinds are unwrapped
-    /// identically: first quote to next quote, and a graceful fall back to the trimmed text when the
-    /// quotes are not there (playground placeholder text, or a generation cut off by the token limit).
-    /// </summary>
-    private static string UnwrapSpoken(string raw)
-    {
-        string s = (raw ?? string.Empty).Trim();
-        if (s.Length < 2 || s[0] != '"') return s.Trim('"');
-
-        int close = s.IndexOf('"', 1);
-        return close < 0 ? s.Trim('"') : s.Substring(1, close - 1).Trim();
-    }
-
-    /// <summary>
-    /// Sanitizes a dialogue reply without handing the sanitizer the reply's own delimiters.
-    /// <para>
-    /// A reply arrives as <c>"spoken words"</c> — the quotes are the shape the dialogue layer parses
-    /// (<c>DialogueReplicaWriter.NormalizeReply</c>), not part of what was said. Passing them through
-    /// would break the sanitizer's rewrite, whose JSON envelope ends its string at the first quote: a
-    /// reply that tripped a detector came back cut off at its opening delimiter, losing the whole line.
-    /// So the quotes are peeled off, only the spoken words are sanitized, and the shape is restored —
-    /// exactly as it arrived, closing quote included or not, since a reply cut short by the token limit
-    /// must keep degrading the way the parser already expects.
-    /// </para>
-    /// <para>
-    /// The spoken part is delimited the way the parser will delimit it (first quote to next quote), so
-    /// what gets sanitized is precisely what will be kept. Anything after the closing quote — which the
-    /// grammar cannot produce, but a changed grammar or a stray token could — is carried through
-    /// untouched rather than silently dropped here; the parser drops it either way.
-    /// </para>
-    /// </summary>
-    private static async Task<string> SanitizeSpokenAsync(string reply, IReadOnlySet<string> sourceVocabulary)
-    {
-        string s = reply.Trim();
-
-        // Not the quoted shape at all (playground text, or a grammar that changed): sanitize as it is.
-        if (s.Length < 2 || s[0] != '"')
-            return await TextSanitizationPipeline.SanitizeAsync(s, sourceVocabulary);
-
-        int close = s.IndexOf('"', 1);
-        string spoken = close < 0 ? s.Substring(1) : s.Substring(1, close - 1);
-        string tail   = close < 0 ? ""             : s.Substring(close);   // the closing quote and beyond
-
-        string sanitized = await TextSanitizationPipeline.SanitizeAsync(spoken, sourceVocabulary);
-        return "\"" + sanitized + tail;
-    }
-
-    /// <summary>
-    /// The per-token preview callback. For a narration kind it forwards tokens straight through; for a
+    /// The per-token callback, which hands what is to be shown to <paramref name="forward"/> (the
+    /// preview, and the clauses the text is cut into). For a narration kind it forwards tokens straight through; for a
     /// spoken kind it withholds the leading frame, then forwards everything after it, so the player
     /// watches the spoken line appear rather than <c>I say to Emily : "…</c>. The frame's length depends
     /// on the addressee's name, so it is measured here rather than assumed.
     /// <para>
     /// A <see cref="NarrationKind.Speaking"/> address also drops the delimiting quotes as they stream:
-    /// its caller is handed the bare words (see <see cref="UnwrapSpoken"/>), so leaving them in would
-    /// show the player a quoted line that loses its quotes the moment generation finishes and
-    /// <c>OnComplete</c> supersedes it. The grammar's body excludes the double-quote, so the only ones
-    /// in the stream are the delimiters and dropping every occurrence is exact. A dialogue reply keeps
+    /// its caller is handed the bare words, and the clauses said aloud are what was shown. The
+    /// grammar's body excludes the double-quote, so the only ones in the stream are the delimiters
+    /// and dropping every occurrence is exact. A dialogue reply keeps
     /// them: there the quoted shape is what the caller gets and what the box has always shown.
     /// </para>
     /// </summary>
     private static Action<string, int> MakeTokenForwarder(
-        Preview.ILlmPreviewSink preview, NarrationKind kind, string? addressee)
+        NarrationKind kind, string? addressee, Action<string> forward)
     {
         if (!IsSpokenKind(kind))
-            return (token, _) => preview.OnToken(token);
+            return (token, _) => forward(token);
 
         bool dropQuotes = kind == NarrationKind.Speaking;
         Func<string, string> show = dropQuotes ? s => s.Replace("\"", "") : s => s;
@@ -395,7 +362,7 @@ public class PersonaRewriter
             if (framePassed)
             {
                 string shown = show(token);
-                if (shown.Length > 0) preview.OnToken(shown);
+                if (shown.Length > 0) forward(shown);
                 return;
             }
 
@@ -406,7 +373,7 @@ public class PersonaRewriter
             // Defensive: if no frame is there (grammar changed, or a stray leading space), show what
             // arrived rather than silently eating the first characters of the line.
             string rest = show(StripReplyFrame(head.ToString(), addressee));
-            if (rest.Length > 0) preview.OnToken(rest);
+            if (rest.Length > 0) forward(rest);
         };
     }
 

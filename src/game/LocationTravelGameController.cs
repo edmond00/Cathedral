@@ -256,9 +256,8 @@ public class LocationTravelGameController : IDisposable
 
     /// <summary>
     /// The POS tagger and the word vectors, started in the constructor because neither needs the
-    /// LLM server. Awaited by the sanitization task in <see cref="SetLlamaServer"/> so the two do
-    /// not enter Catalyst's initialisation concurrently. See the constructor for what starting it
-    /// from <c>SetLlamaServer</c> instead used to cost.
+    /// LLM server; <see cref="SetLlamaServer"/> logs its outcome. See the constructor for what
+    /// starting it from <c>SetLlamaServer</c> instead used to cost.
     /// </summary>
     private readonly Task? _taggerInitTask;
 
@@ -1535,39 +1534,19 @@ public class LocationTravelGameController : IDisposable
             _modusMentisSlotManager);
         Console.WriteLine("LocationTravelGameController: ModusMentisSlotManager and ThinkingExecutor initialized");
 
-        // Text sanitization pipeline (3-layer anachronism/entity filter). This one genuinely needs
-        // the server — Layer 1 is a rewriter slot — so it stays here.
+        // The keyword tagger was started in the constructor (it needs no server); its outcome is
+        // logged once it is done. The sanitizer used to be started here too, because its rewriter
+        // was a slot on this server: the rewriter is gone, and the sanitizer is a word list.
         _ = Task.Run(async () =>
         {
-            // Two try blocks, not one, because these are two independent subsystems and either can
-            // fail without the other being affected — the arrangement they replaced ran them in one
-            // block, so a sanitizer failure skipped the keyword init entirely and the run continued
-            // with no POS tagger and no vectors, reported under the sanitizer's name.
             try
             {
-                // Await the keyword init started in the constructor rather than racing it. Both
-                // paths call NounExtractor.InitializeAsync, whose _initialized guard is set only
-                // after the await completes and is not thread-safe, so two concurrent callers would
-                // both pass it and register English models into Catalyst's global Storage.Current
-                // twice. Sequenced, the second call finds the guard set and returns at once — and
-                // by now the constructor's task has had the whole model load to finish in, so this
-                // await is normally free.
                 if (_taggerInitTask != null) await _taggerInitTask;
                 Console.WriteLine("LocationTravelGameController: KeywordExtractor initialized");
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"LocationTravelGameController: Failed to initialize KeywordExtractor - {ex.Message}");
-            }
-
-            try
-            {
-                await TextSanitizationPipeline.InitializeAsync(CatalystModelPath, llamaServer);
-                Console.WriteLine("LocationTravelGameController: TextSanitizationPipeline initialized");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"LocationTravelGameController: Failed to initialize TextSanitizationPipeline - {ex.Message}");
             }
         });
 
@@ -3330,6 +3309,21 @@ public class LocationTravelGameController : IDisposable
                         _ambianceEngine?.SetMasterSfxVolume(UserSettings.SfxVolume01);
                         UserSettings.Save();
                     },
+                    // Read as each block of voice is filled, so the next block is at the new level.
+                    OnVoiceVolumeChanged = v =>
+                    {
+                        UserSettings.VoiceVolume = v;
+                        UserSettings.Save();
+                    },
+                    // Applied at once: turned off, the voice speaking fades out and the text goes on
+                    // at the reading pace; turned on, the model is loaded ahead of the next text.
+                    OnVoiceChanged = on =>
+                    {
+                        UserSettings.VoiceEnabled = on;
+                        UserSettings.Save();
+                        if (on) Cathedral.Audio.Voice.Voices.Warm();
+                        else Cathedral.Audio.Voice.Voices.StopAll();
+                    },
                     OnMusicWearChanged = on =>
                     {
                         _ambianceEngine?.SetMusicWear(on);
@@ -3457,6 +3451,8 @@ public class LocationTravelGameController : IDisposable
 
         _settingsMenuRenderer.MusicVolume   = UserSettings.MusicVolume;
         _settingsMenuRenderer.SfxVolume     = UserSettings.SfxVolume;
+        _settingsMenuRenderer.VoiceVolume   = UserSettings.VoiceVolume;
+        _settingsMenuRenderer.VoiceEnabled  = UserSettings.VoiceEnabled;
         _settingsMenuRenderer.LlmDevice     = UserSettings.LlmDevice;
         _settingsMenuRenderer.LlmGpuLayers  = UserSettings.LlmGpuLayers;
         _settingsMenuRenderer.LlmCpuThreads = UserSettings.LlmCpuThreads;
@@ -3822,6 +3818,36 @@ public class LocationTravelGameController : IDisposable
                 + (pic.IsMind ? $" mind={pic.Mind}" : "")
                 + $" size={pic.Art.W}x{pic.Art.H} cells={cw}x{ch} caption=\"{pic.Art.Caption}\" revealed={pic.Shown}/{pic.Total}"
                 + $" complete={(snap.Complete ? "yes" : "no")} written={(snap.Written ? "yes" : "no")} ready={(snap.Ready ? "yes" : "no")}"
+                + $" hastened={(pic.Hastened ? "yes" : "no")}"
+            };
+        }
+
+        // The voice reading the text being written, in whichever preview box is up. Whether the
+        // model loaded, whether the output is speaking (what ducks the music), and the line of the
+        // segment shown: its state, how much of it the voice has said, how long it is and what it
+        // cost to make. Voices are off under --cli unless --voice.
+        if (subject == "voice")
+        {
+            var snap = _dialogueAdapter?.Controller is { } dc && dc.CliPreviewSnapshot() is { Active: true } d ? d
+                     : _narrativeController?.CliPreviewSnapshot() ?? Cathedral.Game.Narrative.Preview.PreviewSnapshot.Inactive;
+            var head = $"voice enabled={(Cathedral.Audio.Voice.Voices.Enabled ? "yes" : "no")}"
+                     + $" model={(Cathedral.Audio.Voice.VoiceModel.Problem == null ? (Cathedral.Audio.Voice.VoiceModel.Loaded ? "loaded" : "not-loaded") : "missing")}"
+                     + $" output={(Cathedral.Audio.Voice.VoiceOut.HasOutput ? "open" : "none")}"
+                     + $" speaking={(Cathedral.Audio.Voice.VoiceOut.Speaking ? "yes" : "no")}";
+            // The segment is said a clause at a time, a line each: read as one line, from its first
+            // clause (state, who, started) to its last (finished: every clause said and the model done).
+            if (snap.Voice is not { } sv || sv.Lines.Count == 0 && sv.Closed)
+                return new List<string> { head, "voice line=none" };
+            var lines = sv.Lines;
+            var first = lines.Count > 0 ? lines[0] : null;
+            string state = first == null ? "waiting" : first.Ready ? "ready" : first.Failed ? "failed" : "waiting";
+            bool finished = sv.Closed && lines.All(l => l.Finished || l.Failed);
+            int said = lines.Sum(l => l.Finished ? l.Text.Length : l.Started ? l.CharsShown : 0);
+            return new List<string>
+            {
+                head,
+                FormattableString.Invariant($"voice line={state} who={first?.Who ?? "?"} started={(first?.Started == true ? "yes" : "no")} finished={(finished ? "yes" : "no")}")
+                + FormattableString.Invariant($" said={said}/{lines.Sum(l => l.Text.Length)} speech={lines.Sum(l => l.Clip?.SpeechEnd ?? 0):0.00}s render={lines.Sum(l => l.RenderMs)}ms pieces={lines.Count}")
             };
         }
 
@@ -3945,7 +3971,7 @@ public class LocationTravelGameController : IDisposable
             string mood = (r.Mood is { } day ? AmbianceEngine.Variant(day, r) : r.Mood) is { } m
                 ? FormattableString.Invariant($"cold={m.Coldness:0.00} fear={m.Fear:0.00} mystery={m.Mystery:0.00} intensity={m.Intensity:0.00} festivity={m.Festivity:0.00}")
                 : "mood=none";
-            return new List<string> { $"music tracks={r.Tracks} filter={r.Filter} {mood} night={(r.Night ? "yes" : "no")} sacred={(r.Mood is { } sm ? sm.Sacred : 0f):0.00} far={(r.Mood is { } fm ? fm.Far : 0f):0.00} confronted={(r.Confronted ? "yes" : "no")} wear={(_ambianceEngine.MusicWear ? "on" : "off")}" };
+            return new List<string> { $"music tracks={r.Tracks} filter={r.Filter} {mood} night={(r.Night ? "yes" : "no")} sacred={(r.Mood is { } sm ? sm.Sacred : 0f):0.00} far={(r.Mood is { } fm ? fm.Far : 0f):0.00} confronted={(r.Confronted ? "yes" : "no")} wear={(_ambianceEngine.MusicWear ? "on" : "off")} voice-duck={(_ambianceEngine.VoiceDucked ? "yes" : "no")}" };
         }
 
         if (_protagonist == null) return null;
@@ -5963,7 +5989,6 @@ public class LocationTravelGameController : IDisposable
         var nameRegistry = new Cathedral.Game.Narrative.NameFakingRegistry();
         nameRegistry.Build(namedCharacters);
         Cathedral.Game.Narrative.NameFaking.Current = nameRegistry;
-        Cathedral.Game.Narrative.Sanitizer.TextSanitizationPipeline.SetAllowedNames(nameRegistry.FalseNames);
 
         return scene;
     }

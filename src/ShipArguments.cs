@@ -33,6 +33,8 @@ public static class ShipArguments
     /// <item><c>--no-llm-probe</c> — skip hardware detection when it is what hangs.</item>
     /// <item><c>--silent</c> — open no audio device. A machine whose MIDI device fails to open is
     /// a real failure mode, and this is the way past it.</item>
+    /// <item><c>--no-voice</c> — the minds do not speak: the way past a speech runtime that will not
+    /// load, or crashes, on some machine.</item>
     /// <item><c>--help</c> — lists exactly this set, not the development options.</item>
     /// </list>
     ///
@@ -41,7 +43,7 @@ public static class ShipArguments
     /// </summary>
     public static readonly string[] Allowed =
     {
-        "--cpu", "--gpu", "--no-llm-probe", "--silent", "--help", "-h"
+        "--cpu", "--gpu", "--no-llm-probe", "--silent", "--no-voice", "--help", "-h"
     };
 
     // There is deliberately NO escape hatch that re-enables the development options in a shipped

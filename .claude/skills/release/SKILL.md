@@ -321,7 +321,7 @@ with the modes it finds, so the game and `llama-server` would reach players unab
 smoke test starts the staged build, which a Linux executable cannot do on Windows — `publish.ps1`
 refuses (and the reverse, a Windows build from Linux). Package inside the Linux filesystem (in WSL2,
 under `~`, not `/mnt/c`), so the modes `dotnet publish` sets are the ones that ship. The Linux
-`models/` needs `model.gguf`, `embeddings/` and `en_scowl_40.txt` copied across, and
+`models/` needs `model.gguf` and `embeddings/` copied across (and `voice/`, from `tools/linux/fetch-assets.sh --voice`), and
 `llama-linux/` from `cloud-setup.sh`. `-SkipManual` ships `docs/manual/`'s PDF, so copy the one the
 Windows `package.ps1` just built, or drop the flag where Chrome and `pypdf`/`reportlab` exist.
 
