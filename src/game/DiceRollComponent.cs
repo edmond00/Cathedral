@@ -700,7 +700,8 @@ public class DiceRollComponent
 
         if (newQueue != _hoveredQueue)
         {
-            if (newQueue >= 0) OnButtonHover?.Invoke();
+            // Only a humor that can be selected ticks; a greyed one does nothing on a click.
+            if (newQueue >= 0 && IsQueueSelectable(newQueue)) OnButtonHover?.Invoke();
             _hoveredQueue = newQueue;
         }
         if (newDie != _hoveredDie)
@@ -716,6 +717,12 @@ public class DiceRollComponent
     /// Continue button FIRST; only forward here if Continue was not clicked. Returns true when
     /// the click was consumed by the humor layer.
     /// </summary>
+    private bool IsQueueSelectable(int q)
+    {
+        var humor = HumorQueuesOrdered()[q].PeekConsumable();
+        return _humorApplied < _humorLimit && humor != null && IsUsableVirtue(humor.TransmutingVirtue);
+    }
+
     public bool HandleHumorClick(int x, int y)
     {
         if (!_humorEnabled || IsRolling || !IsVisible) return false;

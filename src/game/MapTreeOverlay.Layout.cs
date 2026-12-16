@@ -1,0 +1,606 @@
+// MapTreeOverlay.Layout.cs — where a thought tree's nodes stand. The trees are laid out afresh every
+// frame on a grid of what is already taken: the cards and the ring round them, the sections' edges,
+// the symbols of the ways, the way out, and every tree laid before. Each node tries a few places off
+// its parent — on its row, then rows above and below, then a little further out — and keeps the
+// first whose node, link and whole subtree fit. A tree may cross a line of the map, never run along
+// one, and never covers anything another tree or the map holds.
+
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OpenTK.Mathematics;
+using Cathedral.Game.Narrative.Tree;
+
+namespace Cathedral.Game;
+
+public sealed partial class MapTreeOverlay
+{
+    /// <summary>One thing hung in a tree: a node or a shelf, where it stands, and how it is joined to what it hangs from.</summary>
+    private sealed class Spot
+    {
+        public required object Item;        // ThoughtNode, or List<MapSymbol> (a shelf)
+        public int X, Y;
+        public bool Live, Lit;
+        public string? Said;
+        public bool NoteRow;
+        public int NoteCells;
+        public Vector4 Ink;
+        // The link: from a parent node at (Px, Py), or from a port (a stem already running).
+        public int Px, Py;
+        public (int Stem, int From, int Open)? Port;
+        public readonly List<Spot> Kids = new();
+        /// <summary>Which way the branch grows: +1 to the right of the trunk, -1 to the left. A spot's cells run that way from X.</summary>
+        public int Dir = 1;
+        /// <summary>Its place among its parent's children: on a trunk, the height it aims to branch at.</summary>
+        public int Order;
+        /// <summary>What its growth is kept under, from frame to frame, and what it grows after.</summary>
+        public object Key = null!;
+        public object? ParentKey;
+        public int Width => Item is List<MapSymbol> shelf ? 2 * shelf.Count - 1
+                          : Item is ThoughtNode { Folded: true } ? 2 : 1;
+        /// <summary>
+        /// The half column its link climbs (or falls) from its parent's row, when it is not on that
+        /// row: each child off a node has its own, those reaching furthest nearest the node, so every
+        /// child is joined to its parent by a branch of its own and no two cross.
+        /// </summary>
+        public int StemH = int.MinValue;
+        /// <summary>On its parent's row with siblings off other rows: its link runs straight, the others fork from it.</summary>
+        public bool Plain;
+        /// <summary>The outer cell: where its children leave from.</summary>
+        public int Tip => X + Dir * (Width - 1);
+    }
+
+    /// <summary>The words trailing a branch: off for the tree of thoughts, whose leaves are read under the pointer.</summary>
+    private bool _notesOn = true;
+    /// <summary>The way children grow off a node: upward, as a tree's branches do, rather than down a page.</summary>
+    private bool _upward;
+
+    // Owner of a taken cell: Solid for a node, a note, a run; a parent's id for its own stem, which
+    // its other children may share.
+    private const int Solid = 0;
+    // A cell a symbol of a tree stands on: taken as Solid is, and kept clear round (Spaced).
+    private const int NodeCell = -1;
+    private readonly Dictionary<(int X, int Y), int> _occ = new();
+    private readonly List<(int X, int Y)> _occLog = new();
+    private int _owners;
+    private int _budget;
+    private LocationMap.MapCanvas? _layCanvas;
+
+    /// <summary>Starts a frame's layout: what the map holds that no tree may take.</summary>
+    private void BeginLayout(LocationMap.MapCanvas canvas)
+    {
+        _occ.Clear();
+        _occLog.Clear();
+        _owners = 0;
+        _layCanvas = canvas;
+        if (Frame.Exit && canvas.Exit is { } exit)
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++) Take(exit.X + dx, exit.Y + dy, Solid);
+        _occLog.Clear();
+    }
+
+    private void Take(int x, int y, int owner)
+    {
+        if (_occ.ContainsKey((x, y))) return;
+        _occ[(x, y)] = owner;
+        _occLog.Add((x, y));
+    }
+
+    private void Undo(int mark)
+    {
+        for (int i = _occLog.Count - 1; i >= mark; i--) _occ.Remove(_occLog[i]);
+        _occLog.RemoveRange(mark, _occLog.Count - mark);
+    }
+
+    private const int H = 1, V = 2;
+
+    /// <summary>
+    /// Whether a tree may use the cell: for a node (<paramref name="dir"/> 0) nothing may be there;
+    /// a stroke running across (<see cref="H"/>) or down (<see cref="V"/>) may cross a line of the
+    /// map at right angles. <paramref name="owner"/>: a stem's, which its own siblings may share.
+    /// </summary>
+    private bool Open(int x, int y, int dir, int owner = -1)
+    {
+        var c = _layCanvas!;
+        if (!c.InBounds(x, y) || c.IsCard(x, y) || c.BesideCard(x, y)) return false;
+        if (_occ.TryGetValue((x, y), out var who)) return owner > 0 && who == owner;
+        // A section's edge is crossed at right angles, as a line is, and nothing stands on one.
+        switch (c.BorderAxis(x, y))
+        {
+            case 1: return dir == V;
+            case 2: return dir == H;
+            case 3: return false;
+        }
+        int sides = c.LineSides(x, y);
+        if (sides != 0)
+        {
+            if (dir == H) return sides == (1 | 4);
+            if (dir == V) return sides == (2 | 8);
+            return false;
+        }
+        char g = c.GlyphAt(x, y);
+        return g == ' ' || c.IsGround(x, y) || LineGlyphs.Contains(g);
+    }
+
+    /// <summary>
+    /// Lays <paramref name="items"/> as children of a parent node at (<paramref name="px"/>,
+    /// <paramref name="py"/>), or off a port when <paramref name="port"/> is given (a stem running
+    /// from (<paramref name="px"/>, <paramref name="py"/>), children at <paramref name="childX"/>
+    /// on rows <paramref name="rows"/>). Returns the spots laid; an item that cannot be laid is
+    /// left out, and counted in <paramref name="missed"/>.
+    /// </summary>
+    private List<Spot> LayChildren(List<object> items, int px, int py, bool live, string? said, bool lit, bool noteRow,
+                                   bool fromElement, (int Stem, int From, int Open)? port, int childX,
+                                   IReadOnlyList<int>? rows, Func<object, bool> mustShow, ref int missed,
+                                   int dir = 1, object? parentKey = null, Func<int, int>? dirOf = null)
+    {
+        var spots = new List<Spot>();
+        int owner = ++_owners;
+        for (int i = 0; i < items.Count; i++)
+        {
+            var item = items[i];
+            int d = dirOf?.Invoke(i) ?? dir;
+            bool childLive = item is ThoughtNode c
+                ? (port != null ? c.Kind == ThoughtNodeKind.Element || c.IsLive
+                   : fromElement ? c.IsLive || c.Kind == ThoughtNodeKind.Element : live)
+                : live;
+            var ink = item is ThoughtNode cn ? BranchInk(cn, childLive) : live ? StemInk : DoneStemInk;
+            var spot = new Spot
+            {
+                Item = item, Live = childLive, Lit = lit, Ink = ink, Px = px, Py = py, Port = port,
+                NoteRow = port != null || (noteRow && i == 0),
+                Said = said,
+                Dir = d,
+                Key = item is ThoughtNode keyed ? keyed
+                    : item is List<MapSymbol> { Count: 1 } leaf ? (parentKey ?? (object)"tree", "leaf", leaf[0])
+                    : (parentKey ?? (object)"tree", "shelf"),
+                ParentKey = parentKey,
+                Order = i,
+            };
+            int cx = port != null && dirOf != null ? px + d * Math.Abs(childX - px) : childX;
+            if (port != null && _upward && dirOf != null && rows != null)
+            {
+                // A branch off the trunk: first in the room over the card, on its own side then the
+                // other, its leaves each on a branch fanning off its node, then on a comb; only then
+                // higher up. Going straight to the first place where the whole of a
+                // big branch fitted sent it to the top of the map on a trunk as tall as the screen,
+                // and what did not fit there was forced on top of itself.
+                bool laid = false;
+                foreach (var (side, compact, room) in TrunkTries(d))
+                {
+                    spot.Dir = side;
+                    _compact = compact;
+                    _budget = LayBudget;
+                    var tried = room ? rows.Take(TrunkRoomRows).ToList() : rows;
+                    if (Lay(spot, owner, first: false, px + side * Math.Abs(childX - px), tried)) { laid = true; break; }
+                }
+                if (!laid)
+                {
+                    spot.Dir = d;
+                    _compact = true;
+                    if (mustShow(item) && Force(spot, owner, cx, rows.Take(TrunkRoomRows).ToList())) laid = true;
+                }
+                _compact = false;
+                if (laid) spots.Add(spot); else missed++;
+                continue;
+            }
+            if (Lay(spot, owner, first: i == 0 && port == null, cx, rows)) spots.Add(spot);
+            else if (mustShow(item) && Force(spot, owner, cx, rows)) spots.Add(spot);
+            else missed++;
+        }
+        return spots;
+    }
+
+    /// <summary>The rows over a card a branch of its trunk tries first: the room up to the card above it.</summary>
+    private const int TrunkRoomRows = LocationMap.TreeRoom - 2;
+
+    /// <summary>
+    /// While set, a node's leaves (its <c>?</c>, its means, its implements) are laid on a comb
+    /// (<see cref="Comb"/>) rather than each on a branch fanning off the node: the shape a big
+    /// branch takes where the room over the card is too small for it spread out.
+    /// </summary>
+    private bool _compact;
+
+    /// <summary>While set, a symbol may stand without the air <see cref="Spaced"/> keeps round it: the last try before one is forced.</summary>
+    private bool _loose;
+
+    /// <summary>How a branch off the trunk is tried, in order: (side, leaves gathered, in the room over the card only).</summary>
+    private static IEnumerable<(int Side, bool Compact, bool Room)> TrunkTries(int d)
+    {
+        yield return (d, false, true);
+        yield return (-d, false, true);
+        yield return (d, true, true);
+        yield return (-d, true, true);
+        yield return (d, true, false);
+        yield return (d, false, false);
+    }
+
+    /// <summary>The places a child may take off its parent, best first.</summary>
+    private IEnumerable<(int X, int Y)> Candidates(Spot s, bool first, int childX, IReadOnlyList<int>? rows)
+    {
+        var list = new List<(int X, int Y, float Cost)>();
+        int d = s.Dir;
+        if (s.Port != null)
+        {
+            // Off a trunk each branch aims at a height of its own, the next one up the other side.
+            float aim = _upward ? s.Order : 0;
+            for (int i = 0; i < rows!.Count; i++)
+                for (int dx = 0; dx <= 2; dx++)
+                {
+                    int x = childX + d * dx;
+                    float cost = (_upward ? Math.Abs(i - aim) : i) * 0.9f + dx * 1.2f;
+                    list.Add((x, rows[i], cost + Crowd(x, rows[i])));
+                }
+        }
+        else if (_upward)
+            // A branch grows out and up: the first child a step out and a row higher, the others
+            // further up still, and down only where up is taken.
+            for (int dx = 3; dx <= 6; dx++)
+                for (int dy = -5; dy <= 3; dy++)
+                {
+                    int x = s.Px + d * dx, y = s.Py + dy;
+                    float cost = first ? (dy == -1 ? 0f : dy == 0 ? 0.5f : 0.4f + Math.Abs(dy + 1) * 0.9f)
+                                       : Math.Abs(dy + 2) * 0.7f + (dy > 0 ? 1.4f : 0f);
+                    cost += (dx - 3) * 1.0f;
+                    list.Add((x, y, cost + Crowd(x, y)));
+                }
+        else
+            for (int dx = 4; dx <= 7; dx++)
+                for (int dy = -6; dy <= 6; dy++)
+                {
+                    int x = s.Px + dx, y = s.Py + dy;
+                    float cost = Math.Abs(dy) * 0.8f + (dx - 4) * 1.1f + (dy < 0 ? 0.5f : 0f) + (first && dy != 0 ? 2.5f : 0f);
+                    list.Add((x, y, cost + Crowd(x, y)));
+                }
+        foreach (var (x, y, _) in list.OrderBy(t => t.Cost).ThenBy(t => t.Y).ThenBy(t => t.X)) yield return (x, y);
+    }
+
+    /// <summary>
+    /// What it costs to stand among what is already laid: a tree reads as branches only with air
+    /// between them, so a place beside other nodes, notes or strokes is taken only when a freer one is not.
+    /// </summary>
+    private float Crowd(int x, int y)
+    {
+        float c = 0;
+        for (int dy = -2; dy <= 2; dy++)
+            for (int dx = -2; dx <= 3; dx++)
+            {
+                if ((dx == 0 && dy == 0) || !_occ.TryGetValue((x + dx, y + dy), out var who)) continue;
+                bool near = Math.Abs(dy) <= 1 && dx >= -1 && dx <= 2;
+                float w = near ? (dy == 0 ? 0.8f : 1.6f) : 0.35f;
+                c += who == NodeCell ? 2 * w : w;
+            }
+        return c;
+    }
+
+    /// <summary>
+    /// Whether a symbol may stand at the cell for the symbols already laid: none on its row within
+    /// two cells, none on the rows above and below within two cells. Siblings stacked a row apart,
+    /// their links climbing side by side, read as one tangle; a row and two columns of air between
+    /// any two symbols is what lets each be seen on a branch of its own.
+    /// </summary>
+    private bool Spaced(int x, int y)
+    {
+        for (int dy = -1; dy <= 1; dy++)
+            for (int dx = -2; dx <= 2; dx++)
+                if ((dx != 0 || dy != 0) && _occ.TryGetValue((x + dx, y + dy), out var who) && who == NodeCell) return false;
+        return true;
+    }
+
+    /// <summary>
+    /// The cells a child's link takes, with the way the stroke runs through each. Off a node, the
+    /// two columns beside it are its children's stems (each child climbs a half column of its own
+    /// there), shared by them and by nothing else.
+    /// </summary>
+    private static IEnumerable<(int X, int Y, int Dir, bool Stem)> LinkCells(Spot s, int cx, int cy)
+    {
+        int d = s.Dir;
+        if (s.Port is { } p)
+        {
+            int sx = p.Stem >> 1, r0 = p.From >> 1;
+            int step = cy >= r0 ? 1 : -1;
+            for (int y = r0; (cy - y) * step > 0; y += step) yield return (sx, y, V, true);
+            yield return (sx, cy, H | V, true);
+            for (int x = sx + d; (cx - x) * d > 0; x += d) yield return (x, cy, H, false);
+            yield break;
+        }
+        int a = s.Px + d, b = s.Px + 2 * d;
+        if (cy == s.Py)
+        {
+            // The first two cells are the stems': the siblings off other rows fork from them.
+            for (int x = a; (cx - x) * d > 0; x += d) yield return (x, cy, H, x == a || x == b);
+            yield break;
+        }
+        int dir = cy > s.Py ? 1 : -1;
+        yield return (a, s.Py, H | V, true);
+        yield return (b, s.Py, H | V, true);
+        for (int y = s.Py + dir; (cy - y) * dir > 0; y += dir)
+        {
+            yield return (a, y, V, true);
+            yield return (b, y, V, true);
+        }
+        yield return (a, cy, H | V, true);
+        yield return (b, cy, H | V, true);
+        for (int x = b + d; (cx - x) * d > 0; x += d) yield return (x, cy, H, false);
+    }
+
+    /// <summary>
+    /// Gives each child of <paramref name="s"/> off its row a half column of its own to climb or
+    /// fall by: those reaching furthest the nearest the node, spread over the two columns beside it.
+    /// </summary>
+    private static void AssignStems(Spot s)
+    {
+        int d = s.Dir;
+        var ups = s.Kids.Where(k => k.Y < s.Y).OrderBy(k => k.Y).ToList();
+        var downs = s.Kids.Where(k => k.Y > s.Y).OrderByDescending(k => k.Y).ToList();
+        foreach (var group in new[] { ups, downs })
+            for (int i = 0; i < group.Count; i++)
+            {
+                int off = group.Count == 1 ? 0 : (int)Math.Round(i * 3.0 / (group.Count - 1));
+                group[i].StemH = d > 0 ? 2 * s.Tip + 2 + off : 2 * s.Tip - 1 - off;
+            }
+        bool fan = ups.Count + downs.Count > 0;
+        foreach (var k in s.Kids.Where(k => k.Y == s.Y)) k.Plain = fan;
+    }
+
+    private bool LinkOpen(Spot s, int cx, int cy, int owner)
+    {
+        foreach (var (x, y, dir, stem) in LinkCells(s, cx, cy))
+        {
+            int d = dir == (H | V) ? 0 : dir;
+            if (!Open(x, y, d, stem ? owner : -1)) return false;
+        }
+        return true;
+    }
+
+    private void TakeLink(Spot s, int cx, int cy, int owner)
+    {
+        foreach (var (x, y, _, stem) in LinkCells(s, cx, cy)) Take(x, y, stem ? owner : Solid);
+    }
+
+    /// <summary>Lays one spot and everything under it; false (and nothing taken) when it does not fit anywhere.</summary>
+    private bool Lay(Spot s, int owner, bool first, int childX, IReadOnlyList<int>? rows)
+    {
+        int width = s.Width;
+        foreach (var (cx, cy) in Candidates(s, first, childX, rows))
+        {
+            bool fits = true;
+            if (s.Item is Comb)
+                // The comb's line along its row, and its leaves on the row above, a cell apart.
+                for (int i = 0; i < width && fits; i++)
+                    fits = Open(cx + s.Dir * i, cy, H) && (i % 2 == 1 || Open(cx + s.Dir * i, cy - 1, 0) && (_loose || Spaced(cx + s.Dir * i, cy - 1)));
+            else
+                for (int i = 0; i < width && fits; i++)
+                {
+                    bool between = i % 2 == 1 && s.Item is List<MapSymbol>;
+                    fits = Open(cx + s.Dir * i, cy, between ? H : 0) && (between || _loose || Spaced(cx + s.Dir * i, cy));
+                }
+            if (!fits || !LinkOpen(s, cx, cy, owner)) continue;
+
+            int mark = _occLog.Count;
+            s.X = cx; s.Y = cy;
+            TakeLink(s, cx, cy, owner);
+            TakeCells(s);
+            s.Kids.Clear();
+            if (LaySubtree(s, strict: _budget > 0)) return true;
+            Undo(mark);
+            if (--_budget < 0) _budget = 0;
+        }
+        return false;
+    }
+
+    /// <summary>Whether a spot <paramref name="width"/> wide, laid from <paramref name="x"/> toward <paramref name="dir"/>, stands inside the canvas.</summary>
+    private bool InCanvas(int x, int dir, int width)
+    {
+        int end = x + dir * (width - 1);
+        return Math.Min(x, end) >= 1 && Math.Max(x, end) <= _layCanvas!.Width - 2;
+    }
+
+    /// <summary>Puts a spot where it must stand when no place fits: under its parent, over whatever is there.</summary>
+    private bool Force(Spot s, int owner, int childX, IReadOnlyList<int>? rows)
+    {
+        // First anywhere it fits without the air round it (Spaced), everything under it laid the
+        // same way: crowded is better than standing over a card or on top of another branch.
+        if (!_loose)
+        {
+            _loose = true;
+            int budget = _budget;
+            _budget = LayBudget;
+            try { if (Lay(s, owner, first: false, childX, rows)) return true; }
+            finally { _loose = false; _budget = budget; }
+        }
+        if (s.Port != null)
+        {
+            if (rows == null || rows.Count == 0) return false;
+            s.X = childX; s.Y = rows[^1];
+        }
+        else
+        {
+            // Never off the canvas: a symbol there is not drawn, and its link ran on to nothing. A
+            // parent at the edge turns its child back the other way rather than over itself: the
+            // link runs out from the parent in the child's direction, and one held behind it
+            // would be walked for ever.
+            if (!InCanvas(s.Px + 3 * s.Dir, s.Dir, s.Width)) s.Dir = -s.Dir;
+            s.X = s.Px + 3 * s.Dir; s.Y = s.Py + (_upward ? -1 : 1);
+        }
+        var c = _layCanvas!;
+        s.X = s.Dir > 0 ? Math.Clamp(s.X, 1, Math.Max(1, c.Width - 1 - s.Width))
+                        : Math.Clamp(s.X, Math.Min(s.Width, c.Width - 2), Math.Max(s.Width, c.Width - 2));
+        s.Y = Math.Clamp(s.Y, 1, Math.Max(1, c.Height - 2));
+        TakeLink(s, s.X, s.Y, owner);
+        TakeCells(s);
+        s.Kids.Clear();
+        LaySubtree(s, strict: false);
+        return true;
+    }
+
+    /// <summary>The cells a laid spot stands on: its row, and a comb's leaves on the row above.</summary>
+    private void TakeCells(Spot s)
+    {
+        for (int i = 0; i < s.Width; i++)
+        {
+            bool symbol = s.Item is not Comb && (i % 2 == 0 || s.Item is not List<MapSymbol>);
+            Take(s.X + s.Dir * i, s.Y, symbol ? NodeCell : Solid);
+            if (s.Item is Comb && i % 2 == 0) Take(s.X + s.Dir * i, s.Y - 1, NodeCell);
+        }
+    }
+
+    /// <summary>The children of a laid node, and the note trailing it. With <paramref name="strict"/>, false when any child does not fit.</summary>
+    private bool LaySubtree(Spot s, bool strict)
+    {
+        if (s.Item is not ThoughtNode node)
+        {
+            ReserveNote(s);
+            return true;
+        }
+        string? said = TextOf(node) ?? s.Said;
+        bool lit = s.Lit && s.Live;
+        var hanging = Hanging(node);
+        if (hanging.Count == 0)
+        {
+            s.Said = said;
+            s.Lit = lit;
+            if (!node.Folded) ReserveNote(s);
+            return true;
+        }
+        int missed = 0;
+        bool anyFirstOnRow = false;
+        var kids = LayChildren(hanging, s.Tip, s.Y, s.Live, said, lit, s.NoteRow,
+                               node.Kind == ThoughtNodeKind.Element, null, 0, null,
+                               item => !strict, ref missed, s.Dir, s.Key);
+        if (strict && missed > 0) return false;
+        s.Kids.AddRange(kids);
+        AssignStems(s);
+        // The note trails the row's tip: when the first child left the row, it trails the node itself.
+        anyFirstOnRow = kids.Count > 0 && kids[0].Y == s.Y;
+        if (s.NoteRow && !anyFirstOnRow)
+        {
+            s.Said = said;
+            s.Lit = lit;
+            ReserveNote(s);
+        }
+        return true;
+    }
+
+    /// <summary>The cells after a spot on its row its note may take, held so no later tree covers them.</summary>
+    private void ReserveNote(Spot s)
+    {
+        if (!_notesOn || !s.NoteRow || string.IsNullOrWhiteSpace(s.Said)) return;
+        int x = s.X + s.Width, n = 0;
+        while (n < MaxNoteCells && Open(x + n, s.Y, 0)) n++;
+        if (n < MinNoteCells) return;
+        s.NoteCells = n;
+        for (int i = 0; i < n; i++) Take(x + i, s.Y, Solid);
+    }
+
+    private const int MaxNoteCells = 17, MinNoteCells = 5;
+
+    /// <summary>Draws a laid tree: every link, every node, every shelf, and the notes to trail.</summary>
+    private void DrawSpots(LocationMap.MapCanvas canvas, IEnumerable<Spot> spots)
+    {
+        foreach (var s in spots)
+        {
+            // A spot grows after what it hangs from: its link first, then its symbol at the end of it.
+            var link = LinkHalves(s);
+            int grown = Grown(s.Key, s.ParentKey, link.Count + 1);
+            DrawPath(link, grown, _litSpots?.Contains(s) == true ? HoverStroke : s.Ink, s.Port is { } port ? port.Open : (s.Dir > 0 ? W : E), s.Dir > 0 ? E : W);
+            if (grown <= link.Count) continue;
+            switch (s.Item)
+            {
+                case Comb comb:
+                    DrawComb(canvas, s, comb);
+                    break;
+                case ThoughtNode node:
+                    Symbol(canvas, s.X, s.Y, NodeGlyphOf(node), NodeInk(node, s.Live), new NodeSymbol(node));
+                    if (node.Folded) FoldMark(canvas, node, s.X + s.Dir, s.Y);
+                    break;
+                case List<MapSymbol> shelf:
+                    PaintShelf(canvas, shelf, s.X, s.Y, s.Dir);
+                    break;
+            }
+            if (s.NoteCells > 0 && s.Said != null)
+                _notes.Add((2 * (s.X + s.Width) + 1, 2 * s.Y + 1, s.Said, s.Lit ? NoteInk : DoneNoteInk, _litTree, 2 * s.NoteCells - 1));
+            DrawSpots(canvas, s.Kids);
+        }
+    }
+
+    /// <summary>
+    /// A comb: its line on the lower half of its row from where its link arrives to the last leaf,
+    /// then a short branch up from the line to each leaf, each growing on its own once the line
+    /// is whole. Pointed at, the line and the branch of the leaf under the pointer are lit.
+    /// </summary>
+    private void DrawComb(LocationMap.MapCanvas canvas, Spot s, Comb comb)
+    {
+        int d = s.Dir, hy = 2 * s.Y + 1;
+        int Stem(int i) => 2 * (s.X + 2 * d * i) + (d > 0 ? 0 : 1);
+        var line = new List<(int X, int Y)>();
+        int first = d > 0 ? 2 * s.X : 2 * s.X + 1, last = Stem(comb.Count - 1);
+        for (int hx = first; ((last + d) - hx) * d > 0; hx += d) line.Add((hx, hy));
+        bool lit = _litSpots?.Contains(s) == true;
+        var lineKey = (s.Key, "comb");
+        int grown = Grown(lineKey, s.Key, line.Count);
+        DrawPath(line, grown, lit ? HoverStroke : s.Ink, d > 0 ? W : E, 0);
+        if (grown < line.Count) return;
+        for (int i = 0; i < comb.Count; i++)
+        {
+            var stub = new List<(int X, int Y)> { (Stem(i), hy), (Stem(i), hy - 1) };
+            int g = Grown((s.Key, "leaf", comb[i]), lineKey, stub.Count + 1);
+            bool leafLit = lit && (_litWhole || Equals(Frame.Hovered, comb[i]));
+            DrawPath(stub, g, leafLit ? HoverStroke : s.Ink, 0, N);
+            if (g > stub.Count) PaintLeaf(canvas, comb[i], s.X + 2 * d * i, s.Y - 1);
+        }
+    }
+
+    /// <summary>
+    /// The half cells of a spot's link, from what it hangs from to the spot, in the order it grows.
+    /// On a trunk only the run out from the stem: the trunk itself is drawn on its own.
+    /// </summary>
+    private List<(int X, int Y)> LinkHalves(Spot s)
+    {
+        int d = s.Dir;
+        // The half next to the spot's own cell, on the side it is reached from.
+        int end = d > 0 ? 2 * s.X - 1 : 2 * s.X + 2;
+        var path = new List<(int, int)>();
+        bool comb = s.Item is Comb;
+        if (s.Port is { } p)
+        {
+            int to = 2 * s.Y + (comb ? 1 : Lane(s.X, s.Y));
+            // A trunk is two half columns, one for each side's branches.
+            int stemH = _upward ? 2 * (p.Stem >> 1) + (d > 0 ? 1 : 0) : p.Stem;
+            if (!_upward)
+            {
+                int dy = to >= p.From ? 1 : -1;
+                for (int hy = p.From; (to - hy) * dy > 0; hy += dy) path.Add((stemH, hy));
+            }
+            path.Add((stemH, to));
+            for (int hx = stemH + d; ((end + d) - hx) * d > 0; hx += d) path.Add((hx, to));
+            return path;
+        }
+        int lane = Hash(s.Px, s.Py, 5) & 1;
+        int start = d > 0 ? 2 * s.Px + 2 : 2 * s.Px - 1;
+        if (s.Y == s.Py)
+        {
+            // Along the row, stepping once to the other half partway: a hand's line, not a rule's —
+            // unless siblings fork off it, when it keeps their lane.
+            int h = Hash(start, s.Py, 3), row = 2 * s.Py + (comb ? 1 : s.Plain ? lane : h & 1);
+            int n = Math.Abs(end - start) + 1;
+            int step = !comb && !s.Plain && n >= 4 && h % 3 != 0 ? 1 + (h >> 2) % (n - 2) : -1;
+            for (int i = 0, hx = start; i < n; i++, hx += d)
+            {
+                path.Add((hx, row));
+                if (i == step) { row = row % 2 == 0 ? row + 1 : row - 1; path.Add((hx, row)); }
+            }
+            return path;
+        }
+        // Out of the node along its row to the child's own stem, up (or down) it, and along to the child.
+        int stem = s.StemH != int.MinValue ? s.StemH : start;
+        int from = 2 * s.Py + lane, target = 2 * s.Y + (comb ? 1 : Lane(s.X, s.Y));
+        for (int hx = start; (stem - hx) * d > 0; hx += d) path.Add((hx, from));
+        int dir = target >= from ? 1 : -1;
+        for (int hy = from; (target - hy) * dir > 0; hy += dir) path.Add((stem, hy));
+        path.Add((stem, target));
+        for (int hx = stem + d; ((end + d) - hx) * d > 0; hx += d) path.Add((hx, target));
+        return path;
+    }
+}

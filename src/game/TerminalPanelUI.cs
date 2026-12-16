@@ -482,11 +482,13 @@ public abstract class TerminalPanelUI
     {
         if (!state.Active) return (false, 0, 0, 0);
 
-        // The scene box: the picture of the place over the text written of it.
+        // The scene box: the picture of the place over the text written of it. Or the picture of the
+        // mind writing over its text, in a box as wide as that picture: half the scene box's.
         if (state.Picture is { } picture)
         {
             var region = RenderSceneBox(picture, state.Title, state.Segments.Select(seg => seg.Text).ToList(),
-                                        writing: !state.Complete, button: state.Ready, continueHovered);
+                                        writing: !state.Ready, button: state.Ready, continueHovered,
+                                        picture.IsMind ? MindTextRows : SceneTextRows);
             return region.Width > 0 ? (true, region.X, region.Y, region.Width) : (false, 0, 0, 0);
         }
 
@@ -540,7 +542,7 @@ public abstract class TerminalPanelUI
             _terminal.Text(innerX, textStartY + (i - first), lines[i], Config.NarrativeUI.NarrativeColor, black);
         }
 
-        if (state.Complete)
+        if (state.Ready)
         {
             string btn = "[ CONTINUE ]";
             int btnX = centerX - btn.Length / 2;
@@ -560,14 +562,25 @@ public abstract class TerminalPanelUI
     public const int SceneTextRows = 9;
 
     /// <summary>
+    /// Rows of text under a mind's picture, at the least: the box is half as wide as the scene box, so
+    /// the text a mind writes takes nearly twice the rows the scene's does, and the box stays the
+    /// smaller. A longer text grows the box rather than lose its first lines.
+    /// </summary>
+    public const int MindTextRows = 16;
+
+    /// <summary>
     /// The scene box: the picture of where the member stands at the hour (<see cref="ScenePicture"/>),
     /// and under it the text a mind wrote of the whole place. Centred over the greyed content. The
     /// picture shows as many cells as it has revealed; while the text is <paramref name="writing"/>
     /// the dots run where the button will be, and with <paramref name="button"/> a CONTINUE is drawn
     /// and its region returned (Width 0 otherwise).
+    ///
+    /// <para>The same box, sized to it, heads every other text a mind writes with the picture of
+    /// that mind (<see cref="Cathedral.Game.AreaArt.MindPictures"/>), and <paramref name="textRows"/>
+    /// rows for the text (<see cref="MindTextRows"/>).</para>
     /// </summary>
     public (int X, int Y, int Width) RenderSceneBox(Cathedral.Game.AreaArt.ScenePicture picture, string title,
-        IReadOnlyList<string> segments, bool writing, bool button, bool continueHovered)
+        IReadOnlyList<string> segments, bool writing, bool button, bool continueHovered, int textRows = SceneTextRows)
     {
         DimContent();
         var art = picture.Art;
@@ -578,7 +591,10 @@ public abstract class TerminalPanelUI
         int innerW = width - 4;
         var lines = new List<string>();
         foreach (var seg in segments) lines.AddRange(WrapText(seg, innerW));
-        int textRows = SceneTextRows;
+        // A mind's box grows with a text longer than its rows, as far as the screen allows; the
+        // scene box keeps its rows and the newest text in view.
+        if (picture.IsMind)
+            textRows = Math.Max(textRows, Math.Min(lines.Count, _layout.NARRATIVE_HEIGHT - (artH + 7)));
         // Border, blank, picture, blank, text, blank, button, blank — border.
         int height = 1 + 1 + artH + 1 + textRows + 3 + 1;
         height = Math.Min(height, _layout.TERMINAL_HEIGHT);
@@ -595,7 +611,7 @@ public abstract class TerminalPanelUI
         // A light grey frame round the picture, in the blank ring between it and the box.
         _terminal.DrawBox(artX - 1, artY - 1, artW + 2, artH + 2, BoxStyle.Single,
                           Config.NarrativeUI.PictureFrameColor, black);
-        Cathedral.Game.AreaArt.PictureCells.Draw(_terminal, art, artX, artY, shown, black);
+        Cathedral.Game.AreaArt.PictureCells.Draw(_terminal, art, artX, artY, shown, black, picture.CellSource);
 
         int textY = artY + artH + 1;
         // The newest text stays in view while it is written.

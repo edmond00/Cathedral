@@ -210,19 +210,19 @@ Each attempt to make an item is rolled on its own.
 
 ## 7. The crafting routine
 
-A **routine** is a remembered way straight into a spot in a known place (see [Chapter IX](09-routines.md)). Setting to work successfully teaches a **Craft** routine.
+A **routine** is a remembered shortcut to a spot in a known place, played during a visit there (see [Chapter IX](09-routines.md)). Setting to work successfully teaches a **Craft** routine.
 
 **Rules**
 
 1. A Craft routine records the station, the trade, and the implement used, if that was not the trade's own.
 2. It is learned wherever the character is allowed to stand: on open ground, or in a workshop whose master has given leave.
-3. Walking it sets the character to work at the station directly, with no act rolled.
-4. It cannot be walked when the station is gone.
-5. It cannot be walked when the trade is no longer held.
-6. It cannot be walked when the implement is not carried: the trade's own, or the one it was learned with.
-7. It cannot be walked when the station may no longer be used.
-8. It cannot be walked when an enemy is in the area.
-9. Ending the work returns the character to the place.
+3. Playing it takes the protagonist to the station by known ways, at the period it was learned in, and sets it to work there directly, with no act rolled.
+4. It cannot be played when the station is gone.
+5. It cannot be played when the trade is no longer held.
+6. It cannot be played when the implement is not carried: the trade's own, or the one it was learned with.
+7. It cannot be played when the station may no longer be used.
+8. It cannot be played when an enemy is in the area.
+9. Ending the work returns the protagonist to the visit, at the station's area and period, with the visit as it was.
 
 ## Terms
 
@@ -240,7 +240,7 @@ A **routine** is a remembered way straight into a spot in a known place (see [Ch
 | Noetic point | A point of a character's budget for observing and thinking in a place. |
 | Refined material | Metal, cloth or leather: made from ore, fibre or hide. |
 | Reference price | An item's value; sets the difficulty of making it. |
-| Routine | A remembered way straight into a spot in a known place. |
+| Routine | A remembered shortcut to a spot in a known place, played during a visit there. |
 | Station | A point of interest that works one material. |
 | Trade | A modus mentis that works one station with one implement. |
 | Unit | One measure of a material; an item holds 1, 2, 4 or 8 of each. |

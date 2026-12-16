@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Scene;
+using Cathedral.Game.Scene.Building;
 using OpenTK.Mathematics;
 
 namespace Cathedral.Game.AreaArt;
@@ -320,17 +321,22 @@ public static class AreaPictures
         _ => Tod.Day,
     };
 
-    // Keyed by the seed, which carries the master seed: a new world draws its own pictures.
-    private static readonly Dictionary<(uint Seed, Tod Tod, string Generator), Art> _cache = new();
+    // Keyed by the seed, which carries the master seed: a new world draws its own pictures; by the
+    // country's cover; and by the surroundings, which a later visit may find changed (a statue broken,
+    // a ruin dug out).
+    private static readonly Dictionary<(uint Seed, Tod Tod, string Generator, Cover Cover, int Around), Art> _cache = new();
     private static readonly object _lock = new();
 
     /// <summary>
     /// The picture of <paramref name="area"/> of location <paramref name="locationId"/> at
     /// <paramref name="period"/>, drawn once and kept. <paramref name="generator"/> overrides the
-    /// area's own (the get-up's sleeper). Null for an area kind with no generator — which the audit
-    /// forbids — or a generator that threw; the scene box then opens without a picture.
+    /// area's own (the get-up's sleeper). <paramref name="scene"/> is the place the area stands in: its
+    /// cover (<see cref="Scene.Scene.Cover"/>) and what the area is drawn against
+    /// (<see cref="Scene.Scene.AreaSurrounds"/>); null draws it out of any location. Null for an area
+    /// kind with no generator — which the audit forbids — or a generator that threw; the scene box
+    /// then opens without a picture.
     /// </summary>
-    public static Art? For(Area area, int locationId, TimePeriod period, AreaArtGenerator? generator = null)
+    public static Art? For(Area area, int locationId, TimePeriod period, AreaArtGenerator? generator = null, Scene.Scene? scene = null)
     {
         generator ??= Generators.TryGetValue(area.GetType(), out var own) ? own : null;
         if (generator == null)
@@ -341,13 +347,17 @@ public static class AreaPictures
         var tod = TodOf(period);
         string place = area.StableKey.Length > 0 ? area.StableKey : area.DisplayName;
         uint seed = unchecked((uint)GameRng.DerivedSeed($"area-art|{locationId}|{place}"));
-        var key = (seed, tod, generator.Name);
+        var around = generator == Sleeper ? Surround.None
+                   : scene == null ? Surround.None
+                   : scene.AreaSurrounds.TryGetValue(area.Id, out var own2) ? own2 : scene.Surround;
+        var cover = scene?.Cover ?? Cover.Open;
+        var key = (seed, tod, generator.Name, cover, Fingerprint(around));
         lock (_lock)
         {
             if (_cache.TryGetValue(key, out var kept)) return kept;
             try
             {
-                var art = generator.Generate(seed, Width, Height, tod);
+                var art = generator.Generate(seed, Width, Height, tod, around, cover);
                 _cache[key] = art;
                 return art;
             }
@@ -357,6 +367,290 @@ public static class AreaPictures
                 return null;
             }
         }
+    }
+
+    private static readonly Dictionary<(Art Full, int W, int H), Art> _strips = new();
+
+    /// <summary>
+    /// A small picture of <paramref name="area"/> for its card on the narration's map,
+    /// <paramref name="w"/> by <paramref name="h"/> cells, each cell a 2x2 image written in the
+    /// middle dots of a braille character (<see cref="Terminal.MiddleDots"/>) on a ground. It is
+    /// the scene box's own picture brought down, not a second one drawn small: the full picture is
+    /// read back into light (each glyph's ink in its four quarters, <see cref="Terminal.GlyphInk"/>,
+    /// laid between its ground and its ink), its middle band kept, averaged down to twice the
+    /// card's cells each way, and every cell given the pattern of dots and the two colours that
+    /// keep its four quarters best — the brighter as the dots. Null where <see cref="For"/> is.
+    /// </summary>
+    public static Art? Strip(Area area, int locationId, TimePeriod period, int w, int h, Scene.Scene? scene = null)
+    {
+        var full = For(area, locationId, period, null, scene);
+        if (full == null) return null;
+        lock (_lock)
+        {
+            if (_strips.TryGetValue((full, w, h), out var kept)) return kept;
+            var strip = Reduce(full, w, h);
+            _strips[(full, w, h)] = strip;
+            return strip;
+        }
+    }
+
+    /// <summary>How the light read back is lifted: a picture in glyphs is mostly dark ground between thin strokes.</summary>
+    private const float StripGamma = 0.62f;
+
+    /// <summary>
+    /// <paramref name="full"/> brought down to <paramref name="w"/> by <paramref name="h"/> cells of
+    /// braille middle dots, as a card's <see cref="Strip"/> is: read back into light, the band the
+    /// proportions leave kept (the whole picture when they are its own), averaged down and fitted
+    /// cell by cell. Any picture: a mind's vignette on the Memory tab is one too
+    /// (<see cref="MindPictures.Vignette"/>). <paramref name="stretch"/> spreads the light averaged
+    /// down over the whole range first (a mind's picture is a lit motif on a dark field, and averaged
+    /// it sinks into its field). Pure, so safe from any thread; callers keep the result.
+    /// </summary>
+    public static Art Reduce(Art full, int w, int h, bool stretch = false)
+    {
+        // The picture as light, a quarter of a cell to a pixel.
+        int rw = 2 * full.W, rh = 2 * full.H;
+        var light = new Vector3[rw * rh];
+        for (int y = 0; y < full.H; y++)
+            for (int x = 0; x < full.W; x++)
+            {
+                int k = y * full.W + x;
+                var fg = Rgb(full.Fg[k]);
+                var bg = Rgb(full.Bg[k]);
+                var ink = Terminal.GlyphInk.Quarters(full.G[k]);
+                for (int q = 0; q < 4; q++)
+                    light[(2 * y + q / 2) * rw + 2 * x + q % 2] = bg + (fg - bg) * ink[q];
+            }
+
+        // The band kept: the whole width, as high as the card's proportions leave, a little below the middle.
+        int pw = 2 * w, ph = 2 * h;
+        float band = Math.Min(rh, (float)rw * ph / pw);
+        float top = Math.Clamp((rh - band) / 2f + rh / 40f, 0, rh - band);
+        var px = new Vector3[pw * ph];
+        for (int j = 0; j < ph; j++)
+        {
+            int y0 = (int)(top + j * band / ph), y1 = Math.Max(y0 + 1, (int)(top + (j + 1) * band / ph));
+            for (int i = 0; i < pw; i++)
+            {
+                int x0 = i * rw / pw, x1 = Math.Max(x0 + 1, (i + 1) * rw / pw);
+                var sum = Vector3.Zero;
+                int n = 0;
+                for (int y = y0; y < y1 && y < rh; y++)
+                    for (int x = x0; x < x1 && x < rw; x++) { sum += light[y * rw + x]; n++; }
+                px[j * pw + i] = n > 0 ? sum / n : Vector3.Zero;
+            }
+        }
+        if (stretch) Stretch(px);
+        for (int k = 0; k < px.Length; k++)
+        {
+            var c = px[k];
+            px[k] = new Vector3(MathF.Pow(c.X, StripGamma), MathF.Pow(c.Y, StripGamma), MathF.Pow(c.Z, StripGamma));
+        }
+
+        var strip = new Art { W = w, H = h, G = new char[w * h], Fg = new uint[w * h], Bg = new uint[w * h], Caption = full.Caption };
+        Span<Vector3> four = stackalloc Vector3[4];
+        for (int cy = 0; cy < h; cy++)
+            for (int cx = 0; cx < w; cx++)
+            {
+                for (int q = 0; q < 4; q++) four[q] = px[(2 * cy + q / 2) * pw + 2 * cx + q % 2];
+                var (mask, on, off) = Fit(four);
+                int k = cy * w + cx;
+                strip.G[k] = Terminal.MiddleDots.Of(mask);
+                strip.Fg[k] = Pack(on);
+                strip.Bg[k] = Pack(off);
+            }
+        return strip;
+    }
+
+    /// <summary>
+    /// Spreads the light of <paramref name="px"/> from its darkest few hundredths to its brightest
+    /// few thousandths over the whole range (no less than <see cref="StretchMinRange"/> of it), by
+    /// luminance: each colour scaled, its hue kept.
+    /// </summary>
+    private static void Stretch(Vector3[] px)
+    {
+        var lum = new float[px.Length];
+        for (int k = 0; k < px.Length; k++) lum[k] = Luma(px[k]);
+        var sorted = (float[])lum.Clone();
+        Array.Sort(sorted);
+        float lo = sorted[(int)(sorted.Length * StretchLow)];
+        float hi = sorted[Math.Min(sorted.Length - 1, (int)(sorted.Length * StretchHigh))];
+        float range = Math.Max(hi - lo, StretchMinRange);
+        for (int k = 0; k < px.Length; k++)
+        {
+            float l = lum[k];
+            if (l <= 0f) continue;
+            float to = Math.Clamp((l - lo) / range, 0f, 1f);
+            px[k] = Vector3.ComponentMin(px[k] * (to / l), Vector3.One);
+        }
+    }
+
+    /// <summary>The share of a picture <see cref="Stretch"/> takes for its black, and for its white.</summary>
+    private const float StretchLow = 0.03f, StretchHigh = 0.995f;
+
+    /// <summary>
+    /// The narrowest range <see cref="Stretch"/> spreads over the whole: a picture all of one dim
+    /// field is lifted no more than two and a half times, and keeps its motif above it.
+    /// </summary>
+    private const float StretchMinRange = 0.4f;
+
+    /// <summary>The dots (bit q for quarter q) and the two colours that keep four quarters best: the dots the brighter.</summary>
+    private static (int Mask, Vector3 On, Vector3 Off) Fit(ReadOnlySpan<Vector3> four)
+    {
+        float best = float.MaxValue;
+        int mask = 15;
+        Vector3 on = Vector3.Zero, off = Vector3.Zero;
+        for (int k = 1; k < 16; k++)
+        {
+            Vector3 a = Vector3.Zero, z = Vector3.Zero;
+            int na = 0, nz = 0;
+            for (int q = 0; q < 4; q++)
+                if ((k >> q & 1) != 0) { a += four[q]; na++; } else { z += four[q]; nz++; }
+            a /= na;
+            z = nz > 0 ? z / nz : a;
+            float err = 0;
+            for (int q = 0; q < 4; q++) err += ((k >> q & 1) != 0 ? four[q] - a : four[q] - z).LengthSquared;
+            if (err < best) { best = err; mask = k; on = a; off = z; }
+        }
+        if (mask != 15 && Luma(on) < Luma(off)) (mask, on, off) = (15 - mask, off, on);
+        return (mask, on, off);
+    }
+
+    private static float Luma(Vector3 c) => 0.299f * c.X + 0.587f * c.Y + 0.114f * c.Z;
+
+    private static Vector3 Rgb(uint rgb) => new(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f);
+
+    private static uint Pack(Vector3 c)
+        => ((uint)Math.Clamp(c.X * 255 + 0.5f, 0, 255) << 16) | ((uint)Math.Clamp(c.Y * 255 + 0.5f, 0, 255) << 8) | (uint)Math.Clamp(c.Z * 255 + 0.5f, 0, 255);
+
+    private static int Fingerprint(Surround s) => HashCode.Combine(
+        HashCode.Combine(s.Terrain, s.Landmark, s.Was, s.Near, s.Within, s.Sea),
+        HashCode.Combine(s.Features, s.Sibling, s.Siblings, s.Salt));
+
+    // ── What a picture is drawn against ─────────────────────────────────────
+
+    /// <summary>
+    /// Every area's <see cref="Surround"/>: the location's (<see cref="Scene.Scene.Surround"/>) with what
+    /// is particular to the area. Called once, by <see cref="SceneFactory"/>, as the last step of a build.
+    /// <paramref name="landmark"/> is the sections that are the landmark (null: every interior section;
+    /// empty: the landmark is the whole place).
+    /// </summary>
+    public static Dictionary<Guid, Surround> Describe(Scene.Scene scene, int locationId, List<Section>? landmark)
+    {
+        var place = scene.Surround;
+        var areas = scene.AllAreas;
+        var near = NearnessOf(scene, areas, place.Landmark, landmark);
+        uint salt = unchecked((uint)GameRng.DerivedSeed($"area-art-salt|{locationId}"));
+        var counts = areas.GroupBy(a => a.GetType()).ToDictionary(g => g.Key, g => g.Count());
+        var seen = new Dictionary<Type, int>();
+        var result = new Dictionary<Guid, Surround>();
+        foreach (var area in areas)
+        {
+            var t = area.GetType();
+            seen.TryGetValue(t, out int sibling);
+            seen[t] = sibling + 1;
+            result[area.Id] = new Surround
+            {
+                Terrain = place.Terrain,
+                Landmark = place.Landmark,
+                Was = place.Was,
+                Sea = place.Sea,
+                Near = near.TryGetValue(area.Id, out float n) ? n : 0f,
+                Features = FeaturesOf(area),
+                Sibling = sibling,
+                Siblings = counts[t],
+                Salt = salt,
+            };
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// How near the landmark stands to each outdoor area: 1 where an area gives on it, a third less
+    /// for each way between, never under 0.3 (it is the location's own, and in sight from all of it).
+    /// A landmark that is the whole place is at 0.55 everywhere.
+    /// </summary>
+    private static Dictionary<Guid, float> NearnessOf(Scene.Scene scene, List<Area> areas, Landmark landmark, List<Section>? sections)
+    {
+        var near = new Dictionary<Guid, float>();
+        if (landmark == Landmark.None) return near;
+        var outdoor = scene.Sections.Where(s => !s.IsInterior).SelectMany(s => s.Areas).ToList();
+        if (sections is { Count: 0 })
+        {
+            foreach (var a in outdoor) near[a.Id] = 0.55f;
+            return near;
+        }
+        var sources = (sections ?? scene.Sections.Where(s => s.IsInterior).ToList()).SelectMany(s => s.Areas).Select(a => a.Id).ToHashSet();
+        if (sources.Count == 0)
+        {
+            foreach (var a in outdoor) near[a.Id] = 0.55f;
+            return near;
+        }
+        // Ways both ways round: the graph is kept from each side, but a door may be listed from one.
+        var adj = new Dictionary<Guid, HashSet<Guid>>();
+        void Join(Guid from, Guid to)
+        {
+            (adj.TryGetValue(from, out var a) ? a : adj[from] = new()).Add(to);
+            (adj.TryGetValue(to, out var b) ? b : adj[to] = new()).Add(from);
+        }
+        foreach (var (from, tos) in scene.AreaGraph)
+            foreach (var to in tos) Join(from, to);
+        // A door, a stair, a climb: a connector joins its two areas whether or not the plain graph has
+        // the edge. Not a view: the battlements look down on every ground, and are near none of them.
+        foreach (var c in areas.SelectMany(a => a.PointsOfInterest).OfType<ConnectorPointOfInterest>())
+            if (c is not LandscapePointOfInterest && c.AreaA != null && c.AreaB != null) Join(c.AreaA.Id, c.AreaB.Id);
+        var dist = sources.ToDictionary(id => id, _ => 0);
+        var queue = new Queue<Guid>(sources);
+        while (queue.Count > 0)
+        {
+            var id = queue.Dequeue();
+            if (!adj.TryGetValue(id, out var next)) continue;
+            foreach (var n in next)
+                if (!dist.ContainsKey(n)) { dist[n] = dist[id] + 1; queue.Enqueue(n); }
+        }
+        foreach (var a in outdoor)
+            near[a.Id] = dist.TryGetValue(a.Id, out int d) ? MathF.Max(0.3f, MathF.Pow(0.67f, Math.Max(0, d - 1))) : 0.3f;
+        return near;
+    }
+
+    /// <summary>What stands in an area, read off its points of interest by type.</summary>
+    private static Feature FeaturesOf(Area area)
+    {
+        var f = Feature.None;
+        foreach (var poi in area.PointsOfInterest)
+            f |= poi switch
+            {
+                WellPointOfInterest or CisternPointOfInterest or FountainPointOfInterest => Feature.Well,
+                StatuePointOfInterest or MonolithPointOfInterest => Feature.Statue,
+                StelePointOfInterest or PetroglyphPointOfInterest => Feature.Inscription,
+                AnvilPointOfInterest or ForgeHearthPointOfInterest => Feature.Anvil,
+                HearthPointOfInterest or OvenPointOfInterest or KilnPointOfInterest => Feature.Hearth,
+                FirePointOfInterest or BrazierPointOfInterest => Feature.Fire,
+                GravePointOfInterest or TombPointOfInterest or OssuaryPointOfInterest => Feature.Grave,
+                AltarPointOfInterest => Feature.Altar,
+                ShrinePointOfInterest => Feature.Shrine,
+                BannerPointOfInterest => Feature.Banner,
+                PoolPointOfInterest or PuddlePointOfInterest => Feature.Pool,
+                ChestPointOfInterest or CratePointOfInterest or StrongboxPointOfInterest => Feature.Chest,
+                RubblePointOfInterest => Feature.Rubble,
+                TreePointOfInterest => Feature.Tree,
+                CrossPointOfInterest => Feature.Cross,
+                StallPointOfInterest => Feature.Stall,
+                HullPointOfInterest => Feature.Boat,
+                BonesPointOfInterest => Feature.Bones,
+                CairnPointOfInterest => Feature.Cairn,
+                StonesPointOfInterest or BoulderPointOfInterest or RockPointOfInterest => Feature.Stone,
+                PostPointOfInterest or DummyPointOfInterest => Feature.Post,
+                TroughPointOfInterest or MangerPointOfInterest => Feature.Trough,
+                HivePointOfInterest => Feature.Hive,
+                HerbPointOfInterest or SagePointOfInterest => Feature.Herbs,
+                BattlementPointOfInterest => Feature.Battlement,
+                DoorPointOfInterest => Feature.Door,
+                StairPointOfInterest => Feature.Stair,
+                WaterCrossingPointOfInterest => Feature.Crossing,
+                _ => Feature.None,
+            };
+        return f;
     }
 
     /// <summary>A packed 0xRRGGBB colour of a picture, as the terminal draws it.</summary>

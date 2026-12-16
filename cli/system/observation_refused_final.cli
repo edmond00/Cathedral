@@ -21,12 +21,12 @@ advance 12 180
 expect-state texts "I am not interested in"
 expect-state trees refusal area="Test Yard" mind=childhood_memory
 expect-no-state trees element
-expect-state noetic points=4/5
+expect-state noetic points=5/6
 inspect symbols
 # The refused thing is spent; another thing of the yard still answers, and is looked at.
 refuse-focus off
 click observe thing
 advance 12 180
 expect-state trees element
-expect-state noetic points=3/5
+expect-state noetic points=4/6
 quit

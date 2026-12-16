@@ -486,6 +486,11 @@ tools/linux/extra-ca/*
 # The SoundFont for the OpenAL audio path: tens of MB, third-party, fetched (see assets/audio/README.md).
 assets/audio/*.sf2
 
+# The minds' voice model (Piper via sherpa-onnx): ~95 MB, third-party, fetched by tools/voice/fetch_voice
+# (see models/README.md, "voice"). The folder's README is kept.
+models/voice/*
+!models/voice/README.md
+
 # The pre-cleanup models folder, kept locally as an archive (see models/README.md).
 models_old/
 

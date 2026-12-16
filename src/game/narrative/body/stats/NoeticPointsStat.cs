@@ -4,14 +4,15 @@ namespace Cathedral.Game.Narrative;
 /// Noetic Points — the pool of thinking attempts a member has per narration node (each
 /// observation/thinking/action that can fail spends one).
 /// Source: encephalon body part (aggregate score).
-/// Formula: <c>encephalon / 2 + 3</c> (integer division) — one point per two encephalon levels,
-/// plus three. An encephalon with every organ at 1 (score 5) gives 5; the human maximum of 23
-/// gives 14; an encephalon of nothing, or one a wound has disabled, still gives 3.
+/// Formula: <c>encephalon / 2 + 4</c> (integer division) — one point per two encephalon levels,
+/// plus four. An encephalon with every organ at 1 (score 5) gives 6; the human maximum of 23
+/// gives 15; an encephalon of nothing, or one a wound has disabled, still gives 4.
 ///
-/// <para>The <c>+ 3</c> is one whole chain: a look, a thought and the attempt each cost a point,
-/// so three is the least a body can act on at all. It was <c>+ 1</c> while carrying an act out was
-/// free; once the attempt cost its point too, a pool under 3 — any encephalon of 3 or less, a
-/// starting character with one head wound — could look and think and never act, in any place.</para>
+/// <para>The <c>+ 4</c> is one whole chain: a look, a thought, a means to take the act on and the
+/// roll each cost a point, so four is the least a body can act on at all. It was <c>+ 1</c> while
+/// carrying an act out was free, then <c>+ 3</c> for a look, a thought and the attempt; when the
+/// means and the roll were made two clicks, each its point, it became <c>+ 4</c> — under it a body
+/// at the floor could take an act on and never roll it, in any place.</para>
 ///
 /// <para><b>Smaller than it once was.</b> One point per encephalon level made the pool large enough
 /// that a segment was never really spent: the player could work through every object in a room and
@@ -23,7 +24,7 @@ namespace Cathedral.Game.Narrative;
 /// the full pool used to.</para>
 ///
 /// <para>The header draws one marker per point (<c>NarrativeUI.RenderHeader</c>), right-aligned. At
-/// 14 points the counter is 23 columns wide and still clears the centred trespass label.</para>
+/// 15 points the counter is 24 columns wide and still clears the centred trespass label.</para>
 /// </summary>
 public class NoeticPointsStat : DerivedStat
 {
@@ -31,7 +32,7 @@ public class NoeticPointsStat : DerivedStat
     public override string DisplayName => "Noetic Points";
     public override string? RelatedBodyPartId => "encephalon";
 
-    protected override int CalculateValue(int sourceScore) => Math.Max(3, sourceScore / 2 + 3);
-    public override int WorstValue => 3;
+    protected override int CalculateValue(int sourceScore) => Math.Max(4, sourceScore / 2 + 4);
+    public override int WorstValue => 4;
     public override string FormatValue(int value) => $"{value} pts";
 }

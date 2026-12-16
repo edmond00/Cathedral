@@ -1,0 +1,57 @@
+# trees — the knot on a card's frame lights the whole branch of what was observed there
+#
+# Once an element is observed its symbol on the card's frame becomes a knot (•), and a root runs to
+# it inside the card. Pointed at, the knot lights every branch that grew from that observation —
+# the element, its thought, the act and the leaves beside them — the trunk from where the branch
+# leaves it, and the root to the knot; a way's knot lights its line as well. A leaf pointed at
+# lights only its own chain down to the trunk. The knot names what was observed and answers no
+# click (grey label).
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --location-type test --location-id 0 --start-area "Test Yard" --period dawn --organs all=20
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+advance 12 180
+
+strategy succeed
+goal move
+click observe "Test Field" with childhood_memory
+advance 12 180
+click think "Test Field" with ripelore
+advance 12 180
+click means
+advance 12 180
+goal none
+click observe "Test Rack"
+advance 12 180
+click think "Test Rack"
+advance 12 180
+
+# --- nothing pointed at: nothing lit ---
+expect-state map map lit spots=0
+
+# --- the rack's knot: its whole branch, a thought with its means beside it ---
+point knot "Test Rack"
+wait
+inspect pointer-label
+expect-state pointer-label ground=grey text=the test rack
+expect-state map map lit spots=6
+
+# --- the way's knot: the way, its thought, its act and the act's leaves ---
+point knot "Test Field"
+wait
+inspect pointer-label
+expect-state pointer-label ground=grey text=the way to the test field
+expect-state map map lit spots=5
+
+# --- a leaf lights only its chain: the act, its thought, the way ---
+point act 0
+wait
+expect-state map map lit spots=3
+
+quit

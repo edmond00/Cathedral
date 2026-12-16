@@ -1,0 +1,66 @@
+# corpse_thought_and_senses — a body offers something to whoever made it, as the fit decides in play
+#
+# Reported from a real run: a crab killed on a coast, its carapace and meat observed, and not one `?`
+# on any of it. Two causes, both invisible to every other corpse script because the playground takes
+# every step asked unless --fit is given:
+#
+#   * `cut` was an act that takes a bent (plainness 0), so of 155 thinking minds two thought of cutting
+#     meat and none of cutting a hide. It is ordinary work now (plainness 1);
+#   * a corpse rewarded no sense, so examine, contemplate and smell were never afforded, though each
+#     has a lesson for a body and a will goes by the smell of one.
+#
+# Seed 1 deals a body without Butchery, whose will wants the cut whatever the fit says: with it the
+# script would prove nothing. Before the two changes no `?` stood on this carcass at all.
+#
+# The kill half is copied from cli/verb/cut/success.cli.
+#
+# FLAGS: --playground --fit --willingness willing --skip-childhood --debug --seed 1 --no-encounters --auto-dialogue --grant-mm ripelore --grant-item knife --organs encephalon=4 --location-type test --location-id 0 --npc-static --start-area "Test Yard" --period noon --observe-only "chicken"
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+
+# ── Make the corpse ──────────────────────────────────────────────────────────
+strategy succeed
+goal slay
+advance 12 180
+click observe "chicken" with childhood_memory
+advance 12 180
+click think "chicken" with ripelore
+advance 12 180
+click means
+advance 12 180
+click tool
+advance 12 180
+click act slay
+advance 12 180
+click continue
+advance 12 180
+expect Slain:
+expect-verb slay
+click continue
+advance 12 180
+
+# ── What the body affords, by the fit ────────────────────────────────────────
+inspect skills
+inspect symbols
+inspect trees
+expect-state symbols click think Dead Chicken
+
+# No `with`: the mind is the one the fit put on the symbol.
+goal cut
+click think "chicken"
+advance 12 180
+inspect symbols
+expect-state symbols for cut some meat
+
+goal examine
+click think "chicken"
+advance 12 180
+inspect symbols
+expect-state symbols for examine the dead chicken
+quit

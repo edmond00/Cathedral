@@ -24,7 +24,6 @@ public partial class NarrativeController
     // Buttons of the boxes drawn over the map, as last rendered (Width 0: not shown this frame).
     private (int X, int Y, int Width) _previewContinueRegion;
     private bool _previewContinueHovered;
-    private string _lastPreviewText = "";
     private (int X, int Y, int Width) _resultContinueRegion;
     private bool _resultContinueHovered;
     // The out-of-points box: its buttons as last drawn (the way out first, then a member each), and
@@ -51,7 +50,8 @@ public partial class NarrativeController
     private bool Busy => Reading ? ReadBusy : BusyNow;
 
     private bool BusyNow => _error != null || _loading != null || _previewSession.IsActive || _dice.IsVisible
-                      || _timeBox.IsVisible || _walk != null || _result != null || _sceneOpen != null;
+                         || _timeBox.IsVisible || _walk != null || _result != null || _sceneOpen != null
+                         || _shift != null || _routinePlay != null;
 
     // ── Each tick ────────────────────────────────────────────────────────────
 
@@ -72,9 +72,12 @@ public partial class NarrativeController
 
     private void RenderPanel()
     {
-        // The childhood is played in the dark: nothing of the screen but the memory.
-        _ui.Blackout = MinimalScreen;
+        // The childhood is played in the dark: nothing of the screen but the memory and its tree.
+        _ui.Blackout = Remembering;
         _ui.Clear();
+        // The childhood's one card stays where it is: its avatar on the middle of the screen.
+        _map.Pinned = Remembering;
+        _map.PictureOnly = Remembering;
 
         // The dice-roll music plays only while the dice are tumbling.
         if (_ambianceEngine != null)
@@ -99,19 +102,39 @@ public partial class NarrativeController
         }
 
         AdvanceWalk();
+        AdvanceShift();
+        AdvanceRoutine();
         // The frame is read once, and the map painted from that reading.
         using (ReadFrame())
         {
-            _map.Bare = MinimalScreen;
+            // A card's picture is drawn once the scene box has shown it whole, when the box opens at all.
+            _map.StripShown = SceneOpensBySelf ? StripShown : null;
             _overlay.Frame = BuildFrame();
+            _map.HoverCard = Busy || SpentBoxUp ? null : _hoveredCard;
             // The way pointed at — by its symbol, by a node of its tree, or along its line — is lit whole.
             // Only a way that answers: a symbol a click would observe, or the tree of an observed one.
             _map.LitWay = Busy ? null : _hovered switch
             {
                 WaySymbol way when IsEnabled(way) => way.Key,
                 NodeSymbol { Node: var over } => WayKeyOf(over.ElementNode),
+                // What a node of a way's tree offers lights the way too: the light runs from it down
+                // the branch and the trunk, through the root to where the line leaves the card, and on.
+                StubSymbol stub => WayKeyOf(stub.Element.ElementNode),
+                MeansSymbol means => WayKeyOf(means.Thought.ElementNode),
+                ToolSymbol tool => WayKeyOf(tool.Act.ElementNode),
+                ContentSymbol content => WayKeyOf(content.Container.ElementNode),
+                KnotSymbol knot => WayKeyOf(knot.Root),
                 _ => null,
             };
+
+            // A walk to another area waits for the tree that stood here to go back into its base, and
+            // the tree there grows once the member stands in it.
+            _overlay.HoldTree = _walk != null || _shift != null || _routinePlay != null || _pendingRoutine != null;
+            // The tree grows while the map has the screen, and waits under any box held over it — but
+            // goes back in while a walk waits for it.
+            _overlay.GrowthPaused = (Busy || _dice.IsVisible || _timeBox.IsVisible || _walk != null
+                                     || _previewSession.IsActive || _loading != null)
+                                    && !((_walk != null || _shift is { Passing: false } || _routinePlay is { Started: false }) && _overlay.Withering);
 
             // The map is always what is drawn; everything else is a box over it.
             if (_walk is { } walk)
@@ -122,6 +145,16 @@ public partial class NarrativeController
             else
                 _ui.RenderMap(_map, _scene, _pov.Where, Period, _overlay);
         }
+        // The legend lies on the map while the map is what is read: under a box, or while the reading
+        // box at the foot holds what the pointer is over, it is not drawn at all. Nor in the
+        // childhood, whose screen is the first a player meets and is kept to the memory alone.
+        bool covered = Remembering || _dice.IsVisible || _timeBox.IsVisible || _previewSession.IsActive || _loading != null
+                       || _result != null || _sceneOpen != null || SpentBoxUp
+                       || (_hovered is SceneSymbol && SceneHere() != null)
+                       || (_hovered is NodeSymbol { Node: var read } && ReadingOf(read) != null);
+        _ui.RenderLegend(covered);
+        // A tick as the tree's cells grow.
+        if (_overlay.TakeTick()) _ambianceEngine?.PlaySoundEffect(SoundEffectType.GlyphTick);
 
         _previewContinueRegion = default;
         _resultContinueRegion  = default;
@@ -141,9 +174,20 @@ public partial class NarrativeController
         if (_timeBox.IsVisible)
         {
             _timeBox.Advance();
-            _ui.RenderTimePassage(_timeBox);
-            _ui.RenderStatusBar(_timeBox.IsChoosing ? "Choose the hour to wait until"
-                              : _timeBox.IsAnimating ? "Time passes..." : "Click Continue");
+            // The hours passed for nothing go by themselves: nothing to read, nothing to press.
+            if (_timeBox.AutoCloseDue) OnTimePassageContinue();
+            else
+            {
+                _ui.RenderTimePassage(_timeBox);
+                _ui.RenderStatusBar(_timeBox.IsChoosing ? "Choose the hour to wait until"
+                                  : _timeBox.IsAnimating || _timeBox.AutoClose ? "Time passes..." : "Click Continue");
+                return;
+            }
+        }
+
+        if (_shift != null)
+        {
+            _ui.RenderStatusBar("Time passes...");
             return;
         }
 
@@ -153,24 +197,22 @@ public partial class NarrativeController
             return;
         }
 
+        if (_routinePlay != null)
+        {
+            _ui.RenderStatusBar("Setting out...");
+            return;
+        }
+
         // The text being written, gated by CONTINUE: for the whole life of the preview session.
         if (_previewSession.IsActive)
         {
             var snap = _previewSession.Snapshot();
-            // The glyph tick while a picture appears; the hover tick whenever new text streams in
-            // (typewriter feedback) — not both at once, which is a clatter.
-            TickScenePicture(snap);
-            if (snap.DisplayText != _lastPreviewText)
-            {
-                if (snap.Picture is not { Revealed: false }) PlayHoverSound();
-                _lastPreviewText = snap.DisplayText;
-            }
+            TickPreview(snap);
             var region = _ui.RenderPreviewBox(snap, _previewContinueHovered);
             _previewContinueRegion = region.Present ? (region.X, region.Y, region.Width) : default;
             _ui.RenderWaitingStatus(_loading ?? "");
             return;
         }
-        _lastPreviewText = "";
 
         if (_loading != null)
         {
@@ -220,7 +262,7 @@ public partial class NarrativeController
     public void RenderBackdrop()
     {
         HideMapLabel();
-        _ui.Blackout = MinimalScreen;
+        _ui.Blackout = Remembering;
         _ui.Clear();
         _ui.RenderHeader(_active.DisplayName, Mind.Noetic, _active.MaxNoeticPoints,
             showNoeticPoints: !InOpeningPhase, trespassing: Exploring ? IsTrespassing : null);
@@ -279,11 +321,19 @@ public partial class NarrativeController
     // ── What the map shows ───────────────────────────────────────────────────
 
     /// <summary>
-    /// The childhood is the first screen a player meets, and holds only what it is about: one
-    /// symbol in the dark — the one remembering — and, once it is looked at, the tree of what
-    /// comes back. No card, no panel, no token, no line, no header and no sky.
+    /// Whether the childhood is coming back: every memory is a scene of its own, played on one card
+    /// whose tree stands from the first memory to the last (<see cref="MemoryCard"/>).
     /// </summary>
-    private bool MinimalScreen => _scene.Phase == NarrationPhase.ChildhoodReminescence;
+    private bool Remembering => _scene.Phase == NarrationPhase.ChildhoodReminescence;
+
+    /// <summary>
+    /// Whether the eye stands before the name of where the member played stands: once a scene was
+    /// told there. Not in the childhood, whose card is its picture and has no name to stand before.
+    /// </summary>
+    private bool EyeShown => !Remembering && SceneHere() != null;
+
+    /// <summary>What the memories' card is kept under on the map, whichever memory's area it shows.</summary>
+    private static readonly Guid MemoryCard = Guid.NewGuid();
 
     /// <summary>Reads off the game everything the overlay draws this frame.</summary>
     private MapFrame BuildFrame()
@@ -298,18 +348,22 @@ public partial class NarrativeController
         var frame = new MapFrame
         {
             Active       = _active,
+            Here         = _pov.Where,
+            HereKey      = Remembering ? MemoryCard : null,
+            TipsAllRound = Remembering,
+            Now          = Period,
             Hovered      = Busy ? null : _hovered,
             // "Myself" is drawn as the protagonist is everywhere else.
             ElementGlyph = node => node.Element is Scene.GetUp.SelfPointOfInterest ? Config.GlyphSphere.ProtagonistChar
                                                                                     : ElementKinds.Glyph(KindOf(node)),
             IsHostile    = node => KindOf(node) == ElementKind.Hostile,
+            Bygone       = Bygone,
             Contents     = ContentsOf,
             Stubs        = StubsOf,
             Means        = MeansOf,
             Tools        = ToolsOf,
             Enabled      = symbol => !Busy && IsEnabled(symbol),
             Exit         = Exploring,
-            Minimal      = MinimalScreen,
             AreaRoots    = AreaRoots,
         };
 
@@ -331,7 +385,18 @@ public partial class NarrativeController
                 Card(mind.Pov.Where).Tokens.Add(mind.Member);
 
         // The eye before the name of where the member played stands, once a scene was told there.
-        if (!MinimalScreen && SceneHere() != null) Card(_pov.Where).Scene = true;
+        if (EyeShown) Card(_pov.Where).Scene = true;
+        // The hours the area is known at, at the foot of its card: the hour it is among them.
+        if (Exploring)
+        {
+            var hours = Card(_pov.Where).Hours;
+            hours.AddRange(_scene.KnownHoursOf(_pov.Where));
+            if (!hours.Contains(Period)) { hours.Add(Period); hours.Sort(); }
+            // The routines learned here, each on the card of the area it is played in.
+            foreach (var routine in RoutinesHere)
+                if (routine.FindArea(_scene) is { } at)
+                    Card(at).Routines.Add(routine);
+        }
 
         // The ways, each on its line: its tree once observed, its symbol before. Which end each is
         // looked at from is read first, for every way: the ways of an area are paired with the
@@ -358,6 +423,9 @@ public partial class NarrativeController
                             ? LocationMap.KindLetter(connector) : Config.Symbols.MapWay,
                 From  = root?.SeenFrom,
                 LookedFrom = root == null && _frameWays.TryGetValue(key, out var looked) ? looked.From : null,
+                // Its tree is the tree of the area it leaves where the member stands.
+                Here  = root != null ? Locate(root) is { } seen && seen.Where.Id == _pov.Where.Id
+                                     : _frameWays.TryGetValue(key, out var end) && end.From.Id == _pov.Where.Id,
             };
             way.Strays.AddRange(Mind.WayStrays.Where(s => s.Way == key).Select(s => s.Node));
             frame.Ways.Add(way);
@@ -375,15 +443,16 @@ public partial class NarrativeController
                     : new TraySymbol(area, kind, anchor, known, LookOf(area, anchor)?.Mind));
         }
 
-        // The played member's other trees, each under the card of where its element now is. The
-        // childhood's one tree is drawn whole wherever its elements were: most are of memories
-        // whose scenes are gone.
+        // Only the tree of where the member stands is drawn: the others are not shown, and are
+        // found again by walking there. The childhood's one tree is drawn whole on the memory's
+        // card: what was observed of a memory that has closed is of a scene that is gone.
         foreach (var root in Mind.Roots)
-            if (MinimalScreen) Card(_pov.Where).Roots.Add(root);
-            else if (WayKeyOf(root) == null && Locate(root) is { } at)
+            if (Remembering) Card(_pov.Where).Roots.Add(root);
+            else if (WayKeyOf(root) == null && Locate(root) is { } at && at.Where.Id == _pov.Where.Id)
                 Card(at.Where).Roots.Add(root);
         foreach (var (area, refusal) in Mind.Strays)
-            Card(area).Strays.Add(refusal);
+            if (Remembering) Card(_pov.Where).Strays.Add(refusal);
+            else if (area.Id == _pov.Where.Id) Card(area).Strays.Add(refusal);
         foreach (var card in frame.Cards)
             card.Folded = Mind.FoldedAreas.Contains(card.Area.Id);
 
@@ -427,10 +496,9 @@ public partial class NarrativeController
     /// <summary>
     /// Whether a click on <paramref name="symbol"/> would act now.
     ///
-    /// <para>Looking, thinking, asking a means and reaching for an implement each write a thought
-    /// and cost a point: they are withheld without one. The roll writes none and costs none — a
-    /// waiting act answers with the pool empty, and while one does the member is not out of
-    /// points (<see cref="OutOfPoints"/>). Looking and acting need the member there, and are
+    /// <para>Looking, thinking, asking a means, reaching for an implement and rolling an act each
+    /// cost a point: they are withheld without one, and with none left the member is out of points
+    /// (<see cref="OutOfPoints"/>). Looking and acting need the member there, and are
     /// withheld where no known way leads. Confronted, a member cannot walk away: only what stands
     /// in their own area answers. A thing a mind turned from answers nothing for the rest of the
     /// visit.</para>
@@ -452,7 +520,9 @@ public partial class NarrativeController
                 ToolSymbol { Act: var beside }       => FoldedAway(beside),
                 _ => false,
             }) return false;
-        bool Within(Area where) => confrontation == null ? _frameReach.ContainsKey(where.Id) : where.Id == _pov.Where.Id;
+        // What is looked at is looked at from where the member stands: what stands in another area,
+        // visited or not, answers once they have walked there.
+        bool Within(Area where) => where.Id == _pov.Where.Id;
         switch (symbol)
         {
             // Another member is played by a click on their token — one who can still do something:
@@ -475,9 +545,10 @@ public partial class NarrativeController
                 return HasPoint && Locate(content.Container) is { } held && ContentAt(content) is { } part
                     && RefusedLook(held.Where, part) == null && (LookOf(content.Container, part)?.Mind ?? _cliMind) != null && Within(held.Where);
 
-            // A way is looked at from one of its ends: the member must be able to walk to it.
+            // A way is a root tip of the tree of where the member stands: only the ways leaving
+            // that area are offered. On its line it is the concrete way and answers nothing.
             case WaySymbol way:
-                return HasPoint && _frameWays.TryGetValue(way.Key, out var side)
+                return HasPoint && _frameWays.TryGetValue(way.Key, out var side) && side.From.Id == _pov.Where.Id
                     && RefusedLook(side.From, side.Anchor) == null && (LookOf(side.From, side.Anchor)?.Mind ?? _cliMind) != null && Within(side.From);
 
             case ExitSymbol:
@@ -489,7 +560,15 @@ public partial class NarrativeController
 
             // The eye before the name: the scene told where the member stands, opened again. Free.
             case SceneSymbol scene:
-                return scene.Area.Id == _pov.Where.Id && CanOpenScene;
+                return scene.Area.Id == _pov.Where.Id && EyeShown && CanOpenScene;
+
+            // An hour the area is known at: the time passes to it, for nothing.
+            case PeriodSymbol hour:
+                return hour.Area.Id == _pov.Where.Id && CanPassTimeTo(hour.Period);
+
+            // A routine of the place: played from wherever the member stands, the walk being part of it.
+            case RoutineSymbol routine:
+                return CanPlayRoutine(routine.Routine);
 
             case StubSymbol { Kind: StubKind.Think } think:
                 return HasPoint && Locate(think.Element) is { } thought
@@ -504,13 +583,13 @@ public partial class NarrativeController
                 return HasPoint && ActOf(means.Thought) is { } meant
                     && (confrontation == null || meant.Where.Id == _pov.Where.Id);
 
-            // The roll: free. An act that cannot be done bare-handed is not carried out without
-            // an implement: reaching for one is then the only way on.
+            // The roll costs a point. An act that cannot be done bare-handed is not carried out
+            // without an implement: reaching for one is then the only way on.
             case NodeSymbol { Node: { IsWaitingAct: true } act }:
-                return !act.Action!.NeedsTool && CanReachAct(act);
+                return HasPoint && !act.Action!.NeedsTool && CanReachAct(act);
 
             // Reaching for an implement costs a point, whether it serves or not.
-            case ToolSymbol { Act: { IsWaitingAct: true } act }:
+            case ToolSymbol { Act: { OffersTools: true } act }:
                 return HasPoint && CanReachAct(act);
         }
         return false;
@@ -541,7 +620,7 @@ public partial class NarrativeController
     /// "Myself", and what it holds in the two opening phases — a fragment of a memory, a facet of
     /// exhaustion: named as they are, not as things of a place ("myself", "aching legs", "a scream").
     /// </summary>
-    private static bool IsOfMyself(Element element)
+    private static bool IsOfMyself(Element? element)
         => element is Cathedral.Game.Scene.GetUp.SelfPointOfInterest || Cathedral.Game.Scene.GetUp.SelfPointOfInterest.Holds(element);
 
     private string NameOf(ThoughtNode element) => element.Element switch
@@ -565,19 +644,19 @@ public partial class NarrativeController
         {
             // What stands where no known way leads is told, and cannot be looked at from here.
             TraySymbol tray when Exploring && !_frameReach.ContainsKey(tray.Area.Id)
-                                            => new($"{ElementKinds.Word(tray.Kind)} · no known way there", false),
-            // The one symbol the childhood opens on is whoever is remembering.
-            TraySymbol when MinimalScreen   => new("observe · myself", enabled),
-            // A thing is named once it is known, and by its kind before; the mind that would look
-            // at it is named with it — or the one that turned from it, or that there is none.
-            TraySymbol { Spent: true } tray => new($"{TrayName(tray)} · {tray.Mind?.DisplayName} turned from it", false),
-            TraySymbol { Mind: null } tray  => new($"{TrayName(tray)} · {NoMindLooks}", false),
-            TraySymbol { Known: false } tray => new($"observe · {ElementKinds.Word(tray.Kind)} · {tray.Mind!.DisplayName}", enabled),
-            TraySymbol tray                 => new($"observe {NameOf(tray.Anchor)} · {tray.Mind!.DisplayName}", enabled),
+                                            => new("no known way there", false),
+            // What stands in another area is looked at from there: the member walks there first.
+            TraySymbol tray when Exploring && tray.Area.Id != _pov.Where.Id
+                                            => new("go there to look", false),
+            // A symbol says only the mind it would ask, known or not, in every phase: its glyph says
+            // what kind of thing it is and what a click does — or the mind that turned from it, or
+            // that there is none.
+            TraySymbol { Spent: true } tray => new($"{tray.Mind?.DisplayName} · refused", false),
+            TraySymbol { Mind: null }       => new(NoMindLooks, false),
+            TraySymbol tray                 => new(tray.Mind!.DisplayName, enabled),
             // Nothing a container holds is named before it is looked at — a memory, a sensation,
             // something in a chest — but the mind that would look at it is.
-            ContentSymbol content           => new(ByLook(ContentLabel(content.Container),
-                                                   Locate(content.Container) is { } box && ContentAt(content) is { } part
+            ContentSymbol content           => new(ByLook(Locate(content.Container) is { } box && ContentAt(content) is { } part
                                                        ? (RefusedLook(box.Where, part), LookOf(content.Container, part)?.Mind) : (null, null)), enabled),
             WaySymbol way                   => new(WayLabel(way), enabled),
             ExitSymbol                      => new(ExitLabel, enabled),
@@ -587,57 +666,41 @@ public partial class NarrativeController
             TokenSymbol token when _frameConfronted.Count > 0 && !_frameConfronted.Contains(token.Member)
                                             => new($"{token.Member.DisplayName} · waits: confrontation", false),
             TokenSymbol token               => new($"play {token.Member.DisplayName}", enabled),
-            StubSymbol { Kind: StubKind.Think } stub => new($"think about {NameOf(stub.Element)} · {stub.Mind.DisplayName}", enabled),
-            StubSymbol stub                 => new($"speak of {NameOf(stub.Element)} to {stub.Listener?.DisplayName} · {stub.Mind.DisplayName}", enabled),
-            MeansSymbol means               => new($"carry it out · {means.Mind.DisplayName}", enabled),
-            ToolSymbol tool                 => new($"do it with {tool.Item.WithArticle()}", enabled),
+            StubSymbol { Kind: StubKind.Think } stub => new(stub.Mind.DisplayName, enabled),
+            StubSymbol stub                 => new($"{stub.Mind.DisplayName} · to {stub.Listener?.DisplayName}", enabled),
+            MeansSymbol means               => new(means.Mind.DisplayName, enabled),
+            ToolSymbol tool                 => new(tool.Item.DisplayName, enabled),
             // The root of an area's tree says what a click on it does to the whole of it.
-            SceneSymbol scene               => new($"look again · {NeutralNarration.AreaPhrase(scene.Area.DisplayName)}", enabled),
-            RootSymbol root                 => new($"all I made of {NeutralNarration.AreaPhrase(root.Area.DisplayName)} · "
-                                                   + (Mind.FoldedAreas.Contains(root.Area.Id) ? "unfold" : "fold"), enabled),
+            SceneSymbol                     => new("look again", enabled),
+            PeriodSymbol hour when hour.Period == Period => new($"it is {hour.Period.Label().ToLowerInvariant()}", false),
+            PeriodSymbol hour               => new($"wait until {hour.Period.Label().ToLowerInvariant()}", enabled),
+            RoutineSymbol routine           => new(RoutineLabel(routine.Routine), enabled),
+            RootSymbol root                 => new(Mind.FoldedAreas.Contains(root.Area.Id) ? "unfold all" : "fold all", enabled),
             // An observed element says what a click on it does to its tree.
             NodeSymbol { Node: { Kind: ThoughtNodeKind.Element } element } when CanFold(element)
                                             => new($"{NameOf(element)} · {(element.Folded ? "unfold" : "fold")}", enabled),
             NodeSymbol { Node: var node }   => new(LabelOf(node), enabled),
+            // A knot on the frame names what was observed there; it lights that branch and answers no click.
+            KnotSymbol knot                 => new(NameOf(knot.Root), false),
             _ => null,
         };
-    }
-
-    /// <summary>
-    /// What a symbol of something <paramref name="container"/> holds says under the pointer. Nothing
-    /// held is named before it is looked at: what "myself" holds is "a memory" or "a sensation"
-    /// (<see cref="Scene.GetUp.SelfPointOfInterest.Holding"/>) whatever it hangs from, and what a
-    /// chest or a body holds is something in it.
-    /// </summary>
-    private string ContentLabel(ThoughtNode container)
-    {
-        bool ofMyself = ContentsOf(container).Any(p => Cathedral.Game.Scene.GetUp.SelfPointOfInterest.Holds(ElementKinds.ElementOf(p)));
-        string? holding = ofMyself
-            ? _pov.Where.PointsOfInterest.OfType<Cathedral.Game.Scene.GetUp.SelfPointOfInterest>().FirstOrDefault()?.Holding
-            : null;
-        return holding != null ? $"observe · {holding}" : $"observe · something in {NameOf(container)}";
     }
 
     /// <summary>An unobserved way under the pointer: named once seen or gone by, a way and no more before.</summary>
     private string WayLabel(WaySymbol way)
     {
         if (!_frameWays.TryGetValue(way.Key, out var side)) return "a way";
-        if (!_frameReach.ContainsKey(side.From.Id)) return "a way · no known way there";
-        bool known = ElementMemory.IsKnown(_scene, side.From, side.Anchor, _active);
-        return ByLook(known ? $"observe {NameOf(side.Anchor)}" : "observe · an unknown way",
-                      (RefusedLook(side.From, side.Anchor), LookOf(side.From, side.Anchor)?.Mind));
+        if (!_frameReach.ContainsKey(side.From.Id)) return "no known way there";
+        return ByLook((RefusedLook(side.From, side.Anchor), LookOf(side.From, side.Anchor)?.Mind));
     }
 
-    private const string NoMindLooks = "no mind of mine attends to this";
+    private const string NoMindLooks = "no mind attends";
 
-    /// <summary>A thing in the tray as its label names it: itself once known, its kind before.</summary>
-    private string TrayName(TraySymbol tray) => tray.Known ? NameOf(tray.Anchor) : ElementKinds.Word(tray.Kind);
-
-    /// <summary>A look's label with who would look: the mind that turned from it, the mind on its symbol, or that there is none.</summary>
-    private static string ByLook(string label, (ModusMentis? Turned, ModusMentis? Paired) minds)
-        => minds.Turned != null ? $"{label} · {minds.Turned.DisplayName} turned from it"
-         : minds.Paired != null ? $"{label} · {minds.Paired.DisplayName}"
-         : $"{label} · {NoMindLooks}";
+    /// <summary>A look's label: the mind that turned from it, the mind on its symbol, or that there is none.</summary>
+    private static string ByLook((ModusMentis? Turned, ModusMentis? Paired) minds)
+        => minds.Turned != null ? $"{minds.Turned.DisplayName} · refused"
+         : minds.Paired != null ? minds.Paired.DisplayName
+         : NoMindLooks;
 
     /// <summary>A card a click would walk the played member to, by ways the party knows.</summary>
     private bool CanWalkTo(Area card)
@@ -761,15 +824,29 @@ public partial class NarrativeController
             return;
         }
 
-        if (_map.SetHover(mouseX, mouseY)) PlayHoverSound();
-        var under = _map.IconAt(mouseX, mouseY) as MapSymbol;
+        // Over the legend the pointer is over nothing of the map it covers.
+        bool onLegend = NarrationLegend.Under(mouseX, mouseY);
+        if (_map.SetHover(onLegend ? -1 : mouseX, onLegend ? -1 : mouseY)) PlayHoverSound();
+        var under = onLegend ? null : _map.IconAt(mouseX, mouseY) as MapSymbol;
         if (!Equals(under, _hovered))
         {
             _hovered = under;
             // The tick is for what answers the pointer: a click, or a text to read.
-            if (under != null && (under is NodeSymbol || IsEnabled(under))) PlayHoverSound();
+            if (under != null && (under is NodeSymbol { Node: var n } && !Bygone(n) || under is KnotSymbol || IsEnabled(under))) PlayHoverSound();
+        }
+
+        // A card a click would walk to is lit, and ticks as the pointer comes onto it. A symbol on
+        // it is what the pointer is over then, not the card.
+        var card = under == null && !onLegend && _map.AreaAt(mouseX, mouseY) is { } area && CanWalkTo(area) ? area.Id : (Guid?)null;
+        if (card != _hoveredCard)
+        {
+            _hoveredCard = card;
+            if (card != null) PlayHoverSound();
         }
     }
+
+    // The card under the pointer that a click would walk to (see LocationMap.HoverCard).
+    private Guid? _hoveredCard;
 
     private void Hover(ref bool state, bool over)
     {
@@ -812,7 +889,7 @@ public partial class NarrativeController
             return;
         }
 
-        // A picture still appearing: the press shows it whole.
+        // A picture still appearing, or a text still being written on screen: the press shows it whole.
         if (FinishScenePicture())
         {
             PlayClickSound();
@@ -847,6 +924,9 @@ public partial class NarrativeController
             if (button >= 0) ClickSpent(button);
             return;
         }
+
+        // The legend covers the map's foot: a press on it reaches nothing beneath it.
+        if (NarrationLegend.Under(mouseX, mouseY)) return;
 
         // The map's pan pad sits in the panel's top-right corner.
         if (_map.HandleClick(mouseX, mouseY))
@@ -926,6 +1006,16 @@ public partial class NarrativeController
 
             case SceneSymbol:
                 OpenScene();
+                break;
+
+            // An hour known here: the tree goes back in, the hours pass, the tree grows again.
+            case PeriodSymbol hour:
+                PassTimeTo(hour.Period);
+                break;
+
+            // A routine: the tree goes back in, the walks and the wait are played, and its menu opens.
+            case RoutineSymbol routine:
+                PlayRoutine(routine.Routine);
                 break;
 
             // The root of an area's tree: the whole of it is folded away, or brought back.

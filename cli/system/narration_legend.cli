@@ -1,0 +1,38 @@
+# narration legend — a cartouche at the map's foot names every symbol, and stays under the pointer
+#
+# The narration's map keeps its legend as an old map does, in a framed cartouche in its bottom-left
+# corner ("legenda"), every symbol with one word, in inks under the map's own. The letters a known
+# way wears (D, S, P…) are not in it. It stays while the pointer is over it — the foot of the map is
+# mostly empty, the trees grow upward — and the pointer there is over nothing of the map it covers. `expect` reads the screen without
+# the legend's cells, so a glyph asserted on the map is not found in the key; `expect-legend` reads them.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --location-type test --location-id 0 --start-area "Test Yard" --period dawn
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+advance 12 180
+
+expect-legend legenda
+expect-legend think
+expect-legend refused
+expect-state map legend=shown
+# a plain expect leaves the legend's cells out: ⊘ is in the key, and on the map nobody has refused yet
+expect-not ⊘
+expect-not legenda
+
+point legend
+wait
+expect-state map legend=shown
+expect-legend legenda
+expect-state map hover-card=none
+expect-no-state pointer-label ground=
+
+point exit
+wait
+expect-state map legend=shown
+quit

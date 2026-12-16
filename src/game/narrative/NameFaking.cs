@@ -6,11 +6,9 @@ using System.Text.RegularExpressions;
 namespace Cathedral.Game.Narrative;
 
 /// <summary>
-/// Scene-wide "false name" mapping. The local LLM (and the sanitizer) only ever see short, simple,
-/// allow-listed placeholder names ("Thomas", "Margaret") instead of the invented in-world names
-/// ("Godric Reeve"), which small models handle poorly and which the WikiNER sanitizer layer would
-/// otherwise flag as real-world people. Real names are swapped back in as the very last step of every
-/// LLM output.
+/// Scene-wide "false name" mapping. The local LLM only ever sees short, simple placeholder names
+/// ("Thomas", "Margaret") instead of the invented in-world names ("Godric Reeve"), which small models
+/// handle poorly. Real names are swapped back in as the very last step of every LLM output.
 ///
 /// <para>One <see cref="NameFakingRegistry"/> is built per scene (protagonist + party companions +
 /// every scene NPC) and published on <see cref="Current"/>. Call sites use the null-safe statics
@@ -104,7 +102,7 @@ public sealed class NameFakingRegistry
         }
     }
 
-    /// <summary>Every false name assigned in this scene (for the sanitizer allow-list).</summary>
+    /// <summary>Every false name assigned in this scene.</summary>
     public IReadOnlyCollection<string> FalseNames => _entries.Select(e => e.False).ToList();
 
     /// <summary>The false name for a real display name, or null when the character is not registered.</summary>

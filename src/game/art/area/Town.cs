@@ -51,6 +51,7 @@ public sealed class Town
     /// </summary>
     public void Flank(bool left, Side kind, float height = 7f, float offset = 0f, float zEnd = 60f)
     {
+        L.BeforeNear();
         if (kind == Side.None) return;
         float X = (HalfWidth + offset) * (left ? -1 : 1);
         float o = R.R(0, 100);
@@ -232,6 +233,10 @@ public abstract class TownArt : AreaArtGenerator
     protected sealed override string Draw(Canvas c, Tod tod)
     {
         var t = new Town(c, tod);
+        // A street's landmark stands at its end, over the far roofs. A town or a village is all round
+        // its own streets already, and a farm has none.
+        t.L.LandmarkX = () => t.Vx;
+        if (c.Around.Landmark is Landmark.Town or Landmark.Village or Landmark.Farm) t.L.NoLandmark();
         Compose(t);
         return t.Caption;
     }

@@ -38,7 +38,7 @@ click tool
 regions
 advance 12 180
 regions
-click act 1
+click act unlock_door
 advance 12 180
 click continue
 advance 12 180

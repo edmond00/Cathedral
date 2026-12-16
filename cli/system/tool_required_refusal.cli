@@ -1,16 +1,20 @@
-# A tool-gated verb cannot be tried bare-handed: the act waits greyed, and the implement is the way on.
+# A tool-gated verb cannot be tried bare-handed: the means that takes it on refuses at once,
+# saying what the work takes, and the implements carried grow from that refusal.
 #
 # Reported from a real run: cutting the heart out of a corpse with no knife was refused, the persona
 # re-voiced "I cannot cut a heart: I would need a knife for that" as "I hold still, waiting. It
 # breaks." — the knife gone — and the action was then drawn greyed out yet still clickable, so a
-# second Execute was the same refusal charged again. Three things are asserted here:
+# second Execute was the same refusal charged again. Then the act waited greyed with the implements
+# beside it. Now no bare-handed act is offered at all. Asserted here:
 #
 #   * the refusal sentence is the longer, explicit one (NeutralNarration.ToolRequired): what was
 #     wanted, that bare hands cannot do it, which tool it takes, and that it was left undone —
 #     never "find" or "take it in hand", which came back as done. Under --playground the rewrite
 #     is a stand-in, so this asserts the neutral text the persona is handed — the half a test can see;
-#   * the act itself no longer answers a click — only the implement symbol beside it does;
-#   * reaching for the knife there then carries the cut through.
+#   * no act waits: the refusal holds it (`needs_tool=yes state=awaiting`), and the knife grows
+#     from it, a click and a point;
+#   * reaching for the knife there has the same means word the act with it, and that act carries
+#     the cut through; the refusal then offers nothing more.
 #
 # The corpse is made the way cli/verb/cut/success.cli makes it: slay the chicken, knife combined.
 #
@@ -36,7 +40,7 @@ click means
 advance 12 180
 click tool
 advance 12 180
-click act 1
+click act slay
 advance 12 180
 click continue
 advance 12 180
@@ -51,19 +55,26 @@ advance 12 180
 click means
 advance 12 180
 
-# Bare-handed the act cannot be rolled: it stands greyed, and only the knife beside it leads on.
-# ── The action is still the way on, and only through a tool ──────────────────
+# Bare-handed there is no act: the means refused, naming the knife, and the knife grows from that refusal.
 regions
 inspect symbols
-expect-state symbols on Dead Chicken (disabled)
-expect-state symbols click tool knife
-expect-no-state symbols "click tool knife on 0 (disabled)"
+inspect trees
+expect-state texts it takes a knife, and my hands held none for it
+expect-state trees refusal mind=butchery needs_tool=yes state=awaiting verb=cut tools=1
+expect-no-state symbols click act
+expect-state symbols click tool knife for
+expect-no-state symbols on Dead Chicken (disabled)
 click tool
 advance 12 180
-click act 1
+# The same means words the act with the knife, under its own refusal.
+inspect trees
+expect-state trees act state=waiting verb=cut means=butchery
+click act cut
 advance 12 180
 click continue
 advance 12 180
 expect Item received:
 expect-verb cut
+# Done: the refusal holds no act any more, and offers no implement.
+expect-state trees refusal mind=butchery needs_tool=yes state=done verb=cut tools=0
 quit

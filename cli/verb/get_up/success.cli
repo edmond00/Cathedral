@@ -105,13 +105,16 @@ advance 12 180
 expect-state trees element Lone Tree
 expect-no-state symbols click think Lone Tree
 
-# Myself, once noticed, discloses what it holds as a container does — unnamed until looked at.
+# Myself, once noticed, discloses what it holds as a container does — unnamed until looked at:
+# under the pointer a sensation says only the mind that would look at it, as every symbol does.
 click observe person with childhood_memory
 advance 12 180
 expect-state trees element Myself
 point observe "aching legs"
 wait
-expect-state pointer-label ground=yellow text=observe · a sensation
+expect-state pointer-label ground=yellow text=
+expect-no-state pointer-label observe
+expect-no-state pointer-label sensation
 
 strategy succeed
 click observe "aching legs" with childhood_memory

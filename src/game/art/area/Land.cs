@@ -35,8 +35,24 @@ public sealed class Land
     /// <summary>Scale of fixed sizes: 1 at 80 columns.</summary>
     public readonly float K;
     public float Horizon;
+    /// <summary>What grows over the country (<see cref="AreaArt.Cover"/>), read only by an outdoor
+    /// picture: <see cref="CoverOn"/> says this one is.</summary>
+    public Cover Cover => C.Cover;
+    public bool CoverOn;
+    /// <summary>The horizon is already closed by trees (a treeline, a wall of crowns).</summary>
+    public bool Treeline;
+    /// <summary>The view is already among trees (a canopy, trunks, a roof of leaves).</summary>
+    public bool UnderTrees;
+    bool _coverWall;
     public (float x, float y, float r, Sky.Daylight light) Sun = (-100, -100, 1, Sky.Daylight.Veil);
+    /// <summary>Whether the sky shows its jellyfish at this hour (<see cref="Sky.Jellyfish"/>).</summary>
+    public bool Jelly;
     public readonly List<string> Notes = new();
+
+    // The location's landmark (Landmarks), drawn once, before the first near thing painted after the
+    // sky: on the far relief it stands on, behind everything else.
+    bool _sky, _landmarkDone;
+    Func<float, float> _farTop;
 
     public Land(Canvas c, Tod tod)
     {
@@ -62,17 +78,21 @@ public sealed class Land
     public void Heavens(float frac, float clouds = 0.35f, int stars = 60, bool bodies = true)
     {
         Horizon = H * frac;
+        _sky = true;
         Sky.Paint(C, Tod, Horizon);
         Sky.Stars(C, Tod, Horizon, stars);
         if (bodies)
         {
             var s = Sky.Heavens(C, Tod, Horizon);
-            Sun = s;
+            Sun = (s.x, s.y, s.r, s.light);
+            Jelly = s.jelly;
             string cap = Sky.Caption(s.light, Tod);
             if (cap.Length > 2) Notes.Add(cap[2..]);
+            if (s.jelly) Notes.Add(Sky.JellyNote);
         }
+        // The jellyfish is seen on clear nights: the clouds thin out under it.
         if (clouds > 0)
-            Sky.Clouds(C, Tod, 1, Horizon * 0.85f, Tod == Tod.Night ? clouds * 0.8f : clouds,
+            Sky.Clouds(C, Tod, 1, Horizon * 0.85f, Tod == Tod.Night ? clouds * (Jelly ? 0.3f : 0.8f) : clouds,
                 Tod == Tod.Night || !bodies ? null : (Sun.x, Sun.y, Sun.r));
     }
 
@@ -80,6 +100,7 @@ public sealed class Land
     public void Overcast(float frac, float cover = 0.8f)
     {
         Horizon = H * frac;
+        _sky = true;
         Sky.Paint(C, Tod, Horizon);
         Sky.Clouds(C, Tod, 0, Horizon, cover);
         Notes.Add("overcast");
@@ -92,6 +113,64 @@ public sealed class Land
         return (sl, sy, sp);
     }
 
+    // ── The landmark ──
+
+    /// <summary>
+    /// The location's great building on the skyline (<see cref="Landmarks"/>), at <paramref name="at"/>
+    /// cells across or where its own stream puts it, as near as <see cref="Surround.Near"/> says unless
+    /// <paramref name="near"/> overrides it. Drawn once; the kit calls it by itself before the first near
+    /// thing after the sky, so a generator calls it only to place it, and <see cref="NoLandmark"/> to
+    /// keep it out (a picture of the landmark itself, a view with no skyline).
+    /// </summary>
+    public void Landmark(float? at = null, float? near = null)
+    {
+        if (_landmarkDone) return;
+        _landmarkDone = true;
+        var s = C.Around;
+        if (s.Landmark == AreaArt.Landmark.None || (near ?? s.Near) <= 0.01f) return;
+        float cx = at ?? LandmarkX?.Invoke() ?? W * C.Sub("landmark-x").R(0.2f, 0.8f);
+        Landmarks.Draw(this, s.Landmark, s.Was, near ?? s.Near, cx, Horizon + 0.3f, _farTop);
+    }
+
+    /// <summary>Keeps the landmark out of this picture.</summary>
+    public void NoLandmark() => _landmarkDone = true;
+
+    /// <summary>Where the landmark stands when the kit draws it by itself (a street's end); null: anywhere.</summary>
+    public Func<float> LandmarkX;
+
+    /// <summary>Whether the landmark is still to be drawn: there is one and nothing has drawn it.</summary>
+    public bool LandmarkPending => !_landmarkDone && C.Around.NearLandmark;
+
+    void Pre() { if (_sky && LandmarkPending) Landmark(); }
+
+    /// <summary>For another kit drawing on this land (a street's fronts): the landmark, if it is still
+    /// to come, goes in now, behind what is about to be painted.</summary>
+    public void BeforeNear() => Pre();
+
+    /// <summary>
+    /// The far relief of the location's country where a generator asked for a generic one: hills read
+    /// as mountains in the mountains, as dunes in the desert, as a far forest among trees. Not where the
+    /// country is drawn as wooded (<see cref="Cover"/>): there the wood's own wall closes the horizon,
+    /// in front of whatever relief stands beyond it.
+    /// </summary>
+    ReliefKind InCountry(ReliefKind kind, ref bool snow)
+    {
+        if (kind is not (ReliefKind.Hills or ReliefKind.Treeline)) return kind;
+        if (CoverOn && Cover != Cover.Open && C.Around.Terrain is Terrain.Forest or Terrain.Jungle) return kind;
+        switch (C.Around.Terrain)
+        {
+            case Terrain.Mountain: return kind == ReliefKind.Hills ? ReliefKind.Mountains : ReliefKind.Conifers;
+            case Terrain.Peak: snow = true; return ReliefKind.Peaks;
+            case Terrain.Glacier or Terrain.Snowfield or Terrain.SeaIce: snow = true; return kind == ReliefKind.Hills ? ReliefKind.Mountains : kind;
+            case Terrain.Desert: return ReliefKind.Dunes;
+            case Terrain.Canyon: return ReliefKind.Mesas;
+            case Terrain.Forest: return ReliefKind.Treeline;
+            case Terrain.Jungle: return kind == ReliefKind.Treeline ? ReliefKind.Palms : ReliefKind.Treeline;
+            case Terrain.HotSteppe: return kind == ReliefKind.Hills ? (C.Sub("country").Chance(0.5f) ? ReliefKind.Mesas : kind) : kind;
+            default: return kind;
+        }
+    }
+
     // ── Far relief ──
 
     /// <summary>
@@ -102,6 +181,8 @@ public sealed class Land
     public Func<float, float> Relief(ReliefKind kind, float height, float near = 0f, float? baseY = null, float x0 = 0, float x1 = float.MaxValue, bool snow = false, Func<float, float> shape = null)
     {
         if (kind == ReliefKind.None) return x => Horizon;
+        if (near >= 0.45f) Pre();
+        else kind = InCountry(kind, ref snow);
         float b = baseY ?? Horizon + 0.3f;
         float off = R.R(0, 1000);
         height *= K;
@@ -125,7 +206,24 @@ public sealed class Land
                 float tier = 0.75f + 0.35f * N.Value(MathF.Floor((off + x * 0.045f / K) * 1.5f), 3);
                 return b - height * MathF.Max(top * tier, talus);
             },
-            ReliefKind.Dunes => x => b - height * (0.4f + 0.6f * MathF.Abs(MathF.Sin(off + x * 0.08f / K + N.Fbm(off + x * 0.03f, 1, 2) * 3))),
+            ReliefKind.Dunes => x =>
+            {
+                // Two ranges of dunes, the nearer lower: each a long windward slope rising to a sharp
+                // crest and a short slip face falling from it, every dune its own height.
+                float best = 0;
+                for (int k = 0; k < 2; k++)
+                {
+                    float ph = off * (k + 1) + x * (0.038f + 0.03f * k) / K + (N.Fbm(off + x * 0.015f / K, k + 1, 2) - 0.5f) * 1.2f;
+                    float f = ph - MathF.Floor(ph);
+                    // windward: a slow rise that steepens a little below the crest; lee: a slip face
+                    // that eases out at its foot; the crest itself rounded over a short span
+                    float w = f < DuneCrest ? f / DuneCrest : (1 - f) / (1 - DuneCrest);
+                    float prof = f < DuneCrest ? w * w * (3 - 2 * w) * 0.75f + 0.25f * w : w * w * (3 - 2 * w);
+                    float amp = (0.45f + 0.55f * N.Value(MathF.Floor(ph) * 1.7f + k * 13, 5)) * (k == 0 ? 1f : 0.6f);
+                    best = MathF.Max(best, prof * amp);
+                }
+                return b - height * (0.12f + 0.88f * best);
+            },
             ReliefKind.Treeline => x => b - height * (0.55f + 0.45f * N.Fbm(off + x * 0.25f / K, off, 3)),
             ReliefKind.Palms => x => b - height * (0.4f + 0.6f * N.Fbm(off + x * 0.2f / K, off, 2)),
             ReliefKind.Conifers => x =>
@@ -147,6 +245,8 @@ public sealed class Land
             _ => x => b,
         };
         if (shape != null) { var raw = top; top = x => b - (b - raw(x)) * shape(x); }
+        if (kind is ReliefKind.Treeline or ReliefKind.Conifers or ReliefKind.Palms && near < 0.6f && x1 - x0 > W * 0.6f) Treeline = true;
+        if (kind == ReliefKind.Dunes) { SandRelief(top, b, height, near, x0, x1); return top; }
         string[] ramp = kind switch
         {
             ReliefKind.Treeline or ReliefKind.Palms => Ramps.Foliage,
@@ -170,7 +270,85 @@ public sealed class Land
             if (snowy && y - t < height * 0.25f) { p.L = MathF.Min(1, p.L + 0.35f * Li.K); p.P = MathF.Max(p.P, 0.2f); }
             if (ice) { p.L = MathF.Min(1, p.L + 0.25f * Li.K); p.P = MathF.Max(p.P, 0.25f); }
         }, x0, b - height * 1.4f - 1, x1, b + 0.5f);
+        if (near < 0.45f && baseY == null && x0 <= 0 && x1 >= W) _farTop = top;
         return top;
+    }
+
+    /// <summary>Where a far dune's crest falls along its period: the windward slope is the long one.</summary>
+    const float DuneCrest = 0.66f;
+
+    /// <summary>
+    /// Far dunes, painted as sand and not as rock: the colour of the ground they stand on, paled
+    /// and cooled by the distance; the slope that faces the day lit gold to a sharp crest, the face
+    /// turned from it in shade; smooth, with only the wind's ripple on them, and their foot run into
+    /// the ground.
+    /// </summary>
+    void SandRelief(Func<float, float> top, float b, float height, float near, float x0, float x1)
+    {
+        var (ramp, gl, gy, gp) = GroundLook(GroundKind.Sand);
+        byte lit = M($"reliefSand{near}", ramp, Edge.None, 2 + (int)(near * 3), bg: 1.4f);
+        byte shade = M($"reliefSandShade{near}", Ramps.Dark, Edge.None, 2 + (int)(near * 3), bg: 1.2f);
+        var (fl, fy, fp) = Far(0.95f);
+        float haze = 0.55f * (1 - near);
+        float side = Sun.x < -50 ? 1 : Sun.x > W / 2f ? 1 : -1;
+        // the crest line, tabulated: it is asked for three times a point
+        float tx0 = MathF.Max(x0, -2) - 1, tx1 = MathF.Min(x1, W + 2) + 1;
+        var tab = new float[(int)((tx1 - tx0) * 8) + 2];
+        for (int i = 0; i < tab.Length; i++) tab[i] = top(tx0 + i / 8f);
+        // and how far down each column the face it belongs to goes: to the trough it falls to. Below
+        // that the sand is seen square on, neither lit nor shaded, or every slip face would be drawn
+        // as a dark pillar down to the horizon and the range would read as a row of blocks.
+        var trough = new float[tab.Length];
+        int reach = (int)(14 * K * 8);
+        for (int i = 0; i < tab.Length; i++)
+        {
+            int a = Math.Max(0, i - 1), z = Math.Min(tab.Length - 1, i + 1);
+            int dir = tab[z] >= tab[a] ? 1 : -1;   // the way the ground falls (y grows downwards)
+            float m = tab[i];
+            for (int k = 1; k <= reach; k++)
+            {
+                int j = i + dir * k;
+                if (j < 0 || j >= tab.Length || tab[j] < m - 0.05f) break;
+                m = tab[j];
+            }
+            trough[i] = m;
+        }
+        var raw = top;
+        float Look(float[] arr, float x)
+        {
+            float f = (x - tx0) * 8;
+            if (f < 0 || f >= arr.Length - 1) return float.NaN;
+            int i = (int)f; float a = f - i;
+            return arr[i] + (arr[i + 1] - arr[i]) * a;
+        }
+        top = x => Look(tab, x) is var v && !float.IsNaN(v) ? v : raw(x);
+        C.Paint((float x, float y, ref Px p) =>
+        {
+            float t = top(x);
+            if (y < t || y > b) return;
+            // the slope here: which way the sand faces, and how steeply
+            float slope = (top(x + 0.7f) - top(x - 0.7f)) / 1.4f;   // > 0: the ground falls to the right
+            float facing = Math.Clamp(slope * side * 1.6f, -1, 1);    // > 0: towards the day
+            float tr = Look(trough, x);
+            if (!float.IsNaN(tr))
+            {
+                // the face runs down to the level of its trough; past it, the sand is seen square on
+                float depth = MathF.Max(0.6f * K, tr - t);
+                facing *= Math.Clamp(1.4f - (y - t) / depth, 0, 1);
+                if (facing < -0.08f && y - t > depth) facing = 0;
+            }
+            bool sunny = facing > -0.08f;
+            float crest = y - t < 0.7f * K && sunny ? 1 : 0;
+            float rip = 0.9f + 0.2f * N.Fbm(x * 0.35f / K, y * 1.4f / K, 2);
+            float l = sunny ? gl * (0.85f + 0.45f * MathF.Max(0, facing)) * rip : gl * (0.32f + 0.12f * (1 + facing)) * rip;
+            l = l * (0.3f + 0.7f * Li.K) + 0.03f + crest * 0.12f * Li.K;
+            var (ty, tp) = Li.Tint(sunny ? MathF.Min(1, gy * 1.4f) : gy * 0.35f, gp + (sunny ? 0 : 0.18f));
+            float foot = Math.Clamp((y - (b - 1.2f * K)) / (1.2f * K), 0, 1);   // run into the ground below
+            float hz = haze * (1 - 0.5f * foot);
+            p.M = sunny ? lit : shade;
+            p.L = l + (fl * 0.8f - l) * hz;
+            p.Y = ty + (fy - ty) * hz; p.P = tp + (fp - tp) * hz;
+        }, x0, b - height * 1.4f - 1, x1, b + 0.5f);
     }
 
     // ── Ground ──
@@ -231,6 +409,14 @@ public sealed class Land
     /// </summary>
     public byte Ground(GroundKind g, float? from = null, Func<float, float, bool> where = null, float bright = 1f, bool streaks = false)
     {
+        Pre();
+        // In wooded country the first ground laid is the open ground of a place in the trees: the
+        // wood closes the horizon behind it, standing in front of whatever relief is far beyond.
+        if (CoverOn && !_coverWall && from == null && where == null)
+        {
+            _coverWall = true;
+            if (Cover != Cover.Open && !Treeline) CoverWall();
+        }
         var (ramp, l0, y0, p0) = GroundLook(g);
         byte m = M($"ground{g}{C.Mats.Count}", ramp, Edge.None, 3, bg: g is GroundKind.Snow or GroundKind.Salt or GroundKind.Sand ? 1.4f : 1.1f);
         float top = from ?? Horizon;
@@ -337,6 +523,7 @@ public sealed class Land
     /// </summary>
     public byte Water(Func<float, float, bool> where, float calm = 0.5f, float dark = 0f, float? from = null, bool frozen = false)
     {
+        Pre();
         byte m = M($"water{C.Mats.Count}", frozen ? Ramps.Ice : Ramps.Water, Edge.Contour, 4, bg: 1.3f);
         var (sl, sy, sp) = Far(0.95f);
         float o = R.R(0, 100);
@@ -404,6 +591,7 @@ public sealed class Land
     /// <summary>A tree of <paramref name="kind"/> standing at (x, depth d), <paramref name="size"/> about 1.</summary>
     public void Tree(TreeKind kind, float x, float d, float size = 1f, float shadow = 0f)
     {
+        Pre();
         float s = Scale(d) * size;
         float baseY = YAt(d);
         float dk = (0.55f + 0.45f * (1 - d)) * Li.K * (1 - shadow) * 1.45f;   // far trees paler, near darker
@@ -504,11 +692,12 @@ public sealed class Land
             }
             case TreeKind.Acacia:
             {
-                float h = 8 * s, r = 6 * s;
-                Trunk(x, baseY, x - 0.8f * s, baseY - h * 0.6f, 0.8f * s);
-                Trunk(x - 0.8f * s, baseY - h * 0.6f, x - 2.5f * s, baseY - h * 0.85f, 0.5f * s);
-                Trunk(x - 0.8f * s, baseY - h * 0.6f, x + 1.8f * s, baseY - h * 0.88f, 0.5f * s);
-                Blob(x, baseY - h * 0.95f, r, r * 0.22f, 1f);
+                // A flat crown, but a crown: a thin plate on a short trunk read as a mushroom.
+                float h = 10 * s, r = 6 * s;
+                Trunk(x, baseY, x - 0.8f * s, baseY - h * 0.6f, 1f * s);
+                Trunk(x - 0.8f * s, baseY - h * 0.6f, x - 2.8f * s, baseY - h * 0.88f, 0.6f * s);
+                Trunk(x - 0.8f * s, baseY - h * 0.6f, x + 2.2f * s, baseY - h * 0.9f, 0.6f * s);
+                Blob(x, baseY - h * 0.95f, r, r * 0.32f, 1f);
                 break;
             }
             case TreeKind.Dead:
@@ -542,6 +731,7 @@ public sealed class Land
     /// </summary>
     public void Trees(TreeKind kind, int n, float d0, float d1, float size = 1f, (float x, float w)? avoid = null, float x0 = -2, float x1 = float.NaN)
     {
+        Pre();
         if (float.IsNaN(x1)) x1 = W + 2;
         var spots = new List<(float x, float d)>();
         for (int i = 0; i < n; i++)
@@ -556,6 +746,7 @@ public sealed class Land
     /// <summary>A rock or boulder at (x, d): a lit lump with a crack or two.</summary>
     public void Boulder(float x, float d, float size = 1f, bool snowCap = false, float y = 0, float p = 0.05f)
     {
+        Pre();
         float s = Scale(d) * size, rx = 3f * s, ry = 2f * s, cy = YAt(d) - ry * 0.6f;
         byte m = M($"boulder{C.Mats.Count}", Ramps.Rock, Edge.Contour, 6 + (int)(d * 4));
         float lx = Sun.x > x ? 0.6f : -0.6f;
@@ -586,6 +777,7 @@ public sealed class Land
     /// </summary>
     public void Butte(float x, float d, float width, float height, bool strata = true, float broken = 0f, float y = 0.3f, float p = 0.05f)
     {
+        Pre();
         float s = Scale(d), w = width * s, h = height * s, b = YAt(d);
         byte face = M($"butte{C.Mats.Count}", strata ? Sky.StrataRamp : Ramps.Rock, Edge.Contour, 6 + (int)(d * 4), bg: 1.2f);
         float o = R.R(0, 100), lean = R.R(-0.12f, 0.12f);
@@ -614,6 +806,7 @@ public sealed class Land
     /// <summary>A hoodoo, a stack or a pillar of rock at (x, d): a column narrowing to a cap.</summary>
     public void Spire(float x, float d, float width, float height, bool cap = true)
     {
+        Pre();
         float s = Scale(d), w = width * s, h = height * s, b = YAt(d);
         byte m = M($"spire{C.Mats.Count}", Sky.StrataRamp, Edge.Contour, 6 + (int)(d * 4));
         float o = R.R(0, 100), lx = Sun.x > x ? 1 : -1;
@@ -636,6 +829,7 @@ public sealed class Land
     /// bigger towards the viewer. For seracs, pressure ridges, block fields. top(x) bounds them above.</summary>
     public void Blocks(Func<float, float> top, float bottom, float size, bool ice, float bright = 1f)
     {
+        Pre();
         byte[] mats = { M($"blocksA{C.Mats.Count}", ice ? Ramps.Ice : Ramps.Rock, Edge.Contour, 8, bg: 1.3f),
                         M($"blocksB{C.Mats.Count}", ice ? Ramps.Snow : Ramps.Rock, Edge.Contour, 8, bg: 1.3f) };
         float o = R.R(0, 100);
@@ -661,6 +855,7 @@ public sealed class Land
     /// its sunward face bright, the other blue-shadowed, its image under it in the water.</summary>
     public void Berg(float x, float d, float width, float height, bool tabular)
     {
+        Pre();
         float s = Scale(d), hw = width * s / 2, h = height * s, b = YAt(d), o = R.R(0, 100);
         byte m = M($"berg{C.Mats.Count}", Ramps.Snow, Edge.Contour, 10, bg: 1.5f);
         Func<float, float> top = px =>
@@ -698,6 +893,7 @@ public sealed class Land
 
     public void Cairn(float x, float d, float size = 1f)
     {
+        Pre();
         float s = Scale(d) * size, b = YAt(d);
         byte m = M($"cairn{C.Mats.Count}", Ramps.Rock, Edge.Contour, 7 + (int)(d * 4));
         float lx = Sun.x > x ? 1 : -1;
@@ -720,6 +916,7 @@ public sealed class Land
     /// <summary>A standing stone at (x, d).</summary>
     public void Menhir(float x, float d, float size = 1f)
     {
+        Pre();
         float s = Scale(d) * size, h = 6 * s, w = 1.4f * s, b = YAt(d);
         byte m = M($"menhir{C.Mats.Count}", Ramps.Rock, Edge.Contour, 7 + (int)(d * 4));
         float lean = R.R(-0.15f, 0.15f);
@@ -738,6 +935,7 @@ public sealed class Land
     /// <summary>A mound rising from the ground at (x, d): a barrow, a pingo, a termite hill, a kopje.</summary>
     public void Mound(float x, float d, float width, float height, GroundKind g, float pointed = 0f)
     {
+        Pre();
         var (ramp, l0, y0, p0) = GroundLook(g);
         float s = Scale(d), w = width * s, h = height * s, b = YAt(d);
         byte m = M($"mound{C.Mats.Count}", ramp, Edge.Contour, 6 + (int)(d * 4));
@@ -756,9 +954,129 @@ public sealed class Land
         }, x - w - 1, b - h - 1, x + w + 1, b + 0.5f);
     }
 
+    /// <summary>
+    /// A dune standing on the ground at (x, d): a long windward slope rising to a sharp crest, the
+    /// day on it, and a short slip face falling steeply from the crest into shade. Its crest is not
+    /// level but runs a little up and down, and its foot spreads into the sand.
+    /// </summary>
+    public void Dune(float x, float d, float width, float height)
+    {
+        var (ramp, l0, y0, p0) = GroundLook(GroundKind.Sand);
+        float s = Scale(d), w = width * s, h = height * s, b = YAt(d);
+        byte lit = M($"dune{C.Mats.Count}", ramp, Edge.None, 6 + (int)(d * 4), bg: 1.4f);
+        byte shade = M($"duneShade{C.Mats.Count}", Ramps.Dark, Edge.None, 6 + (int)(d * 4), bg: 1.2f);
+        float side = Sun.x < -50 ? 1 : Sun.x > x ? 1 : -1;
+        float c = -0.38f * side;                       // the crest, towards the shade's side
+        float o = x * 0.37f + d * 11;
+        var (fl, fy, fp) = Far(0.95f);
+        float haze = MathF.Pow(1 - Math.Clamp(d, 0, 1), 3) * 0.45f;
+        C.Paint((float px, float py, ref Px p) =>
+        {
+            float u = (px - x) / w;
+            if (MathF.Abs(u) > 1) return;
+            bool back = (u - c) * side >= 0;            // the profile's side of the crest
+            float t = Math.Clamp(back ? (u - c) / (side - c) : (u - c) / (-side - c), 0, 1);   // 0 at the crest, 1 at the foot
+            float prof = back ? 1 - MathF.Pow(t, 0.75f) * (0.4f + 0.6f * t) : 1 - MathF.Pow(t, 0.85f);
+            float crestH = h * (0.85f + 0.3f * N.Fbm(o + px * 0.08f / K, 3, 2));
+            float top = b - crestH * MathF.Max(0, prof);
+            if (py < top || py > b) return;
+            float below = (py - top) / MathF.Max(0.5f, b - top);
+            // the crest line runs down towards us, so the slip face narrows to its foot: a triangle
+            float below0 = Math.Clamp((py - (b - h)) / MathF.Max(0.5f, h), 0, 1);
+            float ub = c + (-side - c) * below0 * 0.7f;
+            bool windward = (u - ub) * side >= 0;
+            float l, ty, tp;
+            if (windward)
+            {
+                // lit, brightest high on the slope, rippled across by the wind
+                float rip = 0.88f + 0.24f * MathF.Pow(0.5f + 0.5f * MathF.Sin((py * 1.6f + px * 0.35f * side) / K + N.Fbm(o + px * 0.2f, py * 0.3f, 2) * 3), 3);
+                l = l0 * (1.15f - 0.4f * below) * rip + (py - top < 0.9f * K ? 0.3f : 0);
+                (ty, tp) = Li.Tint(MathF.Min(1, y0 * 1.45f), p0);
+                p.M = lit;
+            }
+            else
+            {
+                l = l0 * (0.28f + 0.18f * below);
+                (ty, tp) = Li.Tint(y0 * 0.35f, p0 + 0.2f);
+                p.M = shade;
+            }
+            l = l * (0.3f + 0.7f * Li.K) + 0.03f;
+            p.L = l + (fl * 0.8f - l) * haze;
+            p.Y = ty + (fy - ty) * haze; p.P = tp + (fp - tp) * haze;
+        }, x - w - 1, b - h * 1.2f - 1, x + w + 1, b + 0.5f);
+    }
+
+    // ── Wooded country ──
+
+    /// <summary>The wood round a place in the trees, closing its horizon: lower and rounder in a
+    /// temperate wood, taller and denser in the jungle.</summary>
+    void CoverWall()
+    {
+        var r = C.Sub("cover-wall");
+        bool jungle = Cover == Cover.Jungle;
+        bool pine = !jungle && r.Chance(0.25f);
+        WoodsColdKit.WoodWall(this, jungle ? r.R(11, 15) : r.R(7, 10), pine, crown: jungle ? 1.35f : 1f, bright: 0.9f);
+    }
+
+    /// <summary>
+    /// Trees standing at the sides of a view in wooded country, near and in the middle distance,
+    /// with undergrowth at their feet — and in the jungle hanging lianas, big-leaved growth and more
+    /// of everything. Not where the view is already among trees, and never standing in water. Called
+    /// once the place itself is painted: they frame it, at its edges.
+    /// </summary>
+    public void CoverFrame()
+    {
+        if (!CoverOn || Cover == Cover.Open || UnderTrees) return;
+        var r = C.Sub("cover-frame");
+        bool jungle = Cover == Cover.Jungle;
+        bool Wet(float x, float d)
+        {
+            ref var p = ref C.At(Math.Clamp(x, 0, W - 0.01f), Math.Clamp(YAt(d), 0, H - 0.01f));
+            var ramp = C.Mats[p.M].Ramp;
+            return ramp == Ramps.Water || ramp == Ramps.Ice;
+        }
+        TreeKind Kind() => jungle ? r.Pick(TreeKind.Fig, TreeKind.Fig, TreeKind.Broadleaf, TreeKind.Palm)
+                                  : r.Pick(TreeKind.Broadleaf, TreeKind.Broadleaf, TreeKind.Broadleaf, TreeKind.Conifer, TreeKind.Birch);
+        var trees = new List<(TreeKind k, float x, float d, float s)>();
+        for (int side = -1; side <= 1; side += 2)
+        {
+            int near = (jungle ? 2 : 1) + r.I(0, 2), mid = (jungle ? 3 : 2) + r.I(0, 2);
+            for (int i = 0; i < near; i++)
+            {
+                float f = r.R(-0.07f, jungle ? 0.12f : 0.09f);
+                trees.Add((Kind(), side < 0 ? W * f : W * (1 - f), r.R(0.72f, 1.02f), r.R(1.6f, 2.3f) * (jungle ? 1.15f : 1f)));
+            }
+            for (int i = 0; i < mid; i++)
+            {
+                float f = r.R(0f, 0.26f);
+                trees.Add((Kind(), side < 0 ? W * f : W * (1 - f), r.R(0.1f, 0.4f), r.R(1.4f, 2f)));
+            }
+        }
+        foreach (var (k, x, d, s) in trees.OrderBy(t => t.d))
+        {
+            if (Wet(x, MathF.Min(d, 0.999f))) continue;
+            // the near ones dark against the lit view, as the frame of a painted landscape is
+            Tree(k, x, MathF.Min(d, 1.02f), s, d > 0.6f ? 0.62f : 0.5f);
+        }
+        Func<float, float, bool> sides = (x, y) => (x < W * 0.2f || x > W * 0.8f) && !(C.Mats[C.At(x, y).M].Ramp is var rp && (rp == Ramps.Water || rp == Ramps.Ice));
+        Scatter(jungle ? "ψΨʷ\"" : "ψʷ\"'", jungle ? 0.45f : 0.3f, 0.5f, 0.25f, 0, 0.55f, 1f, sides, tag: "cover-under");
+        if (!jungle) return;
+        // lianas hanging from the crowns over the sides of the view
+        byte vine = M("cover-liana", new[] { "." }, Edge.Linear, 12);
+        var (vy, vp) = Li.Tint(0.2f, Li.Dark ? 0.5f : 0.05f);
+        int n = r.I(5, 9);
+        for (int i = 0; i < n; i++)
+        {
+            float f = r.R(0f, 0.22f), x = r.Chance(0.5f) ? W * f : W * (1 - f);
+            float len = H * r.R(0.18f, 0.5f), sway = r.R(-2, 2) * K;
+            C.Curve(vine, x, -1, x + sway * 0.6f, len * 0.5f, x + sway, len, MathF.Max(0.35f, 0.45f * K), 0.3f * K, 0.12f + 0.12f * Li.K, vy, vp);
+        }
+    }
+
     /// <summary>A building in the landscape: a hut, a shieling, a ruin, a barn, a mill.</summary>
     public void Hut(float x, float d, float width = 6, float height = 4, bool lit = false, bool ruined = false, bool thatch = true)
     {
+        Pre();
         float s = Scale(d), w = width * s, h = height * s, b = YAt(d), roofH = h * 0.7f;
         byte wall = M($"hut{C.Mats.Count}", Ramps.Stone, Edge.Contour, 6 + (int)(d * 4));
         byte roof = M($"roof{C.Mats.Count}", thatch ? Ramps.Thatch : Ramps.Tile, Edge.Contour, 7 + (int)(d * 4));
@@ -793,6 +1111,7 @@ public sealed class Land
     /// <summary>A fence running from (xa, da) to (xb, db): posts and rails.</summary>
     public void Fence(float xa, float da, float xb, float db, int posts = 8, float height = 2.2f, bool rails = true, char post = '|')
     {
+        Pre();
         byte rail = M($"rail{C.Mats.Count}", new[] { "." }, Edge.Linear, 9);
         float prevX = 0, prevY = 0, prevH = 0;
         for (int i = 0; i <= posts; i++)
@@ -909,8 +1228,17 @@ public sealed class Land
         float nightP = Li.Dark ? 0.6f : 0f;
         float cx = at ?? R.R(W * 0.1f, W * 0.9f);
         float half = 7 * size * K / 0.75f, tall = 5.5f * size * K / 0.75f;
-        byte trees = M($"copse{C.Mats.Count}", Ramps.Foliage, Edge.Contour, 3);
         float o = R.R(0, 100);
+        // A place with a landmark has it on its skyline where the copse would stand: the same draws
+        // are made, so nothing else in the picture moves.
+        if (_sky && LandmarkPending)
+        {
+            R.Pick(-1, 1); R.R(9, 14);
+            Landmark(Math.Clamp(cx, W * 0.2f, W * 0.8f));
+            return cx;
+        }
+        Pre();
+        byte trees = M($"copse{C.Mats.Count}", Ramps.Foliage, Edge.Contour, 3);
         C.Paint((float x, float y, ref Px p) =>
         {
             float dx = (x - cx) / half;
@@ -948,6 +1276,7 @@ public sealed class Land
     /// <summary>A sheer rock wall rising on one side of the picture, from x edge to <paramref name="inner"/>.</summary>
     public Func<float, float> Wall(bool left, float inner, float top = 0f, float jag = 6f, float bright = 1f, bool strata = false, float lean = 0f)
     {
+        Pre();
         string[] rr = strata ? Sky.StrataRamp : Ramps.Rock;
         byte[] mats = { M($"wallA{C.Mats.Count}", rr, Edge.Contour, 8, bg: 1.3f), M($"wallB{C.Mats.Count}", rr, Edge.Contour, 7, bg: 1.3f) };
         float o = R.R(0, 100);
@@ -1053,6 +1382,8 @@ public sealed class Land
     /// </summary>
     public void Canopy(float depth, TreeKind kind = TreeKind.Broadleaf, float gaps = 0.25f)
     {
+        UnderTrees = true;
+        Pre();
         byte leaf = M($"canopy{C.Mats.Count}", kind is TreeKind.Conifer ? Ramps.Needles : Ramps.Foliage, Edge.Contour, 9, bg: 1.2f);
         float o = R.R(0, 100);
         float lowEdge = H * depth;
@@ -1071,6 +1402,8 @@ public sealed class Land
     /// <summary>Trunks standing at depths between d0 and d1, rising into the canopy.</summary>
     public void Trunks(int n, float d0, float d1, float width = 1.6f, bool roots = false, bool pale = false)
     {
+        UnderTrees = true;
+        Pre();
         var r = C.Sub("trunks");
         var spots = Enumerable.Range(0, n).Select(_ => (x: r.R(-2, W + 2), d: r.R(d0, d1))).OrderBy(s => s.d).ToList();
         foreach (var (x, d) in spots)
@@ -1118,8 +1451,9 @@ public abstract class LandArt : AreaArtGenerator
 {
     protected sealed override string Draw(Canvas c, Tod tod)
     {
-        var l = new Land(c, tod);
+        var l = new Land(c, tod) { CoverOn = true };
         Compose(l);
+        l.CoverFrame();
         return l.Caption;
     }
 

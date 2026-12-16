@@ -51,7 +51,7 @@ inspect noetic
 
 # The point was taken, exactly as for an act that admits no implement at all. The lenses were
 # offered, refused without a critic call, and charged for.
-expect-state noetic points=2/5
+expect-state noetic points=3/6
 
 # Low, not None — the refusal was the LENSES' doing. At None every combination fails and this
 # script would pass while proving nothing about MadeForVerbIds.

@@ -1,0 +1,81 @@
+# The hours known at the foot of the card — passing the time for nothing
+#
+# A member standing in an area may pass the time to any hour the area is known at: one symbol for
+# each, at the foot of the card where they stand, the hour it is now among them and not clickable.
+# The click costs nothing and asks nothing: the tree goes back in, the hours pass over the place's
+# picture in a box that closes by itself, and the tree grows again at the new hour.
+#
+# Here the yard is stood in at dawn, then at morning after a wait on the bench, so it is known at
+# both; a click on dawn passes the time round to the next dawn — a day turns — with no point spent,
+# no roll and no text.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --start-area "Test Yard" --period dawn --observe-only "Test Bench"
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+
+# On arrival the yard is known at the hour it is, and at no other: the one symbol is the hour now.
+inspect map
+expect-state map map hours area=Test Yard known=Dawn now=Dawn
+expect-state symbols click hour Dawn in Test Yard (now)
+expect-no-state symbols click hour Morning
+
+# A wait on the bench: the time box asks, `advance` takes the next hour.
+strategy succeed
+goal sit_and_wait
+click observe "Test Bench" with childhood_memory
+advance 12 180
+click think "Test Bench" with ripelore
+advance 12 180
+click means
+advance 12 180
+click act 0
+advance 12 180
+expect SUCCESS
+expect Time passes:
+click continue
+wait
+inspect where
+expect-state where period=Morning
+
+# Now the yard is known at dawn and at morning: dawn answers a click, morning is the hour it is.
+inspect map
+expect-state map map hours area=Test Yard known=Dawn,Morning now=Morning
+expect-state symbols click hour Dawn in Test Yard
+expect-no-state symbols click hour Dawn in Test Yard (disabled)
+expect-state symbols click hour Morning in Test Yard (now)
+point hour dawn
+wait
+inspect pointer-label
+expect-state pointer-label ground=yellow text=wait until dawn
+point hour morning
+wait
+inspect pointer-label
+expect-state pointer-label ground=grey text=it is morning
+inspect noetic
+inspect where
+
+# The click: the hours pass round to dawn, a day turns, and nothing is spent or told.
+click hour dawn
+wait
+inspect where
+expect-state where period=Dawn
+expect-state where day=1
+inspect map
+expect-state map map hours from Morning to Dawn in Test Yard
+expect-state map map hours area=Test Yard known=Dawn,Morning now=Dawn
+inspect time
+expect-state time box=none
+inspect scene
+expect-state scene box=none
+state
+expect-state symbols click hour Morning in Test Yard
+expect-state symbols click hour Dawn in Test Yard (now)
+
+save roundtrip
+quit

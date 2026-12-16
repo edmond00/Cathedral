@@ -289,18 +289,22 @@ mentis is content and is not listed here.
 
 ### How a will chooses
 
-A will does not go by fit alone. It follows the shortest course of acts from where the character
-stands to an act it wants.
+A will does not go by fit alone. For each of its wants it follows one **course**: the shortest
+series of acts to an act of that want, from any area the character can walk to by known ways (see
+[Chapter VI §1](06-narration.md#1-places-and-the-point-of-view)). Walking by known ways is not an act
+and costs nothing, so it is no step of a course.
 
-1. In observation, a will attends only to the first act of such a course: it is paired with a thing
-   that allows that act, and with nothing else.
-2. Wants are weighed by distance alone: the nearest is pursued, whichever it is.
-3. Between wants equally near, the will pursues the one listed first.
-4. If several courses are equally short (two people to strike, two bushes to pick), the first act of
-   any of them will do.
-5. In deliberation a will is less strict. It thinks of the first act of any course of at most 3 acts,
-   the wanted act included, or of any course as short as the shortest in the place (see
+1. Each want has one course, and one only. A will with several wants follows one course for each want
+   that can be reached in the place.
+2. A course begins in the area from which its want is fewest acts away. Between areas equally near,
+   one is chosen once, by a fixed rule; it is the same whichever of those areas the character stands in.
+3. If several courses to the same want are equally short (two people to strike, two bushes to pick),
+   one of them is kept. The others are not on its way.
+4. In observation and in deliberation, a will attends only to the first act of a course, in the area
+   where that course begins, and to nothing else (see
    [Chapter VI §6](06-narration.md#6-rules-of-action-and-rules-of-choice)).
+5. So a will with one want is offered in one area of a place at most. A will with several wants may be
+   offered in several areas, one course each.
 6. A course is worked out through the place itself: walking, climbing, crossing, opening doors,
    waiting for another hour.
 7. If the wanted act needs an implement the character lacks, the course can include taking one up,
@@ -309,9 +313,9 @@ stands to an act it wants.
    a lock.
 9. An implement is never a condition of the course. If none can be had in the place, the course is
    worked out without one, whatever the character carries.
-10. A wanted act allowed where the character stands is thought of even if an implement could be
-    fetched first. The implement is needed only when the act is rolled (see
-    [Chapter VI](06-narration.md)).
+10. If an implement can be had in the place, the course goes by it first, even where the wanted act
+    is offered without it. When none can be had, the implement is asked for only when the act is
+    rolled (see [Chapter VI](06-narration.md)).
 11. A course cannot pass through anything whose result is not known in advance: a fight, a roll, a
     conversation.
 12. There are two exceptions, conversations whose success is all the course needs: getting a
@@ -321,13 +325,16 @@ stands to an act it wants.
     and looks for nothing else in a place.
 15. If no course to any of its wants exists in the place, the will is paired with nothing there and
     thinks of nothing. Only leaving offers what it wants.
-16. A will with the Action function is a means for the act it wants: it is always eager for it, and
+16. The courses are worked out again whenever the place changes: after every act, at every change of
+    the hour, after every walk and whenever another party member is played. A way newly gone by can
+    move a course to another area.
+17. A will with the Action function is a means for the act it wants: it is always eager for it, and
     it never refuses an act of its own course.
-17. The acts that lead up to the wanted act have their means ranked like any act's: the will is one
+18. The acts that lead up to the wanted act have their means ranked like any act's: the will is one
     of the candidates, and if one means refuses, another can be asked.
-18. A will does not narrow speech. A will with the Speaking function replies in any conversation,
+19. A will does not narrow speech. A will with the Speaking function replies in any conversation,
     whatever it wants. A will without it replies in none.
-19. Nearly every will whose wanted act is a conversation has the Speaking function.
+20. Nearly every will whose wanted act is a conversation has the Speaking function.
 
 ## Terms
 

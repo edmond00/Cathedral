@@ -1,6 +1,6 @@
 ---
 name: audits
-description: The twenty-one headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --fit-audit, --fit-sample, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit, --forbidden-words-audit and --area-art-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a row of the fit tables (or anything that needs one: a mind, a kind of point of interest or area, an archetype, a combinable item, a verb, a dialogue reply), a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, the Layer 1 forbidden-word list, an area kind or its picture generator, or a batch of scene content, and to find out which audit covers a change.
+description: The twenty-three headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --fit-audit, --fit-sample, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit, --forbidden-words-audit, --area-art-audit, --mind-art-audit and --voice-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a row of the fit tables (or anything that needs one: a mind, a kind of point of interest or area, an archetype, a combinable item, a verb, a dialogue reply), a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, the Layer 1 forbidden-word list, an area kind or its picture generator, a mind's picture (its sigil, a symbol, a ground, a frame), a mind's organs or the voice tables, or a batch of scene content, and to find out which audit covers a change.
 ---
 
 # The audits
@@ -213,7 +213,9 @@ optional now (nothing in a played game reads a word vector any more): without it
 and checks only the props phrase. The rules and why are in the `fit-data` skill ("Writing the
 voice"); `tools/prompts/persona_lint.py --text "…"` checks a wording before it goes in.
 
-Run it after adding or editing a modus mentis, a fighting skill, an organ, or a body region.
+Run it after adding or editing a modus mentis, a fighting skill, an organ, or a body region. A new
+modus mentis also needs its picture: a line in `tools/mind_art/sigils.tsv` and `--mind-art-audit`
+(below; the `mind-art` skill).
 
 ### Checking the fit tables
 
@@ -730,6 +732,79 @@ no picture and says so only on stderr, so this fails (✗):
 It notes the generator classes nothing registers and prints the five slowest draws. It draws the
 generators in parallel and takes about three minutes on a debug build at 160x80 (it took
 fifteen seconds at 80x40); its "slowest" times are inflated by drawing in parallel.
+
+### Checking the mind pictures
+
+```bash
+dotnet run -- --mind-art-audit
+```
+
+Every modus mentis has a picture over the texts it writes (see the `mind-art` skill): drawn by hand in
+`src/game/art/mind/Bespoke.cs`, or a sigil in `Table.cs`, which `tools/mind_art/draft_table.py`
+writes from `tools/mind_art/sigils.tsv`. A mind with neither is drawn from a sigil made up from its
+id and a drawing that throws leaves the box without a picture, both saying so only on stderr, so this
+fails (✗):
+
+- a modus mentis with no drawing and no sigil — **adding a mind means adding its line to
+  `sigils.tsv`** and running `draft_table.py` — and a drawing or a sigil whose id no mind has (one
+  renamed or removed), or a mind with both;
+- a sigil naming a symbol nothing draws, a crossed pair that is not two long things, two sigils of
+  one symbol (or one pair) in one frame, a `look=` the frame does not have, two minds drawn alike;
+- a picture that throws, draws another size than 80x60 (`MindPictures.Width`/`Height`, the room of
+  40x30 in half cells), draws almost nothing, has a cell of a fourth hue, or **comes out differently
+  when drawn twice**: one mind is one picture in every run, and a drawing that differs means some
+  state of the kit is not seeded from the mind's id (or is shared between threads: it draws every
+  mind in parallel, twice);
+- a title (the name and ten level marks) wider than the box the picture makes.
+
+It reads the registry's minds and the one built from a run's state (`ChildhoodMemoryModusMentis`),
+notes the symbols no sigil uses, counts the minds of each frame and prints the five slowest draws.
+About twenty seconds on a debug build; its times are inflated by drawing in parallel.
+
+### Checking the minds' voices
+
+```bash
+dotnet run -- --voice-audit
+```
+
+Every mind's voice is derived from its organs, its moral level, its memory type, its temper (its
+`MindAffinities` row) and what it is written to feel (`src/game/narrative/voice/MindVoices.cs`,
+`MindVoiceDesign.cs`): each organ belongs to a family that places the voice (deep beast to high
+spirit) and lends it colours (a growl, a whisper, a crackle); the temper aims its own speaker and
+gives it a delivery; the persona gives it a standing mood. An organ in no table is placed nowhere
+and coloured by nothing, which reads as the plain voice and says so nowhere, so this fails (✗) an
+organ some modus mentis names that has no family or no colours, and a table key no mind names (an
+organ renamed or removed). It fails more minds than the speakers' table has free rows (698: a mind
+past them is read by its base speaker, a voice another mind may share), and — when `models/voice/`
+is there — a written row with a number that is not finite, a row of the screened pool overwritten,
+or two minds' rows nearer than 1.0 (one voice). It lists every mind's voice — its row, base, strangeness,
+target on the five traits, speed, pitch, mood and its strength, the noise it is read with, how
+broken it is and how far inward, its rare voice, pace, pauses, drift, the bend at a sentence's end, colours, echo —
+then how the moods are shared out, the noises (each a copy of the model), the broken and rare minds and the
+spread of `Inward`, and how far the rows lie from their bases and from each other. It fails a mind
+that stutters or drops out without being one of `MindVoiceDesign.BrokenMinds`. The rare voices
+(`MindVoiceDesign.RareMinds`: backwards, chant, many voices, possession, worn tape, underground,
+whisper only) are a few minds' each, and it fails a rare or broken type that is no mind of the
+registry, a mind both rare and broken, a reverse, chant or wear colour on any mind but its rare
+voice's (or missing from one), a chant that is not the first colour, many voices with fewer than two
+speakers, and a possessor missing, on another mind, or itself rare or broken; each line says
+`rare=`. Headless, a few seconds. A new organ needs a row in
+`MindVoices.Families` and `MindVoices.OrganColours`; a new mind needs nothing (its row of the fit
+tables is its temper).
+
+`SpeakerSpace.cs` is generated: `python tools/voice/speaker_space.py fit` then `emit` (needs
+`pip install numpy onnx`; `survey` re-measures every speaker, which also needs `piper-tts pyworld`,
+and takes about forty minutes on four cores). Only a new voice model calls for it.
+
+To hear one, `--voice-render <out.wav> --voice-mind <id>` (or `all`, or ids joined by commas, into a folder) reads a text in
+that mind's voice through the same code the game plays, a clause at a time as play says it, with its
+timings; that needs `models/voice/`, and writes the model's copy with the minds' speakers (see
+`models/README.md`) the first time.
+`--voice-inner <x>` beside it renders with another strength of the shared inner-voice bus
+(`Config.Voice.Inner`, 0 to 3, 1.5 by default, times each mind's `Inward`), which is how a change to that bus is heard and
+measured. Piper reads a line a little differently each time, so compare several renders of each
+mind, not one, and judge a change on one speaker as well as two: a layer heard only as width is lost
+on a laptop's speakers.
 
 ### Checking buildings, scenes and NPC schedules
 

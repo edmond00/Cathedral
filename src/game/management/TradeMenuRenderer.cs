@@ -109,6 +109,7 @@ public sealed class TradeMenuRenderer
     private string _message = string.Empty;
     private int    _hoverMouseX = -1, _hoverMouseY = -1;
     private int    _page;
+    private int    _pageCount = 1;   // as the pager last drew it
 
     // Box geometry + hit rects, computed each Render and reused by hit-testing.
     private int _boxX, _boxY, _boxH;
@@ -227,13 +228,14 @@ public sealed class TradeMenuRenderer
     {
         if (y == _buttonsRow)
         {
-            if (_confirmX0 != int.MinValue && x >= _confirmX0 && x < _confirmX1) return "trade:confirm";
+            // A dim CONFIRM and a pager arrow at its end do nothing, and are silent with it.
+            if (_confirmX0 != int.MinValue && x >= _confirmX0 && x < _confirmX1) return CanConfirm() ? "trade:confirm" : null;
             if (x >= _leaveX0 && x < _leaveX1) return "trade:leave";
         }
         if (y == _pagerRow)
         {
-            if (x >= _prevX0 && x < _prevX1) return "trade:page-prev";
-            if (x >= _nextX0 && x < _nextX1) return "trade:page-next";
+            if (x >= _prevX0 && x < _prevX1) return _page > 0 ? "trade:page-prev" : null;
+            if (x >= _nextX0 && x < _nextX1) return _page < _pageCount - 1 ? "trade:page-next" : null;
         }
 
         for (int i = 0; i < Offers.Count; i++)
@@ -740,6 +742,7 @@ public sealed class TradeMenuRenderer
         _pagerRow = y;
         _prevX0 = x; _prevX1 = x + prev.Length;
         _nextX0 = _prevX1 + mid.Length; _nextX1 = _nextX0 + next.Length;
+        _pageCount = count;
         bool canPrev = _page > 0, canNext = _page < count - 1;
         bool hp = canPrev && _hoverMouseY == y && _hoverMouseX >= _prevX0 && _hoverMouseX < _prevX1;
         bool hn = canNext && _hoverMouseY == y && _hoverMouseX >= _nextX0 && _hoverMouseX < _nextX1;

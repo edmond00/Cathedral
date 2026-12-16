@@ -1,0 +1,68 @@
+# mind picture — every text a mind writes is headed by the picture of that mind
+#
+# Every modus mentis has a picture of its own (80x60 in the half cells of the fine layer, in the room
+# of 40x30), drawn from its id and never from the seed. The box a mind writes in is sized to it: as
+# wide as the picture and half as wide as the scene box, which keeps the place's picture over the
+# look at the whole of it. A look, a thought and a means each put up the picture of the mind that
+# writes; the same mind going on from the part before keeps its picture standing (whole at once),
+# and a new one is drawn glyph by glyph (whole at once under --cli, as the scene's is).
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --start-area "Test Field" --period dawn --scene-observation
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+wait
+
+# Under --cli the minds are silent unless --voice asks: every text is written at once.
+expect-state voice enabled=no
+
+# The scene box keeps the place's picture, the larger one.
+expect-state picture box=scene
+expect-state picture size=160x80 cells=80x40
+expect-no-state picture mind=
+advance 6 60
+expect-state picture box=none
+
+# A look: the box is the looking mind's, its picture whole and sized to the room of 40x30.
+strategy succeed
+goal gather
+click observe "Test Ford" with childhood_memory
+wait
+expect-state picture box=mind
+expect-state picture mind=childhood_memory size=80x60 cells=40x30
+expect-state picture revealed=4800/4800
+expect CONTINUE
+advance 12 180
+
+# A thought by another mind: its own picture.
+click think "Test Ford" with ripelore
+wait
+expect-state picture box=mind
+expect-state picture mind=ripelore
+advance 12 180
+
+# The means asked writes under its own picture too.
+click means
+wait
+expect-state picture box=mind
+expect-no-state picture mind=ripelore
+advance 12 180
+
+# The roll's outcome is narrated by the means that carried the act out, under its picture.
+click act gather
+advance 12 180
+click continue
+wait
+expect-state picture box=mind
+expect-state picture mind=survivalism
+advance 12 180
+expect SUCCESS
+expect-verb gather
+expect-state picture box=none
+click continue
+quit

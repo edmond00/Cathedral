@@ -1,8 +1,8 @@
 # out of points, confronted — an attempt costs a point, and with none left the box says RUNAWAY
 #
-# The smallest pool, 3 (--organs encephalon=0), buys exactly one chain — a look, a thought, a means.
-# The roll is free, so the act waiting is still offered with the pool spent, and the box does not
-# come up over it. A success hands the pool back; a failure does not. Here the failure is also heard: the wolf comes to the noise and
+# The smallest pool, 4 (--organs encephalon=0), buys exactly one chain — a look, a thought, a means
+# and the roll. With the last point left the act is still offered, and the box does not come up
+# over it; the roll spends that point. A success hands the pool back; a failure does not. Here the failure is also heard: the wolf comes to the noise and
 # stands over the member, who can then neither look, think nor act. The box that says so names who
 # bars the way and its button is RUNAWAY, the roll it always was.
 #
@@ -30,13 +30,13 @@ advance 12 180
 click means
 advance 12 180
 
-# --- no point left, but the act only wants its dice: it is offered ---
-expect-state noetic points=0/3
+# --- one point left, for the roll: the act is offered ---
+expect-state noetic points=1/4
 expect-state where out_of_points=no
 expect-state symbols click act 0
 expect-no-state symbols (disabled) click act
 
-# --- the roll is free, and failing gives nothing back ---
+# --- the roll spends the last point, and failing gives nothing back ---
 click act 0
 advance 12 180
 click continue
@@ -44,7 +44,7 @@ advance 12 180
 click continue
 advance 12 180
 expect-verb examine
-expect-state noetic points=0/3
+expect-state noetic points=0/4
 
 # --- the wolf heard it: confronted, with nothing to answer it with ---
 expect-state where confronted=Enemy:wolf exit=RUNAWAY out_of_points=yes

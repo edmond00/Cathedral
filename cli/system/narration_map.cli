@@ -4,8 +4,8 @@
 # section's panel, the played member's token on the card they stand in, and on each card of ground
 # already stood on a symbol for every kind of thing not yet looked at. On a first arrival only the
 # yard is visited, its neighbours are seen (named, dimmed) and the rest is unknown: the Test Den,
-# two ways off past the wood, reads ??? and must not be named. The map has no legend and no footer
-# button; the way out is the glyph in its margin.
+# two ways off past the wood, reads ??? and must not be named. The map has no footer button
+# (its legend is a cartouche at its foot, cli/system/narration_legend.cli); the way out is the glyph in its margin.
 #
 # FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --location-type test --location-id 0 --start-area "Test Yard" --period dawn
 
@@ -27,10 +27,10 @@ expect-state where exit=LEAVE
 # Nothing is observed on arrival: what stands in the yard is on its card as symbols, by kind.
 expect-no-state trees element
 regions
-expect-state noetic points=5/5
+expect-state noetic points=6/6
 
-# The arrow keys pan it. The section's tab is off the left edge while the view is centred on the
-# yard, and comes into view as the map moves right under it.
+# The arrow keys pan it. The section's tab is off the top left while the view is centred on the
+# yard (the rows over each card are room for its tree), and comes into view as the map moves under it.
 expect-not Test Grounds
 key Left
 key Left
@@ -42,6 +42,16 @@ key Left
 key Left
 key Left
 key Left
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
 wait
 expect Test Grounds
 

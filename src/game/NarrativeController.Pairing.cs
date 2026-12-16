@@ -156,13 +156,16 @@ public partial class NarrativeController
         ModusMentis will, IReadOnlyList<NarrativeAnchor> things, Area from, PoV pov)
     {
         if (IsBroken(will)) yield break;
-        if (WillPriority.PathOf(will, _scene, pov, _active) is not { } path) yield break;
+        // One course a target, each beginning in one area: here, the will reaches only for what
+        // the courses that begin here begin on.
+        var courses = WillPriority.CoursesFrom(will, _scene, pov, _active, from);
+        if (courses.Count == 0) yield break;
         foreach (var thing in things)
         {
             if (ElementKinds.ElementOf(thing) is not { } element) continue;
             // What is looked at already, or was turned from, is not what the will reaches for next.
             if (ObservedNode(element, from) != null || RefusedLook(from, thing) != null) continue;
-            if (WillPriority.PathOn(thing, will, _scene, pov, _active, path) == null) continue;
+            if (!courses.Any(c => WillPriority.Begins(thing, c))) continue;
             yield return (thing, new Pairing(will, Fit.Observe(will, element), Standing.Favoured));
         }
     }
@@ -176,17 +179,21 @@ public partial class NarrativeController
     {
         if (InOpeningPhase) return (true, null, null);
         var pov = new PoV(from, Period);
-        string phrase = anchor is ObservationObject o ? o.NeutralPhrase : anchor.DisplayName;
+        // Named as a sentence names it: a person by their role until introduced (NameOf), never by
+        // the proper name the observation object carries.
+        string phrase = NameOf(anchor);
 
         // A will looks at what begins its course, and says so. It stands on no other symbol, so
         // the two refusals are a script's doing (`with <will>`): they say where the course lies.
         if (Steers(mind))
         {
-            var path = WillPriority.PathOf(mind, _scene, pov, _active);
-            if (path == null) return (false, null, NeutralNarration.WillObservationNotHere(phrase, mind.Will!.Purpose));
-            return WillPriority.PathOn(anchor, mind, _scene, pov, _active, path) is { } through
-                ? (true, NeutralNarration.WillObservationReason(through, _active), null)
-                : (false, null, NeutralNarration.WillObservationNotThisWay(phrase, path, _active));
+            var courses = WillPriority.CoursesOf(mind, _scene, pov, _active);
+            if (courses.Count == 0) return (false, null, NeutralNarration.WillObservationNotHere(phrase, mind.Will!.Purpose));
+            if (courses.FirstOrDefault(c => c.Start == from.Id && WillPriority.Begins(anchor, c)) is { } through)
+                return (true, NeutralNarration.WillObservationReason(through, _active), null);
+            // Not on a course: the nearest is named, the one that begins here first.
+            var nearest = courses.OrderBy(c => c.Start == from.Id ? 0 : 1).ThenBy(c => c.Steps.Count).First();
+            return (false, null, NeutralNarration.WillObservationNotThisWay(phrase, nearest, _active));
         }
 
         if (ElementKinds.ElementOf(anchor) is not { } element) return (true, null, null);
@@ -234,8 +241,17 @@ public partial class NarrativeController
             .ToList();
         if (acts.Count == 0) return offers;
 
-        // A mind the body cannot carry thinks of nothing.
-        var minds = ThinkingMinds.Where(m => !IsBroken(m)).ToList();
+        // A mind the body cannot carry thinks of nothing. Nor, here, does a mind whose thought on
+        // this element is still open, or that was refused every means for one; and while the
+        // element affords nothing new, only the minds already shown a `?` on it are paired, so the
+        // acts a thought leaves go to those and the row of `?` shrinks (ThinkersOf).
+        // A will is always paired: what it claims is its own way, which no general mind's `?`
+        // stands in for (the ledger keeps it to each way once).
+        var memo = MemoOf(element);
+        var busy = OpenThinkers(element);
+        bool fresh = acts.Any(a => !memo.Acts.Contains(ActionProposalLedger.KeyOf(a)));
+        var minds = ThinkingMinds.Where(m => !IsBroken(m) && !busy.Contains(m) && !memo.Refused.Contains(m)
+                                          && (fresh || memo.Shown.Count == 0 || memo.Shown.Contains(m) || Steers(m))).ToList();
         var wills = minds.Where(Steers).ToList();
         var general = minds.Where(m => !Steers(m)).ToList();
         var about = ElementAspects.Of(element.Element);
@@ -261,6 +277,14 @@ public partial class NarrativeController
         foreach (var act in acts)
         {
             if (!paired.TryGetValue(act, out var pairing)) continue;
+            // An act keeps the mind it was first shown with while that mind is free, so a `?` stays
+            // where it was until its mind has thought — re-paired, a mind lost its act to another and
+            // its `?` went, to come back a thought later.
+            var key = ActionProposalLedger.KeyOf(act);
+            if (memo.Owner.TryGetValue(key, out var owner) && !ReferenceEquals(owner, pairing.Mind)
+                && !pairing.ByWill && standings.TryGetValue(owner, out var ownStandings) && ownStandings.TryGetValue(act, out var standing))
+                pairing = new Pairing(owner, Fit.Think(owner, act.Verb, about), standing);
+            memo.Owner[key] = pairing.Mind;
             // What a rule bars is barred in every mode; what the fit leaves unthought is left so
             // only where the fit decides.
             bool thought = FitDecides ? MindRules.Thinks(pairing) : pairing.Standing != Standing.Barred;
@@ -272,26 +296,22 @@ public partial class NarrativeController
     }
 
     /// <summary>
-    /// What a will would think of here: the first step of each shortest way through what the
-    /// element affords, the one it is most drawn to first. A wait already thought of on the hour
-    /// its way needs is passed over for the next way.
+    /// What a will would think of here: the first step of each of its courses that begins on this
+    /// element, in the area it stands in — one course a target (<see cref="WillPriority.CoursesFrom"/>),
+    /// the one it is most drawn to first. A step already thought of (a wait on the hour its course
+    /// needs included) is not thought of again: the course is the same until the scene changes.
     /// </summary>
     private IEnumerable<(VerbAction Thing, Pairing Pick)> ThinkClaims(
         ModusMentis will, List<VerbAction> acts, PoV pov, AspectProfile about,
         Dictionary<(ModusMentis, VerbAction), ActionPath> ways)
     {
-        var fresh = acts.ToList();
-        var found = WillPriority.WaysOn(will, _scene, pov, _active, fresh);
-        while (found.Where(w => Mind.Proposals.WasProposed(w.First.SettledAction)).ToList() is { Count: > 0 } spent)
-        {
-            fresh.RemoveAll(a => spent.Any(w => ActionPathPlanner.SameAction(a, w.First.Action)));
-            found = WillPriority.WaysOn(will, _scene, pov, _active, fresh);
-        }
         var claims = new List<(VerbAction, Pairing)>();
-        foreach (var way in found)
+        foreach (var course in WillPriority.CoursesFrom(will, _scene, pov, _active, pov.Where))
         {
-            if (acts.FirstOrDefault(a => ActionPathPlanner.SameAction(a, way.First.Action)) is not { } step) continue;
-            ways[(will, step)] = way;
+            if (Mind.Proposals.WasProposed(course.First.SettledAction)) continue;
+            if (acts.FirstOrDefault(a => ActionPathPlanner.SameAction(a, course.First.Action)) is not { } step) continue;
+            if (ways.ContainsKey((will, step))) continue;
+            ways[(will, step)] = course;
             claims.Add((step, new Pairing(will, Fit.Think(will, step.Verb, about), Standing.Favoured)));
         }
         return claims.OrderByDescending(c => c.Item2.Fit);
@@ -344,7 +364,7 @@ public partial class NarrativeController
         _stubs[element] = stubs;
         if (element.Kind != ThoughtNodeKind.Element) return stubs;
 
-        foreach (var mind in OffersOf(element).Select(o => o.Pair.Mind).Distinct())
+        foreach (var mind in ThinkersOf(element))
             stubs.Add(new StubSymbol(element, StubKind.Think, mind));
 
         if (Exploring && element.Element != null && SpeakerOf(element.Element) is { } speaker)
@@ -352,6 +372,56 @@ public partial class NarrativeController
                 stubs.Add(new StubSymbol(element, StubKind.Speak, speaker, listener));
         return stubs;
     }
+
+    /// <summary>
+    /// What the <c>?</c> of an element have been: the minds shown one, the acts already afforded
+    /// when they were, and the minds that thought and were refused every means (<see cref="ThinkersOf"/>).
+    /// </summary>
+    private sealed class ThinkMemo
+    {
+        public readonly HashSet<ModusMentis> Shown = new(ReferenceEqualityComparer.Instance);
+        public readonly HashSet<ModusMentis> Refused = new(ReferenceEqualityComparer.Instance);
+        public readonly HashSet<(string, Cathedral.Game.Scene.Element?, object?)> Acts = new();
+        /// <summary>The mind each act was last paired with.</summary>
+        public readonly Dictionary<(string, Cathedral.Game.Scene.Element?, object?), ModusMentis> Owner = new();
+    }
+
+    private readonly Dictionary<ThoughtNode, ThinkMemo> _thinkMemo = new(ReferenceEqualityComparer.Instance);
+
+    private ThinkMemo MemoOf(ThoughtNode element)
+        => _thinkMemo.TryGetValue(element, out var memo) ? memo : _thinkMemo[element] = new ThinkMemo();
+
+    /// <summary>
+    /// The minds with a <c>?</c> on <paramref name="element"/>: one thought each at a time. Every
+    /// thought takes an act off the list and the rest are paired again, which used to hand the
+    /// mind that had just thought another act and a mind never shown a <c>?</c> the act it gave up,
+    /// so the row never shrank as it was spent. Now a mind with a thought still open on the element
+    /// has no <c>?</c> there until that thought is done with (its act carried out, or lapsed); a mind
+    /// shown none takes one only for an act the element did not afford before (a conversation that
+    /// opened something new); a mind that thought and had no means for it is spent on it. A will is
+    /// none of this: it has a <c>?</c> whenever it has a way through the thing it has not yet thought
+    /// of (the ledger already keeps it to each way once), even one a general mind was shown first.
+    /// </summary>
+    private IEnumerable<ModusMentis> ThinkersOf(ThoughtNode element)
+    {
+        var memo = MemoOf(element);
+        var offers = OffersOf(element);
+        foreach (var offer in offers)
+            if (memo.Acts.Add(ActionProposalLedger.KeyOf(offer.Act)))
+                memo.Shown.Add(offer.Pair.Mind);
+        var open = OpenThinkers(element);
+        return offers.Select(o => o.Pair.Mind).Distinct()
+                     .Where(m => (memo.Shown.Contains(m) || Steers(m)) && !open.Contains(m) && !memo.Refused.Contains(m));
+    }
+
+    /// <summary>
+    /// The minds with a thought on <paramref name="element"/> not yet done with. Not a will: it
+    /// thinks of the next way through the thing while the first waits (each way once, by the ledger).
+    /// </summary>
+    private HashSet<ModusMentis> OpenThinkers(ThoughtNode element)
+        => element.Children
+            .Where(c => c.Kind == ThoughtNodeKind.Thought && c.About != null && !c.Closed && c.Mind != null && !Steers(c.Mind))
+            .Select(c => c.Mind!).ToHashSet<ModusMentis>(ReferenceEqualityComparer.Instance);
 
     /// <summary>The speaking mind that would tell of a thing: the one most drawn to it, one the body can carry first.</summary>
     private ModusMentis? SpeakerOf(Element thing)
@@ -525,7 +595,8 @@ public partial class NarrativeController
     }
 
     /// <summary>
-    /// The implements beside a waiting act: of the things carried, the three best fitted to it —
+    /// The implements beside a waiting act, or growing from the refusal of an act that cannot be done
+    /// bare-handed (<see cref="ThoughtNode.IsAwaitingTool"/>): of the things carried, the three best fitted to it —
     /// one made for the work first, then by what it can do — less those already reached for. A
     /// thing plainly not for this (made for other work, no weapon where a weapon is wanted, too
     /// heavy) is not offered; one that could serve hands better trained is, and is refused. When
@@ -534,7 +605,7 @@ public partial class NarrativeController
     /// </summary>
     private IReadOnlyList<ToolSymbol> ToolsOf(ThoughtNode act)
     {
-        if (!act.IsWaitingAct || InOpeningPhase || act.Action is not { CombinedItem: null } action) return Array.Empty<ToolSymbol>();
+        if (!act.OffersTools || InOpeningPhase || act.Action is not { CombinedItem: null } action) return Array.Empty<ToolSymbol>();
         CheckPairings();
         if (_toolShelves.TryGetValue(act, out var known)) return known;
 

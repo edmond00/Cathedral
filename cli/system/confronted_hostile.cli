@@ -30,6 +30,9 @@ expect-state where confronted=Enemy:wolf exit=RUNAWAY
 # beats), and the music is asked for the place's standoff.
 expect ╔═
 expect ╚
+# The frame runs round the symbols standing on it, and the wolf's beats with it: it used to be
+# painted over by the frame, so what caused the confrontation could not be seen at all.
+expect ☹
 expect-state music confronted=yes
 expect-no-state trees wolf
 inspect symbols

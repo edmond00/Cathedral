@@ -42,7 +42,7 @@ expect-state symbols click act 0
 point root "Test Yard"
 wait
 expect-state pointer-label ground=yellow
-expect-state pointer-label all I made of the test yard · fold
+expect-state pointer-label text=fold all
 
 # Folded: the elements, their marks and the waiting act are put away, and still there.
 click root "Test Yard"
@@ -55,7 +55,7 @@ expect-state trees act state=waiting
 click act 0
 point root "Test Yard"
 wait
-expect-state pointer-label · unfold
+expect-state pointer-label text=unfold all
 
 # What is not yet observed is not part of the tree: the card's own symbols still answer.
 expect-state symbols click observe thing in "Test Yard"

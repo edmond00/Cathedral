@@ -862,23 +862,6 @@ public sealed class CanalArt : LandArt
     }
 }
 
-public sealed class DitchArt : LandArt
-{
-    protected override void Compose(Land l)
-    {
-        // Along the dyke: the ditch straight to the vanishing point between the fields, bright with the
-        // sky, a fence running with it, the hedge and a farmhouse dark at the end.
-        l.Heavens(l.R.R(0.36f, 0.42f), 0.3f);
-        WatersKit.Skyline(l, 2f, true, true);
-        l.Ground(GroundKind.Grass, null, null, 0.5f);
-        var ditch = WatersKit.Straight(l, 7, l.R.R(-6, 6) * l.K);
-        WatersKit.Sheet(l, ditch, 0.95f);
-        l.Scatter("|¦ı", 0.4f, 0.6f, 0.3f, 0, 0.1f, 1f, (x, y) => !ditch(x, y) && (ditch(x + 1.5f, y) || ditch(x - 1.5f, y)), "rushes");
-        l.LeadFence(l.R.Chance(0.5f) ? -1 : 1, 9, 5f, 0.6f);
-        l.Near("ψΨ\"ʷ", 0.3f, 0.65f, 0.4f);
-    }
-}
-
 public sealed class TroughArt : LandArt
 {
     protected override void Compose(Land l)

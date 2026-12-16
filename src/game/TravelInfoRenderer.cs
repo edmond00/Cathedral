@@ -23,13 +23,10 @@ namespace Cathedral.Game
         private int _boxX, _boxY, _boxW, _boxH;
         private int _travelBtnX, _travelBtnY, _travelBtnW;
         private int _clearBtnX, _clearBtnY, _clearBtnW;
-        private int _routinesBtnX, _routinesBtnY, _routinesBtnW;
         private bool _buttonsEnabled;
-        // Whether the ROUTINES button is clickable (routines exist for this destination).
-        private bool _routinesEnabled;
         // Set when someone in the party is carrying more than they can bear. The party cannot
-        // set out at all until that is fixed, so both ROUTINES and TRAVEL go dead — CLEAR stays
-        // live, since abandoning the plan is always allowed.
+        // set out at all until that is fixed, so TRAVEL goes dead — CLEAR stays live, since
+        // abandoning the plan is always allowed.
         private bool _travelBlocked;
         private string? _blockReason;
 
@@ -78,28 +75,18 @@ namespace Cathedral.Game
                && cellX >= _clearBtnX
                && cellX < _clearBtnX + _clearBtnW;
 
-        /// <summary>True when the (enabled) ROUTINES button is under the given cell.</summary>
-        public bool IsOverRoutinesButton(int cellX, int cellY)
-            => _buttonsEnabled
-               && _routinesEnabled
-               && !_travelBlocked
-               && cellY == _routinesBtnY
-               && cellX >= _routinesBtnX
-               && cellX < _routinesBtnX + _routinesBtnW;
-
         /// <summary>
         /// Renders the box if there is a viable plan, otherwise erases anything left
         /// from a previous frame.
         ///
         /// <paramref name="overloadWarning"/>, when non-null, means someone in the party is over
-        /// their carrying limit: the message is shown in the box and both ROUTINES and TRAVEL are
-        /// disabled until the player lightens the load.
+        /// their carrying limit: the message is shown in the box and TRAVEL is disabled until the
+        /// player lightens the load.
         /// </summary>
         public void Draw(int waypointCount, int maxWaypoints, TravelEstimate? estimate,
-            string? destinationName, bool routinesAvailable = false, string? overloadWarning = null,
+            string? destinationName, string? overloadWarning = null,
             string? destinationRegion = null, string? destinationRealm = null)
         {
-            _routinesEnabled = routinesAvailable;
             _blockReason     = overloadWarning;
             _travelBlocked   = overloadWarning != null;
 
@@ -192,40 +179,21 @@ namespace Cathedral.Game
 
         private void DrawButtons(TravelEstimate? estimate)
         {
-            // Three buttons on one row: ROUTINES | CLEAR | TRAVEL, each centered within a third of the box.
-            const string routinesLabel = "[ROUTINES]";
+            // Two buttons on one row: CLEAR | TRAVEL, each centered within a half of the box.
             const string clearLabel    = "[ CLEAR ]";
             const string travelLabel   = "[ TRAVEL ]";
 
-            _routinesBtnW = routinesLabel.Length;
             _clearBtnW    = clearLabel.Length;
             _travelBtnW   = travelLabel.Length;
             int row = _boxY + _boxH - 3; // one empty row above the bottom border
 
-            int third = _boxW / 3;
-            _routinesBtnX = _boxX + 1 + (third - _routinesBtnW) / 2;
-            _clearBtnX    = _boxX + third + (third - _clearBtnW) / 2;
-            _travelBtnX   = _boxX + 2 * third + ((_boxW - 2 * third) - _travelBtnW) / 2;
+            int half = _boxW / 2;
+            _clearBtnX    = _boxX + (half - _clearBtnW) / 2;
+            _travelBtnX   = _boxX + half + ((_boxW - half) - _travelBtnW) / 2;
 
-            _routinesBtnY = row;
             _clearBtnY    = row;
             _travelBtnY   = row;
             _buttonsEnabled = true;
-
-            // ROUTINES button — greyed out when no routine exists for this destination, or when
-            // the party is too loaded to go anywhere (a routine is a journey like any other).
-            if (_routinesEnabled && !_travelBlocked)
-            {
-                bool routinesHover = IsOverRoutinesButton(_hoverX, _hoverY);
-                _terminal.Text(_routinesBtnX, _routinesBtnY, routinesLabel,
-                    routinesHover ? Config.TravelUI.TravelButtonHoverTextColor       : Config.TravelUI.TravelButtonTextColor,
-                    routinesHover ? Config.TravelUI.TravelButtonHoverBackgroundColor : Config.TravelUI.TravelButtonBackgroundColor);
-            }
-            else
-            {
-                _terminal.Text(_routinesBtnX, _routinesBtnY, routinesLabel,
-                    Colors.DarkGray, Config.TravelUI.BackgroundColor);
-            }
 
             // CLEAR button (always enabled when there are waypoints).
             bool clearHover = IsOverClearButton(_hoverX, _hoverY);

@@ -38,5 +38,9 @@ public class CorpsePointOfInterest : PointOfInterest
         : base(displayName, "corpse", descriptions, parts, moods)
     {
         NpcEntity = npcEntity;
+        // Every body, whoever it was: looked over, mourned, smelled. It makes no sound. Set here and
+        // not by the registry, so no way of making a corpse can leave it out: the lessons the senses
+        // teach on a body, and the will that goes by its smell, were unreachable while none did.
+        Senses = SensoryProfile.Fragrant;
     }
 }

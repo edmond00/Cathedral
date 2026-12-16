@@ -7,12 +7,19 @@ description: Write or change an area picture generator — the procedural 160x80
 
 Every area kind has a picture: 160x80 cells (`AreaPictures.Width`/`Height`), drawn in the terminal's half cells so it takes 80x40 of its own (`CellsW`/`CellsH`; `--area-art-size` tries another room, `--area-art-coarse` the terminal's own cells), drawn from a seed and an hour. The scene box shows it
 above the text a mind writes of the place (`NarrativeController.Scenery.cs`, `ScenePicture`,
-`TerminalPanelUI.RenderSceneBox`), revealing it glyph by glyph over 2.5 s with a tick each. The
-get-up opens on a picture of its own (`SleeperArt`, a body asleep under the lone tree). The time box
+`TerminalPanelUI.RenderSceneBox`), revealing it glyph by glyph over 2.5 s in steps of 50 ms with a tick each (the rest twice as fast once the text under it is ready), before the text under it is written. The
+get-up opens on a picture of its own (`SleeperArt`, a body asleep under the lone tree), and the
+childhood on one of its own, the same for every memory (`MemoryArt`, `kinds/Memory.cs`: abstract and
+psychedelic — a kaleidoscope, a vortex, marbling or ripples in gold, violet and grey — with no
+figure in it; the concrete sleeper is the get-up's alone). The time box
 (`TimePassageBox`) shows the same picture above its strip of periods and dissolves it from one hour's
 light into the next as the hours pass.
 
 **You cannot judge a picture from its characters.** Render it to a PNG and look (see "The loop").
+
+The pictures of the minds (the `mind-art` skill) are drawn with this kit too — its `Canvas`,
+`Converter`, `Palette` — and shown in the same box at their own size: a change to the converter, the
+palette or the dials changes them as well, so render a sheet of both.
 
 ## Where things are
 
@@ -21,6 +28,7 @@ light into the next as the hours pass.
 | `src/game/art/area/` | the generators and their kits. Namespace `Cathedral.Game.AreaArt`, `#nullable disable`. Compiled by the game **and** by `tools/area_art`, so nothing in it may reference a game type |
 | `src/game/art/area/AreaArtGenerator.cs` | `Tod`, `Light` (one light per hour for every place), and the base class `AreaArtGenerator` |
 | `Core.cs` | `Rng`, `Noise`, `Material`, `Canvas` (the paint), `Art` (the glyphs), `Palette`, `Converter` |
+| `Surround.cs`, `Landmarks.cs` | what a picture knows of its place (see "The place around an area") and the far silhouettes of the places' great buildings |
 | `Sky.cs` | the one sky: gradient, sun or moon or the day's veil, clouds, stars, birds |
 | `Land.cs` / `Room.cs` / `Town.cs` / `Hollow.cs` | the four kits: outdoors, an interior, a street, underground. Each has its base generator (`LandArt`, `RoomArt`, `TownArt`, `HollowArt`) |
 | `Props.cs`, `Interior.cs`, `Ramps.cs` | furniture as stretchable rows, interior ramps, the shared glyph ramps |
@@ -54,7 +62,12 @@ makes three hundred pictures one game:
 - **`Light(tod)`**: `K` (brightness), `Y`/`P` (the hour's tint), `Indoor` (ambient through openings).
   Read them (`l.Li.K`, `l.Li.Tint(y, p)`); never switch on the hour to invent a light of your own.
 - **`Sky`**: every outdoor picture has the same sky — `l.Heavens(horizon, clouds)` — with the sun,
-  the moon or the day's veil (small suns, a rare hatched day-egg) chosen by the seed.
+  the moon or the day's veil (small suns, a rare hatched day-egg) chosen by the seed. One sky in
+  about sixteen (`Sky.JellyChance`) also holds a giant jellyfish of the cosmic sea, the lore's "faint
+  drifting veil": drawn at night, a ghost at dawn and dusk, gone by day (`PlanJellyfish`,
+  `DrawJellyfish`, its own stream; the lesser bodies keep clear of its bell, and the night's clouds
+  thin under it). It needs a sky at least a quarter of the picture high. To find seeds that have one,
+  render a run of seeds at night and look for "jellyfish" in the captions.
 
 ## One seed is one place
 
@@ -69,6 +82,41 @@ relights it**. That holds only if the layout is drawn the same way at every hour
   place rearranges itself at dusk. The kits already do this for what they draw.
 - The base class mirrors the picture on a coin from the seed (`Mirrorable`). Override it to `false`
   for a picture with writing in it or a layout that has a handedness.
+
+## The place around an area
+
+A picture is of an area **of a place**, and it knows the place: `Canvas.Around` is a `Surround`
+(`Surround.cs`), built for every area of a scene when the scene is built
+(`SceneFactory.DescribeSurround` → `AreaPictures.Describe`, kept in `Scene.AreaSurrounds`) and handed
+to `AreaPictures.For` with the scene. It is plain data, so the generators still name no game type:
+
+| | |
+|---|---|
+| `Landmark`, `Was` | the place's great building (`Castle`, `Temple`, `Town`, `Ruin`…; `None` in the wild) and, for a ruin, what it was. `Built` is whichever of the two the stones were |
+| `Near` | how close the landmark stands to this area, 0..1, from the steps between them on the place's graph (`AreaPictures.NearnessOf`); 0 inside it |
+| `Terrain` | the country (`Mountain`, `Desert`, `Jungle`, `SeaIce`…), from the location's biome |
+| `Features` | flags for what stands in the area (`Statue`, `Anvil`, `Chest`, `Rubble`, `Well`…), read off its points of interest **by type** (`AreaPictures.FeaturesOf`) |
+| `Sibling`, `Siblings`, `Salt` | this area's index among the place's areas of the same kind. `Deal(n, fallback)` gives each of them a different one of `n` compositions while there are enough to go round, and the seed decides past that or with no place at all |
+
+**The landmark is drawn by the kit, not by the generator.** `Landmarks.Draw` paints the place's
+building as a far silhouette (shaped by `Landmark`, sized and hazed by `Near`), and `Land` puts it in
+by itself before the first near thing after the sky (`Pre()`, called from `Ground`, `Tree`, `Mound`
+and the rest). So every outdoor picture of a castle's areas has the castle on its skyline with no
+code of its own. A generator steers it: `l.Landmark(at, near)` to place it, `l.LandmarkX` for where a
+street's end puts it, `l.NoLandmark()` to keep it out (a picture **of** the landmark — the moat, the
+ruin itself — or a view with no skyline), `l.BeforeNear()` before painting near things the kit does
+not draw. **The far relief follows the country too**: a far `Relief` of `Hills` or `Treeline` is read
+as the terrain's own (`Land.InCountry`: mountains in the mountains, dunes in the desert, a far forest
+among trees), so a generic recipe does not put rolling hills behind a desert well — except in wooded
+country (`Cover`, below), where the wood's own wall closes the horizon in front of the hills.
+
+**A picture drawn with no place is `Surround.None`**: the gallery (without `ART_CTX`), the audit, and
+any call that passes no scene. Every generator must still draw something right with it — choose
+from `l.R` where the place would have chosen.
+
+**The cache key carries the surroundings** (`AreaPictures`), since the same area kind at the same
+seed is now a different picture in a different place. Both the surroundings and the cover (below)
+come from the scene: `AreaPictures.For(…, scene)` and `Generate(seed, w, h, tod, around, cover)`.
 
 ## Writing a generator
 
@@ -110,9 +158,50 @@ material of its own, shaded by height (see `SleeperArt` in `kinds/Plains.cs`). S
 `Kit.Figure`…) are for small things at a distance; at the size of a person in the foreground a
 sprite reads as letters.
 
+**A kind shared between biomes is drawn in the biome it stands in.** A pond, a stream, a slope or
+a riverbank is one area type whether a forest, a jungle or a plain built it, and one generator
+draws it. The scene factory says which country it is (`SceneFactory.Cover`: `Open`, `Wooded`,
+`Jungle`; the forest and jungle factories override it), the scene carries it (`Scene.Cover`), and
+`AreaPictures.For(…, scene)` hands it to `Generate`, so a picture's cache key is (type, seed,
+hour, cover, surroundings). A `LandArt` reads it as `l.Cover` and the kit does the rest by itself: the first
+`Ground` call puts the wood's wall on the horizon (`CoverWall`), unless the generator already drew
+a treeline (`Land.Treeline`), and after `Compose` `CoverFrame` stands trees at the sides — near and
+dark, and in the middle distance — with undergrowth, and lianas in the jungle; never in water, and
+not where the view is already under trees (`Land.UnderTrees`, set by the woods kit's canopy,
+ranks and stands). A generator need do nothing for it. Before, a pond in a forest was a pond on a
+plain. `tools/area_art` takes `ART_COVER=open|wooded|jungle`.
+
+**Far relief is drawn as what it is.** `Relief(ReliefKind.Dunes, …)` is sand (`SandRelief`: lit
+windward slopes, slip faces in shade, a crest line, ripples), not the grey rock every other kind
+of relief is; a near dune is `l.Dune`, asymmetric, not a `Mound`. A street front (`SettlementKit.
+Fronts`) sets some houses back from their neighbours with a return wall between, and keeps its
+detail (courses, doors, sills, shutters) on the nearest walls too: a wall with nothing on it reads
+as a flat board.
+
 Glyphs: whatever a ramp, a sprite or a stamp uses must exist in one of the game's two fonts. Run
 `python3 tools/glyph_audit.py` (needs `pip install fonttools`) after adding any character outside
 ASCII; a missing one draws as a box in game and nowhere else.
+
+### Scenes drawn in true perspective
+
+`l.Scale(d)` is the kit's soft perspective, right for trees, tufts and far things and wrong for
+architecture seen close: under it a wall fifteen units high at the foot of the picture stands below
+eye level. Three kinds paint their own geometry in a scene class beside the generator, and are the
+pattern to follow when a place is a built or carved thing seen from inside it:
+
+- `RuinScene` (`kinds/Ruins.cs`): the eye 5 units up (a unit is about a third of a metre), things
+  placed by lateral offset and distance (`SX`, `SY`, `Sc`, and `D(z)` for the kit's depth when the
+  kit draws a tree there). Faces of wall (`Wall`, `PaintFace`: ashlar, courses broken off a block at a
+  time, arches, ivy, a stone set in it), columns, fallen blocks and drums, drifts of sand or turf. Ten
+  compositions, chosen in `RuinArt.Choose`: an anvil or a chest, then `Terrain`, a statue, a ruin
+  inside a living place (`Landmark` not `Ruin`), rubble among several areas (`Sibling`; a castle's
+  alternate wall and tower), `Built`, and
+  last `Deal`. Keep the country ahead of the features most areas have: rubble lies in nearly every
+  ruin, and checked first it made every ruin outside a ruin site the same fallen gate.
+- `MoatScene` (`kinds/Moat.cs`): the curtain and its towers across the water, its reflection, the
+  bridge; castle, fortress or star fort by `Landmark`.
+- `RavineScene` (`kinds/Ravine.cs`): the valley raycast per sub-pixel, with a depth buffer for the
+  sprites on its slopes.
 
 ## The loop
 
@@ -121,6 +210,13 @@ cd tools/area_art
 dotnet run -c Release -- $S/x.json 160x80 '^(Carr|Fen)$' 1,2,3 day,night  # $S = your scratchpad
 python3 sheet.py $S/x.json $S/x.png 2 6     # half the cell of an 80x40 sheet: the size it is seen
 ```
+
+`ART_CTX` draws the gallery against a place instead of none:
+`ART_CTX="landmark=Castle,near=0.8,terrain=Mountain,features=Rubble|Statue,sibling=1,siblings=4"`.
+To see the pictures of real places, `dotnet run -- --area-art-tour <out.json> [filter] [ids] [hours] [all]`
+builds every location factory at the given ids and draws each outdoor area (every area with `all`) as a
+visit would; `sheet.py` sheets its JSON, and the `<out>.spec.jsonl` beside it names each picture's
+generator, seed, hour and surroundings so another build of the generators can draw the same set.
 
 Then Read the PNG. Look at it the way a player will, at a glance: can you name the place without
 the caption? Is the one thing that makes it itself the first thing the eye finds? Does night read
@@ -143,7 +239,8 @@ To show pictures to the user, render a sheet at `cell=7` or so (14 for an 80x40 
 - **`cli/system/scene_observation.cli`** and **`scene_observation_getup.cli`**: the box opens on
   arrival, on a new area and on a new hour, shows the whole picture under `--cli`, is read again
   under the pointer on the eye before the area's name (`point scene`) and opened again by a click on it
-  (`click scene`), and the get-up opens on the sleeper.
+  (`click scene`), and the get-up opens on the sleeper. `scene_observation_childhood.cli`: the
+  first memory opens the box on the childhood's `MemoryArt`, and no later one opens it again.
   `inspect scene` reads the box (`picture="Area · Period" caption= revealed=a/b`) and every scene
   told this visit. The box does not open by itself under `--cli` without `--scene-observation`.
 - In the running game (`playtest`): the scene box at the top of a visit, and opened again from the eye before the area name.

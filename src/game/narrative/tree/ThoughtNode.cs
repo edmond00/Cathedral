@@ -57,7 +57,12 @@ public sealed class ThoughtNode
     /// <summary>The text of this node and the mind that wrote it. Null for an element nobody observed (a corpse just made).</summary>
     public NarrationBlock? Block { get; init; }
 
-    /// <summary>The act, for an <see cref="ThoughtNodeKind.Act"/> node.</summary>
+    /// <summary>
+    /// The act, for an <see cref="ThoughtNodeKind.Act"/> node — and for a
+    /// <see cref="ThoughtNodeKind.Refusal"/> that refused it for want of an implement
+    /// (<see cref="IsAwaitingTool"/>): the act the means took on and cannot do bare-handed, held
+    /// there until a thing carried is reached for with it.
+    /// </summary>
     public ParsedNarrativeAction? Action { get; init; }
 
     /// <summary>The element observed, for an <see cref="ThoughtNodeKind.Element"/> node.</summary>
@@ -102,7 +107,7 @@ public sealed class ThoughtNode
     /// </summary>
     public bool Closed { get; set; }
 
-    /// <summary>For an act: the things carried that were already reached for with it — each once.</summary>
+    /// <summary>For an act, or a refusal awaiting an implement: the things carried that were already reached for with it — each once.</summary>
     public HashSet<Item> ToolsTried { get; } = new();
 
     public ActState State { get; set; } = ActState.Waiting;
@@ -151,6 +156,17 @@ public sealed class ThoughtNode
     /// <summary>Whether this is an act a click may still carry out.</summary>
     public bool IsWaitingAct => Kind == ThoughtNodeKind.Act && State == ActState.Waiting;
 
+    /// <summary>
+    /// Whether this is the refusal a means voices on taking on an act that cannot be done
+    /// bare-handed, still open: the implements carried grow from it, and one that serves leads to
+    /// the act. It closes (<see cref="State"/> no longer <see cref="ActState.Waiting"/>) when the
+    /// thought it came of is done with.
+    /// </summary>
+    public bool IsAwaitingTool => Kind == ThoughtNodeKind.Refusal && Action != null && State == ActState.Waiting;
+
+    /// <summary>Whether the implements carried stand beside this node: a waiting act, or a refusal awaiting an implement.</summary>
+    public bool OffersTools => IsWaitingAct || IsAwaitingTool;
+
     /// <summary>This node and everything under it, parents first.</summary>
     /// <remarks>
     /// Walked with a stack of its own: nested iterators cost a step through every level above a
@@ -173,6 +189,6 @@ public sealed class ThoughtNode
     /// means still to ask. A branch with nothing left is drawn dimmed, and stays as the record of
     /// what was thought.
     /// </summary>
-    public bool IsLive => SelfAndDescendants().Any(n => n.IsWaitingAct
+    public bool IsLive => SelfAndDescendants().Any(n => n.IsWaitingAct || n.IsAwaitingTool
         || (n.Kind == ThoughtNodeKind.Thought && n.About != null && !n.Closed && n.Means.Any(m => !n.MeansAsked.Contains(m))));
 }

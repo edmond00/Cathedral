@@ -211,13 +211,12 @@ public partial class NarrativeController
             // A way drawn as a line has its symbol there.
             if (WayKeyOf(area, anchor) != null) continue;
             if (!all && ObservedNode(element, area) != null) continue;
-            // What "myself" holds — a memory's fragments, the body's exhaustion — is looked at from
-            // there (ContentsOf).
-            if (SelfPointOfInterest.Holds(element)) continue;
-            // "Myself" is looked at once in a childhood: every memory's scene has one, and the one
-            // on the tree is all of them.
-            if (element is SelfPointOfInterest && _scene.Phase == NarrationPhase.ChildhoodReminescence
-                && !all && Mind.Roots.Any(r => r.Element is SelfPointOfInterest)) continue;
+            // What "myself" holds — the body's exhaustion, a later memory's fragments — is looked at
+            // from what holds it (ContentsOf). The first memory's fragments stand on the card.
+            bool childhood = _scene.Phase == NarrationPhase.ChildhoodReminescence;
+            if (SelfPointOfInterest.Holds(element) && (!childhood || MemoryHolder != null)) continue;
+            // In the childhood "myself" is where the remembering is done, never a thing to look at.
+            if (element is SelfPointOfInterest && childhood) continue;
             // The plain way to ground already stood on is walked on the map and offers nothing to
             // look at: its line is drawn, and a click on the card goes there.
             if (anchor is SyntheticAreaObservationObject { Area: var to } && AreaVisits.IsWayBack(_scene, area, to, Period)) continue;
@@ -236,6 +235,9 @@ public partial class NarrativeController
     private IReadOnlyList<NarrativeAnchor> ContentsOfNow(ThoughtNode element)
     {
         if (Locate(element) is not { } held) return Array.Empty<NarrativeAnchor>();
+        // A memory's fragments come after its figure, as a place's things come after its picture.
+        if (ReferenceEquals(element, MemoryHolder) && SceneOpensBySelf && !StripShown(held.Where))
+            return Array.Empty<NarrativeAnchor>();
         return AllContentsOf(element).Where(part => part switch
         {
             SyntheticItemObservationObject item
@@ -253,7 +255,8 @@ public partial class NarrativeController
     {
         if (Locate(element) is not { Anchor: SyntheticObservationObject container } held) return Array.Empty<NarrativeAnchor>();
         // "Myself" holds what its phase is about, as a chest holds what is in it — and in the
-        // childhood, whatever now holds the memory at hand does. An older holder holds nothing more.
+        // childhood, the fragment last remembered holds the memory at hand. An older one holds
+        // nothing more, and the first memory's fragments are held by nothing: they are the card's.
         if (_scene.Phase == NarrationPhase.ChildhoodReminescence && !ReferenceEquals(element, MemoryHolder))
             return Array.Empty<NarrativeAnchor>();
         if (element.Element is SelfPointOfInterest || ReferenceEquals(element, MemoryHolder))
@@ -330,6 +333,8 @@ public partial class NarrativeController
         _npcPlacement.PlaceForPeriod(Period);
         // What the world now allows is planned afresh: a will's path was found in the scene as it was.
         ActionPathPlanner.Forget();
+        // And so is whether each routine of the place can be played.
+        ForgetRoutineChecks();
         RefreshSceneVerbs();
 
         foreach (var mind in _minds.Values)
@@ -337,14 +342,15 @@ public partial class NarrativeController
             {
                 foreach (var node in dead.SelfAndDescendants())
                 {
-                    if (node.IsWaitingAct) mind.Proposals.Withdraw(node.Action!.PreselectedOutcome);
+                    if (node.IsWaitingAct || node.IsAwaitingTool) mind.Proposals.Withdraw(node.Action!.PreselectedOutcome);
                     if (node.About != null) mind.Proposals.Withdraw(node.About);
                 }
                 mind.Roots.Remove(dead);
             }
 
         // Acts are checked for the member played only: every verb list was just expanded for them.
-        foreach (var act in Mind.WaitingActs.ToList())
+        // So is an act still waiting for an implement in the refusal that asked for one.
+        foreach (var act in Mind.AllNodes.Where(n => n.IsWaitingAct || n.IsAwaitingTool).ToList())
         {
             if (LocateAct(act) is not { } at) continue;
             var goal = act.Action!.PreselectedOutcome;

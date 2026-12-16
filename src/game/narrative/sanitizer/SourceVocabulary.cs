@@ -6,31 +6,22 @@ namespace Cathedral.Game.Narrative.Sanitizer;
 /// <summary>
 /// The words a rewrite request already handed to the model — the neutral line it was asked to
 /// re-express, and the situation text around it. Everything in here is game-authored (scene names,
-/// point-of-interest labels, item names, the dialogue subject), so by construction it is in-world:
-/// when the sanitizer flags one of these it is a false positive, and "repairing" it makes the
-/// rewrite say something the neutral line did not.
+/// point-of-interest labels, item names, the dialogue subject), so by construction it is in-world.
 ///
 /// <para>
-/// That was the "Square-Mill" case: the scene named a lane <c>square-mill lane</c>, the rewrite
-/// faithfully kept the name, and WikiNER read it as a real-world place. The rewriter then demoted it
-/// ("Square-Mill path"), which is both wrong and unfixable — the next rewrite of that lane hands the
-/// model the same name again.
+/// The forbidden-word list (<see cref="ForbiddenWordsDictionary"/>) consults it only for names: a
+/// listed word capitalised in mid-sentence and supplied by the request ("the Ashen Star", an order
+/// the history generator named) is part of a name and is kept, while the same word in lower case is
+/// still replaced — a common word the game's own text let slip gets no licence from this.
 /// </para>
 ///
 /// <para>
-/// Matching is per <i>token</i>, on the token's word parts: a detected <c>Square-Mill</c> splits into
+/// Matching is per <i>token</i>, on the token's word parts: <c>Square-Mill</c> splits into
 /// <c>square</c> + <c>mill</c> and is exempt only if the source contained <b>both</b>. Splitting on
 /// everything that is not a letter or digit is what makes the comparison survive the punctuation the
-/// two sides disagree on — the source wrote an en-dash, the model a hyphen, and a plain string
-/// compare would have missed it.
-/// </para>
-///
-/// <para>
-/// This covers Layers 2 and 3 (the detection that triggers the LLM rewrite) in full. Layer 1
-/// (<see cref="ForbiddenWordsDictionary"/>) consults it only for names: a listed word capitalised in
-/// mid-sentence and supplied by the request ("the Ashen Star", an order the history generator named)
-/// is part of a name and is kept, while the same word in lower case is still replaced — a common word
-/// the game's own text let slip gets no licence from this.
+/// two sides disagree on — the source wrote an en-dash, the model a hyphen. It was written for the
+/// detectors that used to send a text back to the model (the "Square-Mill" lane, read as a
+/// real-world place and "repaired"); they are gone, and the list is what is left of what it guards.
 /// </para>
 /// </summary>
 public static class SourceVocabulary

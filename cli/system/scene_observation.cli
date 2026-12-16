@@ -30,8 +30,9 @@ expect CONTINUE
 advance 6 60
 expect-state scene box=none
 expect-state scene scene told area="Test Field" period=Dawn
-# The world is not drawn behind the narration, but the sky is, and shows round the map.
-expect-state overlay sky shows
+# The world is not drawn behind the narration, but the sky is: it shows in the window's margins,
+# beside the terminal, and never through the narration's own black ground.
+expect-state overlay sky hidden
 expect-state scene picture=160x80
 
 # The eye before the area's name: its text under the pointer, the whole scene on a click.
@@ -71,7 +72,7 @@ expect Moved to:
 expect-state scene box=none
 click continue
 advance 6 60
-expect-state scene scene told area="Test Yard" period=Dawn
+expect-state scene scene told area="Test Yard" period=Dawn from=black
 
 # A new hour in the same area: its own scene again.
 goal sit_and_wait
@@ -90,6 +91,12 @@ advance 12 180
 expect Time passes:
 click continue
 advance 6 60
-expect-state scene scene told area="Test Yard" period=Morning
+# Told over the picture the passage ended on, whole: the time box already turned the place into
+# its new hour, and the scene dissolving it again was the passage played twice.
+expect-state scene scene told area="Test Yard" period=Morning from=passage
 expect-state scene box=none
+# The hour each area was last seen at is the mental map's (the field at dawn, the yard at morning),
+# what the menu maps draw each card's picture at, and it is saved with the map.
+expect-state mental-maps hours=2
+save roundtrip
 quit

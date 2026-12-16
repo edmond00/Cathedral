@@ -55,9 +55,10 @@ public static class NeutralNarration
     }
 
     /// <summary>
-    /// What the first look of a run says — the protagonist looking at themselves in the dark, before
+    /// What the scene of the first memory says, under its figure — the first text of a run, before
     /// any memory has come back: who they are is lost, their childhood is what is left of it, and
-    /// it has to be reached for.
+    /// it has to be reached for. It was the look at "myself" in the dark, which the childhood's
+    /// screen opened on; it is the same request, rewritten by the same kind of mind.
     ///
     /// <para>Chosen by trial against the shipped model, with the childhood's own persona and no
     /// place clause (fifteen wordings over four rounds, three to six samples each). Opening on the
@@ -103,6 +104,34 @@ public static class NeutralNarration
         parts.Add("I take in the whole of it before anything in particular.");
         return string.Join(" ", parts);
     }
+
+    /// <summary>
+    /// The scene in place of <see cref="SceneOverview"/> when the member stands somewhere they are
+    /// confronted: where and when, then who stands in the way and why, and that the way out is barred.
+    /// The confronter is named as a sentence names them (<see cref="NpcPhrase"/>: a beast by its kind,
+    /// a person by role until introduced) though nobody has looked at them yet — what the scene is
+    /// about is them, and the frame beating round the card says the same. The place's own description
+    /// gives way to it.
+    /// </summary>
+    public static string SceneConfronted(string where, string when, Cathedral.Game.Scene.ConfrontationKind kind, string who)
+    {
+        var opening = $"I find myself {FirstPerson(where.Trim().TrimEnd('.'))}, {when}, and I am not alone.";
+        string body = kind switch
+        {
+            Cathedral.Game.Scene.ConfrontationKind.Enemy =>
+                $"{Capitalize(who)} is here and means me harm, standing between me and any way out; I cannot simply walk away.",
+            Cathedral.Game.Scene.ConfrontationKind.NoBusinessHere =>
+                $"I have no business here, and {who} has seen me; {who} will not let me simply walk away.",
+            Cathedral.Game.Scene.ConfrontationKind.CameForYou =>
+                $"{Capitalize(who)} has come looking for me, knowing what I have done, and will not let me simply walk away.",
+            Cathedral.Game.Scene.ConfrontationKind.FoundWaiting =>
+                $"{Capitalize(who)} has come home to find me waiting inside, and will not let me simply walk away.",
+            _ => $"{Capitalize(who)} stands in my way, and I cannot simply walk away.",
+        };
+        return $"{opening} {body} Before anything else, I must deal with this.";
+    }
+
+    private static string Capitalize(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
 
     /// <summary>
     /// The scene the get-up opens on: the body asleep under the tree, waking. Nothing of the place is
@@ -301,8 +330,10 @@ public static class NeutralNarration
     /// </summary>
     public static string WillObservationNotThisWay(string targetPhrase, Cathedral.Game.Scene.ActionPath path,
                                                    Cathedral.Game.Narrative.PartyMember? actor = null)
-        => $"I am not interested in {targetPhrase}: what I want is to {WillStep(path.Goal, actor)}, "
-         + $"and the way to it begins elsewhere, for I must {WillStep(path.First, actor)} first.";
+        => path.Steps.Count == 1
+            ? $"I am not interested in {targetPhrase}: what I want is to {WillStep(path.Goal, actor)}, and that is not this."
+            : $"I am not interested in {targetPhrase}: what I want is to {WillStep(path.Goal, actor)}, "
+              + $"and the way to it begins elsewhere, for I must {WillStep(path.First, actor)} first.";
 
     /// <summary>
     /// The reasoning of a will shown an object that is no step of its path. The want comes first:

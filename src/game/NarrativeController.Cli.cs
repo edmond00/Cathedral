@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Cathedral.Game.Narrative;
+using Cathedral.Game.Narrative.Rules.Choice;
 using Cathedral.Game.Narrative.Tree;
+using Cathedral.Game.Narrative.Routines;
 using Cathedral.Game.Npc;
 using Cathedral.Game.Scene.Building;
 using Cathedral.Game.Scene;
@@ -18,7 +20,7 @@ public partial class NarrativeController
     /// <summary>What a --cli <c>state</c> reports of the narration.</summary>
     public (bool Busy, string Loading, bool DiceActive, bool DiceRolling, bool Result, int Noetic, int MaxNoetic,
             string? Error, int Observed, int Unobserved) CliSnapshot() => (
-        _loading != null || (_previewSession.IsActive && !_previewSession.Snapshot().Complete),
+        _loading != null || (_previewSession.IsActive && !_previewSession.Snapshot().Ready),
         _loading ?? "",
         _dice.IsVisible,
         _dice.IsVisible && _dice.IsRolling,
@@ -97,10 +99,27 @@ public partial class NarrativeController
             foreach (var tool in ToolsOf(acts[i]))
                 lines.Add($"click tool {tool.Item.ItemId} on {i}{On(tool)}");
         }
-        if (!MinimalScreen && SceneHere() != null) lines.Add($"click scene{On(new SceneSymbol(_pov.Where))}");
+        // An act that cannot be done bare-handed waits in the refusal that said so: the implements
+        // carried grow from it.
+        foreach (var refusal in CliAwaitingTool())
+            foreach (var tool in ToolsOf(refusal))
+                lines.Add($"click tool {tool.Item.ItemId} for \"{refusal.Action!.DisplayText}\" on \"{HandleOf(refusal.ElementNode)}\"{On(tool)}");
+        if (SceneHere() != null) lines.Add($"click scene{On(new SceneSymbol(_pov.Where))}");
+        // The hours the area is known at, at the foot of its card: a click passes the time to one.
+        foreach (var card in frame.Cards.Where(c => c.Hours.Count > 0))
+            foreach (var hour in card.Hours)
+                lines.Add($"click hour {hour} in \"{card.Area.DisplayName}\"{(hour == Period ? " (now)" : On(new PeriodSymbol(card.Area, hour)))}");
+        // The routines of the place, each on the card of its area: a click plays it from wherever the member stands.
+        foreach (var card in frame.Cards)
+            foreach (var routine in card.Routines)
+                lines.Add($"click routine {routine.Category.CliId()} \"{routine.Name}\" in \"{card.Area.DisplayName}\"{On(new RoutineSymbol(routine))}");
         if (Exploring) lines.Add($"click exit  ({ExitLabel})");
         return lines;
     }
+
+    /// <summary>The refusals on the played member's trees that hold an act waiting for an implement, in the order they were made.</summary>
+    private List<ThoughtNode> CliAwaitingTool()
+        => Mind.AllNodes.Where(n => n.IsAwaitingTool && LocateAct(n) != null && !FoldedAway(n)).ToList();
 
     /// <summary>The acts waiting on the played member's trees, in the order they were proposed.</summary>
     private List<ThoughtNode> CliActs() => Mind.WaitingActs.Where(a => LocateAct(a) != null && !FoldedAway(a)).ToList();
@@ -248,12 +267,15 @@ public partial class NarrativeController
                 }
                 if (Best(Mind.ElementNodes.Where(n => ContentsOf(n).Count > 0), n => MatchRank(NamesOf(n), name)) is { } holding)
                     return (FirstOf(holding), null);
-                // In the childhood the memory at hand hangs from whatever was remembered last, which
-                // a script on the real model cannot name: "Myself" asks for one of its fragments
-                // all the same.
-                if (name.Equals("Myself", StringComparison.OrdinalIgnoreCase) && MemoryHolder is { } tip
-                    && ContentsOf(tip).Count > 0)
-                    return (FirstOf(tip), null);
+                // In the childhood the memory at hand stands on the card's frame, then hangs from
+                // whatever was remembered last, which a script on the real model cannot name:
+                // "Myself" asks for one of its fragments all the same.
+                if (name.Equals("Myself", StringComparison.OrdinalIgnoreCase) && Remembering)
+                {
+                    if (MemoryHolder is { } tip && ContentsOf(tip).Count > 0) return (FirstOf(tip), null);
+                    if (MemoryHolder == null && open.FirstOrDefault(t => t.Area.Id == _pov.Where.Id && IsEnabled(t)) is { } fragment)
+                        return (fragment, null);
+                }
                 if (Best(trays.Where(t => t.Spent), t => MatchRank(NamesOf(t.Anchor), name)) is { } refused)
                     return (refused, null);
                 return (null, playerOnly ? $"'{name}' is not known — observe by kind (way, person, hostile, thing)"
@@ -296,16 +318,19 @@ public partial class NarrativeController
             }
             case "tool":
             {
-                // An implement beside a waiting act: by the thing's id or a word of its name, or
-                // by its place among those offered.
-                var tools = CliActs().SelectMany(ToolsOf).ToList();
+                // An implement beside a waiting act, or growing from the refusal of an act that
+                // cannot be done bare-handed: by the thing's id or a word of its name, or by its
+                // place among those offered. The refusals first: an act that waits for an implement
+                // has no other way on.
+                var tools = CliAwaitingTool().Concat(CliActs()).SelectMany(ToolsOf).ToList();
                 static IEnumerable<string> Names(Item i) => new[] { i.ItemId, i.DisplayName, i.ItemId.Replace('_', ' ') };
                 if (name.Length > 0 && !int.TryParse(name, out _))
                 {
                     if (Best(tools, t => MatchRank(Names(t.Item), name)) is { } tool) return (tool, null);
                     // A script may hand over a thing the shelf does not offer (the wrong implement,
                     // a fourth one), to the latest waiting act that has none yet. A recording may not.
-                    var bare = CliActs().LastOrDefault(a => a.Action is { CombinedItem: null } && !InOpeningPhase);
+                    var bare = CliAwaitingTool().LastOrDefault()
+                               ?? CliActs().LastOrDefault(a => a.Action is { CombinedItem: null } && !InOpeningPhase);
                     if (!playerOnly && bare != null
                         && Best(GetCombinableItems().Where(i => !bare.ToolsTried.Contains(i)), i => MatchRank(Names(i), name)) is { } carried)
                         return (new ToolSymbol(bare, carried), null);
@@ -323,6 +348,21 @@ public partial class NarrativeController
                     ? (index >= 0 && index < acts.Count ? acts[index] : null)
                     : Best(acts, a => MatchRank(new[] { a.Action!.ActionText, a.Action.Verb.VerbId }, name));
                 return act != null ? (new NodeSymbol(act), null) : (null, $"no waiting act '{name}' ({acts.Count} waiting)");
+            }
+            case "knot":
+            {
+                // The knot on the frame where something observed here stood: pointed at, never clicked.
+                var element = Best(Mind.ElementNodes.Where(n => Locate(n) != null && !FoldedAway(n)), n => MatchRank(NamesOf(n), name));
+                return element != null ? (new KnotSymbol(element), null) : (null, $"no observed element named '{name}'");
+            }
+            case "node":
+            {
+                // Any element or act drawn on the trees, a record included (a lapsed act, a fragment
+                // of a closed memory): pointed at, for its label, its light and its text.
+                var node = Best(Mind.AllNodes.Where(n => !FoldedAway(n) && n.Kind is ThoughtNodeKind.Element or ThoughtNodeKind.Act),
+                                n => n.Kind == ThoughtNodeKind.Act ? MatchRank(new[] { n.Action!.ActionText, n.Action.Verb.VerbId }, name)
+                                                                   : MatchRank(NamesOf(n), name));
+                return node != null ? (new NodeSymbol(node), null) : (null, $"no node named '{name}'");
             }
             case "fold":
             {
@@ -431,8 +471,13 @@ public partial class NarrativeController
         if (SpentBoxUp && symbol is TokenSymbol { Member: var member } && MembersWithPoints.IndexOf(member) is >= 0 and var i
             && i + 1 < _spentRegions.Count)
             return (_spentRegions[i + 1].X + 2, _spentRegions[i + 1].Y);
+        // The symbols are found where the last paint put them, and a command just run (a fold, a
+        // walk) may have moved them since: paint now, or the pointer lands where a symbol was.
+        RenderPanel();
         if (_map.CellOf(tag => Equals(tag, symbol)) is not { } cell) return null;
-        if (_map.ScreenCellOf(cell.X, cell.Y) == null) _map.CentreOnCell(cell.X, cell.Y);
+        // Off the screen, or under the legend (where the pointer reaches nothing of the map): panned.
+        if (_map.ScreenCellOf(cell.X, cell.Y) is not { } seen || NarrationLegend.Under(seen.X, seen.Y))
+            _map.CentreOnCell(cell.X, cell.Y);
         return _map.ScreenCellOf(cell.X, cell.Y);
     }
 
@@ -442,18 +487,75 @@ public partial class NarrativeController
         // With the out-of-points box up the way out is its first button, not the glyph under it.
         if (SpentBoxUp && _spentRegions.Count > 0) return (_spentRegions[0].X + 2, _spentRegions[0].Y);
         if (!Exploring || _map.ExitCellOf(_scene) is not { } cell) return null;
-        if (_map.ScreenCellOf(cell.X, cell.Y) == null) _map.CentreOnCell(cell.X, cell.Y);
+        if (_map.ScreenCellOf(cell.X, cell.Y) is not { } seen || NarrationLegend.Under(seen.X, seen.Y))
+            _map.CentreOnCell(cell.X, cell.Y);
         return _map.ScreenCellOf(cell.X, cell.Y);
     }
+
+    /// <summary>The middle of the legend's cartouche at the map's foot; null where none is drawn.</summary>
+    public (int X, int Y)? CliLegendCell() => Remembering ? null : _ui.LegendCell();
 
     /// <summary>
     /// The screen cell of the eye before the name of where the played member stands, panned into
     /// view; null when no scene was told there (no eye is drawn).
     /// </summary>
-    public (int X, int Y)? CliSceneEyeCell() => MinimalScreen ? null : CliSymbolCell(new SceneSymbol(_pov.Where));
+    public (int X, int Y)? CliSceneEyeCell() => CliSymbolCell(new SceneSymbol(_pov.Where));
+
+    /// <summary>
+    /// The symbol of an hour at the foot of the card where the played member stands, or why there is
+    /// none: <paramref name="name"/> is a period (dawn…night), known there or the hour it is.
+    /// </summary>
+    public (PeriodSymbol? Symbol, string? Error) CliHourSymbol(string name)
+    {
+        if (!Exploring) return (null, "no hours to pass in this phase");
+        if (!Enum.TryParse<TimePeriod>(name, ignoreCase: true, out var period) || !Enum.IsDefined(period))
+            return (null, $"'{name}' is not an hour (dawn, morning, noon, afternoon, evening, night)");
+        var known = _scene.KnownHoursOf(_pov.Where).ToList();
+        if (period != Period && !known.Contains(period))
+            return (null, $"{_pov.Where.DisplayName} is not known at {period} (known: {string.Join(", ", known.Append(Period).Distinct())})");
+        return (new PeriodSymbol(_pov.Where, period), null);
+    }
+
+    /// <summary>A click on an hour at the foot of the card: the time passes to it. Returns an error, or null.</summary>
+    public string? CliClickHour(string name)
+    {
+        var (symbol, error) = CliHourSymbol(name);
+        if (symbol == null) return error;
+        if (symbol.Period == Period) return $"it is {Period} already";
+        return CliClickSymbol(symbol);
+    }
+
+    /// <summary>The screen cell of an hour at the foot of the card, panned into view; null when it is not drawn.</summary>
+    public (int X, int Y)? CliHourCell(string name) => CliHourSymbol(name).Symbol is { } s ? CliSymbolCell(s) : null;
+
+    /// <summary>
+    /// The icon of a routine of the place, or why there is none: <paramref name="name"/> is a kind
+    /// (gather, buy, sell, work, craft) — the first of it — or a word of the routine's name.
+    /// </summary>
+    public (RoutineSymbol? Symbol, string? Error) CliRoutineSymbol(string name)
+    {
+        if (!Exploring) return (null, "no routines in this phase");
+        var here = RoutinesHere;
+        if (here.Count == 0) return (null, "no routine is known in this place");
+        var routine = here.FirstOrDefault(r => r.Category.CliId().Equals(name, StringComparison.OrdinalIgnoreCase))
+                   ?? here.FirstOrDefault(r => r.Name.Contains(name, StringComparison.OrdinalIgnoreCase));
+        return routine == null
+            ? (null, $"no routine '{name}' here (known: {string.Join(", ", here.Select(r => $"{r.Category.CliId()} \"{r.Name}\""))})")
+            : (new RoutineSymbol(routine), null);
+    }
+
+    /// <summary>A click on a routine's icon: the routine is played. Returns an error, or null.</summary>
+    public string? CliClickRoutine(string name)
+    {
+        var (symbol, error) = CliRoutineSymbol(name);
+        return symbol == null ? error : CliClickSymbol(symbol);
+    }
+
+    /// <summary>The screen cell of a routine's icon, panned into view; null when it is not drawn.</summary>
+    public (int X, int Y)? CliRoutineCell(string name) => CliRoutineSymbol(name).Symbol is { } s ? CliSymbolCell(s) : null;
 
     /// <summary>A click on that eye: the scene opened again. Returns an error, or null.</summary>
-    public string? CliClickScene() => MinimalScreen ? "no scene eye in this phase" : CliClickSymbol(new SceneSymbol(_pov.Where));
+    public string? CliClickScene() => CliClickSymbol(new SceneSymbol(_pov.Where));
 
     /// <summary>The CONTINUE of the scene opened from its eye, while it is open.</summary>
     public (bool Present, int X, int Y, int Width) CliSceneOpenContinue() =>
@@ -479,11 +581,15 @@ public partial class NarrativeController
     /// <summary>The narration's dice box, when a roll is on screen.</summary>
     public DiceRollComponent? CliDice => _dice.IsVisible ? _dice : null;
 
-    /// <summary>The time box's state: none, choosing, passing (animating) or settled.</summary>
+    /// <summary>
+    /// The time box's state: none, choosing, passing (animating) or settled. The hours passed for
+    /// nothing (a click on an hour at the foot of the card) read as passing from the click until the
+    /// hour is reached: their box closes by itself.
+    /// </summary>
     public string CliTimeBoxState()
-        => !_timeBox.IsVisible ? "none"
+        => !_timeBox.IsVisible ? (_shift != null ? "passing" : "none")
          : _timeBox.IsChoosing ? "choosing"
-         : _timeBox.IsAnimating ? "passing" : "settled";
+         : _timeBox.IsAnimating || _timeBox.AutoClose ? "passing" : "settled";
 
     /// <summary>The periods the time box offers while it asks, with their button regions.</summary>
     public IReadOnlyList<(TimePeriod Period, int X, int Y, int Width)> CliTimeBoxChoices() => _timeBox.PeriodRegions;
@@ -498,12 +604,20 @@ public partial class NarrativeController
     /// <summary>Whether somebody is walking on the map.</summary>
     public bool CliWalking => _walk != null;
 
-    /// <summary>Whether the preview box is up, its title, its text, and whether it is complete.</summary>
+    /// <summary>
+    /// Whether the preview box is up, its title, its text, and whether it is complete: written by the
+    /// model and shown whole, CONTINUE offered (<see cref="PreviewSnapshot.Ready"/>). Under plain
+    /// <c>--cli</c> that is the model's own completeness; under <c>--record</c> it waits for the
+    /// picture and the text to be shown, as a player would.
+    /// </summary>
     public (bool Active, string Title, string Text, bool Complete) CliPreview()
     {
         var s = _previewSession.Snapshot();
-        return (s.Active, s.Title, s.DisplayText, s.Complete);
+        return (s.Active, s.Title, s.DisplayText, s.Ready);
     }
+
+    /// <summary>The preview box as the renderer reads it: its picture among the rest (<c>inspect picture</c>).</summary>
+    public Cathedral.Game.Narrative.Preview.PreviewSnapshot CliPreviewSnapshot() => _previewSession.Snapshot();
 
     /// <summary>The preview box's [ CONTINUE ] region, when generation is done.</summary>
     public (bool Present, int X, int Y, int Width) CliPreviewContinue() =>
@@ -594,21 +708,27 @@ public partial class NarrativeController
             outp.Add($"time box={CliTimeBoxState()} destination={(_timeBox.IsVisible ? _timeBox.Destination.ToString() : "-")}"
                    + $" picture={(_timeBox.PictureCaption is { } cap ? $"\"{cap}\"" : "none")}");
 
-        // Every will the actor holds and its path from here (ActionPathPlanner): how many steps, the
-        // first to take and the goal, which of its targets it reaches, or none when no target can be
-        // reached in this place. What a will
-        // observes and proposes is derived from exactly this, so it is the seam a script asserts on.
+        // Every will the actor holds and its courses (WillPriority.CoursesOf, one per target that can be
+        // reached in this place): first the nearest, as `will <id> …` — how many steps, the first to take
+        // and the goal, which of its targets it reaches, the area it begins in — or none when no target
+        // can be reached here; then every course, one `will-course <id> aim=<k>/<n> …` line each. What a
+        // will observes and proposes is derived from exactly these, so they are the seam a script asserts on.
         if (All("will"))
             foreach (var mm in actor.LearnedModiMentis.Where(m => m.Will != null).OrderBy(m => m.ModusMentisId))
             {
-                var path = ActionPathPlanner.Plan(_scene, _pov, actor, mm.Will!);
-                outp.Add(path == null
-                    ? $"will {mm.ModusMentisId} steps=none"
-                    : $"will {mm.ModusMentisId} steps={path.Steps.Count} first=\"{path.First.Verbatim}\" goal=\"{path.Goal.Verbatim}\""
-                      + $" target={CliTargetId(path.First.Action.Target)}"
-                      + (path.ToolStep >= 0 ? $" tool_step={path.ToolStep + 1}" : "")
-                      // Which of the will's targets the path reaches, by declaration order (1 = first), and its purpose.
-                      + (path.Target is { } aim ? $" aim={AimOf(mm.Will!, aim)}/{mm.Will!.Count} purpose=\"{aim.Purpose}\"" : ""));
+                var courses = WillPriority.CoursesOf(mm, _scene, _pov, actor);
+                var path = courses.OrderBy(c => c.Steps.Count).FirstOrDefault();
+                outp.Add(path == null ? $"will {mm.ModusMentisId} steps=none" : $"will {mm.ModusMentisId} {Course(path)}");
+                foreach (var course in courses)
+                    outp.Add($"will-course {mm.ModusMentisId} {Course(course)}");
+
+                string Course(ActionPath c)
+                    => $"steps={c.Steps.Count} first=\"{c.First.Verbatim}\" goal=\"{c.Goal.Verbatim}\""
+                       + $" target={CliTargetId(c.First.Action.Target)}"
+                       + $" from=\"{_scene.AllAreas.FirstOrDefault(a => a.Id == c.Start)?.DisplayName}\""
+                       + (c.ToolStep >= 0 ? $" tool_step={c.ToolStep + 1}" : "")
+                       // Which of the will's targets the course reaches, by declaration order (1 = first), and its purpose.
+                       + (c.Target is { } aim ? $" aim={AimOf(mm.Will!, aim)}/{mm.Will!.Count} purpose=\"{aim.Purpose}\"" : "");
             }
 
         // A will's targets are built afresh on every read, so the one a path reaches is found by what it is.
@@ -628,10 +748,10 @@ public partial class NarrativeController
                 ? $"scene box=up picture={(snap.Picture is { } pic ? $"\"{pic.Of}\" caption=\"{pic.Art.Caption}\" revealed={pic.Shown}/{pic.Total}" : "none")} "
                   + $"complete={(snap.Complete ? "yes" : "no")} mind=\"{snap.Title}\" text=\"{snap.DisplayText.Replace("\n", " ")}\""
                 : $"scene box=none opens_by_self={(SceneOpensBySelf ? "yes" : "no")}"
-                  + $" eye={(!MinimalScreen && SceneHere() != null ? "yes" : "no")}"
+                  + $" eye={(EyeShown ? "yes" : "no")}"
                   + $" reading={(!Busy && _hovered is SceneSymbol && SceneHere() != null ? "yes" : "no")}");
             foreach (var told in _scenesTold)
-                outp.Add($"scene told area=\"{told.Area.DisplayName}\" period={told.Period} mind={told.Mind.ModusMentisId} "
+                outp.Add($"scene told area=\"{told.Area.DisplayName}\" period={told.Period} from={(told.Passed ? "passage" : told.From?.ToString() ?? "black")} mind={told.Mind.ModusMentisId} "
                        + $"picture={(told.Picture != null ? $"{told.Picture.Art.W}x{told.Picture.Art.H} caption=\"{told.Picture.Art.Caption}\"" : "none")} text=\"{told.Text.Replace("\n", " ")}\"");
         }
 
@@ -651,14 +771,40 @@ public partial class NarrativeController
         {
             foreach (var area in _scene.AllAreas.Where(a => _scene.VisitedAreas.Contains(a.StableKey)))
                 outp.Add($"map visited {area.DisplayName}");
+            // The visited cards drawn with their picture (a remembered one at once; a new one once its scene is shown whole).
+            foreach (var area in _scene.AllAreas.Where(a => _scene.VisitedAreas.Contains(a.StableKey)
+                                                         && (_map.StripShown?.Invoke(a) ?? true)))
+                outp.Add($"map picture {area.DisplayName}");
             foreach (var (a, b, key, connector) in AreaVisits.AllLinks(_scene).Where(l => _scene.TakenLinks.Contains(l.Key)))
                 outp.Add(connector == null
                     ? $"map taken between {string.Join(" and ", new[] { a.DisplayName, b.DisplayName }.OrderBy(n => n, StringComparer.Ordinal))}"
                     : $"map taken {connector.DisplayName}");
-            foreach (var area in _scene.AllAreas.Where(a => _scene.SeenAreas.Contains(a.StableKey)
-                                                         && !_scene.VisitedAreas.Contains(a.StableKey)))
-                outp.Add($"map seen {area.DisplayName}");
+            // The ways an observation took in and nobody has gone by: known as ways, the areas at
+            // their far ends not (an area is visited or unknown).
+            foreach (var (a, b, key, connector) in AreaVisits.AllLinks(_scene)
+                         .Where(l => _scene.SeenLinks.Contains(l.Key) && !_scene.TakenLinks.Contains(l.Key)))
+                outp.Add(connector == null
+                    ? $"map seen-way between {string.Join(" and ", new[] { a.DisplayName, b.DisplayName }.OrderBy(n => n, StringComparer.Ordinal))}"
+                    : $"map seen-way {connector.DisplayName}");
+            // Whether the legend was drawn in the last frame (not under the pointer, nor under a box).
+            outp.Add($"map legend={(NarrationLegend.Drawn != null ? "shown" : "hidden")}");
+            // The card lit under the pointer, a click on which walks there (point card).
+            outp.Add($"map hover-card={(_hoveredCard is { } lit && _scene.AllAreas.FirstOrDefault(a => a.Id == lit) is { } litArea ? litArea.DisplayName : "none")}");
+            // How much of the tree the pointer lights: the spots of the branch it is over (point knot, point think…).
+            outp.Add($"map lit spots={_overlay.LitCount}");
             if (_lastWalk != null) outp.Add($"map {_lastWalk}");
+            // The hours the area where the member stands is known at, and the last passed for nothing.
+            if (Exploring)
+                outp.Add($"map hours area=\"{_pov.Where.DisplayName}\" known={string.Join(",", _scene.KnownHoursOf(_pov.Where))} now={Period}");
+            if (_lastShift != null) outp.Add($"map {_lastShift}");
+            // The routines of the place, each on its area's card: playable, or why not. Then the
+            // last played or stopped on the way, and where.
+            foreach (var routine in RoutinesHere)
+                outp.Add($"map routine kind={routine.Category.CliId()} area=\"{routine.AreaName}\" time={routine.Time} "
+                       + $"wait={(routine.WaitAreaName.Length > 0 ? $"\"{routine.WaitAreaName}\"" : "-")} "
+                       + $"state={(CanPlayRoutine(routine) ? "ready" : $"\"{(_frameConfronted.Count > 0 ? "waits: confrontation" : RoutineCheck(routine))}\"")}");
+            if (_routinePlay != null) outp.Add($"map routine playing {_routinePlay.Routine.Category.CliId()}");
+            if (_lastRoutine != null) outp.Add($"map {_lastRoutine}");
         }
 
         // Who is in the party, and for those in the place where each stands, what they have left, and
@@ -722,6 +868,12 @@ public partial class NarrativeController
                         outp.Add($"tree {pad}act state={node.State.ToString().ToLowerInvariant()} verb={node.Action!.Verb.VerbId} "
                                + $"means={node.Action.ActionModusMentisId} difficulty={node.Action.DifficultyLevel} text=\"{node.Action.DisplayText}\"");
                         break;
+                    case ThoughtNodeKind.Refusal when node.Action != null:
+                        // The refusal of an act that cannot be done bare-handed, which holds the act.
+                        outp.Add($"tree {pad}refusal mind={node.Mind?.ModusMentisId ?? "-"} needs_tool=yes "
+                               + $"state={(node.IsAwaitingTool ? "awaiting" : node.State.ToString().ToLowerInvariant())} "
+                               + $"verb={node.Action.Verb.VerbId} tools={ToolsOf(node).Count}");
+                        break;
                     case ThoughtNodeKind.Dialogue:
                         outp.Add($"tree {pad}dialogue with={node.Dialogue!.Npc.Archetype.ArchetypeId} "
                                + $"ending={node.Dialogue.EndingWord.Replace(' ', '_')} replies={node.Dialogue.Replies.Count} chips={node.Dialogue.Reports.Count}");
@@ -730,6 +882,8 @@ public partial class NarrativeController
                         outp.Add($"tree {pad}{node.Kind.ToString().ToLowerInvariant()} mind={node.Mind?.ModusMentisId ?? "-"}");
                         break;
                 }
+                // A node of a closed memory that led nowhere is drawn grey and answers no pointer light.
+                if (Bygone(node)) outp[^1] += " bygone=yes";
                 foreach (var child in node.Children) Describe(child, depth + 1);
             }
         }

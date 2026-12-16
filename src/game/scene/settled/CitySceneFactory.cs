@@ -40,6 +40,8 @@ namespace Cathedral.Game.Scene.Settled;
 /// </summary>
 public sealed class CitySceneFactory : SettledSceneFactory
 {
+    protected override AreaArt.Landmark ArtLandmark => AreaArt.Landmark.Town;
+
     public CitySceneFactory(string? biome = null, string? sessionPath = null) : base(biome, sessionPath) { }
 
     protected override string DefaultBiome => "plain";

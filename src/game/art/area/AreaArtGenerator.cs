@@ -41,6 +41,17 @@ public readonly struct Light
 }
 
 /// <summary>
+/// What grows over the country a place stands in, which its area kind alone does not say: a pond,
+/// a stream or a slope is the same kind of area in a plain and in a forest, and a riverbank the same
+/// on a steppe and in a jungle. Declared by the location's scene factory (by its type, never by a
+/// name) and handed to the picture with the seed. Only outdoor pictures (<see cref="LandArt"/>) read
+/// it: where it is not <see cref="Open"/> and the picture is not already a view among trees, the
+/// horizon is closed by a wall of crowns and trees stand at the sides of the view
+/// (<see cref="Land.CoverFrame"/>).
+/// </summary>
+public enum Cover { Open, Wooded, Jungle }
+
+/// <summary>
 /// The base of every area picture. A generator paints a <see cref="Canvas"/> — luminance, a yellow
 /// and a purple tint, a material — and never chooses a character; the shared
 /// <see cref="Converter"/> turns the paint into glyphs, levels it, sharpens it and runs the grit
@@ -73,10 +84,14 @@ public abstract class AreaArtGenerator
     /// </summary>
     protected abstract string Draw(Canvas c, Tod tod);
 
-    /// <summary>The whole picture: paint, convert, and perhaps mirror.</summary>
-    public Art Generate(uint seed, int w, int h, Tod tod)
+    /// <summary>
+    /// The whole picture: paint, convert, and perhaps mirror. <paramref name="around"/> is where the
+    /// place stands, read by the generator through <see cref="Canvas.Around"/>; null draws it out of
+    /// any location. <paramref name="cover"/> is what grows over the country (<see cref="Canvas.Cover"/>).
+    /// </summary>
+    public Art Generate(uint seed, int w, int h, Tod tod, Surround around = null, Cover cover = Cover.Open)
     {
-        var c = new Canvas(w, h, seed);
+        var c = new Canvas(w, h, seed) { Around = around ?? Surround.None, Cover = cover };
         string caption = Draw(c, tod);
         var art = Converter.Convert(c, Grit(), caption ?? "");
         if (Mirrorable && c.Sub("mirror").Chance(0.5f)) Converter.Mirror(art);

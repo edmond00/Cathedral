@@ -37,6 +37,8 @@ public sealed class CliDriver
 
     /// <summary>Whether the in-flight wait is an `advance` — see the drain block in <see cref="Pump"/>.</summary>
     private bool _draining;
+    // `wait hold`: the wait is on the clock alone, not on the game being idle.
+    private bool _holdOnly;
 
     /// <summary>Remaining preview CONTINUE presses `advance` may make before giving up.</summary>
     private int _drainPressesLeft;
@@ -137,7 +139,7 @@ public sealed class CliDriver
         // An in-flight `wait` gates everything behind it, so a script reads as a straight sequence.
         if (_waiting)
         {
-            bool satisfied = _game.CliIsIdle() && (_waitCondition?.Invoke() ?? true);
+            bool satisfied = (_holdOnly || _game.CliIsIdle()) && (_waitCondition?.Invoke() ?? true);
             if (satisfied) _idleFramesSeen++;
             else           _idleFramesSeen = 0;
 
@@ -270,7 +272,6 @@ public sealed class CliDriver
                 case "point":       CmdPoint(rest);                   break;
                 case "travel":      CmdTravel(rest);                  break;
                 case "travel-go":   CmdTravelGo();                    break;
-                case "routines":    CmdRoutines(rest);                break;
                 case "gather":      CmdGather(rest);                  break;
                 case "trade":       CmdTrade(rest);                   break;
                 case "craft":       CmdCraft(rest);                   break;
@@ -295,6 +296,8 @@ public sealed class CliDriver
                 case "advance":     CmdAdvance(rest);                 break;
                 case "expect":      CmdExpect(rest, expectPresent: true);  break;
                 case "expect-not":  CmdExpect(rest, expectPresent: false); break;
+                case "expect-legend":     CmdExpect(rest, expectPresent: true, legend: true);  break;
+                case "expect-not-legend": CmdExpect(rest, expectPresent: false, legend: true); break;
                 case "expect-verb": CmdExpectVerb(rest);              break;
                 case "expect-no-verb": CmdExpectNoVerb(rest);         break;
                 case "inspect":     CmdInspect(rest);                  break;
@@ -475,6 +478,21 @@ public sealed class CliDriver
           click option <n>          pick a dialogue reply by index
           click period <name>       pick the hour a wait lasts until, while the time box asks
                                     (`advance` picks the next period by itself)
+          click hour <name>         an hour at the foot of the card where the member played
+                                    stands, one the area is known at: the time passes to it for
+                                    nothing (tree in, hours over the picture, tree out). `wait`
+                                    outlasts it; `inspect map` reads `map hours area= known= now=`
+                                    and `map hours from <A> to <B> [stopped (meant <C>)] in <area>`.
+                                    `point hour <name>` reads its label
+          click routine <kind|name> a routine's icon, black on yellow at the right of the last row
+                                    of its area's card (gather, buy, sell, work, craft: the first
+                                    of that kind; or a word of its name). Plays it: the tree goes
+                                    back in, the protagonist walks by known ways to where its hour
+                                    was waited for, the hours pass, the walk goes on, and its menu
+                                    opens over the map. `wait mode <Mode>` for the menu; closing
+                                    it hands the narration back there. `inspect map` reads `map
+                                    routine kind= area= time= wait= state=` and the last played;
+                                    `point routine <kind|name>` reads its label
           clock <days>              DEBUG: push the world clock forward, then heal any wound
                                     whose time has come (the clock otherwise only moves on
                                     travel and work, and wounds take 100-1000 days to close)
@@ -494,16 +512,20 @@ public sealed class CliDriver
                                     the chosen moon without leaving the screen
           point moon <name|n>       hover a moon without choosing it. Hovering and choosing are
                                     separate states with separate looks; `click moon` drives both
-          point card <area>         hover an area's card on the menu map shown (the Chorography tab, the
-                                    routine box), panned into view; `inspect pointer-label` reads
+          point card <area>         hover an area's card on the map shown (the narration's, the
+                                    Chorography tab's), panned into view; `inspect pointer-label` reads
                                     the label it puts above the pointer, and on what ground
           point observe|think|speak|act|member <what>   hover a symbol of the narration's map, named
                                     as `click` names it, without pressing it: its label
                                     (`inspect pointer-label`), its line lit, a node's text read
+          point knot <name>         hover the knot on the card's frame where an observed element
+                                    stood: its whole branch is lit (`inspect map` → `map lit spots=`)
           point dialogue <who|last> hover a conversation kept on the trees (the « under the act
                                     that opened it), by whom it was with or `last`: the replies
                                     chosen, how it ended and its chips are then on screen
           point exit                hover the way out of the place
+          point legend              hover the legend at the map's foot: over it the pointer is over
+                                    nothing of the map it covers
           point scene               hover the eye before the played member's area name: the
                                     scene's text is read at the bottom (`inspect scene` reading=yes)
           point organ <part-id>     hover an organ part on the Anatomy tab's body art (right_arm,
@@ -520,14 +542,9 @@ public sealed class CliDriver
           travel neighbour          plan a route to any bordering vertex (leaving, unnamed)
           travel back               plan a route to the last location entered that is not this one
           travel new                plan a route to a bordering vertex with no mental map
-          routines                  list the routines the planned destination offers
-          routines <n|kind>         pick routine n — or the first walkable of a kind (goto,
-                                    gather, buy, sell, work, craft) — and set out; entered on arrival.
-                                    `routines next|prev` steps the box's selection, and
-                                    `routines confirm` presses CONFIRM
           trade leave               close the trade menu without settling anything
           gather days <n>|start|continue|leave
-                                    drive the gathering phase a Gather routine opens; assert
+                                    drive the gathering stay a Gather routine opens; assert
                                     with `inspect gather`
           manage [tab]              open/close the protagonist screen; with a tab name
                                     (Anatomy, Inventory, Memory, Humors, …) open it there.
@@ -586,8 +603,13 @@ public sealed class CliDriver
           journal dump <file.json>  write the run's journal as JSON — material for tools/journal/
           wait for <secs>           settle, then hold that long — a player reading, which is the quiet
                                     the background chronicler waits for
+          wait hold <secs>          hold that long WITHOUT settling: read the box while a voice
+                                    paces its text (no other wait returns before the voice ends)
           expect <text>             assert text is on screen; failure sets a non-zero exit code
           expect-not <text>         assert text is absent
+          expect-legend <text>      the same, with the narration legend's cells read too: `expect` and
+                                    `expect-not` leave them out, or every glyph would be found in the key
+          expect-not-legend <text>  its negative
           quit                      close the game (exit 1 if any expect failed)
         """);
 
@@ -1057,6 +1079,27 @@ public sealed class CliDriver
                        $"clicked {found.What} \"{found.Name}\"" + (found.Mind != null ? $" with {found.Mind}" : ""));
                 break;
             }
+            case "hour":
+            {
+                // An hour at the foot of the card where the member played stands: the time passes
+                // to it for nothing — the tree goes back in, the hours pass, it grows again.
+                if (a.Length < 2) { CliMode.Emit("error: click hour <dawn|morning|noon|afternoon|evening|night>"); return; }
+                var n = _game.CliNarration;
+                if (n == null) { CliMode.Emit("error: not in narration"); return; }
+                Report(n.CliClickHour(a[1]), $"passing the time to {a[1]}");
+                break;
+            }
+            case "routine":
+            {
+                // A routine's icon on the card of its area: the tree goes back in, the protagonist
+                // walks there by known ways — by way of where its hour was waited for — and its
+                // menu opens over the map. `wait` outlasts it; `wait mode <Mode>` for the menu.
+                if (a.Length < 2) { CliMode.Emit("error: click routine <gather|buy|sell|work|craft|a word of its name>"); return; }
+                var n = _game.CliNarration;
+                if (n == null) { CliMode.Emit("error: not in narration"); return; }
+                Report(n.CliClickRoutine(string.Join(' ', a.Skip(1))), $"playing the routine {string.Join(' ', a.Skip(1))}");
+                break;
+            }
             case "scene":
             {
                 // The eye before the name of where the member played stands: the scene told there,
@@ -1414,7 +1457,7 @@ public sealed class CliDriver
         // A symbol of the narration's map, named as `click` names it: the pointer is put on it and
         // nothing is pressed, which is how its label, its text and its line are read.
         // `dialogue` is pointed at and never clicked: a conversation held is a record to read.
-        if (a.Length >= 1 && a[0].ToLowerInvariant() is "observe" or "think" or "speak" or "means" or "act" or "tool" or "member" or "fold" or "root" or "dialogue")
+        if (a.Length >= 1 && a[0].ToLowerInvariant() is "observe" or "think" or "speak" or "means" or "act" or "tool" or "member" or "fold" or "root" or "dialogue" or "knot" or "node")
         {
             if (FindSymbol(a) is not { } found) return;
             if (found.Narration.CliSymbolCell(found.Symbol) is not { } cell)
@@ -1428,6 +1471,35 @@ public sealed class CliDriver
             if (_game.CliNarration?.CliExitCell() is not { } cell) { CliMode.Emit("error: no way out on screen"); return; }
             _game.CliHoverCell(cell.X, cell.Y);
             CliMode.Emit("ok: pointed at the way out");
+            return;
+        }
+        // The legend's cartouche at the map's foot: over it the pointer is over nothing of the map.
+        if (a.Length >= 1 && a[0].Equals("legend", StringComparison.OrdinalIgnoreCase))
+        {
+            if (_game.CliNarration?.CliLegendCell() is not { } cell) { CliMode.Emit("error: no legend on screen"); return; }
+            _game.CliHoverCell(cell.X, cell.Y);
+            CliMode.Emit("ok: pointed at the legend");
+            return;
+        }
+        // A routine's icon on the card of its area: its label is read.
+        if (a.Length >= 2 && a[0].Equals("routine", StringComparison.OrdinalIgnoreCase))
+        {
+            if (_game.CliNarration is not { } rn) { CliMode.Emit("error: not in narration"); return; }
+            string name = string.Join(' ', a.Skip(1));
+            if (rn.CliRoutineSymbol(name).Error is { } why) { CliMode.Emit($"error: {why}"); return; }
+            if (rn.CliRoutineCell(name) is not { } cell) { CliMode.Emit($"error: the routine {name} is not drawn on its card"); return; }
+            _game.CliHoverCell(cell.X, cell.Y);
+            CliMode.Emit($"ok: pointed at the routine {name}");
+            return;
+        }
+        // An hour at the foot of the card where the played member stands: its label is read.
+        if (a.Length >= 2 && a[0].Equals("hour", StringComparison.OrdinalIgnoreCase))
+        {
+            if (_game.CliNarration is not { } hn) { CliMode.Emit("error: not in narration"); return; }
+            if (hn.CliHourSymbol(a[1]).Error is { } why) { CliMode.Emit($"error: {why}"); return; }
+            if (hn.CliHourCell(a[1]) is not { } cell) { CliMode.Emit($"error: the hour {a[1]} is not drawn on the card"); return; }
+            _game.CliHoverCell(cell.X, cell.Y);
+            CliMode.Emit($"ok: pointed at the hour {a[1]}");
             return;
         }
         // The eye before the name of the area where the played member stands: the scene's text is read under it.
@@ -1450,7 +1522,7 @@ public sealed class CliDriver
             return;
         }
         if (a.Length < 2 || !a[0].Equals("moon", StringComparison.OrdinalIgnoreCase))
-        { CliMode.Emit("error: point moon <name|ordinal> | point card <area> | point organ <part-id> | point <observe|think|speak|act|member> <what> | point dialogue <who|last> | point exit | point scene"); return; }
+        { CliMode.Emit("error: point moon <name|ordinal> | point card <area> | point organ <part-id> | point <observe|think|speak|act|member> <what> | point dialogue <who|last> | point exit | point scene | point hour <period> | point routine <kind|name> | point legend"); return; }
 
         int ordinal = ResolveMoon(string.Join(' ', a[1..]).Trim('"'));
         if (ordinal < 0) return;
@@ -1603,77 +1675,6 @@ public sealed class CliDriver
 
         _game.StartPlannedTravel();
         CliMode.Emit($"ok: travelling (mode={_game.CurrentMode})");
-    }
-
-    /// <summary>
-    /// The routine box: <c>routines</c> lists what the planned destination offers, and <c>routines
-    /// &lt;n&gt;</c> — or <c>routines &lt;kind&gt;</c>, the first walkable routine of that kind
-    /// (goto, gather, buy, sell, work, craft) — picks one and sets out; it is entered on arrival.
-    ///
-    /// <para>By index or kind rather than by click because both the rows and the ROUTINES button are
-    /// hit-tested against rendered boxes whose geometry moves with how many routines exist — the same
-    /// reason <c>travel</c> injects a vertex instead of aiming at the sphere. The kind is there because
-    /// a routine's name carries generated content (a merchant's name), and the order is by kind.</para>
-    /// </summary>
-    private void CmdRoutines(string[] a)
-    {
-        if (_game.CurrentMode != GameMode.WorldView)
-        { CliMode.Emit($"error: routines only works in WorldView (currently {_game.CurrentMode})"); return; }
-
-        if (_game.CliRoutineEntries.Count == 0 && !_game.CliOpenRoutines())
-        { CliMode.Emit("error: no travel plan — `travel <name>` first, then `routines`"); return; }
-
-        var entries = _game.CliRoutineEntries;
-
-        if (a.Length == 0)
-        {
-            CliMode.Emit($"routines: {entries.Count} for this destination");
-            for (int i = 0; i < entries.Count; i++)
-                CliMode.Emit($"  routines {i}  {entries[i].Category}  \"{entries[i].Name}\""
-                           + (entries[i].Available ? "" : $"  (unavailable: {entries[i].Reason})"));
-            return;
-        }
-
-        // The box's CONFIRM, for the routine selected.
-        if (a[0].Equals("confirm", StringComparison.OrdinalIgnoreCase))
-        {
-            if (!_game.CliConfirmRoutineBox())
-            { CliMode.Emit("error: routines confirm — the selected routine cannot be walked"); return; }
-            CliMode.Emit($"ok: confirmed the selected routine (mode={_game.CurrentMode})");
-            return;
-        }
-
-        // The box's `< n/N >` arrows: `routines next|prev`.
-        if (a[0].ToLowerInvariant() is "next" or "prev")
-        {
-            if (!_game.CliStepRoutineBox(a[0].Equals("next", StringComparison.OrdinalIgnoreCase) ? 1 : -1))
-            { CliMode.Emit("error: routines next|prev — the box holds fewer than two routines"); return; }
-            CliMode.Emit($"ok: stepped to the {a[0].ToLowerInvariant()} routine");
-            return;
-        }
-
-        int index;
-        if (!int.TryParse(a[0], out index))
-        {
-            string kind = a[0].ToLowerInvariant();
-            index = Enumerable.Range(0, entries.Count)
-                .Where(i => entries[i].Category == kind)
-                .OrderBy(i => entries[i].Available ? 0 : 1)
-                .DefaultIfEmpty(-1)
-                .First();
-            if (index < 0)
-            { CliMode.Emit($"error: no {kind} routine here (routines <n>|<goto|gather|buy|sell|work|craft>)"); return; }
-        }
-
-        if (!_game.CliSelectRoutine(index))
-        {
-            CliMode.Emit(index >= 0 && index < entries.Count
-                ? $"error: routine {index} cannot be walked: {entries[index].Reason}"
-                : $"error: no routine {index} (offered 0..{entries.Count - 1})");
-            return;
-        }
-
-        CliMode.Emit($"ok: entering routine {index} on arrival (mode={_game.CurrentMode})");
     }
 
     /// <summary>
@@ -2161,6 +2162,7 @@ public sealed class CliDriver
         _idleFramesRequired = IdleFramesToSettle;
         _waitCondition      = null;
         _waitDescription    = description;
+        _holdOnly           = false;
         _idleFramesSeen     = 0;
         _waitDeadline       = DateTime.UtcNow + (timeout ?? DefaultWaitTimeout);
         _waiting            = true;
@@ -2169,6 +2171,7 @@ public sealed class CliDriver
     private void CmdWait(string[] a)
     {
         _draining = false;
+        _holdOnly = false;
         _idleFramesRequired = IdleFramesToSettle;
         _waitCondition = null;
         _waitDescription = "idle";
@@ -2195,6 +2198,20 @@ public sealed class CliDriver
             _waitCondition = () => DateTime.UtcNow >= until;
             _waitDescription = $"held {hold:F0}s";
             timeout = TimeSpan.FromSeconds(hold + 120);
+        }
+        // `wait hold <secs>`: hold that long WITHOUT settling first. Every other wait waits for the
+        // game to be idle, and a box whose text is paced by a voice is not idle until the voice has
+        // said its last word, so nothing else can read the text and the voice while they play.
+        else if (a.Length >= 2 && a[0].Equals("hold", StringComparison.OrdinalIgnoreCase)
+                 && double.TryParse(a[1], System.Globalization.NumberStyles.Float,
+                                    System.Globalization.CultureInfo.InvariantCulture, out double held))
+        {
+            var until = DateTime.UtcNow + TimeSpan.FromSeconds(held);
+            _waitCondition = () => DateTime.UtcNow >= until;
+            _waitDescription = FormattableString.Invariant($"held {held:0.##}s unsettled");
+            _holdOnly = true;
+            _idleFramesRequired = 1;
+            timeout = TimeSpan.FromSeconds(held + 5);
         }
         else if (a.Length >= 1 && int.TryParse(a[0], out int secs))
         {
@@ -2383,8 +2400,8 @@ public sealed class CliDriver
     {
         string subject = a.Length == 0 ? "all" : a[0].ToLowerInvariant();
 
-        // Some facts outlive the narration that made them — routines are finalised as a session
-        // ENDS, so they can only be read once the narrative controller is gone.
+        // Some facts outlive the narration that made them — the mental maps and their routines are
+        // the protagonist's, and are read with no narration in progress as well as in one.
         var lines = _game.CliInspectGlobal(subject);
         if (lines == null)
         {
@@ -2521,7 +2538,7 @@ public sealed class CliDriver
         CliMode.HasFailedAssertion = true;
     }
 
-    private void CmdExpect(string[] a, bool expectPresent)
+    private void CmdExpect(string[] a, bool expectPresent, bool legend = false)
     {
         if (a.Length == 0) { CliMode.Emit("error: expect <text>"); return; }
         string needle = string.Join(' ', a);
@@ -2529,13 +2546,19 @@ public sealed class CliDriver
         var term = _game.CliTerminal;
         if (term == null) { CliMode.Emit("error: no terminal"); return; }
 
+        // The narration map's legend names every symbol, so a glyph asserted on the map would always
+        // be found in it: its cells are left out, unless asked for by `expect-legend`.
+        bool skipLegend = !legend && _game.CurrentMode is GameMode.LocationInteraction or GameMode.GetUp
+                          or GameMode.ChildhoodReminescence;
         var view = term.View;
         var sb = new StringBuilder();
         for (int y = 0; y < view.Height; y++)
         {
             for (int x = 0; x < view.Width; x++)
             {
-                var c = view[x, y].Character;
+                var cell = view[x, y];
+                var c = cell.Character;
+                if (skipLegend && Cathedral.Game.NarrationLegend.Holds(x, y, c, cell.TextColor, cell.BackgroundColor)) c = ' ';
                 sb.Append(c == '\0' ? ' ' : c);
             }
             sb.Append('\n');

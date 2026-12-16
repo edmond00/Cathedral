@@ -154,6 +154,7 @@ public partial class NarrativeController
         _protagonist          = protagonist ?? throw new ArgumentNullException(nameof(protagonist));
         _locationId           = locationId;
         _active               = protagonist;
+        _map.LocationId       = locationId;
 
         _dice.OnDiceTick      = () => _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
         _dice.OnButtonHover   = PlayHoverSound;
@@ -191,6 +192,7 @@ public partial class NarrativeController
     private void AdoptScene(Scene.Scene scene)
     {
         _scene        = scene;
+        _seenBefore   = new HashSet<string>(scene.SeenPeriods.Keys);
         _graph        = new SceneSyntheticGraphFactory(scene, _locationId, _protagonist).GenerateGraph(_locationId);
         _npcPlacement = new SceneNpcPlacement(scene, _graph.AllNodes.Values);
 
@@ -206,6 +208,8 @@ public partial class NarrativeController
             foreach (var companion in _protagonist.CompanionParty)
                 _minds[companion] = new MemberMind(companion, new PoV(entry, TimePeriod.Morning));
         _active = _protagonist;
+        // The pictures that will head what these minds write, drawn off the main thread meanwhile.
+        Cathedral.Game.AreaArt.MindPictures.Warm(_minds.Keys.SelectMany(m => m.ModiMentis));
     }
 
     /// <summary>
@@ -321,30 +325,34 @@ public partial class NarrativeController
     }
 
     /// <summary>
-    /// Opens the visit in a routine's own area and hour — "you know the way" — and shows the way
-    /// walked. <paramref name="then"/> runs once the party has arrived: a Go to routine passes none,
-    /// a trade or a work routine opens its menu there.
+    /// Opens the visit again where a routine's long stay was made — its own area, at its hour — with
+    /// no way in shown and no scene told: a work stint or a gathering stay has moved the calendar on,
+    /// the scene is built afresh for it, and the party stands where it stood when the menu opened.
     /// </summary>
-    public void StartAtArea(string? areaKey, TimePeriod period, Action? then = null)
+    public void StandAt(string? areaKey, TimePeriod period)
     {
         ResetSession();
-        var entry = _pov.Where;
         if (FindArea(areaKey) is { } area)
-            foreach (var mind in _minds.Values) mind.Pov.Where = area;
+            foreach (var mind in _minds.Values)
+            {
+                mind.Pov.Where = area;
+                if (Exploring) AreaVisits.Arrive(_scene, area);
+            }
         ApplyTimePeriod(period);
-        Console.WriteLine($"NarrativeController: routine opens at {period} in '{_pov.Where.DisplayName}'");
-
+        foreach (var mind in _minds.Values) _scenesAsked.Add((mind.Pov.Where.Id, period));
+        Console.WriteLine($"NarrativeController: the visit goes on at {period} in '{_pov.Where.DisplayName}'");
         ArmRoutineRecorder();
-        WalkTheApproach(entry, then);
     }
 
     private void ResetSession()
     {
+        _thinkMemo.Clear();
         _error = null;
         _loading = null;
         _requestedExit = false;
         _cliMind = null;
         _result = null;
+        _passedTo = null;
         CloseScene();
         ActionPathPlanner.Forget();
         ForgetPairings();
@@ -380,7 +388,7 @@ public partial class NarrativeController
     private void ArmRoutineRecorder()
     {
         if (Exploring)
-            _recorder = new RoutineRecorder(_protagonist, _locationId, _worldContext.DisplayName, _pov.Where);
+            _recorder = new RoutineRecorder(_protagonist, _locationId, _worldContext.DisplayName);
     }
 
     // ── Routine moments the game controller sees first ─────────────────────────
@@ -398,16 +406,6 @@ public partial class NarrativeController
     public void RecordCraftRoutine(Cathedral.Game.Narrative.Crafting.CraftingRequest request)
         => _recorder?.OnCraftingOpened(request, _scene, _pov, _active);
 
-    /// <summary>
-    /// Lets the visit's recorder learn its last routine — where the player is leaving from. Called by
-    /// the game controller when the visit ends.
-    /// </summary>
-    public void FinalizeRoutineRecording()
-    {
-        _recorder?.FinalizeAtNarrationEnd(_pov);
-        _recorder = null;
-    }
-
     // ── The hour, and the scene's upkeep ─────────────────────────────────────
 
     /// <summary>
@@ -424,6 +422,9 @@ public partial class NarrativeController
     /// </summary>
     private void ApplyTimePeriod(TimePeriod period)
     {
+        // A routine learned at this hour was waited for where the protagonist stands now.
+        if (period != _graph.CurrentPeriod && _minds.TryGetValue(_protagonist, out var own))
+            _recorder?.OnHourTurned(new PoV(own.Pov.Where, period));
         _graph.SetCurrentPeriod(period);
         foreach (var mind in _minds.Values) mind.Pov.When = period;
         // A place at night plays its night music; the opening phases are not a place.
@@ -562,22 +563,18 @@ public partial class NarrativeController
     private bool HasPoint => InOpeningPhase || Mind.Noetic > 0;
 
     /// <summary>
-    /// The played member has spent their last point in a place and has no act left to roll:
-    /// nothing is left to them there but the way out. Every look and every thought costs a point;
-    /// the roll of an act already taken on costs none, so a member with a waiting act is not done
-    /// yet. The screen says so in a box of its own (<see cref="SpentBoxUp"/>) rather than leaving
-    /// a small glyph at the map's edge as the only thing that still answers.
+    /// The played member has spent their last point in a place: nothing is left to them there but
+    /// the way out. Every look, every thought and every roll costs a point, so an act left waiting
+    /// waits for a pool that refills. The screen says so in a box of its own
+    /// (<see cref="SpentBoxUp"/>) rather than leaving a small glyph at the map's edge as the only
+    /// thing that still answers.
     /// </summary>
     private bool OutOfPoints => Reading ? ReadOutOfPoints : OutOfPointsNow;
 
-    private bool OutOfPointsNow => Exploring && Mind.Noetic <= 0 && !_requestedExit && !CanRoll;
+    private bool OutOfPointsNow => Exploring && Mind.Noetic <= 0 && !_requestedExit;
 
-    /// <summary>Whether an act of the played member waits that a click would roll now, for nothing.</summary>
-    private bool CanRoll => Mind.WaitingActs.Any(a => !a.Action!.NeedsTool && !FoldedAway(a) && CanReachAct(a));
-
-    /// <summary>Whether a member could still do something: a point to spend, or an act to roll.</summary>
-    private static bool CanStillAct(MemberMind mind)
-        => mind.Noetic > 0 || mind.WaitingActs.Any(a => !a.Action!.NeedsTool);
+    /// <summary>Whether a member could still do something: a point to spend.</summary>
+    private static bool CanStillAct(MemberMind mind) => mind.Noetic > 0;
 
     /// <summary>Whether the box that says so is up: when nothing else holds the screen, and the view is not about to go to a companion.</summary>
     private bool SpentBoxUp => OutOfPoints && !Busy && !SwitchDue;
@@ -651,7 +648,30 @@ public partial class NarrativeController
     {
         for (var n = self ? node : node.Parent; n != null; n = n.Parent)
             if (n.Folded) return true;
-        return AreaFolded(node);
+        return AreaFolded(node) || Elsewhere(node);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="node"/> belongs to the tree of an area the member played does not
+    /// stand in. Only the tree of where they stand is drawn, and what is not drawn answers nothing:
+    /// walking there brings the tree back. A way's tree is the tree of either of its ends the
+    /// member stands at.
+    /// </summary>
+    private bool Elsewhere(ThoughtNode node)
+    {
+        if (!Exploring) return false;
+        var top = node;
+        while (top.Parent != null) top = top.Parent;
+        if (top.Kind != ThoughtNodeKind.Element)
+        {
+            if (Mind.Strays.FirstOrDefault(s => ReferenceEquals(s.Node, top)) is { Node: not null } stray)
+                return stray.Area.Id != _pov.Where.Id;
+            if (Mind.WayStrays.FirstOrDefault(s => ReferenceEquals(s.Node, top)) is { Node: not null } wayStray)
+                return !AreaVisits.AllLinks(_scene).Any(l => l.Key == wayStray.Way
+                                                             && (l.A.Id == _pov.Where.Id || l.B.Id == _pov.Where.Id));
+            return false;
+        }
+        return Locate(top) is not { } at || at.Where.Id != _pov.Where.Id;
     }
 
     /// <summary>

@@ -133,7 +133,13 @@ public sealed class InventoryMenuRenderer
     // The right panel's buttons count too: the management screen ticks only while this is true, and
     // CONSUME, THROW, MOVE and the move destinations used to light up without a sound.
     public bool IsHovering => _hoveredAnchor.HasValue || _hoveredContent >= 0
-        || _consumeButtonHovered || _throwButtonHovered || _moveButtonHovered || _hoveredMoveDest >= 0;
+        || _consumeButtonHovered || _throwButtonHovered || _moveButtonHovered || _hoveredMoveDest >= 0
+        || _backHovered;
+
+    // The "← item" row that climbs back out of a container's content: the row it was drawn on
+    // (-1 when not drawn) — the drag banner pushes the panel down, so InfoStartRow is not it.
+    private int  _backRow = -1;
+    private bool _backHovered;
     private EquipmentAnchor? _selectedAnchor = null;
     private int              _selectedItemIdx = -1; // -1 = anchor header selected
     private int              _hoveredContent  = -1;
@@ -323,6 +329,9 @@ public sealed class InventoryMenuRenderer
         _hoveredItemIdx     = newIdx;
         _hoveredContent     = newContent;
         _hoveringRightPanel = onRight;
+
+        bool newBackHovered = _backRow >= 0 && x >= RightContentX && y == _backRow;
+        if (newBackHovered != _backHovered) { _backHovered = newBackHovered; changed = true; }
 
         bool newConsumeHovered = _consumeButtonRow >= 0 && x >= RightContentX && y == _consumeButtonRow;
         if (newConsumeHovered != _consumeButtonHovered) { _consumeButtonHovered = newConsumeHovered; changed = true; }
@@ -544,7 +553,7 @@ public sealed class InventoryMenuRenderer
         if (!_isDragging)
         {
             // Click on the "← item" row → go back one level.
-            if (_selectedContentPath.Count > 0 && x >= RightContentX && y == InfoStartRow)
+            if (_selectedContentPath.Count > 0 && _backRow >= 0 && x >= RightContentX && y == _backRow)
             {
                 GoBackContent();
                 return true;
@@ -1098,6 +1107,8 @@ public sealed class InventoryMenuRenderer
         _throwButtonHovered   = false;
         _moveButtonRow        = -1;
         _moveButtonHovered    = false;
+        _backRow              = -1;
+        _backHovered          = false;
         _moveButtonEnabled    = false;
         CloseMoveMenu();
     }
@@ -1158,9 +1169,13 @@ public sealed class InventoryMenuRenderer
                            && !(_member?.CanPlace(anchor, _dragItem) ?? anchor.CanAccept(_dragItem))
                            && anchor != _dragSourceAnchor;
 
+        // The anchor itself under the pointer (its header or an empty box: a click selects it). It
+        // ticked and did not light; it now lights as an item box does.
+        bool anchorHovered = !_isDragging && _hoveredAnchor == anchor && _hoveredItemIdx < 0;
+
         // ── Header row ────────────────────────────────────────────
-        Vector4 hdrBg = isGrayedOut ? GrayHeaderBg : isDropTarget ? DropTargetHeaderBg : HeaderBg;
-        Vector4 hdrFg = isGrayedOut ? GrayHeaderFg : isDropTarget ? DropTargetHeaderFg : HeaderFg;
+        Vector4 hdrBg = isGrayedOut ? GrayHeaderBg : isDropTarget || anchorHovered ? DropTargetHeaderBg : HeaderBg;
+        Vector4 hdrFg = isGrayedOut ? GrayHeaderFg : isDropTarget || anchorHovered ? DropTargetHeaderFg : HeaderFg;
 
         for (int dx = 0; dx < ItemBoxW; dx++)
             _terminal.SetCell(termX + dx, headerY, ' ', hdrFg, hdrBg);
@@ -1267,7 +1282,7 @@ public sealed class InventoryMenuRenderer
         {
             if (itemY + PlaceholderH > 100) break;
 
-            Vector4 phBorder = isGrayedOut ? GrayBoxBorder : EmptyBoxBorder;
+            Vector4 phBorder = isGrayedOut ? GrayBoxBorder : anchorHovered ? DropTargetHeaderFg : EmptyBoxBorder;
             Vector4 phBg     = isGrayedOut ? GrayBoxBg     : EmptyBoxBg;
             Vector4 phText   = isGrayedOut ? GrayTextColor : EmptyTextColor;
 
@@ -1313,6 +1328,7 @@ public sealed class InventoryMenuRenderer
 
     private void RenderRightPanel(PartyMember member)
     {
+        _backRow = -1;
         if (!_selectedAnchor.HasValue)
         {
             DrawInfoHint();
@@ -1555,9 +1571,14 @@ public sealed class InventoryMenuRenderer
     {
         int y = startRow;
 
+        _backRow = showBack ? y : -1;
         if (showBack)
         {
-            _terminal.Text(RightContentX, y, "\u2190 item", InfoLabelColor, RightPanelBg);
+            // Lit under the pointer as every other row of the panel is: it is a click.
+            if (_backHovered)
+                _terminal.Text(RightContentX, y, "\u2190 item", Config.TravelUI.ClearButtonHoverTextColor, Config.TravelUI.ClearButtonHoverBackgroundColor);
+            else
+                _terminal.Text(RightContentX, y, "\u2190 item", InfoLabelColor, RightPanelBg);
             y++;
         }
 

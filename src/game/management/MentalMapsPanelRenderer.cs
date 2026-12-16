@@ -42,7 +42,7 @@ public class MentalMapsPanelRenderer
 {
     private readonly TerminalHUD _terminal;
     private readonly PopupTerminalHUD? _popup;
-    private readonly LocationMap _map = new();
+    private readonly LocationMap _map = new() { Pictures = true };
 
     // Top: the map, across the centre and the right column both.
     private const int MapLeft = 17;
@@ -338,6 +338,7 @@ public class MentalMapsPanelRenderer
         var selected = SelectedRoutine(map);
         var focus = (scene == null ? null : selected?.FindArea(scene))
                   ?? scene?.AllAreas.FirstOrDefault(a => map.VisitedAreas.Contains(a.StableKey));
+        _map.LocationId = map.LocationId;
         _map.Render(_terminal, scene, here: null, period: selected?.Time ?? TimePeriod.Noon,
                     MapLeft, MapTop, MapWidth, lastRow - MapTop + 1,
                     icons: icons, hoveredIcon: _map.IconAt(_hover.X, _hover.Y), selectedIcon: selected?.Id,
@@ -426,7 +427,7 @@ public class MentalMapsPanelRenderer
         if (r == null)
         {
             CenterText(x, row++, map.LocationName, Config.Colors.BrightYellow);
-            CenterText(x, row++, $"{map.VisitedAreas.Count} areas visited · {map.SeenAreas.Count} seen · "
+            CenterText(x, row++, $"{map.VisitedAreas.Count} areas visited · "
                                + $"{map.Routines.Count} routine{(map.Routines.Count == 1 ? "" : "s")}", Config.Colors.LightGray75);
             row++;
             CenterText(x, row, "No routine learned here.", Config.Colors.DarkGray35);
@@ -460,10 +461,6 @@ public class MentalMapsPanelRenderer
         var head  = Config.Colors.White;
         switch (r)
         {
-            case GoToRoutine:
-                yield return ("Opens your narration there, at that hour.", plain);
-                break;
-
             case TradeRoutine trade:
                 yield return ($"{trade.NpcName}, {trade.NpcDescription}", head);
                 yield return (RelationText(trade), plain);

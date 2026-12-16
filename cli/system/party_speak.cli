@@ -28,7 +28,7 @@ inspect party
 # Something to speak of: the chicken in the yard.
 click observe "chicken" with childhood_memory
 advance 12 180
-expect-state noetic points=4/5
+expect-state noetic points=5/6
 
 # Speak: the speech mark under the chicken — one for each companion within hearing, so the mark
 # clicked says to whom — then a speaking modus mentis.
@@ -37,7 +37,7 @@ expect-state symbols click speak "the chicken" to "Brindletail"
 click speak "chicken" to Brindletail with friendship
 advance 12 180
 expect-state trees speech
-expect-state noetic points=3/5
+expect-state noetic points=4/6
 expect [KENRYC GREYGATE]
 
 # The hyena has the chicken on its own trees now, with its own full pool.

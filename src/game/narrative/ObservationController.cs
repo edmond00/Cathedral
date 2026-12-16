@@ -75,7 +75,7 @@ public sealed class ObservationController
 
         int slot = await _slots.GetOrCreateSlotForModusMentisPublicAsync(mind);
         _slots.ResetSlot(slot);
-        var part = preview?.BeginAccumulatingPart(PreviewTitles.For(mind));
+        var part = preview?.BeginAccumulatingPart(mind);
 
         string? text = looks
             ? await DescribeAsync(slot, mind, element, at, locationId, reminescence, trailing, part, ct)
@@ -125,9 +125,6 @@ public sealed class ObservationController
             // A named NPC's appearance is a clause ("a figure hauls a barrel …"); shallow wildlife's
             // is a noun phrase ("a wiry white goat, chewing a rope").
             descriptionIsClause: element is ObservationObject { DescriptionIsClause: true });
-        // "Myself" looked at in the dark says what has been lost, not how it looks.
-        if (element is SyntheticObservationObject { PointOfInterest: Scene.GetUp.SelfPointOfInterest { Awakening: { } awakening } })
-            neutral = awakening;
         // A way out already known is said to be one.
         if (KnownWayNote(element, at) is { } known) neutral = $"{neutral} {known}";
         if (!string.IsNullOrWhiteSpace(trailing)) neutral = $"{neutral} {trailing.Trim()}";
@@ -195,7 +192,7 @@ public sealed class ObservationController
         try
         {
             string description = Description(about, locationId);
-            var part = preview?.BeginAccumulatingPart(PreviewTitles.For(speakingMind));
+            var part = preview?.BeginAccumulatingPart(speakingMind);
             // The rewriter returns the words between the quotes — the address is generated behind the
             // same `I say to X : "…"` frame a dialogue reply is.
             var spoken = (await _rewriter.RewriteAsync(

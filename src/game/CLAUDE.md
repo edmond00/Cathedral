@@ -611,7 +611,7 @@ thing it stands for.
 | state | on the map | a click |
 |---|---|---|
 | **unknown** | one anonymous symbol of its **kind** on its card's third row (the tray) | asks a mind to look at *something of that kind there*; the mind picks which |
-| **known** | its own symbol in the tray, a shade brighter, named under the pointer | asks a mind to look at *that one* |
+| **known** | its own symbol in the tray, a shade brighter; under the pointer, the mind that would look, as for an unknown one | asks a mind to look at *that one* |
 | **observed** | the root of a tree under the card, for the member who observed it | its `?`, its speech mark, its acts |
 | a **way** (any state) | its own symbol **on its line**, and once observed the root of a tree hung from that spot | asks a mind to look at *that way*: one line, one symbol, nothing to choose — unless several unknown ways join the same two areas, which stand side by side on their one line and are one question, the mind choosing which |
 | what a **container holds** | one anonymous `◇` for each thing in it, joined on one row under the container | asks a mind to look at *something it holds*; the mind picks which |
@@ -639,8 +639,12 @@ coverage is read from `FontMetrics.GetAvailableCodePoints()`.
 
 **Every card shows its tray, visited or not.** What stands in a place nobody has been to — a
 person, an enemy, a thing — is on its card, so the map says where things are before anybody goes;
-it answers no click until a known way leads there (`IsEnabled`: `_frameReach`), is drawn grey (an
-enemy dark purple), and its label says "no known way there". An observed person who walks into an
+it answers no click but on the card where the played member stands (`IsEnabled`'s `Within`), is
+drawn grey (an enemy dark purple), and its label says "no known way there" or, on a card a known
+way leads to, "go there to look": **what stands in another area is looked at from there**, the
+member walking to it first by a click on its card. It used to be clickable on any card a known way
+reached, the member walked there by the click; that read as looking across the map, and made a
+visited card's symbols a second way of walking. `cli/system/observe_only_here.cli`. An observed person who walks into an
 unvisited area takes their tree to that card for the same reason.
 
 **A way stands on its line** (`WaySymbol(key)`, the `AreaVisits` key of the line): the plain way
@@ -687,7 +691,7 @@ aim exactly, and a symbol on the line says which way it is without a word. Three
   `∩` in the tray (`LocationMap.DrawsWay` is the test).
 
 **Every symbol is one element, with its mind on it.** An unknown thing is anonymous — the symbol
-of its kind, "observe · a thing" — but it is already a particular thing, paired with the mind that
+of its kind — but it is already a particular thing, paired with the mind that
 fits it best (`LookOf`; see "How a mind is paired"), and the label names that mind: the persona is
 the player's hint of what will be looked at. The player aims by choosing the symbol; nobody chooses a
 mind from a list. It replaced a click on a kind that opened a popup of minds, the mind picked then
@@ -703,14 +707,14 @@ member's key (`EntryOf`; see "The party") into `Scene.KnownElements`, which is t
 way seen or taken is already in `SeenLinks` / `TakenLinks`. A corpse, a sleeper and whatever else
 was spawned during the visit have no key and are never remembered. On the next visit the trees are
 gone — they are never saved — and what was observed comes back as *known*: named, and looked at
-without the mind being asked to choose. The menu maps (the Chorography tab, the routine box) show
-the count on a visited card (`LocationMap.RememberedMark`, `◆n`).
+without the mind being asked to choose. The Chorography tab's map shows the count on a visited card (`LocationMap.RememberedMark`, `◆n`).
 
 **Two things are never symbols.** The plain way already gone by (`WaySide` skips an edge that is
 `AreaVisits.IsWayBack` from both ends): its line is lit and a click on its card walks there, so a
 symbol would offer a look at nothing. A door, a stair, a path or a climb keeps its
 symbol however often it has been taken — there is more to do to a door than walk through it. And
-what "myself" holds in the two opening phases (below).
+what "myself" holds in the get-up, until it is observed, as for any container (below); in the
+childhood the first memory's fragments are tips on the card like anything unknown.
 
 #### A thought tree is the modus mentis chain made visible
 
@@ -763,7 +767,7 @@ refusals to look at it), plus delegates for what only the controller knows
 nothing. It reaches the map through `LocationMap.IMapOverlay` and a `MapCanvas`
 (`CardOf`, `Put`, `Hit`, `TreeRows`), and every cell it draws is tagged with a `MapSymbol` record —
 `TraySymbol`, `ContentSymbol`, `StubSymbol`, `MeansSymbol`, `ToolSymbol`, `NodeSymbol`, `TokenSymbol`,
-`WaySymbol`, `ExitSymbol`. **The record is the hit
+`WaySymbol`, `ExitSymbol`, `HourSymbol`, `RoutineSymbol`. **The record is the hit
 tag, the hover key and what the CLI clicks**, compared by value, so there is no second table of
 regions to keep in step with what was painted — which is the bug class the keyword renderer's
 region list was. `IsEnabled(symbol)` is the single rule for what a click would do now, read by the
@@ -772,11 +776,26 @@ painter, the label (grey or gold) and the click alike.
 **What a click acts on stands on a lit ground** (`MapTreeOverlay.ClickGround`, a dark gold): the
 painter's `Symbol` gives it to every symbol `Enabled` says yes to and to nothing else, whatever the
 symbol's ink says of it. Yellow ink alone did not tell a `✓` (a record) from a `◇` (a click), and
-a card a click walks to now says so too ("walk to the test yard", on the clickable label ground).
+a card a click walks to now says so too ("walk to the test yard", on the clickable label ground),
+and is lit under the pointer — its frame and its name band in gold, with the tick every clickable
+symbol gives as the pointer comes onto it (`LocationMap.HoverCard`, set from
+`NarrativeController._hoveredCard`; `inspect map` reads `map hover-card=<area|none>`).
 Under the pointer a symbol is inverted **when a click would act on it or it has a text to read**
 (a node of a tree); one that answers nothing stays as it is and does not tick, and only its grey
 label says why. The way out is inverted like the rest — it is tagged as an `ExitSymbol`, so
 it ticks, highlights and labels as every other symbol does rather than through a path of its own.
+
+**The same rule holds on every screen: what a click acts on lights under the pointer and ticks once
+as the pointer comes onto it, and what is drawn dim does neither.** A survey (December 2026) found
+the exceptions and closed them: the fight's body-part CANCEL and the action menu's scrollbar ticked
+by accident or not at all, the inventory's "← item" row and its anchor headers and empty boxes did
+not light, the crafting pager did not light, and a dim Settings stepper, trade CONFIRM or pager end,
+companion-removal CONFIRM, management tab, crafting make and dice humor all ticked like live buttons.
+A screen's hover id (`GetHoveredControlId` and the like) is therefore null for a disabled control,
+which also silences its click where the click sound is gated on the same id. One exception is
+deliberate: a fight's used or unaffordable skill still ticks, since hovering it reads its
+description. One is left: a press on empty space in a conversation or a fight still plays the
+click (`OnMouseClick` in the game controller sounds before it routes to either adapter).
 
 **What is done, and by which mind, is said by the symbol clicked.** There is no popup and no menu
 anywhere on the screen. A look is a click on the element's symbol; a thought a click on one of its
@@ -790,21 +809,136 @@ after each click, greyed row by row for the minds that had refused.
 **A refused symbol is spent for the visit.** See "A refusal is final for the visit" under "How a mind
 is paired". A script may name another mind (`with <mm-id>`, `_cliMind`), which a player cannot.
 
-**The trees hang in a fixed room.** Rows of cards stand `TreeRoom` apart (the map's layout is
-routed once and does not move as trees grow), which leaves `canvas.TreeRows` = 11 rows under a card.
-A tree takes from the map only the cells it is drawn on: there was a panel the card's width behind
-it, which hid a line running under a card behind a tree two cells wide. A way's tree hangs in the
-open map and is never drawn over a card (`MapCanvas.IsCard`). When a card's trees need more, the
-elements with something left to do — an act waiting, a `?`, a content — are drawn first and the last
-row reads `+N` for the finished ones not shown. Nothing clickable is ever what is cut.
+**One tree is drawn: the tree of thoughts of the area the played member stands in**
+(`MapTreeOverlay.Tree.cs`, `MapFrame.Here`). This supersedes the per-card and per-way trees
+described in places below; their layout engine is the same, turned upward.
 
-**A tree is drawn over the map's lines, gaps included.** The overlay paints last, so a tree's own
-cells always covered a line — but a line still showed through the cells *between* them, and the way
-out's line running down between an act and the symbol beside it read as the line drawn over the tree. The overlay
-notes the cells of each tree as it draws them (`Track` / `Took`) and, once it is down, takes the
-map's glyph off whatever lies between the first and the last of them on each row (`Settle`,
-`MapCanvas.Blank` — never a card's cell). Only between: a line beside a tree, or under a card where
-no tree reaches, is left alone, which is what the old card-wide panel got wrong.
+- **The root is the member's avatar** (`ProtagonistChar`, gold) standing **in the middle of the
+  card**, where a walk brings them, and it is the `RootSymbol` while trees can fold. The member
+  played has no second token on the name's row there (`PaintCardMarks`, `here`). **The trunk goes
+  up** from it, out through the card's top edge, and stands a row clear of the frame before it
+  branches (the rows start at `by - 3`; the row over the frame is the trunk's alone). It tapers: a
+  bar in each half column flush against the other — `▕▏` inside the card, `▐▌` where it leaves it,
+  then `▕▍`, then `▕▏` (`_heavy`). **No trunk is drawn until something here is observed**: on
+  arrival the avatar stands alone, and the trunk grows with the first branch. Every observed element of the area **and every observed way
+  that leaves it** branches off the trunk, sides alternating (`LayChildren`'s `dir`), laid upward
+  (`_upward`). A way's branch carries the general way symbol (`∩`, `Config.Symbols.MapWay`), not the letter its
+  tip on the frame wears (`D`, `S`…): on the tree it is a way, and the label says which.
+- **Every leaf has a branch of its own.** A node's children off its row each climb (or fall) by a
+  half column of their own beside it (`Spot.StemH`, `AssignStems`: the furthest nearest the node),
+  so each is joined to its true parent and none looks hung from its sibling. In the tree of
+  thoughts there is no shelf: each `?`, `❝`, `◇`, `⟐` and implement is a child of its own
+  (`Hanging`, a one-symbol list keyed `(parent, "leaf", symbol)`), and fans off its node the same
+  way. The shelf (`└◇─◇─?`) is only the older flat layout's.
+- **A branch off the trunk is tried in the room over the card first** (`TrunkTries`,
+  `TrunkRoomRows` = `TreeRoom` − 2 = 12, the rows up to the card above): on its own side, then the other, its leaves
+  each on a branch fanning off its node; then the same with each node's leaves on a **comb**
+  (`_compact`, `Comb`, `DrawComb`): one line out of the node along its row and a short branch up
+  from it to each leaf on the row above — still an end of its own for each, in two rows; only then
+  higher up. A shelf there (leaves strung one after the other) read as three icons on one branch. It used to take the first height at which the whole
+  subtree fitted, and three thoughts on one person, three means each, sent it to the top of the
+  map on a trunk as tall as the screen, with what still did not fit forced in a heap at its end.
+- **What is not yet observed stands on the card's frame** (`PaintRoots`): the tray's symbols (one a
+  thing, each with its mind; folded with a count outside the frame when the ring runs out,
+  `FoldTips`) — **once the place has been seen whole**, as its picture is (`MapCanvas.PictureShown`,
+  the same `StripShown`) — down the sides a cell apart, then along the foot, then in the cells between — never on
+  the top, where the trunk leaves, nor on a line. **A way stands where its line meets the frame**
+  (`canvas.WayCells`), so the line runs on from it; there is no way symbol on a line any more, and
+  no far root. Each keeps its cell for the visit (`_slots`, by element or way key, while the card
+  does not move). Once observed it is a knot (`•`) there, and **a root runs to it inside the card**
+  over the picture (`PaintInnerRoots`): out of the base along its row, then along or up and down a
+  turn column of its own (the furthest turning nearest the base) and on to the knot, in half cells
+  on a dark ground. Pointed at, an unobserved tip shows the root it would have, dotted and gold
+  (`PreviewRootInk`), without moving the roots already there (`Rank`).
+- **Pointing lights the whole branch** (`LitChain`, `Lit`): the node or leaf under the pointer, every
+  branch down to the trunk, the trunk from that height down (`HoverStroke`), the root inside the card
+  to that element's knot, and — for anything of a way's tree — the way's line to the next card
+  (`LocationMap.LitWay`, set from a `WaySymbol` and from a node, stub, means, implement or content
+  of a way's tree). The violet tint does not take a lit line (`MapCanvas.IsLitLine`).
+  **The knot lights the whole branch of its observation** (`KnotSymbol`, `Lit.Whole`): pointed at,
+  the `•` on the frame lights everything that grew from what was observed there — every node and
+  every leaf of it, combs included — the trunk from where that branch leaves it, the root to the
+  knot, and a way's line. The knot is inverted and ticks as it is pointed at, names what was
+  observed ("the test rack", on the grey ground) and answers no click. `point knot <name>`;
+  `inspect map` reads `map lit spots=<n>`. `cli/system/tree_knot_hover.cli`.
+- **The labels are short, in every phase** (`LabelFor`): a symbol says the mind it would ask and no
+  more — its glyph says what a click does. A thing or a way, known or not: `Hunt` (a
+  known one used to add its name, `the cart · Hunt`, which crowded the label); a `?` or `⟐`: the mind; a speech: `Mind · to Listener`; an implement: the item's
+  name; a refused symbol: `Mind · refused`; the root: `fold all` / `unfold all`; the eye:
+  `look again`. The childhood labels the same way: the mind that remembers ("Childhood Reminescence")
+  and no more. The get-up labels the same way: it kept whole sentences (`observe · thing ·
+  Bushcraft`) to teach the clicks, and they read as noise beside every other screen.
+- **Every other card shows its tray and nothing else**, plain and dim (`_plain`, no lit ground).
+  **Only the current area answers**: `IsEnabled(WaySymbol)` needs the way's end to be the member's
+  area, a tray or content symbol the member's own area (`Within`), and `FoldedAway` asks `Elsewhere`. Walking (`click area`) to a known area is still free; it
+  changes the tree shown.
+- **The card's picture** (`LocationMap.PaintStrip`, the card's first `StripRows` = 9 rows of 12, the
+  card 26 wide): the area's scene picture (`AreaPictures.Strip`) reduced by its light to the four
+  middle dots of braille (`MiddleDots`: one char per cell, a dot a quarter, drawn as discs by the
+  atlas, `GlyphAtlas.RenderDots`), the brighter colour as the dots. Each picture cell's light is read
+  off its glyph's ink (`GlyphInk.Quarters`), boxed down to the strip, put through `StripGamma` and
+  fitted with the best of the 15 masks. It is drawn only for a visited area, and — where the scene
+  box opens by itself — only once its scene has been shown whole (`StripShown`,
+  `NarrativeController.StripShown`); before that, three dots. **An area seen on an earlier visit
+  carries its picture at once** (`_seenBefore`: the keys of `Scene.SeenPeriods` as the visit opens,
+  the mental map's), and with it the tips on its frame: coming back, the known cards are shown as
+  they were left and a click walks to them by the ways gone by (`TakenLinks`, also the map's), before
+  their scene is told again. `inspect map` lists `map picture <area>` for each card that has its
+  picture. `cli/system/known_areas_return.cli`. Darkened and greyed by the map
+  (`Faded`), never made more purple. Tree, roots and tips are drawn over it.
+  **The Chorography tab's map carries it too** (`LocationMap.Pictures`, `MenuStripRows` = 6 on its
+  18-wide cards), each visited card at **the hour it was last
+  seen** (`Scene.SeenPeriods`, the mental map's `SeenPeriods` by `AttachTo`, saved with the map),
+  not the hour the map is drawn for; the detail row and the routine icons sit under the name
+  (`nameRow + 2`). The narration's own map draws every card at the hour it is now.
+- **Contrast**: once painted the map is tinted (`MapCanvas.Tint`): every cell not taken by the tree
+  or the roots (`_taken`, `_keepTint`), not in a card's picture and not on the lit way is pulled
+  toward a violet at `MapLight`, the current card at `HereLight`.
+- **The tree grows.** Every stroke is a keyed path (`Grown(key, parent, length)`), drawn half cell
+  by half cell at `GrowRate` per second once its parent is whole, with a bright spark at its tip;
+  a node's symbol shows when its stroke arrives. A `GlyphTick` sounds while halves appear
+  (`TakeTick`, no closer than `TickGapMs`). New growth starts on a new node; the whole tree grows
+  again when the member or the area changes (`BeginGrowth`). The clock stops while a box or the
+  dice hold the screen (`GrowthPaused`) — but runs while a walk waits for the tree to go back in.
+- **And goes back in, before the walk.** When the area or the member changes, or the tree is folded
+  by its root, or **a walk sets out** (`HoldTree`, set while `_walk` stands), the tree drawn a frame
+  ago goes back into its base (`StartWither`, `PaintWither`): everything the tree draws is recorded
+  each frame (`MapCanvas.Recorder`), each cell ranked by its distance from the base along the tree,
+  and the cells furthest out vanish first, at `WitherRate` steps a second, ticking as growth does.
+  **The walker waits for it** (`AdvanceWalk` holds its first step while `Withering`, never longer
+  than `WitherWaitMs`), and the wither's clock runs while it waits whatever box is pending — a walk
+  hides the preview box, so a coda still being written (an emotion) once froze the wither and the
+  walk with it, for good. The tree
+  where the walk ends grows once the member stands there. The replay is paint only: it answers no
+  click, and it stands only where the tree now drawn does not. An element folded on its own is not
+  animated. Instant under `--cli` unless `--tree-growth` (`Config.Debug.TreeGrowthForced`), which
+  also gives walks their time (`InstantWalk`) — a `snap` after `--tree-growth` catches it mid-growth.
+
+**The trees are laid out, every frame, where there is room** (`MapTreeOverlay.Layout.cs`). Rows of
+cards stand `TreeRoom` apart (the map's layout is routed once and does not move as trees grow), but
+a tree is not confined to a box under its card: each node tries a few places off its parent — on its
+row first, then rows above and below, a little further out — and keeps the first where the node,
+the stroke joining it and its whole subtree fit (`Lay`, with a budget past which the rest is laid
+where it first fits). What is taken is a grid (`_occ`): the cards and the ring round them, the
+sections' edges and titles, the ways' symbols, the way out, and every tree laid before, notes
+included (`ReserveNote` holds the cells a note will be written in). A place among other nodes costs
+more (`Crowd`, two cells round, double for a symbol), and **no symbol stands within a row and two
+columns of another** (`Spaced`, `NodeCell`): siblings stacked a row apart, their links climbing side
+by side, read as one tangle, and a line seemed to end on nothing. Only where a branch fits nowhere
+with that air is it laid without it (`_loose`, the first try of `Force`), before being forced over
+whatever is there. `TreeRoom` is 14 rows for it (it was 9: a tree of four or five observations was
+packed into seven rows; the map pans). A card's elements branch off the stem under its
+root, rows downward; a way's tree off a stem from its symbol. When an element fits nowhere it is
+left out and the stem ends on `+N` — unless something under it still answers a click, in which case
+it is put where it must stand (`Force`). Nothing clickable is ever what is cut.
+
+**A tree crosses the map's lines and never runs along them.** `Open` lets a stroke through a cell
+of a line only at right angles (`MapCanvas.LineSides`), and no node stands on one. Where a branch
+crosses a line the branch is drawn over it and the line breaks for that one cell, as a road under a
+bridge (`Flush`); it used to be the other way, the branch passing under the line, which cut the
+tree and left the line whole. The
+marks of the ground (`MapGround`, `MapCanvas.IsGround`) are not obstacles: a tree draws over them,
+and clears a cell of them round itself.
 
 **A click on an observed element folds its tree away, and another brings it back**
 (`ThoughtNode.Folded`, `CanFold`). Folded, the element is drawn alone with `…` beside it
@@ -827,7 +961,8 @@ under the new element, so it is drawn, folded and read as part of it. A refusal 
 thing in an area is about no element and stays on the card, where the area's own root folds it.
 `cli/system/way_refused.cli`, `refusal_folds_with_element.cli`.
 
-**An area's tree has a root of its own, and a click on it folds the whole tree** (`RootSymbol`,
+**An area's tree has a root of its own, and a click on it folds the whole tree** (now the avatar at
+the tree's foot, see "One tree is drawn" above; what follows describes the older `⨀`) (`RootSymbol`,
 `Config.Symbols.MapRoot` `⨀`, `MemberMind.FoldedAreas`). It is drawn **in the trunk's own ink
 (`LineInk`) and on no lit ground** — the one clickable symbol without one (`Symbol`'s `RootSymbol`
 case): it is where the tree's lines start, not one more thing standing in the place. It was a gold
@@ -841,7 +976,7 @@ and `regions` in step with the screen. The area is the one the element stands in
 (`Locate`), so somebody who walks out of a folded area is seen again on the card they walked to. A
 way's tree hangs from its line and is no area's; what is not yet observed is the card's, not the
 tree's, and still answers. Per member, the screen's only, and not in the two opening phases
-(`AreaRoots`). Its label is "all I made of the test yard · fold". `cli/system/tree_root_fold.cli`.
+(`AreaRoots`). Its label is "fold all" (once "all I made of the test yard · fold"). `cli/system/tree_root_fold.cli`.
 
 #### One reconciler keeps the trees true
 
@@ -920,7 +1055,7 @@ INTERRUPT closes the conversation's screen on the press, so the standing it cost
 `dialogue_record_lost.cli` and `dialogue_record_interrupted.cli`.
 
 **The noetic rules in one place** (the reasons are in "The economy of a visit"): every observation,
-thinking, means, implement and speech costs a point, the roll costs none, and nothing is looked at for
+thinking, means, implement, speech and roll costs a point, and nothing is looked at for
 free; a successful act refills the acting member's pool then and there, a failed one does not; with
 no point left nothing answers but the way out and another member; a fight, a conversation or
 a menu hands back a full pool to every member standing where it happened (`ResumeNarration`); the
@@ -936,13 +1071,25 @@ for the plain way between neighbours as for a door. It used to be "a neighbour a
 and a member sent back to an area to look at something walked there by a way nobody had ever
 taken; two areas each reached by other ways are not thereby joined. A plain way never taken that
 leads to ground already stood on is an act like any other, and teaches what a new way back teaches
-(`IsNewWayBack`, the way-back lessons). **A path's passed areas are seen, not visited**
-(`AreaVisits.Move`): following a track used to record the areas it ran past as stood in and the
-plain ways between them as taken, so the player could then walk for nothing to a barn they had
-only gone by. The path itself is the way now known. A click on a card does it; so does acting on, or looking at, something in another
-area. It replaced the Go Back verb, which priced the same walk at a difficulty-2 roll and asked for
+(`IsNewWayBack`, the way-back lessons). **An area is visited or unknown, and only standing in it
+visits it** (`AreaVisits.Move`): following a track used to record the areas it ran past as stood in
+and the plain ways between them as taken, so the player could then walk for nothing to a barn they
+had only gone by. The path itself is the way now known. **A move that walks through other areas
+records only where it ends** — behind somebody followed, stalked or tracked, led to premises,
+presented: every area and way of such a walk used to be recorded, and LEAVE then walked back through
+rooms nobody had stood in, whose scene had never been told and whose card had no picture
+(`cli/system/leave_known_route.cli`). `BackReach` also enters only areas stood in, whatever recorded
+the way. There used to be a third state between them, an area *seen* (named and dimmed, no picture,
+no free walk), from a way looked at or a path followed past it; it decided nothing, and read on the
+map as a place visited. **And a free walk by a path goes along the path's own line**
+(`WalkTo`, `Leave`), as the act that followed it did: it used to be opened up into the areas the
+path runs past (`ThroughPaths`) and walked card by card through them, where nobody had stood. They
+are still weighed for whoever would stop the walk, and only a walk stopped in one goes into it.
+`cli/system/walk_path_not_through.cli`. A click on a card does it; so does acting on something in another area (an act thought of
+there). Looking at something in another area is not offered: the member walks there first. It replaced the Go Back verb, which priced the same walk at a difficulty-2 roll and asked for
 its destination on a second map. A move along a way *not* yet taken is still an act: a thought on
-the way's symbol and a roll. Thinking needs no presence; looking and acting do.
+the way's symbol and a roll. Thinking needs no presence; looking and acting do — and looking asks the member to be there
+already, not to be walked there by the click.
 
 **The walk stops where somebody would confront the walker, with no roll.** Every area on the way
 but the last is weighed as though the member stood in it (`ConfrontationAt`, the areas a path runs
@@ -968,13 +1115,16 @@ the trees nothing said who it was either.
 
 - **The frame** (`CardFrame.Confronted`, `MapTreeOverlay.PaintAlarm`): a double line one cell
   outside the card of every confronted member, in purple. Where a line of the map already runs
-  the line is kept and takes the frame's ink, so the frame is crossed and not cut; the tree's root
-  symbol and the ways' symbols are drawn after it, over it.
+  the line is kept and takes the frame's ink, so the frame is crossed and not cut. **It runs round
+  every symbol standing on the frame** (what is unobserved here, a knot, a way's end): it is painted
+  after the tree, and used to paint over the tips, so the wolf that caused the confrontation could
+  not be seen at all. The cells are taken before `Flush`, which forgets them.
 - **The beat** (`MapFrame.BeatLit`, `Config.NarrativeUI.ConfrontationBeatMs` = 450): the frame is
   bright purple on one half and dark purple on the other. **Only the ink changes** — the glyphs
   stand on both halves, so `dump` and `expect` read the same screen whenever they look.
 - **Whoever confronts beats with it** (`MapFrame.Confronters`, read in the painter's `Symbol`
-  ahead of every other ink): the root of their tree once looked at, else their symbol in the tray
+  ahead of every other ink, on a purple-black ground in place of the gold one): the root of their
+  tree once looked at and the knot it is rooted at on the frame, else their symbol in the tray
   — every anonymous symbol of their kind on that card, since a look at that kind lands on them
   first. A witness's `☺` beats purple like an enemy's `☹`: which of four people on a card is the
   one who will not let you leave is exactly what the screen did not say.
@@ -1065,37 +1215,66 @@ would stop them (see "Crime").
 **The narration is the whole screen.** `NarrativeUI` has no padding: the map, its header and its
 status row fill the terminal, closed by a rail down each side. `RunModeEnter` turns the world off for
 `LocationInteraction` and `GetUp` but keeps the sky: the terminal is square and the window is not, so
-the sky fills the margins, and inside the terminal it shows through every cell the map leaves empty,
-under a veil (`Config.NarrativeUI.SkyVeil`, black at 0.55: the narration's `Ground` and the map's
-`Canvas`). Cards, lines, sections and boxes keep their own grounds. Only `ChildhoodReminescence`
-turns the sky off too. `inspect overlay` reads `sky shows|hidden|off see_through=<cells>`. A visit used to
+the sky fills the margins. Inside the terminal the ground is opaque black
+(`Config.NarrativeUI.SkyVeil`: the narration's `Ground` and the map's `Canvas`), so the sky is seen
+round the map and never behind it; it was a veil at 0.55 once, and the stars read as noise under the
+trees. Cards, lines, sections and boxes keep their own grounds. Only `ChildhoodReminescence`
+turns the sky off too, and is played chromeless (see "The two opening phases"). `inspect overlay` reads `sky shows|hidden|off see_through=<cells>`. A visit used to
 be a window with the world turning behind it.
 
 **A menu a visit opens is drawn over the map, not over the world.** Dialogue, Trading, Crafting,
 Working and Gathering (`IsMenuOverMap`) are entered with the map captured first
 (`NarrativeController.RenderBackdrop`: header, map and status, no box, no hover), darkened to 0.38
 (`MapBackdrop.Capture`), and laid under every cell the menu leaves empty (`MapBackdrop.Under`, after
-each adapter's `Update`). The world stays off while it lasts, and the sky stays on. Entered from the world map — a
-routine's trade or work — there is no map behind, and the world shows as it always did.
+each adapter's `Update`). The world stays off while it lasts, and the sky stays on. A routine's
+menu is one of them: it opens over the narration's map, which the tree is kept off until it closes.
 
 **The scene box** (`NarrativeController.Scenery.cs`) opens by itself the first time the played
 member stands in an area at an hour this visit (`_scenesAsked`, keyed by area and `TimePeriod`): on
 arrival, after a walk or a move into a new area, after a wait that changes the hour, on a switch to a
-member standing elsewhere. It waits for the screen to be free (`ScenePending`: nothing busy, no
-popup, no out-of-points box, no phase transition). Not in the childhood, which is a memory and no
-place.
+member standing elsewhere. **Not after an hour an act lost or spent** (a failure that wastes time,
+anything else whose passage `CommitOutcomeResult` plays): the time box's passage is the look at the
+new hour there, as for the hour shortcut (`EndShift`). It used to be told again, and its picture
+dissolved from the old hour to the new a second time, right after the time box had. It waits for the screen to be free (`ScenePending`: nothing busy, no
+popup, no out-of-points box, no phase transition). In the childhood it opens once, on the first
+memory (see "The two opening phases"), and no eye opens it again.
 
 - **The picture** is the area's (`AreaPictures.For`, 160x80 in the room of 80x40, by the area's **type**; see the
   `area-art` skill), at the hour's light, seeded from the location id and the area's key so a place
-  looks the same on every visit. The get-up draws `AreaPictures.Sleeper` instead: a body asleep
-  under the lone tree. `ScenePicture` reveals it glyph by glyph over 2.5 s with a `GlyphTick` per
-  few glyphs (`TickScenePicture`), and **CONTINUE waits for it**: `PreviewSnapshot.Ready` needs the
-  picture whole, and a click while it is appearing finishes it (`FinishScenePicture`). Whole at
-  once under `--cli` (not `--record`).
+  looks the same on every visit, and in the country the factory built (`Scene.Cover`: a pond in a
+  forest or a jungle is drawn among trees, the same pond on a plain is not). The get-up draws `AreaPictures.Sleeper` instead: a body asleep
+  under the lone tree. `ScenePicture` reveals it glyph by glyph over 2.5 s, in steps of
+  `Config.NarrativeUI.RevealStepMs` (50 ms) with a `GlyphTick` each (`TickPreview`), and **the text
+  waits for it**: the scene's text is written once the picture is whole (see "The text on screen"
+  below). **Once that text is ready the rest of the picture is drawn twice as fast**
+  (`ScenePicture.Hasten`, `Config.NarrativeUI.PictureHaste`, from the glyph it had reached, still a
+  step a tick): ready is the segment's first clause said aloud, or, where nothing is said, its first
+  words written by the model (`PreviewPart.View`). The picture is the wait for the text, and it no
+  longer keeps a text that has come waiting the whole 2.5 s. CONTINUE waits for both
+  (`PreviewSnapshot.Ready`), and a click while either is behind finishes it (`FinishScenePicture`).
+  Whole at once under `--cli` (not `--record`, nor `--picture-reveal`).
+- **A place seen before at another hour is not drawn from the black.** Each telling writes the
+  hour into `Scene.SeenPeriods` (by area key; the mental map's, so it holds across visits); where
+  the box does not open by itself, standing in an area writes it (`SettleScene`). Told again at
+  another hour — a wait, or a later visit — the picture of the hour last seen is shown whole and
+  turns into this one cell by cell (`ScenePicture.From`, `CellSource`), in the time box's own
+  order (`ScenePicture.DissolveOrder`, which `TimePassageBox` now shares), over the same 2.5 s.
+  **After a wait it is neither**: the time box has just turned the place into its hour, and the
+  scene is told over the picture it ended on, whole (`_passedTo`).
+  `inspect scene` says which on each `scene told` line: `from=<Period>`, `from=black` or
+  `from=passage`;
+  `inspect mental-maps` counts the areas with an hour (`hours=`).
 - **The text** is written under the picture by a random observing mind of the played member
   (`SceneMind`: a general mind before a will, none the body can no longer carry), from
   `NeutralNarration.SceneOverview` — the area's context, the hour, one of its descriptions — or
-  `SceneWaking` in the get-up. **It costs no noetic point and puts nothing on the trees**: it is the
+  `SceneWaking` in the get-up. **Confronted where it is told, the scene is the confrontation**
+  (`NeutralNarration.SceneConfronted`, from `ConfrontationAt(area, _active)`): where and when, then
+  who stands in the way and why (an enemy meaning harm, no business on private ground, a witness
+  come for the member, a householder home to find them waiting), in place of what the place is
+  like. An enemy walking in after a failed act had a text (the outcome's), an enemy already there on
+  arrival had none, and the description of a den said nothing of the wolf in it. The confronter is
+  named as a sentence names them (`NpcPhrase`) and is still the tray's symbol: named, not observed.
+  `cli/system/scene_confronted.cli`, `scene_confronted_witness.cli`. **It costs no noetic point and puts nothing on the trees**: it is the
   look at the whole, not at any one thing, and no symbol is spent. It goes to the journal as an
   observation (`Chronicle`) on CONTINUE.
 - **The eye before the area's name reads it again, and opens it**: once a scene was told where the
@@ -1136,52 +1315,331 @@ puts the pointer on the eye before the played member's area name, `click scene` 
 because the box takes the screen one tick after a walk or a result frees it.
 `cli/system/scene_observation.cli`, `scene_observation_getup.cli`.
 
+#### The mind's picture: every text a mind writes is headed by it
+
+**Every modus mentis has a picture, and every text a mind writes is shown under it**: a look, a
+thought, a means taking an act on or refusing it, a will declining, an outcome, an emotion, a
+conversation's replies. 80x60 in half cells, in the room of 40x30 (`MindPictures`; see the
+`mind-art` skill for how they are drawn). It is the scene box's layout at the picture's size: the
+box is as wide as the picture (44), half the scene box's 84, so **the look at the whole place keeps
+the larger box**. Under it `MindTextRows` (16) rows of text at the least, where the scene box keeps
+`SceneTextRows` (9); a longer text grows the box downward rather than lose its first lines, which
+the scene box's auto-scroll would. It replaced a picture-less box of half the content's width and
+height with a progress bar.
+
+- **A fixed asset, not a generator.** A mind is drawn from its id (`Minds.Hash`), never from the run's
+  seed: the same picture in every run, like the sky. Sixteen minds are drawn by hand
+  (`art/mind/Bespoke.cs`); the rest are sigils (`art/mind/Table.cs`) — one symbol in a frame, a
+  concrete one (chains, open hands, a door, an anvil…) where the symbol alone would not say the
+  mind, never two symbols side by side; two long implements crossed are the one pairing kept (a
+  sword over a hammer for swordsmithing) — generated from `tools/mind_art/sigils.tsv` by
+  `draft_table.py`. **A new modus mentis needs a line there**, and
+  `--mind-art-audit` fails it until it has one.
+- **Begun with the mind, not its title.** `LlmPreviewSession.BeginPart(ModusMentis)` and
+  `BeginAccumulatingPart(ModusMentis)` title the part (`PreviewTitles.For`) and give it the picture
+  (`ScenePicture` with `Mind` set, `IsMind`); `PreviewPart.NextSegment(ModusMentis)` turns both to
+  another mind, which is how the replies of a conversation each show the mind voicing them. A part
+  begun with a string has no picture and keeps the plain box: what a person spoken to says, an
+  outcome no mind narrates ("OUTCOME"). The scene part is begun with a string and given the place's
+  picture.
+- **Shown as the scene's is**: revealed in steps with a `GlyphTick` each, the text written under
+  it only once it is whole, CONTINUE waiting for both, a click finishing whichever is behind
+  (`FinishScenePicture` in the narration, the first branch of `DialogueTreeController.OnMouseClick`
+  in a conversation, both `LlmPreviewSession.FinishShowing`), the rest drawn twice as fast once the
+  text under it is ready; whole at once under `--cli`. **The same
+  mind going on from the part begun before keeps its picture standing**, shown whole
+  (`LlmPreviewSession._lastMind`), within one session: an outcome and the emotion it stirs by one
+  mind are one picture, not two reveals (a thought begins a session of its own, so a look and the
+  thought after it are two).
+- **The text on screen is not the model's pace** (`TextReveal`, one per `PreviewPart`). The model
+  streams into the part from the moment it is begun, whatever the box shows, so a slow machine
+  loses nothing to the animation. The box writes what has come **a word at a time, each word a
+  `GlyphTick`**, never faster than `Config.NarrativeUI.TextMaxCharsPerSecond` (60) and never two
+  words closer than `RevealStepMs`; a slower model is shown as it writes. **A segment is not begun
+  on screen before the picture it is written under has finished appearing** — the picture draws,
+  then the text types, never both at once. Each segment of an accumulating part keeps the title
+  and picture it was written under (`PreviewPart._finalizedLooks`), so a conversation's replies are
+  shown each under its own mind's picture when the box reaches it, not when the model does: a
+  reply by another mind starts its picture from the black then, and its text after it.
+  `PreviewSnapshot.Written` is whether all that has come is shown; `Ready` needs it, and a click
+  while the text is behind shows the segment being written whole (`ShowSegment`), the next one
+  starting again at the pace under its own picture. `View()` advances it as the snapshot is read,
+  on the clock, under the session's lock. Instant under `--cli` (not `--record`); the CLI's
+  `preview=ready`, `advance` and `Busy` read `Ready`, so a `--record` waits for the typing as a
+  player does. `inspect picture` reads `written=`.
+- **A mind's text is said aloud, a clause at a time, and the voice is the pace**
+  (`src/audio/voice/`, `src/game/narrative/voice/`). A segment a mind writes
+  (`PreviewPart.Speaker`) is cut into clauses as the model streams it (`NarrationClauses`: after
+  `, ; : . ! ? … — –` and a space, a clause under three words held for the next), and each clause
+  is sanitized, flavoured and handed to the box (`ILlmPreviewSink.OnClause`) the moment its mark
+  arrives. `Voices.Speak` reads each in the mind's voice on one worker thread, in order (Piper's
+  libritts_r through sherpa-onnx, then `InnerVoice`'s effects), so the next clause is being made
+  while this one plays: the first words are heard a clause after the model began, not after it
+  finished. The segment's clauses are one `SpokenSegment` (pieces of `(Start, VoiceLine)`); it
+  waits for its first piece (`VoiceAllows`), and `TextReveal.Advance` shows each word as the voice
+  reaches it (`VoiceLine.CharsShown`, from the phrase timings the reading recorded,
+  `VoiceClip.Spans`). A clause begins once the one before is `Through`: said, and the pause after
+  its mark waited out (`StopPause` 0.30 s after a full stop, `PartPause` 0.16, `CommaPause` 0.10,
+  divided by the tempo). `VoiceOut` mixes every line still playing, so one clause's echo rings under
+  the next. A piece that fails is written at the reading pace, and an open segment with no piece
+  left waits for the model. `FinalizeSegment` reconciles the pieces with the final text (`Reconcile`:
+  a text cut short, a refusal that ended it early) and closes the segment. Voiced words make no tick.
+  **CONTINUE waits for the last word** (`Ready` needs `Written`). A click while the text is behind
+  shows it whole and the voice goes on to the segment's end (where a conversation's next reply
+  follows, only the clause being said is finished); CONTINUE stops whatever is still mid-word, with a 40 ms fade
+  (`StopVoices`), and leaves a finished line's echo to ring. **The music ducks** while a voice plays
+  (`VoiceOut.SpeakingChanged` → `AmbianceEngine`, ×`Config.Voice.MusicDuck`, held
+  `DuckHoldSeconds` after the last sample), and the asked-for volume is kept apart from the duck so
+  the Settings slider never fights it. Each mind's voice — speaker, pitch, speed, colours, echo,
+  delivery — is derived from its organs, moral level, memory type, temper (its `MindAffinities` row)
+  and what it is written to feel (its `EmotionTriggers`) (`MindVoices.For`, `MindVoiceDesign`), the
+  same in every run, and every mind is heard `Config.Voice.Tempo` (1.5) times faster than that (the
+  pauses divided by it, the model asked for `ModelSpeed` 1.8, since Piper's speed is not its pace: see
+  the constant). **Every mind has a speaker of its own**, written into the model's table of 904
+  speakers in a row no mind is read by: aimed on five traits (pitch, brightness, pace, liveliness,
+  breath; `SpeakerSpace`, generated by `tools/voice/speaker_space.py`), made from the nearest of the
+  206 screened speakers of `MindVoices.Pool` and given a step of its own. The sherpa-onnx runtime takes
+  a model by its path, so the table is written into a copy of the model in the local application
+  data's `cache/voice/` (78 MB, named by a hash of what was written: made once, made again only when
+  the voices change, the stale copy removed); where that fails the model is loaded as shipped and
+  each mind is read by the real speaker its own was made from (`VoiceModel`, `SpeakerTable`).
+  **The temper gives a delivery** (`VoiceDelivery`): pace, pauses, a pace that drifts from clause to
+  clause (`Voices.Speak`'s index, the clause's place in its text, between 0.8 and 1.25 of the
+  voice's own), a sentence's end bent down or up, and a tremor, a creak or a strain where it is
+  strong. **The persona gives a standing mood** (`VoiceMood`, one for each emotion humor, from the
+  humors its triggers produce and its temper), laid over the delivery as far as it is strong, and
+  never under 0.6 of it (`MoodStrengthFloor`: at 0.35 two thirds of the minds in a mood were heard
+  as in none): a mind that rages is heard angry whatever it says. The mood does three things: the
+  delivery and colours of its preset (`MindVoiceDesign.Presets`); a move of the mind's own speaker
+  on the five traits (`SpeakerShift`, applied **after** the base speaker is chosen, so the same
+  person is heard in the mood, not another); and the noise the model reads with (`Noise`: steady
+  for calm, sadness and hardening, rough for anger and craving, halting for fear, shame and sickness;
+  gladness the model's own, since a rough noise and a chorus made glad minds lose a quarter of their
+  words). **The noise is the model's, not the request's** (the VITS reader takes the speaker and
+  the speed a call, nothing else), so each of the three is a copy of the model loaded beside the
+  first (`VoiceModel.Noisy`, about 120 MB each: a render peaks at 708 MB with them, 342 without),
+  loaded by `Voices.Warm` in the background; keep the noises few. It follows the persona and never
+  the moment (the developer's choice, over a mood that followed what was happening); a third of the
+  minds have none and are heard by their delivery alone, and fear and anger are as strong as the
+  others. **A broken persona catches on its words**: the stutter (a grain repeated) and the holes
+  (`Colour.Stutter`, `Colour.Dropout`) are lent by `MindVoiceDesign.BrokenMinds` and nothing else,
+  by type, a degree each (dread, rage and blood lust come apart; superstition, gold fever, rote and
+  armoured wrath catch). The eyes, the teeth, the tail and the old memory once lent them, and a
+  third of the minds stuttered; the developer asked for it to mean a mind not whole. **Where it
+  catches is drawn afresh in each clause** (`VoiceProfile.Clause`, set by `Voices.Read`; the seed of
+  the stutter, the holes, the reverse and the wear is the voice's mixed with it): drawn once a voice,
+  every clause stumbled in the same places. **Twenty-two minds have a rare voice**
+  (`MindVoiceDesign.RareMinds`, by type, a `RareVoice` each; heard on the proposals page and kept
+  whole by the developer), an effect no other mind has: **backwards** (heresy, exorcism: a stretch of
+  a clause in two played reversed, `Colour.Reverse`, never more than 0.6 of it and only where it is
+  spoken); **chant** (chant, liturgy, hagiography, vigil: the pitch held near its own middle and
+  falling two semitones at the end, a psalm tone, `Colour.Chant`, a fifth under it and a little more
+  room; **it is the first colour**, and the organs' layer, swell and taps are taken off, or the held
+  pitch was smeared by the layers made before it and the words went to mush); **many voices**
+  (mimicry: each clause read by another speaker, `VoiceProfile.Voices`, its own and five minds' at
+  spread places of pitch and brightness, each at that mind's pitch); **possession** (clairvoyance,
+  mysticism, dreamlore: every clause read again under the voice by the mind furthest from it,
+  `VoiceProfile.Possessor`, a little slower and 90 ms ahead, at 0.4 of its loudness: at 0.6 two
+  fifths of the words were left); **worn tape** (lineage lore, relic lore, elegy, childhood
+  reminescence: a narrow band, hiss, and a warble or a drag of the tape in about one clause in two,
+  `Colour.Wear`); **underground** (gravesight, obsequies, sextonry, grave robbing: dark, a short
+  comb and a closed room, as through earth); **whisper only** (eavesdropping, stealth, smuggling,
+  sneak art: all breath, no voiced sound). They cost words: a recogniser heard 0.67 of them on
+  these minds without and 0.54 with, dreamlore falling to almost none and elegy to 0.28, which the
+  developer accepted. Possession and many voices read only with minds neither rare nor broken.
+  Chant, possession and underground take about half the clip's length to make, where most voices
+  take a third. `--voice-audit` checks every organ has a family and colours, every mind a free row,
+  the rows written (finite, apart), every broken and rare type a mind of the registry and none both,
+  no mind but a broken one catching on its words, and the rare colours, speakers and possessors on
+  their minds alone (`rare=` on each line). **Every mind then goes through one shared inner-voice
+  bus** (`InnerVoice.Bus`), which is what puts a voice inside the head rather than in the room. Round
+  the voice: a whisper of the same words, decorrelated between the ears so it sits round the head;
+  the mind's echo; a closed space the size of a skull; the room played backwards, **swelling into
+  each word** before it is said. In it: **breath** (part of the voice replaced by its own whisper)
+  and a tone heard from inside (a low shelf up, a high shelf down); under it, a **ghost** an octave
+  down. The layers round the voice are pushed down while a word is spoken, each by a duck of its own,
+  and the whisper and the space are kept under the words. One number sets all of it,
+  `Config.Voice.Inner` (1.5; 0 to 3, 0 being the bus as first made, `--voice-inner <x>` for one run;
+  2 was heard as right but a little strong, 1.75 as right, and it was lowered a little for the
+  words), **times how far inside the head the persona sits** (`MindVoiceDesign.Inward`, 1 to 1.5:
+  the unearthly, the hidden, the dark, the dead and the sacred further in; most minds 1).
+  Two lessons are in it. With every layer ducked by 0.8 the voice was a dry, practically mono voice
+  whenever it spoke (L-R correlation 0.994), and a mind with few colours of its own sounded like
+  somebody standing in the room. Keeping the stereo layers under the words did not cure it (heard at
+  1.6 as "too much like before"), because width is lost on one speaker. What cured it is the three
+  layers a single speaker carries: the breath, the swell and the ghost. They cost: at 2, words
+  heard by a recogniser fall from 0.86 to 0.73, mostly to the breath and then the swell (the ghost
+  costs none, measured by turning each off); the minds come out about 15% less distinct; a voice takes
+  0.3 of its length to make, not 0.2. **The swell needs room before the first word**:
+  each clip begins 0.14 s early (`VoiceClip.Lead`, its spans moved with it), and `VoiceLine.Through`
+  takes that lead off the pause after the clause before, so the reading is no slower. **Played at `Config.Voice.BaseGain` (0.6) times the
+  Settings VOICE slider** (`UserSettings.VoiceVolume`), and only while the Settings VOICE switch is on
+  (`UserSettings.VoiceEnabled`; `Voices.Enabled`), which `--voice` overrides for one run. On in play,
+  off under `--cli` and `--record` unless `--voice`; `--no-voice` turns it off. Without
+  `models/voice/` the minds stay silent and everything is as before. **The scene box is said too**:
+  `TellSceneAsync` gives the part its mind as `Speaker`, so the look at the whole place is read in
+  that mind's voice (the scene opened again from the eye is not). What is not said: a part no mind
+  writes (a person's line, an outcome no mind narrates). `inspect voice` (`pieces=` is the clause
+  count), `wait hold`, `cli/system/voice_paces_text.cli`.
+- **Nothing judges the text but a list of words.** A text a mind writes goes through
+  `TextSanitizationPipeline.Sanitize`, which is `ForbiddenWordsDictionary.Apply` (Layer 1: a
+  hand-written table of anachronisms and their period words) and nothing else, synchronously, a
+  clause at a time. There were two more layers, a named-entity recogniser for real-world names and a
+  spotter of anachronistic terms, and a hit on either sent the whole text back to the model in a slot
+  of its own to be rewritten: a second generation before the text could be shown, and before the first
+  word could be said. They are gone with their tables (`SpottedTerms`, `CommonWordLexicon`); a word
+  that slips through is added to the list (`--forbidden-words-audit`, `--forbidden-words-scan`).
+  An observation that addresses "you" or claims to be the person observed still ends before the
+  offending clause (`PersonaRewriter.LeavesTheObservation`), and the neutral text stands in when
+  that leaves nothing.
+- **Every step and every word ticks, and nothing cuts a tick off.** A picture used to tick when
+  28 ms had passed since the last tick, which at sixty frames a second missed one step in two, and
+  the text used the hover tick on a frame new text streamed in, a burst at a time; and on Windows
+  every tick went through WinMM `PlaySound`, which plays one sound at a time, so a hover or a click
+  cut the ticks off and a tick asked for while the last was queued was lost. A step is now a tick
+  (`ScenePicture.TickDue`, a step showing nothing but blanks excepted), a word is a tick
+  (`TextReveal.TickDue`), and the tick plays on a waveOut voice of its own (`GlyphVoice` in
+  `UiSfxPlayer.cs`, four buffers in rotation, `PlaySound` only if it cannot be opened; `log.txt`
+  says which, on a line starting `[sfx] glyph tick:`). The OpenAL backend already had voices of
+  its own. **The tick is the hover's own sound** (`GlyphSamples`): it was a 7 ms tick of its own,
+  11.6 dB under the hover, and under the music and the loading wash nobody heard it — the one tick
+  a player heard from a box was the hover the text used to play. `--export-sfx` writes it as
+  `glyph.wav`.
+- **Drawn off the main thread.** A picture takes some tens of milliseconds (a few up to 200 in
+  Release); the parts are often begun on the main thread, before an `await`. `AdoptScene` hands
+  every member's minds to `MindPictures.Warm`, which draws them on a thread of its own; the cache is
+  per mind (`Lazy`), so two minds draw at once and a second ask waits for the first. The kit keeps
+  no state outside its canvas for that reason, and the audit draws every mind in parallel, twice,
+  to catch it.
+- **`SceneBoxUp` asks for a place's picture** (`Picture is not { IsMind: true }`): a scene's title is
+  a mind's title, and the part after it by the same mind used to read as the scene box still up.
+- **The Memory tab shows it too, as a vignette.** A held mind's detail box carries its picture in
+  the top-left corner of the right column, the description running on its right and under it as
+  text round a figure (`MemoryPanelRenderer.RenderVignette`): brought down as an area's picture is
+  to a card of the narration's map (`MindPictures.Vignette`, `AreaPictures.Reduce`: braille dots,
+  16x12 cells of the half-cell layer whatever `--area-art-coarse` says, the whole picture, not a
+  band), its light first spread over the whole range (`stretch`, a mind's picture being a lit motif
+  on a dark field that averaging sinks into it; never lifted more than two and a half times, or an
+  all-dim field drowns its motif). Framed by the box's own rules: the rule under the title over it,
+  the column divider on its left, a rail on its right rising into that rule, a short rule under it
+  joined to the divider. The longest description takes
+  17 of the column's 20 rows round it. `cli/system/memory_vignette.cli`.
+
+`inspect picture` reads whichever preview box is up, a conversation's or the narration's:
+`picture box=mind|scene|plain|none title= of= mind= size= cells= caption= revealed= complete=
+written= ready= hastened=`. `cli/system/mind_picture.cli`, `mind_picture_dialogue.cli`,
+`picture_haste.cli` (`--picture-reveal`).
+
+#### The legend: a cartouche at the map's foot
+
+The narration's map carries its own legend (`NarrationLegend`), drawn after the map and before any
+box, in its bottom-left corner as an old map keeps one: a double frame with a fleuron at two corners
+and " ❧ legenda ☙ " in its top edge, and every symbol with one word ("you", "thing", "think",
+"means", "won", "refused"…), read down four columns. It is drawn in inks that sit **under** the
+map's own — a dim gold glyph, a dark grey word, a dark frame on a near-black ground, the three that
+mean loss or an enemy in a dark purple — so the cards and what a click acts on stay what the eye
+finds first. It draws the very `Config.Symbols` glyphs the map does; a new kind of symbol on the map
+wants a word in it.
+
+- **The letters a known way wears (D, S, P, C, W, X, ^, I) are not in it.** A way is clicked on its
+  line, whatever its letter, and the pointer's label says what it is.
+- **A routine is one entry, whatever its kind**: one letter (`B`) on the plate every routine icon
+  stands on (`Entry.Plate`, drawn on the map's ground), the word "routine". The letter on the card
+  says the kind (H, B, S, C, W), and the label says the rest.
+- **It stays while the pointer is over it**: the trees grow upward and the map's foot is mostly
+  empty. The pointer over it is over nothing of the map it covers (`NarrationLegend.Under`, read in
+  `OnMouseMove` and `OnMouseClick`): no hover, no label, no click. Something that does stand under it
+  is reached by panning the map (the arrow keys); the CLI's `point` and `click` pan a symbol or a
+  card out from under it by themselves. It used to go while pointed at, which flashed it away
+  whenever the pointer crossed the foot of the map. **It goes while a box holds the map** — the dice, the time box, the preview, a result,
+  the scene opened again, the out-of-points box — or the reading box at the foot holds what the
+  pointer is over: the legend is for reading the map, and drawn under a box it showed in fragments
+  round its edges. `inspect map` reads `map legend=shown|hidden`; `point legend` puts the pointer
+  on it (`map hover-card=none`, no label). Not in the childhood, whose screen is the memory alone. **`expect` leaves out the cells it wrote**
+  (`NarrationLegend.Drawn`, `Holds`): it names every symbol, so `expect ⊘` or `expect-not ①` would
+  otherwise be answered by the key and not the map. `expect-legend` reads them too.
+  `cli/system/narration_legend.cli`.
+- It replaced a legend on the pause menu, shown only when the menu was opened over a narration —
+  where nobody looks while reading the map.
+
 #### The two opening phases
 
-Childhood and get-up are played on the same place: the `RestingPlace` (`AreaName` "Under the Tree",
-`SectionName` "The Plain"), built once by `ReminescenceSceneFactory` and once by
-`GetUpSceneFactory`, with no way out. They are the first two screens a player meets, and each
-teaches one thing.
+They are the first two screens a player meets, and each teaches one thing. The get-up is played on
+the `RestingPlace` (`AreaName` "Under the Tree", `SectionName` "The Plain", built by
+`GetUpSceneFactory`); the childhood on a `MemoryArea` of its own for every memory (`AreaName`
+"A Memory", `SectionName` "Childhood", `StableKey` `memory` for all of them, built by
+`ReminescenceSceneFactory`). Neither has a way out.
 
-**"Myself" is an element of that place** (`Scene.GetUp.SelfPointOfInterest`). It *holds* what each
-phase is about, exactly as a container holds its contents (`SelfPointOfInterest.Holds`,
-`ContentsOf`): the fragments of the memory at hand in the childhood, the three facets of exhaustion
-in the get-up. **What it holds is unnamed until it is looked at** — `observe · a memory`,
-`observe · a sensation` (`SelfPointOfInterest.Holding`, `UnnamedHolding`) — because a memory is not
-known before it comes back, whatever it hangs from: the later memories' fragments hang from a
-fragment, not from "myself", and used to be named at once for it. **Which of them is looked at is
-the mind's choice**, as for anything a container holds. A script still names a fragment
-(`click observe "a scream"`), which pins that one observation to it.
+**"Myself" is an element of the get-up** (`Scene.GetUp.SelfPointOfInterest`). It *holds* the three
+facets of exhaustion, exactly as a container holds its contents (`SelfPointOfInterest.Holds`,
+`ContentsOf`). In the childhood it is there too but never drawn (`Unobserved` skips it): it is the
+anchor the first memory's fragments are held by. **What a memory or a body holds is unnamed until
+it is looked at** — under the pointer the mind alone, in both phases (`SelfPointOfInterest.Holding`,
+`UnnamedHolding`, still what a text calls it) — because a memory is not known before it comes back, whatever it hangs from.
+**Which of them is looked at is the mind's choice**, as for anything a container holds. A script
+still names a fragment (`click observe "a scream"`), which pins that one observation to it.
 
-- **Childhood: one tree in the dark** (`MinimalScreen` → `LocationMap.Bare`, `MapFrame.Minimal`,
-  `NarrativeUI.Blackout`). The screen is black to the window's edges: every terminal cell opaque,
-  no border, header or status row (`Chromeless`; the line that says a mind is at work stays), and
-  the sky and the world not drawn at all (`GlyphSphereCore.SkyRenderEnabled`, set with
-  `WorldRenderEnabled` in `RunModeEnter` — the terminal is square and the window is not, so the
-  stars showed in the margins whatever the terminal painted). Only the ☰ is left, because a script
-  and a mouse both pause by it.
-  - **It opens on one symbol**: "myself", unobserved, drawn as the protagonist is (`PaintMinimal`,
-    label `observe · myself`). Looking at it does not describe it: the observing mind is given
-    `NeutralNarration.Awakening` to put in its own voice (`SelfPointOfInterest.Awakening`,
-    read in `ObservationController.DescribeAsync`) — who they are is lost, the childhood is what is
-    left, it must be reached for. **That wording was chosen by trial against the shipped model**
-    (its doc comment has what was tried and why the others lost); change it the same way, with
-    `tools/prompts/prompt_lib.py` and the childhood persona, not by taste. The opening phases never refuse.
-  - **Every memory grows the same tree.** Each memory is still a scene of its own
-    (`ReminescenceSceneFactory`: its fragments, its lines for the narrator), but `ReplaceMemory`
-    keeps the roots across `AdoptScene` and the next memory's fragments hang from the fragment
-    just remembered (`_memoryTip`; `MemoryHolder` is that, or "myself" for the first memory).
-    `Locate` answers the holder as where the remembering is done and `ContentsOf` gives it — and
-    only it — the fragments of the scene at hand. So the tree gets a row deeper and a cell further
-    right with every memory: `☻─◆─¶─○─✓`, and under it `└◆─¶─○─✓`, and so on.
+- **Childhood: the ordinary narration, kept to the memory alone** (`Remembering` in
+  `NarrativeController.Screen.cs`). The same map, tree of thoughts, preview box, result box and
+  scene box as a visit, with everything else taken off:
+  - **One card, all picture** (`LocationMap.PictureOnly`): 26 by 13, the picture's own two to one,
+    with no name band, no section panel round it and no ground marks. The picture is `MemoryArt`
+    (`kinds/Memory.cs`, see the `area-art` skill): abstract, a kaleidoscope, a vortex, marbling or
+    ripples, seeded by the one key every memory's area shares (`ReminescenceSceneFactory.MemoryKey`),
+    so the whole childhood is one picture: a memory reached for grows the tree on it and changes
+    nothing else.
+  - **The canvas reaches past every edge of the screen** (`LocationMap.CanvasMargin`, 40 round a
+    card that is all picture, against 4 on any other map). A map of one card was the card and a
+    margin of 4, and the childhood's tree, which climbs a branch further with every memory, outgrew
+    it: a branch laid where nothing fitted was put off the canvas, its symbol never drawn and its
+    line running on to nothing. Nothing of a section is kept off either (`BuildGrid`), since none
+    is drawn. `Force`'s blind placement is held inside the canvas on every map, and a parent at
+    the edge turns its child back the other way (`InCanvas`). **Every loop that walks a link from a
+    node to its child tests which side it is on** (`(to - x) * step > 0`, never `x != to`): a child
+    held behind its parent by that clamp made `LinkHalves` add cells for ever, and the anvil's
+    result box took the game down at 7 GB (`cli/verb/use/`).
+  - **The avatar stays on the middle of the screen** (`LocationMap.Pinned`): every render puts the
+    card's middle, where the one remembering stands, on the terminal's middle cell, and the pad is
+    neither drawn nor answered, nor do the arrow keys pan.
+  - **Chromeless** (`NarrativeUI.Blackout`): every terminal cell opaque black, no border, header,
+    status row or legend (the line that says a mind is at work stays), and no ☰
+    (`MenuButtonShown`; Escape still pauses). The sky and the world are not drawn at all
+    (`GlyphSphereCore.SkyRenderEnabled`, set with `WorldRenderEnabled` in `RunModeEnter` — the
+    terminal is square and the window is not, so the stars would show in the margins).
+  - **The first memory's fragments are its roots**: tips on the card's frame, as anything unknown
+    in a place is, but **spread all round it, the top included** (`MapFrame.TipsAllRound`,
+    `Spread`: each next cell as far from those before as the ring allows), not down the sides first.
+  - **The first memory opens the scene box, and no other** (`SceneOpensBySelf`; `ScenePending`
+    asks nothing once `_memoryTip` is set): with `NeutralNarration.Awakening` — who they are is
+    lost, the childhood is what is left, it must be reached for. Each later memory used to open it
+    again, with a new picture and a text of its own, which read as arriving somewhere new; now the
+    card already carries its picture (`StripShown` counts the first scene told for every memory)
+    and only the tree grows. **The Awakening wording was chosen by trial against the shipped
+    model** (its doc comment has what was tried and why the others lost); change it the same way,
+    with `tools/prompts/prompt_lib.py` and the childhood persona, not by taste. There is no eye to
+    open it again (`EyeShown`): the card has no name to stand before.
+  - **Every memory grows the same tree.** Each memory is a scene of its own (its fragments, its
+    lines for the narrator), but `ReplaceMemory` keeps the roots across `AdoptScene`, and they are
+    all kept on one card (`MapFrame.HereKey` = `MemoryCard`: the tree's growth and the tips' slots
+    are keyed by it, not by each memory's area, so nothing withers between memories). The next
+    memory's fragments hang from the fragment just remembered as its contents (`_memoryTip`,
+    `MemoryHolder`; `◇` on the tree): branches unlocked by remembering, the trunk climbing one
+    branch further with every memory. `ContentsOf` gives them only once the memory's picture has
+    been shown whole.
   - **What is behind is a record.** Its elements are of scenes that are gone, so nothing of it is
     located: no `?`, no fragment of an old memory to look at, and an act left waiting on a fragment
     that was not the one remembered is `Lapsed` in `ReplaceMemory`. The texts stay to be read under
-    the pointer. That is the sequence of memories kept as it was, without clearing the screen.
-  - "Myself" is looked at once: every memory's scene has one, and `Unobserved` skips it while the
-    tree has a "myself" root. It used to be rooted from the start by `StandMyself`, undrawn.
+    the pointer. **What led nowhere is bygone** (`Bygone`, `SettleBygone`, weighed as each memory
+    closes): a fragment that was not the one remembered with all that was made of it, and under the
+    one remembered a thought that came to no remembering and a lapsed act. It is drawn grey, and the
+    pointer neither inverts it nor lights its branch, nor ticks (`MapFrame.Bygone`); its label and
+    text are still read. `inspect trees` adds `bygone=yes`; `point node <name>` puts the pointer on
+    any element or act of the trees, a record included.
+  - **The labels are short, as in a visit** (`ShortLabels`, `ByLook`): a fragment, a `?` or a means
+    says only the mind that would answer, "Childhood Reminescence"; an act says its text.
   - **A will is not asked here** (`Askable`, behind `ObservingMinds` / `ThinkingMinds`): a will
-    looks and thinks toward what it wants in a place, and a memory is no place.
+    looks and thinks toward what it wants in a place, and a memory is no place. The opening phases
+    never refuse.
   - **The hand-over to the get-up is struck, not swept**: `SetMode` fires `GameEventType.Hit` — the
     blow landing in a fight, the loudest sound and hardest dither pulse there is — in place of the
     `Transition` every other mode change gets. It is the first sight of the sky, the plain and the
@@ -1207,7 +1665,7 @@ skill for the whole of it):
 | `click think <name\|last> [with <mm-id>]` / `click speak <name> [to <member>] [with <mm-id>]` | the stubs of an observed element: the first `?` (or the named mind's, or the named mind thinking the best offer when it has none of its own); a speech mark is to one companion, the first within hearing when none is named. `last` names whatever the played member's trees took in last (`_lastRooted`) |
 | `click means [<mm-id\|n>]` | asks a means beside the latest open thought to carry its act out: the first, or the one named |
 | `click act <n\|word>` | rolls a waiting act, by position or by a word of its text or its verb id. Free. Prefer the word once more than one act waits: a combined act leaves the uncombined one waiting beside it |
-| `click tool [<item\|n>]` | reaches for an implement beside the latest waiting act: the first, or the one named by item id |
+| `click tool [<item\|n>]` | reaches for an implement beside a waiting act, or growing from the refusal of an act that needs one (those first): the first, or the one named by item id |
 | `point dialogue <who\|last>` | puts the pointer on a conversation kept on the trees, by whom it was with (name, role or archetype id) or the latest: its replies, its ending and its chips are then on screen for `expect`. `inspect trees` prints `dialogue with=<archetype> ending=<word> replies=<n> chips=<n>`, `inspect texts` a `text dialogue reply "…"` and a `text dialogue chip "…"` line each |
 | `click root <area>` | the root symbol under an area's card: folds the whole of that area's tree away, or unfolds it. `regions` lists `click root "<area>"`, with `(folded)`; `inspect trees` says `area_folded=yes` on the elements under it |
 | `click fold <name>` | folds an observed element's tree away, or unfolds it. What is folded is not listed by `regions` and answers no click; `inspect trees` says `folded=yes` |
@@ -1230,7 +1688,8 @@ asserted with `expect-state texts <fragment>`. State assertions compare **with d
 ignored on both sides** (`CmdExpectState`): the inspect lines put quotes round names and the
 tokenizer strips an assertion's own, so `area="Test Yard"` could never be asserted on as it reads.
 Naming an observed container in `click observe` asks for whatever it holds first (`click observe
-Myself` — which in the childhood means the memory at hand even once it hangs from a fragment), and a recording (`--record`) refuses a name nobody has learned (`CliFindSymbol(…,
+Myself` — which in the childhood means the memory at hand: the first of its fragments, on the
+card's frame or under the fragment remembered last), and a recording (`--record`) refuses a name nobody has learned (`CliFindSymbol(…,
 playerOnly: true)`) — on camera an unknown thing is clicked by its kind. `advance` drains the preview and the time box and
 **stops at the result box**, which is what lets `expect SUCCESS` and the chip expects read it.
 
@@ -1323,8 +1782,8 @@ best fit anywhere, one that beats another everywhere, and refusal rates outside 
 All of it is `NarrativeController.Pairing.cs`. **Pairing is `MindPairing.Assign`, in three steps**:
 every element takes its best-fitting mind, duplicates allowed; a mind not yet chosen that fits an
 element above `Fit.VarietyFloor` takes it from a mind chosen several times, so a card is not five
-symbols of one mind; and a will with a way through the place takes the element its path begins on
-(`Pairing.ByWill`), since a will that never appeared could never be followed.
+symbols of one mind; and a will takes, for each of its courses that begins in the area, the element
+the course begins on (`Pairing.ByWill`), since a will that never appeared could never be followed.
 
 **The coded rules rank before the fit, never beside it.** `MindRules` gives every candidate a
 `Standing` — `Barred`, `Open`, `Favoured` — from the rules of choice (discretion under a witness,
@@ -1352,8 +1811,8 @@ a refusal still leaves another to ask. The two opening phases never refuse: thei
 only way onward.
 
 **What is asked of whom is on the symbol.** Pointing at a symbol names the mind that would answer
-("observe · a thing · Keen Eye", "think about the cart · Greed", "carry it out · Finesse"), so the
-persona is the hint of what the text will be. A thinking symbol names the mind only: the act is
+— while exploring the mind's name alone ("Keen Eye", known or not),
+the symbol's glyph saying what a click does — so the persona is the hint of what the text will be. A thinking symbol names the mind only: the act is
 learned when the thought is written.
 
 **Two checks, neither an LLM.** `--fit-audit` (rows present, balance) runs with the audits.
@@ -1409,8 +1868,8 @@ opaque beyond, replanned once the purchase has changed the scene). The implement
 made for it** (`Item.MadeForVerbIds`, `ToolIdsFor`): a ring of keys is a tool made for `unlock_door`, so
 a will to open a lock goes for the keys on the gatehouse pegs. **An implement never refuses a will: the tool is checked on the click and nowhere else.** Fetching one is a course the
 plan prefers, never a condition. When none can be had in the place the way is planned bare-handed (`ActionPath.Unarmed`, a second
-search), goal and tool-required steps alike, whatever the body carries; and an act the will wants that is offered right here is
-taken as it stands in `PathThrough` and `ShortestThrough`, even while the plan means to fetch something for it. `RequiredToolRule`
+search), goal and tool-required steps alike, whatever the body carries. `PathThrough` (the lesson audit's) also takes an act the
+will wants that is offered right here as it stands, even while the plan means to fetch something for it; a will's course does not. `RequiredToolRule`
 asks for the tool on the roll, and the fit scores what is handed over. A narrower rule (d675c418, only with something carried
 that could serve) left Butchery with nothing to say about a boar in front of an empty-handed body, which read as a bug. Nothing else is modelled, so a path never passes a fight or loot, and passes only the two
 conversations whose success is known in advance: `ask_to_use_workshop` (the leave, `PoV.PlannedLeave`) and
@@ -1438,25 +1897,36 @@ gives the view's elements in `Scene.View`'s order and `Offered` interleaves the 
 same order, so the first goal met is the one it always was — the will audit read identically, in a third
 of the time.
 
-**The plan keeps one path; a will accepts any equally short one.** When several things are equally
-near — two people to strike — the search commits to whichever it reached first, and accepting only
-that one made the will refuse the other as "not on the way" (a playtest: Pugilitas refusing to strike
-the old man at the well because its plan had settled on the tailor). `ActionPathPlanner.PathThrough`
-takes what an object offers and returns the path through it: the plan's own first step, an action the
-will wants when the goal is reachable here, an implement obtained in the same place when the plan's
-first step obtains one, or a move or a wait after which the goal is as near as the plan says. Matching
-is `SameAction` (verb type, target id, variant), since observations and the planner expand their own
-`VerbAction`s. **A will's sentences name the person a step acts on** (`NeutralNarration.WillStep`,
-`NpcPhrase` in place of the verb's first pronoun): "I must attack him first", said of someone else in
-the room, named the wrong man and the rewrite made nonsense of it. `cli/system/will_equal_paths.cli`.
+**One course per target, from the nearest area the body walks to for nothing.** Walking by known
+ways is free, so every area the member could walk to is as near as the one they stand in, and a will
+offered in each of them was one want drawn on every card of the map. `ActionPathPlanner.Course` plans
+each target once, from all of those areas at once (`KnownReach` of where the member stands, that area
+included, every one a start of the search at depth 0): the course begins in the area nearest the
+target in acts (`ActionPath.Start`, the area of its first step), and between areas equally near, in
+the one first in an order hashed from the area's `StableKey` and the target (`StableHash`, FNV-1a, the
+same in every process) — a choice made once and the same from wherever the member stands, not the
+scene's first area every time. **The will is offered on that course and nowhere else**: in the area it
+begins in, on the element its first step is taken on (`WillPriority.CoursesFrom`, `Begins`). A will
+with several targets may stand in several areas, one course each; two targets whose courses begin on
+the same element are two `?` there. The courses are planned again when the scene changes
+(`Forget()`, from `ReconcileTrees`: an outcome, an hour, a walk, a member switched), so a way newly
+gone by can move a course to the area it now leaves from. It replaced a plan from the member's own
+area plus "any equally short way" through each object (`WaysThrough`, `ShortestThrough`,
+`Config.Narrative.WillMaxPathSteps`), under which two people to strike were both on the way and a will
+appeared on every card from which its goal was within three acts. `inspect will` lists every course
+(`will-course <id> … from="<area>"`) after the nearest. **A will's sentences name the person a step
+acts on** (`NeutralNarration.WillStep`, `NpcPhrase` in place of the verb's first pronoun): "I must
+attack him first", said of someone else in the room, named the wrong man and the rewrite made nonsense
+of it; and a refusal names what it was asked about as a sentence names it (`NameOf`: "the old man",
+never his proper name). `cli/system/will_course_area.cli`, `will_equal_paths.cli`.
 
 **`WillPriority` (rules/choice/WillRules.cs) is every narrowing, exploration only** — childhood and
 get-up have one verb each:
 
 | where | what |
 |---|---|
-| observation | `DecideLook`, ahead of the fit. A will is paired with the element its path begins on (`Pairing.ByWill`) and looks at it with the path as its reason (`WillObservationReason`). Named by a script for another element, it refuses naming the step (`WillObservationNotThisWay`), or saying the place holds no way at all (`WillObservationNotHere`) |
-| thinking | `ThinkClaims`, over every target: `WillPriority.WaysOn` → `ActionPathPlanner.WaysThrough` takes, per action the object offers, the shortest path beginning with it, keeps those of at most `Config.Narrative.WillMaxPathSteps` (3, goal included) or as short as the place's shortest, and of those only the least length. The will claims those acts ahead of any general mind's fit; **the ledger applies**, so a second thought takes the next way. When two wills want the same act, the one with the shorter way through it claims it, then the one more drawn to it. A will has no `?` on an object that offers it none; named there by a script (`with`), it says what it wants and that this does nothing for it (`WillDeclinesAsync`), a refusal for a point. Named where another will holds the `?`, it thinks of its own way |
+| observation | `DecideLook`, ahead of the fit. A will is paired with the element a course begins on, in the area the course begins in (`LookClaims`, `Pairing.ByWill`), and looks at it with the course as its reason (`WillObservationReason`). Named by a script for anything else — another element, or the same element in another area — it refuses naming its nearest course (`WillObservationNotThisWay`: "…what I want is to unlock the door, and that is not this" when the course is that one act, "…begins elsewhere, for I must … first" otherwise), or saying the place holds no way at all (`WillObservationNotHere`) |
+| thinking | `ThinkClaims`, over the courses that begin in the member's area: the will claims the first step of each that the element offers, ahead of any general mind's fit. **The ledger applies**: a step thought of once is not thought of again while the course stands (a wait on its hour included), so a second thought on the element offers the will nothing. When two wills want the same act, the one whose course is shorter claims it, then the one more drawn to it. A will has no `?` on an object that begins none of its courses; named there by a script (`with`), it says what it wants and that this does nothing for it (`WillDeclinesAsync`), a refusal for a point |
 | means | **only the act it wants**: a will with Action is `Favoured` for it, stands first beside the thought whatever a means pin says (unless a rule bars it), and never refuses its own path (`WillActionNeverRefusesItsPathRule`). A step on the way has its means ranked like any act's, the will among the candidates, speakers first for a conversation |
 | speech | **not narrowed.** A will may bear Speaking and then replies in every conversation, whatever its target; without it, in none |
 
@@ -1573,13 +2043,16 @@ only `anglery` wants it.
 
 | | |
 |---|---|
-| `inspect will` | every held will's plan: `steps=`, `first=`, `goal=`, `target=` (a person by archetype id), `tool_step=`, `aim=<k>/<n>` (which target, in declaration order) and `purpose="…"`, or `steps=none` |
+| `inspect will` | every held will's nearest course, `will <id> steps= first= goal= target=` (a person by archetype id) `from="<area>"` (where it begins) `tool_step= aim=<k>/<n>` (which target, in declaration order) `purpose="…"`, or `steps=none`; then one `will-course <id> …` line, of the same form, per target that can be reached |
 | `--will-audit [out.json]` / `--will-trace <id> [location]` | coverage, related coverage and breadth per will; why one has or lacks something to do |
 | `--will-lesson-audit` | every object that teaches a will and that the will refuses |
 | `cli/system/will_lesson_object.cli` | archeology plans to examine the petroglyphs that taught it, one step from the Dry Wash |
 | `select mm <id>` | the memory panel's detail box for a held modus mentis, which lists a will's targets under "Wants" |
 | `cli/system/will_path.cli` | plan, an observation made with the path as reason, the walk carried out by a judged means (pinned to Woodcraft), the unlock by the will itself |
 | `cli/system/will_refuses.cli` | not this way (names the step), and not in this place (only leaving offers it) |
+| `cli/system/will_course_area.cli` | a course begins in the area nearest its target: a yard newly gone by moves lockpicking's course out of the field, so the field offers it nothing and the yard's door does |
+| `cli/system/will_equal_paths.cli` | two people equally near to strike: the course goes for one, and the other is refused |
+| `cli/system/will_detour.cli` / `will_no_duplicate.cli` | a will asked about what begins no course of its own; a step not thought of twice |
 | `cli/system/will_step_retry.cli` | a step on the way refused by one means, carried out by the next beside the thought |
 | `cli/system/will_nearer_target.cli` | of several targets the nearest is taken, whichever it is in the list |
 | `cli/system/will_buys_weapon_in_city.cli` | brawling, with nobody hostile in a city, plans to buy a weapon |
@@ -1590,15 +2063,18 @@ only `anglery` wants it.
 
 **One thought, one noetic point.** A member's budget is **noetic points**, and every click that has
 a mind write something costs one: a look, a thought, a means asked to carry an act out, an implement
-reached for, a speech to a companion — refused or not. **The roll costs nothing**: a click on a
-waiting act writes no thought, it throws the dice. Each member has their own pool
-(`MemberMind.Noetic`).
+reached for, a speech to a companion — refused or not — **and the roll**: a click on a waiting
+act sets its means to work, and it costs a point like every other, spent on the click before the
+rules can refuse it. It was free once, and an act could be left waiting with the pool empty;
+now every click that is not a walk, a fold or a switch costs the same. Each member has their own
+pool (`MemberMind.Noetic`).
 
-- **The pool is `encephalon / 2 + 3`** (`NoeticPointsStat`, integer division; `WorstValue` 3, which
-  is also what a disabled encephalon reads): 5 for an encephalon of 5, 14 at the human maximum of
-  23, never under 3. **Three is one whole chain** — a look, a thought, a means — so every body can
-  act at least once in a place. A verb that cannot be done bare-handed needs a fourth for the
-  implement, and a body at the floor cannot reach one in a single pool.
+- **The pool is `encephalon / 2 + 4`** (`NoeticPointsStat`, integer division; `WorstValue` 4, which
+  is also what a disabled encephalon reads): 6 for an encephalon of 5, 15 at the human maximum of
+  23, never under 4. **Four is one whole chain** — a look, a thought, a means, the roll — so every
+  body can act at least once in a place. The `+ 4` went up by one when the roll began to cost its
+  point. A verb that cannot be done bare-handed needs a fifth for the implement, and a body at the
+  floor cannot reach one in a single pool.
 - **Every observation costs a point; nothing is looked at for free**, the scene box apart.
 - **A refusal costs what the asking cost.** The point is spent on the click (`SpendPoint`), before
   the mind answers.
@@ -1608,9 +2084,10 @@ waiting act writes no thought, it throws the dice. Each member has their own poo
 - **A failed act does not.** It is also what makes **losing focus** a real cost — see "What a
   failure costs" below.
 - **The two opening phases cost nothing** (`SpendPoint` and `HasPoint` read `InOpeningPhase`).
-- **A member with no point may still roll.** `CanStillAct` is a point left *or* an act waiting that
-  needs no implement; it is what `OutOfPoints`, the tokens and `MembersWithPoints` read, so the
-  out-of-points box does not come up over an act that only wants its dice.
+- **A member with no point cannot roll either.** An act left waiting waits for the pool to come
+  back full (a return from a fight, a conversation or a menu). `CanStillAct` is a point left; it
+  is what the tokens and `MembersWithPoints` read, and `OutOfPoints` is the played member's pool
+  at zero.
 
 **The chain, as it stands on the tree.** Each step is a symbol beside the node it extends; unclicked
 symbols of one node line up on its row, and only a clicked one takes a row of its own.
@@ -1619,14 +2096,21 @@ symbols of one node line up on its row, and only a clicked one takes a row of it
 |---|---|---|---|
 | look | the element's, in the tray, on a line or under its container | 1 | an `Element` node, or a `Refusal` and a spent symbol |
 | think | `?`, one for each mind with something to think of (`StubSymbol(element, Think, mind)`) | 1 | a `Thought` whose `About` is the act, with its three means beside it |
-| means | `⟐` (`MeansSymbol(thought, mind)`, `Config.Symbols.MapMeans`) | 1 | an `Act` node at its difficulty (eager −1, reluctant +1), or a `Refusal` |
-| implement | one symbol for each of the three best carried (`ToolSymbol(act, item)`) | 1 | a thought and a combined act under the act, or a `Refusal` |
-| roll | the act itself | 0 | `Success` or `Failure` |
+| means | `⟐` (`MeansSymbol(thought, mind)`, `Config.Symbols.MapMeans`) | 1 | an `Act` node at its difficulty (eager −1, reluctant +1), or a `Refusal` — for an act that cannot be done bare-handed always a `Refusal` holding the act |
+| implement | one symbol for each of the three best carried (`ToolSymbol(act, item)`), beside a waiting act or growing from the refusal of an act that needs one | 1 | a thought and a combined act under the act, or a `Refusal`; under such a refusal the combined act alone, or a `Refusal` |
+| roll | the act itself | 1 | `Success` or `Failure` (or a `Refusal` under it, when a rule of the moment refuses) |
 
 **One `?` a mind, not one an act.** `OffersOf(element)` is every act the element affords that some
 thinking mind would think of, each with its best mind; `StubsOf` shows one `?` for each distinct
 mind, and a click takes that mind's best offer (`PickOffer`). The others stay for the next thought.
 An act no mind would think of is not shown, and neither is one already on the tree.
+**A `?` is one thought, and the row of them shrinks as they are spent** (`ThinkersOf`). Every
+thought takes its act off the list and the rest are paired again, which handed the mind that had
+just thought the next act and a mind never shown a `?` the act another gave up — the row stayed as
+long, or grew. Now a mind with a thought still open on the element has no `?` there until that
+thought is done with (its act carried out, or lapsed); a mind never shown one takes one only for an
+act the element did not afford before (somebody won over now offers more); and a mind that thought
+and had no means for it is spent on the element for the visit.
 
 **Nothing is proposed twice.** `ActionProposalLedger` (one a member, `MemberMind.Proposals`) holds
 what has been thought of, keyed by **verb + target + variant** and not by instance, since
@@ -1645,16 +2129,14 @@ longer afforded, and its means go with it.
 ranked, `MeansVerdict` asks the rules of choice and probes the rules of action
 (`ActionRulesChecker.Probe`), so a means a witness would stop is ranked last and refuses when asked.
 On the roll `ActionRulesChecker.Check` runs again against the world as it then is. A missing
-implement is not a refusal: the act is marked `NeedsTool`, cannot be rolled, and only an implement
-leads on.
+implement is not probed: it is answered when the means is asked (below).
 
 **Doubt, the retry within a thinking and Reconsider are gone.** A thinking is one thought about one
 act; second thoughts are the next `?`, and another means is the next `⟐`. `DoubtLevel`, rule R23,
 the YES/NO preview box, `ThinkingChain`, `ActState.Superseded` and the `↺` symbol went with them.
 
 **A member who spends the pool without succeeding can only leave, and the screen says so.** At
-zero, with no act left that only wants its dice (`CanStillAct`), looking, thinking and speaking are
-all withheld (`OutOfPoints`, first in `IsEnabled`), which leaves the way out — a single glyph at the map's edge. Two things follow,
+zero, looking, thinking, speaking and rolling are all withheld (`OutOfPoints`, first in `IsEnabled`), which leaves the way out — a single glyph at the map's edge. Two things follow,
 both in `SettleSpent` (every tick, and ahead of every CLI seam so a script sees it at once):
 
 - **The view goes to a companion who still has a point**, one standing in the same area first
@@ -1786,10 +2268,27 @@ of the things carried, the three best fitted to the act — one made for the wor
 `ToolFit.Score` — less those already tried. A thing plainly not for this (made for other work, no
 weapon where a weapon is wanted, too heavy) is not offered; one that would serve better-trained
 hands is offered and refuses. When nothing carried fits an act that cannot be done bare-handed, the
-best there is stands there all the same, so the refusal says what is missing. The act itself is
-greyed while it `NeedsTool`.
+best there is stands there all the same, so the refusal says what is missing.
 
-**A combined act hangs under the act it was combined with** (`CombineItemAsync`): the acting mind's
+**An act that cannot be done bare-handed is refused by the means that takes it on, and waits in
+that refusal** (`NeedToolAsync`, from `MeansAsync`). A willing means of a `ToolUsage.Required` verb
+writes no act: it voices `RequiredToolRule`'s refusal (`NeutralNarration.ToolRequired`, naming the
+tool the work takes), and that ⊘ holds the act (`ThoughtNode.Action` on a `Refusal`,
+`IsAwaitingTool`), at the difficulty the willingness gave it. The implements carried grow from the
+refusal as they stand beside a waiting act (`ToolsOf`, `OffersTools`, the overlay's `Hanging`), and
+a click on one has the **same means** answer in one text: the act reworded with the thing, as an
+`Act` under the refusal — whose block is the acting mind's link in the chain, as the reasoning is
+for an optional implement, so the dice are the same — or a new `Refusal` saying why the thing will
+not serve. No bare-handed act is ever offered, so none is greyed. The refusal stops offering when
+its thought closes (`CloseThought`: the act carried out, or lapsed), and lapses with the element
+like a waiting act (`ReconcileTrees`). It used to be a waiting act drawn greyed (`NeedsTool`) with
+the implements beside it, which read as an act offered and then withheld. An act that still reaches
+the roll bare-handed (none should) is refused there the same way, the act `Refused` and the refusal
+holding it. `inspect trees` prints `refusal mind= needs_tool=yes state=awaiting|done|lapsed verb=
+tools=<n>`; `cli/system/tool_required_refusal.cli`.
+
+**A combined act hangs under the act it was combined with** (`CombineItemAsync`, for an implement a
+verb takes but does not need): the acting mind's
 reasoning as a thought node, and under it a new act node whose chain ends on the implement. The
 plain act stays waiting beside it — combining does not roll, and the player may still do it
 bare-handed. A refused combination hangs a refusal there instead, and that implement is not offered
@@ -1862,60 +2361,88 @@ The same rule carries into routines: a Gather routine records the implement it w
 (`GatherRoutine.ToolItemId`) and **requires without spending** it — "work the seam for ore" without
 a pick is not a routine that can be walked, whether or not the first pick survived.
 
-### Routines are entry points
+### Routines are entry points, played from the map
 
-A routine is **an area, an hour and the phase that opens there** — Go to (narration), Buy / Sell
-(the trade menu), Work (the work menu), Gather (the gathering phase, `GameMode.Gathering`, which
-nothing else opens), Craft (the crafting menu at a station). One subclass of `Routine` per kind,
-in `src/game/narrative/routines/`. It replaced a recorded chain of verbs replayed headlessly, which
+A routine is **an area, an hour and the menu that opens there** — Buy / Sell (the trade menu), Work
+(the work menu), Gather (the gathering phase, `GameMode.Gathering`, which nothing else opens), Craft
+(the crafting menu at a station). One subclass of `Routine` per kind, in
+`src/game/narrative/routines/`. It replaced a recorded chain of verbs replayed headlessly, which
 made every verb and every outcome answer how it bore on a recording (35 verb files of hooks and a
 `RoutineChainEffect` on every report). Now:
 
+- **It is played from the narration's map, not from the world map.** Each routine of the place is a
+  letter on the card of its area (`RoutineSymbol`, `MapTreeOverlay.PaintRoutines`: black on the
+  ground, at the right of the card's foot row, the letter of its kind, `RoutineCategories.Icon`), on
+  every card and not only the one the member stands at. A click plays it
+  (`NarrativeController.Routines.cs`); it is free, as a walk by known ways and a known hour are. The
+  ROUTINES button of the travel box, its routine box (`TravelRoutinesBox`) and the arrival that
+  opened a routine's menu straight off the world map are gone with it.
+- **Playing replays what the protagonist did to get there** (`PlayRoutine`, `AdvanceRoutine`): the
+  protagonist is played, the tree goes back in (`HoldTree` while `_routinePlay` or `_pendingRoutine`
+  stands), and then, each only when it is needed — a walk by known ways to the area its hour was
+  waited for, the hours passing there (`PassTimeTo`, the time box over the place's picture), the
+  walk on to its area — and its menu (`StartRoutineTransition` through `PendingPhaseTransition`;
+  `LocationTravelGameController.OpenRoutineMenu`). A walk stopped by somebody or a wait cut short
+  ends the routine where the party got to (`EndRoutine`). **The menu opens only once all of it has
+  played**, and over the map, with no tree on it.
+- **Where the hour was waited for** is `Routine.WaitAreaName`: the area the last change of hour in
+  the visit happened in, when the routine was learned at that hour (`RoutineRecorder.OnHourTurned`,
+  from `ApplyTimePeriod`), and nowhere when it was learned at the hour the visit opened at. Played at
+  another hour, the wait is made there if a known way reaches it, else in the routine's own area.
+- **Closing the menu goes back to the narration where it was played**: its area and its hour
+  (`ReturnFromRoutineMenu`). A trade or a bench leaves the calendar where it was, and the narration
+  resumes, trees and all. A work stint or a gathering stay moves it on — wounds close, the place
+  regrows, its people move — so the place is built afresh (`EstablishNarrativeContext`) and the
+  party stands at the routine's area and hour (`NarrativeController.StandAt`), the trees of the
+  visit left behind with the days; old age is reckoned there first, as on the world map.
 - **Learning asks one question**, `RoutineRecorder.IsRecordable` — is the area somewhere the player
   may stand (`PrivacyModel.IsTrespassing`)? The same test makes every act there a crime and lights
   the narration header's ◆ TRESPASSING ◆. Nothing about the steps that led there is recorded.
-- **Walking asks one question per kind**, `Routine.Unavailability`, against a scene built **without
-  depletion** (a gathering routine counts the empty slots too). Companions and earlier steps are not
-  consulted; "you know the way" — every path, door and climb to the area is skipped. **Skipped, and
-  shown**: `NarrativeController.WalkTheApproach` plays the map walk from where the location is
-  entered to the routine's area, by known ways (`AreaVisits.MoveBack`; a jump when none is known at
-  that hour), and opens the menu when it ends (a Go to simply leaves the party standing on the
-  map there). Nothing is rolled; nothing new is learned but the two ends visited.
+- **Playing asks one question per kind**, `Routine.Unavailability`, against the live scene, except a
+  gathering routine's, against a scene built **without depletion** (`BuildCheckScene`, which counts
+  the empty slots too), and the area must be reached by known ways from where the protagonist
+  stands. Checked when drawn (`RoutineCheck`, kept until the scene changes: `ForgetRoutineChecks`
+  in `ReconcileTrees`) and again as the menu is about to open. An icon that cannot be played is grey
+  and its label says why; nobody of the party may be confronted.
 - **The moments that teach one**: a successful gather/extraction verb (recorder, before the reports
   apply), a trade or hire agreed (`RecordAgreementRoutines`, called from both the played and the
   `--auto-dialogue` ending), a crafting menu opened at a station the member may use
-  (`RecordCraftRoutine`), and standing in an area other than the one the session opened in (Go to —
-  **every** such area, at the hour of arrival, via `OnAreaEntered`: after an act's reports apply,
-  and from `StandIn` for a free walk by known ways; the area left from is caught at session end).
-  Recording only the area left from lost every area walked through.
+  (`RecordCraftRoutine`; not when a routine opened it). **Walking teaches nothing**: the Go to
+  routine went with the walks the map made free, a way once gone by being walked again for nothing
+  by a click on its card. `SaveGame.CurrentVersion` moved to 12 with it.
 - **There is no Meet routine.** It opened the narration with the first observation already on a
   person, which is not a thing a visit does any more: nothing is observed until a symbol is
   clicked, and a person once observed is remembered with the place and named on its map
-  (`MentalMap.KnownElements`), which is the whole of what Meet bought. `RoutineRecorder.OnConversation`,
-  the category, its menu line and its `[JsonDerivedType]` went together, and `SaveGame.CurrentVersion`
-  moved to 10 so a save holding one reads as no save rather than as corruption found halfway.
+  (`MentalMap.KnownElements`), which is the whole of what Meet bought.
 - **Learned again, refreshed.** A routine whose `Signature` is already held is not added, but its
   name and (for a trade) catalogue are rewritten from the new one — how a routine an older build
   recorded wrong mends itself. The catalogue direction is the trade menu's: `TradeMode.Buy` reads
   `NpcEntity.BuyCatalog` (what the NPC *sells*). The recorder had it inverted.
-- **A Buy/Sell routine returns to the world map** when its trade menu closes (`_tradeFromRoutine`),
-  as Work and Gather always did; a trade opened from a conversation still returns to narration.
 - **A gathering stay rolls nothing.** Every slot gives its item each time it fills within the stay,
   so the yield is linear in the days (`GatherYield`). Regrowth is `ResourceRegen`: 9 days wild,
   36 cultivated — the same clock hand-picking reads.
 - **A routine lives in its place's mental map, and goes with it.** See below.
+- CLI: `click routine <kind|word>` / `point routine <kind|word>`; `inspect map` lists `map routine
+  kind= area= time= wait= state=ready|"<why>"`, `map routine playing <kind>` while one plays and
+  `map routine <kind> played in <area> at <Period>` (or `stopped in … : <why>`) after;
+  `inspect routines` one `Routine.CliLine` each. `cli/system/routine_record_replay.cli` (a Buy
+  waited for in the yard, played from the next dawn), `routine_gather.cli` (the stay and the
+  rebuild), `crafting_routine.cli`, `routine_movement_only.cli`, `routine_skips_one_off.cli`,
+  `routine_trespass.cli`.
 
 ### Mental maps: what is remembered of a place
 
 **`MentalMap`** (`src/game/narrative/routines/MentalMap.cs`) is one location as the protagonist
-remembers it: the four `AreaVisits` stores (visited, taken, seen areas, seen links), the things and
+remembers it: the three `AreaVisits` stores (visited areas, taken links, seen links), the things and
 people an observation has taken in there (`KnownElements`, by `ElementMemory.KeyOf` — see "Narration
-is played on the map") and the routines learned there. They used to live on `LocationInstanceState`, which never forgets; moved here, they
+is played on the map"), the hours stood through in each area (`KnownHours`, which the hour glyphs on
+the current card offer — see "The hours passing") and the routines learned there. They used to live on `LocationInstanceState`, which never forgets; moved here, they
 are forgotten with the map. `Protagonist.MentalMaps` is the queue, oldest first, as many as
 `MentalMapsStat` (anamnesis × 4, 0–20). Routines have no cap of their own.
 
 - **A visit enters its map** (`Protagonist.EnterMentalMap`, from `BuildSceneForLocation(visit: true)`,
-  which every way into a location comes through, routines included): a remembered map moves to the
+  which every way into a location comes through, a routine's rebuild included — the same map again,
+  held or not): a remembered map moves to the
   newest; a new one forgets the oldest **unlocked** map to make room. With no room (every map locked,
   or anamnesis 0) the visit holds an *unheld* map, private to the protagonist and never saved, which
   `LeaveMentalMap` drops in `TearDownNarrativeSession` — the visit works as any other, and leaving
@@ -1928,10 +2455,9 @@ are forgotten with the map. `Protagonist.MentalMaps` is the queue, oldest first,
 - **The Chorography tab** (`MentalMapsPanelRenderer`): the selected place's `LocationMap` across the
   whole top, to the right rule, with an icon per routine on its card (`LocationMap.MapIcon`,
   black letter on yellow, `RoutineCategories.Icon`); under it, places newest first on the right
-  (☐/☑ the lock), the world porthole, and at the bottom `< n/N >` (steps the routines, centring the map on each; the first is selected by default and its icon blinks) over the selected routine's detail. The tab is Chorography, not Maps: every management tab opens with its first letter, so `ManagementMenuRenderer.CheckShortcuts` refuses two tabs sharing an initial. **The routine
-  box** on the travel plan (`TravelRoutinesBox`) is the destination's map the same way (stepper, blink, arrows panning; an icon or the stepper selects, CONFIRM sets out), a walkable
-  icon clickable, an unwalkable one grey with its reason on hover.
-- **The map has no legend, anywhere.** What the pointer is over — a card, a line, an icon, the pad —
+  (☐/☑ the lock), the world porthole, and at the bottom `< n/N >` (steps the routines, centring the map on each; the first is selected by default and its icon blinks) over the selected routine's detail. The tab is Chorography, not Maps: every management tab opens with its first letter, so `ManagementMenuRenderer.CheckShortcuts` refuses two tabs sharing an initial. It
+  shows routines and plays none: they are played from the narration's map.
+- **The menu maps have no legend** (the narration's has its cartouche, above). What the pointer is over — a card, a line, an icon, the pad —
   is named by `LocationMap.LabelAt` and put up by `LocationMap.ShowLabel` in the
   mouse-following popup (`PopupTerminalHUD`, lifted 1.5 cells off the pointer so it does not hide
   what it names): black on yellow when a click acts on it, black on grey when it only tells. The popup
@@ -1948,14 +2474,14 @@ are forgotten with the map. `Protagonist.MentalMaps` is the queue, oldest first,
   grey-out it is not idempotent, so it is applied once a frame (`_shaded`, reset by `Clear`).
 - **A press kept on the pan pad keeps the map moving** (`LocationMap.Hold`, called every tick with
   the button's state): the click makes the pad's step, and after a moment each tick makes an arrow
-  key's. All three maps call it: the narration and the routine box from their tick, the
-  Chorography tab from the management menu's, which draws again when the view moved.
+  key's. Both maps call it: the narration from its tick, the Chorography tab from the management
+  menu's, which draws again when the view moved.
 - CLI: `inspect mental-maps`, `travel new` (a bordering vertex not remembered), `manage Chorography <kind>`,
   `manage Chorography lock newest|oldest`, `point card <area>` and `inspect pointer-label`. `cli/system/mental_map_forget.cli` (anamnesis 0),
   `mental_map_queue.cli` (eviction passes over the locked map).
 
-**`LocationMap` is one class drawn in two ways.** The Chorography tab and the routine box draw it
-bare, with routine icons; the narration draws it with `Narration = true`, which leaves each card's
+**`LocationMap` is one class drawn in two ways.** The Chorography tab draws it bare, with routine
+icons; the narration draws it with `Narration = true`, which leaves each card's
 third row and the rows under it (`TreeRoom`) to an `IMapOverlay`. It was `DebugLocationMap`, a
 developer view toggled with Tab over the narration text; it is now the narration's whole screen, and
 the toggle, the ↹ header button and the map's own RETURN footer are gone.
@@ -2089,6 +2615,13 @@ attempt; above eight the goals run past what a pool of points can reach and past
 the surplus reads as litter. Duplicates count toward the eight and not toward the goals. **A human is
 butchered like anything else** — meat, offal, bone, skull, hair — and their belongings are the
 separate PoI beside the body, because that is grabbed and this is cut.
+
+**Anybody may think of cutting, and every body rewards three senses.** `cut` is plainness 1 in
+`VerbProfiles`, ordinary work like `gather`: at 0 two thinking minds in the game thought of cutting
+meat and none of cutting a hide, so a kill usually offered nothing. And `CorpsePointOfInterest` sets
+its own `Senses` (examine, contemplate, smell; a body makes no sound), in the constructor so that no
+route to a corpse can leave it out. `cli/system/corpse_thought_and_senses.cli`, under `--fit`: without
+it the playground offers every act, and no script can see either fault.
 
 **The parts are one general vocabulary, and nothing in it names a species** (`BodyPartItem`, in
 `src/game/narrative/items/corpse/BodyPartItems.cs`). A wolf, a cow and a man all give up `Meat` and
@@ -2341,7 +2874,7 @@ instant under `--cli`, and `CliIsIdle` counts them busy until they have):
 
 | | walk |
 |---|---|
-| an arrival in exploration | `⎆` → the entry card (`ShowEntryWalk`), every member's token together. A routine's approach (`WalkTheApproach`) starts from `⎆` too and walks on to the routine's area |
+| an arrival in exploration | `⎆` → the entry card (`ShowEntryWalk`), every member's token together |
 | LEAVE | each group of members, from where it stands → the entry area by known ways (`AreaVisits.BackReach`, a jump when none) → `⎆`. **Stopped like any walk**: where somebody on the way would confront one of them they stand, confronted, the leaving ends there and the view goes to whoever was stopped. No roll |
 | RUNAWAY, and fleeing a fight in narration | the same way out (`EscapeRoute`), for the confronted member alone (or the members who were in the fight), but every area on it — a path opened into the areas it runs past (`ThroughPaths`) — is read with `ConfrontationSelector.Current` as if they stood there. The walk stops at the first one that confronts, they stand there (`StandIn`), and the roll is made again over the map |
 
@@ -2720,8 +3253,8 @@ a stranger to everyone and an affinity-gated verb is *correctly* never offered.
 **A location's arrival period is fixed** — `SceneFactory.ArrivalPeriodFor(locationId)`, one of the
 five daytime periods, hashed from the id and **not** drawn from the build generator (a draw there would
 move every room, name and person of every location). `Scene.ArrivalPeriod` carries it; only an
-arrival passes it to `NarrativeController.StartVisit`, so the childhood, the get-up and a routine
-(`StartAtArea`, which opens at its own hour) are untouched, and `--period` still wins. `StartVisit`
+arrival passes it to `NarrativeController.StartVisit`, so the childhood, the get-up and a
+routine's rebuild after a long stay (`StandAt`, which stands at the routine's own hour) are untouched, and `--period` still wins. `StartVisit`
 keeps making the old random draw and discards it, so every later roll of a seeded run is unchanged.
 
 **Nobody is moved to meet an arrival.** A settlement used to guarantee somebody in the area a visit
@@ -2758,10 +3291,32 @@ on the return to the map. Under `--cli`, `advance` presses through the box (taki
 it asks, so older scripts are unchanged), `click period <name>` chooses, `inspect time` reads it, and
 `state` carries `time=`. `cli/system/wait_until_chosen.cli`, `wait_turns_the_day.cli`.
 
+**An hour the party has already stood through in an area is a click away, as a known area is.** The
+card the played member stands in carries, on its last row, one glyph per hour known there
+(`Config.Symbols.MapPeriod`: ◓ dawn, ◐ morning, ◔ noon, ◑ afternoon, ◒ evening, ◕ night), in day
+order (`PeriodSymbol`, painted by `MapTreeOverlay.PaintHours` beside the card's marks). The hour it is
+is drawn white and answers nothing ("it is noon"); every other is gold on the lit ground ("wait until
+dawn"). Known is `Scene.KnownHours` (`"<StableKey>@<Period>"`, written by `SettleScene` for every
+member standing somewhere while exploring), the mental map's own set handed over by `AttachTo`, so it
+is saved and forgotten with the map; `KnownHoursOf` also takes the area's `SeenPeriods`, the hours of
+maps saved before the set existed. **A click is free, as a walk is** (`NarrativeController.Hours.cs`,
+`PassTimeTo`): no point and no roll, only while exploring, not confronted, and on the played member's
+own card. It plays as a walk does — the tree goes back in (`HoldTree`, `_shift`), then the time box
+passes the hours with the picture changing and **no text and no button** (`ShowPassage(…, autoClose:
+true)`: it closes itself `AutoHoldMs` after the last step, instant under `--cli`), then the tree grows
+again at the new hour. Its scene is not told again (`_scenesAsked` takes the hour before it ends): the
+picture just watched is the look. It is still a wait: the day turns when it wraps (`TurnTheDayIfWrapped`),
+the people move with the hour (`ApplyTimePeriod`), the householder is summoned at night, and a
+trespasser's wait stops at night (`WaitStopsAt`) exactly as a `sit_and_wait` does. A newly met hour is
+not one of these: it is reached by acting (a wait, a stalk) and becomes one once stood through.
+`click hour <period>`, `point hour <period>`; `inspect map` carries `map hours area= known= now=` and
+the last shift (`map hours from Morning to Dawn in Test Yard`); `regions` lists `click hour <Period>
+in "<area>"`. `cli/system/hour_shortcut.cli`.
+
 **Every move an act makes is walked on the map** — the commit's, an introduction's walk and a lead
 to premises (`MoveOnMap`). The mover's token leaves its card and walks a cell a step from the middle
-of the card left, along the line of each way `AreaVisits.Move` recorded, to the middle of the card
-reached. A line is walked by its **net**, not its own cell list: a branch's list starts at the
+of the card left, along the line of each way of the walk `AreaVisits.Move` returns, to the middle of
+the card reached. A line is walked by its **net**, not its own cell list: a branch's list starts at the
 junction where it left its trunk. For the same reason a way's knowledge is painted along `Link.Path`,
 its whole run card to card, or the trunk stretch of a way taken stayed dim. A move with no walk the
 map draws is a jump, card to card. It plays after the time box when an act moves both (a stalk).
@@ -2772,11 +3327,12 @@ Instant under `--cli` (and `CliIsIdle` counts it busy until it has ended), real 
 the visit stores across `AreaVisits.Move`, and until the glyph is on a way or in a card that key is
 held back from the paint.
 
-**Seen is what an observation took in, nothing else.** An observation's commit reaches
-`AreaVisits.See`: a neighbouring area looked at, or a connector (door, stair, path, climb, view) and
-the area at its far end, from where the member stood. Walking through an area
-does not make its neighbours seen — that was the first rule and it was wrong. `inspect map` lists
-`map seen <area>`. `cli/system/map_visits.cli`.
+**Seen is what an observation took in, nothing else, and only a way is seen.** An observation's
+commit reaches `AreaVisits.See`: the way to a neighbouring area looked at, or a connector (door,
+stair, path, climb, view). A way seen wears its letter and is drawn a shade brighter; the area at its
+far end stays unknown until it is stood in. Walking through an area does not make its neighbours
+seen — that was the first rule and it was wrong. `inspect map` lists `map seen-way <way>` for a way
+seen and not gone by. `cli/system/map_visits.cli`.
 
 **A way already known is walked on the map, for nothing, and is no act.** `AreaVisits.IsWayBack` — a
 neighbour already stood in, or a connector (not a view) already gone by, not a door locked against the

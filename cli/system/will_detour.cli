@@ -1,11 +1,13 @@
-# will_detour — thinking, a will takes a way a step longer than its shortest, within three acts
+# will_detour — a will takes no detour: a way longer than its course is no way of its
 #
-# Lockpicking is a will: its lock is the Test Door off the yard. From the Test Field its shortest way is
-# two acts (walk to the yard, unlock). The Field–Rock Track is no step of that way — it goes past the
-# yard to the rock — but from the rock the yard is one walk, so through the track the lock is three acts
-# off (follow the track, walk to the yard, unlock): within Config.Narrative.WillMaxPathSteps. Thinking
-# with lockpicking on the track therefore proposes following it, where it once refused it as "not on
-# the way". Observing is unchanged: the plan is still the two-act way.
+# Lockpicking is a will: its lock is the Test Door off the yard. From the Test Field its course is two
+# acts (walk to the yard, unlock). The Field–Rock Track is no step of that course — it goes past the
+# yard to the rock, and from the rock the yard is one walk, so through the track the lock is three
+# acts off. A will keeps one course per target (WillPriority.CoursesOf), so thinking with lockpicking
+# on the track proposes nothing: it says what it wants and leaves the track be.
+#
+# It used to take such a detour, any way within three acts: with every known area a click away, a
+# will offered on every way within reach was offered everywhere.
 #
 # FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --grant-mm lockpicking --grant-item hairpin --location-type test --location-id 0 --start-area "Test Field" --period dawn --observe-only "Field–Rock Track"
 
@@ -19,21 +21,13 @@ wait mode LocationInteraction 60
 
 advance 12 180
 expect-state will "will lockpicking steps=2"
+expect-state will from="Test Field"
 
 click observe "Field–Rock Track" with childhood_memory
 advance 12 180
 click think "Field–Rock Track" with lockpicking
 advance 12 180
-click means
-advance 12 180
-regions
-expect-not but that does nothing for it
-
-strategy succeed
-click act 0
-advance 12 180
-click continue
-advance 12 180
-expect Moved to: Test Rock
-expect-verb follow_path
+expect-state texts "but that does nothing for it"
+expect-state trees refusal mind=lockpicking
+expect-no-state trees verb=follow_path
 quit
