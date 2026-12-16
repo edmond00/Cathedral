@@ -208,6 +208,8 @@ public partial class NarrativeController
             foreach (var companion in _protagonist.CompanionParty)
                 _minds[companion] = new MemberMind(companion, new PoV(entry, TimePeriod.Morning));
         _active = _protagonist;
+        // The pictures that will head what these minds write, drawn off the main thread meanwhile.
+        Cathedral.Game.AreaArt.MindPictures.Warm(_minds.Keys.SelectMany(m => m.ModiMentis));
     }
 
     /// <summary>
@@ -350,6 +352,7 @@ public partial class NarrativeController
         _requestedExit = false;
         _cliMind = null;
         _result = null;
+        _passedTo = null;
         CloseScene();
         ActionPathPlanner.Forget();
         ForgetPairings();

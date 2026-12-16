@@ -7,7 +7,7 @@ description: Write or change an area picture generator — the procedural 160x80
 
 Every area kind has a picture: 160x80 cells (`AreaPictures.Width`/`Height`), drawn in the terminal's half cells so it takes 80x40 of its own (`CellsW`/`CellsH`; `--area-art-size` tries another room, `--area-art-coarse` the terminal's own cells), drawn from a seed and an hour. The scene box shows it
 above the text a mind writes of the place (`NarrativeController.Scenery.cs`, `ScenePicture`,
-`TerminalPanelUI.RenderSceneBox`), revealing it glyph by glyph over 2.5 s with a tick each. The
+`TerminalPanelUI.RenderSceneBox`), revealing it glyph by glyph over 2.5 s in steps of 50 ms with a tick each, before the text under it is written. The
 get-up opens on a picture of its own (`SleeperArt`, a body asleep under the lone tree), and the
 childhood on one of its own, the same for every memory (`MemoryArt`, `kinds/Memory.cs`: abstract and
 psychedelic — a kaleidoscope, a vortex, marbling or ripples in gold, violet and grey — with no
@@ -16,6 +16,10 @@ figure in it; the concrete sleeper is the get-up's alone). The time box
 light into the next as the hours pass.
 
 **You cannot judge a picture from its characters.** Render it to a PNG and look (see "The loop").
+
+The pictures of the minds (the `mind-art` skill) are drawn with this kit too — its `Canvas`,
+`Converter`, `Palette` — and shown in the same box at their own size: a change to the converter, the
+palette or the dials changes them as well, so render a sheet of both.
 
 ## Where things are
 

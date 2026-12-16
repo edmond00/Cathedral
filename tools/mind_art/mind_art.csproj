@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The pictures of the modi mentis, drawn outside the game: the kit (src/game/art/mind) is the
+       game's own, painted with the area pictures' canvas and converter (src/game/art/area). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Optimize>true</Optimize>
+    <RootNamespace>MindArtTool</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/game/art/area/**/*.cs" />
+    <Compile Include="../../src/game/art/mind/**/*.cs" />
+  </ItemGroup>
+</Project>

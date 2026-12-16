@@ -1557,6 +1557,20 @@ public static class Config
         /// <summary>Half the beat of a confrontation's frame and of the confronter's symbol, in milliseconds: lit, then dark.</summary>
         public const long ConfrontationBeatMs = 450;
 
+        /// <summary>
+        /// The beat a picture is drawn at in a box (a place's or a mind's): every step shows the next
+        /// stretch of glyphs, with a tick. Wide enough that every tick is heard whole, and the
+        /// shortest gap between two words of the text written under it.
+        /// </summary>
+        public const long RevealStepMs = 50;
+
+        /// <summary>
+        /// The fastest a text is written in a box, in characters a second, whatever the model's pace:
+        /// a fast machine still shows it written, a word at a time, each word a tick. A slower model
+        /// is shown as fast as it writes.
+        /// </summary>
+        public const double TextMaxCharsPerSecond = 60;
+
         // Layout padding - transparent lines/columns at edges for menu size control
         public const int TopPadding = 10;    // Number of transparent lines above header
         public const int BottomPadding = 10; // Number of transparent lines below status bar

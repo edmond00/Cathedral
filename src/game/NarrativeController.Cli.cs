@@ -20,7 +20,7 @@ public partial class NarrativeController
     /// <summary>What a --cli <c>state</c> reports of the narration.</summary>
     public (bool Busy, string Loading, bool DiceActive, bool DiceRolling, bool Result, int Noetic, int MaxNoetic,
             string? Error, int Observed, int Unobserved) CliSnapshot() => (
-        _loading != null || (_previewSession.IsActive && !_previewSession.Snapshot().Complete),
+        _loading != null || (_previewSession.IsActive && !_previewSession.Snapshot().Ready),
         _loading ?? "",
         _dice.IsVisible,
         _dice.IsVisible && _dice.IsRolling,
@@ -604,12 +604,20 @@ public partial class NarrativeController
     /// <summary>Whether somebody is walking on the map.</summary>
     public bool CliWalking => _walk != null;
 
-    /// <summary>Whether the preview box is up, its title, its text, and whether it is complete.</summary>
+    /// <summary>
+    /// Whether the preview box is up, its title, its text, and whether it is complete: written by the
+    /// model and shown whole, CONTINUE offered (<see cref="PreviewSnapshot.Ready"/>). Under plain
+    /// <c>--cli</c> that is the model's own completeness; under <c>--record</c> it waits for the
+    /// picture and the text to be shown, as a player would.
+    /// </summary>
     public (bool Active, string Title, string Text, bool Complete) CliPreview()
     {
         var s = _previewSession.Snapshot();
-        return (s.Active, s.Title, s.DisplayText, s.Complete);
+        return (s.Active, s.Title, s.DisplayText, s.Ready);
     }
+
+    /// <summary>The preview box as the renderer reads it: its picture among the rest (<c>inspect picture</c>).</summary>
+    public Cathedral.Game.Narrative.Preview.PreviewSnapshot CliPreviewSnapshot() => _previewSession.Snapshot();
 
     /// <summary>The preview box's [ CONTINUE ] region, when generation is done.</summary>
     public (bool Present, int X, int Y, int Width) CliPreviewContinue() =>
@@ -743,7 +751,7 @@ public partial class NarrativeController
                   + $" eye={(EyeShown ? "yes" : "no")}"
                   + $" reading={(!Busy && _hovered is SceneSymbol && SceneHere() != null ? "yes" : "no")}");
             foreach (var told in _scenesTold)
-                outp.Add($"scene told area=\"{told.Area.DisplayName}\" period={told.Period} from={(told.From?.ToString() ?? "black")} mind={told.Mind.ModusMentisId} "
+                outp.Add($"scene told area=\"{told.Area.DisplayName}\" period={told.Period} from={(told.Passed ? "passage" : told.From?.ToString() ?? "black")} mind={told.Mind.ModusMentisId} "
                        + $"picture={(told.Picture != null ? $"{told.Picture.Art.W}x{told.Picture.Art.H} caption=\"{told.Picture.Art.Caption}\"" : "none")} text=\"{told.Text.Replace("\n", " ")}\"");
         }
 

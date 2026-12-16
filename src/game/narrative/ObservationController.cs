@@ -75,7 +75,7 @@ public sealed class ObservationController
 
         int slot = await _slots.GetOrCreateSlotForModusMentisPublicAsync(mind);
         _slots.ResetSlot(slot);
-        var part = preview?.BeginAccumulatingPart(PreviewTitles.For(mind));
+        var part = preview?.BeginAccumulatingPart(mind);
 
         string? text = looks
             ? await DescribeAsync(slot, mind, element, at, locationId, reminescence, trailing, part, ct)
@@ -192,7 +192,7 @@ public sealed class ObservationController
         try
         {
             string description = Description(about, locationId);
-            var part = preview?.BeginAccumulatingPart(PreviewTitles.For(speakingMind));
+            var part = preview?.BeginAccumulatingPart(speakingMind);
             // The rewriter returns the words between the quotes — the address is generated behind the
             // same `I say to X : "…"` frame a dialogue reply is.
             var spoken = (await _rewriter.RewriteAsync(

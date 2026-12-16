@@ -1229,7 +1229,10 @@ menu is one of them: it opens over the narration's map, which the tree is kept o
 **The scene box** (`NarrativeController.Scenery.cs`) opens by itself the first time the played
 member stands in an area at an hour this visit (`_scenesAsked`, keyed by area and `TimePeriod`): on
 arrival, after a walk or a move into a new area, after a wait that changes the hour, on a switch to a
-member standing elsewhere. It waits for the screen to be free (`ScenePending`: nothing busy, no
+member standing elsewhere. **Not after an hour an act lost or spent** (a failure that wastes time,
+anything else whose passage `CommitOutcomeResult` plays): the time box's passage is the look at the
+new hour there, as for the hour shortcut (`EndShift`). It used to be told again, and its picture
+dissolved from the old hour to the new a second time, right after the time box had. It waits for the screen to be free (`ScenePending`: nothing busy, no
 popup, no out-of-points box, no phase transition). In the childhood it opens once, on the first
 memory (see "The two opening phases"), and no eye opens it again.
 
@@ -1237,17 +1240,21 @@ memory (see "The two opening phases"), and no eye opens it again.
   `area-art` skill), at the hour's light, seeded from the location id and the area's key so a place
   looks the same on every visit, and in the country the factory built (`Scene.Cover`: a pond in a
   forest or a jungle is drawn among trees, the same pond on a plain is not). The get-up draws `AreaPictures.Sleeper` instead: a body asleep
-  under the lone tree. `ScenePicture` reveals it glyph by glyph over 2.5 s with a `GlyphTick` per
-  few glyphs (`TickScenePicture`), and **CONTINUE waits for it**: `PreviewSnapshot.Ready` needs the
-  picture whole, and a click while it is appearing finishes it (`FinishScenePicture`). Whole at
-  once under `--cli` (not `--record`).
+  under the lone tree. `ScenePicture` reveals it glyph by glyph over 2.5 s, in steps of
+  `Config.NarrativeUI.RevealStepMs` (50 ms) with a `GlyphTick` each (`TickPreview`), and **the text
+  waits for it**: the scene's text is written once the picture is whole (see "The text on screen"
+  below). CONTINUE waits for both (`PreviewSnapshot.Ready`), and a click while either is behind
+  finishes it (`FinishScenePicture`). Whole at once under `--cli` (not `--record`).
 - **A place seen before at another hour is not drawn from the black.** Each telling writes the
   hour into `Scene.SeenPeriods` (by area key; the mental map's, so it holds across visits); where
   the box does not open by itself, standing in an area writes it (`SettleScene`). Told again at
   another hour — a wait, or a later visit — the picture of the hour last seen is shown whole and
   turns into this one cell by cell (`ScenePicture.From`, `CellSource`), in the time box's own
   order (`ScenePicture.DissolveOrder`, which `TimePassageBox` now shares), over the same 2.5 s.
-  `inspect scene` says which on each `scene told` line: `from=<Period>` or `from=black`;
+  **After a wait it is neither**: the time box has just turned the place into its hour, and the
+  scene is told over the picture it ended on, whole (`_passedTo`).
+  `inspect scene` says which on each `scene told` line: `from=<Period>`, `from=black` or
+  `from=passage`;
   `inspect mental-maps` counts the areas with an hour (`hours=`).
 - **The text** is written under the picture by a random observing mind of the played member
   (`SceneMind`: a general mind before a will, none the body can no longer carry), from
@@ -1292,6 +1299,94 @@ area= period= mind= picture=160x80 caption= text=` line per scene told this visi
 puts the pointer on the eye before the played member's area name, `click scene` clicks it. The CLI's `wait` holds while a scene is pending,
 because the box takes the screen one tick after a walk or a result frees it.
 `cli/system/scene_observation.cli`, `scene_observation_getup.cli`.
+
+#### The mind's picture: every text a mind writes is headed by it
+
+**Every modus mentis has a picture, and every text a mind writes is shown under it**: a look, a
+thought, a means taking an act on or refusing it, a will declining, an outcome, an emotion, a
+conversation's replies. 80x60 in half cells, in the room of 40x30 (`MindPictures`; see the
+`mind-art` skill for how they are drawn). It is the scene box's layout at the picture's size: the
+box is as wide as the picture (44), half the scene box's 84, so **the look at the whole place keeps
+the larger box**. Under it `MindTextRows` (16) rows of text at the least, where the scene box keeps
+`SceneTextRows` (9); a longer text grows the box downward rather than lose its first lines, which
+the scene box's auto-scroll would. It replaced a picture-less box of half the content's width and
+height with a progress bar.
+
+- **A fixed asset, not a generator.** A mind is drawn from its id (`Minds.Hash`), never from the run's
+  seed: the same picture in every run, like the sky. Sixteen minds are drawn by hand
+  (`art/mind/Bespoke.cs`); the rest are sigils (`art/mind/Table.cs`) — one symbol in a frame, a
+  concrete one (chains, open hands, a door, an anvil…) where the symbol alone would not say the
+  mind, never two symbols side by side; two long implements crossed are the one pairing kept (a
+  sword over a hammer for swordsmithing) — generated from `tools/mind_art/sigils.tsv` by
+  `draft_table.py`. **A new modus mentis needs a line there**, and
+  `--mind-art-audit` fails it until it has one.
+- **Begun with the mind, not its title.** `LlmPreviewSession.BeginPart(ModusMentis)` and
+  `BeginAccumulatingPart(ModusMentis)` title the part (`PreviewTitles.For`) and give it the picture
+  (`ScenePicture` with `Mind` set, `IsMind`); `PreviewPart.NextSegment(ModusMentis)` turns both to
+  another mind, which is how the replies of a conversation each show the mind voicing them. A part
+  begun with a string has no picture and keeps the plain box: what a person spoken to says, an
+  outcome no mind narrates ("OUTCOME"). The scene part is begun with a string and given the place's
+  picture.
+- **Shown as the scene's is**: revealed in steps with a `GlyphTick` each, the text written under
+  it only once it is whole, CONTINUE waiting for both, a click finishing whichever is behind
+  (`FinishScenePicture` in the narration, the first branch of `DialogueTreeController.OnMouseClick`
+  in a conversation, both `LlmPreviewSession.FinishShowing`); whole at once under `--cli`. **The same
+  mind going on from the part begun before keeps its picture standing**, shown whole
+  (`LlmPreviewSession._lastMind`), within one session: an outcome and the emotion it stirs by one
+  mind are one picture, not two reveals (a thought begins a session of its own, so a look and the
+  thought after it are two).
+- **The text on screen is not the model's pace** (`TextReveal`, one per `PreviewPart`). The model
+  streams into the part from the moment it is begun, whatever the box shows, so a slow machine
+  loses nothing to the animation. The box writes what has come **a word at a time, each word a
+  `GlyphTick`**, never faster than `Config.NarrativeUI.TextMaxCharsPerSecond` (60) and never two
+  words closer than `RevealStepMs`; a slower model is shown as it writes. **A segment is not begun
+  on screen before the picture it is written under has finished appearing** — the picture draws,
+  then the text types, never both at once. Each segment of an accumulating part keeps the title
+  and picture it was written under (`PreviewPart._finalizedLooks`), so a conversation's replies are
+  shown each under its own mind's picture when the box reaches it, not when the model does: a
+  reply by another mind starts its picture from the black then, and its text after it.
+  `PreviewSnapshot.Written` is whether all that has come is shown; `Ready` needs it, and a click
+  while the text is behind shows the segment being written whole (`ShowSegment`), the next one
+  starting again at the pace under its own picture. `View()` advances it as the snapshot is read,
+  on the clock, under the session's lock. Instant under `--cli` (not `--record`); the CLI's
+  `preview=ready`, `advance` and `Busy` read `Ready`, so a `--record` waits for the typing as a
+  player does. `inspect picture` reads `written=`.
+- **Every step and every word ticks, and nothing cuts a tick off.** A picture used to tick when
+  28 ms had passed since the last tick, which at sixty frames a second missed one step in two, and
+  the text used the hover tick on a frame new text streamed in, a burst at a time; and on Windows
+  every tick went through WinMM `PlaySound`, which plays one sound at a time, so a hover or a click
+  cut the ticks off and a tick asked for while the last was queued was lost. A step is now a tick
+  (`ScenePicture.TickDue`, a step showing nothing but blanks excepted), a word is a tick
+  (`TextReveal.TickDue`), and the tick plays on a waveOut voice of its own (`GlyphVoice` in
+  `UiSfxPlayer.cs`, four buffers in rotation, `PlaySound` only if it cannot be opened; `log.txt`
+  says which, on a line starting `[sfx] glyph tick:`). The OpenAL backend already had voices of
+  its own. **The tick is the hover's own sound** (`GlyphSamples`): it was a 7 ms tick of its own,
+  11.6 dB under the hover, and under the music and the loading wash nobody heard it — the one tick
+  a player heard from a box was the hover the text used to play. `--export-sfx` writes it as
+  `glyph.wav`.
+- **Drawn off the main thread.** A picture takes some tens of milliseconds (a few up to 200 in
+  Release); the parts are often begun on the main thread, before an `await`. `AdoptScene` hands
+  every member's minds to `MindPictures.Warm`, which draws them on a thread of its own; the cache is
+  per mind (`Lazy`), so two minds draw at once and a second ask waits for the first. The kit keeps
+  no state outside its canvas for that reason, and the audit draws every mind in parallel, twice,
+  to catch it.
+- **`SceneBoxUp` asks for a place's picture** (`Picture is not { IsMind: true }`): a scene's title is
+  a mind's title, and the part after it by the same mind used to read as the scene box still up.
+- **The Memory tab shows it too, as a vignette.** A held mind's detail box carries its picture in
+  the top-left corner of the right column, the description running on its right and under it as
+  text round a figure (`MemoryPanelRenderer.RenderVignette`): brought down as an area's picture is
+  to a card of the narration's map (`MindPictures.Vignette`, `AreaPictures.Reduce`: braille dots,
+  16x12 cells of the half-cell layer whatever `--area-art-coarse` says, the whole picture, not a
+  band), its light first spread over the whole range (`stretch`, a mind's picture being a lit motif
+  on a dark field that averaging sinks into it; never lifted more than two and a half times, or an
+  all-dim field drowns its motif). Framed by the box's own rules: the rule under the title over it,
+  the column divider on its left, a rail on its right rising into that rule, a short rule under it
+  joined to the divider. The longest description takes
+  17 of the column's 20 rows round it. `cli/system/memory_vignette.cli`.
+
+`inspect picture` reads whichever preview box is up, a conversation's or the narration's:
+`picture box=mind|scene|plain|none title= of= mind= size= cells= caption= revealed= complete=
+written= ready=`. `cli/system/mind_picture.cli`, `mind_picture_dialogue.cli`.
 
 #### The legend: a cartouche at the map's foot
 

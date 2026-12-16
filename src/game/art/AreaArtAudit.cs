@@ -108,7 +108,7 @@ public static class AreaArtAudit
     /// Null when an 0xRRGGBB colour is grey, yellowish or purplish (the root CLAUDE.md's three
     /// shapes); otherwise what it is. Near-black and near-grey colours read as grey whatever their cast.
     /// </summary>
-    static string? StrayHue(uint rgb)
+    internal static string? StrayHue(uint rgb)
     {
         int r = (int)(rgb >> 16) & 255, g = (int)(rgb >> 8) & 255, b = (int)rgb & 255;
         int max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b));

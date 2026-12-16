@@ -183,6 +183,12 @@ Run `help` for the authoritative list. The essentials:
                             CONTINUE; `inspect scene` reads `box=again`, `click continue` closes it.
                             `inspect scene` also reads the scene box (`box=up picture="Area · Period"
                             caption=… revealed=a/b`) and one `scene told area= period= …` line per scene
+  inspect picture           the picture over the text in whichever preview box is up (a conversation's
+                            or the narration's): `picture box=mind|scene|plain|none title= of= mind=
+                            size= cells= caption= revealed= complete= ready=`. Every text a mind writes
+                            is headed by that mind's picture (box=mind, 80x60 in the room of 40x30);
+                            the scene box shows the place's (box=scene); a person's line has none
+                            (box=plain). `wait` after the click, not `advance`, to read it while up
   point organ <part-id>     hover an organ part on the Anatomy tab's body art (right_arm,
                             left_hand…), so the panel shows that part's derived stats — the
                             player's hover, reached by id rather than by a cell

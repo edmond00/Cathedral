@@ -150,7 +150,7 @@ public partial class NarrativeController
                 && !OffersOf(element).Any(o => ReferenceEquals(o.Pair.Mind, mind)) && WillOfferOf(element, mind) == null)
             {
                 var path = Cathedral.Game.Narrative.Rules.Choice.WillPriority.PathOf(mind, _scene, new PoV(at.Where, Period), _active);
-                var declinePart = _previewSession.BeginAccumulatingPart(PreviewTitles.For(mind));
+                var declinePart = _previewSession.BeginAccumulatingPart(mind);
                 string said = await _thinkingExecutor.WillDeclinesAsync(mind, at.Anchor, path, _active, _worldContext, _locationId, declinePart);
                 var declined = new NarrationBlock(NarrationBlockType.Thinking, mind, said, Actions: null, ChainOrigin: element.Block);
                 CommitOnContinue(declinePart, () =>
@@ -171,7 +171,7 @@ public partial class NarrativeController
             var means = RankMeans(act, mind, at.Where, ElementAspects.Of(element.Element!));
             bool reminescence = _scene.Phase == NarrationPhase.ChildhoodReminescence;
 
-            var part = _previewSession.BeginAccumulatingPart(PreviewTitles.For(mind));
+            var part = _previewSession.BeginAccumulatingPart(mind);
             string text = await _thinkingExecutor.ThinkAsync(
                 mind, at.Anchor, act, offer.Way, _active, _worldContext, _locationId, reminescence, part,
                 noMeans: means.Count == 0);
@@ -241,7 +241,7 @@ public partial class NarrativeController
                 if (verdict.Rule != null)
                 {
                     // A rule of the moment: said as the refusal on the click was.
-                    refusalPart = _previewSession.BeginPart(PreviewTitles.For(means));
+                    refusalPart = _previewSession.BeginPart(means);
                     refusalText = await _actionExecutor.OutcomeNarrator.NarrateRefusalAsync(
                         verdict.Probe, means, verdict.Rule.ErrorMessage ?? "", _active, CancellationToken.None,
                         preview: refusalPart.Sink, neededTool: null);
@@ -249,7 +249,7 @@ public partial class NarrativeController
                 }
                 else
                 {
-                    refusalPart = _previewSession.BeginAccumulatingPart(PreviewTitles.For(means));
+                    refusalPart = _previewSession.BeginAccumulatingPart(means);
                     refusalText = await _thinkingExecutor.RefuseAsync(means, act, reason, refusalPart);
                 }
                 var refusal = new NarrationBlock(NarrationBlockType.Outcome, means, refusalText, Actions: null, ChainOrigin: thought.Block);
@@ -279,7 +279,7 @@ public partial class NarrativeController
                 return;
             }
 
-            var part = _previewSession.BeginAccumulatingPart(PreviewTitles.For(means));
+            var part = _previewSession.BeginAccumulatingPart(means);
             var action = await _thinkingExecutor.IntendAsync(means, thinker, act, difficulty, part);
             action.ChainOrigin = thought.Block;
 
@@ -325,7 +325,7 @@ public partial class NarrativeController
             ChainOrigin         = thought.Block,
         };
         var rule = new RequiredToolRule().Check(BuildActionRuleContext(action, where));
-        var part = _previewSession.BeginPart(PreviewTitles.For(means));
+        var part = _previewSession.BeginPart(means);
         string text = await _actionExecutor.OutcomeNarrator.NarrateRefusalAsync(
             action, means, rule.ErrorMessage ?? "", _active, CancellationToken.None,
             preview: part.Sink, neededTool: rule.NeededTool);
@@ -469,7 +469,7 @@ public partial class NarrativeController
                             + $"(effective level {_active.GetEffectiveModusMentisLevel(mind)}) — refusing {faculty}");
 
             _previewSession.Reset();
-            var part = _previewSession.BeginPart(PreviewTitles.For(mind));
+            var part = _previewSession.BeginPart(mind);
             string text = await _actionExecutor.OutcomeNarrator.NarrateBrokenModusMentisAsync(
                 mind, _active, faculty, CancellationToken.None, preview: part.Sink);
             if (string.IsNullOrWhiteSpace(text))

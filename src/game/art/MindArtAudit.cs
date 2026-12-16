@@ -1,0 +1,152 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Text;
+using Cathedral.Game.MindArt;
+using Cathedral.Game.Narrative;
+using Cathedral.Game.Narrative.Preview;
+
+namespace Cathedral.Game.AreaArt;
+
+/// <summary>
+/// <c>--mind-art-audit</c>: every modus mentis has a picture of its own, and every picture can be
+/// drawn.
+///
+/// <para>A mind with no line in the table is still drawn, from a sigil made up from its id
+/// (<see cref="Minds.Fallback"/>), and a picture that throws shows the text box with no picture and
+/// logs <c>[mind-art]</c>: nothing else would notice either. So this fails (✗):</para>
+/// <list type="bullet">
+/// <item>a modus mentis with neither a drawing (<c>Bespoke.cs</c>) nor a sigil (<c>Table.cs</c>);</item>
+/// <item>a drawing or a sigil for an id no modus mentis has (a mind renamed or removed);</item>
+/// <item>a sigil naming a symbol nothing draws, two sigils of the same two symbols, or two minds
+/// drawn the same;</item>
+/// <item>a picture that throws, is the wrong size, is almost blank, has a cell of a fourth hue, or
+/// comes out differently drawn twice (one mind, one picture, in every run);</item>
+/// <item>a mind whose title is wider than the box its picture makes.</item>
+/// </list>
+/// <para>And notes the symbols no mind uses, how many minds each frame holds, and the slowest draws.</para>
+/// </summary>
+public static class MindArtAudit
+{
+    public static string BuildReport()
+    {
+        var sb = new StringBuilder();
+        int failures = 0;
+        void Fail(string s) { sb.AppendLine("  ✗ " + s); failures++; }
+
+        sb.AppendLine("=== MIND ART AUDIT ===");
+
+        // The registry's templates, and the minds built from a run's own state, which it never holds:
+        // the childhood's memory carried into play. A tool's synthetic mind (`item:<id>`) is drawn from
+        // a sigil made up from its id, as any mind with no line would be, and is not audited.
+        var minds = ModusMentisRegistry.Instance.GetAllModiMentis()
+            .Append(new Cathedral.Game.Narrative.ModiMentis.ChildhoodMemoryModusMentis(""))
+            .OrderBy(m => m.ModusMentisId).ToList();
+        var ids = minds.Select(m => m.ModusMentisId).ToHashSet();
+        var bespoke = Minds.All.Select(m => m.Id).ToHashSet();
+
+        // Every mind has a picture of its own; every picture is of a mind.
+        int known = 0;
+        foreach (var m in minds)
+        {
+            if (Minds.Known(m.ModusMentisId)) known++;
+            else Fail($"{m.ModusMentisId}: no drawing and no sigil (add a line to tools/mind_art/sigils.tsv, then run draft_table.py)");
+        }
+        sb.AppendLine($"modi mentis: {minds.Count}, drawn by hand: {bespoke.Count(ids.Contains)}, by sigil: {MindTable.All.Keys.Count(ids.Contains)}, with neither: {minds.Count - known}");
+        foreach (var id in bespoke.Where(id => !ids.Contains(id)).OrderBy(i => i))
+            Fail($"{id}: drawn by hand (Bespoke.cs), but no modus mentis has that id");
+        foreach (var id in MindTable.All.Keys.Where(id => !ids.Contains(id)).OrderBy(i => i))
+            Fail($"{id}: a sigil in Table.cs, but no modus mentis has that id");
+        foreach (var id in MindTable.All.Keys.Where(bespoke.Contains).OrderBy(i => i))
+            Fail($"{id}: both drawn by hand and given a sigil; the sigil is never used");
+
+        // The sigils: every symbol drawn, two crossed only if both are long things, no two minds of the
+        // same symbol (or the same crossed pair, either way round) in the same frame.
+        var drawn = Symbols.Drawn.ToHashSet();
+        var used = new HashSet<Sym>();
+        var pairs = new Dictionary<(Sym, Sym, Frame), string>();
+        foreach (var (id, s) in MindTable.All.OrderBy(kv => kv.Key))
+        {
+            used.Add(s.Symbol);
+            if (!drawn.Contains(s.Symbol)) Fail($"{id}: its sigil names {s.Symbol}, which no symbol draws (Symbols.*.cs)");
+            if (s.Cross != Sym.None)
+            {
+                used.Add(s.Cross);
+                if (!drawn.Contains(s.Cross)) Fail($"{id}: its sigil crosses {s.Cross}, which no symbol draws (Symbols.*.cs)");
+                else if (!Sigil.Crossable(s.Symbol, s.Cross)) Fail($"{id}: {s.Symbol} crossed with {s.Cross}; only two long things are crossed");
+            }
+            // What faces it on the other page of an open book (Folio's two-picture pages): drawn, and another
+            // thing. Counted as used only where the mind's own page shows it (look 2, or the staggered trial).
+            if (s.Facing != Sym.None && !drawn.Contains(s.Facing)) Fail($"{id}: its sigil is faced by {s.Facing}, which no symbol draws (Symbols.*.cs)");
+            if (s.Facing != Sym.None && s.Frame == Frame.Folio && (FolioLayout)Math.Max(s.Look, 0) is FolioLayout.Diptych or FolioLayout.Staggered) used.Add(s.Facing);
+            if (s.Facing != Sym.None && (s.Facing == s.Symbol || s.Facing == s.Cross)) Fail($"{id}: faced by {s.Facing}, the thing it already is");
+            if (s.Look >= Frames.Looks(s.Frame)) Fail($"{id}: look {s.Look} of the {s.Frame} frame, which has {Frames.Looks(s.Frame)}");
+            var key = s.Cross != Sym.None && s.Cross < s.Symbol ? (s.Cross, s.Symbol, s.Frame) : (s.Symbol, s.Cross, s.Frame);
+            if (pairs.TryGetValue(key, out var other)) Fail($"{id} and {other}: the same symbol in the same frame ({s.Symbol}{(s.Cross != Sym.None ? $" crossed with {s.Cross}" : "")}, {s.Frame})");
+            else pairs[key] = id;
+        }
+        var unused = drawn.Where(s => !used.Contains(s)).OrderBy(s => s.ToString()).ToList();
+        if (unused.Count > 0)
+            sb.AppendLine($"  note: {unused.Count} symbol(s) no sigil uses: {string.Join(", ", unused)}");
+
+        // The title on the box's top edge must fit it: the name, a mark a level up to ten, a blank each side.
+        int boxW = MindPictures.CellsW + 4;
+        foreach (var m in minds)
+        {
+            int title = m.DisplayName.Length + 1 + 10 + 2;
+            if (title > boxW - 2) Fail($"{m.ModusMentisId}: its title at level 10 is {title} cells, wider than the box's {boxW - 2}");
+        }
+
+        // Draw every mind twice, at the size the game draws it: in parallel, which is also how a race
+        // on some state of the kit would show, as two drawings of one mind that differ.
+        int w = MindPictures.Width, h = MindPictures.Height;
+        Minds.For(minds[0].ModusMentisId, minds[0].DisplayName, minds[0].MenuDescription);   // builds the recipes once, before the threads
+        var results = new (string id, Frame frame, double ms, string? fault, string? glyphs)[minds.Count];
+        System.Threading.Tasks.Parallel.For(0, minds.Count, i =>
+        {
+            var m = minds[i];
+            var recipe = Minds.For(m.ModusMentisId, m.DisplayName, m.MenuDescription);
+            Art a, b;
+            var sw = Stopwatch.StartNew();
+            try
+            {
+                a = Frames.Draw(recipe, recipe.Frame, w, h, out _);
+                sw.Stop();
+                b = Frames.Draw(recipe, recipe.Frame, w, h, out _);
+            }
+            catch (Exception e)
+            {
+                results[i] = (m.ModusMentisId, recipe.Frame, 0, $"threw {e.GetType().Name}: {e.Message}", null);
+                return;
+            }
+            string? fault = null;
+            string glyphs = new string(a.G);
+            if (a.W != w || a.H != h || a.G.Length != w * h) fault = $"drew {a.W}x{a.H}, not {w}x{h}";
+            else if (glyphs != new string(b.G) || !a.Fg.SequenceEqual(b.Fg)) fault = "drawn twice, it differs: something in the kit is not seeded from the mind's id";
+            else
+            {
+                int ink = a.G.Count(ch => ch != ' ' && ch != '\0');
+                if (ink < a.G.Length / 10) fault = $"almost blank ({ink} of {a.G.Length} cells drawn)";
+                for (int k = 0; k < a.G.Length && fault == null; k++)
+                    if ((AreaArtAudit.StrayHue(a.Fg[k]) ?? (a.Bg != null ? AreaArtAudit.StrayHue(a.Bg[k]) : null)) is { } stray)
+                        fault = $"cell {k % a.W},{k / a.W} '{a.G[k]}' is {stray}";
+            }
+            results[i] = (m.ModusMentisId, recipe.Frame, sw.Elapsed.TotalMilliseconds, fault, glyphs);
+        });
+        foreach (var r in results.Where(r => r.fault != null)) Fail($"{r.id}: {r.fault}");
+        foreach (var same in results.Where(r => r.glyphs != null).GroupBy(r => r.glyphs).Where(g => g.Count() > 1))
+            Fail($"{string.Join(" and ", same.Select(r => r.id))}: drawn the same");
+
+        sb.AppendLine($"pictures drawn: {results.Count(r => r.fault == null)} at {w}x{h}, twice each");
+        sb.AppendLine("frames: " + string.Join(", ", results.GroupBy(r => r.frame).OrderByDescending(g => g.Count())
+            .Select(g => $"{g.Key} {g.Count()}")));
+        sb.AppendLine($"mean {results.Average(r => r.ms):0.0} ms; slowest:");
+        foreach (var r in results.OrderByDescending(r => r.ms).Take(5))
+            sb.AppendLine($"  {r.id,-28} {r.frame,-8} {r.ms,7:0.0} ms");
+
+        if (failures > 0) sb.AppendLine($"--- {failures} FAILURE(S) ---");
+        else sb.AppendLine("OK");
+        return sb.ToString();
+    }
+}
