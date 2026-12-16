@@ -91,10 +91,12 @@ public sealed partial class MapTreeOverlay
             PaintRoots(canvas, card, ways, bx, by, w, h, tx, ty, lit.Root);
             // The trunk waits for the first thing observed here: a trunk with nothing on it is not drawn.
             if (!card.Folded && spots.Count > 0) PaintTrunkAndBranches(canvas, spots, tx, ty, by, lit);
+            // The symbols drawn, kept before Flush forgets them: the frame of a confrontation runs
+            // round the tips standing on it, which stay seen.
+            var symbols = card.Confronted ? new HashSet<(int X, int Y)>(_symbolCells) : null;
             Flush(canvas);
             canvas.Recorder = null;
-            // The frame of a confrontation goes over the tips standing on it, so it stays whole.
-            if (card.Confronted) PaintAlarm(canvas, bx, by);
+            if (symbols != null) PaintAlarm(canvas, bx, by, symbols);
         }
         finally { _litTree = false; canvas.Recorder = null; }
     }

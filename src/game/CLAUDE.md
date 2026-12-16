@@ -1115,13 +1115,16 @@ the trees nothing said who it was either.
 
 - **The frame** (`CardFrame.Confronted`, `MapTreeOverlay.PaintAlarm`): a double line one cell
   outside the card of every confronted member, in purple. Where a line of the map already runs
-  the line is kept and takes the frame's ink, so the frame is crossed and not cut; the tree's root
-  symbol and the ways' symbols are drawn after it, over it.
+  the line is kept and takes the frame's ink, so the frame is crossed and not cut. **It runs round
+  every symbol standing on the frame** (what is unobserved here, a knot, a way's end): it is painted
+  after the tree, and used to paint over the tips, so the wolf that caused the confrontation could
+  not be seen at all. The cells are taken before `Flush`, which forgets them.
 - **The beat** (`MapFrame.BeatLit`, `Config.NarrativeUI.ConfrontationBeatMs` = 450): the frame is
   bright purple on one half and dark purple on the other. **Only the ink changes** — the glyphs
   stand on both halves, so `dump` and `expect` read the same screen whenever they look.
 - **Whoever confronts beats with it** (`MapFrame.Confronters`, read in the painter's `Symbol`
-  ahead of every other ink): the root of their tree once looked at, else their symbol in the tray
+  ahead of every other ink, on a purple-black ground in place of the gold one): the root of their
+  tree once looked at and the knot it is rooted at on the frame, else their symbol in the tray
   — every anonymous symbol of their kind on that card, since a look at that kind lands on them
   first. A witness's `☺` beats purple like an enemy's `☹`: which of four people on a card is the
   one who will not let you leave is exactly what the screen did not say.
