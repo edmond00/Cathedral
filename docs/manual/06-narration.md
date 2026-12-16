@@ -750,6 +750,7 @@ a place to enter.
 6. Creatures differ in which parts and how many of each, never in what the parts are called. The same flesh and bone come from every body; a bear gives 8 where a smaller beast gives 4.
 7. A creature small enough to be taken in the hand, rather than killed, yields 2 or 3 parts, all given at once when it is taken.
 8. Crushing such a creature leaves nothing.
+9. A corpse can also be examined, contemplated or smelled. These acts need no blade and take nothing from it. A corpse cannot be listened to.
 
 ### Humans and companions
 

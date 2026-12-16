@@ -262,6 +262,9 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
     // A confrontation: the frame round the card and the confronter's symbol, on the two halves of a beat.
     private static readonly Vector4 AlarmLit     = Config.Colors.BrightPurple;
     private static readonly Vector4 AlarmDark    = Config.Colors.DarkPurple;
+    /// <summary>The ground under whoever confronts, on the two halves of the beat: a purple-black, darker on the dark half.</summary>
+    private static readonly Vector4 AlarmGroundLit  = new(0.16f, 0.02f, 0.22f, 1f);
+    private static readonly Vector4 AlarmGroundDark = new(0.06f, 0.01f, 0.09f, 1f);
 
     public MapFrame Frame { get; set; } = null!;
 
@@ -430,13 +433,16 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
     /// beat — the glyphs stand — so the screen reads the same on either half. Where a line of the
     /// map already runs, the line is kept and takes the frame's ink: the frame is crossed, not cut.
     /// </summary>
-    private void PaintAlarm(LocationMap.MapCanvas canvas, int bx, int by)
+    private void PaintAlarm(LocationMap.MapCanvas canvas, int bx, int by, HashSet<(int X, int Y)>? symbols = null)
     {
         var ink = Frame.BeatLit ? AlarmLit : AlarmDark;
         int x0 = bx - 1, x1 = bx + canvas.CardWidth, y0 = by - 1, y1 = by + canvas.CardHeight;
         void Edge(int x, int y, char glyph)
         {
             if (!canvas.InBounds(x, y) || canvas.IsCard(x, y)) return;
+            // A symbol standing on the frame (what is unobserved here, a knot, a way's end) stays:
+            // the frame runs up to it and on past it, and whoever confronts beats in its ink.
+            if (symbols != null && symbols.Contains((x, y))) return;
             if (!canvas.IsLine(x, y)) canvas.Put(x, y, glyph, ink);
             else canvas.Ink(x, y, ink);
             _keepTint.Add((x, y));
@@ -694,8 +700,12 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
     {
         if (_keepOffCards && canvas.IsCard(x, y)) return;
         bool enabled = Frame.Enabled(symbol);
-        // Whoever confronts a member beats with the frame round the card, whatever their own ink.
-        if (Frame.Confronters.Contains(symbol)) ink = Frame.BeatLit ? AlarmLit : AlarmDark;
+        // Whoever confronts a member beats with the frame round the card, whatever their own ink —
+        // their symbol in the tray, their tree's root and the knot it is rooted at — on a ground of
+        // the frame's purple rather than the gold one, so the eye goes from the frame to them.
+        bool confronter = Frame.Confronters.Contains(symbol)
+                          || symbol is KnotSymbol { Root: var knotRoot } && Frame.Confronters.Contains(new NodeSymbol(knotRoot));
+        if (confronter) ink = Frame.BeatLit ? AlarmLit : AlarmDark;
         // Under the pointer a symbol is inverted when a click would act on it or it has a text to
         // read; one that answers nothing stays as it is, and only its label says why.
         if (_alarm && enabled) _lit.Add((x, y));
@@ -704,6 +714,7 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         // The root of an area's tree is drawn as the trunk is, with no ground of its own: on the
         // lit ground its line-coloured glyph was a brown square with nothing legible in it. It
         // still answers the pointer (inverted above) and the click.
+        else if (confronter) canvas.Put(x, y, glyph, ink, Frame.BeatLit ? AlarmGroundLit : AlarmGroundDark);
         else canvas.Put(x, y, glyph, ink, enabled && !_plain && symbol is not RootSymbol ? ClickGround : null);
         canvas.Hit(x, y, symbol);
         _symbolCells.Add((x, y));

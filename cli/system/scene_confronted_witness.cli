@@ -1,0 +1,20 @@
+# The scene told on arrival in a private room whose householder is awake: the weaver has seen the
+# member where they have no business, and the scene says so in place of what the room is like.
+# The enemy's twin is scene_confronted.cli; the Test Hall, public, is told as any place is.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --location-type test --location-id 0 --npc-static --start-area "Test Room" --period noon --scene-observation
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+wait
+
+expect-state where confronted=NoBusinessHere:weaver
+expect-state scene I have no business here, and the weaver has seen me
+expect-no-state scene This place is
+advance 12 180
+quit

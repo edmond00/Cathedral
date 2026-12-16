@@ -1115,13 +1115,16 @@ the trees nothing said who it was either.
 
 - **The frame** (`CardFrame.Confronted`, `MapTreeOverlay.PaintAlarm`): a double line one cell
   outside the card of every confronted member, in purple. Where a line of the map already runs
-  the line is kept and takes the frame's ink, so the frame is crossed and not cut; the tree's root
-  symbol and the ways' symbols are drawn after it, over it.
+  the line is kept and takes the frame's ink, so the frame is crossed and not cut. **It runs round
+  every symbol standing on the frame** (what is unobserved here, a knot, a way's end): it is painted
+  after the tree, and used to paint over the tips, so the wolf that caused the confrontation could
+  not be seen at all. The cells are taken before `Flush`, which forgets them.
 - **The beat** (`MapFrame.BeatLit`, `Config.NarrativeUI.ConfrontationBeatMs` = 450): the frame is
   bright purple on one half and dark purple on the other. **Only the ink changes** — the glyphs
   stand on both halves, so `dump` and `expect` read the same screen whenever they look.
 - **Whoever confronts beats with it** (`MapFrame.Confronters`, read in the painter's `Symbol`
-  ahead of every other ink): the root of their tree once looked at, else their symbol in the tray
+  ahead of every other ink, on a purple-black ground in place of the gold one): the root of their
+  tree once looked at and the knot it is rooted at on the frame, else their symbol in the tray
   — every anonymous symbol of their kind on that card, since a look at that kind lands on them
   first. A witness's `☺` beats purple like an enemy's `☹`: which of four people on a card is the
   one who will not let you leave is exactly what the screen did not say.
@@ -1264,7 +1267,14 @@ memory (see "The two opening phases"), and no eye opens it again.
 - **The text** is written under the picture by a random observing mind of the played member
   (`SceneMind`: a general mind before a will, none the body can no longer carry), from
   `NeutralNarration.SceneOverview` — the area's context, the hour, one of its descriptions — or
-  `SceneWaking` in the get-up. **It costs no noetic point and puts nothing on the trees**: it is the
+  `SceneWaking` in the get-up. **Confronted where it is told, the scene is the confrontation**
+  (`NeutralNarration.SceneConfronted`, from `ConfrontationAt(area, _active)`): where and when, then
+  who stands in the way and why (an enemy meaning harm, no business on private ground, a witness
+  come for the member, a householder home to find them waiting), in place of what the place is
+  like. An enemy walking in after a failed act had a text (the outcome's), an enemy already there on
+  arrival had none, and the description of a den said nothing of the wolf in it. The confronter is
+  named as a sentence names them (`NpcPhrase`) and is still the tray's symbol: named, not observed.
+  `cli/system/scene_confronted.cli`, `scene_confronted_witness.cli`. **It costs no noetic point and puts nothing on the trees**: it is the
   look at the whole, not at any one thing, and no symbol is spent. It goes to the journal as an
   observation (`Chronicle`) on CONTINUE.
 - **The eye before the area's name reads it again, and opens it**: once a scene was told where the
@@ -2605,6 +2615,13 @@ attempt; above eight the goals run past what a pool of points can reach and past
 the surplus reads as litter. Duplicates count toward the eight and not toward the goals. **A human is
 butchered like anything else** — meat, offal, bone, skull, hair — and their belongings are the
 separate PoI beside the body, because that is grabbed and this is cut.
+
+**Anybody may think of cutting, and every body rewards three senses.** `cut` is plainness 1 in
+`VerbProfiles`, ordinary work like `gather`: at 0 two thinking minds in the game thought of cutting
+meat and none of cutting a hide, so a kill usually offered nothing. And `CorpsePointOfInterest` sets
+its own `Senses` (examine, contemplate, smell; a body makes no sound), in the constructor so that no
+route to a corpse can leave it out. `cli/system/corpse_thought_and_senses.cli`, under `--fit`: without
+it the playground offers every act, and no script can see either fault.
 
 **The parts are one general vocabulary, and nothing in it names a species** (`BodyPartItem`, in
 `src/game/narrative/items/corpse/BodyPartItems.cs`). A wolf, a cow and a man all give up `Meat` and

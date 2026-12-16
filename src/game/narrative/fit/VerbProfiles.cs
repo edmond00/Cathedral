@@ -90,7 +90,9 @@ public static class VerbProfiles
         // ── Taking, and the work of the hands ────────────────────────────────────────────────
         Row<GrabVerb>(2, A((Deftness, 2), (Forage, 1)), (Reach, 2), (Hook, 2), (Hold, 1), (Net, 1));
         Row<GatherVerb>(1, A((Forage, 3), (Deftness, 1)), (Edge, 2), (Hold, 2), (Hook, 1), (Reach, 1), (Scoop, 1));
-        Row<CutVerb>(0, A((Deftness, 2), (Body, 2), (Death, 1), (Food, 1)), (Edge, 3), (Chop, 2));
+        // Ordinary work, not a bent: at 0 two thinking minds in the whole game thought of cutting meat
+        // and none of cutting a hide, so most bodies killed offered nothing to whoever killed them.
+        Row<CutVerb>(1, A((Deftness, 2), (Body, 2), (Death, 1), (Food, 1)), (Edge, 3), (Chop, 2));
         Row<FishVerb>(1, A((Fish, 3), (Hunt, 2), (Stillness, 1)), (Hook, 3), (Net, 3), (Point, 2), (Lure, 1), (Reach, 1));
         Row<MineVerb>(1, A((Stone, 2), (Metal, 2), (Might, 2)), (Pick, 3), (Mass, 2), (Lever, 1));
         Row<CutWoodVerb>(1, A((Wood, 3), (Might, 2), (Trees, 1)), (Chop, 3), (Edge, 1));
