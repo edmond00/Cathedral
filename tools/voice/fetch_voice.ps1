@@ -23,6 +23,15 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+# Windows PowerShell 5.1 redraws Invoke-WebRequest's progress bar for every chunk it receives, which
+# makes an 82 MB download crawl for many minutes, and a terminal that does not draw the bar (the
+# conda prompt) shows nothing at all: it looks frozen. curl.exe is used where there is one (Windows
+# 10 1803 and later), with its own progress; the fallback runs with the bar off.
+$ProgressPreference = "SilentlyContinue"
+# 5.1 on an older .NET may not offer TLS 1.2 by itself, which GitHub requires.
+try {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+} catch { }
 $root  = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $dest  = Join-Path $root "models/voice"
 $model = Join-Path $dest "en_US-libritts_r-medium.onnx"
@@ -42,11 +51,24 @@ if ((Test-Path $model) -and (Test-Path (Join-Path $dest "tokens.txt")) -and
     try {
         $tar = Join-Path $tmp "voice.tar.bz2"
         Write-Host "[fetch] downloading the voice model (82 MB)"
-        Invoke-WebRequest -Uri $Url -OutFile $tar -UseBasicParsing
+        # "curl" alone is an alias of Invoke-WebRequest in 5.1: ask for the program.
+        $curl = Get-Command curl.exe, curl -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($curl) {
+            & $curl.Source -fL --retry 3 --connect-timeout 30 --progress-bar -o $tar $Url
+            if ($LASTEXITCODE -ne 0) { throw "curl could not download $Url (exit $LASTEXITCODE)" }
+        } else {
+            Write-Host "[fetch] (no curl.exe: downloading without progress, a minute or two)"
+            Invoke-WebRequest -Uri $Url -OutFile $tar -UseBasicParsing
+        }
         $got = Sha $tar
         if ($got -ne $TarSha) { throw "voice.tar.bz2 sha256 $got, expected $TarSha" }
-        tar -xjf $tar -C $tmp
-        if ($LASTEXITCODE -ne 0) { throw "tar could not unpack $tar" }
+        Write-Host "[fetch] unpacking"
+        # Windows' own tar.exe, by path: a GNU tar earlier on PATH (conda, Git, MSYS) reads "C:\..."
+        # as a remote host and fails.
+        $winTar = if ($env:SystemRoot) { Join-Path $env:SystemRoot "System32/tar.exe" } else { $null }
+        $tarExe = if ($winTar -and (Test-Path $winTar)) { $winTar } else { "tar" }
+        & $tarExe -xjf $tar -C $tmp
+        if ($LASTEXITCODE -ne 0) { throw "tar could not unpack $tar (exit $LASTEXITCODE)" }
         New-Item -ItemType Directory -Force -Path $dest | Out-Null
         Copy-Item -Recurse -Force (Join-Path $tmp "vits-piper-en_US-libritts_r-medium/*") $dest
     } finally {
