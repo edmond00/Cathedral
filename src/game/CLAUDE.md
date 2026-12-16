@@ -1351,6 +1351,27 @@ height with a progress bar.
   on the clock, under the session's lock. Instant under `--cli` (not `--record`); the CLI's
   `preview=ready`, `advance` and `Busy` read `Ready`, so a `--record` waits for the typing as a
   player does. `inspect picture` reads `written=`.
+- **A mind's text is said aloud, and then the voice is the pace** (`src/audio/voice/`,
+  `src/game/narrative/voice/`). A segment a mind writes (`PreviewPart.Speaker`) is not begun on
+  screen while the model writes it: once `FinalizeSegment` has it whole, `Voices.Speak` reads it in
+  the mind's voice on a worker thread (Piper's libritts_r through sherpa-onnx, then
+  `InnerVoice`'s effects), and the segment waits for that too (`VoiceAllows`) — the picture draws,
+  the model finishes and the voice is made, in whatever order, and then the text and the voice
+  start together. `TextReveal.Advance` then shows each word as the voice reaches it
+  (`VoiceLine.CharsShown`, from the phrase timings the reading recorded, `VoiceClip.Spans`), so
+  they end together; voiced words make no tick. A voice that fails is written at the old pace.
+  **CONTINUE waits for the last word** (`Ready` needs `Written`). A click while the text is behind
+  shows it whole and the voice goes on; CONTINUE stops a voice that has not finished, with a 40 ms
+  fade (`StopVoices`), and leaves a finished one's echo to ring. **The music ducks** while a voice
+  plays (`VoiceOut.SpeakingChanged` → `AmbianceEngine`, ×`Config.Voice.MusicDuck`, held
+  `DuckHoldSeconds` after the last sample), and the asked-for volume is kept apart from the duck
+  so the Settings slider never fights it. Each mind's voice — speaker, pitch, speed, colours, echo
+  — is derived from its organs, moral level and memory type (`MindVoices.For`), the same in every
+  run; `--voice-audit` checks every organ has a family and colours. On in play, off under `--cli`
+  and `--record` unless `--voice`; `--no-voice` turns it off. Without `models/voice/` the minds stay
+  silent and everything is as before. What is not said: a part no mind writes (a person's line,
+  the scene box's look at the whole place, an outcome no mind narrates). `inspect voice`,
+  `wait hold`, `cli/system/voice_paces_text.cli`.
 - **Every step and every word ticks, and nothing cuts a tick off.** A picture used to tick when
   28 ms had passed since the last tick, which at sixty frames a second missed one step in two, and
   the text used the hover tick on a frame new text streamed in, a burst at a time; and on Windows

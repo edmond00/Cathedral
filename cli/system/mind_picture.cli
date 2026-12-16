@@ -18,6 +18,9 @@ travel here
 wait mode LocationInteraction 60
 wait
 
+# Under --cli the minds are silent unless --voice asks: every text is written at once.
+expect-state voice enabled=no
+
 # The scene box keeps the place's picture, the larger one.
 expect-state picture box=scene
 expect-state picture size=160x80 cells=80x40

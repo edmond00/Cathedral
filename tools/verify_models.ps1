@@ -62,6 +62,16 @@ $Expected = @(
        # functionally identical — nothing looks <unk> up. Reported, never failed.
        AltBytes = 347117594
        AltNote  = "the 400,001-line variant with an appended <unk> vector; inert, nothing reads it" }
+
+    # The minds' voice. Optional: without it the game runs and the minds stay silent, so missing
+    # is a warning. The Hugging Face export of the same voice holds the same weights.
+    @{ Path = "voice/en_US-libritts_r-medium.onnx"
+       Bytes = 78529840
+       Sha   = "8cce84cee4060bc3c2194bf95d33253c48dc8ff15e197b3b7a00b334ee0017f4"
+       Url   = "./tools/voice/fetch_voice.ps1"
+       Optional = $true
+       AltBytes = 78581047
+       AltNote  = "the Hugging Face export (csukuangfj/vits-piper-en_US-libritts_r-medium); same weights, works" }
 )
 
 # Toolchains: folder, the architecture its llama-server.exe must be, and whether it needs the
@@ -79,6 +89,10 @@ Head "Payload files"
 
 foreach ($e in $Expected) {
     $path = Join-Path $models $e.Path
+    if (-not (Test-Path $path) -and $e.Optional) {
+        Warn "$($e.Path) is missing (optional) — fetch it with $($e.Url)"
+        continue
+    }
     if (-not (Test-Path $path)) {
         Bad "$($e.Path) is missing"
         $fixes += "# fetch $($e.Path):`n#   $($e.Url)"

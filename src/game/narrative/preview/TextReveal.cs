@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Cathedral.Audio.Voice;
 
 namespace Cathedral.Game.Narrative.Preview;
 
@@ -23,10 +24,17 @@ namespace Cathedral.Game.Narrative.Preview;
 ///
 /// <para>One per <see cref="PreviewPart"/>, read under the session's lock: the UI thread advances it
 /// as it reads the snapshot, as a picture's clock runs when it is read.</para>
+///
+/// <para><b>A text a mind says aloud is written as it is said.</b> When its segment has a voice
+/// (<see cref="VoiceLine"/>), the gate holds it until the voice is made, the voice starts as the
+/// segment does, and each word is written as the voice reaches it: the writing starts and ends with
+/// the voice, and makes no tick of its own. A voice that failed leaves its text to the pace above.
+/// Under <c>--cli</c> with <c>--voice</c> nothing is instant, as under <c>--record</c>, so a script
+/// can watch it.</para>
 /// </summary>
 public sealed class TextReveal
 {
-    private readonly bool _instant = Cli.CliMode.IsActive && !Record.RecordMode.IsActive;
+    private readonly bool _instant = Cli.CliMode.IsActive && !Record.RecordMode.IsActive && !Voices.Enabled;
     // Where the writing has reached: a segment, and how many of its characters are shown.
     private int _seg, _char;
     private long _nextAt;   // when the next word is due; 0, long past, until the first
@@ -39,7 +47,8 @@ public sealed class TextReveal
     /// Brings the writing up to now over <paramref name="texts"/> as they stand: a word more, at the
     /// most, when its time has come and <paramref name="mayWrite"/> lets its segment be written.
     /// </summary>
-    internal void Advance(IReadOnlyList<string> texts, Func<int, bool> mayWrite)
+    internal void Advance(IReadOnlyList<string> texts, Func<int, bool> mayWrite,
+                          Func<int, VoiceLine?>? voiceOf = null, int offset = 0)
     {
         if (texts.Count == 0) return;
         if (_instant) { ShowAll(texts); return; }
@@ -49,7 +58,19 @@ public sealed class TextReveal
         {
             Settle(texts);
             string t = texts[_seg];
-            if (_char >= t.Length || !mayWrite(_seg) || now < _nextAt) break;
+            if (_char >= t.Length || !mayWrite(_seg)) break;
+            // Said aloud: every word the voice has reached, and nothing ahead of it. The text read
+            // is the segment without its line's prefix (offset), which is shown with the first word.
+            if (voiceOf?.Invoke(_seg) is { Ready: true } voice)
+            {
+                voice.Play();
+                int said = voice.Finished ? t.Length : Math.Min(t.Length, offset + voice.CharsShown);
+                while (_char < t.Length && WordStart(t, _char) < said) _char = NextWordEnd(t, _char);
+                _nextAt = now;
+                if (_char < t.Length) break;
+                continue;
+            }
+            if (now < _nextAt) break;
             // The pace is kept from word to word, so a slow frame writes the words it was owed; but
             // after a wait (the model slower than the pace, the picture being drawn) it starts again
             // from now, and what came in the meantime is not written in one burst.
@@ -110,6 +131,13 @@ public sealed class TextReveal
         if (_words <= _ticked) return false;
         _ticked = _words;
         return true;
+    }
+
+    /// <summary>Where the next word from <paramref name="at"/> begins: past the spaces.</summary>
+    private static int WordStart(string t, int at)
+    {
+        while (at < t.Length && char.IsWhiteSpace(t[at])) at++;
+        return at;
     }
 
     /// <summary>

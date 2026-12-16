@@ -3825,6 +3825,28 @@ public class LocationTravelGameController : IDisposable
             };
         }
 
+        // The voice reading the text being written, in whichever preview box is up. Whether the
+        // model loaded, whether the output is speaking (what ducks the music), and the line of the
+        // segment shown: its state, how much of it the voice has said, how long it is and what it
+        // cost to make. Voices are off under --cli unless --voice.
+        if (subject == "voice")
+        {
+            var snap = _dialogueAdapter?.Controller is { } dc && dc.CliPreviewSnapshot() is { Active: true } d ? d
+                     : _narrativeController?.CliPreviewSnapshot() ?? Cathedral.Game.Narrative.Preview.PreviewSnapshot.Inactive;
+            var head = $"voice enabled={(Cathedral.Audio.Voice.Voices.Enabled ? "yes" : "no")}"
+                     + $" model={(Cathedral.Audio.Voice.VoiceModel.Problem == null ? (Cathedral.Audio.Voice.VoiceModel.Loaded ? "loaded" : "not-loaded") : "missing")}"
+                     + $" output={(Cathedral.Audio.Voice.VoiceOut.HasOutput ? "open" : "none")}"
+                     + $" speaking={(Cathedral.Audio.Voice.VoiceOut.Speaking ? "yes" : "no")}";
+            if (snap.Voice is not { } v) return new List<string> { head, "voice line=none" };
+            string state = v.Ready ? "ready" : v.Failed ? "failed" : "waiting";
+            return new List<string>
+            {
+                head,
+                FormattableString.Invariant($"voice line={state} who={v.Who} started={(v.Started ? "yes" : "no")} finished={(v.Finished ? "yes" : "no")}")
+                + FormattableString.Invariant($" said={(v.Started ? v.CharsShown : 0)}/{v.Text.Length} speech={(v.Clip?.SpeechEnd ?? 0):0.00}s render={v.RenderMs}ms")
+            };
+        }
+
         // The purse and the world's money are facts of the run, not of a visit: readable on the map,
         // in a menu and in narration alike.
         if (subject == "coins" && _protagonist != null) return _protagonist.Party.CliLines().ToList();
@@ -3945,7 +3967,7 @@ public class LocationTravelGameController : IDisposable
             string mood = (r.Mood is { } day ? AmbianceEngine.Variant(day, r) : r.Mood) is { } m
                 ? FormattableString.Invariant($"cold={m.Coldness:0.00} fear={m.Fear:0.00} mystery={m.Mystery:0.00} intensity={m.Intensity:0.00} festivity={m.Festivity:0.00}")
                 : "mood=none";
-            return new List<string> { $"music tracks={r.Tracks} filter={r.Filter} {mood} night={(r.Night ? "yes" : "no")} sacred={(r.Mood is { } sm ? sm.Sacred : 0f):0.00} far={(r.Mood is { } fm ? fm.Far : 0f):0.00} confronted={(r.Confronted ? "yes" : "no")} wear={(_ambianceEngine.MusicWear ? "on" : "off")}" };
+            return new List<string> { $"music tracks={r.Tracks} filter={r.Filter} {mood} night={(r.Night ? "yes" : "no")} sacred={(r.Mood is { } sm ? sm.Sacred : 0f):0.00} far={(r.Mood is { } fm ? fm.Far : 0f):0.00} confronted={(r.Confronted ? "yes" : "no")} wear={(_ambianceEngine.MusicWear ? "on" : "off")} voice-duck={(_ambianceEngine.VoiceDucked ? "yes" : "no")}" };
         }
 
         if (_protagonist == null) return null;

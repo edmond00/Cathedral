@@ -57,6 +57,27 @@ public sealed class AmbianceEngine : IDisposable
         ? new LegacyAmbianceEngine()
         : new Music.SynthMusicEngine();
 
+    public AmbianceEngine()
+    {
+        Voice.VoiceOut.SpeakingChanged += OnVoiceSpeaking;
+    }
+
+    // The player's music volume, and whether a mind's voice is speaking over it: the music is set
+    // to the first, lowered by Config.Voice.MusicDuck while the second holds (see VoiceOut).
+    private float _musicVolume = 1f;
+    private volatile bool _voiceDucked;
+
+    private float EffectiveMusicVolume => _musicVolume * (_voiceDucked ? Config.Voice.MusicDuck : 1f);
+
+    private void OnVoiceSpeaking(bool speaking)
+    {
+        _voiceDucked = speaking;
+        _engine.SetMasterMusicVolume(EffectiveMusicVolume);
+    }
+
+    /// <summary>Whether the music is lowered for a voice now: <c>inspect music</c>'s <c>voice-duck=</c>.</summary>
+    public bool VoiceDucked => _voiceDucked;
+
     /// <summary>
     /// Raised by every <see cref="TriggerGameEvent"/> call, before any audio work and
     /// regardless of whether a device is open. Lets non-audio systems react to the
@@ -194,7 +215,11 @@ public sealed class AmbianceEngine : IDisposable
     public void PlaySoundEffect(SoundEffectType sfx) => _engine.PlaySoundEffect(sfx);
 
     /// <summary>Sets the master music volume (0..1).</summary>
-    public void SetMasterMusicVolume(float v01) => _engine.SetMasterMusicVolume(v01);
+    public void SetMasterMusicVolume(float v01)
+    {
+        _musicVolume = Math.Clamp(v01, 0f, 1f);
+        _engine.SetMasterMusicVolume(EffectiveMusicVolume);
+    }
 
     /// <summary>Sets the master sound-effects volume (0..1): the stings and the UI ticks.</summary>
     public void SetMasterSfxVolume(float v01) => _engine.SetMasterSfxVolume(v01);
@@ -208,5 +233,10 @@ public sealed class AmbianceEngine : IDisposable
     /// <summary>Whether the music is worn now: what the Settings row shows.</summary>
     public bool MusicWear { get; private set; } = !Config.Debug.MusicClean;
 
-    public void Dispose() => _engine.Dispose();
+    public void Dispose()
+    {
+        Voice.VoiceOut.SpeakingChanged -= OnVoiceSpeaking;
+        Voice.VoiceOut.Shutdown();
+        _engine.Dispose();
+    }
 }

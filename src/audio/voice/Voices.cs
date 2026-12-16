@@ -1,0 +1,259 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Threading;
+
+namespace Cathedral.Audio.Voice;
+
+/// <summary>
+/// One text a mind says aloud: its clip being made on the voice worker, then played while the text
+/// is written to the rhythm of it (<see cref="CharsShown"/>). Made by <see cref="Voices.Speak"/> as
+/// soon as the model has finished the text, so the voice is being read while the picture is still
+/// being drawn.
+/// </summary>
+public sealed class VoiceLine
+{
+    private const int Waiting = 0, ReadyState = 1, FailedState = 2, CancelledState = 3;
+    private int _state;
+    private volatile bool _played;
+    private long _startedAt;          // Stopwatch ticks of Play(), for a voice with no device to play on
+
+    internal VoiceLine(string text, VoiceProfile profile, string who)
+    {
+        Text = text;
+        Profile = profile;
+        Who = who;
+    }
+
+    /// <summary>The text read, exactly as it is shown (without a line's prefix).</summary>
+    public string Text { get; }
+
+    internal VoiceProfile Profile { get; }
+
+    /// <summary>Whose voice, for the log and the CLI.</summary>
+    public string Who { get; }
+
+    public VoiceClip? Clip { get; private set; }
+
+    /// <summary>How long the clip took to make, in milliseconds.</summary>
+    public long RenderMs { get; private set; }
+
+    /// <summary>The clip is made and may be played.</summary>
+    public bool Ready => Volatile.Read(ref _state) == ReadyState;
+
+    /// <summary>Nothing more will come of it: made, failed or given up. A failed line is shown as text alone.</summary>
+    public bool Settled => Volatile.Read(ref _state) != Waiting;
+
+    public bool Failed => Volatile.Read(ref _state) is FailedState or CancelledState;
+
+    public bool Playing => _played && !Finished;
+
+    public bool Started => _played;
+
+    /// <summary>Starts the voice, once. The text is shown to its rhythm from now.</summary>
+    public void Play()
+    {
+        if (_played || !Ready) return;
+        _played = true;
+        _startedAt = Stopwatch.GetTimestamp();
+        VoiceOut.Play(this);
+    }
+
+    /// <summary>Stops the voice, or gives up making it.</summary>
+    public void Stop()
+    {
+        Interlocked.CompareExchange(ref _state, CancelledState, Waiting);
+        if (_played) VoiceOut.Stop(this);
+    }
+
+    /// <summary>Seconds of the clip heard so far: from the device when there is one, else from the clock.</summary>
+    public double Position
+    {
+        get
+        {
+            if (!_played) return 0;
+            double? heard = VoiceOut.PositionOf(this);
+            return heard ?? Stopwatch.GetElapsedTime(_startedAt).TotalSeconds;
+        }
+    }
+
+    /// <summary>Characters of <see cref="Text"/> said so far: all of it once the last word is.</summary>
+    public int CharsShown => Clip == null ? Text.Length : _played ? Clip.CharsAt(Position) : 0;
+
+    /// <summary>The last word has been said (the echoes may ring on).</summary>
+    public bool Finished => _played && (Clip == null || Position >= Clip.SpeechEnd);
+
+    internal bool TryBegin() => Volatile.Read(ref _state) == Waiting;
+
+    internal void Done(VoiceClip? clip, long ms)
+    {
+        RenderMs = ms;
+        Clip = clip;
+        Interlocked.CompareExchange(ref _state, clip != null ? ReadyState : FailedState, Waiting);
+    }
+}
+
+/// <summary>
+/// The voices of the minds: whether they speak, and the worker that reads every text the model
+/// finishes into a voice, one at a time, in the order they were finished. See
+/// <see cref="InnerVoice"/> for what a voice is made of and <see cref="VoiceOut"/> for how it is
+/// played and how the music makes room for it.
+/// </summary>
+public static class Voices
+{
+    private static readonly BlockingCollection<Action> Work = new();
+    private static Thread? _worker;
+    private static readonly object Gate = new();
+
+    /// <summary>Whether a text written by a mind is said aloud: the setting, the flags, and a model to say it with.</summary>
+    public static bool Enabled => Config.Voice.Enabled && VoiceModel.Problem == null;
+
+    /// <summary>Loads the model on the worker, so the first text does not wait for it. Nothing if voices are off.</summary>
+    public static void Warm()
+    {
+        if (!Config.Voice.Enabled) return;
+        Post(() => { if (VoiceModel.Ensure()) VoiceOut.EnsureOpen(); });
+    }
+
+    /// <summary>
+    /// Begins reading <paramref name="text"/> in <paramref name="profile"/>'s voice, on the worker.
+    /// Null when voices are off; otherwise a line that settles ready, or failed, in its own time.
+    /// </summary>
+    public static VoiceLine? Speak(string text, VoiceProfile profile, string who)
+    {
+        if (!Enabled || string.IsNullOrWhiteSpace(text)) return null;
+        var line = new VoiceLine(text, profile, who);
+        Post(() => Make(line));
+        return line;
+    }
+
+    /// <summary>Reads a text into a clip on the calling thread: the offline render and the audit.</summary>
+    public static VoiceClip? Render(string text, VoiceProfile profile) => Read(text, profile);
+
+    private static void Post(Action a)
+    {
+        lock (Gate)
+        {
+            if (_worker == null)
+            {
+                _worker = new Thread(Loop) { IsBackground = true, Name = "Voices", Priority = ThreadPriority.BelowNormal };
+                _worker.Start();
+            }
+        }
+        Work.Add(a);
+    }
+
+    private static void Loop()
+    {
+        foreach (var a in Work.GetConsumingEnumerable())
+        {
+            try { a(); }
+            catch (Exception ex) { Console.WriteLine($"[voice] worker: {ex.GetType().Name}: {ex.Message}"); }
+        }
+    }
+
+    private static void Make(VoiceLine line)
+    {
+        if (!line.TryBegin()) return;     // given up before its turn came
+        var sw = Stopwatch.StartNew();
+        VoiceClip? clip = null;
+        try { clip = Read(line.Text, line.Profile); }
+        catch (Exception ex) { Console.WriteLine($"[voice] {line.Who}: {ex.GetType().Name}: {ex.Message}"); }
+        line.Done(clip, sw.ElapsedMilliseconds);
+        if (clip != null)
+            Console.WriteLine($"[voice] {line.Who}: {clip.SpeechEnd:F1}s of voice made in {sw.ElapsedMilliseconds} ms ({line.Text.Length} chars).");
+    }
+
+    private static VoiceClip? Read(string text, VoiceProfile p)
+    {
+        if (!VoiceModel.Ensure()) return null;
+        double tape = Math.Pow(2, p.Semitones / 12.0);
+        float speed = (float)(p.Speed / tape);
+        int rate = VoiceModel.SampleRate;
+        var pieces = new List<float[]>();
+        var spans = new List<VoiceClip.Span>();
+        int pos = 0;
+        var phrases = Phrases(text);
+        for (int k = 0; k < phrases.Count; k++)
+        {
+            var (c0, c1, pause) = phrases[k];
+            var y = VoiceModel.Read(Speakable(text[c0..c1]), p.Speaker, speed);
+            if (y == null) return null;
+            y = Trim(y, rate);
+            if (y.Length == 0) continue;
+            spans.Add(new VoiceClip.Span(c0, c1, pos, pos + y.Length));
+            pieces.Add(y);
+            pos += y.Length;
+            if (k < phrases.Count - 1)
+            {
+                var gap = new float[(int)(pause * tape * rate)];
+                pieces.Add(gap);
+                pos += gap.Length;
+            }
+        }
+        if (pos == 0) return null;
+        var raw = new float[pos];
+        int at = 0;
+        foreach (var piece in pieces) { Array.Copy(piece, 0, raw, at, piece.Length); at += piece.Length; }
+        return InnerVoice.Render(raw, rate, spans, p, text);
+    }
+
+    /// <summary>
+    /// The text cut where it is read apart: after a sentence (a long pause) and after a semicolon,
+    /// a colon or a dash (a short one). Commas are left to the model, which pauses at them as a
+    /// reader does; a phrase read apart is read with an ending's fall. Each is [start, end) in the
+    /// text, with the pause after it in seconds.
+    /// </summary>
+    internal static List<(int C0, int C1, float Pause)> Phrases(string text)
+    {
+        var list = new List<(int, int, float)>();
+        int start = 0;
+        for (int i = 0; i < text.Length; i++)
+        {
+            char ch = text[i];
+            bool stop = ch is '.' or '!' or '?' or '…';
+            bool part = ch is ';' or ':' or '—' or '–';
+            if (!stop && !part) continue;
+            // A run of marks ("?!", "...") ends together; the cut is after a space or the end.
+            int j = i;
+            while (j + 1 < text.Length && (text[j + 1] is '.' or '!' or '?' or '…' or '"' or '\'' or '”' or '’' or ')')) j++;
+            if (j + 1 < text.Length && !char.IsWhiteSpace(text[j + 1]) && !part) { i = j; continue; }
+            Add(list, text, start, j + 1, stop ? 0.30f : 0.16f);
+            start = j + 1;
+            i = j;
+        }
+        Add(list, text, start, text.Length, 0.30f);
+        return list;
+    }
+
+    private static void Add(List<(int, int, float)> list, string text, int c0, int c1, float pause)
+    {
+        while (c0 < c1 && char.IsWhiteSpace(text[c0])) c0++;
+        while (c1 > c0 && char.IsWhiteSpace(text[c1 - 1])) c1--;
+        bool letters = false;
+        for (int i = c0; i < c1 && !letters; i++) letters = char.IsLetterOrDigit(text[i]);
+        if (letters) list.Add((c0, c1, pause));
+    }
+
+    /// <summary>What the phonemiser is handed: the same words, without the marks it would read or stumble on.</summary>
+    private static string Speakable(string s)
+        => s.Replace('—', ',').Replace('–', ',').Replace('“', ' ').Replace('”', ' ').Replace('"', ' ')
+            .Replace('«', ' ').Replace('»', ' ').Replace('*', ' ').Replace('_', ' ').Trim();
+
+    /// <summary>The phrase without the silence the model puts round it, keeping 20 ms either side.</summary>
+    private static float[] Trim(float[] y, int rate)
+    {
+        float peak = 0;
+        foreach (var v in y) peak = Math.Max(peak, Math.Abs(v));
+        if (peak <= 0) return Array.Empty<float>();
+        float thr = 0.02f * peak;
+        int a = 0, b = y.Length - 1;
+        while (a < y.Length && Math.Abs(y[a]) <= thr) a++;
+        while (b > a && Math.Abs(y[b]) <= thr) b--;
+        int keep = rate / 50;
+        a = Math.Max(0, a - keep);
+        b = Math.Min(y.Length - 1, b + keep);
+        return y[a..(b + 1)];
+    }
+}

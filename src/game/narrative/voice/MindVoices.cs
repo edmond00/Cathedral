@@ -1,0 +1,229 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Cathedral.Audio.Voice;
+using Cathedral.Game.Narrative.Memory;
+
+namespace Cathedral.Game.Narrative;
+
+/// <summary>
+/// Every mind's voice, derived from what the mind is: a fixed thing, like its picture
+/// (<c>Minds.Hash</c>), the same in every run and on every machine, never drawn from the run's seed.
+///
+/// <list type="bullet">
+/// <item><b>Who reads</b>: one of the model's speakers, from a pool screened for being dark and for
+/// being understood (two test lines through Whisper, every word caught). The organs place the mind
+/// on that pool, sorted by the speaker's own pitch: the beasts' organs and the guts low, the mind
+/// in the middle, the senses and the spirit high; its morality and its id move it a little.</item>
+/// <item><b>The pace</b> by how it remembers: what the body knows is clipped, what is learned is
+/// measured, what is sensed drifts.</item>
+/// <item><b>The pitch</b>, moved on a tape after the reading, by its morality (low minds speak
+/// lower), its organs, and its id.</item>
+/// <item><b>The colours</b> its organs lend it (<see cref="OrganColours"/>): every organ named, each
+/// effect once.</item>
+/// <item><b>The bus</b> every mind shares, set by its id (the echo's time), how it remembers (the
+/// size of the closed space) and its morality (the whisper under it).</item>
+/// </list>
+///
+/// <para>Ported from the listening tests the voices were chosen on, gentler in pitch, since the
+/// formant correction those had is not here.</para>
+/// </summary>
+public static class MindVoices
+{
+    private static readonly Dictionary<string, VoiceProfile> Cache = new();
+
+    /// <summary>The voice of <paramref name="mind"/>.</summary>
+    public static VoiceProfile For(ModusMentis mind)
+    {
+        lock (Cache)
+        {
+            if (Cache.TryGetValue(mind.ModusMentisId, out var v)) return v;
+            v = Derive(mind.ModusMentisId, mind.Organs, mind.MoralLevel, mind.MemoryType);
+            Cache[mind.ModusMentisId] = v;
+            return v;
+        }
+    }
+
+    /// <summary>A number from the mind's id and a purpose, the same in every process (FNV-1a).</summary>
+    private static uint H(string id, string what) => Cathedral.Game.MindArt.Minds.Hash(id + "|" + what);
+
+    private static VoiceProfile Derive(string id, string[] organs, MoralLevel moral, ModusMentisMemoryType memory)
+    {
+        // Every organ counts: none is primary (see ModusMentis.Organs).
+        var families = organs.Select(FamilyOf).ToArray();
+        float depth = families.Length == 0 ? 0.5f : families.Average(f => Depth[f]);
+        float bias = families.Length == 0 ? 0f : families.Average(f => PitchBias[f]);
+
+        float moralShift = moral switch { MoralLevel.Low => -0.12f, MoralLevel.High => 0.12f, _ => 0f };
+        float rank = Math.Clamp(depth + moralShift + ((H(id, "speaker") % 41) / 40f - 0.5f) * 0.4f, 0f, 1f);
+        int speaker = Pool[(int)Math.Round(rank * (Pool.Length - 1))].Sid;
+
+        float semitones = moral switch { MoralLevel.Low => -2.5f, MoralLevel.High => 1.5f, _ => -0.8f }
+                          + bias + ((int)(H(id, "pitch") % 9) - 4) * 0.25f;
+
+        float speed = memory switch
+        {
+            ModusMentisMemoryType.Procedural => 1.05f,
+            ModusMentisMemoryType.Sensory => 0.88f,
+            _ => 0.97f,
+        } * (1 + ((int)(H(id, "speed") % 9) - 4) / 100f);
+
+        var colours = new List<VoiceColour>();
+        var used = new HashSet<Colour>();
+        foreach (var organ in organs)
+            if (OrganColours.TryGetValue(organ, out var list))
+                foreach (var c in list)
+                    if (used.Add(c.Kind)) colours.Add(c);
+
+        float echo = 160 + H(id, "echo") % 141;
+        return new VoiceProfile(
+            Speaker: speaker,
+            Speed: speed,
+            Semitones: semitones,
+            Colours: colours,
+            EchoMs: echo,
+            EchoMsRight: echo * (1.15f + (H(id, "echo2") % 20) / 100f),
+            EchoFeedback: 0.22f + (H(id, "fb") % 14) / 100f,
+            EchoMix: 0.10f + (H(id, "emix") % 11) / 100f,
+            SkullSize: memory switch { ModusMentisMemoryType.Procedural => 0.08f, ModusMentisMemoryType.Sensory => 0.24f, _ => 0.14f },
+            SkullMix: 0.2f,
+            WhisperMix: moral switch { MoralLevel.Low => 0.30f, MoralLevel.High => 0.12f, _ => 0.20f },
+            Duck: 0.8f,
+            Seed: H(id, "seed"));
+    }
+
+    /// <summary>The kind of organ, which places a voice: deep to high.</summary>
+    public enum Family { Beast, Guts, Force, Mind, Senses, Spirit }
+
+    private static readonly Dictionary<Family, float> Depth = new()
+    {
+        [Family.Beast] = 0.10f, [Family.Guts] = 0.22f, [Family.Force] = 0.34f,
+        [Family.Mind] = 0.50f, [Family.Senses] = 0.64f, [Family.Spirit] = 0.78f,
+    };
+
+    private static readonly Dictionary<Family, float> PitchBias = new()
+    {
+        [Family.Beast] = -1.5f, [Family.Guts] = -1f, [Family.Force] = -0.5f,
+        [Family.Mind] = 0f, [Family.Senses] = 0.5f, [Family.Spirit] = 1f,
+    };
+
+    /// <summary>
+    /// The family of every organ or region a mind may name. An id missing here is a mind with no
+    /// place in the voices; <c>--voice-audit</c> fails it (and every id here must be one a mind names).
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, Family> Families = new Dictionary<string, Family>
+    {
+        ["arms"] = Family.Force, ["upper_limbs"] = Family.Force, ["lower_limbs"] = Family.Force,
+        ["limbs"] = Family.Force, ["legs"] = Family.Force, ["feet"] = Family.Force,
+        ["hands"] = Family.Force, ["backbone"] = Family.Force, ["trunk"] = Family.Force,
+        ["claws"] = Family.Beast, ["fangs"] = Family.Beast, ["horns"] = Family.Beast,
+        ["muzzle"] = Family.Beast, ["snout"] = Family.Beast, ["teeths"] = Family.Beast,
+        ["thagomizer"] = Family.Beast,
+        ["viscera"] = Family.Guts, ["paunch"] = Family.Guts, ["hepar"] = Family.Guts,
+        ["spleen"] = Family.Guts, ["genitories"] = Family.Guts,
+        ["cerebrum"] = Family.Mind, ["encephalon"] = Family.Mind, ["cerebellum"] = Family.Mind,
+        ["eyes"] = Family.Senses, ["ears"] = Family.Senses, ["nose"] = Family.Senses,
+        ["tongue"] = Family.Senses, ["visage"] = Family.Senses,
+        ["anamnesis"] = Family.Spirit, ["hippocampus"] = Family.Spirit, ["pineal_gland"] = Family.Spirit,
+        ["heart"] = Family.Spirit, ["pulmones"] = Family.Spirit,
+    };
+
+    private static Family FamilyOf(string organ) => Families.TryGetValue(organ, out var f) ? f : Family.Mind;
+
+    private static VoiceColour C(Colour k, float a = 0, float b = 0, float c = 0, float d = 0) => new(k, a, b, c, d);
+
+    /// <summary>
+    /// What each organ lends the voice. None is a fixed-pitch buzz, a ring modulator, a bit gate or
+    /// a high-feedback comb: those read as a machine, and the listening tests turned them away.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, VoiceColour[]> OrganColours = new Dictionary<string, VoiceColour[]>
+    {
+        ["arms"] = new[] { C(Colour.Drive, 3.0f) },
+        ["upper_limbs"] = new[] { C(Colour.Drive, 2.6f) },
+        ["limbs"] = new[] { C(Colour.Drive, 2.4f), C(Colour.Band, 160, 5500) },
+        ["legs"] = new[] { C(Colour.Pulse, 2.1f, 0.4f, 2) },
+        ["lower_limbs"] = new[] { C(Colour.Pulse, 1.8f, 0.4f, 2) },
+        ["feet"] = new[] { C(Colour.Layer, -12, 0.3f) },
+        ["hands"] = new[] { C(Colour.Band, 240, 4800), C(Colour.Drive, 1.8f) },
+        ["backbone"] = new[] { C(Colour.Creak, 38, 0.5f, 1) },
+        ["trunk"] = new[] { C(Colour.Comb, 11, 0.3f, 0.35f), C(Colour.LowPass, 3200) },
+        ["claws"] = new[] { C(Colour.Whisper, 0.4f), C(Colour.Drive, 2.4f) },
+        ["fangs"] = new[] { C(Colour.Creak, 55, 0.6f, 0), C(Colour.Drive, 2.2f) },
+        ["horns"] = new[] { C(Colour.Layer, -12, 0.45f) },
+        ["muzzle"] = new[] { C(Colour.LowPass, 1900), C(Colour.Comb, 3.5f, 0.3f, 0.3f) },
+        ["snout"] = new[] { C(Colour.Comb, 2.0f, 0.35f, 0.35f), C(Colour.Whisper, 0.35f) },
+        ["teeths"] = new[] { C(Colour.Stutter, 0.1f, 25, 50, 3) },
+        ["thagomizer"] = new[] { C(Colour.Stutter, 0.08f, 18, 32, 4), C(Colour.Creak, 30, 0.4f, 1) },
+        ["viscera"] = new[] { C(Colour.Layer, -12, 0.4f), C(Colour.Creak, 32, 0.5f, 1) },
+        ["paunch"] = new[] { C(Colour.Wow, 0.5f, 6), C(Colour.LowPass, 3200) },
+        // A detuned double beating against the voice, where the prototype shifted its frequency.
+        ["hepar"] = new[] { C(Colour.Layer, -0.4f, 0.45f) },
+        ["spleen"] = new[] { C(Colour.Whisper, 0.45f), C(Colour.Creak, 45, 0.4f, 1) },
+        ["genitories"] = new[] { C(Colour.Pulse, 6.5f, 0.35f, 1), C(Colour.Drive, 1.8f) },
+        ["cerebrum"] = new[] { C(Colour.Forethought, 90, 0.35f) },
+        // The prototype pressed the formants down; here the pressure is a slow wow under a dark lid.
+        ["encephalon"] = new[] { C(Colour.Wow, 0.3f, 3), C(Colour.LowPass, 3000) },
+        ["cerebellum"] = new[] { C(Colour.Wow, 0.5f, 4) },
+        ["eyes"] = new[] { C(Colour.Stutter, 0.07f, 45, 90, 3) },
+        ["ears"] = new[] { C(Colour.Band, 450, 2600), C(Colour.Taps, 110, 2, 0.4f, 0.25f) },
+        ["nose"] = new[] { C(Colour.Comb, 2.6f, 0.35f, 0.35f) },
+        ["tongue"] = new[] { C(Colour.Legion, 3, 18, 14) },
+        // A mask: a short comb and a narrowed band, where the prototype also lifted the formants.
+        ["visage"] = new[] { C(Colour.Comb, 4, 0.3f, 0.3f), C(Colour.Band, 200, 6000) },
+        ["anamnesis"] = new[] { C(Colour.Band, 300, 3800), C(Colour.Crush, 9, 2), C(Colour.Hiss, -38), C(Colour.Dropout, 0.03f) },
+        ["hippocampus"] = new[] { C(Colour.Swell, 0.6f, 0.35f), C(Colour.Taps, 170, 2, 0.4f, 0.18f) },
+        ["pineal_gland"] = new[] { C(Colour.Layer, 12, 0.2f), C(Colour.Swell, 0.5f, 0.4f) },
+        ["heart"] = new[] { C(Colour.Pulse, 1.2f, 0.5f, 4), C(Colour.Wow, 0.9f, 2.5f) },
+        ["pulmones"] = new[] { C(Colour.Legion, 4, 22, 18), C(Colour.Room, 0.5f, 0.2f) },
+    };
+
+    /// <summary>
+    /// The speakers the minds are read by: LibriTTS-R voices among the darkest of the model's 904
+    /// (lowest spectral centroid), each kept only if Whisper caught at least nine words in ten of
+    /// two test lines. (speaker id, its own pitch in Hz), sorted by pitch.
+    /// </summary>
+    private static readonly (int Sid, int F0)[] Pool =
+    {
+        (805, 89), (132, 91), (797, 91), (36, 92), (50, 92), (564, 92), (841, 93), (182, 94), (687, 95), (743, 97),
+        (594, 98), (641, 98), (518, 98), (113, 99), (543, 99), (278, 100), (736, 100), (90, 101), (811, 101), (859, 101),
+        (435, 102), (868, 102), (187, 103), (735, 103), (48, 104), (413, 104), (514, 104), (269, 105), (473, 105), (769, 105),
+        (854, 105), (159, 106), (571, 106), (288, 106), (428, 106), (52, 106), (842, 106), (847, 107), (838, 107), (742, 108),
+        (760, 108), (520, 109), (858, 109), (739, 109), (297, 109), (264, 110), (704, 110), (822, 110), (219, 110), (341, 110),
+        (481, 110), (474, 111), (636, 111), (839, 111), (752, 111), (633, 112), (375, 112), (445, 112), (813, 112), (139, 113),
+        (334, 113), (429, 113), (51, 114), (569, 114), (459, 114), (395, 115), (6, 115), (287, 115), (767, 115), (680, 116),
+        (233, 116), (483, 117), (809, 117), (432, 117), (303, 117), (304, 117), (730, 117), (787, 117), (814, 117), (259, 118),
+        (788, 118), (198, 118), (653, 118), (222, 119), (405, 119), (498, 119), (559, 119), (663, 119), (55, 119), (848, 119),
+        (867, 119), (801, 120), (369, 120), (414, 120), (477, 120), (622, 120), (491, 120), (740, 120), (578, 121), (225, 121),
+        (609, 121), (44, 122), (678, 122), (72, 123), (427, 123), (763, 125), (793, 125), (406, 125), (758, 125), (460, 126),
+        (878, 126), (718, 127), (725, 127), (836, 127), (393, 128), (437, 128), (716, 128), (42, 128), (58, 128), (173, 129),
+        (106, 129), (151, 129), (415, 129), (398, 129), (243, 130), (286, 130), (495, 130), (335, 131), (834, 132), (71, 133),
+        (404, 133), (586, 133), (901, 133), (317, 133), (486, 134), (509, 134), (519, 134), (779, 134), (816, 136), (827, 136),
+        (610, 137), (888, 137), (320, 140), (828, 141), (152, 142), (598, 143), (549, 144), (361, 145), (230, 147), (728, 149),
+        (390, 151), (397, 158), (866, 158), (208, 160), (570, 163), (346, 164), (480, 166), (365, 168), (430, 171), (798, 172),
+        (323, 174), (433, 174), (507, 174), (165, 176), (197, 178), (194, 179), (0, 181), (534, 182), (120, 182), (516, 182),
+        (13, 184), (196, 184), (759, 186), (79, 187), (206, 187), (515, 187), (573, 187), (644, 187), (535, 188), (748, 188),
+        (485, 193), (302, 193), (46, 195), (157, 197), (505, 197), (626, 197), (599, 199), (864, 199), (103, 206), (108, 206),
+        (305, 206), (833, 206), (122, 209), (95, 210), (614, 212), (171, 213), (719, 214), (101, 216), (566, 216), (557, 218),
+        (23, 220), (177, 223), (679, 227), (840, 227), (15, 228), (408, 237),
+    };
+
+    /// <summary>
+    /// What <c>--voice-audit</c> checks: every organ a mind names has a family and colours, and every
+    /// organ in the tables is one some mind names. Empty when all is well.
+    /// </summary>
+    public static List<string> Audit(IEnumerable<ModusMentis> minds)
+    {
+        var problems = new List<string>();
+        var named = new HashSet<string>();
+        foreach (var m in minds)
+            foreach (var o in m.Organs)
+            {
+                named.Add(o);
+                if (!Families.ContainsKey(o)) problems.Add($"{m.ModusMentisId}: organ '{o}' has no voice family");
+                if (!OrganColours.ContainsKey(o)) problems.Add($"{m.ModusMentisId}: organ '{o}' lends no colour");
+            }
+        foreach (var o in Families.Keys.Concat(OrganColours.Keys).Distinct())
+            if (!named.Contains(o)) problems.Add($"organ '{o}' is in the voice tables and no mind names it");
+        return problems.Distinct().ToList();
+    }
+}

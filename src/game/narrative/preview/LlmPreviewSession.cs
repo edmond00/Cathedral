@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Cathedral.Audio.Voice;
 using Cathedral.Game.AreaArt;
 using Cathedral.Game.Narrative.Sanitizer;
 
@@ -15,7 +16,8 @@ public readonly record struct PreviewSegment(string Text);
 /// Immutable view of the preview box for one rendered frame. The renderer reads only this.
 /// </summary>
 public readonly record struct PreviewSnapshot(bool Active, string Title, IReadOnlyList<PreviewSegment> Segments, bool Complete,
-                                              ScenePicture? Picture = null, bool Written = true, TextReveal? Reveal = null)
+                                              ScenePicture? Picture = null, bool Written = true, TextReveal? Reveal = null,
+                                              VoiceLine? Voice = null)
 {
     /// <summary>
     /// Whether CONTINUE may be offered: the text is written by the model and shown on screen
@@ -122,6 +124,7 @@ public sealed class LlmPreviewSession
             // whole, not drawn again from the black.
             if (art != null)
                 part.Picture = new ScenePicture(art, mind!.DisplayName, whole: _lastMind == mind.ModusMentisId) { Mind = mind.ModusMentisId };
+            part.Speaker = mind;
             _lastMind = mind?.ModusMentisId;
             _active = true;
             _lastTitle = title;
@@ -157,6 +160,7 @@ public sealed class LlmPreviewSession
             // press shows it whole.
             if (_current.FinishShowing()) return false;
             commit = _current.CommitAction;
+            _current.StopVoices();
             if (_pending.Count > 0)
             {
                 _current = _pending.Dequeue();
@@ -186,6 +190,8 @@ public sealed class LlmPreviewSession
     {
         lock (_lock)
         {
+            _current?.StopVoices();
+            foreach (var p in _pending) p.StopVoices();
             _current = null;
             _pending.Clear();
             _productionEnded = false;
@@ -217,6 +223,9 @@ public sealed class PreviewPart
     // are each in the voice of their own mind, and the box shows the one being shown, not the one
     // the model has reached.
     private readonly List<(string Title, ScenePicture? Picture)> _finalizedLooks = new();
+    // The voice each finalized segment is said in (null: not said aloud), begun as the model finishes
+    // it; the segment is written as it is said (TextReveal).
+    private readonly List<VoiceLine?> _finalizedVoices = new();
     private string _liveTail = "";               // gated, whole-word text of the segment being streamed
     private bool _open;                          // a segment is begun and not yet finalized
     private readonly TextReveal _reveal = new(); // the pace the text is shown at, apart from the model's
@@ -254,6 +263,15 @@ public sealed class PreviewPart
     /// </summary>
     public ScenePicture? Picture { get; set; }
 
+    /// <summary>
+    /// The mind writing the segment being streamed, which says it aloud once it is written
+    /// (<see cref="Voices"/>); null for a part no mind writes, which is only ever read.
+    /// </summary>
+    internal ModusMentis? Speaker { get; set; }
+
+    /// <summary>Whether the segment being streamed will be said aloud: held off the screen until it is.</summary>
+    private bool LiveSpoken => Speaker != null && Voices.Enabled;
+
     public bool IsComplete { get { lock (_lock) return _complete; } }
     internal Action? CommitAction { get { lock (_lock) return _commit; } }
 
@@ -287,6 +305,27 @@ public sealed class PreviewPart
     }
 
     /// <summary>
+    /// Whether segment <paramref name="i"/> may be begun on screen as far as its voice goes: a segment
+    /// said aloud waits until the model has finished it and its voice is made (or has failed, and
+    /// it is only written); one no mind says waits for nothing.
+    /// </summary>
+    private bool VoiceAllows(int i)
+        => i < _finalizedVoices.Count ? _finalizedVoices[i]?.Settled ?? true : !LiveSpoken;
+
+    private VoiceLine? VoiceOf(int i) => i < _finalizedVoices.Count ? _finalizedVoices[i] : null;
+
+    /// <summary>
+    /// Stops what this part is saying and gives up what it has not begun to say: the part is
+    /// continued past or thrown away. A voice whose last word is said is left to ring out.
+    /// </summary>
+    internal void StopVoices()
+    {
+        lock (_lock)
+            foreach (var v in _finalizedVoices)
+                if (v != null && !v.Finished) v.Stop();
+    }
+
+    /// <summary>
     /// The box as it is shown now: the text the model has written, brought on screen at its own
     /// pace (<see cref="TextReveal"/>) once the picture it is written under has appeared, and the
     /// title and picture of the segment being shown. Advances that pace; read once a frame or more.
@@ -297,7 +336,7 @@ public sealed class PreviewPart
         {
             var looks = new List<(string Title, ScenePicture? Picture)>();
             var texts = Texts(looks);
-            _reveal.Advance(texts, i => looks[i].Picture?.Revealed ?? true);
+            _reveal.Advance(texts, i => (looks[i].Picture?.Revealed ?? true) && VoiceAllows(i), VoiceOf, _linePrefix.Length);
             bool all = _reveal.AllShown(texts);
             // The look of the segment being shown; once all that has come is shown and another
             // segment is begun with nothing in it yet, that one's: its picture appears while the
@@ -311,7 +350,8 @@ public sealed class PreviewPart
                 int n = _reveal.ShownOf(i, texts[i]);
                 if (n > 0) shown.Add(new PreviewSegment(texts[i][..n]));
             }
-            return new PreviewSnapshot(true, look.Title, shown, _complete, look.Picture, all, _reveal);
+            var voice = texts.Count == 0 ? null : VoiceOf(Math.Min(_reveal.Segment, texts.Count - 1));
+            return new PreviewSnapshot(true, look.Title, shown, _complete, look.Picture, all, _reveal, voice);
         }
     }
 
@@ -365,6 +405,7 @@ public sealed class PreviewPart
             _title = PreviewTitles.For(mind);
             if (art != null && Picture?.Mind != mind.ModusMentisId)
                 Picture = new ScenePicture(art, mind.DisplayName) { Mind = mind.ModusMentisId };
+            Speaker = mind;
         }
         StartSegment();
         return new PreviewSegmentSink(this);
@@ -432,9 +473,17 @@ public sealed class PreviewPart
     {
         lock (_lock)
         {
-            if (!_accumulate) { _finalizedSegments.Clear(); _finalizedLooks.Clear(); }
-            _finalizedSegments.Add(Display(finalText));
+            if (!_accumulate)
+            {
+                foreach (var v in _finalizedVoices) v?.Stop();
+                _finalizedSegments.Clear(); _finalizedLooks.Clear(); _finalizedVoices.Clear();
+            }
+            string shown = Display(finalText);
+            _finalizedSegments.Add(shown);
             _finalizedLooks.Add((_title, Picture));
+            // The model has finished: the voice is begun now, on the voice worker, while the picture
+            // may still be drawing. Read exactly what will be shown, the names as they are shown.
+            _finalizedVoices.Add(LiveSpoken ? Voices.Speak(shown, MindVoices.For(Speaker!), Speaker!.ModusMentisId) : null);
             _open = false;
             _liveTail = "";
             _frozen = false;

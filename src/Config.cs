@@ -1646,7 +1646,30 @@ public static class Config
         public static readonly Vector4 OutcomeReportNegativeBackground = Colors.DarkPurple;   // dark purple — wound / combat
         public static readonly Vector4 OutcomeReportNeutralBackground  = Colors.DarkGray40;   // mid grey — location / conversation
     }
-    
+
+    /// <summary>
+    /// The minds' voices: every text a modus mentis writes is said aloud in a voice of its own
+    /// (<see cref="Cathedral.Audio.Voice.Voices"/>), and the box writes it as the voice says it.
+    /// </summary>
+    public static class Voice
+    {
+        /// <summary>
+        /// Whether the minds speak. On in play when <c>models/voice/</c> is there; off under
+        /// <c>--cli</c> (a script would wait on audio it cannot hear) unless <c>--voice</c> asks for it,
+        /// and off for any run with <c>--no-voice</c>. Set once, in Program.cs, from the flags.
+        /// </summary>
+        public static bool Enabled { get; set; } = true;
+
+        /// <summary>CPU threads the speech model reads with. Two read a line in about a twentieth of its length.</summary>
+        public static int Threads { get; set; } = 2;
+
+        /// <summary>The music's volume while a voice speaks, against what the player set it to.</summary>
+        public const float MusicDuck = 0.35f;
+
+        /// <summary>How long the voices are quiet before the music comes back up: two lines said one after another keep it down.</summary>
+        public const double DuckHoldSeconds = 0.8;
+    }
+
     #endregion
     
     #region Location UI

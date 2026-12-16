@@ -1,6 +1,6 @@
 # models/
 
-Everything the game loads at runtime that is not code. Six things live here, and only
+Everything the game loads at runtime that is not code. Seven things live here, and only
 `model.gguf` is meant to be swapped by a player.
 
 | path | what | required |
@@ -11,6 +11,7 @@ Everything the game loads at runtime that is not code. Six things live here, and
 | `llama-linux/` | the same runtime for Linux x64 (fetched and pruned by `tools/linux/cloud-setup.sh`) | yes on Linux |
 | `embeddings/glove.6B.100d.txt` | GloVe vectors for `WordEmbedding` | no — read by `--mm-audit`'s persona lint alone, which checks less without them |
 | `en_scowl_40.txt` | SCOWL common-word list for the narration sanitizer | no — layer-2 guard disables itself |
+| `voice/` | the speech model the minds read their texts in (`src/audio/voice/`) | no — without it the minds stay silent |
 
 ## What is tracked by git, and why the binaries are not
 
@@ -43,6 +44,7 @@ Verify with `sha256sum <file>`, or `Get-FileHash <file> -Algorithm SHA256` in Po
 | `model.gguf` | 2,104,932,768 | `626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d` | [Qwen2.5-3B-Instruct-GGUF](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF) — verified |
 | `embeddings/glove.6B.100d.txt` | 347,116,733 | `95dde4dfd627ab26608d33e76d1195ec059734bd29089ea52cadb08d07c64544` | [glove.6B.zip](https://nlp.stanford.edu/data/glove.6B.zip) — hash is of the local extracted copy, not confirmed upstream |
 | `en_scowl_40.txt` | 452,974 | `a7e0f9a111bd0606e0c6365ebe0a9bcd9d0731934e778aafa1735c5a5dfb7ca3` | derived from SCOWL; committed, so git is the source |
+| `voice/en_US-libritts_r-medium.onnx` | 78,529,840 | `8cce84cee4060bc3c2194bf95d33253c48dc8ff15e197b3b7a00b334ee0017f4` | [vits-piper-en_US-libritts_r-medium.tar.bz2](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-libritts_r-medium.tar.bz2) (82,038,311 bytes, `10dc268f3e371696d721486123e2705a9fc1faa113491979fde4d88dba1f1b1c`) — verified |
 
 `tools/verify_models.ps1` checks this table, and the toolchain build numbers, in one command.
 
@@ -120,6 +122,27 @@ The two llama.cpp toolchains record their own upstream zip and build number in
 breaks if the two folders differ — they are never loaded into one process — but keep them equal:
 the game's startup check holds whichever one runs to a single expected build. What must never
 differ is a GPU backend under `backends/` versus the `ggml-base.dll` beside it in the same folder.
+
+### The voice
+
+`voice/` is the whole of the sherpa-onnx release tarball above, unpacked: the model, `tokens.txt`,
+Piper's `.onnx.json` and `MODEL_CARD`, and `espeak-ng-data/`. `bash tools/linux/fetch-assets.sh
+--voice` and `tools/voice/fetch_voice.ps1` fetch and check it. It is **Piper's `libritts_r`
+medium voice** (904 speakers of LibriTTS-R, CC BY 4.0, 22,050 Hz), exported by sherpa-onnx.
+
+Two copies of the export are in circulation and both work: the one in the tarball, and the one in
+the Hugging Face repository `csukuangfj/vits-piper-en_US-libritts_r-medium` (78,581,047 bytes,
+`acd94250…ad0e`). They hold the same weights — all 413 tensors they share are identical, the
+speaker table included — and the Hugging Face copy carries five more constants folded out. The
+speaker pool in `MindVoices.Pool` (206 speakers, sorted by pitch) was measured on that copy and
+holds for both.
+
+**Licences to weigh before shipping it.** The voice's training data is CC BY 4.0, which asks for
+attribution (LibriTTS-R, openslr.org/141, and Piper). The model is read by sherpa-onnx, Apache-2.0
+— but the 1.13.x NuGet package the game uses has **espeak-ng built into its native library**, and
+espeak-ng is **GPL-3.0**. `espeak-ng-data/` here is espeak-ng's own data. Whether shipping that
+library beside the game is acceptable is a decision for the developer, not something this folder
+settles; the 2.x packages dropped the built-in espeak and would need phonemes supplied another way.
 
 ## If the game says the install does not match
 

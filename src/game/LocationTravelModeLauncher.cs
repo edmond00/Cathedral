@@ -96,6 +96,10 @@ public static class LocationTravelModeLauncher
         using var core = new GlyphSphereCore(gameSettings, native, camera);
         var microworldInterface = new MicroworldInterface(core);
 
+        // The minds' voices: the speech model loads on its own thread while the game starts, so the
+        // first text a mind writes does not wait for it. Nothing when voices are off or absent.
+        Cathedral.Audio.Voice.Voices.Warm();
+
         // Create and start procedural ambient music engine (gracefully disabled if no MIDI device)
         var ambianceEngine = new AmbianceEngine();
         if (!ambianceEngine.Start())

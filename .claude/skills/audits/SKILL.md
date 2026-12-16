@@ -1,6 +1,6 @@
 ---
 name: audits
-description: The twenty-two headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --fit-audit, --fit-sample, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit, --forbidden-words-audit, --area-art-audit and --mind-art-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a row of the fit tables (or anything that needs one: a mind, a kind of point of interest or area, an archetype, a combinable item, a verb, a dialogue reply), a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, the Layer 1 forbidden-word list, an area kind or its picture generator, a mind's picture (its sigil, a symbol, a ground, a frame), or a batch of scene content, and to find out which audit covers a change.
+description: The twenty-three headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --fit-audit, --fit-sample, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit, --forbidden-words-audit, --area-art-audit, --mind-art-audit and --voice-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a row of the fit tables (or anything that needs one: a mind, a kind of point of interest or area, an archetype, a combinable item, a verb, a dialogue reply), a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, the Layer 1 forbidden-word list, an area kind or its picture generator, a mind's picture (its sigil, a symbol, a ground, a frame), a mind's organs or the voice tables, or a batch of scene content, and to find out which audit covers a change.
 ---
 
 # The audits
@@ -760,6 +760,24 @@ fails (✗):
 It reads the registry's minds and the one built from a run's state (`ChildhoodMemoryModusMentis`),
 notes the symbols no sigil uses, counts the minds of each frame and prints the five slowest draws.
 About twenty seconds on a debug build; its times are inflated by drawing in parallel.
+
+### Checking the minds' voices
+
+```bash
+dotnet run -- --voice-audit
+```
+
+Every mind's voice is derived from its organs, its moral level and its memory type
+(`src/game/narrative/voice/MindVoices.cs`): each organ belongs to a family that places the voice
+(deep beast to high spirit) and lends it colours (a growl, a whisper, a crackle). An organ in no
+table is placed nowhere and coloured by nothing, which reads as the plain voice and says so nowhere,
+so this fails (✗) an organ some modus mentis names that has no family or no colours, and a table
+key no mind names (an organ renamed or removed). It lists every mind's voice — speaker, speed,
+pitch, colours, echo — and how many of the model's speakers are used. Headless, needs no model,
+under a second. A new organ needs a row in `MindVoices.Families` and `MindVoices.OrganColours`.
+
+To hear one, `--voice-render <out.wav> --voice-mind <id>` (or `all` into a folder) reads a text in
+that mind's voice through the same code the game plays, with its timings; that needs `models/voice/`.
 
 ### Checking buildings, scenes and NPC schedules
 
