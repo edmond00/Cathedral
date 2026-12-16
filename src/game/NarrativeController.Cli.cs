@@ -792,6 +792,9 @@ public partial class NarrativeController
             outp.Add($"map hover-card={(_hoveredCard is { } lit && _scene.AllAreas.FirstOrDefault(a => a.Id == lit) is { } litArea ? litArea.DisplayName : "none")}");
             // How much of the tree the pointer lights: the spots of the branch it is over (point knot, point think…).
             outp.Add($"map lit spots={_overlay.LitCount}");
+            // How the tree here was laid: symbols on one cell, symbols touching, spots forced, its height over the card.
+            var shape = _overlay.TreeShape;
+            outp.Add($"map tree overlaps={shape.Overlaps} touching={shape.Touching} forced={shape.Forced} height={shape.Height}");
             if (_lastWalk != null) outp.Add($"map {_lastWalk}");
             // The hours the area where the member stands is known at, and the last passed for nothing.
             if (Exploring)

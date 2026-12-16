@@ -1,0 +1,141 @@
+using System.Diagnostics;
+using System.Text;
+using System.Text.Json;
+using Cathedral.Game.AreaArt;
+using Cathedral.Game.PortraitArt;
+
+// dotnet run -c Release -- human <out.json> <spec> [seeds=1-8] [size=80x80]
+//   spec: sex=F,age=adult,skin=bronze,eyes=golden,hair=black,shape=curly,eyeshape=almond — a key left out
+//   (or `*`) is drawn per seed. Writes the area tool's JSON, for tools/area_art/sheet.py.
+// dotnet run -c Release -- ages <out.json> <spec> [seeds=1-4] [steps=young,adult,old] [grey]
+//   One sitter a row, older along it: the same seed with only the age changed.
+// dotnet run -c Release -- beast <out.json> <species|all> [seeds=1-4] [size=80x80]
+
+string mode = args.Length > 0 ? args[0] : "human";
+string outPath = args.Length > 1 ? args[1] : "portraits.json";
+var json = new StringBuilder("[");
+bool first = true;
+double total = 0, worst = 0; int count = 0;
+
+void Add(string title, string sub, Art art, double ms)
+{
+    total += ms; worst = Math.Max(worst, ms); count++;
+    if (!first) json.Append(',');
+    first = false;
+    json.Append(Emit(title, sub, art, ms));
+}
+
+int[] Seeds(string s)
+{
+    var list = new List<int>();
+    foreach (var part in s.Split(','))
+        if (part.Contains('-')) { var ab = part.Split('-').Select(int.Parse).ToArray(); for (int i = ab[0]; i <= ab[1]; i++) list.Add(i); }
+        else list.Add(int.Parse(part));
+    return list.ToArray();
+}
+
+(int w, int h) Size(string s) { var p = s.Split('x').Select(int.Parse).ToArray(); return (p[0], p[1]); }
+
+HumanArgs Spec(string spec, int seed)
+{
+    var d = spec.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(kv => kv.Split('=')).Where(kv => kv.Length == 2)
+        .ToDictionary(kv => kv[0].Trim().ToLower(), kv => kv[1].Trim());
+    var r = new Rng((ulong)seed * 7919 + 13);
+    T Get<T>(string key) where T : struct, Enum
+    {
+        var all = Enum.GetValues<T>();
+        T pick = all[r.I(0, all.Length)];
+        if (d.TryGetValue(key, out var v) && v != "*") return Enum.Parse<T>(v, true);
+        return pick;
+    }
+    var a = new HumanArgs(Get<Sex>("sex"), Get<AgeBand>("age"), Get<SkinColor>("skin"), Get<EyeColor>("eyes"), Get<HairColor>("hair"), Get<HairShape>("shape"), Get<EyeShape>("eyeshape"));
+    return a;
+}
+
+string Describe(HumanArgs a) => $"{a.Sex} {a.Age.ToString().ToLower()} {a.Skin.ToString().ToLower()} · eyes {a.Eyes.ToString().ToLower()} {a.EyeShape.ToString().ToLower()} · hair {a.Hair.ToString().ToLower()} {a.HairShape.ToString().ToLower()}";
+
+switch (mode)
+{
+    case "human":
+    {
+        string spec = args.Length > 2 ? args[2] : "";
+        var seeds = Seeds(args.Length > 3 ? args[3] : "1-8");
+        var (w, h) = Size(args.Length > 4 ? args[4] : "80x80");
+        foreach (int seed in seeds)
+        {
+            var a = Spec(spec, seed);
+            var sw = Stopwatch.StartNew();
+            var art = (Environment.GetEnvironmentVariable("RENDER") == "sculpt" ? Humans.Draw(a, (uint)seed, w, h, out string notes) : Sitters.Draw(a, (uint)seed, w, h, out notes));
+            double ms = sw.Elapsed.TotalMilliseconds;
+            Console.WriteLine($"s{seed,-4} {ms,5:F0} ms  {Describe(a)} · {notes}");
+            Add($"s{seed} {Describe(a)}", notes, art, ms);
+        }
+        break;
+    }
+    case "ages":
+    {
+        string spec = args.Length > 2 ? args[2] : "";
+        var seeds = Seeds(args.Length > 3 ? args[3] : "1-4");
+        var steps = (args.Length > 4 ? args[4] : "young,adult,old").Split(',');
+        bool grey = args.Contains("grey");
+        var (w, h) = (80, 80);
+        foreach (int seed in seeds)
+        {
+            var baseArgs = Spec(spec, seed);
+            foreach (var step in steps)
+            {
+                var a = float.TryParse(step, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v)
+                    ? baseArgs with { Age = v < 0.3f ? AgeBand.Young : v < 0.7f ? AgeBand.Adult : AgeBand.Old, Age01 = v, Greying = grey }
+                    : baseArgs with { Age = Enum.Parse<AgeBand>(step, true), Greying = grey };
+                var sw = Stopwatch.StartNew();
+                var art = (Environment.GetEnvironmentVariable("RENDER") == "sculpt" ? Humans.Draw(a, (uint)seed, w, h, out string notes) : Sitters.Draw(a, (uint)seed, w, h, out notes));
+                double ms = sw.Elapsed.TotalMilliseconds;
+                Console.WriteLine($"s{seed,-4} {step,-6} {ms,5:F0} ms  {notes}");
+                Add($"s{seed} {step} {Describe(a)}", notes, art, ms);
+            }
+        }
+        break;
+    }
+    case "beast":
+    {
+        string which = args.Length > 2 ? args[2] : "all";
+        var seeds = Seeds(args.Length > 3 ? args[3] : "1-4");
+        var (w, h) = Size(args.Length > 4 ? args[4] : "80x80");
+        var kinds = which == "all" ? Enum.GetValues<Kind>() : which.Split(',').Select(k => Enum.Parse<Kind>(k, true)).ToArray();
+        foreach (var kind in kinds)
+            foreach (int seed in seeds)
+            {
+                var sw = Stopwatch.StartNew();
+                var art = Beasts.Draw(kind, (uint)seed, w, h, out string notes);
+                double ms = sw.Elapsed.TotalMilliseconds;
+                Console.WriteLine($"{kind,-13} s{seed,-4} {ms,5:F0} ms  {notes}");
+                Add($"{kind} s{seed}", notes, art, ms);
+            }
+        break;
+    }
+}
+
+json.Append(']');
+File.WriteAllText(outPath, json.ToString());
+Console.WriteLine($"{count} portraits, {total / Math.Max(1, count):F0} ms each, slowest {worst:F0} ms; wrote {outPath}");
+
+static string Emit(string title, string sub, Art art, double ms)
+{
+    var pal = new Dictionary<uint, int>();
+    var palList = new List<string>();
+    int Idx(uint col)
+    {
+        if (!pal.TryGetValue(col, out int i)) { i = palList.Count; pal[col] = i; palList.Add(col.ToString("x6")); }
+        return i;
+    }
+    var fg = art.Fg.Select(Idx).ToArray();
+    var bg = art.Bg.Select(Idx).ToArray();
+    var j = new StringBuilder();
+    j.Append($"{{\"area\":{JsonSerializer.Serialize(title)},\"seed\":0,\"hour\":\"\",");
+    j.Append($"\"caption\":{JsonSerializer.Serialize(sub)},\"ms\":{ms:F0},\"w\":{art.W},\"h\":{art.H},");
+    j.Append("\"g\":").Append(JsonSerializer.Serialize(new string(art.G))).Append(',');
+    j.Append("\"pal\":[").Append(string.Join(',', palList.Select(s => $"\"{s}\""))).Append("],");
+    j.Append("\"fg\":[").Append(string.Join(',', fg)).Append("],");
+    j.Append("\"bg\":[").Append(string.Join(',', bg)).Append("]}\n");
+    return j.ToString();
+}

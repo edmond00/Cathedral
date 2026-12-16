@@ -831,13 +831,20 @@ described in places below; their layout engine is the same, turned upward.
   (`Hanging`, a one-symbol list keyed `(parent, "leaf", symbol)`), and fans off its node the same
   way. The shelf (`└◇─◇─?`) is only the older flat layout's.
 - **A branch off the trunk is tried in the room over the card first** (`TrunkTries`,
-  `TrunkRoomRows` = `TreeRoom` − 2 = 12, the rows up to the card above): on its own side, then the other, its leaves
-  each on a branch fanning off its node; then the same with each node's leaves on a **comb**
-  (`_compact`, `Comb`, `DrawComb`): one line out of the node along its row and a short branch up
-  from it to each leaf on the row above — still an end of its own for each, in two rows; only then
-  higher up. A shelf there (leaves strung one after the other) read as three icons on one branch. It used to take the first height at which the whole
+  `TrunkRoomRows` = `TreeRoom` − 2 = 18, the rows up to the card above): on its own side, then the other, its leaves
+  each on a branch fanning off its node; then the same higher up (`MaxTreeRows` = 30), where a gap
+  between the cards above leaves room; only then with each node's leaves on a **comb**
+  (`_compact`, `Comb`, `DrawComb`), low and then high: one line out of the node along its row and a short branch up
+  from it to each leaf on the row above — still an end of its own for each, in two rows. A shelf there (leaves strung one after the other) read as three icons on one branch. It used to take the first height at which the whole
   subtree fitted, and three thoughts on one person, three means each, sent it to the top of the
   map on a trunk as tall as the screen, with what still did not fit forced in a heap at its end.
+  Then it was kept in the room (twelve rows, `TreeRoom` 14), combed there and forced there: a
+  dozen observations put what did not fit on the room's top row, icons on icons (December 2026).
+  **What is forced goes where its cells are free** (`Force`, `Free`): first further off its parent
+  with air round it (`_wide`), then anywhere without the air (`_loose`), then the nearest free cells,
+  spaced if any are; only where there are none over what is there. `inspect map` reads
+  `map tree overlaps= touching= forced= height=` (`TreeShape`): symbols on one cell, symbols with no
+  cell between, spots forced, rows over the card. `cli/system/tree_crowded.cli`.
 - **What is not yet observed stands on the card's frame** (`PaintRoots`): the tray's symbols (one a
   thing, each with its mind; folded with a count outside the frame when the ring runs out,
   `FoldTips`) — **once the place has been seen whole**, as its picture is (`MapCanvas.PictureShown`,
@@ -926,8 +933,8 @@ more (`Crowd`, two cells round, double for a symbol), and **no symbol stands wit
 columns of another** (`Spaced`, `NodeCell`): siblings stacked a row apart, their links climbing side
 by side, read as one tangle, and a line seemed to end on nothing. Only where a branch fits nowhere
 with that air is it laid without it (`_loose`, the first try of `Force`), before being forced over
-whatever is there. `TreeRoom` is 14 rows for it (it was 9: a tree of four or five observations was
-packed into seven rows; the map pans). A card's elements branch off the stem under its
+whatever is there. `TreeRoom` is 20 rows for it (it was 9: a tree of four or five observations was
+packed into seven rows; then 14, and a dozen observations overlapped in twelve; the map pans). A card's elements branch off the stem under its
 root, rows downward; a way's tree off a stem from its symbol. When an element fits nowhere it is
 left out and the stem ends on `+N` — unless something under it still answers a click, in which case
 it is put where it must stand (`Force`). Nothing clickable is ever what is cut.

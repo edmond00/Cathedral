@@ -1,0 +1,966 @@
+#nullable disable
+using System.Numerics;
+using Cathedral.Game.AreaArt;
+
+namespace Cathedral.Game.PortraitArt;
+
+/// <summary>
+/// The head as a stack of rings, for drawing rather than rendering: at each height its half-width, how far
+/// its front and its back stand from its axis, and where that axis is. The rings give the silhouette of a
+/// turned head, the line where light gives way to shadow, and a place on the face for every feature; the
+/// picture itself is cut from flat shapes.
+/// </summary>
+public sealed class HeadRings
+{
+    public readonly float Cos, Sin, Crown, ChinY;
+    readonly float[] _y, _a, _f, _b, _z;
+
+    public HeadRings(Shape s, float yaw)
+    {
+        Cos = MathF.Cos(yaw); Sin = MathF.Sin(yaw);
+        float cw = s.CranW, fl = s.FaceLen, jaw = s.JawW, chin = s.ChinW, hol = s.Hollow, jowl = s.Jowl;
+        Crown = -0.4f - 1.02f * s.CranH;
+        ChinY = 1.2f * fl * (0.97f + 0.03f * s.ChinLen);
+        var rows = new (float y, float a, float f, float b, float z)[]
+        {
+            (Crown, 0.02f, 0.35f, 0.4f, -0.12f),
+            (Crown + 0.06f, 0.33f * cw, 0.5f, 0.6f, -0.12f),
+            (Crown + 0.2f, 0.6f * cw, 0.72f, 0.85f, -0.12f),
+            (Crown + 0.45f, 0.83f * cw, 0.9f, 1.02f, -0.12f),
+            (-0.75f, 0.95f * cw, 0.98f, 1.1f, -0.12f),
+            (-0.42f, 0.99f * cw, 1.02f, 1.1f, -0.12f),
+            (-0.2f, (0.95f - 0.05f * hol) * cw, 1.08f, 1.02f, -0.12f),
+            (-0.02f, (0.93f - 0.04f * hol) * cw, 1.0f, 0.95f, -0.1f),
+            (0.12f * fl, cw * (0.86f + 0.09f * s.CheekBone), 1.0f, 0.85f, -0.1f),
+            (0.36f * fl, 0.8f + 0.07f * (s.CheekFull - 1) - 0.03f * hol, 1.0f, 0.68f, -0.08f),
+            (0.62f * fl, s.JawW + 0.05f * jowl, 0.93f, 0.5f, -0.08f),
+            (0.86f * fl, 0.5f * (jaw + chin) + 0.07f * jowl, 0.92f, 0.38f, -0.04f),
+            (1.04f * fl, chin + 0.04f, 0.9f, 0.32f, 0f),
+            (MathF.Min(1.14f * fl, ChinY - 0.03f), chin * 0.7f, 0.82f, 0.3f, 0f),
+            (ChinY, 0.04f, 0.7f, 0.3f, 0f),
+        };
+        _y = rows.Select(r => r.y).ToArray(); _a = rows.Select(r => r.a).ToArray();
+        _f = rows.Select(r => r.f).ToArray(); _b = rows.Select(r => r.b).ToArray(); _z = rows.Select(r => r.z).ToArray();
+    }
+
+    float At(float[] v, float y)
+    {
+        if (y <= _y[0]) return v[0];
+        for (int k = 1; k < _y.Length; k++)
+            if (y <= _y[k]) { float t = (y - _y[k - 1]) / (_y[k] - _y[k - 1]); return v[k - 1] + (v[k] - v[k - 1]) * t; }
+        return v[^1];
+    }
+
+    public float A(float y) => At(_a, y);
+    public float F(float y) => At(_f, y);
+    public float B(float y) => At(_b, y);
+    public float Z(float y) => At(_z, y);
+
+    public Vector3 Surf(float x, float y)
+    {
+        float a = A(y), u = Math.Clamp(x / a, -1, 1);
+        return new(x, y, Z(y) + F(y) * MathF.Sqrt(1 - u * u));
+    }
+
+    public Vector2 P(Vector3 q) => new(q.X * Cos + q.Z * Sin, q.Y);
+    public Vector2 S(float x, float y, float dz = 0) { var q = Surf(x, y); q.Z += dz; return P(q); }
+    public Vector2 S(Vector2 p, float dz = 0) => S(p.X, p.Y, dz);
+    public float Depth(Vector3 q) => -q.X * Sin + q.Z * Cos;
+
+    /// <summary>Left and right edges of the ring at height y, grown by <paramref name="grow"/>.</summary>
+    public (float l, float r) Extent(float y, float grow)
+    {
+        float a = A(y) + grow, f = F(y) + grow, b = B(y) + grow, z = Z(y);
+        float lo = float.MaxValue, hi = float.MinValue;
+        for (int k = 0; k < 40; k++)
+        {
+            float ph = k * MathF.PI * 2 / 40, s = MathF.Sin(ph);
+            float X = a * MathF.Cos(ph) * Cos + (z + (s > 0 ? f : b) * s) * Sin;
+            lo = MathF.Min(lo, X); hi = MathF.Max(hi, X);
+        }
+        return (lo, hi);
+    }
+
+    /// <summary>The outline between two heights, as a polygon: down the right edge and back up the left.</summary>
+    public List<Vector2> Outline(float y0, float y1, Func<float, float> grow, Func<float, float> wobble = null, int n = 70)
+    {
+        var right = new List<Vector2>(); var left = new List<Vector2>();
+        for (int k = 0; k <= n; k++)
+        {
+            float y = y0 + (y1 - y0) * k / n;
+            var (l, r) = Extent(y, grow(y));
+            float w = wobble?.Invoke(y) ?? 0;
+            right.Add(new(r + w, y)); left.Add(new(l - w, y));
+        }
+        left.Reverse(); right.AddRange(left);
+        return right;
+    }
+
+    /// <summary>Where light gives way to shadow on the ring at height y, in view x.</summary>
+    public float Terminator(float y, Vector3 lightLocal)
+    {
+        float a = A(y), f = F(y), z = Z(y);
+        float ph = MathF.Atan2(-lightLocal.X / a, lightLocal.Z / f);
+        if (MathF.Sin(ph) < 0) ph += MathF.PI;
+        return a * MathF.Cos(ph) * Cos + (z + f * MathF.Sin(ph)) * Sin;
+    }
+
+    // Row tables, so a per-pixel question is a lookup: the edges bare and grown, and the terminator.
+    const float Step = 0.004f;
+    float _t0 = float.NaN;
+    float[] _l0, _r0, _lg, _rg, _term;
+    Vector2[][] _locX; Vector3[][] _locQ;
+
+    public void Prepare(float grow, Vector3 light, Noise nz, float y0, float y1)
+    {
+        _t0 = y0;
+        int n = (int)((y1 - y0) / Step) + 2;
+        _l0 = new float[n]; _r0 = new float[n]; _lg = new float[n]; _rg = new float[n]; _term = new float[n];
+        _locX = new Vector2[n][]; _locQ = new Vector3[n][];
+        for (int k = 0; k < n; k++)
+        {
+            float y = y0 + k * Step;
+            (_l0[k], _r0[k]) = Extent(y, 0);
+            (_lg[k], _rg[k]) = Extent(y, grow);
+            float yy = Math.Clamp(y, Crown + 0.02f, ChinY - 0.02f);
+            _term[k] = Terminator(yy, light) + 0.06f * (nz.Fbm(y * 3 + 11, 1.7f, 2) - 0.5f);
+        }
+    }
+
+    int Row(float y) => Math.Clamp((int)MathF.Round((y - _t0) / Step), 0, _l0.Length - 1);
+    public (float l, float r) Edges(float y) { int k = Row(y); return (_l0[k], _r0[k]); }
+    public (float l, float r) HairEdges(float y) { int k = Row(y); return (_lg[k], _rg[k]); }
+    public float Term(float y) => _term[Row(y)];
+
+    /// <summary>The point of the face under a view point, when it is on the front of the head (from a row table).</summary>
+    public bool Local(float X, float Y, out Vector3 p)
+    {
+        p = default;
+        if (Y < Crown || Y > ChinY) return false;
+        if (float.IsNaN(_t0)) return LocalSlow(X, Y, out p);
+        int r = Row(Y);
+        if (_locX[r] == null)
+        {
+            // The visible samples of this row, near side first, up to the silhouette.
+            float yr = _t0 + r * Step, a = A(yr);
+            const int N = 40;
+            int dir = Sin >= 0 ? 1 : -1;
+            var xs = new List<Vector2>(); var qs = new List<Vector3>();
+            float prev = float.NaN;
+            for (int k = 0; k <= N; k++)
+            {
+                var q = Surf(dir * (-a + 2 * a * k / N), yr);
+                float px = P(q).X;
+                if (!float.IsNaN(prev) && (px - prev) * dir <= 0) break;
+                xs.Add(new Vector2(px, 0)); qs.Add(q); prev = px;
+            }
+            _locX[r] = xs.ToArray(); _locQ[r] = qs.ToArray();
+        }
+        var X0 = _locX[r]; var Q0 = _locQ[r];
+        int d = Sin >= 0 ? 1 : -1;
+        for (int k = 1; k < X0.Length; k++)
+        {
+            float a0 = X0[k - 1].X, a1 = X0[k].X;
+            if ((X - a0) * d >= 0 && (X - a1) * d <= 0)
+            {
+                float t = (X - a0) / (a1 - a0);
+                p = Vector3.Lerp(Q0[k - 1], Q0[k], t);
+                p.Y = Y;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool LocalSlow(float X, float Y, out Vector3 p)
+    {
+        p = default;
+        float a = A(Y);
+        const int N = 40;
+        int dir = Sin >= 0 ? 1 : -1;
+        float prevX = 0; Vector3 prev = default;
+        for (int k = 0; k <= N; k++)
+        {
+            float x = dir * (-a + 2 * a * k / N);
+            var q = Surf(x, Y);
+            float px = P(q).X;
+            if (k > 0)
+            {
+                if ((px - prevX) * dir <= 0) return false;
+                if ((X - prevX) * dir >= 0 && (X - px) * dir <= 0)
+                {
+                    float t = (X - prevX) / (px - prevX);
+                    p = Vector3.Lerp(prev, q, t);
+                    return true;
+                }
+            }
+            prev = q; prevX = px;
+        }
+        return false;
+    }
+}
+
+/// <summary>
+/// The human portrait drawn flat: the same genome and the same arguments as the sculpted one, but the
+/// picture is cut from shapes, as the area and the mind pictures are. A silhouette from the head's rings,
+/// two or three flat planes of light divided where the rings turn from the light, shadows that are shapes
+/// (the socket, the side of the nose and what it casts, under the lip, under the jaw), features drawn as
+/// shapes and inked strokes, hair as ragged masses of locks.
+/// </summary>
+public static class Sitters
+{
+    const byte RHairB = 1, RBody = 2, RHead = 3, RNose = 4, REye = 5, RLip = 6, RBeard = 7, RCap = 8, REar = 9, RCurtain = 10;
+
+    public static Art Draw(HumanArgs a, uint seed, int W, int H, out string notes)
+    {
+        var g = Genome.Of(seed);
+        var s = Shape.Of(g, a);
+        var c = new Canvas(W, H, seed);
+        var nz = c.N;
+        var r = c.Sub("paint");
+        var info = new List<string>();
+
+        // ── Composition: a turned head, set off-centre toward the side it faces away from ──
+        float k = W / 80f;
+        float yaw = Math.Clamp(g.Yaw * 1.1f, -0.68f, 0.68f);
+        float scale = (20f + 1.3f * g.ScaleK) * k * MathF.Min(1, H / 80f);
+        float ox = W / 2f - MathF.Sin(yaw) * 6 * k + g.OffX * 2 * k;
+        float oy = H * 0.43f + g.OffY * 1.5f * k;
+        var f = new Flat(c, ox, oy, scale, g.Roll * 0.8f);
+        var hr = new HeadRings(s, yaw);
+        var hair = HairPlan.Of(g, s, a);
+        info.Add(hair.Name);
+
+        // ── Colour ──
+        var (skinL, skinY, skinP, shadeY, shadeP) = Humans.SkinTone(a.Skin);
+        var (hairL, hairY, hairP, sheenHue) = Humans.HairTone(a.Hair, s.Grey);
+        var rig = g.Rig;
+        var key = rig.Key;
+        float ls = key.X >= 0 ? 1 : -1;
+        var Ll = new Vector3(key.X * hr.Cos - key.Z * hr.Sin, key.Y, key.X * hr.Sin + key.Z * hr.Cos);
+        bool fromAbove = key.Y < 0;
+        var (keyY, keyP) = Look.T(rig.KeyHue, rig.KeyTint);
+        var (rimY, rimP) = Look.T(rig.RimHue, rig.RimTint);
+        Hue accent = g.Accent;
+
+        // ── Backdrop ──
+        Backdrop.Paint(c, g.Back, c.Sub("backdrop"), ox, oy, scale * 1.25f, accent);
+        info.Add(g.Back.ToString().ToLower());
+        info.Add(rig.Name);
+
+        // ── Materials ──
+        string[] skinRamp = { " ", "░", "░", "▒", "▒", "▓", "▓", "▓", "█", "█" };
+        byte mSkin = c.Mat("skin", skinRamp, Edge.None, 3, bg: 0.85f);
+        byte mBody = c.Mat("body", skinRamp, Edge.None, 2, bg: 0.85f);
+        byte mFeat = c.Mat("feature", skinRamp, Edge.None, 5, bg: 0.8f);
+        byte mInk = c.Mat("ink", Look.Line, Edge.Linear, 9, bg: 0.5f);
+        byte mHair = c.Mat("hair", Look.Shade, Edge.None, 10, bg: 0.85f);
+        byte mHairBack = c.Mat("hair-back", Look.Shade, Edge.None, 8, bg: 0.8f);
+        byte mLoose = c.Mat("hair-loose", Look.Shade, Edge.None, 9, bg: 0.8f);
+        byte mBrow = c.Mat("brow", Look.Shade, Edge.None, 8, bg: 0.7f);
+        byte mBeard = c.Mat("beard", skinRamp, Edge.None, 7, bg: 0.8f);
+        var stamps = new HairStamps(c);
+        var plane = new float[f.PW * f.PH];
+        int PW = f.PW, PH = f.PH;
+
+        // Three values and a band between: the light, the half-light, the shadow.
+        float PlaneAt(float X, float Y, float l, float rr)
+        {
+            float xt = hr.Term(Y);
+            float d = (X - xt) * ls;
+            float v = d > 0.08f ? 1f : d > -0.02f ? 0.7f : 0.36f;
+            if (MathF.Abs(key.Z) > 0.9f) v = 1;
+            // The far edge in shadow catches light thrown back into it.
+            float edge = ls > 0 ? X - l : rr - X;
+            if (v < 0.5f && edge < 0.1f) v = 0.46f;
+            // Every edge turns away a little.
+            if (MathF.Min(X - l, rr - X) < 0.05f) v *= 0.85f;
+            return v * (rig.KeyK * 0.85f + 0.15f) + rig.Amb * 0.3f;
+        }
+
+        void SkinPx(ref Px p, byte m, float v, float baseL, float ty0, float tp0, float X, float Y)
+        {
+            float mott = nz.Fbm(X * 7 + 5, Y * 7 - 9, 2) - 0.5f;
+            float L = baseL * v * (1 + 0.12f * mott);
+            float sh = Look.Smooth(0.7f, 0.36f, v);
+            float ty = ty0 + (shadeY - ty0) * sh, tp = tp0 + (shadeP - tp0) * sh;
+            ty += (keyY - ty) * (1 - sh) * 0.5f; tp += (keyP - tp) * (1 - sh) * 0.5f;
+            p.M = m; p.L = L; p.Y = ty; p.P = tp;
+        }
+
+        // ── Hair: its outline, ragged ──
+        float vol = MathF.Max(0.02f, hair.CapR.X - 1.05f);
+        hr.Prepare(vol, Ll, nz, hr.Crown - vol - 0.1f, 4.6f);
+        float hairBottom = hair.HasBack ? 0.3f : MathF.Min(0.42f, 0.12f + vol * 2);
+        bool curly = hair.Shape == Strands.Curly;
+        uint hs = (uint)(seed * 0x9E37u);
+        Func<float, float> growAt = y => vol * Look.Smooth(hr.Crown - vol, hr.Crown + 0.25f, y) + (y > hr.Crown + 0.25f ? 0 : 0);
+        Func<float, float> wob = y => vol * 0.5f * (nz.Fbm(y * 4 + hs % 97, 3.1f, 2) - 0.5f) + (curly ? 0.06f * MathF.Abs(MathF.Sin(y * 13 + hs % 7)) : 0);
+        var hairOutline = hair.Bald > 0.95f ? null : hr.Outline(hr.Crown - vol, hairBottom, growAt, wob);
+        if (hair.HasBack && hairOutline != null) hairOutline = LongHair(hr, hair, vol, hairOutline, nz, hs);
+
+        // Hair shading: the strands flow from the parting, gather into locks, and a band of sheen crosses the crown.
+        var parting = new Vector2(hr.P(hr.Surf(hair.Part * 0.55f, hr.Crown + 0.15f)).X, hr.Crown + 0.1f);
+        float curlF = 7 + 3 * g.WaveFreq;
+        void HairPx(int i, float X, float Y, byte m, float k0, bool back)
+        {
+            var d = new Vector2(X - parting.X, Y - parting.Y + 0.3f);
+            if (hair.Slick && !back) d = new Vector2((X - parting.X) * 0.25f, -1);
+            if (back || Y > 0.1f) d = new Vector2((X - parting.X) * 0.25f + hair.Sway * 0.5f * MathF.Cos(Y * hair.Freq * 3 + hair.Phase), 1);
+            var flow = Vector2.Normalize(d + new Vector2(1e-4f, 0));
+            float across = back || Y > 0.1f ? X * 3 : MathF.Atan2(d.X, d.Y), along = d.Length();
+            float curl = 0;
+            if (hair.Shape == Strands.Wavy)
+            {
+                float ph = along * hair.Freq * 6 + across * 3 + hair.Phase;
+                float an = hair.Sway * MathF.Sin(ph);
+                flow = new Vector2(flow.X * MathF.Cos(an) - flow.Y * MathF.Sin(an), flow.X * MathF.Sin(an) + flow.Y * MathF.Cos(an));
+                curl = MathF.Cos(ph);
+            }
+            float strand = 0.5f + 0.5f * MathF.Sin(across * 24 + 4 * nz.Fbm(X * 3, Y * 3, 2));
+            float lockN = nz.Fbm(across * 3.5f + 17, along * 1.5f + 3, 2);
+            strand *= 0.3f + 0.7f * Look.Smooth(0.3f, 0.62f, lockN);
+            if (curly)
+            {
+                var (d1, d2, _) = nz.Voronoi(X * curlF + 31, Y * curlF);
+                curl = Math.Clamp(d1 * 1.6f, 0, 1);
+                strand = 0.3f + 0.7f * (1 - curl) * Look.Smooth(0, 0.25f, d2 - d1);
+            }
+            if (hair.Shape == Strands.Stubble) strand = 0.4f + 0.6f * nz.H((int)(X * 60), (int)(Y * 60));
+            var (l, rr) = hr.HairEdges(Math.Clamp(Y, hr.Crown, 0.3f));
+            float v = PlaneAt(X, Y, l, rr);
+            float sheenBand = MathF.Exp(-MathF.Pow((Y - (hr.Crown + 0.38f)) / 0.12f, 2)) * (v > 0.9f ? 1 : 0) * g.Sheen;
+            float L = hairL * (0.35f + 0.75f * v) * (0.4f + 0.6f * strand) * k0 + sheenBand * strand * (0.15f + 0.4f * hairL);
+            float ty = hairY, tp = hairP;
+            if (sheenBand * strand > 0.25f && sheenHue != Hue.Grey) { var (sy, sp) = Look.T(sheenHue, 0.8f); ty = sy; tp = sp; }
+            ref Px p = ref c.Px[i];
+            p.M = m; p.L = L; p.Y = ty; p.P = tp;
+            int px = i % PW, py = i / PW;
+            stamps.Add(px, py, m, flow, L, curl, hair.Shape);
+        }
+
+        // ── 1. The hair behind: all of the mass, before anything stands in front of it ──
+        if (hairOutline != null)
+            f.Fill(hairOutline, null, (int i, float X, float Y, ref Px p) => HairPx(i, X, Y, mHairBack, 0.78f, true), RHairB);
+
+        // ── 2. The neck and the shoulders ──
+        float bt = yaw * 0.35f + g.BodyTurn, bc = MathF.Cos(bt), bsn = MathF.Sin(bt);
+        Vector2 B(float x, float y, float z) => new(x * bc + z * bsn, y);
+        float nw = s.NeckW * 0.44f, sw = s.ShoulderW, shY = s.ShY;
+        var bodyPts = new List<Vector2>
+        {
+            B(-2.3f * sw, 4.5f, -0.2f), B(-2.15f * sw, shY + 1.3f, -0.25f), B(-1.85f * sw, shY + 0.75f, -0.3f),
+            B(-1.2f * sw, shY + 0.4f, -0.35f), B(-0.62f * nw / 0.44f * 0.44f - 0.12f, shY + 0.08f, -0.2f),
+            B(-nw * 1.02f, 0.62f, -0.15f), B(-nw, 0.35f, -0.15f),
+            B(nw, 0.35f, -0.15f), B(nw * 1.02f, 0.62f, -0.15f), B(0.62f * nw / 0.44f * 0.44f + 0.12f, shY + 0.08f, -0.2f),
+            B(1.2f * sw, shY + 0.4f, -0.35f), B(1.85f * sw, shY + 0.75f, -0.3f), B(2.15f * sw, shY + 1.3f, -0.25f), B(2.3f * sw, 4.5f, -0.2f),
+        };
+        var bodyPoly = Flat.Spline(bodyPts, false, 5);
+        bodyPoly.Add(B(-2.3f * sw, 4.5f, -0.2f));
+        f.Fill(bodyPoly, null, (int i, float X, float Y, ref Px p) =>
+        {
+            // The neck a column, the chest a broad drum: each turned from the light by the same rule.
+            bool neck = Y < shY + 0.25f;
+            float a0 = neck ? nw : 1.7f * sw, f0 = neck ? 0.45f : 0.6f;
+            float ph = MathF.Atan2(-(key.X * bc - key.Z * bsn) / a0, (key.X * bsn + key.Z * bc) / f0);
+            if (MathF.Sin(ph) < 0) ph += MathF.PI;
+            float xt = a0 * MathF.Cos(ph) * bc + f0 * MathF.Sin(ph) * bsn + 0.08f * (nz.Fbm(Y * 2, 5.5f, 2) - 0.5f);
+            float dd = (X - xt) * ls;
+            float v = dd > 0.08f ? 1f : dd > -0.03f ? 0.7f : 0.36f;
+            v = v * (rig.KeyK * 0.85f + 0.15f) + rig.Amb * 0.3f;
+            v *= 0.35f + 0.65f * Look.Smooth((H - oy) / scale + 0.4f, shY + 0.6f, Y);
+            plane[i] = v;
+            SkinPx(ref p, mBody, v, skinL * 0.92f, skinY, skinP, X, Y);
+        }, RBody);
+        // Collarbones and the pit of the throat: drawn, not modelled.
+        for (int sd = -1; sd <= 1; sd += 2)
+        {
+            var clav = Flat.Quad(B(sd * 0.16f, shY + 0.46f, 0.4f), B(sd * 0.6f, shY + 0.36f, 0.35f), B(sd * 1.15f, shY + 0.36f, 0.2f), 8);
+            f.Stroke(clav, 0.035f, 0.02f, true, i => f.Reg[i] == RBody, (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 0.62f; }, 0);
+        }
+        f.Fill(Ellipse(B(0, shY + 0.47f, 0.4f), 0.07f, 0.05f, 10), i => f.Reg[i] == RBody, (int i, float X, float Y, ref Px p) => { p.L *= 0.55f; });
+        if (s.Wrinkle > 0.55f || s.Hollow > 0.6f)
+            for (int sd = -1; sd <= 1; sd += 2)
+                f.Stroke(new[] { B(sd * nw * 0.75f, 0.75f, 0.3f), B(sd * 0.12f, shY + 0.42f, 0.4f) }, 0.03f, 0.02f, true, i => f.Reg[i] == RBody,
+                    (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 0.72f; });
+
+        // ── 3. The head ──
+        var headPoly = hr.Outline(hr.Crown, hr.ChinY, _ => 0);
+        f.Fill(headPoly, null, (int i, float X, float Y, ref Px p) =>
+        {
+            var (l, rr) = hr.Edges(Y);
+            float v = PlaneAt(X, Y, l, rr);
+            // Under the jaw the form faces down, away from a light above.
+            if (fromAbove && Y > 0.92f * s.FaceLen && MathF.Min(X - l, rr - X) < 0.18f) v *= 0.8f;
+            plane[i] = v;
+            SkinPx(ref p, mSkin, v, skinL, skinY, skinP, X, Y);
+            if (hr.Local(X, Y, out var q)) Marks(ref p, q, X, Y);
+        }, RHead);
+
+        void Marks(ref Px p, Vector3 q, float X, float Y)
+        {
+            if (g.Freckles && a.Skin is not SkinColor.Dark && q.Y > -0.25f && q.Y < 0.5f && MathF.Abs(q.X) < 0.75f)
+            {
+                var (d1, _, _) = nz.Voronoi(q.X * 18 + 40, q.Y * 18);
+                if (d1 < 0.16f && nz.Fbm(q.X * 3, q.Y * 3) > 0.45f) { p.L *= 0.72f; p.Y = MathF.Max(p.Y, 0.5f); }
+            }
+            if (s.Spots > 0.2f)
+            {
+                var (d1, _, id2) = nz.Voronoi(q.X * 7 + 11, q.Y * 7 - 3);
+                if ((id2 & 7) == 0 && d1 < 0.22f * s.Spots) { p.L *= 0.75f; p.Y = MathF.Max(p.Y, 0.45f); p.P *= 0.5f; }
+            }
+            if (g.Moles > 0 && Vector2.Distance(new Vector2(q.X, q.Y), g.MoleAt) < 0.03f) p.L *= 0.3f;
+            // Blood under the skin: the cheeks flush toward purple.
+            float cx2 = (MathF.Abs(q.X) - 0.5f) / 0.22f, cy2 = (q.Y - 0.22f) / 0.2f;
+            p.P = MathF.Min(1, p.P + 0.25f * MathF.Exp(-(cx2 * cx2 + cy2 * cy2)) * g.Flush);
+        }
+
+        bool OnFace(int i) => f.Reg[i] == RHead || f.Reg[i] == RNose;
+        bool OnSkin(int i) => f.Reg[i] is RHead or RNose or REye or RLip or RBeard;
+        Vector2 S(float x, float y, float dz = 0) => hr.S(x, y, dz);
+        float lsLocal = Ll.X >= 0 ? 1 : -1; // the side of the face, in its own frame, the light comes from
+
+        // ── 4. The nose: its mass, its planes, what it casts ──
+        float fl = s.FaceLen, tipY = 0.4f * s.NoseLen + s.TipDrop, nwid = s.NoseW;
+        float tipDz = 0.28f + s.NoseProj + 0.5f * s.Hump;
+        Vector2 root = S(0, -0.08f, 0.03f), tip = S(0, tipY, tipDz), colum = S(0, tipY + 0.075f, tipDz - 0.1f);
+        Vector2 WingP(int sd) => S(sd * 0.17f * nwid, tipY + 0.035f, 0.06f);
+        Vector2 TipP(int sd) => S(sd * 0.075f * nwid, tipY - 0.005f, tipDz - 0.03f);
+        Vector2 RootP(int sd) => S(sd * 0.07f, -0.06f, 0.02f);
+        var nosePoly = new List<Vector2> { RootP(-1), TipP(-1), WingP(-1), colum, WingP(1), TipP(1), RootP(1) };
+        f.Fill(nosePoly, null, (int i, float X, float Y, ref Px p) =>
+        {
+            float v = f.Reg[i] == RHead || f.Reg[i] == RNose ? plane[i] : 1f;
+            plane[i] = v;
+            SkinPx(ref p, mSkin, v, skinL, skinY, skinP, X, Y);
+        }, RNose);
+        // The side of the nose turned from the light.
+        int shadeSide = -(int)lsLocal;
+        f.Fill(new[] { root, tip, TipP(shadeSide), WingP(shadeSide), S(shadeSide * 0.12f, tipY - 0.12f, 0.05f) }, i => OnFace(i),
+            (int i, float X, float Y, ref Px p) => { p.L *= 0.6f; p.P = MathF.Min(1, p.P + 0.08f); });
+        // Its underside, and the cast shadow it throws on the lip and the cheek.
+        if (fromAbove)
+        {
+            f.Fill(new[] { WingP(-1), TipP(-1), tip, TipP(1), WingP(1), colum }, i => OnFace(i), (int i, float X, float Y, ref Px p) => { p.L *= 0.62f; });
+            var sv = Vector2.Normalize(new Vector2(-key.X, -key.Y)) * (0.1f + 0.22f * (1 - MathF.Abs(key.Z)));
+            f.Fill(new[] { WingP(shadeSide), colum, colum + sv, WingP(shadeSide) + sv * 0.8f, tip + sv * 0.6f }, i => f.Reg[i] == RHead,
+                (int i, float X, float Y, ref Px p) => { p.L *= 0.55f; p.P = MathF.Min(1, p.P + 0.06f); });
+        }
+        // The ridge catching the light.
+        f.Stroke(new[] { S(lsLocal * 0.03f, -0.02f, 0.05f), S(lsLocal * 0.035f, tipY - 0.04f, tipDz - 0.02f) }, 0.035f, 0.045f, true, i => f.Reg[i] == RNose,
+            (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 1.18f; });
+        // Nostrils and the wings' creases.
+        for (int sd = -1; sd <= 1; sd += 2)
+        {
+            var nc = S(sd * 0.075f * nwid, tipY + 0.07f, tipDz - 0.12f);
+            f.Fill(Ellipse(nc, 0.04f * nwid * (0.55f + 0.45f * MathF.Abs(hr.Cos)), 0.022f, 10), i => OnFace(i), (int i, float X, float Y, ref Px p) => { p.L *= 0.25f; });
+            var wing = Flat.Quad(S(sd * 0.1f * nwid, tipY - 0.03f, 0.12f), S(sd * 0.23f * nwid, tipY + 0.0f, 0.06f), S(sd * 0.13f * nwid, tipY + 0.085f, 0.06f), 8);
+            f.Stroke(wing, 0.03f, 0.03f, true, i => OnFace(i), (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= sd == shadeSide ? 0.45f : 0.7f; });
+        }
+
+        // ── 5. The sockets, the cheek under the bone ──
+        var eyeC = new Vector2[2];
+        for (int e = 0; e < 2; e++)
+        {
+            int sd = e == 0 ? -1 : 1;
+            float ex = sd * s.EyeSep + g.AsymEye * 0.01f * sd, ey = s.EyeY;
+            eyeC[e] = new Vector2(ex, ey);
+            var sock = new List<Vector2>();
+            for (int q = 0; q < 18; q++)
+            {
+                float t = q / 18f * MathF.PI * 2;
+                float rx = s.EyeW * 1.42f, ry = (MathF.Sin(t) < 0 ? s.EyeH + 0.12f : s.EyeH + 0.07f + 0.05f * s.Bags);
+                sock.Add(S(ex - sd * 0.02f + rx * MathF.Cos(t), ey - 0.03f + ry * MathF.Sin(t), -0.04f));
+            }
+            float depth = (sd == shadeSide ? 0.6f : 0.8f) - 0.12f * s.Hollow;
+            if (!fromAbove) depth = 0.88f;
+            f.Fill(sock, i => OnFace(i), (int i, float X, float Y, ref Px p) => { p.L *= depth; p.P = MathF.Min(1, p.P + 0.05f); });
+            if (s.Hollow > 0.25f)
+            {
+                var hol = Ellipse(S(sd * 0.5f, 0.42f * fl, -0.03f), 0.15f * MathF.Max(0.3f, MathF.Abs(hr.Cos + sd * hr.Sin * 0.3f)), 0.1f, 12);
+                f.Fill(hol, i => f.Reg[i] == RHead, (int i, float X, float Y, ref Px p) => { p.L *= 1 - 0.25f * s.Hollow; });
+            }
+        }
+
+        // ── 6. The eyes ──
+        var (iL, iY, iP) = IrisTone(a.Eyes);
+        var irisAt = new Vector2[2];
+        var irisR = new float[2];
+        for (int e = 0; e < 2; e++)
+        {
+            int sd = e == 0 ? -1 : 1;
+            float ex = eyeC[e].X, ey = eyeC[e].Y;
+            float tl = s.Tilt * s.EyeW * 0.45f;
+            float ew = s.EyeW * 1.08f, eh = s.EyeH * 1.3f;
+            var inner = new Vector2(ex - sd * ew, ey + tl + 0.01f);
+            var outer = new Vector2(ex + sd * ew, ey - tl);
+            float skew = s.Skew * sd * ew * 0.5f;
+            float upH = eh * (1.25f - 0.55f * s.Hood) * (g.Expr == 4 ? 0.7f : 1);
+            var up = Flat.Quad(hr.S(inner, -0.03f), S(ex + skew, ey - upH * 2 + tl * 0.2f, -0.01f), hr.S(outer, -0.03f), 10);
+            var lo = Flat.Quad(hr.S(outer, -0.03f), S(ex - skew * 0.5f, ey + eh * s.LowerK * 1.6f, -0.02f), hr.S(inner, -0.03f), 10);
+            var eyePoly = new List<Vector2>(up); eyePoly.AddRange(lo);
+            // Visible only where the face is: the far eye goes behind the nose and the cheek.
+            float sclL = skinL * 0.62f + 0.08f;
+            f.Fill(eyePoly, i => OnFace(i), (int i, float X, float Y, ref Px p) =>
+            {
+                float v = plane[i];
+                float lidShade = Flat.Dist(up, X, Y, false) < eh * 0.4f ? 0.7f : 1f;
+                p.M = mFeat; p.L = sclL * (0.45f + 0.55f * v) * lidShade; p.Y = skinY * 0.3f; p.P = skinP * 0.3f + 0.05f;
+            }, REye);
+            // The iris, turned with the gaze, cut by the lids.
+            float gx = g.GazeX * s.EyeW * 0.38f, gy = g.GazeY * s.EyeH * 0.4f;
+            float ir = ew * 0.5f * s.IrisK;
+            var ic = S(ex + gx, ey + gy - 0.005f, -0.01f);
+            float irx = MathF.Abs(S(ex + gx + ir, ey, -0.01f).X - S(ex + gx - ir, ey, -0.01f).X) / 2;
+            irisAt[e] = ic; irisR[e] = ir;
+            float pr = ir * g.PupilK * (g.Has("pupils") ? 1.2f : 1);
+            f.Fill(Ellipse(ic, irx, ir, 20), i => f.Reg[i] == REye, (int i, float X, float Y, ref Px p) =>
+            {
+                float dx = (X - ic.X) / MathF.Max(irx, 1e-3f), dy = (Y - ic.Y) / ir, rr = MathF.Sqrt(dx * dx + dy * dy);
+                float lidShade = Flat.Dist(up, X, Y, false) < eh * 0.4f ? 0.75f : 1f;
+                float L = (iL * 0.85f + 0.12f) * (rr > 0.78f ? 0.5f : 1f) * (0.55f + 0.45f * plane[i]) * lidShade;
+                float pupil = g.Has("pupils") ? MathF.Abs(dx) * 3.2f + MathF.Abs(dy) * 0.6f : rr * ir / pr;
+                if (pupil < 1) L = 0.03f;
+                p.M = mFeat; p.L = L; p.Y = iY; p.P = iP;
+            }, REye);
+            // The upper lid: the one line every eye has, heavy toward the outer corner.
+            var lidUp = up.Select(q => q + new Vector2(0, -0.012f)).ToList();
+            f.Stroke(lidUp, sd < 0 ? 0.026f : 0.04f, sd < 0 ? 0.04f : 0.026f, true, i => OnFace(i) || f.Reg[i] == REye,
+                (int i, float X, float Y, float t, float u, ref Px p) => { p.M = mFeat; p.L = 0.03f + 0.04f * skinL; p.P = MathF.Min(1, p.P + 0.1f); });
+            // The lower lid, lighter, and the crease above, lower with age.
+            var lowMid = lo.GetRange(2, 7);
+            f.Stroke(lowMid, 0.022f, 0.022f, true, i => OnFace(i), (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 0.62f; });
+            float cr = eh * (1.6f - 0.7f * s.Hood) + 0.05f;
+            var crease = Flat.Quad(S(inner.X + sd * 0.03f, inner.Y - 0.05f, -0.02f), S(ex + skew, ey - cr * 2 + 0.06f, 0), S(outer.X + sd * 0.03f, outer.Y - 0.05f - 0.04f * s.Hood, -0.02f), 10);
+            f.Stroke(crease, 0.025f, 0.025f, true, i => OnFace(i), (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 0.66f; });
+            if (s.Bags > 0.3f)
+            {
+                var bag = Flat.Quad(S(inner.X + sd * 0.02f, inner.Y + 0.09f, -0.02f), S(ex, ey + s.EyeH + 0.15f, -0.01f), S(outer.X, outer.Y + 0.08f, -0.02f), 8);
+                f.Stroke(bag, 0.025f, 0.02f, true, i => OnFace(i), (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 1 - 0.3f * s.Bags; });
+            }
+            // The brow: a tapered stroke of hair over the ridge.
+            if (!g.Has("no brows"))
+            {
+                float lift = s.BrowLift + g.AsymBrow * 0.015f * sd;
+                float by = ey - s.EyeH - 0.11f - lift;
+                var brow = Flat.Quad(S(ex - sd * s.EyeW * 0.95f, by + 0.015f, 0.03f), S(ex + sd * s.EyeW * 0.15f, by - s.BrowArch * 2, 0.04f), S(ex + sd * s.EyeW * 1.35f, by + 0.04f + 0.03f * s.Hood, 0.02f), 10);
+                float th = s.BrowThick * 2.2f;
+                var bdir = Vector2.Normalize(brow[^1] - brow[0]);
+                f.Stroke(brow, th * 1.1f, th * 0.45f, false, i => OnFace(i), (int i, float X, float Y, float t, float u, ref Px p) =>
+                {
+                    float L = (MathF.Min(hairL, 0.55f) * 0.8f + 0.04f) * (0.55f + 0.45f * plane[i]);
+                    p.M = mBrow; p.L = L; p.Y = hairY * 0.8f; p.P = hairP * 0.8f + 0.05f;
+                    stamps.Add(i % PW, i / PW, mBrow, Vector2.Normalize(bdir + new Vector2(0, -0.35f)), L, 0, Strands.Straight);
+                });
+            }
+        }
+
+        // ── 7. The mouth ──
+        float mY = s.MouthY * fl, mw = 0.3f * s.MouthW, droop = -s.Corner * 1.4f;
+        Vector2 M(float x, float y, float dz = 0) => S(x, y, dz + 0.02f);
+        var cornerL = M(-mw, mY + droop + g.AsymMouth * 0.01f); var cornerR = M(mw, mY + droop - g.AsymMouth * 0.01f);
+        var line = Flat.Spline(new[] { cornerL, M(-mw * 0.5f, mY + 0.01f), M(0, mY + 0.014f), M(mw * 0.5f, mY + 0.01f), cornerR }, false, 4);
+        var upperLip = Flat.Spline(new[] { cornerL, M(-mw * 0.55f, mY - 0.045f * s.LipU), M(-0.075f, mY - 0.072f * s.LipU), M(0, mY - 0.058f * s.LipU), M(0.075f, mY - 0.072f * s.LipU), M(mw * 0.55f, mY - 0.045f * s.LipU), cornerR }, false, 4);
+        var upperPoly = new List<Vector2>(upperLip); var back = new List<Vector2>(line); back.Reverse(); upperPoly.AddRange(back);
+        var lowerLip = Flat.Spline(new[] { cornerR, M(mw * 0.5f, mY + 0.06f * s.LipL), M(0, mY + 0.085f * s.LipL + s.Open), M(-mw * 0.5f, mY + 0.06f * s.LipL), cornerL }, false, 4);
+        var lowerPoly = new List<Vector2>(line); lowerPoly.AddRange(lowerLip);
+        var (lipY, lipP) = Look.T(g.LipHue, g.LipHue == Hue.Grey ? 0 : 0.6f);
+        f.Fill(upperPoly, i => OnFace(i), (int i, float X, float Y, ref Px p) =>
+        {
+            float v = plane[i] * (fromAbove ? 0.62f : 1.05f);
+            p.M = mFeat; p.L = (skinL * 0.62f + 0.05f) * v; p.Y = lipY + (skinY - lipY) * 0.4f; p.P = lipP + (skinP - lipP) * 0.4f;
+        }, RLip);
+        f.Fill(lowerPoly, i => OnFace(i), (int i, float X, float Y, ref Px p) =>
+        {
+            float v = plane[i] * (fromAbove ? 1f : 0.7f);
+            float hl = MathF.Abs(X - M(0, mY).X) < mw * 0.35f && Y < mY + 0.05f * s.LipL && Y > mY + 0.025f ? 1.18f : 1;
+            p.M = mFeat; p.L = (skinL * 0.7f + 0.06f) * v * hl; p.Y = lipY + (skinY - lipY) * 0.4f; p.P = lipP + (skinP - lipP) * 0.4f;
+        }, RLip);
+        if (s.Open > 0)
+        {
+            var gap = Flat.Spline(new[] { cornerL, M(0, mY + s.Open * 0.8f), cornerR, M(0, mY - s.Open * 0.3f) }, true, 5);
+            f.Fill(gap, null, (int i, float X, float Y, ref Px p) => { p.M = mFeat; p.L = 0.03f; p.Y = 0; p.P = 0.25f; });
+        }
+        f.Stroke(line, 0.035f, 0.035f, true, i => OnSkin(i), (int i, float X, float Y, float t, float u, ref Px p) => { p.M = mFeat; p.L = 0.04f; p.P = MathF.Min(1, p.P + 0.1f); });
+        // The shadow under the lower lip, where the chin turns in.
+        if (fromAbove)
+        {
+            var under = Flat.Spline(new[] { M(-mw * 0.45f, mY + 0.085f * s.LipL), M(0, mY + 0.11f * s.LipL + s.Open), M(mw * 0.45f, mY + 0.085f * s.LipL), M(0, mY + 0.17f * s.LipL + s.Open) }, true, 5);
+            f.Fill(under, i => f.Reg[i] == RHead, (int i, float X, float Y, ref Px p) => { p.L *= 0.62f; });
+        }
+
+        // ── 8. What age draws on a face, and what every adult face carries faintly ──
+        float w = s.Wrinkle;
+        if (w > 0.15f)
+            for (int sd = -1; sd <= 1; sd += 2)
+            {
+                var fold = Flat.Quad(S(sd * 0.19f * nwid, tipY + 0.02f, 0.06f), S(sd * 0.4f * s.MouthW, mY - 0.12f, 0.03f), S(sd * 0.36f * s.MouthW, mY + 0.07f, 0.02f), 10);
+                float depth = 1 - 0.35f * Look.Smooth(0.15f, 0.8f, w) * (sd == shadeSide ? 1.2f : 0.9f);
+                f.Stroke(fold, 0.035f, 0.02f, true, i => f.Reg[i] == RHead, (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= depth; });
+                if (w > 0.55f)
+                {
+                    f.Stroke(new[] { M(sd * mw * 1.05f, mY + 0.03f), M(sd * mw * 1.15f, mY + 0.24f) }, 0.03f, 0.02f, true, i => f.Reg[i] == RHead,
+                        (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 0.7f; });
+                    float cx = sd * (s.EyeSep + s.EyeW * 1.1f);
+                    for (int q = -1; q <= 1; q++)
+                        f.Stroke(new[] { S(cx, s.EyeY + q * 0.035f, -0.02f), S(cx + sd * 0.11f, s.EyeY + q * 0.07f - 0.01f, -0.04f) }, 0.022f, 0.015f, true, i => f.Reg[i] == RHead,
+                            (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 0.68f; });
+                }
+            }
+        if (w > 0.45f)
+            for (int q = 0; q < 2 + (int)(w * 2); q++)
+            {
+                float yy = -0.42f - q * 0.075f;
+                var row = new List<Vector2>();
+                for (int t = 0; t <= 10; t++) { float x = -0.42f + 0.84f * t / 10; row.Add(S(x, yy + 0.015f * MathF.Sin(x * 7 + q), 0.01f)); }
+                f.Stroke(row, 0.022f, 0.022f, true, i => f.Reg[i] == RHead, (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 0.72f; });
+            }
+        if (g.Has("veins"))
+            for (int sd = -1; sd <= 1; sd += 2)
+            {
+                var vein = Flat.Spline(new[] { S(sd * 0.72f, -0.55f), S(sd * 0.8f, -0.35f), S(sd * 0.76f, -0.18f), S(sd * 0.84f, 0.02f) }, false, 5);
+                f.Stroke(vein, 0.025f, 0.02f, true, i => f.Reg[i] == RHead, (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 0.8f; p.Y = 0; p.P = 0.95f; });
+            }
+        if (g.Has("seam"))
+        {
+            float sd = g.AsymEye >= 0 ? 1 : -1;
+            var seam = Flat.Spline(new[] { S(sd * 0.82f, -0.4f), S(sd * 0.5f, 0.15f), S(sd * 0.3f, 0.6f), S(sd * 0.12f, 1.0f * fl) }, false, 6);
+            f.Stroke(seam, 0.03f, 0.03f, true, i => OnFace(i), (int i, float X, float Y, float t, float u, ref Px p) => { p.M = mInk; p.L = 0.05f; });
+            for (int q = 1; q < seam.Count - 1; q += 2)
+            {
+                var tn = Vector2.Normalize(seam[q + 1] - seam[q - 1]);
+                var nrm = new Vector2(-tn.Y, tn.X) * 0.055f;
+                f.Stroke(new[] { seam[q] - nrm, seam[q] + nrm }, 0.022f, 0.022f, false, i => OnFace(i), (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 0.35f; });
+            }
+            info.Add("seam");
+        }
+
+        // ── 9. A beard ──
+        if (hair.Beard > 0)
+            f.Fill(headPoly, i => f.Reg[i] is RHead or RLip, (int i, float X, float Y, ref Px p) =>
+            {
+                if (!hr.Local(X, Y, out var q) || !hair.BeardOn(q, s, nz, out var fb)) return;
+                if (hair.BeardShape == Strands.Stubble)
+                {
+                    float kb = 0.62f + 0.38f * (1 - hairL);
+                    p.L *= fb.Strand > 0.62f ? kb * 0.75f : kb * 1.05f;
+                    p.Y += (hairY - p.Y) * 0.5f; p.P += (hairP - p.P) * 0.5f;
+                    return;
+                }
+                // Near its upper edge the beard thins into locks with skin between them.
+                if (hair.Beard is 1 or 2 && fb.Strand < 0.75f * (1 - fb.Fade)) return;
+                float v = plane[i];
+                float L = MathF.Max(hairL * 0.95f, 0.12f) * (0.4f + 0.7f * v) * (0.5f + 0.5f * fb.Strand) * (0.75f + 0.25f * fb.Fade);
+                p.M = mBeard; p.L = L; p.Y = hairY; p.P = hairP;
+                f.Reg[i] = RBeard;
+            });
+
+        // ── 10. The jaw's shadow on the throat ──
+        if (fromAbove)
+        {
+            int reach = (int)((0.16f + 0.3f * (1 - MathF.Abs(key.Z))) * scale * Canvas.S);
+            int shift = (int)(-key.X * 0.15f * scale * Canvas.S);
+            for (int px = 0; px < PW; px++)
+            {
+                int low = -1;
+                int sx = Math.Clamp(px - shift, 0, PW - 1);
+                for (int py = PH - 1; py >= 0; py--) { byte rg = f.Reg[py * PW + sx]; if (rg is RHead or RNose or RBeard or RLip) { low = py; break; } }
+                if (low < 0) continue;
+                for (int py = low + 1; py < Math.Min(PH, low + reach); py++)
+                {
+                    int i = py * PW + px;
+                    if (f.Reg[i] != RBody) continue;
+                    float t = (py - low) / (float)reach;
+                    float dark = 0.6f * (1 - Look.Smooth(0.35f, 1f, t + 0.25f * (nz.Fbm(px * 0.05f, py * 0.02f, 2) - 0.5f)));
+                    c.Px[i].L *= 1 - dark; c.Px[i].P = MathF.Min(1, c.Px[i].P + 0.1f * dark);
+                }
+            }
+        }
+
+        // ── 11. The ear on the near side, unless the hair is over it ──
+        bool earsHidden = hair.HasCurtains || (hair.HasBack && hair.Len > 1.1f) || hair.Name == "cloud";
+        if (!earsHidden)
+            for (int sd = -1; sd <= 1; sd += 2)
+            {
+                if (MathF.Abs(yaw) > 0.12f && MathF.Sign(yaw) == sd) continue; // the far ear is behind the head
+                float ay = 0.1f, ea = hr.A(ay), ez = hr.Z(ay);
+                var ear = new List<Vector2>();
+                for (int q = 0; q < 20; q++)
+                {
+                    float t = q / 20f * MathF.PI * 2;
+                    float y = ay + 0.24f * s.EarS * MathF.Sin(t), z = ez - 0.1f + 0.13f * s.EarS * MathF.Cos(t);
+                    float x = sd * (ea + 0.01f + 0.08f * s.EarS * (0.5f - 0.5f * MathF.Cos(t)));
+                    ear.Add(hr.P(new Vector3(x, y, z)));
+                }
+                bool lit = sd * hr.Cos * ls > 0 || MathF.Abs(key.Z) > 0.9f;
+                f.Fill(ear, null, (int i, float X, float Y, ref Px p) =>
+                {
+                    float v = (lit ? 0.95f : 0.4f) * (rig.KeyK * 0.85f + 0.15f) + rig.Amb * 0.3f;
+                    SkinPx(ref p, mSkin, v, skinL, skinY, skinP + 0.05f, X, Y);
+                    plane[i] = v;
+                }, REar);
+                var concha = new List<Vector2>();
+                for (int q = 0; q < 14; q++)
+                {
+                    float t = q / 14f * MathF.PI * 2;
+                    concha.Add(hr.P(new Vector3(sd * (ea + 0.06f * s.EarS), ay + 0.03f + 0.12f * s.EarS * MathF.Sin(t), ez - 0.12f + 0.06f * s.EarS * MathF.Cos(t))));
+                }
+                f.Fill(concha, i => f.Reg[i] == REar, (int i, float X, float Y, ref Px p) => { p.L *= 0.5f; });
+            }
+
+        // ── 12. The hair over the skull, cut at the hairline; a fringe; curtains over the cheeks ──
+        if (hairOutline != null)
+        {
+            var bare = BareFace(hr, hair, nz);
+            float bald = hair.Bald;
+            var (cl, crr) = hr.Extent(hr.Crown + 0.4f, 0);
+            float ccx = (cl + crr) / 2, cw2 = (crr - cl) / 2;
+            f.Fill(hairOutline, i => f.Reg[i] is RHead or RNose or REar or RBody, (int i, float X, float Y, ref Px p) =>
+            {
+                if (Y > hairBottom + 0.05f && !hair.HasBack) return;
+                if (f.Reg[i] == RBody && !(hair.HasBack && Y < 0.9f)) return;
+                if (f.Reg[i] != RBody && Flat.Inside(bare, X, Y)) return;
+                if (bald > 0 && MathF.Pow((X - ccx) / (cw2 * 0.92f), 2) + MathF.Pow((Y - hr.Crown - 0.05f) / (0.15f + 1.0f * bald), 2) < 1) return;
+                if (f.Reg[i] == RBody && Y > 0.35f) return;
+                HairPx(i, X, Y, mHair, 1f, false);
+                f.Reg[i] = RCap;
+            });
+            if (hair.HasFringe)
+                f.Fill(FringePoly(hr, hair, nz), null, (int i, float X, float Y, ref Px p) => { HairPx(i, X, Y, mHair, 0.95f, false); }, RCap);
+            if (hair.HasCurtains)
+                foreach (var cur in Curtains(hr, hair, yaw, nz, hs))
+                    f.Fill(cur, null, (int i, float X, float Y, ref Px p) => { HairPx(i, X, Y, mHair, 0.92f, true); }, RCurtain);
+
+            // The hair's shadow on the brow under it.
+            if (fromAbove)
+            {
+                int reach = (int)(0.09f * scale * Canvas.S);
+                for (int px = 0; px < PW; px++)
+                {
+                    int run = 0;
+                    for (int py = 0; py < PH; py++)
+                    {
+                        int i = py * PW + px;
+                        byte rg = f.Reg[i];
+                        if (rg is RCap or RCurtain) { run = reach; continue; }
+                        if (run > 0 && rg is RHead or RNose or REye or REar) { c.Px[i].L *= 0.55f; run--; }
+                        else run = 0;
+                    }
+                }
+            }
+
+            // Hair coming loose past its outline.
+            float wisp = hair.Shape switch { Strands.Curly => 3.6f, Strands.Wavy => 3.0f, Strands.Straight => 2.2f, _ => 0.6f } * (hair.Slick ? 0.45f : 1f);
+            var loose = new float[PW * PH];
+            for (int i = 0; i < PW * PH; i++) if (f.Reg[i] is RHairB or RCap or RCurtain) loose[i] = wisp;
+            Fringe.Grow(c, loose, i => f.Reg[i] == 0, stamps, mLoose, k, nz, hair.Shape, true);
+
+            // A few locks escaping the hairline onto the brow.
+            if (!hair.Slick && hair.Bald < 0.5f)
+            {
+                var stray = new float[PW * PH];
+                float sl = hair.Shape == Strands.Curly ? 1.3f : 0.9f;
+                for (int i = 0; i < PW * PH; i++) if (f.Reg[i] == RCap) stray[i] = sl;
+                float browY = s.EyeY - s.EyeH - 0.16f;
+                Fringe.Grow(c, stray, i => f.Reg[i] == RHead && f.View(i % PW, i / PW).Y < browY, stamps, mLoose, k, nz, hair.Shape, true);
+            }
+        }
+
+        stamps.Apply(a.Hair == HairColor.Black);
+
+        // ── 13. Glints, the strange ──
+        bool still = g.Has("stillness");
+        for (int e = 0; e < 2; e++)
+        {
+            if (still) break;
+            var gp = irisAt[e] + new Vector2(ls * irisR[e] * 0.35f, -irisR[e] * 0.45f);
+            int gi = f.Index(gp);
+            if (gi < 0 || f.Reg[gi] != REye) continue;
+            var cell = f.Cell(gp);
+            c.Stamp((int)cell.X, (int)cell.Y, g.Catch == 0 ? '•' : '·', 1f, 0, 0);
+        }
+        if (g.Has("glowing eyes"))
+            for (int e = 0; e < 2; e++)
+            {
+                var cell = f.Cell(irisAt[e]);
+                c.Glow(cell.X, cell.Y, s.EyeW * scale * 1.3f, 0.25f, iY > iP ? 1 : 0, iP >= iY ? 1 : 0);
+            }
+        if (g.Has("weeping glitch"))
+        {
+            var cell = f.Cell(irisAt[r.I(0, 2)]);
+            int x0 = (int)cell.X;
+            for (int y = (int)cell.Y + 1; y < Math.Min(H, cell.Y + H * 0.35f); y++)
+                if (r.Chance(0.8f)) c.Stamp(x0 + (r.Chance(0.15f) ? r.I(-1, 2) : 0), y, r.Pick('¦', '|', '│', ':', '╎'), 0.75f - 0.4f * (y - cell.Y) / H, 0, 0.9f);
+        }
+        if (g.Has("echo")) Echo(c, f, (yaw > 0 ? -1 : 1) * 2.5f * k, -0.8f * k, accent);
+
+        Backdrop.Patina(c, c.Sub("patina"));
+        var grit = Look.Grit(c.Sub("grit"));
+        if (g.Has("dissolving")) { grit.Dropout = 0.06f; grit.GlitchBands = 4; }
+        var art = Converter.Convert(c, grit, "");
+        if (g.Has("dissolving")) Humans.Dissolve(art, c.Sub("dissolve"));
+
+        info.Add(string.Join("+", g.Uncanny));
+        notes = string.Join(" · ", info);
+        art.Caption = notes;
+        return art;
+    }
+
+    static (float L, float y, float p) IrisTone(EyeColor e) => e switch
+    {
+        EyeColor.Black => (0.1f, 0f, 0.12f),
+        EyeColor.Mauve => (0.55f, 0f, 0.5f),
+        EyeColor.Golden => (0.6f, 0.95f, 0f),
+        EyeColor.Yellow => (0.85f, 0.75f, 0f),
+        _ => (0.5f, 0f, 1f),
+    };
+
+    static List<Vector2> Ellipse(Vector2 c, float rx, float ry, int n)
+    {
+        var o = new List<Vector2>(n);
+        for (int i = 0; i < n; i++) { float t = i / (float)n * MathF.PI * 2; o.Add(c + new Vector2(rx * MathF.Cos(t), ry * MathF.Sin(t))); }
+        return o;
+    }
+
+    /// <summary>Long hair: the outline over the skull carried down behind the neck, its foot ending in locks.</summary>
+    static List<Vector2> LongHair(HeadRings hr, HairPlan h, float vol, List<Vector2> cap, Noise nz, uint hs)
+    {
+        // The cap's outline down to the top of the hanging part, then the sides and the locks.
+        var (l0, r0) = hr.Extent(0.3f, vol);
+        float capW = (r0 - l0) / 2, cx = (r0 + l0) / 2;
+        var right = new List<Vector2>(); var left = new List<Vector2>();
+        int n = 30;
+        float len = h.Len;
+        for (int q = 0; q <= n; q++)
+        {
+            float y = 0.3f + (len - 0.3f) * q / n;
+            float half = capW * (1 + h.Flare * Look.Smooth(0.3f, len, y)) + h.Width * 0.5f * Look.Smooth(0.3f, 1.2f, y);
+            float sway = h.Sway * 0.25f * MathF.Sin(y * h.Freq * 3 + h.Phase);
+            float jag = 0.05f * (nz.Fbm(y * 5 + hs % 53, 7.7f, 2) - 0.5f);
+            right.Add(new(cx + sway + half + jag, y)); left.Add(new(cx + sway - half - jag, y));
+        }
+        // The foot: locks, each to a point, the middle hanging lowest.
+        var foot = new List<Vector2>();
+        var bl = left[^1]; var br = right[^1];
+        int locks = 5 + (int)(hs % 4);
+        for (int q = 0; q <= locks * 4; q++)
+        {
+            float t = q / (float)(locks * 4), x = br.X + (bl.X - br.X) * t;
+            float u = (t - 0.5f) * 2;
+            float tri = MathF.Abs((t * locks) % 1 - 0.5f) * 2;
+            float y = len - 0.25f * nz.Fbm(x * 3 + 7, 1.3f, 3) - 0.3f * u * u - 0.16f * tri;
+            foot.Add(new(x, y));
+        }
+        // Top half of the cap outline (down to y = 0.3 on each side) then the hanging sides.
+        int mid = cap.Count / 2;
+        var o = new List<Vector2>(cap.GetRange(0, mid));
+        o.AddRange(right);
+        o.AddRange(foot);
+        left.Reverse();
+        o.AddRange(left);
+        o.AddRange(cap.GetRange(mid, cap.Count - mid));
+        return o;
+    }
+
+    /// <summary>The face the hair leaves bare: above it the hairline, at its sides the sideburns, open below.</summary>
+    static List<Vector2> BareFace(HeadRings hr, HairPlan h, Noise nz)
+    {
+        float front = h.Front - h.Recede;
+        var pts = new List<Vector2>();
+        float side = 0.93f;
+        float peak = nz.Fbm(0.37f, 9.1f, 1) > 0.58f ? 1 : 0;
+        pts.Add(new(hr.S(-side, 0.3f).X, 3f));
+        pts.Add(hr.S(-side, 0.3f));
+        pts.Add(hr.S(-side, 0.02f));
+        for (int q = 0; q <= 24; q++)
+        {
+            float x = -0.88f + 1.76f * q / 24, ax = MathF.Abs(x);
+            float y = front + (-0.02f - front) * Look.Smooth(0.5f, 0.95f, ax);
+            y -= h.Recede * 1.6f * MathF.Exp(-MathF.Pow((ax - 0.55f) / 0.18f, 2));
+            // A hairline is never a ruled edge: a slow wander, a fine tooth of locks, sometimes a peak.
+            y += 0.09f * (nz.Fbm(x * 5 + 5, 2.2f, 2) - 0.5f) + 0.035f * (nz.Fbm(x * 28 + 1, 4.1f, 1) - 0.5f);
+            y += peak * 0.14f * MathF.Exp(-x * x / 0.012f);
+            pts.Add(hr.S(x, y, 0.01f));
+        }
+        pts.Add(hr.S(side, 0.02f));
+        pts.Add(hr.S(side, 0.3f));
+        pts.Add(new(hr.S(side, 0.3f).X, 3f));
+        return pts;
+    }
+
+    /// <summary>A fringe over the forehead: from the hairline down to an edge of locks.</summary>
+    static List<Vector2> FringePoly(HeadRings hr, HairPlan h, Noise nz)
+    {
+        float front = h.Front - h.Recede;
+        var top = new List<Vector2>(); var bot = new List<Vector2>();
+        for (int q = 0; q <= 20; q++)
+        {
+            float x = -0.8f + 1.6f * q / 20, ax = MathF.Abs(x);
+            float yTop = front + (-0.02f - front) * Look.Smooth(0.5f, 0.95f, ax) - 0.06f;
+            float jag = 0.05f * (nz.Fbm(x * 12, 3.3f, 2) - 0.5f) + 0.045f * MathF.Abs(MathF.Sin(x * 19));
+            float yb = h.FringeKind switch
+            {
+                0 => -0.38f + 0.2f * h.FringeLen,
+                1 => -0.62f + 0.55f * Look.Smooth(-0.7f, 0.7f, x * h.FringeSide),
+                _ => -0.6f + 0.45f * ax * (0.6f + 0.4f * h.FringeLen),
+            } + jag;
+            if (yb < yTop + 0.03f) yb = yTop + 0.03f;
+            top.Add(hr.S(x, yTop, 0.05f)); bot.Add(hr.S(x, yb, 0.05f));
+        }
+        bot.Reverse(); top.AddRange(bot);
+        return top;
+    }
+
+    /// <summary>Locks falling past the cheeks and over the shoulders, in view.</summary>
+    static IEnumerable<List<Vector2>> Curtains(HeadRings hr, HairPlan h, float yaw, Noise nz, uint hs)
+    {
+        for (int sd = -1; sd <= 1; sd += 2)
+        {
+            var left = new List<Vector2>(); var right = new List<Vector2>();
+            float x0 = sd * 0.97f * MathF.Cos(yaw) + 0.05f * MathF.Sin(yaw);
+            int n = 24;
+            for (int q = 0; q <= n; q++)
+            {
+                float vy = -0.45f + (h.Len + 0.1f) * q / n;
+                float t = Look.Smooth(-0.45f, h.Len, vy);
+                float sway = h.Sway * 0.18f * MathF.Sin(vy * h.Freq * 3.2f + h.Phase + sd);
+                float cx = x0 + sd * (0.06f + 0.18f * t + h.Flare * 0.4f * t) + sway;
+                float half = h.Width * (0.55f + 0.5f * Look.Smooth(-0.45f, 0.6f, vy)) + 0.15f * h.Flare * t;
+                float jag = 0.04f * (nz.Fbm(vy * 6 + sd * 13 + hs % 31, 2.1f, 2) - 0.5f);
+                left.Add(new(cx - half - jag, vy)); right.Add(new(cx + half + jag, vy));
+            }
+            var bl = left[^1]; var br = right[^1];
+            var foot = new List<Vector2>();
+            int locks = 2 + (int)(hs % 2);
+            for (int q = 0; q <= locks * 4; q++)
+            {
+                float tt = q / (float)(locks * 4), x = br.X + (bl.X - br.X) * tt;
+                float tri = MathF.Abs((tt * locks) % 1 - 0.5f) * 2;
+                foot.Add(new(x, br.Y + 0.12f - 0.25f * tri - 0.2f * nz.Fbm(x * 4 + sd * 13, 2.1f, 2)));
+            }
+            var poly = new List<Vector2>(right); poly.AddRange(foot); left.Reverse(); poly.AddRange(left);
+            yield return poly;
+        }
+    }
+
+    /// <summary>The head doubled, a few cells off, faintly: an older drawing of it showing through.</summary>
+    static void Echo(Canvas c, Flat f, float dx, float dy, Hue hue)
+    {
+        var (ty, tp) = Look.T(hue, 0.9f);
+        int ox = (int)(dx * Canvas.S), oy = (int)(dy * Canvas.S);
+        for (int py = 1; py < c.PH - 1; py++)
+            for (int px = 1; px < c.PW - 1; px++)
+            {
+                int i = py * c.PW + px;
+                if (f.Reg[i] != 0) continue;
+                int sx = px - ox, sy = py - oy;
+                if (sx < 1 || sy < 1 || sx >= c.PW - 1 || sy >= c.PH - 1) continue;
+                int j = sy * c.PW + sx;
+                bool inHead = f.Reg[j] is RHead or RCap or RNose;
+                if (!inHead) continue;
+                bool edge = !(f.Reg[j - 1] is RHead or RCap or RNose) || !(f.Reg[j + 1] is RHead or RCap or RNose)
+                         || !(f.Reg[j - c.PW] is RHead or RCap or RNose) || !(f.Reg[j + c.PW] is RHead or RCap or RNose);
+                c.Px[i].L = MathF.Max(c.Px[i].L, edge ? 0.45f : 0.1f); c.Px[i].Y = ty; c.Px[i].P = tp;
+            }
+    }
+}

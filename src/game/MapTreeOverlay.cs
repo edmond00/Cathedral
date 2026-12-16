@@ -423,7 +423,7 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
     }
 
     /// <summary>How far up from its base the tree's trunk may branch, in rows.</summary>
-    private const int MaxTreeRows = 24;
+    private const int MaxTreeRows = 30;
     /// <summary>How many subtrees a tree may try and give up before it lays the rest where they first fit.</summary>
     private const int LayBudget = 400;
 
