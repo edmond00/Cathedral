@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Portraits, drawn outside the game for an investigation: the kit (kit/) paints with the area
+       pictures' canvas and converter (src/game/art/area). Nothing here is compiled by the game. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Optimize>true</Optimize>
+    <RootNamespace>PortraitArtTool</RootNamespace>
+    <NoWarn>CS0219;CS0168;CS0414</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/game/art/area/**/*.cs" />
+  </ItemGroup>
+</Project>
