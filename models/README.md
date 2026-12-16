@@ -44,7 +44,7 @@ Verify with `sha256sum <file>`, or `Get-FileHash <file> -Algorithm SHA256` in Po
 | `model.gguf` | 2,104,932,768 | `626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d` | [Qwen2.5-3B-Instruct-GGUF](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF) — verified |
 | `embeddings/glove.6B.100d.txt` | 347,116,733 | `95dde4dfd627ab26608d33e76d1195ec059734bd29089ea52cadb08d07c64544` | [glove.6B.zip](https://nlp.stanford.edu/data/glove.6B.zip) — hash is of the local extracted copy, not confirmed upstream |
 | `en_scowl_40.txt` | 452,974 | `a7e0f9a111bd0606e0c6365ebe0a9bcd9d0731934e778aafa1735c5a5dfb7ca3` | derived from SCOWL; committed, so git is the source |
-| `voice/en_US-libritts_r-medium.onnx` | 78,529,840 | `8cce84cee4060bc3c2194bf95d33253c48dc8ff15e197b3b7a00b334ee0017f4` | [vits-piper-en_US-libritts_r-medium.tar.bz2](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-libritts_r-medium.tar.bz2) (82,038,311 bytes, `10dc268f3e371696d721486123e2705a9fc1faa113491979fde4d88dba1f1b1c`) — verified |
+| `voice/en_US-libritts_r-medium.onnx` | 78,581,047 | `acd9425049d887a4d04681010c3b2ed143898b824e5bc1f2ef6ddaee4b11ad0e` | [csukuangfj/vits-piper-en_US-libritts_r-medium](https://huggingface.co/csukuangfj/vits-piper-en_US-libritts_r-medium/tree/fe872db7e697e9f2a45d09328953f1fd2a9df630) at commit `fe872db7` — verified |
 
 `tools/verify_models.ps1` checks this table, and the toolchain build numbers, in one command.
 
@@ -125,17 +125,23 @@ differ is a GPU backend under `backends/` versus the `ggml-base.dll` beside it i
 
 ### The voice
 
-`voice/` is the whole of the sherpa-onnx release tarball above, unpacked: the model, `tokens.txt`,
-Piper's `.onnx.json` and `MODEL_CARD`, and `espeak-ng-data/`. `bash tools/linux/fetch-assets.sh
---voice` and `tools/voice/fetch_voice.ps1` fetch and check it. It is **Piper's `libritts_r`
-medium voice** (904 speakers of LibriTTS-R, CC BY 4.0, 22,050 Hz), exported by sherpa-onnx.
+`voice/` is the Hugging Face repository above at its pinned commit, less its scripts: the model,
+`tokens.txt`, Piper's `.onnx.json` and `MODEL_CARD`, and `espeak-ng-data/` (359 files).
+`bash tools/linux/fetch-assets.sh --voice` and `tools/voice/fetch_voice.ps1` fetch it file by file
+and check every file against the listing's size, the large ones against their SHA-256. It is
+**Piper's `libritts_r` medium voice** (904 speakers of LibriTTS-R, CC BY 4.0, 22,050 Hz), exported
+by sherpa-onnx.
 
-Two copies of the export are in circulation and both work: the one in the tarball, and the one in
-the Hugging Face repository `csukuangfj/vits-piper-en_US-libritts_r-medium` (78,581,047 bytes,
-`acd94250…ad0e`). They hold the same weights — all 413 tensors they share are identical, the
-speaker table included — and the Hugging Face copy carries five more constants folded out. The
-speaker pool in `MindVoices.Pool` (206 speakers, sorted by pitch) was measured on that copy and
-holds for both.
+The same export is also in the sherpa-onnx release
+[vits-piper-en_US-libritts_r-medium.tar.bz2](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-libritts_r-medium.tar.bz2)
+(82,038,311 bytes, `10dc268f…1b1c`), whose `.onnx` is a different file (78,529,840 bytes,
+`8cce84ce…17f4`) holding the same weights — all 413 tensors they share are identical, the speaker
+table included; the Hugging Face copy carries five more constants folded out. Its `espeak-ng-data/`
+and `tokens.txt` are byte for byte the same. Both work, and `verify_models.ps1` reports the tarball's
+as the known alternative. The scripts no longer use the tarball because Windows' `tar.exe` cannot
+always open a `.tar.bz2`: without a bzip2 of its own it runs one off `PATH` (conda's), and that
+hung. The speaker pool in `MindVoices.Pool` (206 speakers, sorted by pitch) was measured on the
+Hugging Face copy.
 
 **Licences to weigh before shipping it.** The voice's training data is CC BY 4.0, which asks for
 attribution (LibriTTS-R, openslr.org/141, and Piper). The model is read by sherpa-onnx, Apache-2.0

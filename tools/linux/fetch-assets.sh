@@ -7,9 +7,9 @@
 #   bash tools/linux/fetch-assets.sh --glove           # models/embeddings/glove.6B.100d.txt (822 MB zip)
 #   bash tools/linux/fetch-assets.sh --model           # models/model.gguf (2.1 GB)
 #   bash tools/linux/fetch-assets.sh --glove --model
-#   bash tools/linux/fetch-assets.sh --voice           # models/voice/, the minds' speech model (82 MB tar.bz2)
+#   bash tools/linux/fetch-assets.sh --voice           # models/voice/, the minds' speech model (80 MB, 359 files)
 #
-# Needs network access to nlp.stanford.edu, huggingface.co and github.com.
+# Needs network access to nlp.stanford.edu and huggingface.co.
 
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -19,10 +19,14 @@ MODEL_SHA="626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d"
 GLOVE_URL="https://nlp.stanford.edu/data/glove.6B.zip"
 GLOVE_SHA="95dde4dfd627ab26608d33e76d1195ec059734bd29089ea52cadb08d07c64544"
 # The speech model: Piper's libritts_r medium voice as sherpa-onnx packs it, with the espeak-ng data
-# its phonemizer reads. The tarball is pinned by hash; the .onnx inside it by its own.
-VOICE_URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-libritts_r-medium.tar.bz2"
-VOICE_TAR_SHA="10dc268f3e371696d721486123e2705a9fc1faa113491979fde4d88dba1f1b1c"
-VOICE_SHA="8cce84cee4060bc3c2194bf95d33253c48dc8ff15e197b3b7a00b334ee0017f4"
+# its phonemizer reads. Taken file by file from the Hugging Face repository at a pinned commit, as
+# tools/voice/fetch_voice.ps1 takes it on Windows (whose tar cannot always open the release's
+# .tar.bz2), so both machines hold the same bytes. Every file is checked against the listing's size,
+# the large ones against their SHA-256, and the .onnx against the hash in models/README.md.
+VOICE_REPO="csukuangfj/vits-piper-en_US-libritts_r-medium"
+VOICE_REV="fe872db7e697e9f2a45d09328953f1fd2a9df630"
+VOICE_FILES=359
+VOICE_SHA="acd9425049d887a4d04681010c3b2ed143898b824e5bc1f2ef6ddaee4b11ad0e"
 
 say() { echo "[fetch] $*"; }
 
@@ -71,13 +75,36 @@ if [ $want_voice = 1 ]; then
     F=models/voice/en_US-libritts_r-medium.onnx
     if [ -f "$F" ] && [ -f models/voice/tokens.txt ] && [ -d models/voice/espeak-ng-data ]; then say "models/voice present"; else
         TMP=$(mktemp -d)
-        say "downloading the voice model (82 MB)"
-        curl -sSfL "$VOICE_URL" -o "$TMP/voice.tar.bz2"
-        check "$TMP/voice.tar.bz2" "$VOICE_TAR_SHA"
-        tar -xjf "$TMP/voice.tar.bz2" -C "$TMP"
+        trap 'rm -rf "$TMP"' EXIT
+        say "listing $VOICE_REPO@${VOICE_REV:0:7}"
+        curl -sSfL "https://huggingface.co/api/models/$VOICE_REPO/tree/$VOICE_REV?recursive=true" -o "$TMP/tree.json"
+        # The listing as `size<TAB>sha256-or-dash<TAB>path` lines, and a curl config fetching each file.
+        python3 -I - "$TMP/tree.json" "$TMP/files.tsv" "$TMP/curl.cfg" "$TMP/out" \
+            "https://huggingface.co/$VOICE_REPO/resolve/$VOICE_REV/" <<'PY'
+import json, sys, urllib.parse
+tree, tsv, cfg, out, base = sys.argv[1:]
+top = {"en_US-libritts_r-medium.onnx", "en_US-libritts_r-medium.onnx.json", "tokens.txt", "MODEL_CARD"}
+files = [f for f in json.load(open(tree)) if f["type"] == "file"
+         and (f["path"] in top or f["path"].startswith("espeak-ng-data/"))]
+q = lambda s: '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+with open(tsv, "w") as t, open(cfg, "w") as c:
+    for f in files:
+        t.write("%d\t%s\t%s\n" % (f["size"], (f.get("lfs") or {}).get("oid", "-"), f["path"]))
+        c.write("url = %s\noutput = %s\n" % (q(base + urllib.parse.quote(f["path"])), q(out + "/" + f["path"])))
+PY
+        n=$(wc -l < "$TMP/files.tsv")
+        [ "$n" = "$VOICE_FILES" ] || { say "ERROR: the listing has $n files to fetch, expected $VOICE_FILES"; exit 1; }
+        say "downloading the voice model and the espeak-ng data ($n files, 80 MB)"
+        curl -sSfL --retry 3 --create-dirs --parallel --parallel-max 8 -K "$TMP/curl.cfg"
+        while IFS=$'\t' read -r size oid path; do
+            [ -f "$TMP/out/$path" ] || { say "ERROR: $path was not downloaded"; exit 1; }
+            got=$(stat -c %s "$TMP/out/$path")
+            [ "$got" = "$size" ] || { say "ERROR: $path is $got bytes, expected $size"; exit 1; }
+            [ "$oid" = "-" ] || [ "$(sha256sum "$TMP/out/$path" | cut -d' ' -f1)" = "$oid" ] \
+                || { say "ERROR: $path sha256 does not match the listing"; exit 1; }
+        done < "$TMP/files.tsv"
         mkdir -p models/voice
-        cp -r "$TMP"/vits-piper-en_US-libritts_r-medium/. models/voice/
-        rm -rf "$TMP"
+        cp -r "$TMP"/out/. models/voice/
     fi
     check "$F" "$VOICE_SHA"
 fi

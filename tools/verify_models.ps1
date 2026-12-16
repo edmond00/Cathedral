@@ -64,14 +64,14 @@ $Expected = @(
        AltNote  = "the 400,001-line variant with an appended <unk> vector; inert, nothing reads it" }
 
     # The minds' voice. Optional: without it the game runs and the minds stay silent, so missing
-    # is a warning. The Hugging Face export of the same voice holds the same weights.
+    # is a warning. The sherpa-onnx release tarball's copy of the same export holds the same weights.
     @{ Path = "voice/en_US-libritts_r-medium.onnx"
-       Bytes = 78529840
-       Sha   = "8cce84cee4060bc3c2194bf95d33253c48dc8ff15e197b3b7a00b334ee0017f4"
+       Bytes = 78581047
+       Sha   = "acd9425049d887a4d04681010c3b2ed143898b824e5bc1f2ef6ddaee4b11ad0e"
        Url   = "./tools/voice/fetch_voice.ps1"
        Optional = $true
-       AltBytes = 78581047
-       AltNote  = "the Hugging Face export (csukuangfj/vits-piper-en_US-libritts_r-medium); same weights, works" }
+       AltBytes = 78529840
+       AltNote  = "the sherpa-onnx release tarball's copy (vits-piper-en_US-libritts_r-medium.tar.bz2); same weights, works" }
 )
 
 # Toolchains: folder, the architecture its llama-server.exe must be, and whether it needs the
