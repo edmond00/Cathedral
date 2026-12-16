@@ -587,7 +587,7 @@ public partial class NarrativeController
                 return HasPoint && !act.Action!.NeedsTool && CanReachAct(act);
 
             // Reaching for an implement costs a point, whether it serves or not.
-            case ToolSymbol { Act: { IsWaitingAct: true } act }:
+            case ToolSymbol { Act: { OffersTools: true } act }:
                 return HasPoint && CanReachAct(act);
         }
         return false;

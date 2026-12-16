@@ -483,9 +483,9 @@ public sealed partial class MapTreeOverlay
                     int turn = count == 1 ? (inner + outer) / 2 : inner + (outer - inner) * i / Math.Max(1, count - 1);
                     int lane = 2 * ty + (vert < 0 ? 0 : 1), end = 2 * ky + 1;
                     var path = new List<(int, int)>();
-                    for (int hx = dir > 0 ? 2 * tx + 2 : 2 * tx - 1; hx != turn + dir; hx += dir) path.Add((hx, lane));
-                    for (int hy = lane + vert; hy != end + vert; hy += vert) path.Add((turn, hy));
-                    for (int hx = turn + dir; hx != (dir > 0 ? hx1 + 1 : hx0 - 1); hx += dir) path.Add((hx, end));
+                    for (int hx = dir > 0 ? 2 * tx + 2 : 2 * tx - 1; ((turn + dir) - hx) * dir > 0; hx += dir) path.Add((hx, lane));
+                    for (int hy = lane + vert; ((end + vert) - hy) * vert > 0; hy += vert) path.Add((turn, hy));
+                    for (int hx = turn + dir; (((dir > 0 ? hx1 + 1 : hx0 - 1)) - hx) * dir > 0; hx += dir) path.Add((hx, end));
                     paths.Add((path, key, dotted, dir > 0 ? E : W));
                 }
             }
@@ -494,7 +494,7 @@ public sealed partial class MapTreeOverlay
         {
             int dir = kx < bx ? -1 : 1;
             var path = new List<(int, int)>();
-            for (int hx = dir > 0 ? 2 * tx + 2 : 2 * tx - 1; hx != (dir > 0 ? hx1 + 1 : hx0 - 1); hx += dir) path.Add((hx, 2 * ty + 1));
+            for (int hx = dir > 0 ? 2 * tx + 2 : 2 * tx - 1; (((dir > 0 ? hx1 + 1 : hx0 - 1)) - hx) * dir > 0; hx += dir) path.Add((hx, 2 * ty + 1));
             paths.Add((path, key, dotted, dir > 0 ? E : W));
         }
         // The foot and the top: down (or up) from the base, along to the knot's column, and on to it.
@@ -516,14 +516,14 @@ public sealed partial class MapTreeOverlay
                         int turn = count == 1 ? (inner + outer) / 2 : inner + (outer - inner) * i / Math.Max(1, count - 1);
                         int stem = 2 * tx + (dir > 0 ? 1 : 0);
                         for (int hy = 2 * ty + 2; hy <= turn; hy++) path.Add((stem, hy));
-                        for (int hx = stem + dir; hx != column + dir; hx += dir) path.Add((hx, turn));
+                        for (int hx = stem + dir; ((column + dir) - hx) * dir > 0; hx += dir) path.Add((hx, turn));
                         for (int hy = turn + 1; hy <= hy1; hy++) path.Add((column, hy));
                     }
                     else
                     {
                         // Up to the top: out along the base's row, then straight up beside the trunk.
                         int lane = 2 * ty;
-                        for (int hx = dir > 0 ? 2 * tx + 2 : 2 * tx - 1; hx != column + dir; hx += dir) path.Add((hx, lane));
+                        for (int hx = dir > 0 ? 2 * tx + 2 : 2 * tx - 1; ((column + dir) - hx) * dir > 0; hx += dir) path.Add((hx, lane));
                         for (int hy = lane - 1; hy >= hy0; hy--) path.Add((column, hy));
                     }
                     paths.Add((path, key, dotted, vert > 0 ? S : N));

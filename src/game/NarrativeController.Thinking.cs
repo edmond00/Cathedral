@@ -7,6 +7,7 @@ using Cathedral.Audio;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Fit;
 using Cathedral.Game.Narrative.Preview;
+using Cathedral.Game.Narrative.Rules;
 using Cathedral.Game.Narrative.Tree;
 using Cathedral.Game.Scene;
 using Cathedral.Game.Scene.Building;
@@ -270,11 +271,17 @@ public partial class NarrativeController
                            : InOpeningPhase ? act.Verb.BaseDifficulty
                            : act.Verb.ActionDifficulty(act.Target, modifier, _scene, pov, _active);
 
+            // An act that cannot be done bare-handed is not taken on bare: the means says what it
+            // would need, and the act waits in that refusal for an implement to be reached for.
+            if (!InOpeningPhase && act.Verb.RequiresTool)
+            {
+                await NeedToolAsync(thought, means, thinker, act, difficulty, where);
+                return;
+            }
+
             var part = _previewSession.BeginAccumulatingPart(PreviewTitles.For(means));
             var action = await _thinkingExecutor.IntendAsync(means, thinker, act, difficulty, part);
             action.ChainOrigin = thought.Block;
-            // An act that cannot be done bare-handed waits for an implement: only one leads on.
-            action.NeedsTool = !InOpeningPhase && act.Verb.RequiresTool;
 
             CommitOnContinue(part, () =>
             {
@@ -294,6 +301,49 @@ public partial class NarrativeController
     }
 
     /// <summary>
+    /// <paramref name="means"/> took on an act that cannot be done bare-handed: it says so, in its
+    /// own voice, naming what the work takes (<see cref="RequiredToolRule"/>), and that refusal is
+    /// where the act waits (<see cref="ThoughtNode.IsAwaitingTool"/>). The implements carried grow
+    /// from it (<see cref="ToolsOf"/>), and a click on one has the same means either reword the act
+    /// with it, or refuse it, saying why (<see cref="CombineItemAsync"/>). One point, as for any
+    /// means asked.
+    /// </summary>
+    private async Task NeedToolAsync(ThoughtNode thought, ModusMentis means, ModusMentis thinker, VerbAction act, int difficulty, Area where)
+    {
+        string phrase = act.ToNaturalLanguageString();
+        var action = new ParsedNarrativeAction
+        {
+            ActionModusMentisId = means.ModusMentisId,
+            ActionModusMentis   = means,
+            PreselectedOutcome  = act,
+            ActionText          = $"try to {phrase}",
+            DisplayText         = phrase,
+            NeutralActionText   = phrase,
+            ThinkingModusMentis = thinker,
+            DifficultyLevel     = difficulty,
+            NeedsTool           = true,
+            ChainOrigin         = thought.Block,
+        };
+        var rule = new RequiredToolRule().Check(BuildActionRuleContext(action, where));
+        var part = _previewSession.BeginPart(PreviewTitles.For(means));
+        string text = await _actionExecutor.OutcomeNarrator.NarrateRefusalAsync(
+            action, means, rule.ErrorMessage ?? "", _active, CancellationToken.None,
+            preview: part.Sink, neededTool: rule.NeededTool);
+        if (string.IsNullOrWhiteSpace(text)) text = RawRefusal(action, rule);
+        var refusal = new NarrationBlock(NarrationBlockType.Outcome, means, text, Actions: null, ChainOrigin: thought.Block);
+        CommitOnContinue(part, () =>
+        {
+            Chronicle(refusal);
+            thought.Add(new ThoughtNode(ThoughtNodeKind.Refusal) { Block = refusal, Action = action });
+            _ambianceEngine?.PlaySoundEffect(SoundEffectType.NarrativeReveal);
+        });
+        _loading = null;
+        SpendPoint();
+        Console.WriteLine($"NarrativeController: {means.DisplayName} would '{phrase}' with an implement only (difficulty {difficulty}), "
+                        + $"{GetCombinableItems().Count} thing(s) carried to reach for");
+    }
+
+    /// <summary>
     /// The thought an act came of is done with: its act was carried out, or the world no longer
     /// allows it. Nothing more is asked about it, and the act may be thought of afresh.
     /// </summary>
@@ -304,6 +354,9 @@ public partial class NarrativeController
         {
             if (node.Kind != ThoughtNodeKind.Thought || node.About == null) continue;
             node.Closed = true;
+            // A refusal still waiting for an implement under it offers none any more.
+            foreach (var awaiting in node.SelfAndDescendants().Where(n => n.IsAwaitingTool))
+                awaiting.State = act.State == ActState.Lapsed ? ActState.Lapsed : ActState.Done;
             owner.Proposals.Withdraw(node.About);
             return;
         }

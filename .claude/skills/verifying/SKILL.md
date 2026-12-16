@@ -59,7 +59,7 @@ from the game's (very chatty) diagnostic logging on the same stdout.
 | `--location-id <n>` | Builds every scene as location id `n`. A scene is a pure function of its id (`CreateSeededRandom(locationId)`), so the id decides the layout, the room names, the objects and the people — a village rolls a Chain or a Hub with entirely different rooms. Together with `--location-type` it determines the whole scene, which is what makes `--verb-probe`'s reported rooms actually exist in the run. |
 | `--npc-static` | Pins every NPC to the area they spend most of the day in, instead of following their schedule. Where somebody stands at a given hour is drawn from the location seed across six periods, so an NPC verb's test cannot otherwise name the room — and a test that names the wrong one finds it empty. `--verb-probe` sets the same flag, so its rooms and the run's agree by construction. |
 | `--auto-dialogue` | Settles every conversation as an immediate success instead of holding one. A dozen verbs only *open* a dialogue and the tree decides what follows, so without this a **verb** test has to walk somebody else's tree to reach its own assertion — and breaks whenever that tree is re-authored. `DialogueAutoResolve` performs exactly the writes a won conversation makes, so nothing reading the world afterwards can tell. The conversation still starts on the CONTINUE of the act's result box, so assert its outcomes *after* that press. The trees themselves are covered by `cli/system/dialogue_*.cli`. |
-| `--grant-item <id[,id…]>` | Puts named items in the starting pack (`axe`, `pick`, `shovel`, `fishing_rod`, `knife`…). Seven verbs are `ToolUsage.Required` and `RequiredToolRule` refuses them outright without one; the starting kit is random, so their success test is unwritable otherwise. Note the rule accepts only `Action.CombinedItem` — **carrying** the tool is not enough, the script must reach for it beside the waiting act (`click tool <item-id>` → `advance` → `click act 1`, the combined act, which waits beside the plain one; or `click act <a word of it>`). Grant the verb's own **reference tool**, which serves whatever the hand (`MadeForIt`). A substitute is scored by the fit against the hand's band: under `--playground` without `--fit` a wrong or too-hard implement is taken as accepted, but the coded gates (no proficiency, not its purpose, an excluded verb, too heavy) refuse all the same. |
+| `--grant-item <id[,id…]>` | Puts named items in the starting pack (`axe`, `pick`, `shovel`, `fishing_rod`, `knife`…). Seven verbs are `ToolUsage.Required` and `RequiredToolRule` refuses them outright without one; the starting kit is random, so their success test is unwritable otherwise. Note the rule accepts only `Action.CombinedItem` — **carrying** the tool is not enough, the script must reach for it: the means asked refuses the act bare-handed and the implements grow from that refusal (`click means` → `advance` → `click tool <item-id>` → `advance` → `click act <verb-id>`, the combined act, the only one waiting). Grant the verb's own **reference tool**, which serves whatever the hand (`MadeForIt`). A substitute is scored by the fit against the hand's band: under `--playground` without `--fit` a wrong or too-hard implement is taken as accepted, but the coded gates (no proficiency, not its purpose, an excluded verb, too heavy) refuse all the same. |
 | `--grant-coins <coin=n[,coin=n…]>` | Puts coins in the party's purse once the protagonist is accepted. A coin is `low`, `middle` or `high` — a rank in the coinage spoken where the party wakes — or a coin's name, plural or id from any coinage of the world (`inspect coinage` lists them; names are generated, so a script that must survive a content change uses the ranks). The starting purse is otherwise whatever the kit rolled, and a trade script needs to know what it can offer. |
 
 A typical invocation:
@@ -263,11 +263,15 @@ Run `help` for the authoritative list. The essentials:
   click act <n|word>        ROLL a waiting act: by position (the order proposed), or by a
                             word of its text or its verb id (`click act explain_myself`). PREFER
                             THE WORD once more than one act waits — a combined act leaves the
-                            uncombined one waiting beside it, so indexes shift. Free: no
-                            point is spent, the click throws the dice. An act that cannot be
-                            done bare-handed is `(disabled)` until an implement is combined
+                            uncombined one waiting beside it, so indexes shift. Costs a
+                            point, and throws the dice. An act that cannot be done bare-handed
+                            never waits bare: the means refuses it, and the act combined with an
+                            implement is the only one
   click tool [<item-id|n>]  an implement beside a waiting act (up to three, listed by `regions`
-                            as `click tool <item-id> on <i>`, `<i>` the act's index): by the
+                            as `click tool <item-id> on <i>`, `<i>` the act's index), or growing
+                            from the refusal of an act that cannot be done bare-handed (listed
+                            `click tool <item-id> for "<act>" on "<element>"`, offered first;
+                            `inspect trees` reads `refusal … needs_tool=yes state=awaiting`): by the
                             thing's id or a word of its name, by its place among those
                             offered, or unnamed for the first. It serves — `advance`, and the
                             act with it waits as a second act — or is refused, a point either

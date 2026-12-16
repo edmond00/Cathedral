@@ -300,29 +300,29 @@ public sealed partial class MapTreeOverlay
         {
             int sx = p.Stem >> 1, r0 = p.From >> 1;
             int step = cy >= r0 ? 1 : -1;
-            for (int y = r0; y != cy; y += step) yield return (sx, y, V, true);
+            for (int y = r0; (cy - y) * step > 0; y += step) yield return (sx, y, V, true);
             yield return (sx, cy, H | V, true);
-            for (int x = sx + d; x != cx; x += d) yield return (x, cy, H, false);
+            for (int x = sx + d; (cx - x) * d > 0; x += d) yield return (x, cy, H, false);
             yield break;
         }
         int a = s.Px + d, b = s.Px + 2 * d;
         if (cy == s.Py)
         {
             // The first two cells are the stems': the siblings off other rows fork from them.
-            for (int x = a; x != cx; x += d) yield return (x, cy, H, x == a || x == b);
+            for (int x = a; (cx - x) * d > 0; x += d) yield return (x, cy, H, x == a || x == b);
             yield break;
         }
         int dir = cy > s.Py ? 1 : -1;
         yield return (a, s.Py, H | V, true);
         yield return (b, s.Py, H | V, true);
-        for (int y = s.Py + dir; y != cy; y += dir)
+        for (int y = s.Py + dir; (cy - y) * dir > 0; y += dir)
         {
             yield return (a, y, V, true);
             yield return (b, y, V, true);
         }
         yield return (a, cy, H | V, true);
         yield return (b, cy, H | V, true);
-        for (int x = b + d; x != cx; x += d) yield return (x, cy, H, false);
+        for (int x = b + d; (cx - x) * d > 0; x += d) yield return (x, cy, H, false);
     }
 
     /// <summary>
@@ -390,6 +390,13 @@ public sealed partial class MapTreeOverlay
         return false;
     }
 
+    /// <summary>Whether a spot <paramref name="width"/> wide, laid from <paramref name="x"/> toward <paramref name="dir"/>, stands inside the canvas.</summary>
+    private bool InCanvas(int x, int dir, int width)
+    {
+        int end = x + dir * (width - 1);
+        return Math.Min(x, end) >= 1 && Math.Max(x, end) <= _layCanvas!.Width - 2;
+    }
+
     /// <summary>Puts a spot where it must stand when no place fits: under its parent, over whatever is there.</summary>
     private bool Force(Spot s, int owner, int childX, IReadOnlyList<int>? rows)
     {
@@ -408,10 +415,18 @@ public sealed partial class MapTreeOverlay
             if (rows == null || rows.Count == 0) return false;
             s.X = childX; s.Y = rows[^1];
         }
-        else { s.X = s.Px + 3 * s.Dir; s.Y = s.Py + (_upward ? -1 : 1); }
-        // Never off the canvas: a symbol there is not drawn, and its link ran on to nothing.
+        else
+        {
+            // Never off the canvas: a symbol there is not drawn, and its link ran on to nothing. A
+            // parent at the edge turns its child back the other way rather than over itself: the
+            // link runs out from the parent in the child's direction, and one held behind it
+            // would be walked for ever.
+            if (!InCanvas(s.Px + 3 * s.Dir, s.Dir, s.Width)) s.Dir = -s.Dir;
+            s.X = s.Px + 3 * s.Dir; s.Y = s.Py + (_upward ? -1 : 1);
+        }
         var c = _layCanvas!;
-        s.X = Math.Clamp(s.X, 1, Math.Max(1, c.Width - 1 - s.Width));
+        s.X = s.Dir > 0 ? Math.Clamp(s.X, 1, Math.Max(1, c.Width - 1 - s.Width))
+                        : Math.Clamp(s.X, Math.Min(s.Width, c.Width - 2), Math.Max(s.Width, c.Width - 2));
         s.Y = Math.Clamp(s.Y, 1, Math.Max(1, c.Height - 2));
         TakeLink(s, s.X, s.Y, owner);
         TakeCells(s);
@@ -521,7 +536,7 @@ public sealed partial class MapTreeOverlay
         int Stem(int i) => 2 * (s.X + 2 * d * i) + (d > 0 ? 0 : 1);
         var line = new List<(int X, int Y)>();
         int first = d > 0 ? 2 * s.X : 2 * s.X + 1, last = Stem(comb.Count - 1);
-        for (int hx = first; hx != last + d; hx += d) line.Add((hx, hy));
+        for (int hx = first; ((last + d) - hx) * d > 0; hx += d) line.Add((hx, hy));
         bool lit = _litSpots?.Contains(s) == true;
         var lineKey = (s.Key, "comb");
         int grown = Grown(lineKey, s.Key, line.Count);
@@ -556,10 +571,10 @@ public sealed partial class MapTreeOverlay
             if (!_upward)
             {
                 int dy = to >= p.From ? 1 : -1;
-                for (int hy = p.From; hy != to; hy += dy) path.Add((stemH, hy));
+                for (int hy = p.From; (to - hy) * dy > 0; hy += dy) path.Add((stemH, hy));
             }
             path.Add((stemH, to));
-            for (int hx = stemH + d; hx != end + d; hx += d) path.Add((hx, to));
+            for (int hx = stemH + d; ((end + d) - hx) * d > 0; hx += d) path.Add((hx, to));
             return path;
         }
         int lane = Hash(s.Px, s.Py, 5) & 1;
@@ -581,11 +596,11 @@ public sealed partial class MapTreeOverlay
         // Out of the node along its row to the child's own stem, up (or down) it, and along to the child.
         int stem = s.StemH != int.MinValue ? s.StemH : start;
         int from = 2 * s.Py + lane, target = 2 * s.Y + (comb ? 1 : Lane(s.X, s.Y));
-        for (int hx = start; hx != stem; hx += d) path.Add((hx, from));
+        for (int hx = start; (stem - hx) * d > 0; hx += d) path.Add((hx, from));
         int dir = target >= from ? 1 : -1;
-        for (int hy = from; hy != target; hy += dir) path.Add((stem, hy));
+        for (int hy = from; (target - hy) * dir > 0; hy += dir) path.Add((stem, hy));
         path.Add((stem, target));
-        for (int hx = stem + d; hx != end + d; hx += d) path.Add((hx, target));
+        for (int hx = stem + d; ((end + d) - hx) * d > 0; hx += d) path.Add((hx, target));
         return path;
     }
 }

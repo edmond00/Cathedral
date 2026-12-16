@@ -321,14 +321,15 @@ public partial class NarrativeController
             {
                 foreach (var node in dead.SelfAndDescendants())
                 {
-                    if (node.IsWaitingAct) mind.Proposals.Withdraw(node.Action!.PreselectedOutcome);
+                    if (node.IsWaitingAct || node.IsAwaitingTool) mind.Proposals.Withdraw(node.Action!.PreselectedOutcome);
                     if (node.About != null) mind.Proposals.Withdraw(node.About);
                 }
                 mind.Roots.Remove(dead);
             }
 
         // Acts are checked for the member played only: every verb list was just expanded for them.
-        foreach (var act in Mind.WaitingActs.ToList())
+        // So is an act still waiting for an implement in the refusal that asked for one.
+        foreach (var act in Mind.AllNodes.Where(n => n.IsWaitingAct || n.IsAwaitingTool).ToList())
         {
             if (LocateAct(act) is not { } at) continue;
             var goal = act.Action!.PreselectedOutcome;

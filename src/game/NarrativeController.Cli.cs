@@ -99,6 +99,11 @@ public partial class NarrativeController
             foreach (var tool in ToolsOf(acts[i]))
                 lines.Add($"click tool {tool.Item.ItemId} on {i}{On(tool)}");
         }
+        // An act that cannot be done bare-handed waits in the refusal that said so: the implements
+        // carried grow from it.
+        foreach (var refusal in CliAwaitingTool())
+            foreach (var tool in ToolsOf(refusal))
+                lines.Add($"click tool {tool.Item.ItemId} for \"{refusal.Action!.DisplayText}\" on \"{HandleOf(refusal.ElementNode)}\"{On(tool)}");
         if (SceneHere() != null) lines.Add($"click scene{On(new SceneSymbol(_pov.Where))}");
         // The hours the area is known at, at the foot of its card: a click passes the time to one.
         foreach (var card in frame.Cards.Where(c => c.Hours.Count > 0))
@@ -111,6 +116,10 @@ public partial class NarrativeController
         if (Exploring) lines.Add($"click exit  ({ExitLabel})");
         return lines;
     }
+
+    /// <summary>The refusals on the played member's trees that hold an act waiting for an implement, in the order they were made.</summary>
+    private List<ThoughtNode> CliAwaitingTool()
+        => Mind.AllNodes.Where(n => n.IsAwaitingTool && LocateAct(n) != null && !FoldedAway(n)).ToList();
 
     /// <summary>The acts waiting on the played member's trees, in the order they were proposed.</summary>
     private List<ThoughtNode> CliActs() => Mind.WaitingActs.Where(a => LocateAct(a) != null && !FoldedAway(a)).ToList();
@@ -309,16 +318,19 @@ public partial class NarrativeController
             }
             case "tool":
             {
-                // An implement beside a waiting act: by the thing's id or a word of its name, or
-                // by its place among those offered.
-                var tools = CliActs().SelectMany(ToolsOf).ToList();
+                // An implement beside a waiting act, or growing from the refusal of an act that
+                // cannot be done bare-handed: by the thing's id or a word of its name, or by its
+                // place among those offered. The refusals first: an act that waits for an implement
+                // has no other way on.
+                var tools = CliAwaitingTool().Concat(CliActs()).SelectMany(ToolsOf).ToList();
                 static IEnumerable<string> Names(Item i) => new[] { i.ItemId, i.DisplayName, i.ItemId.Replace('_', ' ') };
                 if (name.Length > 0 && !int.TryParse(name, out _))
                 {
                     if (Best(tools, t => MatchRank(Names(t.Item), name)) is { } tool) return (tool, null);
                     // A script may hand over a thing the shelf does not offer (the wrong implement,
                     // a fourth one), to the latest waiting act that has none yet. A recording may not.
-                    var bare = CliActs().LastOrDefault(a => a.Action is { CombinedItem: null } && !InOpeningPhase);
+                    var bare = CliAwaitingTool().LastOrDefault()
+                               ?? CliActs().LastOrDefault(a => a.Action is { CombinedItem: null } && !InOpeningPhase);
                     if (!playerOnly && bare != null
                         && Best(GetCombinableItems().Where(i => !bare.ToolsTried.Contains(i)), i => MatchRank(Names(i), name)) is { } carried)
                         return (new ToolSymbol(bare, carried), null);
@@ -847,6 +859,12 @@ public partial class NarrativeController
                     case ThoughtNodeKind.Act:
                         outp.Add($"tree {pad}act state={node.State.ToString().ToLowerInvariant()} verb={node.Action!.Verb.VerbId} "
                                + $"means={node.Action.ActionModusMentisId} difficulty={node.Action.DifficultyLevel} text=\"{node.Action.DisplayText}\"");
+                        break;
+                    case ThoughtNodeKind.Refusal when node.Action != null:
+                        // The refusal of an act that cannot be done bare-handed, which holds the act.
+                        outp.Add($"tree {pad}refusal mind={node.Mind?.ModusMentisId ?? "-"} needs_tool=yes "
+                               + $"state={(node.IsAwaitingTool ? "awaiting" : node.State.ToString().ToLowerInvariant())} "
+                               + $"verb={node.Action.Verb.VerbId} tools={ToolsOf(node).Count}");
                         break;
                     case ThoughtNodeKind.Dialogue:
                         outp.Add($"tree {pad}dialogue with={node.Dialogue!.Npc.Archetype.ArchetypeId} "

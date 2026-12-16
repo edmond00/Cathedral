@@ -1356,7 +1356,11 @@ still names a fragment (`click observe "a scream"`), which pins that one observa
     margin of 4, and the childhood's tree, which climbs a branch further with every memory, outgrew
     it: a branch laid where nothing fitted was put off the canvas, its symbol never drawn and its
     line running on to nothing. Nothing of a section is kept off either (`BuildGrid`), since none
-    is drawn. `Force`'s blind placement is held inside the canvas on every map.
+    is drawn. `Force`'s blind placement is held inside the canvas on every map, and a parent at
+    the edge turns its child back the other way (`InCanvas`). **Every loop that walks a link from a
+    node to its child tests which side it is on** (`(to - x) * step > 0`, never `x != to`): a child
+    held behind its parent by that clamp made `LinkHalves` add cells for ever, and the anvil's
+    result box took the game down at 7 GB (`cli/verb/use/`).
   - **The avatar stays on the middle of the screen** (`LocationMap.Pinned`): every render puts the
     card's middle, where the one remembering stands, on the terminal's middle cell, and the pad is
     neither drawn nor answered, nor do the arrow keys pan.
@@ -1424,7 +1428,7 @@ skill for the whole of it):
 | `click think <name\|last> [with <mm-id>]` / `click speak <name> [to <member>] [with <mm-id>]` | the stubs of an observed element: the first `?` (or the named mind's, or the named mind thinking the best offer when it has none of its own); a speech mark is to one companion, the first within hearing when none is named. `last` names whatever the played member's trees took in last (`_lastRooted`) |
 | `click means [<mm-id\|n>]` | asks a means beside the latest open thought to carry its act out: the first, or the one named |
 | `click act <n\|word>` | rolls a waiting act, by position or by a word of its text or its verb id. Free. Prefer the word once more than one act waits: a combined act leaves the uncombined one waiting beside it |
-| `click tool [<item\|n>]` | reaches for an implement beside the latest waiting act: the first, or the one named by item id |
+| `click tool [<item\|n>]` | reaches for an implement beside a waiting act, or growing from the refusal of an act that needs one (those first): the first, or the one named by item id |
 | `point dialogue <who\|last>` | puts the pointer on a conversation kept on the trees, by whom it was with (name, role or archetype id) or the latest: its replies, its ending and its chips are then on screen for `expect`. `inspect trees` prints `dialogue with=<archetype> ending=<word> replies=<n> chips=<n>`, `inspect texts` a `text dialogue reply "…"` and a `text dialogue chip "…"` line each |
 | `click root <area>` | the root symbol under an area's card: folds the whole of that area's tree away, or unfolds it. `regions` lists `click root "<area>"`, with `(folded)`; `inspect trees` says `area_folded=yes` on the elements under it |
 | `click fold <name>` | folds an observed element's tree away, or unfolds it. What is folded is not listed by `regions` and answers no click; `inspect trees` says `folded=yes` |
@@ -1855,8 +1859,8 @@ symbols of one node line up on its row, and only a clicked one takes a row of it
 |---|---|---|---|
 | look | the element's, in the tray, on a line or under its container | 1 | an `Element` node, or a `Refusal` and a spent symbol |
 | think | `?`, one for each mind with something to think of (`StubSymbol(element, Think, mind)`) | 1 | a `Thought` whose `About` is the act, with its three means beside it |
-| means | `⟐` (`MeansSymbol(thought, mind)`, `Config.Symbols.MapMeans`) | 1 | an `Act` node at its difficulty (eager −1, reluctant +1), or a `Refusal` |
-| implement | one symbol for each of the three best carried (`ToolSymbol(act, item)`) | 1 | a thought and a combined act under the act, or a `Refusal` |
+| means | `⟐` (`MeansSymbol(thought, mind)`, `Config.Symbols.MapMeans`) | 1 | an `Act` node at its difficulty (eager −1, reluctant +1), or a `Refusal` — for an act that cannot be done bare-handed always a `Refusal` holding the act |
+| implement | one symbol for each of the three best carried (`ToolSymbol(act, item)`), beside a waiting act or growing from the refusal of an act that needs one | 1 | a thought and a combined act under the act, or a `Refusal`; under such a refusal the combined act alone, or a `Refusal` |
 | roll | the act itself | 1 | `Success` or `Failure` (or a `Refusal` under it, when a rule of the moment refuses) |
 
 **One `?` a mind, not one an act.** `OffersOf(element)` is every act the element affords that some
@@ -1888,8 +1892,7 @@ longer afforded, and its means go with it.
 ranked, `MeansVerdict` asks the rules of choice and probes the rules of action
 (`ActionRulesChecker.Probe`), so a means a witness would stop is ranked last and refuses when asked.
 On the roll `ActionRulesChecker.Check` runs again against the world as it then is. A missing
-implement is not a refusal: the act is marked `NeedsTool`, cannot be rolled, and only an implement
-leads on.
+implement is not probed: it is answered when the means is asked (below).
 
 **Doubt, the retry within a thinking and Reconsider are gone.** A thinking is one thought about one
 act; second thoughts are the next `?`, and another means is the next `⟐`. `DoubtLevel`, rule R23,
@@ -2028,10 +2031,27 @@ of the things carried, the three best fitted to the act — one made for the wor
 `ToolFit.Score` — less those already tried. A thing plainly not for this (made for other work, no
 weapon where a weapon is wanted, too heavy) is not offered; one that would serve better-trained
 hands is offered and refuses. When nothing carried fits an act that cannot be done bare-handed, the
-best there is stands there all the same, so the refusal says what is missing. The act itself is
-greyed while it `NeedsTool`.
+best there is stands there all the same, so the refusal says what is missing.
 
-**A combined act hangs under the act it was combined with** (`CombineItemAsync`): the acting mind's
+**An act that cannot be done bare-handed is refused by the means that takes it on, and waits in
+that refusal** (`NeedToolAsync`, from `MeansAsync`). A willing means of a `ToolUsage.Required` verb
+writes no act: it voices `RequiredToolRule`'s refusal (`NeutralNarration.ToolRequired`, naming the
+tool the work takes), and that ⊘ holds the act (`ThoughtNode.Action` on a `Refusal`,
+`IsAwaitingTool`), at the difficulty the willingness gave it. The implements carried grow from the
+refusal as they stand beside a waiting act (`ToolsOf`, `OffersTools`, the overlay's `Hanging`), and
+a click on one has the **same means** answer in one text: the act reworded with the thing, as an
+`Act` under the refusal — whose block is the acting mind's link in the chain, as the reasoning is
+for an optional implement, so the dice are the same — or a new `Refusal` saying why the thing will
+not serve. No bare-handed act is ever offered, so none is greyed. The refusal stops offering when
+its thought closes (`CloseThought`: the act carried out, or lapsed), and lapses with the element
+like a waiting act (`ReconcileTrees`). It used to be a waiting act drawn greyed (`NeedsTool`) with
+the implements beside it, which read as an act offered and then withheld. An act that still reaches
+the roll bare-handed (none should) is refused there the same way, the act `Refused` and the refusal
+holding it. `inspect trees` prints `refusal mind= needs_tool=yes state=awaiting|done|lapsed verb=
+tools=<n>`; `cli/system/tool_required_refusal.cli`.
+
+**A combined act hangs under the act it was combined with** (`CombineItemAsync`, for an implement a
+verb takes but does not need): the acting mind's
 reasoning as a thought node, and under it a new act node whose chain ends on the implement. The
 plain act stays waiting beside it — combining does not roll, and the player may still do it
 bare-handed. A refused combination hangs a refusal there instead, and that implement is not offered

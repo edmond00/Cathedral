@@ -59,7 +59,9 @@ click think "Test Door" with lockpicking
 advance 12 180
 click means
 advance 12 180
-expect-state trees means=lockpicking
+# The lock cannot be picked bare-handed: the will says what it would need, and the act waits in
+# that refusal for an implement.
+expect-state trees refusal mind=lockpicking needs_tool=yes state=awaiting verb=unlock_door
 click tool
 advance 12 180
 click act hairpin

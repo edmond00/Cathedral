@@ -31,7 +31,7 @@ regions
 advance 12 180
 
 regions
-click act 1
+click act slay
 advance 12 180
 click continue
 advance 12 180

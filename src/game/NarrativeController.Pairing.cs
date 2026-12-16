@@ -593,7 +593,8 @@ public partial class NarrativeController
     }
 
     /// <summary>
-    /// The implements beside a waiting act: of the things carried, the three best fitted to it —
+    /// The implements beside a waiting act, or growing from the refusal of an act that cannot be done
+    /// bare-handed (<see cref="ThoughtNode.IsAwaitingTool"/>): of the things carried, the three best fitted to it —
     /// one made for the work first, then by what it can do — less those already reached for. A
     /// thing plainly not for this (made for other work, no weapon where a weapon is wanted, too
     /// heavy) is not offered; one that could serve hands better trained is, and is refused. When
@@ -602,7 +603,7 @@ public partial class NarrativeController
     /// </summary>
     private IReadOnlyList<ToolSymbol> ToolsOf(ThoughtNode act)
     {
-        if (!act.IsWaitingAct || InOpeningPhase || act.Action is not { CombinedItem: null } action) return Array.Empty<ToolSymbol>();
+        if (!act.OffersTools || InOpeningPhase || act.Action is not { CombinedItem: null } action) return Array.Empty<ToolSymbol>();
         CheckPairings();
         if (_toolShelves.TryGetValue(act, out var known)) return known;
 

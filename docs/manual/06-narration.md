@@ -285,7 +285,7 @@ A **means** is an acting modus mentis asked to carry out the act of a thought.
 5. A means is eager only when the modus mentis itself leans strongly toward the act. A plain act makes no means eager.
 6. A means that a rule bars (§6, §7) refuses when asked, and gives the rule as its reason.
 7. A means that a rule forbids to refuse (§6, §7) is reluctant at worst.
-8. An accepted act waits (§4), at the difficulty its degree of assent gives it (below).
+8. An accepted act waits (§4), at the difficulty its degree of assent gives it (below). An act that requires an implement does not wait yet: see below.
 9. A means is asked once. A means that refused is not asked again for that thought.
 10. The other means of the thought can still be asked, whether or not one has accepted.
 11. If every means of a thought refuses, the act is lost for the visit: it is not offered for deliberation again (§4).
@@ -302,7 +302,19 @@ A **means** is an acting modus mentis asked to carry out the act of a thought.
 1. Beside a waiting act stand up to 3 of the implements the character carries: those best fitted to the act ([Chapter IV §7](04-items.md#7-implements)).
 2. Reaching for one costs 1 noetic point, whether it is accepted or refused.
 3. An accepted implement gives a second waiting act, combined with the implement. The plain act still waits beside it.
-4. An act that requires an implement cannot be rolled until one has been accepted for it.
+4. A refused implement is not offered for that act again.
+
+### Acts that require an implement
+
+1. Some acts cannot be done bare-handed, such as felling a tree, digging or opening a lock.
+2. A means that accepts such an act refuses it at once instead, and names the implement the work takes. It costs the usual 1 noetic point.
+3. No bare-handed act waits. The act is held in that refusal.
+4. Up to 3 of the implements carried stand beside the refusal, chosen as for any act (above).
+5. Reaching for one costs 1 noetic point. The same means answers.
+6. An implement that serves gives the act, combined with it, as a waiting act. It is rolled like any other.
+7. An implement that does not serve gives a second refusal, with the reason. It is not offered for that act again.
+8. A character who carries nothing fit for the work has no way to do the act.
+9. Once the act combined with an implement has been rolled, or is no longer possible, the refusal offers no more implements.
 
 ### Rolling an act
 

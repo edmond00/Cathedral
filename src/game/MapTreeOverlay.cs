@@ -465,6 +465,7 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
     /// <summary>Whether anything under <paramref name="root"/> still answers a click: an act waiting, something to think of, something held.</summary>
     private bool HasBusiness(ThoughtNode root)
         => root.SelfAndDescendants().Any(n => n.IsWaitingAct
+               || (n.IsAwaitingTool && Frame.Tools(n).Count > 0)
                || (n.Kind == ThoughtNodeKind.Thought && Frame.Means(n).Count > 0)
                || (n.Kind == ThoughtNodeKind.Element && (Frame.Stubs(n).Count > 0 || Frame.Contents(n).Count > 0)));
 
@@ -561,6 +562,7 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         switch (node.Kind)
         {
             case ThoughtNodeKind.Act when node.IsWaitingAct:
+            case ThoughtNodeKind.Refusal when node.IsAwaitingTool:
                 shelf.AddRange(Frame.Tools(node));
                 break;
             case ThoughtNodeKind.Thought:
