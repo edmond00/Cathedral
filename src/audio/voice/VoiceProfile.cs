@@ -48,6 +48,18 @@ public enum Colour
 public readonly record struct VoiceColour(Colour Kind, float A = 0, float B = 0, float C = 0, float D = 0);
 
 /// <summary>
+/// The randomness the model reads with: <see cref="Scale"/> how much the voice wanders from its
+/// plain reading (its life), <see cref="Width"/> how much the length of each sound wanders (a halting
+/// or a level gait). The model's own, <see cref="Piper"/>, is what a voice with none asked for reads
+/// with. A setting is a whole loaded copy of the model (<c>VoiceModel</c>), so the game keeps to a few.
+/// </summary>
+public readonly record struct VoiceNoise(float Scale, float Width)
+{
+    /// <summary>Piper's own: what the model was trained to be read with.</summary>
+    public static readonly VoiceNoise Piper = new(0.667f, 0.8f);
+}
+
+/// <summary>
 /// Everything that makes one voice: which speaker of the model reads, how fast, how far the tape
 /// moves its pitch, the colours of its organs, and how the shared inner-voice bus sits round it.
 /// Built by the game from a mind (<c>MindVoices.For</c>); the audio side knows nothing of minds.
@@ -63,6 +75,9 @@ public readonly record struct VoiceColour(Colour Kind, float A = 0, float B = 0,
 ///
 /// <para><see cref="Delivery"/> is how the voice says a phrase: its pace, its pauses, how it drifts
 /// from clause to clause and how a sentence's last words bend. None is the model's own way.</para>
+///
+/// <para><see cref="Noise"/> is how the model reads it: steadier, rougher or more halting than its
+/// own (<see cref="VoiceNoise"/>). Null is the model's own.</para>
 /// </summary>
 public sealed record VoiceProfile(
     int Speaker,
@@ -84,7 +99,8 @@ public sealed record VoiceProfile(
     float Breath = 0,
     float Swell = 0,
     float Ghost = 0,
-    VoiceDelivery? Delivery = null);
+    VoiceDelivery? Delivery = null,
+    VoiceNoise? Noise = null);
 
 /// <summary>
 /// How a voice says what it says, beside who says it: the game gives each mind one from its temper

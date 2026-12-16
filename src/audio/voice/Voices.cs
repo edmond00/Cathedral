@@ -165,8 +165,22 @@ public static class Voices
     public static void Warm()
     {
         if (!Wanted) return;
-        Post(() => { if (VoiceModel.Ensure()) VoiceOut.EnsureOpen(); });
+        Post(() =>
+        {
+            if (!VoiceModel.Ensure()) return;
+            VoiceOut.EnsureOpen();
+            if (Noises != null) VoiceModel.WarmNoises(Noises());
+        });
     }
+
+    /// <summary>
+    /// Every noise the voices will ask for (<see cref="VoiceProfile.Noise"/>), so <see cref="Warm"/>
+    /// loads their copies of the model before a voice waits for one. Set by the game.
+    /// </summary>
+    public static Func<IEnumerable<VoiceNoise>>? Noises { get; set; }
+
+    /// <summary>How many copies of the model are loaded: its own, and one for each noise a voice asked for.</summary>
+    public static int ModelCopies => VoiceModel.Copies;
 
     /// <summary>
     /// Begins reading <paramref name="text"/> in <paramref name="profile"/>'s voice, on the worker,
@@ -252,7 +266,7 @@ public static class Voices
         {
             var (c0, c1, pause) = phrases[k];
             pause *= d.Pause;
-            var y = VoiceModel.Read(Speakable(text[c0..c1]), p.Speaker, speed * d.PaceAt(index + k));
+            var y = VoiceModel.Read(Speakable(text[c0..c1]), p.Speaker, speed * d.PaceAt(index + k), p.Noise);
             if (y == null) return null;
             y = Trim(y, rate);
             if (y.Length == 0) continue;

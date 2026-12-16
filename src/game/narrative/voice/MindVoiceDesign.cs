@@ -4,6 +4,7 @@ using System.Linq;
 using Cathedral.Audio.Voice;
 using Cathedral.Game.Narrative.Fit;
 using Cathedral.Game.Narrative.Memory;
+using Cathedral.Game.Narrative.ModiMentis;
 using static Cathedral.Game.Narrative.Fit.Aspect;
 using Trait = Cathedral.Game.Narrative.SpeakerSpace.Trait;
 
@@ -51,10 +52,18 @@ public enum VoiceMood
 /// drifts as it speaks, a sentence's end falling (a statement made firm) or rising (a plea); a tremor,
 /// a creak or a strain where the temper is strong; a breathier voice for what is hidden.</item>
 /// <item><b>A standing mood</b> (<see cref="Mood"/>), from what the mind is written to feel and its
-/// temper, laid over the delivery as far as it is strong (<see cref="Strength"/>): a mind that rages
-/// is heard angry whatever it says. Persona, never context: the mood does not follow what is
-/// happening. A mind with no clear mood (about a third of them) is heard by its delivery alone.</item>
+/// temper, laid over the delivery as far as it is strong (<see cref="Strength"/>, never under 0.6 of
+/// it): a mind that rages is heard angry whatever it says. The mood moves the mind's own speaker
+/// too (<see cref="SpeakerShift"/>: brighter and livelier for gladness, darker and slower for
+/// sadness), and has the model read it steadier or rougher (<see cref="Noise"/>). Persona, never
+/// context: the mood does not follow what is happening. A mind with no clear mood (about a third
+/// of them) is heard by its delivery alone.</item>
 /// </list>
+///
+/// <para>Two more from the persona. A mind that is not whole, haunted or seized
+/// (<see cref="BrokenMinds"/>), catches on its own words: the stutter and the holes are its alone.
+/// A mind of the unearthly, the hidden and the dark is heard further inside the head
+/// (<see cref="Inward"/>), the shared bus stronger round it than round the rest.</para>
 ///
 /// <para>Ported from the listening tests it was chosen on (the scripts are gone; the numbers are here).
 /// The speaker's step of its own and the choice among the nearest are drawn from the game's hash, so
@@ -86,26 +95,41 @@ public sealed class MindVoiceDesign
 
     public VoiceMood Mood { get; }
 
-    /// <summary>How much of the mood is heard: 0.35 to 1.</summary>
+    /// <summary>How much of the mood is heard: 0.6 to 1 (<see cref="MoodStrengthFloor"/>).</summary>
     public float Strength { get; }
+
+    /// <summary>The noise the model reads the voice with: its mood's (<see cref="MoodPreset.Noise"/>), or null for the model's own.</summary>
+    public VoiceNoise? Noise => Mood == VoiceMood.None ? null : Presets[Mood].Noise;
+
+    /// <summary>How broken the persona is (<see cref="BrokenMinds"/>): 0 whole, 1 catching, 2 coming apart.</summary>
+    public int Broken { get; }
+
+    /// <summary>
+    /// How far inside the head the persona sits: the shared bus (<c>Config.Voice.Inner</c>) times
+    /// this for this mind. 1 for most; up to <see cref="MaxInward"/> for a mind of the unearthly, the
+    /// hidden, the dark, the dead and the sacred.
+    /// </summary>
+    public float Inward { get; }
 
     /// <summary>The temper's call for breath (what is hidden, stolen, cared for), 0 to 2.</summary>
     private readonly float _breathTemper;
 
     private MindVoiceDesign(string id, float[] target, float strange, float size, int @base, int row,
-        VoiceDelivery delivery, IReadOnlyList<VoiceColour> colours, VoiceMood mood, float strength, float breathTemper)
+        VoiceDelivery delivery, IReadOnlyList<VoiceColour> colours, VoiceMood mood, float strength, float breathTemper,
+        int broken, float inward)
     {
         Id = id; Target = target; Strange = strange; Size = size; Base = @base; Row = row;
         Delivery = delivery; Colours = colours; Mood = mood; Strength = strength; _breathTemper = breathTemper;
+        Broken = broken; Inward = inward;
     }
 
     /// <summary>Semitones the mood adds to <see cref="Size"/>.</summary>
     public float MoodSemitones => Mood == VoiceMood.None ? 0 : Strength * Presets[Mood].Semitones;
 
     /// <summary>
-    /// How much of the voice is its own whisper, given what the shared bus gives every mind
-    /// (<paramref name="bus"/>, from <c>Config.Voice.Inner</c>): more for a mind of hidden things, and
-    /// as its mood breathes. Scaled with the bus, so with the bus off it is off.
+    /// How much of the voice is its own whisper, given what the shared bus gives this mind
+    /// (<paramref name="bus"/>, from <c>Config.Voice.Inner</c> and <see cref="Inward"/>): more for a
+    /// mind of hidden things, and as its mood breathes. Scaled with the bus, so with the bus off it is off.
     /// </summary>
     public float BreathOver(float bus)
     {
@@ -186,6 +210,7 @@ public sealed class MindVoiceDesign
         float strange = Clip(1 + 0.35f * T(Uncanny, Outcast, Death) + 0.15f * T(Secret)
                              + (moral == MoralLevel.Low ? 0.25f : 0f), 1f, 1.9f);
         float size = families.Average(f => SizeOf[f]) + (moral == MoralLevel.Low ? -0.6f : 0f);
+        var (mood, strength) = MoodOf(mind, T);
 
         // The nearest few of the pool to the target (pitch counting most), one of them by the id.
         float Distance(int sid)
@@ -200,6 +225,11 @@ public sealed class MindVoiceDesign
         }
         var near = MindVoices.Pool.Select(p => p.Sid).OrderBy(Distance).Take(Nearest).ToArray();
         int @base = near[H(id, "base") % near.Length];
+        // The mood moves the voice of its own, not the choice of whose it is made from: a mind in a
+        // mood is the same person heard in it, and the base stays the one its persona found.
+        if (mood != VoiceMood.None)
+            for (int k = 0; k < SpeakerSpace.Traits; k++)
+                z[k] = Clip(z[k] + strength * SpeakerShift[mood][k], Lo[k], Hi[k]);
 
         // ── the delivery, from the temper ──
         var delivery = new VoiceDelivery(
@@ -217,7 +247,6 @@ public sealed class MindVoiceDesign
         float breathTemper = Math.Min(2f, T(Stealth, Secret, Deceit, Care));
 
         // ── the standing mood, laid over the delivery ──
-        var (mood, strength) = MoodOf(mind, T);
         if (mood != VoiceMood.None)
         {
             var m = Presets[mood];
@@ -232,9 +261,54 @@ public sealed class MindVoiceDesign
             foreach (var c in m.Colours) Merge(colours, Scaled(c, s));
         }
 
+        // ── a broken persona catches on its words ──
+        int broken = BrokenMinds.TryGetValue(mind.GetType(), out int b) ? b : 0;
+        if (broken == 1) colours.Add(new VoiceColour(Colour.Stutter, 0.08f, 30, 60, 2));
+        if (broken >= 2)
+        {
+            colours.Add(new VoiceColour(Colour.Stutter, 0.12f, 25, 55, 3));
+            colours.Add(new VoiceColour(Colour.Dropout, 0.02f));
+        }
+
+        // ── how far inside the head ──
+        // Not for being broken as well: the stutter sets a broken mind apart, and the two together
+        // left Rage a fifth of its words.
+        float inward = 1 + Math.Min(MaxInward - 1,
+            0.35f * (T(Uncanny) + 0.6f * T(Secret) + 0.5f * T(Dark) + 0.5f * T(Death) + 0.4f * T(Stealth) + 0.3f * T(Sacred)));
+
         return new MindVoiceDesign(id, z, strange, size, @base, row < 0 ? @base : row,
-            delivery, colours, mood, strength, breathTemper);
+            delivery, colours, mood, strength, breathTemper, broken, inward);
     }
+
+    /// <summary>The most <see cref="Inward"/> takes the shared bus: half again.</summary>
+    public const float MaxInward = 1.5f;
+
+    /// <summary>Where each trait's target is held, in standard deviations of the speakers: the speakers' own range.</summary>
+    private static readonly float[] Lo = { -2.6f, -2.2f, -2f, -2.2f, -2f }, Hi = { 1.4f, 1.6f, 2f, 2.2f, 2.2f };
+
+    /// <summary>
+    /// The minds whose persona is not whole, and how far: 1 catches now and then on a word (a grain
+    /// of it repeats), 2 catches more and drops out (holes in the voice) as well. The one place these
+    /// effects are heard: no organ and no mood lends them, so the stutter means a mind coming apart
+    /// and nothing else. By type, never by id.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<Type, int> BrokenMinds = new Dictionary<Type, int>
+    {
+        // The feeling arrives first and the reason limps in after: the nerve goes before the words.
+        [typeof(DreadModusMentis)] = 2,
+        // Burning itself at full rate, past pain and doubt.
+        [typeof(RageModusMentis)] = 2,
+        // Each blow makes the next more reckless.
+        [typeof(BloodLustModusMentis)] = 2,
+        // Signs everywhere, absurd four times in five and unnerving the fifth.
+        [typeof(SuperstitionModusMentis)] = 1,
+        // The world narrowed to the next foot of rock, past dark and past food.
+        [typeof(GoldFeverModusMentis)] = 1,
+        // The answer arrives in the words it was given in, whether or not it was wanted.
+        [typeof(RoteModusMentis)] = 1,
+        // A wheeling fury that turns and turns again.
+        [typeof(ArmouredWrathModusMentis)] = 1,
+    };
 
     /// <summary>How many of the pool's speakers nearest the target the base is chosen among.</summary>
     private const int Nearest = 5;
@@ -264,7 +338,8 @@ public sealed class MindVoiceDesign
     /// The mood a mind's persona stands in, and how strongly: each mood scored from the temper (the
     /// aspects that lean to it, <see cref="MoodAspects"/>), a little craving and anger for a low mind,
     /// and, for a mind that feels, the humors its emotions produce (0.7 shared among them). The best
-    /// above <see cref="MoodFloor"/>, heard at its score from 0.35 to all of it; none below.
+    /// above <see cref="MoodFloor"/>, heard from <see cref="MoodStrengthFloor"/> of it (at the floor)
+    /// to all of it (a score of 0.8 or more); none below.
     /// </summary>
     public static (VoiceMood Mood, float Strength) MoodOf(ModusMentis mind)
     {
@@ -285,11 +360,18 @@ public sealed class MindVoiceDesign
         var felt = mind.EmotionTriggers.Select(t => MoodOfHumor(t.Humor())).Where(m => m != VoiceMood.None).ToList();
         foreach (var m in felt) score[m] += 0.7f / felt.Count;
         var (best, top) = score.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key).Select(kv => (kv.Key, kv.Value)).First();
-        return top < MoodFloor ? (VoiceMood.None, 0f) : (best, Math.Clamp(top, 0.35f, 1f));
+        if (top < MoodFloor) return (VoiceMood.None, 0f);
+        return (best, MoodStrengthFloor + (1 - MoodStrengthFloor) * Math.Clamp((top - MoodFloor) / 0.5f, 0f, 1f));
     }
 
     /// <summary>A mood's score under which a mind has none.</summary>
     public const float MoodFloor = 0.3f;
+
+    /// <summary>
+    /// The least of its mood a mind that has one is heard in. At 0.35 a mood barely moved the voice,
+    /// and two thirds of the minds in a mood were heard as in none.
+    /// </summary>
+    public const float MoodStrengthFloor = 0.6f;
 
     /// <summary>The mood a humor is felt as; none for a humor no emotion produces.</summary>
     public static VoiceMood MoodOfHumor(BodyHumor humor) => humor switch
@@ -323,24 +405,64 @@ public sealed class MindVoiceDesign
 
     /// <summary>
     /// A mood at its full: the delivery's pace and pauses times these, its drift half its own plus
-    /// this, a third of its fall plus this, the tape moved, breath added, and colours.
+    /// this, a third of its fall plus this, the tape moved, breath added, colours, and the noise the
+    /// model reads it with.
     /// </summary>
-    public sealed record MoodPreset(float Pace, float Pause, float Drift, float Final, float Semitones, float Breath, VoiceColour[] Colours);
+    public sealed record MoodPreset(float Pace, float Pause, float Drift, float Final, float Semitones, float Breath,
+        VoiceColour[] Colours, VoiceNoise? Noise);
 
     private static VoiceColour C(Colour k, float a = 0, float b = 0, float c = 0, float d = 0) => new(k, a, b, c, d);
 
+    /// <summary>
+    /// The noises the moods are read with, three so the copies of the model stay three (about 120 MB
+    /// each). Steady: the voice held level, each sound its set length. Rough: livelier than the
+    /// model's own, uneven. Halting: as rough, and the lengths of the sounds wandering further.
+    /// </summary>
+    public static readonly VoiceNoise Steady = new(0.33f, 0.4f), Rough = new(0.9f, 1.0f), Halting = new(0.8f, 1.2f);
+
+    /// <summary>
+    /// The moods at their full. Chosen by ear and measured on a test line read through each and on 19
+    /// minds (December 2026): the moods came out a third more distinct from each other than the first
+    /// table (likeness 0.56 to 0.38) for as many words heard; a mood moves the pitch about 4.5
+    /// semitones where the first moved it one. Each colour is scaled with the mood's strength
+    /// (<see cref="Scaled"/>). No mood stutters: that is a broken mind's (<see cref="BrokenMinds"/>).
+    /// Gladness reads with the model's own noise and no chorus: with the rough noise and a chorus of two
+    /// the glad minds lost a quarter of their words (0.77 to 0.57 heard, 13 minds read twice); without
+    /// them 0.73, and still higher, brighter and quicker.
+    /// </summary>
     public static readonly IReadOnlyDictionary<VoiceMood, MoodPreset> Presets = new Dictionary<VoiceMood, MoodPreset>
     {
-        [VoiceMood.Calm] = new(0.90f, 1.6f, 0f, -0.6f, -0.5f, 0f, Array.Empty<VoiceColour>()),
-        [VoiceMood.Anger] = new(1.12f, 0.5f, 0.03f, -2.0f, 0.6f, 0f, new[] { C(Colour.Drive, 2.4f) }),
-        [VoiceMood.Fear] = new(1.16f, 0.8f, 0.04f, 1.6f, 1.5f, 0.15f, new[] { C(Colour.Wow, 6.5f, 0.9f) }),
-        [VoiceMood.Sadness] = new(0.82f, 2.0f, -0.03f, -2.5f, -1.5f, 0.08f, new[] { C(Colour.Creak, 40, 0.6f, 1), C(Colour.LowPass, 3000) }),
-        [VoiceMood.Gladness] = new(1.06f, 0.9f, 0f, 0.8f, 1.2f, 0f, Array.Empty<VoiceColour>()),
-        [VoiceMood.Shame] = new(0.90f, 1.8f, -0.02f, -1.5f, -0.5f, 0.25f, Array.Empty<VoiceColour>()),
-        [VoiceMood.Craving] = new(0.94f, 1.2f, 0.01f, -0.6f, -0.8f, 0.14f, new[] { C(Colour.Wow, 3.0f, 0.45f) }),
-        [VoiceMood.Hardening] = new(0.95f, 1.1f, 0f, -1.6f, -1.2f, -0.06f, new[] { C(Colour.Drive, 1.6f) }),
-        [VoiceMood.Sickness] = new(0.88f, 1.5f, -0.03f, -1.8f, -0.8f, 0.1f,
-            new[] { C(Colour.Creak, 40, 0.5f, 0), C(Colour.Stutter, 0.05f, 30, 60, 2), C(Colour.LowPass, 3500) }),
+        [VoiceMood.Calm] = new(0.84f, 2.1f, -0.01f, -1.0f, -1.0f, 0.06f, new[] { C(Colour.LowPass, 6000) }, Steady),
+        [VoiceMood.Anger] = new(1.25f, 0.35f, 0.05f, -3.0f, 1.2f, -0.08f, new[] { C(Colour.Drive, 4.0f), C(Colour.Crush, 8, 1) }, Rough),
+        [VoiceMood.Fear] = new(1.28f, 0.6f, 0.06f, 2.5f, 2.0f, 0.12f, new[] { C(Colour.Wow, 7.5f, 1.5f) }, Halting),
+        [VoiceMood.Sadness] = new(0.76f, 2.6f, -0.05f, -3.5f, -2.5f, 0.15f,
+            new[] { C(Colour.Creak, 40, 0.9f, 1), C(Colour.LowPass, 2200), C(Colour.Wow, 1.5f, 0.6f) }, Steady),
+        [VoiceMood.Gladness] = new(1.12f, 0.8f, 0.01f, 1.6f, 2.2f, -0.03f, Array.Empty<VoiceColour>(), null),
+        [VoiceMood.Shame] = new(0.85f, 2.3f, -0.04f, -2.2f, -1.0f, 0.4f, new[] { C(Colour.Whisper, 0.35f), C(Colour.LowPass, 3500) }, Halting),
+        [VoiceMood.Craving] = new(0.9f, 1.5f, 0.03f, -1.0f, -1.5f, 0.25f, new[] { C(Colour.Wow, 3.0f, 0.9f), C(Colour.Whisper, 0.2f) }, Rough),
+        [VoiceMood.Hardening] = new(0.92f, 1.2f, 0f, -2.5f, -2.2f, -0.12f,
+            new[] { C(Colour.Drive, 2.2f), C(Colour.Band, 180, 3800), C(Colour.Comb, 4, 0.4f, 0.25f) }, Steady),
+        [VoiceMood.Sickness] = new(0.82f, 1.9f, -0.05f, -2.5f, -1.5f, 0.2f,
+            new[] { C(Colour.Creak, 40, 0.8f, 0), C(Colour.LowPass, 2600), C(Colour.Wow, 2.2f, 0.9f) }, Halting),
+    };
+
+    /// <summary>
+    /// Where a mood at its full moves the mind's own speaker on the five traits (pitch, brightness,
+    /// pace, liveliness, breath), in standard deviations of the speakers; times its strength, held to
+    /// the speakers' range. Applied after the base is chosen, so the person stays the same. Fear's is
+    /// small: higher and breathier still, it was heard as a whisper nobody could follow.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<VoiceMood, float[]> SpeakerShift = new Dictionary<VoiceMood, float[]>
+    {
+        [VoiceMood.Calm] = new[] { -0.4f, -0.3f, 0.6f, -0.9f, 0.3f },
+        [VoiceMood.Anger] = new[] { 0.4f, 1.0f, -0.8f, 1.2f, -1.0f },
+        [VoiceMood.Fear] = new[] { 0.7f, 0.3f, -0.4f, 0.4f, 0.5f },
+        [VoiceMood.Sadness] = new[] { -0.6f, -0.9f, 1.1f, -1.2f, 0.8f },
+        [VoiceMood.Gladness] = new[] { 0.7f, 0.9f, -0.4f, 1.3f, -0.4f },
+        [VoiceMood.Shame] = new[] { -0.3f, -0.7f, 0.6f, -0.9f, 1.3f },
+        [VoiceMood.Craving] = new[] { -0.5f, -0.4f, 0.6f, 0.5f, 0.8f },
+        [VoiceMood.Hardening] = new[] { -0.9f, 0.2f, 0.2f, -1.1f, -0.9f },
+        [VoiceMood.Sickness] = new[] { -0.4f, -1.0f, 0.9f, -0.7f, 0.9f },
     };
 
     /// <summary>A mood's colour at <paramref name="s"/> of its strength.</summary>
@@ -349,10 +471,18 @@ public sealed class MindVoiceDesign
         Colour.Wow => c with { B = c.B * s },
         Colour.Drive => c with { A = 1 + (c.A - 1) * s },
         Colour.Creak => c with { B = c.B * s },
-        Colour.LowPass => c with { A = MathF.Exp(MathF.Log(12000) + s * (MathF.Log(c.A) - MathF.Log(12000))) },
+        Colour.LowPass => c with { A = LogToward(12000, c.A, s) },
         Colour.Stutter => c with { A = c.A * s },
+        Colour.Whisper => c with { A = c.A * s },
+        Colour.Legion => c with { B = c.B * s },
+        Colour.Comb => c with { C = c.C * s },
+        Colour.Crush => c with { A = 16 + (c.A - 16) * s },
+        Colour.Band => c with { A = LogToward(60, c.A, s), B = LogToward(12000, c.B, s) },
         _ => c,
     };
+
+    /// <summary>From <paramref name="from"/> to <paramref name="to"/> on a log scale, <paramref name="s"/> of the way (a frequency).</summary>
+    private static float LogToward(float from, float to, float s) => MathF.Exp(MathF.Log(from) + s * (MathF.Log(to) - MathF.Log(from)));
 
     /// <summary>A mood's colour into the temper's: one of each kind, the stronger (the darker, for a low pass).</summary>
     private static void Merge(List<VoiceColour> colours, VoiceColour c)
@@ -365,6 +495,11 @@ public sealed class MindVoiceDesign
             Colour.Drive => same with { A = Math.Max(same.A, c.A) },
             Colour.Wow or Colour.Creak => same with { B = Math.Max(same.B, c.B) },
             Colour.LowPass => same with { A = Math.Min(same.A, c.A) },
+            Colour.Whisper => same with { A = Math.Max(same.A, c.A) },
+            Colour.Legion => same with { B = Math.Max(same.B, c.B) },
+            Colour.Comb => same with { C = Math.Max(same.C, c.C) },
+            Colour.Crush => same with { A = Math.Min(same.A, c.A) },
+            Colour.Band => same with { A = Math.Max(same.A, c.A), B = Math.Min(same.B, c.B) },
             _ => same,
         };
     }

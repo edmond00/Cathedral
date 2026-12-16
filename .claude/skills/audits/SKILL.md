@@ -778,9 +778,11 @@ organ renamed or removed). It fails more minds than the speakers' table has free
 past them is read by its base speaker, a voice another mind may share), and — when `models/voice/`
 is there — a written row with a number that is not finite, a row of the screened pool overwritten,
 or two minds' rows nearer than 1.0 (one voice). It lists every mind's voice — its row, base, strangeness,
-target on the five traits, speed, pitch, mood and its strength, pace, pauses, drift, the bend at a
-sentence's end, colours, echo — then how the moods are shared out, and how far the rows lie from
-their bases and from each other. Headless, a few seconds. A new organ needs a row in
+target on the five traits, speed, pitch, mood and its strength, the noise it is read with, how
+broken it is and how far inward, pace, pauses, drift, the bend at a sentence's end, colours, echo —
+then how the moods are shared out, the noises (each a copy of the model), the broken minds and the
+spread of `Inward`, and how far the rows lie from their bases and from each other. It fails a mind
+that stutters or drops out without being one of `MindVoiceDesign.BrokenMinds`. Headless, a few seconds. A new organ needs a row in
 `MindVoices.Families` and `MindVoices.OrganColours`; a new mind needs nothing (its row of the fit
 tables is its temper).
 
@@ -788,12 +790,12 @@ tables is its temper).
 `pip install numpy onnx`; `survey` re-measures every speaker, which also needs `piper-tts pyworld`,
 and takes about forty minutes on four cores). Only a new voice model calls for it.
 
-To hear one, `--voice-render <out.wav> --voice-mind <id>` (or `all` into a folder) reads a text in
+To hear one, `--voice-render <out.wav> --voice-mind <id>` (or `all`, or ids joined by commas, into a folder) reads a text in
 that mind's voice through the same code the game plays, a clause at a time as play says it, with its
 timings; that needs `models/voice/`, and writes the model's copy with the minds' speakers (see
 `models/README.md`) the first time.
 `--voice-inner <x>` beside it renders with another strength of the shared inner-voice bus
-(`Config.Voice.Inner`, 0 to 3, 1.75 by default), which is how a change to that bus is heard and
+(`Config.Voice.Inner`, 0 to 3, 1.5 by default, times each mind's `Inward`), which is how a change to that bus is heard and
 measured. Piper reads a line a little differently each time, so compare several renders of each
 mind, not one, and judge a change on one speaker as well as two: a layer heard only as width is lost
 on a laptop's speakers.

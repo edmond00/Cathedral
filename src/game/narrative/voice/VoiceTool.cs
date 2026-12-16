@@ -34,6 +34,7 @@ public static class VoiceTool
                               $"target={string.Join(",", d.Target.Select(t => t.ToString("+0.00;-0.00")))} " +
                               $"speed={v.Speed:F2} semitones={v.Semitones:+0.00;-0.00} " +
                               $"mood={d.Mood.ToString().ToLowerInvariant()}{(d.Mood == VoiceMood.None ? "" : $":{d.Strength:F2}")} " +
+                              $"noise={(v.Noise is { } n ? $"{n.Scale:0.##}/{n.Width:0.##}" : "own")} broken={d.Broken} inward={d.Inward:F2} " +
                               $"pace={dl.Pace:F2} pause={dl.Pause:F2} drift={dl.Drift:+0.000;-0.000} final={dl.Final:+0.0;-0.0} " +
                               $"organs={string.Join("+", m.Organs)} colours={string.Join(",", v.Colours.Select(c => c.Kind))} " +
                               $"echo={v.EchoMs:F0}/{v.EchoMsRight:F0}ms skull={v.SkullSize:F2} whisper={v.WhisperMix:F2} breath={v.Breath:F2} swell={v.Swell:F2} ghost={v.Ghost:F2}");
@@ -43,6 +44,13 @@ public static class VoiceTool
         var moods = minds.GroupBy(m => MindVoiceDesign.Of(m).Mood).OrderByDescending(g => g.Count())
             .Select(g => $"{g.Key.ToString().ToLowerInvariant()} {g.Count()}");
         Console.WriteLine($"moods: {string.Join(", ", moods)}");
+        var designs = minds.Select(MindVoiceDesign.Of).ToList();
+        Console.WriteLine($"noises: {MindVoices.Noises().Count()} beside the model's own (a copy of the model each); " +
+                          $"broken: {string.Join(", ", designs.Where(d => d.Broken > 0).Select(d => $"{d.Id}:{d.Broken}"))}; " +
+                          $"inward: mean {designs.Average(d => d.Inward):F2}, {designs.Count(d => d.Inward > 1.05f)} over 1.05, most {designs.Max(d => d.Inward):F2}");
+        foreach (var m in minds)
+            if (MindVoices.For(m).Colours.Any(c => c.Kind is Colour.Stutter or Colour.Dropout) && MindVoiceDesign.Of(m).Broken == 0)
+                problems.Add($"{m.ModusMentisId}: catches on its words (a stutter or holes) and is not a broken mind");
         problems.AddRange(AuditRows());
         foreach (var p in problems) Console.WriteLine($"FAIL {p}");
         Console.WriteLine(problems.Count == 0 ? "PASS voice audit" : $"FAILED voice audit: {problems.Count} problem(s)");
@@ -106,15 +114,17 @@ public static class VoiceTool
             return 2;
         }
         var registry = ModusMentisRegistry.Instance;
+        // "all", one id, or several joined by commas: more than one is written into the folder named.
         var minds = mindId == "all"
             ? registry.GetAllModiMentis().OrderBy(m => m.ModusMentisId).ToList()
-            : new[] { registry.GetModusMentis(mindId) }.Where(m => m != null).Select(m => m!).ToList();
+            : mindId.Split(',').Select(i => registry.GetModusMentis(i.Trim())).Where(m => m != null).Select(m => m!).ToList();
+        bool many = mindId == "all" || mindId.Contains(',');
         if (minds.Count == 0)
         {
             Console.Error.WriteLine($"[voice] no modus mentis '{mindId}'");
             return 2;
         }
-        if (mindId == "all") Directory.CreateDirectory(outPath);
+        if (many) Directory.CreateDirectory(outPath);
         foreach (var m in minds)
         {
             var profile = MindVoices.For(m);
@@ -122,7 +132,7 @@ public static class VoiceTool
             var clip = Said(text, profile);
             long ms = sw.ElapsedMilliseconds;
             if (clip == null) { Console.Error.WriteLine($"[voice] {m.ModusMentisId}: nothing read"); return 1; }
-            string path = mindId == "all" ? Path.Combine(outPath, m.ModusMentisId + ".wav") : outPath;
+            string path = many ? Path.Combine(outPath, m.ModusMentisId + ".wav") : outPath;
             WriteWav(path, clip);
             var d = MindVoiceDesign.Of(m);
             Console.WriteLine($"voice-render {m.ModusMentisId} speaker={profile.Speaker} base={d.Base} mood={d.Mood.ToString().ToLowerInvariant()} " +

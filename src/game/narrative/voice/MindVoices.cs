@@ -20,10 +20,12 @@ namespace Cathedral.Game.Narrative;
 /// <item><b>The pitch</b>, moved on a tape after the reading, by the body's size (a beast's organs
 /// deep, the spirit's light; a low mind lower) and the mood.</item>
 /// <item><b>The colours</b> its organs lend it (<see cref="OrganColours"/>): every organ named, each
-/// effect once; then its temper's and its mood's.</item>
+/// effect once; then its temper's and its mood's, and a broken mind's stutter.</item>
 /// <item><b>The bus</b> every mind shares, set by its id (the echo's time), how it remembers (the
 /// size of the closed space) and its morality (the whisper under it), and kept under the words as
-/// far as <c>Config.Voice.Inner</c> says; the breath in it as the design asks.</item>
+/// far as <c>Config.Voice.Inner</c> says, times how far inside the head the persona sits
+/// (<see cref="MindVoiceDesign.Inward"/>); the breath in it as the design asks.</item>
+/// <item><b>The noise</b> the model reads it with, the mood's.</item>
 /// </list>
 /// </summary>
 public static class MindVoices
@@ -47,7 +49,15 @@ public static class MindVoices
     /// <see cref="MindVoiceDesign.Speakers"/>). Called once at startup, before the first voice, and by
     /// the voice tools; nothing until the model is loaded.
     /// </summary>
-    public static void Install() => Voices.SpeakerDesign ??= MindVoiceDesign.Speakers;
+    public static void Install()
+    {
+        Voices.SpeakerDesign ??= MindVoiceDesign.Speakers;
+        Voices.Noises ??= Noises;
+    }
+
+    /// <summary>Every noise a mind's voice asks for: the copies of the model <see cref="Voices.Warm"/> loads.</summary>
+    public static IEnumerable<VoiceNoise> Noises()
+        => MindVoiceDesign.Every.Select(d => d.Noise).OfType<VoiceNoise>().Distinct().ToList();
 
     /// <summary>A number from the mind's id and a purpose, the same in every process (FNV-1a).</summary>
     private static uint H(string id, string what) => Cathedral.Game.MindArt.Minds.Hash(id + "|" + what);
@@ -75,18 +85,19 @@ public static class MindVoices
             if (OrganColours.TryGetValue(organ, out var list))
                 foreach (var c in list)
                     if (used.Add(c.Kind)) colours.Add(c);
-        // The temper's and the mood's after the organs', even of a kind the organs lend too: a mind
-        // strained by its arms and by its wrath is strained twice, as it was heard.
+        // The temper's, the mood's and a broken mind's after the organs', even of a kind the organs
+        // lend too: a mind strained by its arms and by its wrath is strained twice, as it was heard.
         colours.AddRange(design.Colours);
 
         float echo = 160 + H(id, "echo") % 141;
-        // How strong the shared bus is (Config.Voice.Inner, 1.75 by default): at 0 the whisper and the
-        // closed space sank with the echo while the voice spoke and a mind its organs colour little
-        // was heard as somebody in the room. As it rises the whisper grows and stops sinking, the
-        // closed space shrinks and stays, the voice is toned as the skull carries it (full by 1.5),
-        // and the three layers heard on one speaker come in: the breath (what costs the most words,
-        // so it rises slowest), the swell, and the ghost (which costs none).
-        float k = Math.Max(0f, Cathedral.Config.Voice.Inner);
+        // How strong the shared bus is (Config.Voice.Inner, 1.5 by default), times how far inside the
+        // head this persona sits (1 to 1.5): at 0 the whisper and the closed space sank with the echo
+        // while the voice spoke and a mind its organs colour little was heard as somebody in the room.
+        // As it rises the whisper grows and stops sinking, the closed space shrinks and stays, the
+        // voice is toned as the skull carries it (full by 1.5), and the three layers heard on one
+        // speaker come in: the breath (what costs the most words, so it rises slowest), the swell,
+        // and the ghost (which costs none).
+        float k = Math.Max(0f, Cathedral.Config.Voice.Inner) * design.Inward;
         float skull = memory switch { ModusMentisMemoryType.Procedural => 0.08f, ModusMentisMemoryType.Sensory => 0.24f, _ => 0.14f };
         float whisper = moral switch { MoralLevel.Low => 0.30f, MoralLevel.High => 0.12f, _ => 0.20f };
         return new VoiceProfile(
@@ -109,7 +120,8 @@ public static class MindVoices
             Breath: design.BreathOver(Math.Min(0.4f, 0.11f * k)),
             Swell: Math.Min(0.6f, 0.18f * k),
             Ghost: Math.Min(0.3f, 0.11f * k),
-            Delivery: design.Delivery);
+            Delivery: design.Delivery,
+            Noise: design.Noise);
     }
 
     /// <summary>The kind of organ, which places a voice: deep to high.</summary>
@@ -142,7 +154,10 @@ public static class MindVoices
 
     /// <summary>
     /// What each organ lends the voice. None is a fixed-pitch buzz, a ring modulator, a bit gate or
-    /// a high-feedback comb: those read as a machine, and the listening tests turned them away.
+    /// a high-feedback comb: those read as a machine, and the listening tests turned them away. And
+    /// none stutters or drops out: a voice catching on itself is a broken mind's
+    /// (<see cref="MindVoiceDesign.BrokenMinds"/>), and the eyes, the teeth, the tail and the old
+    /// memory that once lent it had a third of the minds catching.
     /// </summary>
     public static readonly IReadOnlyDictionary<string, VoiceColour[]> OrganColours = new Dictionary<string, VoiceColour[]>
     {
@@ -160,8 +175,10 @@ public static class MindVoices
         ["horns"] = new[] { C(Colour.Layer, -12, 0.45f) },
         ["muzzle"] = new[] { C(Colour.LowPass, 1900), C(Colour.Comb, 3.5f, 0.3f, 0.3f) },
         ["snout"] = new[] { C(Colour.Comb, 2.0f, 0.35f, 0.35f), C(Colour.Whisper, 0.35f) },
-        ["teeths"] = new[] { C(Colour.Stutter, 0.1f, 25, 50, 3) },
-        ["thagomizer"] = new[] { C(Colour.Stutter, 0.08f, 18, 32, 4), C(Colour.Creak, 30, 0.4f, 1) },
+        // A jaw set hard: the voice ground at its ends.
+        ["teeths"] = new[] { C(Colour.Creak, 48, 0.45f, 1) },
+        // The tail's swing, a slow heavy beat.
+        ["thagomizer"] = new[] { C(Colour.Pulse, 1.4f, 0.35f, 3), C(Colour.Creak, 30, 0.4f, 1) },
         ["viscera"] = new[] { C(Colour.Layer, -12, 0.4f), C(Colour.Creak, 32, 0.5f, 1) },
         ["paunch"] = new[] { C(Colour.Wow, 0.5f, 6), C(Colour.LowPass, 3200) },
         // A detuned double beating against the voice, where the prototype shifted its frequency.
@@ -172,13 +189,14 @@ public static class MindVoices
         // The prototype pressed the formants down; here the pressure is a slow wow under a dark lid.
         ["encephalon"] = new[] { C(Colour.Wow, 0.3f, 3), C(Colour.LowPass, 3000) },
         ["cerebellum"] = new[] { C(Colour.Wow, 0.5f, 4) },
-        ["eyes"] = new[] { C(Colour.Stutter, 0.07f, 45, 90, 3) },
+        // The commonest organ lends nothing: the mind's other organ is what is heard.
+        ["eyes"] = Array.Empty<VoiceColour>(),
         ["ears"] = new[] { C(Colour.Band, 450, 2600), C(Colour.Taps, 110, 2, 0.4f, 0.25f) },
         ["nose"] = new[] { C(Colour.Comb, 2.6f, 0.35f, 0.35f) },
         ["tongue"] = new[] { C(Colour.Legion, 3, 18, 14) },
         // A mask: a short comb and a narrowed band, where the prototype also lifted the formants.
         ["visage"] = new[] { C(Colour.Comb, 4, 0.3f, 0.3f), C(Colour.Band, 200, 6000) },
-        ["anamnesis"] = new[] { C(Colour.Band, 300, 3800), C(Colour.Crush, 9, 2), C(Colour.Hiss, -38), C(Colour.Dropout, 0.03f) },
+        ["anamnesis"] = new[] { C(Colour.Band, 300, 3800), C(Colour.Crush, 9, 2), C(Colour.Hiss, -38) },
         ["hippocampus"] = new[] { C(Colour.Swell, 0.6f, 0.35f), C(Colour.Taps, 170, 2, 0.4f, 0.18f) },
         ["pineal_gland"] = new[] { C(Colour.Layer, 12, 0.2f), C(Colour.Swell, 0.5f, 0.4f) },
         ["heart"] = new[] { C(Colour.Pulse, 1.2f, 0.5f, 4), C(Colour.Wow, 0.9f, 2.5f) },
@@ -234,6 +252,10 @@ public static class MindVoices
             }
         foreach (var o in Families.Keys.Concat(OrganColours.Keys).Distinct())
             if (!named.Contains(o)) problems.Add($"organ '{o}' is in the voice tables and no mind names it");
+        // A broken mind no mind is: a type in the table the registry does not hold.
+        var held = new HashSet<Type>(minds.Select(m => m.GetType()));
+        foreach (var t in MindVoiceDesign.BrokenMinds.Keys)
+            if (!held.Contains(t)) problems.Add($"{t.Name} is a broken mind of the voices and no modus mentis of the registry");
         // A mind past the free rows is read by its base speaker: a voice another mind may share.
         int count = minds.Count();
         if (count > MindVoiceDesign.FreeRows.Count)

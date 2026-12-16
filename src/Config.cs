@@ -1712,9 +1712,12 @@ public static class Config
         /// smaller, the voice toned as the skull carries it, and three layers heard on one speaker as
         /// well as two come in: breath in the voice, a swell into each word, a ghost an octave down.
         /// 1.6 was a first try still heard as the voice in the room; 3 costs a third of the words a
-        /// recogniser hears. <c>--voice-inner &lt;x&gt;</c> sets it for one run.
+        /// recogniser hears. Each mind hears it times how far inside the head its persona sits
+        /// (<c>MindVoiceDesign.Inward</c>, 1 to 1.5): 1.75 for every mind was heard as right, and was
+        /// lowered for the words, a persona of the unearthly or the hidden keeping it or more.
+        /// <c>--voice-inner &lt;x&gt;</c> sets it for one run.
         /// </summary>
-        public static float Inner { get; set; } = 1.75f;
+        public static float Inner { get; set; } = 1.5f;
 
         /// <summary>CPU threads the speech model reads with. Two read a line in about a twentieth of its length.</summary>
         public static int Threads { get; set; } = 2;

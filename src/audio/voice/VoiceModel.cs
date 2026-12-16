@@ -21,6 +21,10 @@ namespace Cathedral.Audio.Voice;
 /// (<see cref="Design"/>, <see cref="SpeakerTable"/>), and the model loaded is a copy carrying them.
 /// Where that copy cannot be made or will not load, the model is loaded as shipped and each mind is
 /// read by the real speaker its own was made from (<see cref="DesignedSpeaker.Base"/>).</para>
+///
+/// <para>A voice may ask for a noise of its own (<see cref="VoiceNoise"/>: the mood's steadiness or
+/// roughness). The model takes its noise once, as it is loaded, so each setting asked for is a copy
+/// of the model loaded beside the first (<see cref="WarmNoises"/>), about 120 MB each.</para>
 /// </summary>
 internal static class VoiceModel
 {
@@ -42,6 +46,17 @@ internal static class VoiceModel
 
     /// <summary>The designed rows that are not in the loaded table, and the speaker each is read by instead.</summary>
     private static Dictionary<int, int>? _standIns;
+
+    /// <summary>The file and folder the model was loaded from, for a copy read with another noise.</summary>
+    private static string? _loadedModel, _loadedDir;
+
+    /// <summary>
+    /// The model loaded again for each noise a voice asked for (<see cref="VoiceNoise"/>): the noise is
+    /// the model's, not the request's (the VITS reader takes only the speaker and the speed a call), so
+    /// each setting is a copy of its own, about 120 MB. Made the first time it is asked for; null where
+    /// it would not load, and the model's own read in its place.
+    /// </summary>
+    private static readonly Dictionary<VoiceNoise, OfflineTts?> _noisy = new();
 
     /// <summary>How the table was written for this run, for the log and <c>--voice-audit</c>: "copy", "shipped" (no design asked) or why not.</summary>
     public static string TableState { get; private set; } = "not loaded";
@@ -131,25 +146,32 @@ internal static class VoiceModel
         }
     }
 
+    /// <summary>The model at <paramref name="model"/> read with <paramref name="noise"/>.</summary>
+    private static OfflineTts Open(string model, string dir, VoiceNoise noise)
+    {
+        var cfg = new OfflineTtsConfig();
+        cfg.Model.Vits.Model = model;
+        cfg.Model.Vits.Tokens = Path.Combine(dir, "tokens.txt");
+        cfg.Model.Vits.DataDir = Path.Combine(dir, "espeak-ng-data");
+        // The noise cannot be changed per sentence through this API (it is the model's, not the
+        // request's): a voice that asks for another is read by another copy (_noisy).
+        cfg.Model.Vits.NoiseScale = noise.Scale;
+        cfg.Model.Vits.NoiseScaleW = noise.Width;
+        cfg.Model.Vits.LengthScale = 1f;
+        cfg.Model.NumThreads = Config.Voice.Threads;
+        cfg.Model.Provider = "cpu";
+        cfg.Model.Debug = 0;
+        cfg.MaxNumSentences = 1;
+        return new OfflineTts(cfg);
+    }
+
     private static bool Load(string model, string dir, Stopwatch sw, bool last)
     {
         try
         {
-            var cfg = new OfflineTtsConfig();
-            cfg.Model.Vits.Model = model;
-            cfg.Model.Vits.Tokens = Path.Combine(dir, "tokens.txt");
-            cfg.Model.Vits.DataDir = Path.Combine(dir, "espeak-ng-data");
-            // Piper's own defaults. The noise cannot be changed per sentence through this API
-            // (it is the model's, not the request's), so the minds differ by speaker, pace, pitch
-            // and colour instead.
-            cfg.Model.Vits.NoiseScale = 0.667f;
-            cfg.Model.Vits.NoiseScaleW = 0.8f;
-            cfg.Model.Vits.LengthScale = 1f;
-            cfg.Model.NumThreads = Config.Voice.Threads;
-            cfg.Model.Provider = "cpu";
-            cfg.Model.Debug = 0;
-            cfg.MaxNumSentences = 1;
-            _tts = new OfflineTts(cfg);
+            _tts = Open(model, dir, VoiceNoise.Piper);
+            _loadedModel = model;
+            _loadedDir = dir;
             if (Design == null) TableState = "shipped";
             Console.WriteLine($"[voice] model loaded in {sw.ElapsedMilliseconds} ms: {_tts.NumSpeakers} speakers at {_tts.SampleRate} Hz, {Config.Voice.Threads} thread(s).");
             Problem = null;
@@ -168,15 +190,52 @@ internal static class VoiceModel
 
     /// <summary>
     /// One phrase read by <paramref name="speaker"/> at <paramref name="speed"/> (1 is the model's
-    /// own pace), at <see cref="SampleRate"/>. Null when the model is not there.
+    /// own pace), with <paramref name="noise"/> (null: the model's own), at <see cref="SampleRate"/>.
+    /// Null when the model is not there.
     /// </summary>
-    public static float[]? Read(string text, int speaker, float speed)
+    public static float[]? Read(string text, int speaker, float speed, VoiceNoise? noise = null)
     {
         if (!Ensure()) return null;
-        var tts = _tts!;
+        var tts = noise is { } n && n != VoiceNoise.Piper ? Noisy(n) ?? _tts! : _tts!;
         if (_standIns != null && _standIns.TryGetValue(speaker, out int standIn)) speaker = standIn;
         int sid = Math.Clamp(speaker, 0, Math.Max(0, tts.NumSpeakers - 1));
         var audio = tts.Generate(text, speed, sid);
         return audio.Samples;
+    }
+
+    /// <summary>The model read with <paramref name="noise"/>, loaded the first time; null where it would not load.</summary>
+    private static OfflineTts? Noisy(VoiceNoise noise)
+    {
+        lock (Gate)
+        {
+            if (_noisy.TryGetValue(noise, out var tts)) return tts;
+            var sw = Stopwatch.StartNew();
+            try
+            {
+                tts = Open(_loadedModel!, _loadedDir!, noise);
+                Console.WriteLine($"[voice] the model read with noise {noise.Scale:0.###}/{noise.Width:0.###} loaded in {sw.ElapsedMilliseconds} ms.");
+            }
+            catch (Exception ex)
+            {
+                tts = null;
+                Console.WriteLine($"[voice] the model with noise {noise.Scale:0.###}/{noise.Width:0.###} would not load ({ex.GetType().Name}: {ex.Message}): its own is read instead.");
+            }
+            _noisy[noise] = tts;
+            return tts;
+        }
+    }
+
+    /// <summary>Loads the copies for <paramref name="noises"/> not loaded yet, so a voice that asks for one first does not wait for it.</summary>
+    public static void WarmNoises(IEnumerable<VoiceNoise> noises)
+    {
+        if (!Ensure()) return;
+        foreach (var n in noises.Distinct())
+            if (n != VoiceNoise.Piper) Noisy(n);
+    }
+
+    /// <summary>How many copies of the model are loaded: the model's own and one for each noise asked for.</summary>
+    public static int Copies
+    {
+        get { lock (Gate) return (_tts == null ? 0 : 1) + _noisy.Values.Count(t => t != null); }
     }
 }

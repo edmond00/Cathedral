@@ -1397,12 +1397,28 @@ height with a progress bar.
   clause (`Voices.Speak`'s index, the clause's place in its text, between 0.8 and 1.25 of the
   voice's own), a sentence's end bent down or up, and a tremor, a creak or a strain where it is
   strong. **The persona gives a standing mood** (`VoiceMood`, one for each emotion humor, from the
-  humors its triggers produce and its temper), laid over the delivery as far as it is strong: a
-  mind that rages is heard angry whatever it says. It follows the persona and never the moment
-  (the developer's choice, over a mood that followed what was happening); a third of the minds have
-  none and are heard by their delivery alone, and fear and anger are as strong as the others.
-  `--voice-audit` checks every organ has a family and colours, every mind a free row, and the rows
-  written (finite, apart). **Every mind then goes through one shared inner-voice
+  humors its triggers produce and its temper), laid over the delivery as far as it is strong, and
+  never under 0.6 of it (`MoodStrengthFloor`: at 0.35 two thirds of the minds in a mood were heard
+  as in none): a mind that rages is heard angry whatever it says. The mood does three things: the
+  delivery and colours of its preset (`MindVoiceDesign.Presets`); a move of the mind's own speaker
+  on the five traits (`SpeakerShift`, applied **after** the base speaker is chosen, so the same
+  person is heard in the mood, not another); and the noise the model reads with (`Noise`: steady
+  for calm, sadness and hardening, rough for anger and craving, halting for fear, shame and sickness;
+  gladness the model's own, since a rough noise and a chorus made glad minds lose a quarter of their
+  words). **The noise is the model's, not the request's** (the VITS reader takes the speaker and
+  the speed a call, nothing else), so each of the three is a copy of the model loaded beside the
+  first (`VoiceModel.Noisy`, about 120 MB each: a render peaks at 708 MB with them, 342 without),
+  loaded by `Voices.Warm` in the background; keep the noises few. It follows the persona and never
+  the moment (the developer's choice, over a mood that followed what was happening); a third of the
+  minds have none and are heard by their delivery alone, and fear and anger are as strong as the
+  others. **A broken persona catches on its words**: the stutter (a grain repeated) and the holes
+  (`Colour.Stutter`, `Colour.Dropout`) are lent by `MindVoiceDesign.BrokenMinds` and nothing else,
+  by type, a degree each (dread, rage and blood lust come apart; superstition, gold fever, rote and
+  armoured wrath catch). The eyes, the teeth, the tail and the old memory once lent them, and a
+  third of the minds stuttered; the developer asked for it to mean a mind not whole.
+  `--voice-audit` checks every organ has a family and colours, every mind a free row, the rows
+  written (finite, apart), every broken type a mind of the registry, and no mind but a broken one
+  catching on its words. **Every mind then goes through one shared inner-voice
   bus** (`InnerVoice.Bus`), which is what puts a voice inside the head rather than in the room. Round
   the voice: a whisper of the same words, decorrelated between the ears so it sits round the head;
   the mind's echo; a closed space the size of a skull; the room played backwards, **swelling into
@@ -1410,8 +1426,10 @@ height with a progress bar.
   and a tone heard from inside (a low shelf up, a high shelf down); under it, a **ghost** an octave
   down. The layers round the voice are pushed down while a word is spoken, each by a duck of its own,
   and the whisper and the space are kept under the words. One number sets all of it,
-  `Config.Voice.Inner` (1.75; 0 to 3, 0 being the bus as first made, `--voice-inner <x>` for one run;
-  2 was heard as right but a little strong).
+  `Config.Voice.Inner` (1.5; 0 to 3, 0 being the bus as first made, `--voice-inner <x>` for one run;
+  2 was heard as right but a little strong, 1.75 as right, and it was lowered a little for the
+  words), **times how far inside the head the persona sits** (`MindVoiceDesign.Inward`, 1 to 1.5:
+  the unearthly, the hidden, the dark, the dead and the sacred further in; most minds 1).
   Two lessons are in it. With every layer ducked by 0.8 the voice was a dry, practically mono voice
   whenever it spoke (L-R correlation 0.994), and a mind with few colours of its own sounded like
   somebody standing in the room. Keeping the stereo layers under the words did not cure it (heard at
