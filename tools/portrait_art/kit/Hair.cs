@@ -29,17 +29,19 @@ public sealed class HairPlan
     public Vector3 CapC, CapR;
     public float Front, Recede, Bald, Part, Len, Width, Flare, Sway, Freq, Phase;
     public bool Slick, HasBack, HasCurtains, HasFringe;
+    /// <summary>Cut level all round (a bowl), not hanging in points.</summary>
+    public bool Blunt;
     public int FringeKind;
     public float FringeLen, FringeSide;
     public int Beard; // 0 none, 1 stubble, 2 full, 3 moustache, 4 goatee
     float _curl;
 
     static readonly (string name, int m, int f)[] StraightStyles =
-        { ("cropped", 30, 8), ("bob", 6, 22), ("long", 12, 35), ("slicked", 20, 10), ("shorn", 18, 8), ("veil", 4, 17) };
+        { ("cropped", 30, 8), ("bob", 6, 22), ("long", 12, 35), ("slicked", 20, 10), ("shorn", 18, 8), ("veil", 4, 17), ("bowl", 14, 10), ("tonsure", 12, 0) };
     static readonly (string name, int m, int f)[] WavyStyles =
-        { ("tousled", 30, 12), ("shoulder waves", 20, 30), ("long waves", 10, 35), ("swept", 30, 13) };
+        { ("tousled", 30, 12), ("shoulder waves", 20, 30), ("long waves", 10, 35), ("swept", 30, 13), ("bowl", 10, 6), ("tonsure", 10, 0) };
     static readonly (string name, int m, int f)[] CurlyStyles =
-        { ("cropped curls", 35, 12), ("cloud", 25, 30), ("ringlets", 10, 38), ("coils", 30, 20) };
+        { ("cropped curls", 35, 12), ("cloud", 25, 30), ("ringlets", 10, 38), ("coils", 30, 20), ("tonsure", 8, 0) };
 
     public static HairPlan Of(Genome g, Shape s, HumanArgs a)
     {
@@ -78,6 +80,11 @@ public sealed class HairPlan
             case "cropped curls": vol = 0.1f + 0.05f * g.HairVol; break;
             case "coils": vol = 0.05f; h.HasFringe = false; break;
             case "cloud": vol = 0.38f + 0.25f * g.HairVol; h.HasFringe = false; h.HasBack = true; h.Len = 0.7f + 0.5f * g.HairLen; h.Width = 0.5f; h.Flare = 0.2f; break;
+            // The cut of a page or a squire: a level fringe at the brow, the rest level just under the ears.
+            case "bowl": vol = 0.1f + 0.03f * g.HairVol; h.HasBack = true; h.HasCurtains = true; h.Blunt = true; h.Len = 0.62f + 0.18f * g.HairLen; h.Width = 0.2f; h.Flare = 0;
+                h.HasFringe = true; h.FringeKind = 0; h.FringeLen = 0.75f + 0.25f * g.FringeLen; h.Part = 0; break;
+            // A monk's corona: the crown shaven, a ring of short hair left round it, a level fringe.
+            case "tonsure": vol = 0.035f; h.Bald = MathF.Max(h.Bald, 0.26f + 0.08f * g.HairVol); h.HasFringe = g.Fringe; h.FringeKind = 0; h.FringeLen = 0.3f; break;
             case "ringlets": h.HasBack = true; h.HasCurtains = true; h.Len = 2.0f + 1.0f * g.HairLen; h.Width = 0.3f; h.Flare = 0.3f; vol = 0.16f; break;
         }
         // Thinner with age: the volume goes before the colour does.

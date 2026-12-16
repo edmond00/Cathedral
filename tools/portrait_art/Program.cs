@@ -10,6 +10,12 @@ using Cathedral.Game.PortraitArt;
 // dotnet run -c Release -- ages <out.json> <spec> [seeds=1-4] [steps=young,adult,old] [grey]
 //   One sitter a row, older along it: the same seed with only the age changed.
 // dotnet run -c Release -- beast <out.json> <species|all> [seeds=1-4] [size=80x80]
+//
+// Switches for comparing the flat sitter with and without what the second pass added:
+//   PA_OFF=grain,glitch,frame,quirks,invert,strange   turn those off (strange: the seeded uncanny touches)
+//   PA_FRAME=PointedArch|RoundArch|Trefoil|Tondo|Quatrefoil|Border|Legend|None   force a frame
+//   PA_QUIRK=Teeth+UnevenEyes   force these small wrongnesses (Quirk enum) in place of the drawn ones
+//   RENDER=sculpt   the earlier shaded generator
 
 string mode = args.Length > 0 ? args[0] : "human";
 string outPath = args.Length > 1 ? args[1] : "portraits.json";
