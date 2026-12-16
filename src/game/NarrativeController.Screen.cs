@@ -47,9 +47,11 @@ public partial class NarrativeController
     /// Whether something holds the screen: a mind at work, a text being read, a roll, the hours
     /// passing, somebody walking, a result. Nothing on the map answers a click meanwhile.
     /// </summary>
-    private bool Busy => _error != null || _loading != null || _previewSession.IsActive || _dice.IsVisible
-                      || _timeBox.IsVisible || _walk != null || _result != null || _sceneOpen != null
-                      || _shift != null || _routinePlay != null;
+    private bool Busy => Reading ? ReadBusy : BusyNow;
+
+    private bool BusyNow => _error != null || _loading != null || _previewSession.IsActive || _dice.IsVisible
+                         || _timeBox.IsVisible || _walk != null || _result != null || _sceneOpen != null
+                         || _shift != null || _routinePlay != null;
 
     // ── Each tick ────────────────────────────────────────────────────────────
 
@@ -102,43 +104,47 @@ public partial class NarrativeController
         AdvanceWalk();
         AdvanceShift();
         AdvanceRoutine();
-        // A card's picture is drawn once the scene box has shown it whole, when the box opens at all.
-        _map.StripShown = SceneOpensBySelf ? StripShown : null;
-        _overlay.Frame = BuildFrame();
-        _map.HoverCard = Busy || SpentBoxUp ? null : _hoveredCard;
-        // The way pointed at — by its symbol, by a node of its tree, or along its line — is lit whole.
-        // Only a way that answers: a symbol a click would observe, or the tree of an observed one.
-        _map.LitWay = Busy ? null : _hovered switch
+        // The frame is read once, and the map painted from that reading.
+        using (ReadFrame())
         {
-            WaySymbol way when IsEnabled(way) => way.Key,
-            NodeSymbol { Node: var over } => WayKeyOf(over.ElementNode),
-            // What a node of a way's tree offers lights the way too: the light runs from it down
-            // the branch and the trunk, through the root to where the line leaves the card, and on.
-            StubSymbol stub => WayKeyOf(stub.Element.ElementNode),
-            MeansSymbol means => WayKeyOf(means.Thought.ElementNode),
-            ToolSymbol tool => WayKeyOf(tool.Act.ElementNode),
-            ContentSymbol content => WayKeyOf(content.Container.ElementNode),
-            KnotSymbol knot => WayKeyOf(knot.Root),
-            _ => null,
-        };
+            // A card's picture is drawn once the scene box has shown it whole, when the box opens at all.
+            _map.StripShown = SceneOpensBySelf ? StripShown : null;
+            _overlay.Frame = BuildFrame();
+            _map.HoverCard = Busy || SpentBoxUp ? null : _hoveredCard;
+            // The way pointed at — by its symbol, by a node of its tree, or along its line — is lit whole.
+            // Only a way that answers: a symbol a click would observe, or the tree of an observed one.
+            _map.LitWay = Busy ? null : _hovered switch
+            {
+                WaySymbol way when IsEnabled(way) => way.Key,
+                NodeSymbol { Node: var over } => WayKeyOf(over.ElementNode),
+                // What a node of a way's tree offers lights the way too: the light runs from it down
+                // the branch and the trunk, through the root to where the line leaves the card, and on.
+                StubSymbol stub => WayKeyOf(stub.Element.ElementNode),
+                MeansSymbol means => WayKeyOf(means.Thought.ElementNode),
+                ToolSymbol tool => WayKeyOf(tool.Act.ElementNode),
+                ContentSymbol content => WayKeyOf(content.Container.ElementNode),
+                KnotSymbol knot => WayKeyOf(knot.Root),
+                _ => null,
+            };
 
-        // A walk to another area waits for the tree that stood here to go back into its base, and
-        // the tree there grows once the member stands in it.
-        _overlay.HoldTree = _walk != null || _shift != null || _routinePlay != null || _pendingRoutine != null;
-        // The tree grows while the map has the screen, and waits under any box held over it — but
-        // goes back in while a walk waits for it.
-        _overlay.GrowthPaused = (Busy || _dice.IsVisible || _timeBox.IsVisible || _walk != null
-                                 || _previewSession.IsActive || _loading != null)
-                                && !((_walk != null || _shift is { Passing: false } || _routinePlay is { Started: false }) && _overlay.Withering);
+            // A walk to another area waits for the tree that stood here to go back into its base, and
+            // the tree there grows once the member stands in it.
+            _overlay.HoldTree = _walk != null || _shift != null || _routinePlay != null || _pendingRoutine != null;
+            // The tree grows while the map has the screen, and waits under any box held over it — but
+            // goes back in while a walk waits for it.
+            _overlay.GrowthPaused = (Busy || _dice.IsVisible || _timeBox.IsVisible || _walk != null
+                                     || _previewSession.IsActive || _loading != null)
+                                    && !((_walk != null || _shift is { Passing: false } || _routinePlay is { Started: false }) && _overlay.Withering);
 
-        // The map is always what is drawn; everything else is a box over it.
-        if (_walk is { } walk)
-        {
-            var step = walk.Steps[walk.Shown];
-            _ui.RenderMap(_map, _scene, step.Here, Period, _overlay, (step.X, step.Y), WalkWithheld());
+            // The map is always what is drawn; everything else is a box over it.
+            if (_walk is { } walk)
+            {
+                var step = walk.Steps[walk.Shown];
+                _ui.RenderMap(_map, _scene, step.Here, Period, _overlay, (step.X, step.Y), WalkWithheld());
+            }
+            else
+                _ui.RenderMap(_map, _scene, _pov.Where, Period, _overlay);
         }
-        else
-            _ui.RenderMap(_map, _scene, _pov.Where, Period, _overlay);
         // The legend lies on the map while the map is what is read: under a box, or while the reading
         // box at the foot holds what the pointer is over, it is not drawn at all. Nor in the
         // childhood, whose screen is the first a player meets and is kept to the memory alone.
@@ -262,10 +268,13 @@ public partial class NarrativeController
             showNoeticPoints: !InOpeningPhase, trespassing: Exploring ? IsTrespassing : null);
         var hovered = _hovered;
         _hovered = null;
-        _overlay.Frame = BuildFrame();
-        _hovered = hovered;
-        _map.LitWay = null;
-        _ui.RenderMap(_map, _scene, _pov.Where, Period, _overlay);
+        using (ReadFrame())
+        {
+            _overlay.Frame = BuildFrame();
+            _hovered = hovered;
+            _map.LitWay = null;
+            _ui.RenderMap(_map, _scene, _pov.Where, Period, _overlay);
+        }
         _ui.RenderStatusBar(SceneInfoLine());
     }
 
@@ -329,10 +338,12 @@ public partial class NarrativeController
     /// <summary>Reads off the game everything the overlay draws this frame.</summary>
     private MapFrame BuildFrame()
     {
+        using var reading = ReadFrame();
         _frameConfrontation = ConfrontationOf(Mind);
         _frameConfronted = ConfrontedMinds.Select(m => m.Member).ToHashSet();
         _frameReach = Reach(Mind).ToDictionary(r => r.Key.Id, r => r.Value.Count);
         _frameReach[_pov.Where.Id] = 0;
+        FrameStateChanged();
 
         var frame = new MapFrame
         {
@@ -423,7 +434,7 @@ public partial class NarrativeController
         // What is not yet observed, in every area, each thing with the mind that would look at it:
         // what stands in a place nobody has been to is shown too, and answers no click until a
         // known way leads there. What a mind turned from stays, spent.
-        foreach (var area in _scene.AllAreas)
+        foreach (var area in SceneAreas)
         {
             var tray = Card(area).Tray;
             foreach (var (anchor, kind, known) in Unobserved(area))
@@ -751,6 +762,7 @@ public partial class NarrativeController
     /// </summary>
     private void UpdateMapLabel()
     {
+        using var reading = ReadFrame();
         var label = Busy ? null
                   : _map.LabelAt(_lastMouseX, _lastMouseY, tag => LabelFor((MapSymbol)tag),
                                  card => CanWalkTo(card) ? new($"walk to {NeutralNarration.AreaPhrase(card.DisplayName)}", true) : null);
