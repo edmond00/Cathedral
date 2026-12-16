@@ -143,8 +143,10 @@ public sealed class LocationMap
     /// Rows left above a card of the narration's map for the tree growing from it. It was 9, and a
     /// tree of four or five observations had to be packed into the seven rows over the card, its
     /// branches a row apart and their links climbing side by side; the map pans, so room is cheap.
+    /// It was 14 next, and a dozen observations with their thoughts still did not fit in the twelve
+    /// rows over the card: what did not was forced in, icons standing on icons.
     /// </summary>
-    internal const int TreeRoom = 14;
+    internal const int TreeRoom = 20;
     private int AreaPitchY => BoxH + (Narration ? TreeRoom : 4);
     private int SectionPadX => Narration ? 2 : 4;
     private int SectionPadTop => Narration ? 2 : 3;
@@ -305,6 +307,13 @@ public sealed class LocationMap
     private readonly Dictionary<Area, Known> _paintedKnown = new();
     private readonly Dictionary<Link, Known> _paintedLinkKnown = new();
     private Link?[] _lineAt = Array.Empty<Link?>();
+
+    // The canvas a paint fills, kept from one paint to the next and cleared at the start of each:
+    // made afresh, arrays the size of the canvas were megabytes of garbage a second at ten paints
+    // a second. What a paint returns is read before the next one starts.
+    private char[] _paintGlyphs = Array.Empty<char>();
+    private Vector4[] _paintFgs = Array.Empty<Vector4>(), _paintBgs = Array.Empty<Vector4>();
+    private Known[] _paintKnown = Array.Empty<Known>();
     private Area? _paintedHere;
 
     // The half cells drawn over the map (MapCanvas.PutHalf): four to a canvas cell, in reading
@@ -634,10 +643,18 @@ public sealed class LocationMap
                                                         .ToDictionary(g => g.Key, g => g.ToList());
         var grid = _overlay ?? _grid;
         int w = _canvasW, h = _canvasH;
-        var glyphs = new char[w * h];
-        var fgs = new Vector4[w * h];
-        var bgs = new Vector4[w * h];
+        if (_paintGlyphs.Length != w * h)
+        {
+            _paintGlyphs = new char[w * h];
+            _paintFgs = new Vector4[w * h];
+            _paintBgs = new Vector4[w * h];
+            _paintKnown = new Known[w * h];
+        }
+        var glyphs = _paintGlyphs;
+        var fgs = _paintFgs;
+        var bgs = _paintBgs;
         Array.Fill(glyphs, ' ');
+        Array.Clear(fgs);
         Array.Fill(bgs, Canvas);
         if (_fineOn.Length != w * h)
         {
@@ -673,8 +690,10 @@ public sealed class LocationMap
 
         // A cell is as known as the best-known line through it: a trunk the party walked stays lit
         // where an unknown branch leaves it.
-        var cellKnown = new Known[w * h];
-        _lineAt = new Link?[w * h];
+        var cellKnown = _paintKnown;
+        Array.Clear(cellKnown);
+        if (_lineAt.Length != w * h) _lineAt = new Link?[w * h];
+        else Array.Clear(_lineAt);
         _paintedLinkKnown.Clear();
         foreach (var link in _links.Concat(_overlayLinks))
         {

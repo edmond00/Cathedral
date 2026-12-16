@@ -168,12 +168,20 @@ public sealed class ThoughtNode
     public bool OffersTools => IsWaitingAct || IsAwaitingTool;
 
     /// <summary>This node and everything under it, parents first.</summary>
+    /// <remarks>
+    /// Walked with a stack of its own: nested iterators cost a step through every level above a
+    /// node for each node, and the map walks the trees many times a frame.
+    /// </remarks>
     public IEnumerable<ThoughtNode> SelfAndDescendants()
     {
-        yield return this;
-        foreach (var child in _children)
-            foreach (var n in child.SelfAndDescendants())
-                yield return n;
+        var pending = new Stack<ThoughtNode>();
+        pending.Push(this);
+        while (pending.Count > 0)
+        {
+            var node = pending.Pop();
+            yield return node;
+            for (int i = node._children.Count - 1; i >= 0; i--) pending.Push(node._children[i]);
+        }
     }
 
     /// <summary>

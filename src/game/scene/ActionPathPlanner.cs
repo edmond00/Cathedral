@@ -97,6 +97,12 @@ public static class ActionPathPlanner
         typeof(SitAndWaitVerb), typeof(HideAndWaitVerb), typeof(AskToBeLedVerb),
     };
 
+    /// <summary>Whether <paramref name="verb"/> is one of <see cref="TransitVerbTypes"/>: asked of every action a search meets, so answered once a type.</summary>
+    public static bool IsTransit(Verb verb)
+        => _transitTypes.GetOrAdd(verb.GetType(), type => TransitVerbTypes.Any(t => t.IsAssignableFrom(type)));
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, bool> _transitTypes = new();
+
     private readonly record struct State(Guid Area, TimePeriod When, string? Tool, string? Leave = null);
 
     private static readonly Dictionary<(Scene, Guid, TimePeriod, string, string), ActionPath?> _cache = new();
@@ -111,6 +117,15 @@ public static class ActionPathPlanner
     private static readonly Dictionary<(Scene, Guid, TimePeriod, string?, PartyMember, Verb), IReadOnlyList<VerbAction>[]> _expanded = new();
     private static readonly Dictionary<(Scene, Guid, TimePeriod), IReadOnlyList<Element>> _elements = new();
 
+    /// <summary>
+    /// What <see cref="Offered"/> yields at a standing for every verb of the scene, in its order, kept
+    /// as the expansions are. Every search that looks for an implement walks every verb of every
+    /// element at each standing it meets — a hundred verbs, most offering nothing — and the searches
+    /// of one phase meet the same standings again and again. Kept with the verbs it was read for,
+    /// and used only while the scene still holds the same ones.
+    /// </summary>
+    private static readonly Dictionary<(Scene, Guid, TimePeriod, string?, PartyMember), (Verb[] Verbs, List<VerbAction> Actions)> _offered = new();
+
     /// <summary>Where each kept transit action leaves the body — the same action object, so read once.</summary>
     private static readonly Dictionary<VerbAction, List<(Area Area, TimePeriod When)>> _destinations = new(ReferenceEqualityComparer.Instance);
 
@@ -122,6 +137,7 @@ public static class ActionPathPlanner
         _reach.Clear();
         _expanded.Clear();
         _elements.Clear();
+        _offered.Clear();
         _destinations.Clear();
     }
 
@@ -131,6 +147,25 @@ public static class ActionPathPlanner
     /// element, and within one element verb by verb — so the first goal met is the one it always was.
     /// </summary>
     private static IEnumerable<VerbAction> Offered(Scene scene, PoV here, PartyMember actor, IReadOnlyList<Verb> verbs)
+    {
+        // A search's own short list of verbs is its own, and is walked as it is.
+        if (!ReferenceEquals(verbs, scene.Verbs)) return Expanded(scene, here, actor, verbs);
+        var key = (scene, here.Where.Id, here.When, here.PlannedLeave, actor);
+        if (_offered.TryGetValue(key, out var kept) && SameVerbs(kept.Verbs, verbs)) return kept.Actions;
+        var actions = Expanded(scene, here, actor, verbs).ToList();
+        _offered[key] = (verbs.ToArray(), actions);
+        return actions;
+    }
+
+    private static bool SameVerbs(Verb[] kept, IReadOnlyList<Verb> verbs)
+    {
+        if (kept.Length != verbs.Count) return false;
+        for (int i = 0; i < kept.Length; i++)
+            if (!ReferenceEquals(kept[i], verbs[i])) return false;
+        return true;
+    }
+
+    private static IEnumerable<VerbAction> Expanded(Scene scene, PoV here, PartyMember actor, IReadOnlyList<Verb> verbs)
     {
         var at = (scene, here.Where.Id, here.When);
         if (!_elements.TryGetValue(at, out var elements)) _elements[at] = elements = scene.ViewElements(here);
@@ -149,7 +184,10 @@ public static class ActionPathPlanner
         }
         for (int e = 0; e < elements.Count; e++)
             for (int v = 0; v < verbs.Count; v++)
-                foreach (var action in perVerb[v][e]) yield return action;
+            {
+                var actions = perVerb[v][e];
+                for (int i = 0; i < actions.Count; i++) yield return actions[i];
+            }
     }
 
     /// <summary>
@@ -226,6 +264,9 @@ public static class ActionPathPlanner
     {
         var goalVerbs = scene.Verbs.Where(will.Wants).ToList();
         if (goalVerbs.Count == 0) return null;
+        // Every action a search meets is of a scene verb, and the will wants none whose verb it does
+        // not want: those are passed over before the targets are asked.
+        var goalSet = new HashSet<Verb>(goalVerbs, ReferenceEqualityComparer.Instance);
 
         // Unarmed, every implement counts as in hand: nothing is fetched, and the click asks for the tool.
         bool Holds(Verb verb, string? acquired, VerbAction? view = null)
@@ -238,8 +279,7 @@ public static class ActionPathPlanner
                               .SelectMany(ToolIdsFor).ToHashSet();
 
         // A transit verb that itself needs an implement is walked only with one already in hand.
-        var transit = scene.Verbs.Where(v => TransitVerbTypes.Any(t => t.IsInstanceOfType(v))
-                                          && (!v.RequiresTool || Holds(v, null)));
+        var transit = scene.Verbs.Where(v => IsTransit(v) && (!v.RequiresTool || Holds(v, null)));
         // Asking a master for the use of a workshop is a step on the way too: it opens a conversation,
         // which the planner otherwise never passes, but its success is known in advance — the leave —
         // and that is all a crafting will needs of it. The supposed leave rides in the search state.
@@ -291,7 +331,8 @@ public static class ActionPathPlanner
                 // and neither it nor an implement lifted on the way is a way a will plans.
                 if (intrusion && action.Verb is UseStationVerb) continue;
 
-                if (IsGoal(will, action, actor) && (!action.Verb.RequiresTool || Holds(action.Verb, s.Tool, action)))
+                if (goalSet.Contains(action.Verb) && IsGoal(will, action, actor)
+                    && (!action.Verb.RequiresTool || Holds(action.Verb, s.Tool, action)))
                 {
                     int index = will.IndexOf(action);
                     if (best == null || index < best.Value.Index) best = (index, s, action);
@@ -305,7 +346,7 @@ public static class ActionPathPlanner
                 if (action.Verb is AskToUseWorkshopVerb && action.Variant is string workshop && s.Leave == null)
                     Push(s with { Leave = workshop }, action);
 
-                if (!TransitVerbTypes.Any(t => t.IsInstanceOfType(action.Verb))) continue;
+                if (!IsTransit(action.Verb)) continue;
 
                 if (!_destinations.TryGetValue(action, out var ends))
                     _destinations[action] = ends = Destinations(scene, here, actor, action).ToList();
@@ -420,7 +461,7 @@ public static class ActionPathPlanner
                 return new ActionPath(rest.Steps.Prepend(new PathStep(action)).ToList(),
                                       rest.ToolStep < 0 ? -1 : rest.ToolStep + 1, rest.Target);
 
-        foreach (var action in actions.Where(a => TransitVerbTypes.Any(t => t.IsInstanceOfType(a.Verb))))
+        foreach (var action in actions.Where(a => IsTransit(a.Verb)))
             foreach (var (area, when) in Destinations(scene, pov, actor, action))
                 if (Plan(scene, new PoV(area, when) { PlannedLeave = pov.PlannedLeave }, actor, will) is { } rest && rest.Steps.Count == path.Steps.Count - 1)
                     return new ActionPath(rest.Steps.Prepend(new PathStep(action, SettledOf(action, when))).ToList(),

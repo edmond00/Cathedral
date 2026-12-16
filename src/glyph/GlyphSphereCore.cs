@@ -1043,8 +1043,11 @@ namespace Cathedral.Glyph
                 && _hiddenFrames++ % HiddenDrawInterval != 0)
                 return;
 
-            // Update instances for dynamic color changes (hover highlighting)
-            UpdateInstanceBuffer();
+            // Update instances for dynamic color changes (hover highlighting). Only for a frame that
+            // draws the world: nothing else reads them, and the narration, the menus over it and the
+            // sky hide it for minutes at a time while a whole sphere of instances was refilled every
+            // frame. The first frame that draws it again fills them before it does.
+            if (WorldRenderEnabled) UpdateInstanceBuffer();
 
             // --record: the frame is resolved into the recorder's target instead of the window, so it
             // can be read back whether or not the window is ever shown. 0 (the window) otherwise.
@@ -1730,15 +1733,30 @@ namespace Cathedral.Glyph
             return _camera.GetViewMatrix();
         }
 
+        private readonly List<(Vertex v, int index)> _worldInstanceVertices = new();
+        private readonly List<(Vertex v, int index)> _uiInstanceVertices = new();
+        private float[] _worldInstanceData = Array.Empty<float>();
+        private float[] _uiInstanceData = Array.Empty<float>();
+
+        /// <summary>A kept array of at least <paramref name="length"/> floats: only its first <paramref name="length"/> are filled and sent.</summary>
+        private static float[] InstanceArray(ref float[] kept, int length)
+        {
+            if (kept.Length < length) kept = new float[length];
+            return kept;
+        }
+
         private void UpdateInstanceBuffer()
         {
             // The atlas's UVs depend on how many glyphs it holds, so it is brought up to date before
             // any instance reads them, and therefore before the frame binds its texture.
             if (_glyphAtlasStale) RebuildGlyphAtlas(currentGlyphSet);
 
-            // Separate world and UI vertices
-            var worldVertices = new List<(Vertex v, int index)>();
-            var uiVertices = new List<(Vertex v, int index)>();
+            // Separate world and UI vertices. The lists and the arrays are kept from one frame to the
+            // next: made afresh they were megabytes of garbage a frame for a sphere of 40,000 glyphs.
+            var worldVertices = _worldInstanceVertices;
+            var uiVertices = _uiInstanceVertices;
+            worldVertices.Clear();
+            uiVertices.Clear();
             
             for (int i = 0; i < vertices.Count; i++)
             {
@@ -1754,7 +1772,7 @@ namespace Cathedral.Glyph
             // Fill world buffer
             if (worldInstanceCount > 0)
             {
-                float[] worldData = new float[worldInstanceCount * 18];
+                float[] worldData = InstanceArray(ref _worldInstanceData, worldInstanceCount * 18);
                 for (int i = 0; i < worldInstanceCount; i++)
                 {
                     var (v, vertexIndex) = worldVertices[i];
@@ -1762,13 +1780,13 @@ namespace Cathedral.Glyph
                 }
                 
                 GL.BindBuffer(BufferTarget.ArrayBuffer, instanceVbo);
-                GL.BufferSubData(BufferTarget.ArrayBuffer, IntPtr.Zero, worldData.Length * sizeof(float), worldData);
+                GL.BufferSubData(BufferTarget.ArrayBuffer, IntPtr.Zero, worldInstanceCount * 18 * sizeof(float), worldData);
             }
             
             // Fill UI buffer
             if (uiInstanceCount > 0)
             {
-                float[] uiData = new float[uiInstanceCount * 18];
+                float[] uiData = InstanceArray(ref _uiInstanceData, uiInstanceCount * 18);
                 for (int i = 0; i < uiInstanceCount; i++)
                 {
                     var (v, vertexIndex) = uiVertices[i];
@@ -1776,7 +1794,7 @@ namespace Cathedral.Glyph
                 }
                 
                 GL.BindBuffer(BufferTarget.ArrayBuffer, uiInstanceVbo);
-                GL.BufferSubData(BufferTarget.ArrayBuffer, IntPtr.Zero, uiData.Length * sizeof(float), uiData);
+                GL.BufferSubData(BufferTarget.ArrayBuffer, IntPtr.Zero, uiInstanceCount * 18 * sizeof(float), uiData);
             }
             
             GL.BindBuffer(BufferTarget.ArrayBuffer, 0);
