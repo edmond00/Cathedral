@@ -2616,6 +2616,13 @@ the surplus reads as litter. Duplicates count toward the eight and not toward th
 butchered like anything else** — meat, offal, bone, skull, hair — and their belongings are the
 separate PoI beside the body, because that is grabbed and this is cut.
 
+**Anybody may think of cutting, and every body rewards three senses.** `cut` is plainness 1 in
+`VerbProfiles`, ordinary work like `gather`: at 0 two thinking minds in the game thought of cutting
+meat and none of cutting a hide, so a kill usually offered nothing. And `CorpsePointOfInterest` sets
+its own `Senses` (examine, contemplate, smell; a body makes no sound), in the constructor so that no
+route to a corpse can leave it out. `cli/system/corpse_thought_and_senses.cli`, under `--fit`: without
+it the playground offers every act, and no script can see either fault.
+
 **The parts are one general vocabulary, and nothing in it names a species** (`BodyPartItem`, in
 `src/game/narrative/items/corpse/BodyPartItems.cs`). A wolf, a cow and a man all give up `Meat` and
 `Bone`. What makes a bear a bear is *which* parts and *how many* — a skull and two claws — never a
