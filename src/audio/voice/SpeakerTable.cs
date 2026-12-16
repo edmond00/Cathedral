@@ -137,10 +137,15 @@ internal static class SpeakerTable
     /// </summary>
     public static string WriteCopy(string model, Place at, IReadOnlyList<DesignedSpeaker> rows)
     {
-        // FNV-1a over the model's length, the table's place and every number written.
+        // FNV-1a over the model's length, the table's place and every number written. The length is
+        // the model's own where the path is a link to it: a link's is its own, and a model linked
+        // into a second checkout made a different name, and a fresh copy at every start.
+        var info = new FileInfo(model);
+        if (info.LinkTarget != null && info.ResolveLinkTarget(true) is FileInfo real) info = real;
+        long size = info.Length;
         ulong h = 14695981039346656037UL;
         void Mix(ReadOnlySpan<byte> b) { foreach (var x in b) { h ^= x; h *= 1099511628211UL; } }
-        Mix(BitConverter.GetBytes(new FileInfo(model).Length));
+        Mix(BitConverter.GetBytes(size));
         Mix(BitConverter.GetBytes(at.Offset));
         foreach (var r in rows.OrderBy(r => r.Row))
         {
@@ -150,7 +155,6 @@ internal static class SpeakerTable
         string dir = CacheFolder;
         Directory.CreateDirectory(dir);
         string path = Path.Combine(dir, $"minds-{h:x16}.onnx");
-        long size = new FileInfo(model).Length;
         if (!(File.Exists(path) && new FileInfo(path).Length == size))
         {
             string tmp = path + $".{Environment.ProcessId}.tmp";

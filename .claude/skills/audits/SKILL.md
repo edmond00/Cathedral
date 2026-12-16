@@ -779,10 +779,16 @@ past them is read by its base speaker, a voice another mind may share), and — 
 is there — a written row with a number that is not finite, a row of the screened pool overwritten,
 or two minds' rows nearer than 1.0 (one voice). It lists every mind's voice — its row, base, strangeness,
 target on the five traits, speed, pitch, mood and its strength, the noise it is read with, how
-broken it is and how far inward, pace, pauses, drift, the bend at a sentence's end, colours, echo —
-then how the moods are shared out, the noises (each a copy of the model), the broken minds and the
+broken it is and how far inward, its rare voice, pace, pauses, drift, the bend at a sentence's end, colours, echo —
+then how the moods are shared out, the noises (each a copy of the model), the broken and rare minds and the
 spread of `Inward`, and how far the rows lie from their bases and from each other. It fails a mind
-that stutters or drops out without being one of `MindVoiceDesign.BrokenMinds`. Headless, a few seconds. A new organ needs a row in
+that stutters or drops out without being one of `MindVoiceDesign.BrokenMinds`. The rare voices
+(`MindVoiceDesign.RareMinds`: backwards, chant, many voices, possession, worn tape, underground,
+whisper only) are a few minds' each, and it fails a rare or broken type that is no mind of the
+registry, a mind both rare and broken, a reverse, chant or wear colour on any mind but its rare
+voice's (or missing from one), a chant that is not the first colour, many voices with fewer than two
+speakers, and a possessor missing, on another mind, or itself rare or broken; each line says
+`rare=`. Headless, a few seconds. A new organ needs a row in
 `MindVoices.Families` and `MindVoices.OrganColours`; a new mind needs nothing (its row of the fit
 tables is its temper).
 

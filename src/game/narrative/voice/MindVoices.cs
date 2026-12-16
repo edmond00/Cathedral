@@ -87,7 +87,12 @@ public static class MindVoices
                     if (used.Add(c.Kind)) colours.Add(c);
         // The temper's, the mood's and a broken mind's after the organs', even of a kind the organs
         // lend too: a mind strained by its arms and by its wrath is strained twice, as it was heard.
+        // A chant clears what would double or smear its one note (it brings its own fifth and stone).
+        if (design.Rare == RareVoice.Chant) colours.RemoveAll(c => c.Kind is Colour.Layer or Colour.Swell or Colour.Taps);
         colours.AddRange(design.Colours);
+        // The chant follows the voice's own pitch, so it goes before anything that doubles or smears it.
+        int chant = colours.FindIndex(c => c.Kind == Colour.Chant);
+        if (chant > 0) { var c = colours[chant]; colours.RemoveAt(chant); colours.Insert(0, c); }
 
         float echo = 160 + H(id, "echo") % 141;
         // How strong the shared bus is (Config.Voice.Inner, 1.5 by default), times how far inside the
@@ -98,6 +103,35 @@ public static class MindVoices
         // speaker come in: the breath (what costs the most words, so it rises slowest), the swell,
         // and the ghost (which costs none).
         float k = Math.Max(0f, Cathedral.Config.Voice.Inner) * design.Inward;
+        // Many voices: its own, then other minds' across the range of pitch, a clause each, each at
+        // its own pitch. Possession: the mind furthest from it in pitch and brightness under it.
+        IReadOnlyList<(int, float)>? voices = null;
+        int possessor = -1;
+        float possessorSemis = 0;
+        if (design.Rare is RareVoice.ManyVoices or RareVoice.Possession)
+        {
+            var others = MindVoiceDesign.Every.Where(o => o.Id != id && o.Rare == RareVoice.None && o.Broken == 0).ToList();
+            float Pitch(MindVoiceDesign o) => o.Size + o.MoodSemitones;
+            if (design.Rare == RareVoice.ManyVoices)
+            {
+                var byPitch = others.OrderBy(o => o.Target[0] + 0.15f * Pitch(o)).ThenBy(o => o.Id, StringComparer.Ordinal).ToList();
+                var list = new List<(int, float)> { (speaker, 0f) };
+                foreach (float q in new[] { 0.95f, 0.08f, 0.62f, 0.3f, 0.82f })
+                {
+                    var o = byPitch[(int)(q * (byPitch.Count - 1))];
+                    list.Add((o.Row, Math.Clamp(Pitch(o) - semitones, -6f, 6f)));
+                }
+                voices = list;
+            }
+            else
+            {
+                var far = others.OrderByDescending(o => 1.5f * Math.Abs(o.Target[0] - design.Target[0]) + Math.Abs(o.Target[1] - design.Target[1]))
+                                .ThenBy(o => o.Id, StringComparer.Ordinal).First();
+                possessor = far.Row;
+                possessorSemis = Math.Clamp(Pitch(far) - semitones, -6f, 6f);
+            }
+        }
+
         float skull = memory switch { ModusMentisMemoryType.Procedural => 0.08f, ModusMentisMemoryType.Sensory => 0.24f, _ => 0.14f };
         float whisper = moral switch { MoralLevel.Low => 0.30f, MoralLevel.High => 0.12f, _ => 0.20f };
         return new VoiceProfile(
@@ -121,8 +155,18 @@ public static class MindVoices
             Swell: Math.Min(0.6f, 0.18f * k),
             Ghost: Math.Min(0.3f, 0.11f * k),
             Delivery: design.Delivery,
-            Noise: design.Noise);
+            Noise: design.Noise,
+            Voices: voices,
+            Possessor: possessor,
+            PossessorSemitones: possessorSemis,
+            PossessorMix: possessor >= 0 ? PossessorMix : 0f);
     }
+
+    /// <summary>
+    /// How loud a possessed mind's second speaker is against its own voice. At 0.6 the three possessed
+    /// minds kept 0.39 of their words; at 0.4, 0.53, and the second voice is still plainly there.
+    /// </summary>
+    public const float PossessorMix = 0.4f;
 
     /// <summary>The kind of organ, which places a voice: deep to high.</summary>
     public enum Family { Beast, Guts, Force, Mind, Senses, Spirit }
@@ -236,8 +280,9 @@ public static class MindVoices
 
     /// <summary>
     /// What <c>--voice-audit</c> checks: every organ a mind names has a family and colours, every
-    /// organ in the tables is one some mind names, and every mind has a row of the speakers' table
-    /// for a voice of its own. Empty when all is well.
+    /// organ in the tables is one some mind names, every mind has a row of the speakers' table for a
+    /// voice of its own, and every broken and rare mind is a mind of the registry, none of them both.
+    /// Empty when all is well.
     /// </summary>
     public static List<string> Audit(IEnumerable<ModusMentis> minds)
     {
@@ -256,6 +301,13 @@ public static class MindVoices
         var held = new HashSet<Type>(minds.Select(m => m.GetType()));
         foreach (var t in MindVoiceDesign.BrokenMinds.Keys)
             if (!held.Contains(t)) problems.Add($"{t.Name} is a broken mind of the voices and no modus mentis of the registry");
+        // A rare voice no mind has, and a mind both rare and broken: the two are each a few minds'
+        // own, and one voice carrying both would be neither.
+        foreach (var (t, rare) in MindVoiceDesign.RareMinds)
+        {
+            if (!held.Contains(t)) problems.Add($"{t.Name} has a rare voice ({rare}) and is no modus mentis of the registry");
+            if (MindVoiceDesign.BrokenMinds.ContainsKey(t)) problems.Add($"{t.Name} is both a rare voice ({rare}) and a broken mind");
+        }
         // A mind past the free rows is read by its base speaker: a voice another mind may share.
         int count = minds.Count();
         if (count > MindVoiceDesign.FreeRows.Count)

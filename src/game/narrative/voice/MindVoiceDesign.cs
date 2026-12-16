@@ -35,6 +35,29 @@ public enum VoiceMood
 }
 
 /// <summary>
+/// An effect heard in a few minds only, each where the persona calls for it, as the stutter is kept for
+/// the broken minds (<see cref="MindVoiceDesign.RareMinds"/>). A mind has one at most, a broken mind none.
+/// </summary>
+public enum RareVoice
+{
+    None,
+    /// <summary>Now and then a word played backwards (<see cref="Colour.Reverse"/>).</summary>
+    Backwards,
+    /// <summary>One held note, a fifth under it, in stone (<see cref="Colour.Chant"/>).</summary>
+    Chant,
+    /// <summary>Every clause in another voice, other minds' own (<see cref="VoiceProfile.Voices"/>).</summary>
+    ManyVoices,
+    /// <summary>A second speaker reading the same words under the voice (<see cref="VoiceProfile.Possessor"/>).</summary>
+    Possession,
+    /// <summary>A narrow band, hiss, and now and then the tape's warble or drag (<see cref="Colour.Wear"/>).</summary>
+    WornTape,
+    /// <summary>Heard through earth: muffled, a hollow ring, a small close room.</summary>
+    Underground,
+    /// <summary>The whole voice its own whisper.</summary>
+    WhisperOnly,
+}
+
+/// <summary>
 /// The voice a mind's persona asks for, worked out from what the mind is: its organs, its morality,
 /// how it remembers, what it is drawn to (its row of <see cref="MindAffinities"/>, its temper) and
 /// what it is written to feel (its <see cref="ModusMentis.EmotionTriggers"/>). Three things, each a
@@ -104,6 +127,9 @@ public sealed class MindVoiceDesign
     /// <summary>How broken the persona is (<see cref="BrokenMinds"/>): 0 whole, 1 catching, 2 coming apart.</summary>
     public int Broken { get; }
 
+    /// <summary>The rare effect the persona has, if any (<see cref="RareMinds"/>).</summary>
+    public RareVoice Rare { get; }
+
     /// <summary>
     /// How far inside the head the persona sits: the shared bus (<c>Config.Voice.Inner</c>) times
     /// this for this mind. 1 for most; up to <see cref="MaxInward"/> for a mind of the unearthly, the
@@ -116,11 +142,11 @@ public sealed class MindVoiceDesign
 
     private MindVoiceDesign(string id, float[] target, float strange, float size, int @base, int row,
         VoiceDelivery delivery, IReadOnlyList<VoiceColour> colours, VoiceMood mood, float strength, float breathTemper,
-        int broken, float inward)
+        int broken, float inward, RareVoice rare = RareVoice.None)
     {
         Id = id; Target = target; Strange = strange; Size = size; Base = @base; Row = row;
         Delivery = delivery; Colours = colours; Mood = mood; Strength = strength; _breathTemper = breathTemper;
-        Broken = broken; Inward = inward;
+        Broken = broken; Inward = inward; Rare = rare;
     }
 
     /// <summary>Semitones the mood adds to <see cref="Size"/>.</summary>
@@ -276,8 +302,45 @@ public sealed class MindVoiceDesign
         float inward = 1 + Math.Min(MaxInward - 1,
             0.35f * (T(Uncanny) + 0.6f * T(Secret) + 0.5f * T(Dark) + 0.5f * T(Death) + 0.4f * T(Stealth) + 0.3f * T(Sacred)));
 
+        // ── a rare effect, where the persona fits it ──
+        var rare = RareMinds.TryGetValue(mind.GetType(), out var rv) ? rv : RareVoice.None;
+        switch (rare)
+        {
+            case RareVoice.Backwards:
+                // About one clause in two, a stretch of 0.28 to 0.46 s.
+                colours.Add(new VoiceColour(Colour.Reverse, 0.6f, 280, 460));
+                break;
+            case RareVoice.Chant:
+                // One held note (an eighth of its own movement kept, falling two semitones as a psalm
+                // tone closes), a fifth under it (organum) and stone; slower, and the sentence's own
+                // bend left to the chant's cadence. What the organs lend that doubles or smears the
+                // note is cleared in MindVoices.Derive: with it, Vigil kept 0.04 of its words.
+                colours.RemoveAll(c => c.Kind is Colour.Wow);
+                colours.Insert(0, new VoiceColour(Colour.Chant, 0.12f, 2f));
+                colours.Add(new VoiceColour(Colour.Layer, -7, 0.25f));
+                colours.Add(new VoiceColour(Colour.Room, 0.4f, 0.3f));
+                delivery = delivery with { Pace = delivery.Pace * 0.9f, Pause = Math.Min(MaxPause, delivery.Pause * 1.25f), Final = 0, Drift = 0 };
+                break;
+            case RareVoice.WornTape:
+                colours.Add(new VoiceColour(Colour.Band, 220, 4200));
+                colours.Add(new VoiceColour(Colour.Hiss, -40));
+                colours.Add(new VoiceColour(Colour.Wear, 0.55f, 1f));
+                break;
+            case RareVoice.Underground:
+                // Muffled, a short hollow ring and a small close room. A long room (0.95) kept 0.06 of
+                // the words; this keeps about 0.4.
+                colours.Add(new VoiceColour(Colour.LowPass, 2400));
+                colours.Add(new VoiceColour(Colour.Comb, 5, 0.3f, 0.2f));
+                colours.Add(new VoiceColour(Colour.Room, 0.35f, 0.45f));
+                break;
+            case RareVoice.WhisperOnly:
+                colours.RemoveAll(c => c.Kind is Colour.Whisper or Colour.Drive or Colour.Creak);
+                colours.Add(new VoiceColour(Colour.Whisper, 1f));
+                break;
+        }
+
         return new MindVoiceDesign(id, z, strange, size, @base, row < 0 ? @base : row,
-            delivery, colours, mood, strength, breathTemper, broken, inward);
+            delivery, colours, mood, strength, breathTemper, broken, inward, rare);
     }
 
     /// <summary>The most <see cref="Inward"/> takes the shared bus: half again.</summary>
@@ -308,6 +371,46 @@ public sealed class MindVoiceDesign
         [typeof(RoteModusMentis)] = 1,
         // A wheeling fury that turns and turns again.
         [typeof(ArmouredWrathModusMentis)] = 1,
+    };
+
+    /// <summary>
+    /// The minds with a rare effect, each where the persona fits it, and never a broken one: words
+    /// backwards for the forbidden, a chant for the liturgical, many voices for the mimic, a second
+    /// speaker under the voice for the seers, a worn tape for the keepers of the past, a voice from
+    /// under the ground for the minds of the grave, and only a whisper for the hidden. By type.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<Type, RareVoice> RareMinds = new Dictionary<Type, RareVoice>
+    {
+        // Reads between the lines of scripture: some of the words go the wrong way.
+        [typeof(HeresyModusMentis)] = RareVoice.Backwards,
+        // Does not flinch at what answers, and what answers speaks the wrong way round.
+        [typeof(ExorcismModusMentis)] = RareVoice.Backwards,
+        // A cantor whose voice fills stone.
+        [typeof(ChantModusMentis)] = RareVoice.Chant,
+        [typeof(LiturgyModusMentis)] = RareVoice.Chant,
+        [typeof(HagiographyModusMentis)] = RareVoice.Chant,
+        [typeof(VigilModusMentis)] = RareVoice.Chant,
+        // An ear and a throat that copy anything.
+        [typeof(MimicryModusMentis)] = RareVoice.ManyVoices,
+        // Something else sees through them, and speaks with them; a paradox is two voices at once.
+        [typeof(ClairvoyanceModusMentis)] = RareVoice.Possession,
+        [typeof(MysticismModusMentis)] = RareVoice.Possession,
+        [typeof(DreamloreModusMentis)] = RareVoice.Possession,
+        // The past, played back off a worn copy.
+        [typeof(LineageLoreModusMentis)] = RareVoice.WornTape,
+        [typeof(RelicLoreModusMentis)] = RareVoice.WornTape,
+        [typeof(ElegyModusMentis)] = RareVoice.WornTape,
+        [typeof(ChildhoodReminescenceModusMentis)] = RareVoice.WornTape,
+        // Heard from the grave's side of the earth.
+        [typeof(GravesightModusMentis)] = RareVoice.Underground,
+        [typeof(ObsequiesModusMentis)] = RareVoice.Underground,
+        [typeof(SextonryModusMentis)] = RareVoice.Underground,
+        [typeof(GraveRobbingModusMentis)] = RareVoice.Underground,
+        // Behind every curtain, never louder than a breath.
+        [typeof(EavesdroppingModusMentis)] = RareVoice.WhisperOnly,
+        [typeof(StealthModusMentis)] = RareVoice.WhisperOnly,
+        [typeof(SmugglingModusMentis)] = RareVoice.WhisperOnly,
+        [typeof(SneakArtModusMentis)] = RareVoice.WhisperOnly,
     };
 
     /// <summary>How many of the pool's speakers nearest the target the base is chosen among.</summary>

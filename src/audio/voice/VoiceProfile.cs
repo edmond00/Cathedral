@@ -42,6 +42,12 @@ public enum Colour
     Swell,
     /// <summary>A whispered copy ahead of the voice: the thought before the words. A = lead (ms), B = mix.</summary>
     Forethought,
+    /// <summary>Now and then a word played backwards. A = chance a clause, B and C = the stretch's ms.</summary>
+    Reverse,
+    /// <summary>The pitch held on one note, as chanted. A = share of its own movement kept, B = semitones the cadence falls at the end.</summary>
+    Chant,
+    /// <summary>A worn tape's faults: a warble or a drag. A = chance a clause, B = depth (1 the usual).</summary>
+    Wear,
 }
 
 /// <summary>One colour and its settings (see each <see cref="Colour"/> for what A to D are).</summary>
@@ -78,6 +84,17 @@ public readonly record struct VoiceNoise(float Scale, float Width)
 ///
 /// <para><see cref="Noise"/> is how the model reads it: steadier, rougher or more halting than its
 /// own (<see cref="VoiceNoise"/>). Null is the model's own.</para>
+///
+/// <para>Two rare voices read with more than one speaker. <see cref="Voices"/> are the speakers that
+/// take a phrase in turn, each with the semitones its tape adds (clause <i>n</i> is read by
+/// <c>Voices[n % count]</c>); null or empty is <see cref="Speaker"/> alone. <see cref="Possessor"/>
+/// is a second speaker reading every phrase again under the voice, a little slower and a little
+/// ahead of it, moved <see cref="PossessorSemitones"/> and mixed at <see cref="PossessorMix"/> of
+/// the voice's own loudness; -1 is none.</para>
+///
+/// <para><see cref="Clause"/> is which clause of a text this reading is, set by
+/// <c>Voices.Read</c>: the colours that draw where they strike (stutter, dropout, reverse, wear)
+/// draw afresh in each clause from it, or every clause would stumble in the same places.</para>
 /// </summary>
 public sealed record VoiceProfile(
     int Speaker,
@@ -100,7 +117,12 @@ public sealed record VoiceProfile(
     float Swell = 0,
     float Ghost = 0,
     VoiceDelivery? Delivery = null,
-    VoiceNoise? Noise = null);
+    VoiceNoise? Noise = null,
+    IReadOnlyList<(int Speaker, float Semitones)>? Voices = null,
+    int Possessor = -1,
+    float PossessorSemitones = 0,
+    float PossessorMix = 0,
+    int Clause = 0);
 
 /// <summary>
 /// How a voice says what it says, beside who says it: the game gives each mind one from its temper

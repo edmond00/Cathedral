@@ -44,7 +44,13 @@ internal static class InnerVoice
         foreach (var c in p.Colours)
         {
             var added = new List<(int, int)>();
-            var y = Apply(x, c, p.Seed, added);
+            // What is drawn as it happens (a stutter, a hole, a word backwards, a fault of the tape)
+            // is drawn afresh each clause; with the mind's seed alone every clause caught, reversed or
+            // dragged at the same places. The rest of a voice's colours are its own, the same in every clause.
+            uint seed = c.Kind is Colour.Stutter or Colour.Dropout or Colour.Reverse or Colour.Wear
+                ? p.Seed ^ (uint)(p.Clause + 1) * 2654435761u
+                : p.Seed;
+            var y = Apply(x, c, seed, added);
             // A colour that went wrong (a NaN anywhere silences the whole clip) is left out, not heard.
             if (Array.Exists(y, v => !float.IsFinite(v)))
             {
@@ -73,6 +79,14 @@ internal static class InnerVoice
         FinishStereo(ref l, ref r);
         double speechEnd = timeline.Count > 0 ? timeline[^1].T1 : x.Length / (double)Sr;
         return new VoiceClip(l, r, timeline, speechEnd, text, lead / (double)Sr);
+    }
+
+    /// <summary>A phrase at <paramref name="rate"/> moved by <paramref name="semitones"/>, its length kept: a possessor's pitch.</summary>
+    public static float[] Repitch(float[] y, int rate, float semitones)
+    {
+        var x = VoiceDsp.Tape(y, rate, 1);
+        var shifted = VoiceDsp.Shift(x, semitones);
+        return VoiceDsp.Tape(shifted, Sr, (double)Sr / rate) is var back && back.Length > 0 ? back : y;
     }
 
     // ── The colours ────────────────────────────────────────────────────────────
@@ -232,6 +246,9 @@ internal static class InnerVoice
                 for (int i = 0; i < y.Length; i++) y[i] = (1 - c.B * 0.4f) * x[i] + c.B * wet[i];
                 return y;
             }
+            case Colour.Reverse: return Reverse(x, c.A, c.B, c.C, s);
+            case Colour.Chant: return Chant(x, c.A, c.B);
+            case Colour.Wear: return Wear(x, c.A, c.B, s, inserts);
             case Colour.Forethought:
             {
                 var w = VoiceDsp.Band(VoiceDsp.Whisper(x, s), 900, 7000);
@@ -298,6 +315,191 @@ internal static class InnerVoice
                     outp.Add(x[from + k] * MathF.Sqrt(Math.Max(0f, MathF.Sin(MathF.PI * k / Math.Max(1, len - 1)))));   // sin(pi) is a hair under 0
             inserts.Add((end, outp.Count - at));
         }
+        return outp.ToArray();
+    }
+
+    /// <summary>
+    /// Now and then a word backwards: with <paramref name="chance"/> a clip, a stretch of
+    /// <paramref name="lo"/> to <paramref name="hi"/> ms where the voice is speaking, its ends moved to
+    /// the quietest point near them, played in reverse with short fades. Its length is kept, so the
+    /// text still follows the voice.
+    /// </summary>
+    private static float[] Reverse(float[] x, float chance, float lo, float hi, uint seed)
+    {
+        var rng = new VoiceDsp.Gauss(seed);
+        if (rng.Uniform() >= chance) return x;
+        var e = VoiceDsp.Envelope(x, 0.005f, 0.05f, 32);
+        float p95 = VoiceDsp.Percentile(e, 95) + 1e-9f;
+        int len = Math.Min((int)(Sr * (lo + (hi - lo) * rng.Uniform()) / 1000), x.Length * 6 / 10);
+        int first = (int)(x.Length * 0.1), last = (int)(x.Length * 0.9) - len;
+        if (last <= first) return x;
+        int start = -1;
+        for (int tries = 0; tries < 20 && start < 0; tries++)
+        {
+            int c = first + (int)((last - first) * rng.Uniform());
+            if (e[c + len / 2] > 0.4f * p95) start = c;
+        }
+        if (start < 0) return x;
+        int Quiet(int at)
+        {
+            int w = Sr * 50 / 1000, best = at;
+            for (int k = Math.Max(0, at - w); k < Math.Min(x.Length, at + w); k++) if (e[k] < e[best]) best = k;
+            return best;
+        }
+        int a = Quiet(start), b = Quiet(start + len);
+        if (b - a < Sr / 10) return x;
+        var y = (float[])x.Clone();
+        int f = Sr * 8 / 1000;
+        for (int k = 0; k < b - a; k++)
+        {
+            float g = Math.Min(1f, Math.Min(k, b - a - 1 - k) / (float)f);
+            y[a + k] = g * x[b - 1 - k] + (1 - g) * x[a + k];
+        }
+        return y;
+    }
+
+    /// <summary>
+    /// The pitch held on one note, as a cantor recites: the voice's pitch followed (an autocorrelation
+    /// every 10 ms) and moved toward its own middle, keeping <paramref name="keep"/> of its movement,
+    /// then falling <paramref name="cadence"/> semitones over the last of the voice, as a psalm tone
+    /// closes. The moving shifter is the tape's two-tap one with a ratio that follows the pitch.
+    /// </summary>
+    private static float[] Chant(float[] x, float keep, float cadence)
+    {
+        // Followed at a quarter of the rate, under 1 kHz: a voice's pitch lies below 400 Hz and the
+        // formants above only lead the tracker astray. At the full rate it cost as much as the rest
+        // of the voice did; the lag between two samples is then read between them (a parabola).
+        const int dec = 4;
+        int rs = Sr / dec, hopX = Sr / 100;
+        var lp = VoiceDsp.Band(x, 50, 1000);
+        var d = new float[lp.Length / dec];
+        for (int i = 0; i < d.Length; i++) d[i] = lp[i * dec];
+        int hop = rs / 100, win = rs * 40 / 1000, minLag = rs / 400, maxLag = rs / 60;
+        int frames = Math.Max(1, (d.Length - win) / hop);
+        var f0 = new float[frames];
+        var r = new double[maxLag + 2];
+        float level = VoiceDsp.Rms(d);
+        for (int f = 0; f < frames; f++)
+        {
+            int at = f * hop;
+            if (VoiceDsp.Rms(d, at, at + win) < 0.25f * level) continue;
+            double e0 = 0;
+            for (int i = 0; i < win; i++) e0 += d[at + i] * d[at + i];
+            double best = 0; int lag = 0;
+            for (int l = minLag - 1; l <= maxLag + 1; l++)
+            {
+                double c = 0, el = 0;
+                for (int i = 0; i + l < win; i++) { c += d[at + i] * d[at + i + l]; el += d[at + i + l] * d[at + i + l]; }
+                r[l] = c / (Math.Sqrt(e0 * el) + 1e-12);
+                if (l >= minLag && l <= maxLag && r[l] > best) { best = r[l]; lag = l; }
+            }
+            if (best <= 0.5 || lag == 0) continue;
+            double den = r[lag - 1] - 2 * r[lag] + r[lag + 1];
+            double off = den < 0 ? Math.Clamp(0.5 * (r[lag - 1] - r[lag + 1]) / den, -0.5, 0.5) : 0;
+            f0[f] = (float)(rs / (lag + off));
+        }
+        var voiced = new List<float>();
+        foreach (var v in f0) if (v > 0) voiced.Add(v);
+        if (voiced.Count < 5) return x;
+        voiced.Sort();
+        float target = voiced[voiced.Count / 2];
+        // Octave slips of the tracker pulled back toward the middle, then a running median of five.
+        for (int f = 0; f < frames; f++)
+            if (f0[f] > 0) { while (f0[f] > 1.6f * target) f0[f] /= 2; while (f0[f] < 0.62f * target) f0[f] *= 2; }
+        var med = new float[frames];
+        for (int f = 0; f < frames; f++)
+        {
+            var w = new List<float>();
+            for (int k = Math.Max(0, f - 2); k <= Math.Min(frames - 1, f + 2); k++) if (f0[k] > 0) w.Add(f0[k]);
+            if (w.Count == 0) continue;
+            w.Sort(); med[f] = w[w.Count / 2];
+        }
+        int lastVoiced = Array.FindLastIndex(med, v => v > 0);
+        int cadFrames = 40;
+        var ratio = new float[frames];
+        float held = 1;
+        for (int f = 0; f < frames; f++)
+        {
+            if (med[f] > 0)
+            {
+                float t = target;
+                int intoCad = f - (lastVoiced - cadFrames);
+                if (intoCad > 0) t *= MathF.Pow(2, -cadence * Math.Min(1f, intoCad / (float)cadFrames) / 12f);
+                // The pitch it would have, kept a little of its own movement: f0^keep * t^(1-keep).
+                held = Math.Clamp(MathF.Pow(med[f], keep) * MathF.Pow(t, 1 - keep) / med[f], 0.75f, 1.33f);
+            }
+            ratio[f] = held;
+        }
+        // The ratio smoothed so the shifter does not click, then the two-tap shifter with it moving.
+        var smooth = new float[x.Length];
+        float z = ratio[0];
+        for (int i = 0; i < x.Length; i++)
+        {
+            int f = Math.Min(frames - 1, i / hopX);
+            z += 0.004f * (ratio[f] - z);
+            smooth[i] = z;
+        }
+        int wlen = Sr * 45 / 1000;
+        var y = new float[x.Length];
+        double ph = 0;
+        for (int i = 0; i < x.Length; i++)
+        {
+            ph = (ph + (1 - smooth[i]) / wlen) % 1.0;
+            if (ph < 0) ph += 1;
+            float sum = 0;
+            for (int tap = 0; tap < 2; tap++)
+            {
+                double q = (ph + tap * 0.5) % 1.0;
+                sum += VoiceDsp.At(x, i - q * wlen) * MathF.Sin(MathF.PI * (float)q);
+            }
+            y[i] = sum;
+        }
+        return y;
+    }
+
+    /// <summary>
+    /// A worn tape's faults, after the soundtrack's (<see cref="Cathedral.Audio.Music.Wear"/>), stronger
+    /// for a voice and without its skip, which is a broken mind's catch: with <paramref name="chance"/>
+    /// a clip, a warble (the pitch wobbling up to a semitone for half a second or more) or a drag (the
+    /// tape catching: slower and lower for a moment, then back). A drag lengthens the voice, and says
+    /// where, so the text follows.
+    /// </summary>
+    private static float[] Wear(float[] x, float chance, float depth, uint seed, List<(int, int)> inserts)
+    {
+        var rng = new VoiceDsp.Gauss(seed);
+        if (rng.Uniform() >= chance || x.Length < Sr * 6 / 10) return x;
+        bool drag = rng.Uniform() < 0.5f;
+        int len = (int)(Sr * (drag ? 0.5f + 0.3f * rng.Uniform() : 0.6f + 0.4f * rng.Uniform()));
+        len = Math.Min(len, x.Length * 85 / 100);
+        int start = (int)((x.Length - len) * (0.15f + 0.6f * rng.Uniform()));
+        if (!drag)
+        {
+            var y = (float[])x.Clone();
+            float rate = 5f + 2f * rng.Uniform();
+            // A delay swinging by d makes a pitch swing of d * 2pi * rate: a semitone at depth 1.
+            float d = depth * 0.06f * Sr / (2 * MathF.PI * rate);
+            for (int k = 0; k < len; k++)
+            {
+                float env = MathF.Sin(MathF.PI * k / len);
+                y[start + k] = VoiceDsp.At(x, start + k - d * env * (1 + MathF.Sin(2 * MathF.PI * rate * k / Sr)));
+            }
+            return y;
+        }
+        var outp = new List<float>(x.Length + len);
+        for (int i = 0; i < start; i++) outp.Add(x[i]);
+        double pos = start;
+        float sag = 1 - depth * 0.2f;   // three and a half semitones at depth 1
+        while (pos < start + len)
+        {
+            double u = (pos - start) / len;
+            // Catches fast, recovers slowly, as the soundtrack's drag.
+            double r = u < 0.25 ? 1 - (1 - sag) * u / 0.25 : sag + (1 - sag) * Math.Pow((u - 0.25) / 0.75, 1.5);
+            outp.Add(VoiceDsp.At(x, pos));
+            pos += r;
+        }
+        int added = outp.Count - len - start;
+        for (int i = start + len; i < x.Length; i++) outp.Add(x[i]);
+        if (added > 0) inserts.Add((start, added));
         return outp.ToArray();
     }
 

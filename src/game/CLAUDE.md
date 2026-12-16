@@ -1415,10 +1415,33 @@ height with a progress bar.
   (`Colour.Stutter`, `Colour.Dropout`) are lent by `MindVoiceDesign.BrokenMinds` and nothing else,
   by type, a degree each (dread, rage and blood lust come apart; superstition, gold fever, rote and
   armoured wrath catch). The eyes, the teeth, the tail and the old memory once lent them, and a
-  third of the minds stuttered; the developer asked for it to mean a mind not whole.
-  `--voice-audit` checks every organ has a family and colours, every mind a free row, the rows
-  written (finite, apart), every broken type a mind of the registry, and no mind but a broken one
-  catching on its words. **Every mind then goes through one shared inner-voice
+  third of the minds stuttered; the developer asked for it to mean a mind not whole. **Where it
+  catches is drawn afresh in each clause** (`VoiceProfile.Clause`, set by `Voices.Read`; the seed of
+  the stutter, the holes, the reverse and the wear is the voice's mixed with it): drawn once a voice,
+  every clause stumbled in the same places. **Twenty-two minds have a rare voice**
+  (`MindVoiceDesign.RareMinds`, by type, a `RareVoice` each; heard on the proposals page and kept
+  whole by the developer), an effect no other mind has: **backwards** (heresy, exorcism: a stretch of
+  a clause in two played reversed, `Colour.Reverse`, never more than 0.6 of it and only where it is
+  spoken); **chant** (chant, liturgy, hagiography, vigil: the pitch held near its own middle and
+  falling two semitones at the end, a psalm tone, `Colour.Chant`, a fifth under it and a little more
+  room; **it is the first colour**, and the organs' layer, swell and taps are taken off, or the held
+  pitch was smeared by the layers made before it and the words went to mush); **many voices**
+  (mimicry: each clause read by another speaker, `VoiceProfile.Voices`, its own and five minds' at
+  spread places of pitch and brightness, each at that mind's pitch); **possession** (clairvoyance,
+  mysticism, dreamlore: every clause read again under the voice by the mind furthest from it,
+  `VoiceProfile.Possessor`, a little slower and 90 ms ahead, at 0.4 of its loudness: at 0.6 two
+  fifths of the words were left); **worn tape** (lineage lore, relic lore, elegy, childhood
+  reminescence: a narrow band, hiss, and a warble or a drag of the tape in about one clause in two,
+  `Colour.Wear`); **underground** (gravesight, obsequies, sextonry, grave robbing: dark, a short
+  comb and a closed room, as through earth); **whisper only** (eavesdropping, stealth, smuggling,
+  sneak art: all breath, no voiced sound). They cost words: a recogniser heard 0.67 of them on
+  these minds without and 0.54 with, dreamlore falling to almost none and elegy to 0.28, which the
+  developer accepted. Possession and many voices read only with minds neither rare nor broken.
+  Chant, possession and underground take about half the clip's length to make, where most voices
+  take a third. `--voice-audit` checks every organ has a family and colours, every mind a free row,
+  the rows written (finite, apart), every broken and rare type a mind of the registry and none both,
+  no mind but a broken one catching on its words, and the rare colours, speakers and possessors on
+  their minds alone (`rare=` on each line). **Every mind then goes through one shared inner-voice
   bus** (`InnerVoice.Bus`), which is what puts a voice inside the head rather than in the room. Round
   the voice: a whisper of the same words, decorrelated between the ears so it sits round the head;
   the mind's echo; a closed space the size of a skull; the room played backwards, **swelling into

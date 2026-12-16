@@ -34,7 +34,7 @@ public static class VoiceTool
                               $"target={string.Join(",", d.Target.Select(t => t.ToString("+0.00;-0.00")))} " +
                               $"speed={v.Speed:F2} semitones={v.Semitones:+0.00;-0.00} " +
                               $"mood={d.Mood.ToString().ToLowerInvariant()}{(d.Mood == VoiceMood.None ? "" : $":{d.Strength:F2}")} " +
-                              $"noise={(v.Noise is { } n ? $"{n.Scale:0.##}/{n.Width:0.##}" : "own")} broken={d.Broken} inward={d.Inward:F2} " +
+                              $"noise={(v.Noise is { } n ? $"{n.Scale:0.##}/{n.Width:0.##}" : "own")} broken={d.Broken} rare={d.Rare.ToString().ToLowerInvariant()} inward={d.Inward:F2} " +
                               $"pace={dl.Pace:F2} pause={dl.Pause:F2} drift={dl.Drift:+0.000;-0.000} final={dl.Final:+0.0;-0.0} " +
                               $"organs={string.Join("+", m.Organs)} colours={string.Join(",", v.Colours.Select(c => c.Kind))} " +
                               $"echo={v.EchoMs:F0}/{v.EchoMsRight:F0}ms skull={v.SkullSize:F2} whisper={v.WhisperMix:F2} breath={v.Breath:F2} swell={v.Swell:F2} ghost={v.Ghost:F2}");
@@ -47,10 +47,46 @@ public static class VoiceTool
         var designs = minds.Select(MindVoiceDesign.Of).ToList();
         Console.WriteLine($"noises: {MindVoices.Noises().Count()} beside the model's own (a copy of the model each); " +
                           $"broken: {string.Join(", ", designs.Where(d => d.Broken > 0).Select(d => $"{d.Id}:{d.Broken}"))}; " +
+                          $"rare: {string.Join(", ", designs.Where(d => d.Rare != RareVoice.None).Select(d => $"{d.Id}:{d.Rare.ToString().ToLowerInvariant()}"))}; " +
                           $"inward: mean {designs.Average(d => d.Inward):F2}, {designs.Count(d => d.Inward > 1.05f)} over 1.05, most {designs.Max(d => d.Inward):F2}");
         foreach (var m in minds)
             if (MindVoices.For(m).Colours.Any(c => c.Kind is Colour.Stutter or Colour.Dropout) && MindVoiceDesign.Of(m).Broken == 0)
                 problems.Add($"{m.ModusMentisId}: catches on its words (a stutter or holes) and is not a broken mind");
+        // The rare voices are their minds' alone: a reversed stretch, a held pitch or a worn tape on
+        // any other mind is one of them leaking; and the two read by more speakers need them.
+        var rowOf = minds.GroupBy(m => MindVoices.For(m).Speaker).ToDictionary(g => g.Key, g => g.First());
+        foreach (var m in minds)
+        {
+            var v = MindVoices.For(m);
+            var d = MindVoiceDesign.Of(m);
+            var wants = d.Rare switch
+            {
+                RareVoice.Backwards => Colour.Reverse,
+                RareVoice.Chant => Colour.Chant,
+                RareVoice.WornTape => Colour.Wear,
+                _ => (Colour?)null,
+            };
+            foreach (var k in new[] { Colour.Reverse, Colour.Chant, Colour.Wear })
+            {
+                bool has = v.Colours.Any(c => c.Kind == k);
+                if (has && k != wants) problems.Add($"{m.ModusMentisId}: has the {k} colour and is not that rare voice");
+                if (!has && k == wants) problems.Add($"{m.ModusMentisId}: is the {d.Rare} rare voice and lacks its {k} colour");
+            }
+            if (d.Rare == RareVoice.Chant && v.Colours.Count > 0 && v.Colours[0].Kind != Colour.Chant)
+                problems.Add($"{m.ModusMentisId}: chants, and the chant is not its first colour (it would hold the layers' pitch too)");
+            if (d.Rare == RareVoice.ManyVoices && (v.Voices is not { Count: >= 2 } || v.Voices.Select(x => x.Speaker).Distinct().Count() < v.Voices.Count))
+                problems.Add($"{m.ModusMentisId}: has many voices and fewer than two speakers, or one twice");
+            if (d.Rare != RareVoice.ManyVoices && v.Voices is { Count: > 0 })
+                problems.Add($"{m.ModusMentisId}: is read by many speakers and is not that rare voice");
+            if (d.Rare == RareVoice.Possession)
+            {
+                if (v.Possessor < 0 || v.PossessorMix <= 0) problems.Add($"{m.ModusMentisId}: is possessed and has no possessor");
+                else if (!rowOf.TryGetValue(v.Possessor, out var p)) problems.Add($"{m.ModusMentisId}: its possessor reads with row {v.Possessor}, no mind's");
+                else if (MindVoiceDesign.Of(p) is { } pd && (pd.Rare != RareVoice.None || pd.Broken > 0))
+                    problems.Add($"{m.ModusMentisId}: is possessed by {p.ModusMentisId}, itself a rare or broken voice");
+            }
+            else if (v.Possessor >= 0) problems.Add($"{m.ModusMentisId}: has a possessor and is not that rare voice");
+        }
         problems.AddRange(AuditRows());
         foreach (var p in problems) Console.WriteLine($"FAIL {p}");
         Console.WriteLine(problems.Count == 0 ? "PASS voice audit" : $"FAILED voice audit: {problems.Count} problem(s)");

@@ -255,6 +255,14 @@ public static class Voices
     {
         if (!VoiceModel.Ensure()) return null;
         var d = p.Delivery ?? Plain;
+        // Many voices: each clause of the text read by the next of them, at its own pitch.
+        int reader = p.Speaker;
+        if (p.Voices is { Count: > 0 } voices)
+        {
+            var (who, semis) = voices[index % voices.Count];
+            reader = who;
+            p = p with { Semitones = p.Semitones + semis };
+        }
         double tape = Math.Pow(2, p.Semitones / 12.0);
         float speed = (float)(p.Speed * Cathedral.Config.Voice.ModelSpeed / tape);
         int rate = VoiceModel.SampleRate;
@@ -266,7 +274,7 @@ public static class Voices
         {
             var (c0, c1, pause) = phrases[k];
             pause *= d.Pause;
-            var y = VoiceModel.Read(Speakable(text[c0..c1]), p.Speaker, speed * d.PaceAt(index + k), p.Noise);
+            var y = VoiceModel.Read(Speakable(text[c0..c1]), reader, speed * d.PaceAt(index + k), p.Noise);
             if (y == null) return null;
             y = Trim(y, rate);
             if (y.Length == 0) continue;
@@ -285,7 +293,42 @@ public static class Voices
         var raw = new float[pos];
         int at = 0;
         foreach (var piece in pieces) { Array.Copy(piece, 0, raw, at, piece.Length); at += piece.Length; }
+        if (p.Possessor >= 0 && p.PossessorMix > 0) raw = Possess(raw, rate, spans, text, p, speed, d, index);
+        p = p with { Clause = index };
         return InnerVoice.Render(raw, rate, spans, p, text);
+    }
+
+    /// <summary>
+    /// A second speaker reading the same words under the voice, out of step with it: each phrase
+    /// begun a little ahead of the voice's own and read slower, so it starts before the words and
+    /// ends after them, at its own pitch. The spans stay the voice's own.
+    /// </summary>
+    private static float[] Possess(float[] raw, int rate, List<VoiceClip.Span> spans, string text, VoiceProfile p,
+                                   float speed, VoiceDelivery d, int index)
+    {
+        var outp = new List<float>(raw);
+        float own = Rms(raw);
+        for (int k = 0; k < spans.Count; k++)
+        {
+            var sp = spans[k];
+            var y = VoiceModel.Read(Speakable(text[sp.C0..sp.C1]), p.Possessor, speed * d.PaceAt(index + k) * 0.88f, p.Noise);
+            if (y == null) continue;
+            y = Trim(y, rate);
+            if (y.Length == 0) continue;
+            if (p.PossessorSemitones != 0) y = InnerVoice.Repitch(y, rate, p.PossessorSemitones);
+            float g = p.PossessorMix * own / (Rms(y) + 1e-9f);
+            int start = Math.Max(0, (int)sp.T0 - rate * 9 / 100);
+            while (outp.Count < start + y.Length) outp.Add(0);
+            for (int i = 0; i < y.Length; i++) outp[start + i] += g * y[i];
+        }
+        return outp.ToArray();
+    }
+
+    private static float Rms(float[] y)
+    {
+        double s = 0;
+        foreach (var v in y) s += v * v;
+        return (float)Math.Sqrt(s / Math.Max(1, y.Length));
     }
 
     /// <summary>
