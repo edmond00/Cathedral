@@ -106,6 +106,34 @@ public static class NeutralNarration
     }
 
     /// <summary>
+    /// The scene in place of <see cref="SceneOverview"/> when the member stands somewhere they are
+    /// confronted: where and when, then who stands in the way and why, and that the way out is barred.
+    /// The confronter is named as a sentence names them (<see cref="NpcPhrase"/>: a beast by its kind,
+    /// a person by role until introduced) though nobody has looked at them yet — what the scene is
+    /// about is them, and the frame beating round the card says the same. The place's own description
+    /// gives way to it.
+    /// </summary>
+    public static string SceneConfronted(string where, string when, Cathedral.Game.Scene.ConfrontationKind kind, string who)
+    {
+        var opening = $"I find myself {FirstPerson(where.Trim().TrimEnd('.'))}, {when}, and I am not alone.";
+        string body = kind switch
+        {
+            Cathedral.Game.Scene.ConfrontationKind.Enemy =>
+                $"{Capitalize(who)} is here and means me harm, standing between me and any way out; I cannot simply walk away.",
+            Cathedral.Game.Scene.ConfrontationKind.NoBusinessHere =>
+                $"I have no business here, and {who} has seen me; {who} will not let me simply walk away.",
+            Cathedral.Game.Scene.ConfrontationKind.CameForYou =>
+                $"{Capitalize(who)} has come looking for me, knowing what I have done, and will not let me simply walk away.",
+            Cathedral.Game.Scene.ConfrontationKind.FoundWaiting =>
+                $"{Capitalize(who)} has come home to find me waiting inside, and will not let me simply walk away.",
+            _ => $"{Capitalize(who)} stands in my way, and I cannot simply walk away.",
+        };
+        return $"{opening} {body} Before anything else, I must deal with this.";
+    }
+
+    private static string Capitalize(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
+
+    /// <summary>
     /// The scene the get-up opens on: the body asleep under the tree, waking. Nothing of the place is
     /// known yet, and the text says no more than the picture over it shows.
     /// </summary>

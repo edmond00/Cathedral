@@ -1267,7 +1267,14 @@ memory (see "The two opening phases"), and no eye opens it again.
 - **The text** is written under the picture by a random observing mind of the played member
   (`SceneMind`: a general mind before a will, none the body can no longer carry), from
   `NeutralNarration.SceneOverview` — the area's context, the hour, one of its descriptions — or
-  `SceneWaking` in the get-up. **It costs no noetic point and puts nothing on the trees**: it is the
+  `SceneWaking` in the get-up. **Confronted where it is told, the scene is the confrontation**
+  (`NeutralNarration.SceneConfronted`, from `ConfrontationAt(area, _active)`): where and when, then
+  who stands in the way and why (an enemy meaning harm, no business on private ground, a witness
+  come for the member, a householder home to find them waiting), in place of what the place is
+  like. An enemy walking in after a failed act had a text (the outcome's), an enemy already there on
+  arrival had none, and the description of a den said nothing of the wolf in it. The confronter is
+  named as a sentence names them (`NpcPhrase`) and is still the tray's symbol: named, not observed.
+  `cli/system/scene_confronted.cli`, `scene_confronted_witness.cli`. **It costs no noetic point and puts nothing on the trees**: it is the
   look at the whole, not at any one thing, and no symbol is spent. It goes to the journal as an
   observation (`Chronicle`) on CONTINUE.
 - **The eye before the area's name reads it again, and opens it**: once a scene was told where the

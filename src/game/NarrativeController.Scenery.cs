@@ -133,8 +133,14 @@ public partial class NarrativeController
             string? description = null;
             if (area.Descriptions.Count > 0)
                 description = area.Descriptions[SceneViewAdapter.DescriptionRng(area, _locationId).Next(area.Descriptions.Count)];
+            // Confronted where it is told, the scene is the confrontation: who stands in the way and
+            // why, in place of what the place is like.
+            var confrontation = waking || remembering ? null : ConfrontationAt(area, _active);
             string neutral = waking ? NeutralNarration.SceneWaking(period.Phrase())
                            : remembering ? NeutralNarration.Awakening
+                           : confrontation != null
+                               ? NeutralNarration.SceneConfronted(area.ContextDescription, period.Phrase(), confrontation.Kind,
+                                                                  NeutralNarration.NpcPhrase(confrontation.Npc, _active))
                            : NeutralNarration.SceneOverview(area.ContextDescription, period.Phrase(), description);
 
             var text = await _observationController.DescribeSceneAsync(mind, neutral, part);

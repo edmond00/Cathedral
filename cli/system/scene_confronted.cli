@@ -1,0 +1,32 @@
+# The scene told on arrival in an area where somebody confronts the member is the confrontation.
+#
+# The wolf in the Test Den confronts whoever walks in. The scene box used to tell the den as any
+# place is told — where, when, what the place is like — and nothing in it said that the one thing
+# that mattered was the wolf: only the frame round the card did. Confronted where it is told, the
+# scene now says who stands in the way and why (NeutralNarration.SceneConfronted), in place of the
+# place's description. The wolf is still a symbol to be looked at: the text names it, nothing roots it.
+# A witness on private ground is scene_confronted_witness.cli.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --location-type test --location-id 0 --npc-static --start-area "Test Den" --period noon --scene-observation
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+wait
+
+expect-state where confronted=Enemy:wolf
+expect-state scene box=up picture="Test Den · Noon"
+expect-state scene the wolf is here and means me harm
+expect-state scene I cannot simply walk away
+expect-no-state scene This place is
+expect-no-state scene I take in the whole of it
+advance 12 180
+
+# Named in the text, not observed: the wolf is the hostile symbol still.
+expect-no-state trees wolf
+expect-state symbols click observe hostile in Test Den
+quit
