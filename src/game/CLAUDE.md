@@ -1243,8 +1243,13 @@ memory (see "The two opening phases"), and no eye opens it again.
   under the lone tree. `ScenePicture` reveals it glyph by glyph over 2.5 s, in steps of
   `Config.NarrativeUI.RevealStepMs` (50 ms) with a `GlyphTick` each (`TickPreview`), and **the text
   waits for it**: the scene's text is written once the picture is whole (see "The text on screen"
-  below). CONTINUE waits for both (`PreviewSnapshot.Ready`), and a click while either is behind
-  finishes it (`FinishScenePicture`). Whole at once under `--cli` (not `--record`).
+  below). **Once that text is ready the rest of the picture is drawn twice as fast**
+  (`ScenePicture.Hasten`, `Config.NarrativeUI.PictureHaste`, from the glyph it had reached, still a
+  step a tick): ready is the segment's first clause said aloud, or, where nothing is said, its first
+  words written by the model (`PreviewPart.View`). The picture is the wait for the text, and it no
+  longer keeps a text that has come waiting the whole 2.5 s. CONTINUE waits for both
+  (`PreviewSnapshot.Ready`), and a click while either is behind finishes it (`FinishScenePicture`).
+  Whole at once under `--cli` (not `--record`, nor `--picture-reveal`).
 - **A place seen before at another hour is not drawn from the black.** Each telling writes the
   hour into `Scene.SeenPeriods` (by area key; the mental map's, so it holds across visits); where
   the box does not open by itself, standing in an area writes it (`SettleScene`). Told again at
@@ -1330,7 +1335,8 @@ height with a progress bar.
 - **Shown as the scene's is**: revealed in steps with a `GlyphTick` each, the text written under
   it only once it is whole, CONTINUE waiting for both, a click finishing whichever is behind
   (`FinishScenePicture` in the narration, the first branch of `DialogueTreeController.OnMouseClick`
-  in a conversation, both `LlmPreviewSession.FinishShowing`); whole at once under `--cli`. **The same
+  in a conversation, both `LlmPreviewSession.FinishShowing`), the rest drawn twice as fast once the
+  text under it is ready; whole at once under `--cli`. **The same
   mind going on from the part begun before keeps its picture standing**, shown whole
   (`LlmPreviewSession._lastMind`), within one session: an outcome and the emotion it stirs by one
   mind are one picture, not two reveals (a thought begins a session of its own, so a look and the
@@ -1433,7 +1439,8 @@ height with a progress bar.
 
 `inspect picture` reads whichever preview box is up, a conversation's or the narration's:
 `picture box=mind|scene|plain|none title= of= mind= size= cells= caption= revealed= complete=
-written= ready=`. `cli/system/mind_picture.cli`, `mind_picture_dialogue.cli`.
+written= ready= hastened=`. `cli/system/mind_picture.cli`, `mind_picture_dialogue.cli`,
+`picture_haste.cli` (`--picture-reveal`).
 
 #### The legend: a cartouche at the map's foot
 

@@ -3818,6 +3818,7 @@ public class LocationTravelGameController : IDisposable
                 + (pic.IsMind ? $" mind={pic.Mind}" : "")
                 + $" size={pic.Art.W}x{pic.Art.H} cells={cw}x{ch} caption=\"{pic.Art.Caption}\" revealed={pic.Shown}/{pic.Total}"
                 + $" complete={(snap.Complete ? "yes" : "no")} written={(snap.Written ? "yes" : "no")} ready={(snap.Ready ? "yes" : "no")}"
+                + $" hastened={(pic.Hastened ? "yes" : "no")}"
             };
         }
 

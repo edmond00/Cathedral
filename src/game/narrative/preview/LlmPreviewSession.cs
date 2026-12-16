@@ -359,9 +359,14 @@ public sealed class PreviewPart
             // The look of the segment being shown; once all that has come is shown and another
             // segment is begun with nothing in it yet, that one's: its picture appears while the
             // model starts on it.
-            var look = texts.Count == 0 || all && _open && _liveTail.Length == 0
-                ? (Title: _title, Picture: Picture)
-                : looks[Math.Min(_reveal.Segment, looks.Count - 1)];
+            bool fresh = texts.Count == 0 || all && _open && _liveTail.Length == 0;
+            int at = fresh ? texts.Count : Math.Min(_reveal.Segment, looks.Count - 1);
+            var look = fresh ? (Title: _title, Picture: Picture) : looks[at];
+            // What is to be written under a picture still appearing is ready: the rest of it is drawn
+            // faster, so the text and the voice are not kept waiting for it.
+            if (look.Picture is { Revealed: false } drawing && at < texts.Count
+                && texts[at].Length > _linePrefix.Length && VoiceAllows(at))
+                drawing.Hasten();
             var shown = new List<PreviewSegment>();
             for (int i = 0; i < texts.Count; i++)
             {

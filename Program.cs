@@ -258,6 +258,8 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("                                     on a new area or a new hour, as a player sees it. Off under --cli by default");
     Console.WriteLine("  --tree-growth                      DEBUG: under --cli, grow the tree of thoughts a cell at a time as a player sees it,");
     Console.WriteLine("                                     instead of whole at once (`wait for` between snaps to catch it growing)");
+    Console.WriteLine("  --picture-reveal                   DEBUG: under --cli, draw a box's picture (a place's, a mind's) step by step as a");
+    Console.WriteLine("                                     player sees it, instead of whole at once");
     Console.WriteLine("  --area-art-size <WxH>              DEBUG: give the area pictures this room on screen instead of 80x40 cells (e.g. 60x30)");
     Console.WriteLine("  --area-art-coarse                  DEBUG: draw the area pictures in the terminal's own cells (80x40) instead of half cells (160x80)");
     Console.WriteLine("  --fit                              DEBUG: under --playground, let the fit decide as in play: a mind may turn from");
@@ -1173,6 +1175,9 @@ for (int i = 0; i < args.Length; i++)
 
     if (args[i] == "--tree-growth")
         Cathedral.Config.Debug.TreeGrowthForced = true;
+
+    if (args[i] == "--picture-reveal")
+        Cathedral.Config.Debug.PictureRevealForced = true;
 
     if (args[i] == "--area-art-coarse")
         Cathedral.Game.AreaArt.AreaPictures.Scale = 1;

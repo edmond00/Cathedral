@@ -1,0 +1,46 @@
+# picture haste — once the text under a picture is ready, the rest of it is drawn twice as fast
+#
+# A box's picture (a place's or a mind's) is drawn glyph by glyph over 2.5 s, and the text under it
+# waits for it. Once what is to be written there is ready (its first clause said aloud in the mind's
+# voice or, where nothing is said, its first words written by the model), the rest of the picture is
+# drawn twice as fast (Config.NarrativeUI.PictureHaste), from where it had got to, so the text and
+# the voice are not kept waiting. --picture-reveal draws the picture under --cli as a player sees
+# it, and --voice gives the first clause a voice to be made.
+#
+# Needs the speech model in models/voice/ (tools/linux/fetch-assets.sh --voice,
+# tools/voice/fetch_voice.ps1), as voice_paces_text.cli does. The first clause has to be made
+# within about two seconds: a few hundred milliseconds on CPU.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --start-area "Test Field" --period dawn --voice --picture-reveal
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+wait
+
+expect-state voice enabled=yes
+
+# Just begun: the first clause is being made in the mind's voice, and the picture is drawn at its
+# own pace.
+strategy succeed
+goal gather
+click observe "Test Ford" with childhood_memory
+expect-state picture box=mind
+expect-state picture complete=yes written=no ready=no hastened=no
+
+# At its own pace the picture would be nine tenths drawn at 2.3 s. Hastened once the first clause
+# was made, it is whole, and the text is being said under it.
+wait hold 2.3
+expect-state picture revealed=4800/4800
+expect-state picture written=no ready=no hastened=yes
+expect-state voice started=yes finished=no
+
+wait
+expect-state picture written=yes ready=yes hastened=yes
+advance 12 180
+
+quit

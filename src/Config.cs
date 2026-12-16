@@ -579,6 +579,12 @@ public static class Config
         public static bool TreeGrowthForced { get; set; } = false;
 
         /// <summary>
+        /// <c>--picture-reveal</c>: draw a box's picture (a place's or a mind's) a step at a time under
+        /// <c>--cli</c> too, as a player sees it. Under <c>--cli</c> it is otherwise whole at once.
+        /// </summary>
+        public static bool PictureRevealForced { get; set; } = false;
+
+        /// <summary>
         /// How many means asked to carry an act out still answer "unwilling", counted down as they are
         /// asked (only those a refusal is left to). Set by <c>--refuse-means &lt;n&gt;</c>.
         /// Zero (the default) leaves the answer to the fit, or to "willing" where the fit does not decide.
@@ -1563,6 +1569,14 @@ public static class Config
         /// shortest gap between two words of the text written under it.
         /// </summary>
         public const long RevealStepMs = 50;
+
+        /// <summary>
+        /// How many times faster the rest of a picture is drawn once what is to be written under it is
+        /// ready: its first clause said aloud, or, where nothing is said, its first words written by
+        /// the model (<see cref="Game.AreaArt.ScenePicture.Hasten"/>). The picture is the wait for the
+        /// text; once the text is there it is not kept waiting the whole 2.5 s.
+        /// </summary>
+        public const double PictureHaste = 2;
 
         /// <summary>
         /// The fastest a text is written in a box, in characters a second, whatever the model's pace:
