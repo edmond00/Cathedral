@@ -173,6 +173,13 @@ public static class Peoples
     /// would have given every people after the first another look, name and accent, and every person
     /// of every place another name.</para>
     /// </summary>
+    /// <summary>
+    /// The least a region's leaning may be, as a share of the most (before it is squared): how lopsided a people
+    /// may be. At 0.15 seven peoples in ten were too short somewhere to give each organ of a region a first point;
+    /// at 0.48 about one in four is, which is what the developer asked for (<c>--portrait-art-audit</c> counts them).
+    /// </summary>
+    public const double LeanFloor = 0.48;
+
     internal static int[] DrawPools(Random rng, Random more)
     {
         int n = Regions.Length;
@@ -181,7 +188,7 @@ public static class Peoples
         for (int r = 0; r < n; r++)
         {
             pools[r] = 1;
-            double u = 0.15 + 0.85 * rng.NextDouble();
+            double u = LeanFloor + (1 - LeanFloor) * rng.NextDouble();
             lean[r] = u * u * _capacity[r].Parts;
         }
         int fromWorld = PartsInAll - n;

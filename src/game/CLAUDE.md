@@ -167,8 +167,10 @@ hold and every `is HumanSpecies` test are the same — and a `People` rides besi
   organ of its region at its full score (`MaxPool`). A people is good at something by being worse at
   something else. **Every point is counted from 0, the first one too**: they used to be counted above
   a first point every organ had for nothing (28, a region at least one point over its organs), and the
-  developer asked for a pool that may be too short to give each organ of its region a first point. It
-  is often so: the audit reports 278 of 390 peoples short in some region. **The world's stream gives
+  developer asked for a pool that may be too short to give each organ of its region a first point. **About
+  one people in four is** (the audit reports 107 of 390): how lopsided a people may be is
+  `Peoples.LeanFloor`, the least a region's leaning is as a share of the most before it is squared. At
+  0.15 it was 278 of 390, which the developer found too often, and asked for a quarter. **The world's stream gives
   the pools what it always gave** (the leanings, and 23 points, one draw a point) and the other 28
   points come from `peoples-points` (`DrawPools`): drawing more from `peoples` would have given every
   people after the first another look, name and accent, and every person of every place another name.
@@ -211,12 +213,16 @@ one of the people most of the country they wake in are (`WorldPeoples.MostCommon
 - **Anatomy**: the organs, with **no global pool** — the points are the people's five pools, a
   region's header saying what its pool has left, and a raise is refused when its region's pool is
   empty whatever the others hold (`BodyArtViewer.RegionPools`). The name is no longer chosen here.
-  **The body opens on the pools** (`Protagonist.OpenBody`, from the constructor and `BecomeOf`): a
-  region whose pool can give each of its organs a first point opens with it given, one that cannot
-  opens at 0 with its whole pool to place. Seed 42's protagonist opens with both limbs at 0, so
+  **The body opens with every organ at 0** (`Protagonist.OpenBody`, from the constructor and
+  `BecomeOf`) and every pool whole: the player places all 56 points (the developer's ask; a region
+  that could give each organ a first point used to open with it given). With no people (the audits'
+  protagonists) it opens at 1, as it always did. A body at 0 reads as female (genitories), so
   `run_tests.sh` passes `--organs all=1` ahead of every script's flags (a second `--organs` goes over
-  the first), and `--organs` is applied the moment the protagonist is built as well as at acceptance:
-  `--weapons` and `--grant-item` hand things out before creation, and the arms place them.
+  the first), and **the constructor applies `--organs` between opening the body and drawing the name**:
+  the name is drawn for the sex the flag sets, which kept seed 42's "Cynewulph Fairbourne" that seven
+  scripts name, and `--weapons` and `--grant-item`, which hand things out before creation, are placed
+  by arms that have a score. It is applied again at acceptance. `BecomeOf` opens the body again, bare,
+  so a species chosen over the sky shows the creation screen as a player sees it.
 - **Portrait**: the face and the name, and two buttons only, NEW NAME and NEW PORTRAIT. The name is
   drawn in the people's way and for the sex the genitories set on the step before. The face is
   `PortraitPictures.For(member)`: the kit in `src/game/art/portrait/` (moved in from
@@ -298,8 +304,11 @@ one of the people most of the country they wake in are (`WorldPeoples.MostCommon
   coloured squares. Each cell of the figure is read off its 4x4 subpixels and its part (skin, hair, eye;
   `Part`) and drawn as what it is: on the silhouette an edge (`_ - ‾ ( ) | / \`, by where the figure lies in
   the cell and how much of it), across a band a line (`- | / \`), across a step in the light the edge of the
-  step, and otherwise a tone from the part's own ramp (skin `. · : ; = + * x o e %`, hair `' , ; ! i l | 1 I % # @`,
-  eyes `. : o O 0`). A line or a step is taken only when it is coherent (the band's sign on both middle rows,
+  step, and otherwise a tone from the part's own ramp (skin `. · : ; = + * x o e %`, hair `' , ; ! i l | 1 I % # @`).
+  **An eye is drawn solid** (`Letters.Eye`: `· • ● ▓ █`, the pupil a dot, the iris a disc, the white a block), its
+  tone alone and never a line or a step: in strokes (`. : o O 0`, `/ - \ ( )`) neither the white nor the iris's
+  colour showed, and the developer asked for plain characters there. The lid round it, a cell mostly skin,
+  keeps its strokes. A line or a step is taken only when it is coherent (the band's sign on both middle rows,
   the lit and dark halves apart), or the grain scattered strokes through the face. A character covers a third
   of its cell at most, so the face was drawn dark; the cell is given a ground of its own light under the
   character (`Letters.Ground` 0.4, curved by 1.3), and the gloom spares that ground in proportion to the

@@ -29,8 +29,11 @@ public static class Letters
     public static readonly string[] Skin = { " ", ".", "·", ":", ";", "=", "+", "*", "x", "o", "e", "%" };
     /// <summary>The hair's: strokes, as hair is drawn with a pen.</summary>
     public static readonly string[] Hair = { " ", "'", ",", ";", "!", "il", "|", "1I", "%", "#", "@" };
-    /// <summary>The eye's: the white round, the iris dark.</summary>
-    public static readonly string[] Eye = { " ", ".", ":", "o", "o", "O", "0" };
+    /// <summary>
+    /// The eye's, in solid characters: the pupil a dot, the iris a disc, the white a block, so the white and the
+    /// iris's colour are seen and not a stroke of them. The lid round it keeps its strokes (a cell mostly skin).
+    /// </summary>
+    public static readonly string[] Eye = { " ", "·", "•", "●", "●", "▓", "█" };
 
     /// <summary>The ground under a cell of the figure, as a share of its light (and how far it is spared the gloom's
     /// darkness, <see cref="Canvas.Hold"/>): the tone the characters are drawn on.</summary>
@@ -90,6 +93,9 @@ public static class Letters
                 return Edge(fx / nFig - gx / ng, fy / nFig - gy / ng, nFig / (float)n);
             }
 
+            // An eye is drawn solid, its tone alone: a line or a step through it cut the white and the iris to strokes.
+            bool eye = 2 * nEye >= nFig;
+
             // Inside the figure: a step of the light, a thin line, or a tone.
             float Q(int a, int b, int c2, int d) => (L[a] + L[b] + L[c2] + L[d]) * 0.25f;
             float q00 = Q(0, 1, 4, 5), q01 = Q(2, 3, 6, 7), q10 = Q(8, 9, 12, 13), q11 = Q(10, 11, 14, 15);
@@ -116,7 +122,7 @@ public static class Letters
             if (!Across(Row(1), Row(2), Row(0), Row(3))) hb = 0;
             if (!Across(Col(1), Col(2), Col(0), Col(3))) vb = 0;
             float band = MathF.Max(MathF.Max(MathF.Abs(hb), MathF.Abs(vb)), MathF.Max(MathF.Abs(db1), MathF.Abs(db2)) * 0.7f);
-            if (band > floor && band > step * 1.15f)
+            if (!eye && band > floor && band > step * 1.15f)
             {
                 // A line: drawn in its own light on the tone round it, a dark stroke for a lid or a crease.
                 char ch; float on, off;
@@ -127,7 +133,7 @@ public static class Letters
                 light = on; ground = Tone(off);
                 return ch;
             }
-            if (step > floor && mx - mn > floor * 1.6f)
+            if (!eye && step > floor && mx - mn > floor * 1.6f)
             {
                 // A step of the light, where the lit pixels lie together on one side: grain scatters them.
                 float mid = (mn + mx) * 0.5f, hi = 0, lo = 0, bx = 0, by = 0, dx = 0, dy = 0;
@@ -150,7 +156,7 @@ public static class Letters
 
             ground = Tone(mean);
 
-            string[] tone = 2 * nEye >= nFig ? Eye : 2 * nHair >= nFig ? Hair : Skin;
+            string[] tone = eye ? Eye : 2 * nHair >= nFig ? Hair : Skin;
             float lv = MathF.Pow(Math.Clamp(light, 0, 1), 0.8f) * (tone.Length - 1)
                        + (Converter.Bayer(cx, cy) - 0.5f) * 0.6f + ((Noise.Hash(cx, cy, salt) & 0xFF) / 255f - 0.5f) * 0.2f;
             string lvl = tone[Math.Clamp((int)MathF.Round(lv), 0, tone.Length - 1)];

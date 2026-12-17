@@ -5141,7 +5141,6 @@ public class LocationTravelGameController : IDisposable
             if (_protagonist == null)
             {
                 _protagonist = new Protagonist();
-                StartingBodyMode.ApplyOrgans(_protagonist, announce: false);
                 _protagonist.InitializeMemory();
                 WeaponsMode.ApplyIfActive(_protagonist);
         GrantItemMode.ApplyIfActive(_protagonist);
@@ -5775,11 +5774,9 @@ public class LocationTravelGameController : IDisposable
         // No starter modus mentis, no starter items, no companions: the run starts in the
         // childhood reminescence phase, and the player acquires their first MM and items
         // via REMEMBER.
+        // --organs is applied inside (Protagonist's constructor) as well as at acceptance: what is handed
+        // out before creation (--weapons, --grant-item) is placed by the body, which opens at 0.
         _protagonist = new Protagonist();
-        // --organs from the first moment as well as at acceptance: what is handed out before creation
-        // (--weapons, --grant-item) is placed by the body, and the body the creation screen opens on
-        // is the people's, which may be short of a first point in a whole region.
-        StartingBodyMode.ApplyOrgans(_protagonist, announce: false);
         _protagonist.InitializeMemory();
         WeaponsMode.ApplyIfActive(_protagonist);
         GrantItemMode.ApplyIfActive(_protagonist);

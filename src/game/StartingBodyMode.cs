@@ -15,9 +15,10 @@ namespace Cathedral.Game;
 /// scores: <see cref="ApplyOrgans"/> before memory and humor queues are rebuilt from them, and
 /// <see cref="ApplyHumors"/> after, since rebuilding the queues would overwrite whatever was put in
 /// them. Both inert when their flag was not passed. The organs are also set the moment the
-/// protagonist is built, before anything is handed out (<c>--weapons</c>, <c>--grant-item</c>
-/// place what they give by the arms), since the body the creation screen opens on is the people's
-/// and may stand at 0 in a whole region (<see cref="Protagonist.OpenBody"/>).</para>
+/// protagonist is built (in its constructor, before the name is drawn, so the name is for the sex the
+/// flag sets), before anything is handed out (<c>--weapons</c>, <c>--grant-item</c> place what they
+/// give by the arms), since the body the creation screen opens on stands at 0
+/// (<see cref="Protagonist.OpenBody"/>). A species chosen over the sky opens the body again, bare.</para>
 /// </summary>
 public static class StartingBodyMode
 {

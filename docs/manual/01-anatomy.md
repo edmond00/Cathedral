@@ -386,7 +386,7 @@ A protagonist is created by choosing one of the world's peoples (§4), then spen
 7. The five pools add up to **56 points**: the cost of raising every organ part from 0 to 2.
 8. Each pool holds at least 1 point, and at most 1 point less than raising every part of its region to its maximum (see the table).
 9. A pool can hold fewer points than its region has parts. Some of those parts then stay at 0.
-10. Where a region's pool holds at least 1 point per part, every part of the region begins at 1, and the rest of the pool is left to spend. Where it holds fewer, every part of the region begins at 0, and the whole pool is left to place.
+10. Every part of the body begins at 0, and every pool begins whole: all 56 points are placed during creation.
 11. The 28 parts have 93 points of room between them, so the pools buy 56 of the 93. Creating a protagonist is a choice of what to give up.
 12. A people is strong in one region only by being weak in another, since the total is always 56.
 13. The genitories set the sex: male above 0, female at 0 (Gender, §6).
@@ -404,7 +404,7 @@ A protagonist is created by choosing one of the world's peoples (§4), then spen
 | Lower limbs | 4 | 10 | 1 | 9 |
 | **All** | 28 | 93 | | |
 
-**Example.** A people's pools are 2 · 20 · 18 · 9 · 7 (encephalon, visage, trunk, upper limbs, lower limbs). Its trunk pool gives all 8 trunk parts 1 point, raises the heart and the viscera from 1 to 5 each, and still has 2 points left. Its encephalon pool cannot give its 5 parts 1 point each: all 5 begin at 0, and at most 2 of them can be raised.
+**Example.** A people's pools are 4 · 19 · 17 · 9 · 7 (encephalon, visage, trunk, upper limbs, lower limbs). Its trunk pool gives all 8 trunk parts 1 point, raises the heart and the viscera from 1 to 5 each, and still has 1 point left. Its encephalon pool cannot give its 5 parts 1 point each: at most 4 of them can be raised above 0.
 
 ## Terms
 

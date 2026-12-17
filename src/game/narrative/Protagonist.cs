@@ -228,8 +228,8 @@ public class Protagonist : PartyMember
 
     /// <summary>
     /// Makes the protagonist one of <paramref name="people"/>: the species chosen over the sky. The body
-    /// is opened on that people's pools (<see cref="OpenBody"/>) and the name drawn again in their way;
-    /// the rest of the organs is the creation screen's.
+    /// is opened again, bare (<see cref="OpenBody"/>), for the creation screen to fill out of that people's
+    /// pools, and the name drawn again in their way.
     /// </summary>
     public void BecomeOf(People? people)
     {
@@ -239,21 +239,15 @@ public class Protagonist : PartyMember
     }
 
     /// <summary>
-    /// The body the creation screen opens on. Every point of an organ comes out of its region's pool,
-    /// the first one too, so an organ may stand at 0: a region whose pool can give each of its organs a
-    /// first point opens with it given, the rest of the pool to spend, and a region whose pool cannot
-    /// opens with all of them at 0 and the whole pool to place. With no people (no world published)
-    /// every organ opens at 1, out of the whole body's budget.
+    /// The body the creation screen opens on: every organ at 0, every point of it the player's to place out
+    /// of its region's pool, the first one too. With no people (no world published: the audits) every organ
+    /// stands at 1, the body a protagonist built for an audit has always had.
     /// </summary>
     public void OpenBody()
     {
-        foreach (var bp in BodyParts)
-        {
-            var parts = bp.Organs.SelectMany(o => o.Parts).ToList();
-            int r = Peoples.RegionIndex(bp);
-            int score = People == null || r < 0 || People.Pools[r] >= parts.Count ? 1 : 0;
-            foreach (var part in parts) part.Score = System.Math.Min(score, part.MaxScore);
-        }
+        int score = People == null ? 1 : 0;
+        foreach (var part in BodyParts.SelectMany(bp => bp.Organs).SelectMany(o => o.Parts))
+            part.Score = System.Math.Min(score, part.MaxScore);
     }
 
     // ── Starting age ─────────────────────────────────────────────
@@ -285,6 +279,9 @@ public class Protagonist : PartyMember
         // replaces it (BecomeOf). With no world published (the audits) there is none.
         People = WorldPeoples.MostCommonAt(WorldPeoples.AvatarVertex);
         OpenBody();
+        // --organs, before anything is handed out (--weapons and --grant-item place what they give by the
+        // arms) and before the name, so it is drawn for the sex the flag sets. Applied again at acceptance.
+        StartingBodyMode.ApplyOrgans(this, announce: false);
         RegeneratePortrait();
 
         // Roll an initial name, for the sex the body opened on (genitories above 0 → male); it rerolls
