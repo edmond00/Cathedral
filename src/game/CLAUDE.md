@@ -147,6 +147,83 @@ stored. This is a known and accepted save-scum vector, not a bug. The fix, if it
 per-stream draw counter in `SaveGame` — cheap to add precisely because `GameRng` owns `_streams`
 centrally.
 
+### Which people: the species box, and the two steps of creation
+
+**A human is one of a world's peoples, and the peoples are generated, never written.** The game's
+`Species` stays `HumanSpecies` for every one of them — the anatomy, the wounds, the minds a body can
+hold and every `is HumanSpecies` test are the same — and a `People` rides beside it on the member
+(`PartyMember.People`). Beasts and reptiles have no people and keep their written species.
+
+- **Four to twelve a world, from the seed alone** (`Peoples.Of(worldSeed)`, cached per seed, on
+  `GameRng.ForWorld` streams): the same moon gives the same peoples in every run, **before its terrain
+  is built** — which is what lets the species be chosen over the sky before a run is spent on the
+  world — and drawing them moves no other stream.
+- **A people is a name, a look and five pools.** The look is the five things a portrait is drawn from
+  besides sex and age (skin, eye colour, hair colour, hair shape, eye shape). The pools are organ
+  points, one per region of the body (`Peoples.Regions`: encephalon, visage, trunk, upper limbs,
+  lower limbs), and keep three rules, which `Peoples.Fault` states and `--portrait-art-audit` checks on
+  every people of a spread of worlds: they add up to what raising every organ from 1 to 2 costs
+  (`TotalPoints`), each holds at least one point, and none holds more than one short of raising every
+  organ of its region to its full score (`MaxPool`). A people is good at something by being worse at
+  something else.
+- **Where they live is coherent the way the climate is** (`PeopleGeography.Build`): each people has a
+  Perlin field of its own over the sphere, read as the mean over a region's land cells and blended
+  three times, half and half, with the neighbouring regions' (`SmoothingPasses`); a region is peopled
+  by the **three** that score highest there, in proportion (a softmax), and a share under 8% is
+  dropped. **The field alone was not enough**: bordering regions shared a fifth of their mix, barely
+  more than regions far apart. `inspect peoples` measures it (`border-overlap=`, the mean over borders
+  of the sum of the smaller shares, against `apart-overlap=` for regions of one landmass that do not
+  border); with the blend it reads 66–88% against 12–30% on seeds 42, 7 and 1234. An island reads the
+  field alone. A people that comes out on top nowhere is given a homeland
+  where it fell least short. `MicroworldInterface.BuildPeoples` publishes the result as the world is
+  built (`WorldPeoples`, as `Money` publishes its coinages); `inspect peoples` reads it.
+- **A person of a place is drawn from where the party stands** (`WorldPeoples.SampleHere`, in
+  `NamedNpcArchetype.Spawn`, off the name seed), and named in that people's way
+  (`NameGenerator.GenerateHuman(male, rng, people)`, the people's `Accent`). **Because a person's
+  body, skills, traits and wares are rolled off a stable id that holds the name**, every human NPC of
+  every scene became somebody else when the peoples came in — expected, and the scripts that named a
+  person were updated. With no world published (the audits, the main menu) a human has no people and
+  is named as before.
+
+**The species is chosen over the sky.** CONFIRM on a moon no longer starts the run: it opens a box
+of that world's peoples over the sky (`SpeciesSelectionRenderer`), each with its name, its look, its
+five pools and a sample face (`PortraitPictures.SampleReady`, drawn off the main thread). CANCEL and
+Escape close the box and leave the moon chosen; CONFIRM there is what calls `StartNewRun` and then
+`Protagonist.BecomeOf(people)`. **`--seed` skips both screens**, as before: the protagonist is then
+one of the people most of the country they wake in are (`WorldPeoples.MostCommonAt`, set in the
+`Protagonist` constructor), and nothing else changes for the suite.
+
+**Creation is two steps** (`CreationStep`):
+
+- **Anatomy**: the organs, with **no global pool** — the points are the people's five pools, a
+  region's header saying what its pool has left, and a raise is refused when its region's pool is
+  empty whatever the others hold (`BodyArtViewer.RegionPools`). The name is no longer chosen here.
+- **Portrait**: the face and the name, and two buttons only, NEW NAME and NEW PORTRAIT. The name is
+  drawn in the people's way and for the sex the genitories set on the step before. The face is
+  `PortraitPictures.For(member)`: the kit in `src/game/art/portrait/` (moved in from
+  `tools/portrait_art/`, which still builds the gallery from it), seeded from
+  `PartyMember.PortraitSeed`, 80x80 in the half cells of a 40x40 room. NEW PORTRAIT draws a new seed
+  from the `protagonist-portrait` stream.
+
+**The save keeps the people's index and the portrait seed** (`MemberDto.PeopleIndex`,
+`PortraitSeed`; `SaveGame.CurrentVersion` 13). The people itself is never saved: `RestoreMember`
+takes it from `Peoples.Of(GameRng.MasterSeed)`, which the seed already names, and an index the world
+does not have is corruption, refused like any other.
+
+**The Semblance tab** (`SemblanceMenuRenderer`, first of the protagonist screen's tabs and the one it
+opens on; S from any phase the menu opens over but a fight) shows the selected member's face in a
+double frame and the general figures beside it: people and anatomy, sex (humans only), age and years
+left, health and wounds, weight, vital heat, black bile, beauty, noetic points, minds and organs, and
+under the face the people's look. A beast's face is `Beasts.Draw` of its kind. `inspect semblance`
+reads `semblance member= face=shown|pending portrait= people=`, then one `semblance <figure>=` line
+each; `cli/system/semblance.cli`.
+
+**A face is drawn off the main thread, and every screen that shows one asks without waiting**
+(`PortraitPictures.Ready`, null until done, the work started on the first ask; `Warm` for a list).
+The screen draws "a face forms…" in its place and redraws when it is ready, and the CLI's `wait`
+holds until every face on screen is drawn (`CliIsIdle`: the species box, the portrait step, the
+Semblance tab, the conversation's two faces).
+
 ### Testing it
 
 **Saving is off by default under `--cli`.** Autosave fires on every entry to the world map, so
@@ -185,7 +262,7 @@ so, and says why.
 | LocationInteraction, ChildhoodReminescence, GetUp | closes the scene box when it is open; otherwise pauses **as an overlay**, leaving the map standing |
 | Dialogue, Working, Gathering, Trading, EncounterPrompt, WorldView | pauses. None of them is cancelled by it — walking out is the footer INTERRUPT / LEAVE / ENGAGE button's job |
 | ProtagonistCreation | pauses. Not a running phase, but a screen with no other way off it |
-| ProtagonistManagement | back where it was opened from, the same press as its Back button: the main menu, or — opened by a tab's letter (A, I, P, J, M, H, C, B, from any phase the menu opens over but a fight) — that phase |
+| ProtagonistManagement | back where it was opened from, the same press as its Back button: the main menu, or — opened by a tab's letter (S, A, I, P, J, M, H, C, B, from any phase the menu opens over but a fight) — that phase |
 | Settings | back to the main menu — the same press as its Back button |
 | MainMenu | resumes `MenuReturnMode`, or nothing at all before a run has started |
 | LLMLoading, Traveling, Death, DialogueDemo | **nothing, on purpose** — see the reasons on each case |
@@ -3259,6 +3336,43 @@ the ones that killed it. Three parts now:
 - **a sleeper is excluded** from the NPC branch. `SceneNpcPlacement` swaps them and their bed for one
   merged `SleepingNpcPointOfInterest`, which has its own senses and its own lessons; offering both
   would be two routes to one act, differing only in which of two symbols was looked at.
+
+### A conversation's screen: two faces over the exchange
+
+**A conversation is drawn under the faces of the two who hold it** (`DialogueTreeUI`). The top of
+the screen is a band of two double-framed portraits, the protagonist's on the left and the person
+spoken to on the right, each named on its frame's foot, a rule and a gem between them
+(`RenderPortraits`, rows 1 to 44); the exchange runs in the panel under it (`PanelTop` = 46, the
+panel's own paddings). The faces are `PortraitPictures` (warmed by `DialogueTreeAdapter` as the
+conversation opens) and are drawn right after the screen is cleared, before anything else: a
+picture in the half cells shows only through cells nothing has written since.
+
+**Whoever is not speaking is in the shade** (the face drawn at `Shade` = 0.22 of its light, the
+frame and the name in grey):
+
+| moment | the protagonist | the person |
+|---|---|---|
+| the person's line being written, and while a reply of theirs or a reaction is awaited | dark | lit |
+| the replies offered, waiting for the player's choice | lit | dark |
+| a mind writing the protagonist's replies, the dice, an error | dark | dark |
+| the conversation over | lit | lit |
+
+**The person's line is written in the conversation itself, not in a box** (`npcLine`: a preview
+with no picture). It runs under the log as `Name: text`, said aloud as it comes in the person's own
+voice (`NpcVoices`), with CONTINUE under it once it is whole; the waiting status says who speaks.
+**A mind writing the replies has its box** (the mind's picture over the text, as in the narration),
+laid over the whole screen darkened, faces included: `TerminalPanelUI.BoxArea` is the band and the
+panel together here, so the box is centred on the screen and not on the panel.
+
+**The mind's box shows one reply at a time** (`OneSegmentAtATime`, `PreviewSnapshot.Current`): each
+reply the mind writes is a segment of one accumulating part, and the box used to stack them one
+under another; it is now cleared for each, under the picture of the mind voicing it, its leading
+" - " dropped. While the model has not begun the next reply, the one before stays if the same mind
+writes both (the same picture standing), so the box is not blank between them; another mind's picture
+starts from the black with no text under it. The narration's boxes keep every segment.
+
+`inspect portraits` reads `portraits pc=lit|dark npc=lit|dark faces=shown|pending
+npc-line=inline|none`; `cli/system/mind_picture_dialogue.cli` asserts the three moments.
 
 ### The affinity ladder, and what gates a conversation
 

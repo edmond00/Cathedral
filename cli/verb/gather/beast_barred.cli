@@ -20,7 +20,7 @@ wait mode WorldView 60
 travel here
 wait mode LocationInteraction 60
 advance 12 180
-expect [KENRYC GREYGATE]
+expect [CYNEWULPH FAIRBOURNE]
 
 # --- the human: gather is offered, and the act says so --------------------------
 strategy succeed

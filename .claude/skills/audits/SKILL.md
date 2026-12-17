@@ -1,6 +1,6 @@
 ---
 name: audits
-description: The twenty-three headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --fit-audit, --fit-sample, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit, --forbidden-words-audit, --area-art-audit, --mind-art-audit and --voice-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a row of the fit tables (or anything that needs one: a mind, a kind of point of interest or area, an archetype, a combinable item, a verb, a dialogue reply), a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, the Layer 1 forbidden-word list, an area kind or its picture generator, a mind's picture (its sigil, a symbol, a ground, a frame), a mind's organs or the voice tables, a personality trait's voice, or a batch of scene content, and to find out which audit covers a change.
+description: The twenty-four headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --fit-audit, --fit-sample, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit, --forbidden-words-audit, --area-art-audit, --mind-art-audit, --portrait-art-audit and --voice-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a row of the fit tables (or anything that needs one: a mind, a kind of point of interest or area, an archetype, a combinable item, a verb, a dialogue reply), a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, the Layer 1 forbidden-word list, an area kind or its picture generator, a mind's picture (its sigil, a symbol, a ground, a frame), the portrait kit or the human peoples (their count, looks or organ pools), a mind's organs or the voice tables, a personality trait's voice, or a batch of scene content, and to find out which audit covers a change.
 ---
 
 # The audits
@@ -765,6 +765,33 @@ It reads the registry's minds and the one built from a run's state (`ChildhoodMe
 listed as a version and drawn as its likeness), notes the symbols no sigil uses, counts the minds of
 each frame and prints the five slowest draws.
 About twenty seconds on a debug build; its times are inflated by drawing in parallel.
+
+### Checking the portraits and the human peoples
+
+```bash
+dotnet run -- --portrait-art-audit
+```
+
+A face is drawn by the kit in `src/game/art/portrait/` (`Sitters` for a person, `Beasts` for a beast
+or a reptile), off the main thread, the first time a screen asks (`PortraitPictures`). One that throws
+is drawn as nothing and logs `[portrait-art]`, and a face that changes between two draws is somebody
+else every time a conversation opens — nothing else notices either. So this fails (✗):
+
+- a person's portrait, for every value of every argument (sex, age, skin, eyes, hair, its shape, the
+  eyes' shape) and across the age range, that throws, is not 80x80 (`PortraitPictures.Width`/`Height`,
+  the room of 40x40 in half cells), is almost blank, has a cell of a fourth hue, or **comes out
+  differently drawn twice** (it draws them in parallel, so state shared between threads shows here);
+- the same for every beast and reptile kind;
+- a species the game can make a party member of with no portrait (`PortraitPictures.KindOf`);
+- **the human peoples of fifty worlds** (`Peoples.Of`): not four to twelve a world, a pool breaking
+  one of the three rules (`Peoples.Fault`: the five pools add up to raising every organ from 1 to 2,
+  each holds at least one point, none more than one short of its region full), two peoples of a world
+  sharing a name or looking alike in all five, or a name that is not ASCII.
+
+It prints the peoples of the first moon's world, the pool sizes and the five slowest draws. A few
+seconds. Run it after touching the kit, `People`/`Peoples` or `PortraitPictures.KindOf` — and after
+adding a species a member can be. Where each people lives (`PeopleGeography`) is not audited: read it
+with `inspect peoples` in a run.
 
 ### Checking the minds' voices
 

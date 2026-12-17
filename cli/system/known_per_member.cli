@@ -17,7 +17,7 @@ wait mode WorldView 60
 travel here
 wait mode LocationInteraction 60
 advance 12 180
-expect [KENRYC GREYGATE]
+expect [CYNEWULPH FAIRBOURNE]
 
 click observe "Test Rack" with childhood_memory
 advance 12 180
@@ -39,7 +39,7 @@ advance 12 120
 travel here
 wait mode LocationInteraction 120
 advance 12 180
-expect [KENRYC GREYGATE]
+expect [CYNEWULPH FAIRBOURNE]
 inspect symbols
 expect-state symbols click observe "Test Rack" in "Test Yard"
 expect-state symbols click observe "Test Bell" in "Test Yard"

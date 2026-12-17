@@ -30,6 +30,8 @@ public static class SaveAudit
             "Species",            // as a species key
             "BiologicalSexMale",
             "BirthTimeDays",
+            "People",             // as an index into the world's peoples
+            "PortraitSeed",
             "DisplayName",
             "BodyParts",          // only the leaf OrganPart.Score values; the tree is rebuilt
             "HumorQueues",

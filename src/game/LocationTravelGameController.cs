@@ -87,6 +87,10 @@ public class LocationTravelGameController : IDisposable
 
     // World selection — the sky a new run picks its world out of.
     private WorldSelectionRenderer? _worldSelectionRenderer;
+
+    // The species box over the sky, between a moon's CONFIRM and the run's start; null while the moons
+    // are being chosen.
+    private SpeciesSelectionRenderer? _speciesSelection;
     /// <summary>Ordinal of the moon the player has clicked and not yet confirmed, or -1.</summary>
     private int _selectedMoon = -1;
     /// <summary>Ordinal of the moon under the cursor, or -1. Purely for the box's preview line.</summary>
@@ -672,6 +676,27 @@ public class LocationTravelGameController : IDisposable
         };
     }
 
+    /// <summary>The species box's buttons and rows with their cells, or null when it is not up.</summary>
+    public IReadOnlyList<(string Label, bool Enabled, int X, int Y)>? CliSpeciesButtons()
+    {
+        if (_currentMode != GameMode.WorldSelection || _speciesSelection is not { } box) return null;
+        var list = new List<(string, bool, int, int)>();
+        var (cx, cy) = box.ConfirmCell();
+        var (kx, ky) = box.CancelCell();
+        list.Add(("Confirm", true, cx, cy));
+        list.Add(("Cancel", true, kx, ky));
+        for (int i = 0; i < box.Peoples.Count; i++)
+        {
+            var (rx, ry) = box.RowCell(i);
+            list.Add((box.Peoples[i].Name, true, rx, ry));
+        }
+        return list;
+    }
+
+    /// <summary>What the species box shows, for <c>inspect species</c>; null when it is not up.</summary>
+    public IEnumerable<string>? CliSpeciesLines()
+        => _currentMode == GameMode.WorldSelection ? _speciesSelection?.CliLines() : null;
+
     /// <summary>How many moons the sky holds, and which one is selected. For <c>regions</c>.</summary>
     public (int Count, int Selected, int Hovered) CliMoonState()
         => (_core.MoonCount, _selectedMoon, _hoveredMoon);
@@ -868,6 +893,37 @@ public class LocationTravelGameController : IDisposable
             ? _protagonistCreationRenderer?.CliContinueButton
             : null;
 
+    /// <summary>The creation screen's step, or null when it is not up.</summary>
+    public Cathedral.Game.Creation.CreationStep? CliCreationStep()
+        => _currentMode == GameMode.ProtagonistCreation ? _protagonistCreationRenderer?.Step : null;
+
+    /// <summary>The portrait step's NEW NAME (<c>name</c>) or NEW PORTRAIT (<c>portrait</c>) cell.</summary>
+    public (int X, int Y)? CliCreationButton(string which)
+        => _currentMode == GameMode.ProtagonistCreation ? _protagonistCreationRenderer?.CliPortraitButton(which) : null;
+
+    /// <summary>What the creation screen holds, for <c>inspect creation</c>.</summary>
+    private List<string> CliCreationLines()
+    {
+        var r = _protagonistCreationRenderer;
+        if (_currentMode != GameMode.ProtagonistCreation || r == null) return new List<string> { "creation none" };
+        var p = _protagonist;
+        var lines = new List<string>
+        {
+            $"creation step={r.Step.ToString().ToLowerInvariant()} species=\"{p.People?.Name ?? "-"}\" name=\"{p.DisplayName}\" "
+            + $"male={(Cathedral.Game.Npc.NpcLabelResolver.GenderIsMale(p) ? "yes" : "no")} portrait={p.PortraitSeed} "
+            + $"face={(r.CliPortraitShown ? "shown" : "pending")}",
+        };
+        foreach (var bp in p.BodyParts)
+        {
+            int i = Cathedral.Game.Narrative.Peoples.RegionIndex(bp);
+            if (i < 0 || p.People == null) continue;
+            var parts = bp.Organs.SelectMany(o => o.Parts).ToList();
+            int spent = parts.Sum(x => x.Score) - parts.Count;
+            lines.Add($"creation pool {bp.Id} spent={spent} pool={p.People.Pools[i]} left={p.People.Pools[i] - spent}");
+        }
+        return lines;
+    }
+
     /// <summary>
     /// True when the game is settled: no LLM generation in flight, no travel animation running and
     /// no dice mid-roll. The CLI <c>wait</c> command blocks on this.
@@ -896,6 +952,13 @@ public class LocationTravelGameController : IDisposable
         // `inspect world-preview` reads state=building.
         if (_currentMode == GameMode.WorldSelection && _previewTask is { IsCompleted: false }) return false;
 
+        // A face is drawn off the main thread, and put on screen the frame after it is ready: the
+        // species box's sample face, the creation's portrait step, the Semblance tab.
+        if (_currentMode == GameMode.WorldSelection && _speciesSelection is { CliFacePending: true }) return false;
+        if (_currentMode == GameMode.ProtagonistCreation && _protagonistCreationRenderer is { } pcr
+            && pcr.Step == Creation.CreationStep.Portrait && !pcr.CliPortraitShown) return false;
+        if (_currentMode == GameMode.ProtagonistManagement && _managementMenuRenderer is { CliFacePending: true }) return false;
+
         // Fight mode has its own self-advancing phases (dice, movement, the vital-heat box). A
         // script that acted and dumped immediately would otherwise read a half-resolved turn.
         if (_currentMode == GameMode.Fighting && _fightAdapter != null)
@@ -911,6 +974,8 @@ public class LocationTravelGameController : IDisposable
                 // A line written whole and still being said (or a picture still appearing) shows
                 // itself out, as in the narration: idle once the box is ready for CONTINUE.
                 if (dlg.CliPreviewSnapshot() is { Active: true, Complete: true, Ready: false }) return false;
+                // The faces over it are drawn off the main thread.
+                if (dlg.CliFacesPending) return false;
                 // IsDiceRolling is only meaningful while a roll is active — it rests at true.
                 return !s.Loading && !(s.DiceActive && s.DiceRolling);
             }
@@ -1198,7 +1263,9 @@ public class LocationTravelGameController : IDisposable
         // highlights follow the cursor, exactly as the travel box does on the world map.
         if (_currentMode == GameMode.WorldSelection)
         {
-            if (_worldSelectionRenderer != null)
+            if (_speciesSelection != null)
+                _speciesSelection.Draw();
+            else if (_worldSelectionRenderer != null)
             {
                 _worldSelectionRenderer.Draw(_selectedMoon, _hoveredMoon, _core.MoonCount, MoonHistorySummaryFor(_selectedMoon));
                 _cameraArrowPad?.Draw();
@@ -1679,6 +1746,18 @@ public class LocationTravelGameController : IDisposable
 
         // World selection: the confirmation box's two buttons. A press anywhere else on the screen
         // is either a moon (handled in the core, which sees the raw click) or nothing.
+        if (_currentMode == GameMode.WorldSelection && _speciesSelection != null)
+        {
+            if (_speciesSelection.IsOverConfirm(x, y)) { ConfirmSpecies(); return; }
+            if (_speciesSelection.IsOverCancel(x, y))  { CancelSpecies();  return; }
+            int row = _speciesSelection.RowAt(x, y);
+            if (row >= 0 && row != _speciesSelection.Selected)
+            {
+                _speciesSelection.Select(row);
+                _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
+            }
+            return;
+        }
         if (_currentMode == GameMode.WorldSelection && _worldSelectionRenderer != null)
         {
             if (_worldSelectionRenderer.IsOverConfirmButton(x, y)) { ConfirmWorldSelection(); return; }
@@ -1873,6 +1952,7 @@ public class LocationTravelGameController : IDisposable
             : _travelInfoRenderer.IsOverTravelButton(x, y)   ? "travel-button"
             : _travelInfoRenderer.IsOverClearButton(x, y)    ? "travel-clear-button"
             : null,
+        GameMode.WorldSelection when _speciesSelection != null => _speciesSelection.HoveredId(x, y),
         GameMode.WorldSelection => _worldSelectionRenderer == null ? null
             : _worldSelectionRenderer.IsOverConfirmButton(x, y) ? "world-confirm"
             : _worldSelectionRenderer.IsOverCancelButton(x, y)  ? "world-cancel"
@@ -1913,6 +1993,7 @@ public class LocationTravelGameController : IDisposable
         // Track hover for the travel UI so the TRAVEL button highlights.
         _travelInfoRenderer?.SetHover(x, y);
         _worldSelectionRenderer?.SetHover(x, y);
+        _speciesSelection?.SetHover(x, y);
         if (CameraPadActive && _cameraArrowPad!.SetHover(x, y)
             && _cameraArrowPad.Hovered != CameraArrow.None)
             _ambianceEngine?.TriggerGameEvent(GameEventType.SmallInteraction);
@@ -3107,6 +3188,7 @@ public class LocationTravelGameController : IDisposable
     /// </summary>
     private void LeaveWorldSelection()
     {
+        _speciesSelection = null;
         _core.SkySelectionEnabled = false;
         _core.HighlightMoon(-1);
         _core.SelectMoon(-1);
@@ -3174,14 +3256,39 @@ public class LocationTravelGameController : IDisposable
     /// </summary>
     private void ConfirmWorldSelection()
     {
-        if (_selectedMoon < 0) return;
+        if (_selectedMoon < 0 || _core.Terminal == null) return;
 
         int ordinal = _selectedMoon;
         int seed    = Cathedral.Glyph.SkyMoons.WorldSeed(ordinal);
         Console.WriteLine($"WorldSelection: confirmed {Cathedral.Glyph.SkyMoons.Name(ordinal)} "
-                        + $"(moon {ordinal}, seed {seed})");
+                        + $"(moon {ordinal}, seed {seed}) — choosing a species");
 
         _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
+
+        // The species box over the sky. Still nothing spent: the peoples are a function of the seed,
+        // and the run starts on the box's own CONFIRM. The moons stop answering while it is up.
+        _core.SkySelectionEnabled = false;
+        _core.HighlightMoon(-1);
+        _hoveredMoon = -1;
+        _worldSelectionRenderer?.Erase();
+        _cameraArrowPad?.Erase();
+        _speciesSelection = new SpeciesSelectionRenderer(_core.Terminal, ordinal, seed);
+    }
+
+    /// <summary>
+    /// Takes the chosen moon and species: builds the world, blanks the moon out of the sky, makes the
+    /// protagonist one of that people, and hands the run on to protagonist creation.
+    /// </summary>
+    private void ConfirmSpecies()
+    {
+        var box = _speciesSelection;
+        if (box == null) return;
+        int seed = box.WorldSeed;
+        var people = box.SelectedPeople;
+        Console.WriteLine($"WorldSelection: species {people.Name} (#{people.Index}) of {Cathedral.Glyph.SkyMoons.Name(box.Ordinal)}");
+
+        _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
+        _speciesSelection = null;
         LeaveWorldSelection();
 
         // StartNewRun blanks the moon itself, from the seed — one rule covering this path and the
@@ -3190,7 +3297,21 @@ public class LocationTravelGameController : IDisposable
         // backstop for a count that changed underneath it. The menu then says why.
         if (!StartNewRun(seed)) { SetMode(GameMode.MainMenu); return; }
 
+        // The world just built published these very peoples (Peoples.Of keeps one list a seed).
+        _protagonist.BecomeOf(Cathedral.Game.Narrative.WorldPeoples.ById(people.Index) ?? people);
         SetMode(GameMode.ProtagonistCreation);
+    }
+
+    /// <summary>Closes the species box and goes back to the moons, the moon still chosen.</summary>
+    private void CancelSpecies()
+    {
+        Console.WriteLine("WorldSelection: species box cancelled");
+        _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
+        _speciesSelection = null;
+        SetTransparentWorldOverlay(clickPassthrough: true);
+        _core.SkySelectionEnabled = true;
+        _worldSelectionRenderer?.Draw(_selectedMoon, _hoveredMoon, _core.MoonCount, MoonHistorySummaryFor(_selectedMoon));
+        _cameraArrowPad?.Draw();
     }
 
     /// <summary>Abandons the choice and goes back to the menu. Costs nothing: no save was spent.</summary>
@@ -3806,6 +3927,56 @@ public class LocationTravelGameController : IDisposable
         // They differ exactly when the autosave has not fired since the last change.
         if (subject == "save")     return CliSaveDump();
 
+        if (subject == "creation") return CliCreationLines();
+
+        // The species box over the sky, while it is up.
+        if (subject == "species")
+            return CliSpeciesLines()?.ToList() ?? new List<string> { "species box=none" };
+
+        // The world's peoples: each, how many regions it lives in, who lives where the party stands,
+        // and which people each member is.
+        if (subject == "peoples")
+        {
+            var lines = new List<string>();
+            var all = Cathedral.Game.Narrative.WorldPeoples.All;
+            lines.Add($"peoples count={all.Count}");
+            foreach (var p in all)
+                lines.Add($"people #{p.Index} \"{p.Name}\" regions={Cathedral.Game.Narrative.WorldPeoples.RegionsOf(p)} pools={string.Join(",", p.Pools)}");
+            // How alike bordering regions are peopled, against regions that do not border: the overlap
+            // of two regions is the sum over peoples of the smaller of their two shares (100% = the
+            // same mix). What "coherent" means here, as a number a script can read.
+            if (_interface.Regions is { } map)
+            {
+                int Overlap(int a, int b)
+                {
+                    var sa = Cathedral.Game.Narrative.WorldPeoples.InRegion(a);
+                    var sb = Cathedral.Game.Narrative.WorldPeoples.InRegion(b);
+                    return sa.Sum(x => Math.Min(x.Percent, sb.Where(y => y.People == x.People).Sum(y => y.Percent)));
+                }
+                var regs = map.Regions;
+                var borders = regs.SelectMany(r => r.Neighbours.Where(n => n > r.Id).Select(n => Overlap(r.Id, n))).ToList();
+                var apart = new List<int>();
+                for (int a = 0; a < regs.Count; a++)
+                    for (int b = a + 1; b < regs.Count; b++)
+                        if (!regs[a].Neighbours.Contains(b) && regs[a].LandmassId == regs[b].LandmassId) apart.Add(Overlap(a, b));
+                int Mix(int k) => Enumerable.Range(0, regs.Count).Count(r => Cathedral.Game.Narrative.WorldPeoples.InRegion(r).Count == k);
+                lines.Add($"peoples regions={regs.Count} mixes=1:{Mix(1)},2:{Mix(2)},3:{Mix(3)} "
+                          + $"border-overlap={(borders.Count > 0 ? borders.Average() : 0):0}% over {borders.Count} borders "
+                          + $"apart-overlap={(apart.Count > 0 ? apart.Average() : 0):0}% over {apart.Count} pairs");
+            }
+            int v = Cathedral.Game.Narrative.WorldPeoples.AvatarVertex;
+            var here = Cathedral.Game.Narrative.WorldPeoples.At(v);
+            lines.Add($"peoples here region={_interface.Regions?.RegionAt(v) ?? -1} "
+                      + string.Join(" ", here.Select(x => $"\"{x.People.Name}\"={x.Percent}%")));
+            if (_protagonist != null)
+            {
+                lines.Add($"people member=\"{_protagonist.DisplayName}\" is=\"{_protagonist.People?.Name ?? "-"}\" portrait={_protagonist.PortraitSeed}");
+                foreach (var c in _protagonist.CompanionParty)
+                    lines.Add($"people member=\"{c.DisplayName}\" is=\"{c.People?.Name ?? "-"}\" portrait={c.PortraitSeed}");
+            }
+            return lines;
+        }
+
         // The picture over the text being written, in whichever preview box is up — a conversation's
         // or the narration's: a place's in the scene box, or the picture of the mind writing.
         if (subject == "picture")
@@ -3884,6 +4055,14 @@ public class LocationTravelGameController : IDisposable
                         + $"text={(e.Written.Length > 0 ? e.Written : e.Source).Replace('\n', ' ')}");
             return lines;
         }
+        // The faces over a conversation, and who of the two is in the light.
+        if (subject == "portraits")
+            return new List<string> { _dialogueAdapter?.Controller?.CliPortraits ?? "portraits dialogue=none" };
+
+        // The Semblance tab: the selected member's face and the figures beside it.
+        if (subject == "semblance")
+            return _managementMenuRenderer?.CliSemblanceLines()?.ToList()
+                   ?? new List<string> { "semblance tab=closed" };
         if (subject == "savefile") return CliSaveRead();
 
         // Whether a menu button is enabled is state, not pixels: disabled buttons differ only by
@@ -5155,6 +5334,8 @@ public class LocationTravelGameController : IDisposable
             // Choosing a world is not a running phase and nothing has been spent yet, so Escape is
             // the CANCEL button — the same call, so the two cannot drift.
             case GameMode.WorldSelection:
+                // The species box is a step of its own: Escape is its CANCEL, back to the moons.
+                if (_speciesSelection != null) { CancelSpecies(); return true; }
                 Console.WriteLine("ESC pressed - abandoning world selection");
                 CancelWorldSelection();
                 return true;

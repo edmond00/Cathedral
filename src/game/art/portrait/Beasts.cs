@@ -186,7 +186,7 @@ public static class Beasts
         float z0 = sp.Cran.Z * 0.45f, zt = z0 + sp.MuzLen;
         var headC = head.ToView(Vector3.Zero);
         var scarSeg = scar ? ScarPath(id, sp) : null;
-        bool flatLight = Environment.GetEnvironmentVariable("RENDER") != "sculpt";
+        bool flatLight = !Overrides.Sculpt;
 
         for (int i = 0; i < PW * PH; i++)
         {

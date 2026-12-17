@@ -32,7 +32,7 @@ from the game's (very chatty) diagnostic logging on the same stdout.
 | `--no-encounters` | Suppresses random travel encounters. **Pass this in every script that travels.** An encounter puts the game in `EncounterPrompt`, where a script waiting for `LocationInteraction` sits until its timeout and reports a failure that has nothing to do with what it was testing. |
 | `--allow-reentry` | Lets a world-map click on the vertex the avatar already stands on enter that location. **The game refuses it** — arriving somewhere already opens it (`OnProtagonistArrived` starts the interaction itself), so that click is only ever a way back into the place just walked out of, and a visit is meant to cost a journey. `travel here` is exactly that click, and the spawn vertex is the only one a script can name from a cold start, so **`run_tests.sh` passes this on every script** — you do not put it in a `# FLAGS:` header. |
 | `--period <name>` | Pins the arrival time of day (`dawn`…`night`) instead of the location's own arrival hour. Every location opens at a fixed daytime period hashed from its id (`SceneFactory.ArrivalPeriodFor`) — never night — so anything period-gated needs this: every building's entry door shuts at `night`, which no arrival reaches otherwise. The dice draw the old random period used is still made and discarded, so seeded rolls did not move. |
-| `--fill-party` | Fills the companion roster to its heart-derived ceiling (`max_companions`) right after the childhood phase, with NPCs generated from random archetypes — the **last** slot a beast, every slot before it a human. Recruiting even one companion in play takes a conversation and a check (or an appease *and* a tame), which is a long approach for anything that just needs a populated party. Every member enters a place at its entry area with a token of their own; `click member <name>` plays one, and each has their own area, pool and trees (`inspect party`). Note the ceiling is the *heart* score, and a protagonist accepted straight out of creation has a heart of 1 — so a plain script gets one beast and nothing else. For humans too, raise the heart first (`click cell 94 24` on the creation screen bumps it, four presses reaching 5). |
+| `--fill-party` | Fills the companion roster to its heart-derived ceiling (`max_companions`) right after the childhood phase, with NPCs generated from random archetypes — the **last** slot a beast, every slot before it a human. Recruiting even one companion in play takes a conversation and a check (or an appease *and* a tame), which is a long approach for anything that just needs a populated party. Every member enters a place at its entry area with a token of their own; `click member <name>` plays one, and each has their own area, pool and trees (`inspect party`). Note the ceiling is the *heart* score, and a protagonist accepted straight out of creation has a heart of 1 — so a plain script gets one beast and nothing else. For humans too, raise the heart first: `--organs heart=5` (the creation screen's points now come from the people's five region pools, and the trunk's may not stretch that far). |
 | `--start-fight <creature>` | Drops straight into a fight on reaching the world map (`wolf`, `bear`, `bandit`, `brigand`, and the climate beasts `lion`, `hyena`, `jaguar`, `tiger`, `puma`, `snow leopard`, `white bear`, `white wolf`, and the great reptiles `crocodile`, `giant monitor`, `horned lizard`, `cave lizard`, `carnotaurus`, `stegosaurus`, `triceratops`, `ankylosaurus`). **The only way a script can reach fight mode at all** — the real routes in are a random travel encounter (which every script disables with `--no-encounters`, precisely because it fires unpredictably) and provoking a location NPC through a conversation and a check. |
 | `--encounter-on-arrival <creature>` | Forces a travel encounter on the **final step** of the next journey, once. `--start-fight` reaches a fight with no journey under it and a random roll almost always fires mid-path; this reaches the third case, and it is the one that broke. The last step raises `ProtagonistSteppedToVertex` and `ProtagonistArrivedAtLocation` from **one** `UpdateMovement` call and clears the path between them, so the fight begins with the arrival already announced and nothing left to walk. Honoured **ahead of** `--no-encounters`, so a script can suppress the random rolls and still stage this one. |
 | `--encounter-mid-journey <creature>` | Forces a travel encounter on the first step of the next journey that is **not** its last, once — the third staged branch beside `--encounter-on-arrival` and `--start-fight`, and the one every player meets: winning it resumes a walk with path left. Needs a journey of two steps or more (`travel port` at seed 42). Honoured ahead of `--no-encounters`. Under `--playground` the rest of the walk is walked within a frame, so assert it with `inspect overlay`'s `overlay-entry Traveling` line, not a `wait mode Traveling` — see `cli/system/fight_victory_travel_midway.cli`. |
@@ -136,8 +136,23 @@ Run `help` for the authoritative list. The essentials:
                             the real screen-space picking. Names are stable: moon 0 is Armoth in
                             every process, because the sky is drawn from a constant, not the seed
   click world <confirm|cancel>
-                            the world-selection screen's two buttons. CONFIRM is what seeds the run
-                            and generates its world; CANCEL spends nothing and returns to the menu
+                            the world-selection screen's two buttons. CONFIRM opens the box of that
+                            world's peoples over the sky; CANCEL spends nothing and returns to the menu
+  click species <name|n|confirm|cancel>
+                            the species box CONFIRM opens: a people by its name or its row, then
+                            CONFIRM, which is what seeds the run, generates its world and goes on to
+                            creation (`wait`, then `wait mode ProtagonistCreation`). CANCEL closes the
+                            box, the moon still chosen. `inspect species` reads `species box world=
+                            count= selected=` and a `species "<name>" skin= eyes= eye-shape= hair=
+                            hair-shape= pools=` line each (`chosen` on the one taken). A script that
+                            only needs a world takes the first as it stands: `click species confirm`
+  click creation <next|name|portrait>
+                            one step of protagonist creation: `next` is the step's CONTINUE (the
+                            anatomy, then the face and the name), `name` and `portrait` the second
+                            step's NEW NAME and NEW PORTRAIT. `click continue` presses through every
+                            step left. `inspect creation` reads `creation step=anatomy|portrait
+                            species= name= male= portrait=<seed> face=shown|pending` and a `creation
+                            pool <region> spent= pool= left=` line per region of the body
   click sky                 press an empty patch of the selection sky — releases the chosen moon
                             without leaving the screen (a player's way of changing their mind)
   point moon <name|n>       hover a moon WITHOUT choosing it. Hovering and choosing are separate
@@ -193,6 +208,15 @@ Run `help` for the authoritative list. The essentials:
                             (box=plain). `wait` after the click, not `advance`, to read it while up.
                             Whole at once under --cli unless `--picture-reveal`; `hastened=yes` once
                             the text under it was ready and the rest was drawn twice as fast
+  inspect portraits         a conversation's two faces: `portraits pc=lit|dark npc=lit|dark
+                            faces=shown|pending npc-line=inline|none` — who is in the shade, and
+                            whether the person's line is being written in the panel itself
+  inspect peoples           the world's peoples: `peoples count=`, a `people #<i> "<name>" regions=
+                            pools=` line each, `peoples here region= "<name>"=<n>%…` where the party
+                            stands, and `people member= is= portrait=` for each member
+  inspect semblance         the Semblance tab (`key s`, or `manage Semblance`): `semblance member=
+                            face=shown|pending portrait= people=`, then a `semblance <figure>=` line
+                            each (species, anatomy, sex, age, health, weight, vital-heat, black-bile…)
   inspect voice             the voice reading the box's text: `voice enabled= model=loaded|not-loaded|
                             missing output=open|none speaking=`, then `voice line=none` or `voice
                             line=waiting|ready|failed who=<mm-id> started= finished= said=<n>/<len>

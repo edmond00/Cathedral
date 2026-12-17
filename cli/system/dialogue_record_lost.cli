@@ -47,7 +47,7 @@ wait mode LocationInteraction 60
 expect-state trees dialogue with=brewer ending=failure replies=2
 point dialogue last
 wait
-expect-state pointer-label ground=grey text=talked with Aeemilyus · failure
-expect CONVERSATION WITH AEEMILYUS
+expect-state pointer-label ground=grey text=talked with Niccoloth Swiftbough
+expect CONVERSATION WITH NICCOLOTH SWIFTBOUGH
 expect it came to: failure
 quit

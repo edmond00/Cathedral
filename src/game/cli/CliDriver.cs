@@ -812,6 +812,13 @@ public sealed class CliDriver
     {
         bool any = false;
 
+        if (_game.CliSpeciesButtons() is { } species)
+        {
+            foreach (var (label, _, _, _) in species)
+                CliMode.Emit(label is "Confirm" or "Cancel" ? $"  click species {label.ToLowerInvariant()}" : $"  click species \"{label}\"");
+            return;
+        }
+
         if (_game.CliWorldSelectionButtons() is { } world)
         {
             var (count, selected, _) = _game.CliMoonState();
@@ -839,6 +846,9 @@ public sealed class CliDriver
         if (_game.CliCreationContinue() != null)
         {
             CliMode.Emit("  click continue  (accept the generated protagonist and start the game)");
+            CliMode.Emit("  click creation next  (this step's CONTINUE only)");
+            if (_game.CliCreationStep() == Cathedral.Game.Creation.CreationStep.Portrait)
+                CliMode.Emit("  click creation name | click creation portrait");
             return;
         }
 
@@ -1201,10 +1211,16 @@ public sealed class CliDriver
             case "continue":
             {
                 // Protagonist creation blocks startup until its Continue is pressed.
+                // It presses through every step that is left (the anatomy, then the face and the
+                // name), as a script that accepts the generated protagonist always has; `click
+                // creation next` presses one step.
                 if (_game.CliCreationContinue() is { } cc)
                 {
-                    _game.CliHoverCell(cc.X, cc.Y);
-                    _game.CliClickCell(cc.X, cc.Y);
+                    for (int step = 0; step < 4 && _game.CliCreationContinue() is { } c; step++)
+                    {
+                        _game.CliHoverCell(c.X, c.Y);
+                        _game.CliClickCell(c.X, c.Y);
+                    }
                     CliMode.Emit("ok: accepted protagonist");
                     return;
                 }
@@ -1311,6 +1327,35 @@ public sealed class CliDriver
             case "sky":
             {
                 Report(_game.CliClickEmptySky(), "pressed empty sky (choice released)");
+                break;
+            }
+            case "creation":
+            {
+                // The creation screen step by step: `next` is one step's CONTINUE, `name` and
+                // `portrait` the face-and-name step's NEW NAME and NEW PORTRAIT.
+                if (a.Length < 2) { CliMode.Emit("error: click creation <next|name|portrait>"); return; }
+                var step = _game.CliCreationStep();
+                if (step == null) { CliMode.Emit("error: not on the creation screen"); return; }
+                var cell = a[1].ToLowerInvariant() == "next" ? _game.CliCreationContinue() : _game.CliCreationButton(a[1].ToLowerInvariant());
+                if (cell is not { } at) { CliMode.Emit($"error: no \"{a[1]}\" on the {step.ToString()!.ToLowerInvariant()} step"); return; }
+                _game.CliHoverCell(at.X, at.Y);
+                _game.CliClickCell(at.X, at.Y);
+                CliMode.Emit($"ok: pressed {a[1]} on the {step.ToString()!.ToLowerInvariant()} step");
+                break;
+            }
+            case "species":
+            {
+                if (a.Length < 2) { CliMode.Emit("error: click species <name|n|confirm|cancel>"); return; }
+                var buttons = _game.CliSpeciesButtons();
+                if (buttons == null) { CliMode.Emit("error: the species box is not up"); return; }
+                string want = string.Join(' ', a[1..]).Trim('\"');
+                var rows = buttons.Skip(2).ToList();
+                var match = int.TryParse(want, out int n) && n >= 0 && n < rows.Count ? rows[n]
+                          : buttons.FirstOrDefault(b => b.Label.Equals(want, StringComparison.OrdinalIgnoreCase));
+                if (match.Label == null) { CliMode.Emit($"error: no species or button \"{want}\" (offered: {string.Join(", ", buttons.Select(b => b.Label))})"); return; }
+                _game.CliHoverCell(match.X, match.Y);
+                _game.CliClickCell(match.X, match.Y);
+                CliMode.Emit($"ok: pressed \"{match.Label}\"");
                 break;
             }
             case "world":

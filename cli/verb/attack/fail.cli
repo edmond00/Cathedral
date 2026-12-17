@@ -52,7 +52,7 @@ expect-no-outcome modus_mentis_grant
 # which is what this used to be: an NPC can be generated carrying a wound (a personality trait deals
 # historical scars, and the plowman in this scene has one), so "nobody is wounded" was never a
 # statement about the blow -- it passed only for as long as no archetype here happened to roll one.
-expect-state npcs brewer alive=True affinity=Stranger enemy=False hp=6/6 wounds=0
+expect-state npcs brewer alive=True affinity=Stranger enemy=False hp=5/5 wounds=0
 
 click continue
 wait mode Fighting 60

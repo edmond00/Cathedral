@@ -15,7 +15,7 @@ wait mode WorldView 60
 travel here
 wait mode LocationInteraction 60
 advance 12 180
-expect [KENRYC GREYGATE]
+expect [CYNEWULPH FAIRBOURNE]
 inspect party
 
 # --- the protagonist's four points (the smallest pool: --organs encephalon=0) go on four looks ---
@@ -32,16 +32,16 @@ wait
 # --- the view has gone to the companion, and no box is up ---
 expect [BRINDLETAIL]
 expect-not NO NOETIC POINT LEFT
-expect-state party member Kenryc Greygate area=Test Yard noetic=0/4 played=no
+expect-state party member Cynewulph Fairbourne area=Test Yard noetic=0/4 played=no
 expect-state where out_of_points=no
 
 # --- the member with nothing left cannot be played ---
-click member Kenryc
+click member Cynewulph
 wait
 expect [BRINDLETAIL]
-point member Kenryc
+point member Cynewulph
 wait
-expect-state pointer-label no noetic point left
+expect-state pointer-label Cynewulph Fairbourne · no noetic
 
 # --- the companion's eight points go the same way ---
 click observe way with birdsong

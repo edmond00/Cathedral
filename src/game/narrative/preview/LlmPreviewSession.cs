@@ -17,8 +17,16 @@ public readonly record struct PreviewSegment(string Text);
 /// </summary>
 public readonly record struct PreviewSnapshot(bool Active, string Title, IReadOnlyList<PreviewSegment> Segments, bool Complete,
                                               ScenePicture? Picture = null, bool Written = true, TextReveal? Reveal = null,
-                                              PreviewVoice? Voice = null)
+                                              PreviewVoice? Voice = null, int At = -1)
 {
+    /// <summary>
+    /// The text of the segment the box's title and picture belong to, alone: what a box that clears
+    /// its text at each new segment shows (the conversation's replies). Empty while a new segment's
+    /// picture appears with nothing written under it yet.
+    /// </summary>
+    public IReadOnlyList<PreviewSegment> Current
+        => At < 0 ? Segments : At < Segments.Count ? new[] { Segments[At] } : System.Array.Empty<PreviewSegment>();
+
     /// <summary>
     /// Whether CONTINUE may be offered: the text is written by the model and shown on screen
     /// (<see cref="Written"/>), and the picture over it has finished appearing.
@@ -387,14 +395,24 @@ public sealed class PreviewPart
                 && texts[at].Length > _linePrefix.Length && VoiceAllows(at))
                 drawing.Hasten();
             var shown = new List<PreviewSegment>();
+            int current = -1;
             for (int i = 0; i < texts.Count; i++)
             {
                 int n = _reveal.ShownOf(i, texts[i]);
-                if (n > 0) shown.Add(new PreviewSegment(texts[i][..n]));
+                if (n <= 0) continue;
+                if (i == at) current = shown.Count;
+                shown.Add(new PreviewSegment(texts[i][..n]));
             }
+            // The look's own segment among those shown. While the next has nothing yet it is past the
+            // end, unless the same mind writes it under the same picture: the segment before then
+            // stays, so a box shown a segment at a time is not blank while the model starts the next.
+            if (current < 0)
+                current = fresh && shown.Count > 0 && texts.Count > 0
+                          && looks[texts.Count - 1].Picture is { } before && ReferenceEquals(before, look.Picture)
+                    ? shown.Count - 1 : shown.Count;
             var spoken = texts.Count == 0 ? null : VoiceOf(Math.Min(_reveal.Segment, texts.Count - 1));
             var voice = spoken == null ? null : new PreviewVoice(spoken.Pieces.ConvertAll(p => p.Line), spoken.Closed);
-            return new PreviewSnapshot(true, look.Title, shown, _complete, look.Picture, all, _reveal, voice);
+            return new PreviewSnapshot(true, look.Title, shown, _complete, look.Picture, all, _reveal, voice, current);
         }
     }
 

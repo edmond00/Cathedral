@@ -61,7 +61,7 @@ public sealed class Eye
         return _h * _s.LowerK * MathF.Pow(q, 0.85f) * (1 - 0.15f * u);
     }
 
-    static bool Org => Humans.Style == "organic";
+    static bool Org => Overrides.Style == SculptStyle.Organic;
 
     public void Paint(ref Px px, Vector3 p, Vector3 n, float diff, float skinLit, float skinL,
         byte mSclera, byte mIris, byte mPupil, byte mLid, byte mCrease, EyeColor color, Genome g, Shape s, Hue accent, Noise nz)

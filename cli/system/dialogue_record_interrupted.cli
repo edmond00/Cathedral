@@ -47,5 +47,5 @@ expect-state trees dialogue with=brewer ending=interrupted replies=1
 point dialogue last
 wait
 expect it came to: interrupted
-expect "My name is Kenryc Greygate."
+expect "My name is Cynewulph Fairbourne."
 quit

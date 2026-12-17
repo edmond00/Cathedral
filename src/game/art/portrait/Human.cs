@@ -192,7 +192,7 @@ public sealed class Shape
         s.BrowRidge = (m ? 0.15f : 0.07f) + 0.04f * g.Brow + 0.02f * o;
 
         s.EyeSep = 0.4f + 0.025f * z * g.EyeSep + (g.Has("wide-set eyes") ? 0.05f : 0) + v.EyeSep;
-        s.EyeW = ((m ? 0.18f : 0.192f) * (Humans.Style == "organic" ? 0.9f : 1f) + 0.016f * z * g.EyeSize + 0.004f * y + (g.Has("wide-set eyes") ? 0.015f : 0) + v.Eye)
+        s.EyeW = ((m ? 0.18f : 0.192f) * (Overrides.Style == SculptStyle.Organic ? 0.9f : 1f) + 0.016f * z * g.EyeSize + 0.004f * y + (g.Has("wide-set eyes") ? 0.015f : 0) + v.Eye)
                  * (1 - 0.07f * fat);
         // The opening as a share of the eye's width: an adult eye is a slit beside a child's.
         float h = a.EyeShape switch { EyeShape.Round => 0.47f, EyeShape.Almond => 0.42f, _ => 0.36f };
@@ -311,21 +311,21 @@ public static class Humans
 
         // ── Materials ──
         byte mBg = 0;
-        byte mHairBack = c.Mat("hair-back", Look.Shade, Style == "organic" ? Edge.None : Edge.Contour, 8, bg: 0.8f);
-        var skinRamp = Environment.GetEnvironmentVariable("SKIN") switch
+        byte mHairBack = c.Mat("hair-back", Look.Shade, Style == SculptStyle.Organic ? Edge.None : Edge.Contour, 8, bg: 0.8f);
+        var skinRamp = Overrides.SkinRamp switch
         {
-            "B" => new[] { " ", "░", "▒", "▓", "█" },
-            "C" => new[] { " ", ".", "·", ":", "∙", "•", "●" },
-            "D" => new[] { " ", ".", ":", "=", "#", "▓", "█" },
-            "E" => new[] { " ", ".", "·", "-", "=", "≡", "▒", "▓" },
-            "F" => new[] { " ", "░", "░", "▒", "▒", "▓", "▓", "▓", "█", "█" },
-            "G" => new[] { " ", "·", ":", "░", "▒", "▒", "▓", "▓", "█", "█" },
-            "A" => Look.Skin,
+            'B' => new[] { " ", "░", "▒", "▓", "█" },
+            'C' => new[] { " ", ".", "·", ":", "∙", "•", "●" },
+            'D' => new[] { " ", ".", ":", "=", "#", "▓", "█" },
+            'E' => new[] { " ", ".", "·", "-", "=", "≡", "▒", "▓" },
+            'F' => new[] { " ", "░", "░", "▒", "▒", "▓", "▓", "▓", "█", "█" },
+            'G' => new[] { " ", "·", ":", "░", "▒", "▒", "▓", "▓", "█", "█" },
+            'A' => Look.Skin,
             _ => new[] { " ", "░", "░", "▒", "▒", "▓", "▓", "▓", "█", "█" },
         };
         // Organic (the default): every part of the face in the skin's own ramp, no drawn outline, so
         // form is light and shade alone; toon draws the edges, the lids and the creases as lines.
-        bool org = Style == "organic";
+        bool org = Style == SculptStyle.Organic;
         Edge skinEdge = org ? Edge.None : Edge.Contour;
         string[] lineR = org ? skinRamp : Look.Line;
         Edge lineE = org ? Edge.None : Edge.Linear;
@@ -477,7 +477,7 @@ public static class Humans
                 }
                 if (g.Moles > 0 && Vector2.Distance(new Vector2(p.X, p.Y), g.MoleAt) < 0.03f) L *= 0.3f;
             }
-            if (Style == "organic" && part != LipP)
+            if (Style == SculptStyle.Organic && part != LipP)
             {
                 // Blood under the skin: the shadow's edge and the cheeks flush toward purple, the skin mottles.
                 float term = Look.Smooth(0.04f, 0.22f, diff) * Look.Smooth(0.62f, 0.3f, diff);
@@ -688,19 +688,19 @@ public static class Humans
 
     static bool HairColor_Is(this HumanArgs a, HairColor h) => a.Hair == h;
 
-    internal static readonly string Style = Environment.GetEnvironmentVariable("STYLE") ?? "organic";
-    static bool Ink => Style == "toon";
+    static SculptStyle Style => Overrides.Style;
+    static bool Ink => Style == SculptStyle.Toon;
 
     /// <summary>The light on the skin, in bands (toon) or smooth (soft): bands read at this size, a gradient dissolves.</summary>
     internal static float Tone(float lit)
     {
-        if (Style == "organic")
+        if (Style == SculptStyle.Organic)
         {
             // Light that rolls off slowly and keeps a floor: skin passes light under itself.
             float t = Math.Clamp(lit, 0, 1.3f) / 1.3f;
             return 0.1f + 1.1f * MathF.Pow(t, 1.15f);
         }
-        if (Style == "soft") return lit;
+        if (Style == SculptStyle.Soft) return lit;
         float b1 = Look.Smooth(0.24f, 0.3f, lit), b2 = Look.Smooth(0.56f, 0.62f, lit), b3 = Look.Smooth(0.95f, 1.05f, lit);
         return 0.28f + 0.3f * b1 + 0.32f * b2 + 0.15f * b3;
     }

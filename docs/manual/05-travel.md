@@ -29,8 +29,9 @@ Every world is generated from a single number, and the world is chosen by pickin
 8. A run begins by picking a moon; until then no world exists.
 9. Picking a moon fixes the number, and the world is generated before the protagonist is made ([Chapter I §9](01-anatomy.md#9-creating-a-protagonist)).
 10. Looking costs nothing, and a pick can be undone at no cost, since nothing has been made yet.
-11. The moon of the world the character stands on is missing from that world's sky, so 382 moons are visible.
-12. The same holds when returning to a world that was set aside: its moon is missing from its own sky while it is played.
+11. After a moon is picked, one of that world's human peoples is chosen for the protagonist ([Chapter I §4](01-anatomy.md#4-species)). The peoples are known before the world is generated, so changing one's mind about the moon still costs nothing.
+12. The moon of the world the character stands on is missing from that world's sky, so 382 moons are visible.
+13. The same holds when returning to a world that was set aside: its moon is missing from its own sky while it is played.
 
 ## 2. The kind of world
 

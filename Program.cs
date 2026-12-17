@@ -148,6 +148,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --npc-audit                        Print the NPC generation report (determinism, trait resolution, body/skill/inventory shape) and exit");
     Console.WriteLine("  --item-audit                       Print the item catalogue report (identity, reachability, weights, trade coverage) and exit");
     Console.WriteLine("  --area-art-audit                   Every area kind has a scene picture, and every picture draws (sizes, hues) and exit");
+    Console.WriteLine("  --portrait-art-audit               Every portrait draws (sizes, hues, the same twice), every species has one, and the worlds' human species keep their rules, and exit");
     Console.WriteLine("  --mind-art-audit                   Every modus mentis has a picture, and every picture draws (sizes, hues, one per mind) and exit");
     Console.WriteLine("  --voice-audit                      Every organ a modus mentis names has a voice, the people's voices fit; list every mind's voice and exit");
     Console.WriteLine("  --voice-render <out.wav|dir> [--voice-mind id|all] [--voice-text t]  Read a text in a mind's voice to a WAV, with its timings; exit");
@@ -558,6 +559,15 @@ if (args.Length >= 1 && args[0] == "--area-art-audit")
 if (args.Length >= 1 && args[0] == "--mind-art-audit")
 {
     Console.WriteLine(Cathedral.Game.AreaArt.MindArtAudit.BuildReport());
+    return;
+}
+
+// Portrait art audit: every face draws (every value of every argument, every beast), the same twice,
+// at the right size, in the three hues; every species a member can be has one; and the human species
+// of fifty worlds keep their rules (count, pools, names). Headless.
+if (args.Length >= 1 && args[0] == "--portrait-art-audit")
+{
+    Console.WriteLine(Cathedral.Game.AreaArt.PortraitArtAudit.BuildReport());
     return;
 }
 

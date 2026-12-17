@@ -1,14 +1,27 @@
 ﻿using System;
 using OpenTK.Mathematics;
 using Cathedral.Terminal;
+using Cathedral.Terminal.Utils;
+using Cathedral.Game.AreaArt;
 using Cathedral.Game.Narrative;
 
 namespace Cathedral.Game.Creation;
 
+/// <summary>The two steps of the creation screen, in order.</summary>
+public enum CreationStep { Anatomy, Portrait }
+
 /// <summary>
-/// Renders the protagonist creation screen: body art on the left with interactive
-/// organ-part highlighting, stats panel on the right with score bars.
-/// Left-click art cells to cycle organ part score (increments, wraps back to 0).
+/// Renders the protagonist creation screen, in two steps.
+///
+/// <para><b>Anatomy</b>: body art on the left with interactive organ-part highlighting, stats panel on
+/// the right with score bars. Left-click art cells to raise an organ part, the arrows to raise or
+/// lower it. The points come from the species' five pools (<see cref="People.Pools"/>), one per
+/// region of the body: a region's header says what its pool has left, and a raise is refused when
+/// it has nothing left, whatever the others hold. The species is named at the top.</para>
+///
+/// <para><b>Portrait</b>: the face (<see cref="PortraitPictures"/>) and the name, and only two
+/// buttons, NEW NAME and NEW PORTRAIT. The name is drawn in the species' way and for the sex the
+/// genitories set on the step before.</para>
 ///
 /// Delegates body art rendering and hover logic to BodyArtViewer,
 /// adding score editing controls and the continue button on top.
@@ -24,15 +37,27 @@ public class ProtagonistCreationRenderer
     private const int ContinueButtonX = 72;
     private const int ContinueButtonW = 18;
 
-    // Name banner layout (top of the body-art pane): [⟲] reroll button, then the name to its right.
-    private const int NameRow = 2;
-    private const int NameX = 2;
-    private const string RegenLabel = "[⟲]";
+    // The species banner (top of the body-art pane).
+    private const int BannerRow = 2;
+    private const int BannerX = 2;
+
+    // The portrait step's layout: the face centred over the name and the two buttons.
+    private const int PortraitX = (100 - PortraitPictures.CellsW) / 2;
+    private const int PortraitY = 12;
+    private const int NameRowP = PortraitY + PortraitPictures.CellsH + 3;
+    private const int ButtonsRowP = NameRowP + 5;
+    private const string NewNameLabel = "[ NEW NAME ]";
+    private const string NewPortraitLabel = "[ NEW PORTRAIT ]";
+    private static int NewNameX => 50 - 2 - NewNameLabel.Length;
+    private static int NewPortraitX => 50 + 2;
 
     // State
     private bool _continueHovered;
-    private bool _regenHovered;
-    private int _regenButtonX = -1;   // computed each Render (depends on name length)
+    private string? _hovered;        // the portrait step's hovered button
+    private bool _portraitShown;     // whether the face was drawn on the last render
+
+    /// <summary>Which step is up.</summary>
+    public CreationStep Step { get; private set; } = CreationStep.Anatomy;
 
     /// <summary>Callback for when the player clicks Continue.</summary>
     public Action? OnContinue { get; set; }
@@ -49,7 +74,8 @@ public class ProtagonistCreationRenderer
         {
             StatsStartRow = 6,
             ShowScoreEditControls = true,
-            ShowClickHints = true
+            ShowClickHints = true,
+            RegionPools = protagonist.People?.Pools,
         };
         _viewer.ComputeLayout();
     }
@@ -60,8 +86,10 @@ public class ProtagonistCreationRenderer
         _terminal.Fill(' ', Config.Colors.Black, Config.Colors.Black);
         _terminal.Visible = true;
 
+        if (Step == CreationStep.Portrait) { RenderPortraitStep(); return; }
+
         _viewer.RenderBodyArt();
-        RenderNameBanner();
+        RenderSpeciesBanner();
         RenderPanelHeader();
         int lastRow = _viewer.RenderOrganStats();
         int descRow = _viewer.RenderHoveredOrganDescription(lastRow);
@@ -76,12 +104,18 @@ public class ProtagonistCreationRenderer
     /// <summary>Called every frame. Handles blink animation for hovered organ part.</summary>
     public void Update()
     {
+        if (Step == CreationStep.Portrait)
+        {
+            // The face is drawn off the frame; once it is ready it is put on screen.
+            if (!_portraitShown && PortraitPictures.Ready(_protagonist) != null) Render();
+            return;
+        }
         if (_viewer.UpdateBlink())
         {
-            // RenderBodyArt repaints (and clears) the whole left pane, so the name banner must be
+            // RenderBodyArt repaints (and clears) the whole left pane, so the species banner must be
             // redrawn on top of it or it would vanish on blink frames.
             _viewer.RenderBodyArt();
-            RenderNameBanner();
+            RenderSpeciesBanner();
             // The left pane repaint reaches column 0, so the rails go back on top of it
             _terminal.DrawSideRails();
         }
@@ -90,15 +124,25 @@ public class ProtagonistCreationRenderer
     /// <summary>Handle mouse hover at terminal coordinates.</summary>
     public void OnMouseMove(int x, int y)
     {
+        if (Step == CreationStep.Portrait)
+        {
+            string? now = PortraitButtonAt(x, y);
+            bool cont = IsOnContinueButton(x, y);
+            if (now != _hovered || cont != _continueHovered)
+            {
+                _hovered = now;
+                _continueHovered = cont;
+                Render();
+            }
+            return;
+        }
         bool viewerChanged = _viewer.ProcessHover(x, y);
         bool newContinueHovered = IsOnContinueButton(x, y);
-        bool newRegenHovered = IsOnRegenButton(x, y);
-        bool buttonsChanged = newContinueHovered != _continueHovered || newRegenHovered != _regenHovered;
+        bool buttonsChanged = newContinueHovered != _continueHovered;
 
         if (viewerChanged || buttonsChanged)
         {
             _continueHovered = newContinueHovered;
-            _regenHovered = newRegenHovered;
             Render();
         }
     }
@@ -106,16 +150,24 @@ public class ProtagonistCreationRenderer
     /// <summary>Handle left click at terminal coordinates (+1 to organ part score).</summary>
     public void OnMouseClick(int x, int y)
     {
-        if (IsOnRegenButton(x, y))
+        if (Step == CreationStep.Portrait)
         {
-            _protagonist.RegenerateName();
-            Render();
+            switch (PortraitButtonAt(x, y))
+            {
+                case "new-name":     _protagonist.RegenerateName(); Render(); return;
+                case "new-portrait": _protagonist.RegeneratePortrait(); _portraitShown = false; Render(); return;
+            }
+            if (IsOnContinueButton(x, y)) OnContinue?.Invoke();
             return;
         }
 
         if (IsOnContinueButton(x, y))
         {
-            OnContinue?.Invoke();
+            // On to the face and the name, drawn for the sex just set.
+            Step = CreationStep.Portrait;
+            _continueHovered = false;
+            PortraitPictures.Ready(_protagonist);
+            Render();
             return;
         }
 
@@ -160,21 +212,64 @@ public class ProtagonistCreationRenderer
 
     // ── Panel header ─────────────────────────────────────────────
 
-    /// <summary>
-    /// Draws the protagonist's generated name at the top of the body-art pane, with a "[⟲]" reroll
-    /// button to its right. The button's x depends on the name length, so it is recomputed and stored
-    /// here for hit-testing (<see cref="IsOnRegenButton"/>).
-    /// </summary>
-    private void RenderNameBanner()
+    /// <summary>Names the species chosen over the sky at the top of the body-art pane.</summary>
+    private void RenderSpeciesBanner()
     {
-        _regenButtonX = NameX;
-        Vector4 fg = _regenHovered ? Config.Colors.BrightYellow  : Config.Colors.DarkYellowGrey;
-        Vector4 bg = _regenHovered ? Config.Colors.DarkYellow    : Config.Colors.Black;
-        _terminal.Text(_regenButtonX, NameRow, RegenLabel, fg, bg);
-
-        int nameX = _regenButtonX + RegenLabel.Length + 1;
-        _terminal.Text(nameX, NameRow, _protagonist.DisplayName, Config.Colors.BrightYellow, Config.Colors.Black);
+        if (_protagonist.People is not { } p) return;
+        _terminal.Text(BannerX, BannerRow, "one of the", Config.Colors.DarkYellowGrey, Config.Colors.Black);
+        _terminal.Text(BannerX + 11, BannerRow, p.Name.ToUpperInvariant(), Config.Colors.BrightYellow, Config.Colors.Black);
     }
+
+    // ── The portrait step ────────────────────────────────────────
+
+    private void RenderPortraitStep()
+    {
+        _terminal.CenteredText(3, "P R O T A G O N I S T", Config.Colors.BrightYellow, Config.Colors.Black);
+        _terminal.CenteredText(5, "A FACE AND A NAME", Config.Colors.DarkYellowGrey, Config.Colors.Black);
+
+        // The frame round the face.
+        _terminal.DrawBox(PortraitX - 1, PortraitY - 1, PortraitPictures.CellsW + 2, PortraitPictures.CellsH + 2,
+            BoxStyle.Single, Config.Colors.DarkYellowGrey, Config.Colors.Black);
+
+        _terminal.CenteredText(NameRowP, _protagonist.DisplayName, Config.Colors.BrightYellow, Config.Colors.Black);
+        bool male = Cathedral.Game.Npc.NpcLabelResolver.GenderIsMale(_protagonist);
+        int years = (int)(_protagonist.GetAgeDays() / LifetimeStat.DaysPerYear);
+        string who = $"{(male ? "a boy" : "a girl")} of the {_protagonist.People?.Name ?? "people"}, {years} years old";
+        _terminal.CenteredText(NameRowP + 2, who, Config.Colors.MediumGray60, Config.Colors.Black);
+
+        Button(NewNameX, ButtonsRowP, NewNameLabel, _hovered == "new-name");
+        Button(NewPortraitX, ButtonsRowP, NewPortraitLabel, _hovered == "new-portrait");
+
+        RenderContinue();
+        _terminal.DrawSideRails();
+
+        // The face last: the half cells show only through cells nothing has written since.
+        var art = PortraitPictures.Ready(_protagonist);
+        _portraitShown = art != null;
+        if (art != null) PictureCells.DrawHalves(_terminal, art, PortraitX, PortraitY, c => c);
+        else _terminal.Text(PortraitX + 12, PortraitY + 19, "a face forms...", Config.Colors.DarkGray40, Config.Colors.Black);
+    }
+
+    private void Button(int x, int y, string label, bool hovered)
+        => _terminal.Text(x, y, label,
+            hovered ? Config.Colors.BrightYellow : Config.Colors.White,
+            hovered ? Config.Colors.DarkYellow : Config.Colors.Black);
+
+    private string? PortraitButtonAt(int x, int y)
+        => y != ButtonsRowP ? null
+         : x >= NewNameX && x < NewNameX + NewNameLabel.Length ? "new-name"
+         : x >= NewPortraitX && x < NewPortraitX + NewPortraitLabel.Length ? "new-portrait"
+         : null;
+
+    /// <summary>The portrait step's two buttons' cells, for the CLI; null on the anatomy step.</summary>
+    public (int X, int Y)? CliPortraitButton(string which)
+        => Step != CreationStep.Portrait ? null
+         : which == "name" ? (NewNameX + 1, ButtonsRowP)
+         : which == "portrait" ? (NewPortraitX + 1, ButtonsRowP)
+         : null;
+
+    /// <summary>Whether the face is on screen (false while it is still being drawn).</summary>
+    public bool CliPortraitShown => _portraitShown;
 
     private void RenderPanelHeader()
     {
@@ -191,9 +286,16 @@ public class ProtagonistCreationRenderer
 
         _terminal.Text(BodyArtViewer.PanelContentX, 92, "──────────────────────────────", Config.Colors.DarkGray35, Config.Colors.Black);
         Vector4 pointsColor = remaining > 0 ? Config.Colors.BrightYellow : Config.Colors.DarkGray35;
-        string pointsText = $"Points: {remaining}/{BodyArtViewer.PointBudget} remaining";
+        int budget = _protagonist.People != null ? Peoples.TotalPoints : BodyArtViewer.PointBudget;
+        string pointsText = _protagonist.People != null
+            ? $"Points: {remaining}/{budget} left, by region"
+            : $"Points: {remaining}/{budget} remaining";
         _terminal.Text(BodyArtViewer.PanelContentX, 94, pointsText, pointsColor, Config.Colors.Black);
+        RenderContinue();
+    }
 
+    private void RenderContinue()
+    {
         Vector4 btnText, btnBg;
         if (_continueHovered)
         {
@@ -219,15 +321,11 @@ public class ProtagonistCreationRenderer
         return y == ContinueButtonY && x >= ContinueButtonX && x < ContinueButtonX + ContinueButtonW;
     }
 
-    /// <summary>True when (x, y) is on the "[⟲]" reroll button next to the name banner.</summary>
-    private bool IsOnRegenButton(int x, int y)
-        => y == NameRow && _regenButtonX >= 0 && x >= _regenButtonX && x < _regenButtonX + RegenLabel.Length;
-
     /// <summary>Returns a stable element id for the UI element at (x, y), or null if none.</summary>
     public string? GetHoveredElementId(int x, int y)
     {
-        if (IsOnRegenButton(x, y)) return "regen";
         if (IsOnContinueButton(x, y)) return "continue";
+        if (Step == CreationStep.Portrait) return PortraitButtonAt(x, y);
         int arrowDelta = _viewer.GetArrowClickDelta(x, y);
         if (arrowDelta != 0)
         {

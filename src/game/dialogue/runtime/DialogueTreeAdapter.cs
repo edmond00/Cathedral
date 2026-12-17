@@ -91,6 +91,9 @@ public class DialogueTreeAdapter
         // The UI is created up front so the setup phase can already render the standard
         // bordered panel — avoids a black flash when transitioning from narration.
         _ui = new DialogueTreeUI(terminal, npc, protagonist, scrollBuffer);
+        // The two faces over the conversation are drawn off the main thread: begun now, they are
+        // most often ready by the time the slot is.
+        Cathedral.Game.AreaArt.PortraitPictures.Warm(new PartyMember[] { protagonist, npc.Combatant });
     }
 
     // ── Public API ──────────────────────────────────────────────────────────────

@@ -26,6 +26,7 @@ using Cathedral.Game.PortraitArt;
 //   PA_SPREAD=<float>  how far each sitter's proportions stray from the cast's (1 is the usual, 2 the extreme)
 //   PA_YAW=<float>     turn the head (0 faces the viewer; the drawn range is about -0.6 to 0.6)
 
+ReadSwitches();
 string mode = args.Length > 0 ? args[0] : "human";
 string outPath = args.Length > 1 ? args[1] : "portraits.json";
 var json = new StringBuilder("[");
@@ -80,7 +81,7 @@ switch (mode)
         {
             var a = Spec(spec, seed);
             var sw = Stopwatch.StartNew();
-            var art = (Environment.GetEnvironmentVariable("RENDER") == "sculpt" ? Humans.Draw(a, (uint)seed, w, h, out string notes) : Sitters.Draw(a, (uint)seed, w, h, out notes));
+            var art = (Overrides.Sculpt ? Humans.Draw(a, (uint)seed, w, h, out string notes) : Sitters.Draw(a, (uint)seed, w, h, out notes));
             double ms = sw.Elapsed.TotalMilliseconds;
             Console.WriteLine($"s{seed,-4} {ms,5:F0} ms  {Describe(a)} · {notes}");
             Add($"s{seed} {Describe(a)}", notes, art, ms);
@@ -103,7 +104,7 @@ switch (mode)
                     ? baseArgs with { Age = v < 0.3f ? AgeBand.Young : v < 0.7f ? AgeBand.Adult : AgeBand.Old, Age01 = v, Greying = grey }
                     : baseArgs with { Age = Enum.Parse<AgeBand>(step, true), Greying = grey };
                 var sw = Stopwatch.StartNew();
-                var art = (Environment.GetEnvironmentVariable("RENDER") == "sculpt" ? Humans.Draw(a, (uint)seed, w, h, out string notes) : Sitters.Draw(a, (uint)seed, w, h, out notes));
+                var art = (Overrides.Sculpt ? Humans.Draw(a, (uint)seed, w, h, out string notes) : Sitters.Draw(a, (uint)seed, w, h, out notes));
                 double ms = sw.Elapsed.TotalMilliseconds;
                 Console.WriteLine($"s{seed,-4} {step,-6} {ms,5:F0} ms  {notes}");
                 Add($"s{seed} {step} {Describe(a)}", notes, art, ms);
@@ -153,4 +154,26 @@ static string Emit(string title, string sub, Art art, double ms)
     j.Append("\"fg\":[").Append(string.Join(',', fg)).Append("],");
     j.Append("\"bg\":[").Append(string.Join(',', bg)).Append("]}\n");
     return j.ToString();
+}
+
+
+// The switches above, read once into the kit's Overrides (the game leaves them all unset).
+static void ReadSwitches()
+{
+    static string Env(string n) => Environment.GetEnvironmentVariable(n) is { Length: > 0 } v ? v : null;
+    static float F(string v) => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture);
+    if (Env("PA_FACE") is { } face) Overrides.Face = Enum.Parse<Visage>(face, true);
+    if (Env("PA_BUILD") is { } build) Overrides.Build = F(build);
+    if (Env("PA_SHOT") is { } shot) Overrides.Shot = Enum.Parse<Shot>(shot, true);
+    if (Env("PA_BACK") is { } back) Overrides.Back = Enum.Parse<Backdrop.Kind>(back, true);
+    if (Env("PA_SPREAD") is { } spread) Overrides.Spread = F(spread);
+    if (Env("PA_YAW") is { } yaw) Overrides.Yaw = F(yaw);
+    if (Env("PA_OFF") is { } off)
+        foreach (var part in off.Split(',', StringSplitOptions.RemoveEmptyEntries)) Overrides.Off |= Enum.Parse<Layer>(part, true);
+    if (Env("PA_QUIRK") is { } quirks) Overrides.Quirks = quirks.Split('+').Select(q => Enum.Parse<Quirk>(q, true)).ToList();
+    if (Env("PA_FRAME") is { } frame) Overrides.Frame = Enum.Parse<Frame>(frame, true);
+    Overrides.Sculpt = Env("RENDER") == "sculpt";
+    if (Env("STYLE") is { } style) Overrides.Style = Enum.Parse<SculptStyle>(style, true);
+    if (Env("SKIN") is { } skin) Overrides.SkinRamp = skin[0];
+    if (Env("SHARP") is { } sharp) Overrides.Sharpen = F(sharp);
 }

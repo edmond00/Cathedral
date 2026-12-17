@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Portraits, drawn outside the game for an investigation: the kit (kit/) paints with the area
-       pictures' canvas and converter (src/game/art/area). Nothing here is compiled by the game. -->
+  <!-- The gallery and timing harness for the portraits. The kit lives in the game (src/game/art/portrait)
+       and paints with the area pictures' canvas and converter (src/game/art/area); this tool compiles both. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
@@ -12,5 +12,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/game/art/area/**/*.cs" />
+    <Compile Include="../../src/game/art/portrait/**/*.cs" />
   </ItemGroup>
 </Project>

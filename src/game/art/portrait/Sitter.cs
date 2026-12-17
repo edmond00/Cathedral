@@ -218,31 +218,25 @@ public static class Sitters
     public static Art Draw(HumanArgs a, uint seed, int W, int H, out string notes)
     {
         var g = Genome.Of(seed);
-        // Prototype switches for the variety pass: PA_FACE=<Visage>, PA_BUILD=<-1..1>, PA_SHOT=<Shot>, PA_BACK=<Backdrop.Kind>.
-        string Env(string n) => Environment.GetEnvironmentVariable(n);
-        if (!string.IsNullOrEmpty(Env("PA_FACE"))) g.Face = Enum.Parse<Visage>(Env("PA_FACE"));
-        if (!string.IsNullOrEmpty(Env("PA_BUILD"))) g.Build = float.Parse(Env("PA_BUILD"), System.Globalization.CultureInfo.InvariantCulture);
-        if (!string.IsNullOrEmpty(Env("PA_SHOT")))
+        // What the gallery tool forces, to compare one choice across seeds (the game forces nothing).
+        if (Overrides.Face is { } face) g.Face = face;
+        if (Overrides.Build is { } build) g.Build = build;
+        if (Overrides.Shot is { } shot)
         {
-            g.Shot = Enum.Parse<Shot>(Env("PA_SHOT"));
+            g.Shot = shot;
             g.ShotK = g.Shot switch { Shot.Distant => 0.54f, Shot.Half => 0.75f, Shot.Close => 1.3f, Shot.Extreme => 1.82f, _ => 1f };
         }
-        if (!string.IsNullOrEmpty(Env("PA_BACK"))) g.Back = Enum.Parse<Backdrop.Kind>(Env("PA_BACK"));
-        if (!string.IsNullOrEmpty(Env("PA_SPREAD"))) g.Spread = float.Parse(Env("PA_SPREAD"), System.Globalization.CultureInfo.InvariantCulture);
-        if (!string.IsNullOrEmpty(Env("PA_YAW"))) g.Yaw = float.Parse(Env("PA_YAW"), System.Globalization.CultureInfo.InvariantCulture);
+        if (Overrides.Back is { } forcedBack) g.Back = forcedBack;
+        if (Overrides.Spread is { } spread) g.Spread = spread;
+        if (Overrides.Yaw is { } yawK) g.Yaw = yawK;
         var s = Shape.Of(g, a);
-        // Prototype switches, to judge one addition at a time: PA_OFF=grain,glitch,frame,quirks,invert;
-        // PA_FRAME=<Frame>; PA_QUIRK=<Quirk>+<Quirk>.
-        var off = (Environment.GetEnvironmentVariable("PA_OFF") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
-        var forceQ = Environment.GetEnvironmentVariable("PA_QUIRK");
-        if (off.Contains("strange")) g.Uncanny.Clear();
-        var qk = Quirks.Of(seed, s, off.Contains("quirks") ? new List<Quirk>()
-            : string.IsNullOrEmpty(forceQ) ? null : forceQ.Split('+').Select(Enum.Parse<Quirk>).ToList());
+        var off = Overrides.Off;
+        if (off.HasFlag(Layer.Strange)) g.Uncanny.Clear();
+        var qk = Quirks.Of(seed, s, off.HasFlag(Layer.Quirks) ? new List<Quirk>() : Overrides.Quirks);
         var odd = new Rng(seed * 0x2C9277B5u ^ 0x77F1u);
         var frame = Frames.Pick(odd);
-        var forceF = Environment.GetEnvironmentVariable("PA_FRAME");
-        if (!string.IsNullOrEmpty(forceF)) frame = Enum.Parse<Frame>(forceF);
-        if (off.Contains("frame")) frame = Frame.None;
+        if (Overrides.Frame is { } forceF) frame = forceF;
+        if (off.HasFlag(Layer.Frame)) frame = Frame.None;
         float grainK = 0.55f + 0.45f * a.AgeValue + 0.4f * odd.F();
         var c = new Canvas(W, H, seed);
         var nz = c.N;
@@ -888,7 +882,7 @@ public static class Sitters
         if (qk.TeethKind > 0 && mouthGap != null)
             Teeth(c, f, mouthGap, qk, mFeat, f.Cell(cornerL).X, f.Cell(cornerR).X, c.Sub("teeth"));
 
-        if (!off.Contains("grain")) Surface.Grain(c, i =>
+        if (!off.HasFlag(Layer.Grain)) Surface.Grain(c, i =>
         {
             byte m = c.Px[i].M;
             return m == mSkin || m == mBody ? grainK : m == mFeat && f.Reg[i] == RLip ? grainK * 0.6f : 0;
@@ -938,13 +932,13 @@ public static class Sitters
         if (fx1 <= fx0) { fx0 = W / 3; fx1 = 2 * W / 3; fy0 = H / 4; fy1 = H * 3 / 4; }
 
         Backdrop.Patina(c, c.Sub("patina"));
-        var glitches = off.Contains("glitch") ? new List<string>() : Surface.Glitch(c, c.Sub("glitch"), fx0, fx1, fy0, fy1);
+        var glitches = off.HasFlag(Layer.Glitch) ? new List<string>() : Surface.Glitch(c, c.Sub("glitch"), fx0, fx1, fy0, fy1);
         var grit = Look.Grit(c.Sub("grit"));
         if (g.Has("dissolving")) { grit.Dropout = 0.06f; grit.GlitchBands = 4; }
         var art = Converter.Convert(c, grit, "");
         if (g.Has("dissolving")) Humans.Dissolve(art, c.Sub("dissolve"));
         var inv = c.Sub("invert");
-        if (inv.Chance(0.45f) && !off.Contains("invert")) { Surface.Invert(art, inv, fx0, fx1, fy0, fy1); glitches.Add("inverted cells"); }
+        if (inv.Chance(0.45f) && !off.HasFlag(Layer.Invert)) { Surface.Invert(art, inv, fx0, fx1, fy0, fy1); glitches.Add("inverted cells"); }
 
         if (frameName != "") info.Add(frameName);
         info.Add(string.Join("+", g.Uncanny));

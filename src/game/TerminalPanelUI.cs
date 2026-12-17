@@ -245,6 +245,27 @@ public abstract class TerminalPanelUI
 
     // ── Content grey-out + generating header ──────────────────────────────────
 
+    /// <summary>
+    /// The rows an overlay box (dice, time, preview, scene, a mind's picture) is centred in: the
+    /// content area, unless a panel has more of the screen it wants its boxes to stand over (the
+    /// conversation's portraits above its log).
+    /// </summary>
+    protected virtual (int Top, int Height) BoxArea => (_layout.CONTENT_START_Y, _layout.NARRATIVE_HEIGHT);
+
+    /// <summary>
+    /// Whether a mind's box shows only the segment being written, each new one clearing the text of
+    /// the one before (the conversation's replies, each by the mind voicing it), rather than all of
+    /// them one under the other.
+    /// </summary>
+    protected virtual bool OneSegmentAtATime => false;
+
+    /// <summary>A reply without the list mark it is written with (<c>" - "</c>), however much of it has come.</summary>
+    private static string Unmarked(string text)
+    {
+        var t = text.TrimStart();
+        return t.StartsWith('-') ? t[1..].TrimStart() : t;
+    }
+
     /// <summary>Grey out every row from <paramref name="startY"/> to the bottom of the panel.</summary>
     protected virtual void DimFrom(int startY)
     {
@@ -282,7 +303,7 @@ public abstract class TerminalPanelUI
         bar.Append(']');
 
         int barX = (_layout.TERMINAL_WIDTH - barWidth) / 2;
-        int barY = _layout.CONTENT_START_Y + _layout.NARRATIVE_HEIGHT / 2;
+        int barY = BoxArea.Top + BoxArea.Height / 2;
         _terminal.Text(barX, barY, bar.ToString(), Config.Colors.LightGray75, Config.NarrativeUI.BackgroundColor);
     }
 
@@ -452,7 +473,7 @@ public abstract class TerminalPanelUI
     {
         DimContent();
         int centerX = _layout.TERMINAL_WIDTH / 2;
-        int centerY = _layout.CONTENT_START_Y + _layout.NARRATIVE_HEIGHT / 2;
+        int centerY = BoxArea.Top + BoxArea.Height / 2;
         return dice.Render(_terminal, centerX, centerY, continueHovered);
     }
 
@@ -464,7 +485,7 @@ public abstract class TerminalPanelUI
     {
         DimContent();
         int centerX = _layout.TERMINAL_WIDTH / 2;
-        int centerY = _layout.CONTENT_START_Y + _layout.NARRATIVE_HEIGHT / 2;
+        int centerY = BoxArea.Top + BoxArea.Height / 2;
         box.Render(_terminal, centerX, centerY);
     }
 
@@ -486,7 +507,11 @@ public abstract class TerminalPanelUI
         // mind writing over its text, in a box as wide as that picture: half the scene box's.
         if (state.Picture is { } picture)
         {
-            var region = RenderSceneBox(picture, state.Title, state.Segments.Select(seg => seg.Text).ToList(),
+            bool alone = OneSegmentAtATime && picture.IsMind;
+            // Alone in its box a reply needs no list mark.
+            var texts = (alone ? state.Current : state.Segments)
+                .Select(seg => alone ? Unmarked(seg.Text) : seg.Text).ToList();
+            var region = RenderSceneBox(picture, state.Title, texts,
                                         writing: !state.Ready, button: state.Ready, continueHovered,
                                         picture.IsMind ? MindTextRows : SceneTextRows);
             return region.Width > 0 ? (true, region.X, region.Y, region.Width) : (false, 0, 0, 0);
@@ -500,7 +525,7 @@ public abstract class TerminalPanelUI
         int bgW = Math.Max(28, _layout.CONTENT_WIDTH  / 2);
         int bgH = Math.Max(11, _layout.NARRATIVE_HEIGHT / 2);
         int centerX = _layout.TERMINAL_WIDTH / 2;
-        int centerY = _layout.CONTENT_START_Y + _layout.NARRATIVE_HEIGHT / 2;
+        int centerY = BoxArea.Top + BoxArea.Height / 2;
         int bgX = centerX - bgW / 2;
         int bgY = centerY - bgH / 2;
 
@@ -594,12 +619,12 @@ public abstract class TerminalPanelUI
         // A mind's box grows with a text longer than its rows, as far as the screen allows; the
         // scene box keeps its rows and the newest text in view.
         if (picture.IsMind)
-            textRows = Math.Max(textRows, Math.Min(lines.Count, _layout.NARRATIVE_HEIGHT - (artH + 7)));
+            textRows = Math.Max(textRows, Math.Min(lines.Count, BoxArea.Height - (artH + 7)));
         // Border, blank, picture, blank, text, blank, button, blank — border.
         int height = 1 + 1 + artH + 1 + textRows + 3 + 1;
         height = Math.Min(height, _layout.TERMINAL_HEIGHT);
         int x = (_layout.TERMINAL_WIDTH - width) / 2;
-        int y = Math.Max(0, _layout.CONTENT_START_Y + (_layout.NARRATIVE_HEIGHT - height) / 2);
+        int y = Math.Max(0, BoxArea.Top + (BoxArea.Height - height) / 2);
 
         _terminal.FillRect(x, y, width, height, ' ', Config.Colors.White, black);
         _terminal.DrawBox(x, y, width, height, BoxStyle.Single, Config.NarrativeUI.SeparatorColor, black);

@@ -11,7 +11,7 @@
 # initiative panel below is what stops this quietly degrading into a solo fight if that ever changes.
 #
 # --grant-mm arms the protagonist: unarmed skills are gated behind their modi mentis and a fresh
-# character knows none of the attacking ones, so without it Kenryc can only end his turn.
+# character knows none of the attacking ones, so without it Cynewulph can only end his turn.
 #
 # The loop is turn-agnostic on purpose. Both attacks are offered every round and only the one the
 # active fighter actually knows lands; the other reports `error: no usable or learnable skill`, which

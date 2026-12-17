@@ -91,7 +91,7 @@ public static class Look
 
     public static Converter.Grit Grit(Rng r) => new()
     {
-        GlitchBands = r.I(0, 3), Corrupt = 0.005f, Scan = 0.9f, Tear = 0.3f, Dropout = 0.012f, BgLevel = 0.32f, Sharpen = float.Parse(Environment.GetEnvironmentVariable("SHARP") ?? "0.4", System.Globalization.CultureInfo.InvariantCulture),
+        GlitchBands = r.I(0, 3), Corrupt = 0.005f, Scan = 0.9f, Tear = 0.3f, Dropout = 0.012f, BgLevel = 0.32f, Sharpen = Overrides.Sharpen,
     };
 
     // ── Glyph ramps, dark to light. Every glyph is in DejaVu Sans Mono. ──

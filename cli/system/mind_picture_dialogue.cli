@@ -2,7 +2,9 @@
 #
 # The replies a conversation offers are written in one box, each in the voice of its own speaking
 # mind: the title and the picture turn to each mind as its reply is written (the last one's stands
-# when the box is done). What the person spoken to says is nobody's mind and keeps the plain box.
+# when the box is done). What the person spoken to says is nobody's mind: it has no picture, and is
+# written straight into the conversation's log under the two faces, the speaker's in the dark.
+# While a mind writes both faces are in the dark; while the speaker chooses, the other's is.
 #
 # FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --location-type test --location-id 0 --npc-static --start-area "Test Hall" --period noon --observe-only "brewer"
 
@@ -29,14 +31,18 @@ click continue    # the result box: the conversation opens on its press (no dice
 wait mode Dialogue 60
 wait
 
-# What the brewer says: the plain box, no picture.
+# What the brewer says: no picture, written into the log; the speaker's face in the dark.
 expect-state picture box=plain
+expect-state portraits pc=dark npc=lit faces=shown npc-line=inline
 click continue
 wait
 
 # The replies: a speaking mind's picture over them, sized to the room of 40x30.
 expect-state picture box=mind
 expect-state picture size=80x60 cells=40x30
+expect-state portraits pc=dark npc=dark
 advance 20 180
 expect-state picture box=none
+# The replies chosen from: the speaker in the light, the other in the dark.
+expect-state portraits pc=lit npc=dark faces=shown npc-line=none
 quit

@@ -7,7 +7,7 @@
 # the member played changes only when a token is clicked.
 #
 # --fill-party is what makes this reachable: recruiting a companion in play is a long approach. At
-# seed 42 the party is filled with the hyena Brindletail, and the protagonist is Kenryc Greygate —
+# seed 42 the party is filled with the hyena Brindletail, and the protagonist is Cynewulph Fairbourne —
 # both names are seed-stable. The header names the member played.
 #
 # FLAGS: --playground --skip-childhood --fill-party --debug --seed 42 --no-encounters --location-type test --location-id 0 --npc-static --start-area "Test Yard" --period noon
@@ -22,7 +22,7 @@ wait mode LocationInteraction 60
 advance 12 180
 
 # The visit opens on the protagonist, with both tokens in the yard.
-expect [KENRYC GREYGATE]
+expect [CYNEWULPH FAIRBOURNE]
 inspect party
 
 # Something to speak of: the chicken in the yard.
@@ -38,7 +38,7 @@ click speak "chicken" to Brindletail with friendship
 advance 12 180
 expect-state trees speech
 expect-state noetic points=4/6
-expect [KENRYC GREYGATE]
+expect [CYNEWULPH FAIRBOURNE]
 
 # The hyena has the chicken on its own trees now, with its own full pool.
 click member Brindletail
@@ -67,8 +67,8 @@ advance 12 180
 expect [BRINDLETAIL]
 
 # And back, by the protagonist's token: their trees are as they left them.
-click member Kenryc
+click member Cynewulph
 wait
-expect [KENRYC GREYGATE]
+expect [CYNEWULPH FAIRBOURNE]
 expect-state trees speech
 quit

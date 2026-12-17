@@ -216,7 +216,25 @@ public class Protagonist : PartyMember
         bool male = DerivedStats.First(s => s.Name == "gender").GetValue(this) > 0;
         // A stream, not a per-call generator: this rerolls whenever gender changes, and a fresh
         // generator seeded the same way would hand back the same name every time.
-        CharacterName = Cathedral.Game.Npc.Naming.NameGenerator.GenerateHuman(male, GameRng.Stream("protagonist-name"));
+        CharacterName = Cathedral.Game.Npc.Naming.NameGenerator.GenerateHuman(male, GameRng.Stream("protagonist-name"), People);
+    }
+
+    /// <summary>
+    /// Draws a new face: the creation screen's NEW PORTRAIT. A stream for the same reason as the
+    /// name's, and saved for the same reason (<see cref="PartyMember.PortraitSeed"/>).
+    /// </summary>
+    public void RegeneratePortrait()
+        => PortraitSeed = (uint)GameRng.Stream("protagonist-portrait").Next();
+
+    /// <summary>
+    /// Makes the protagonist one of <paramref name="people"/>: the species chosen over the sky. Their
+    /// name is drawn again in that people's way; the organs are left for the creation screen, whose
+    /// pools are that people's.
+    /// </summary>
+    public void BecomeOf(People? people)
+    {
+        People = people;
+        RegenerateName();
     }
 
     // ── Starting age ─────────────────────────────────────────────
@@ -243,6 +261,11 @@ public class Protagonist : PartyMember
         // Born roughly fourteen years before day zero, give or take a year.
         var rng = GameRng.For("protagonist_birth");
         SetAgeAtCreation(StartAgeDays + rng.Next(-StartAgeJitterDays, StartAgeJitterDays + 1));
+
+        // One of the people most of the country the run starts in is; the species chosen over the sky
+        // replaces it (BecomeOf). With no world published (the audits) there is none.
+        People = WorldPeoples.MostCommonAt(WorldPeoples.AvatarVertex);
+        RegeneratePortrait();
 
         // Roll an initial name. Organ scores were just randomised to 1 (genitories = 1 → male), so
         // this starts as a male name matching the default body; it rerolls when gender changes.

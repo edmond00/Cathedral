@@ -51,7 +51,7 @@ expect-not CONTINUE
 # The node: under the act's outcome, with both replies and everything the conversation changed.
 expect-state trees act state=done verb=meet_stranger
 expect-state trees dialogue with=brewer ending=success replies=2 chips=5
-expect-state texts dialogue reply "My name is Kenryc Greygate."
+expect-state texts dialogue reply "My name is Cynewulph Fairbourne."
 expect-state texts dialogue reply "Good to meet you. I will not keep you from your work."
 expect-state texts dialogue chip "Modus mentis learned: Hospitality"
 
@@ -59,9 +59,9 @@ expect-state texts dialogue chip "Modus mentis learned: Hospitality"
 # of the map. It is a record — pointing reads it, and it is not on the clickable ground.
 point dialogue last
 wait
-expect-state pointer-label ground=grey text=talked with Aeemilyus · success
-expect CONVERSATION WITH AEEMILYUS
-expect "My name is Kenryc Greygate."
+expect-state pointer-label ground=grey text=talked with Niccoloth Swiftbough
+expect CONVERSATION WITH NICCOLOTH SWIFTBOUGH
+expect "My name is Cynewulph Fairbourne."
 expect it came to: success
 expect Stranger
 expect Modus mentis learned: Deference

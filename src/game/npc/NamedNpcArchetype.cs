@@ -206,7 +206,8 @@ public abstract class NamedNpcArchetype : NpcArchetype
         // Seed a dedicated name RNG from the (deterministic, per-location) scene stream so a given
         // NPC's name is stable across visits and reproducible under --seed, independent of later
         // draw order. See the naming plan / SceneFactory.CreateSeededRandom.
-        var nameRng = new Random(rng.Next());
+        int nameSeed = rng.Next();
+        var nameRng = new Random(nameSeed);
 
         var combatant = new EnemyCombatant("", Species);
 
@@ -214,11 +215,18 @@ public abstract class NamedNpcArchetype : NpcArchetype
         // Beasts have no genitories and no gender — they use the descriptive beast generator.
         bool isHuman = Species.AnatomyType == AnatomyType.Human;
         if (isHuman)
+        {
             combatant.BiologicalSexMale = GenderFor(nameRng);
+            // Which of the world's peoples, drawn from the shares of the region the party stands in
+            // (a scene is built where the avatar is). Before the name, which is in that people's way,
+            // and off a generator of its own derived from the name's seed, so the scene's stream
+            // gives every later draw exactly as before.
+            combatant.People = WorldPeoples.SampleHere(new Random(unchecked(nameSeed ^ 0x2F6EA1C3)));
+        }
 
         // Read gender back through GenderStat so it is the single source of truth for the name.
         string name = isHuman
-            ? Naming.NameGenerator.GenerateHuman(NpcLabelResolver.GenderIsMale(combatant), nameRng)
+            ? Naming.NameGenerator.GenerateHuman(NpcLabelResolver.GenderIsMale(combatant), nameRng, combatant.People)
             : Species.AnatomyType == AnatomyType.Reptile
                 ? Naming.NameGenerator.GenerateReptile(nameRng)
                 : Naming.NameGenerator.GenerateBeast(nameRng);
@@ -229,6 +237,9 @@ public abstract class NamedNpcArchetype : NpcArchetype
         // and as the npcId for persistent NPCs.
         var stableId = $"{ArchetypeId}_{name.ToLowerInvariant().Replace(' ', '_')}";
         var npcId = DefaultPersistent ? stableId : $"{ArchetypeId}_{rng.Next(100000)}";
+
+        // One face for this individual, every visit: keyed to the stable id, as the body is.
+        combatant.PortraitSeed = unchecked((uint)GameRng.DerivedSeed($"portrait|{stableId}"));
 
         // Body, skills, belongings and personality traits — all rolled off the stable id, so this
         // individual is the same person every visit and under every replay of the same --seed.

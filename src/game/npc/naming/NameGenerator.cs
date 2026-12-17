@@ -19,6 +19,19 @@ public static class NameGenerator
         return last.Length == 0 ? first : $"{first} {last}";
     }
 
+    /// <summary>
+    /// A human name in the way <paramref name="people"/> names its own (see
+    /// <see cref="FirstNameGenerator.Generate(bool, Random, Cathedral.Game.Narrative.People)"/>); with no
+    /// people, as <see cref="GenerateHuman(bool, Random)"/>. The byname is everybody's.
+    /// </summary>
+    public static string GenerateHuman(bool male, Random rng, Cathedral.Game.Narrative.People? people)
+    {
+        if (people == null) return GenerateHuman(male, rng);
+        string first = FirstNameGenerator.Generate(male, rng, people);
+        string last  = LastNameGenerator.Generate(rng);
+        return last.Length == 0 ? first : $"{first} {last}";
+    }
+
     /// <summary>Descriptive beast name — an adjective glued to a beast noun (Sharptooth, Greyfur).</summary>
     public static string GenerateBeast(Random rng)
         => BeastNameData.Adjectives[rng.Next(BeastNameData.Adjectives.Length)]

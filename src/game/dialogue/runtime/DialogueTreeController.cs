@@ -439,6 +439,12 @@ public class DialogueTreeController
         return (s.Active, s.Title, s.DisplayText, s.Ready);
     }
 
+    /// <summary>The faces over the conversation: who is in the light (<c>inspect portraits</c>).</summary>
+    public string CliPortraits => _ui.CliPortraits;
+
+    /// <summary>Whether a face over the conversation is still being drawn: `wait` outlasts it.</summary>
+    public bool CliFacesPending => _ui.CliFacesPending;
+
     /// <summary>The preview box as the renderer reads it: its picture among the rest (<c>inspect picture</c>).</summary>
     public PreviewSnapshot CliPreviewSnapshot() => _preview.Snapshot();
 

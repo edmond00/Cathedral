@@ -387,6 +387,10 @@ namespace Cathedral.Glyph.Microworld
             // and never before it: there is nothing to grow from until history has built.
             BuildSettlement();
 
+            // Who lives where: the world's human species (a function of the seed alone) laid over its
+            // regions. Before the protagonist, who is one of whoever lives where they wake.
+            BuildPeoples();
+
             // Initialize protagonist at a random suitable location
             InitializeProtagonist();
 
@@ -856,6 +860,26 @@ namespace Cathedral.Glyph.Microworld
         /// a world has been generated.
         /// </summary>
         public Cathedral.Game.History.SettlementMap Settlement { get; private set; } = Cathedral.Game.History.SettlementMap.Empty;
+
+        /// <summary>
+        /// Publishes the world's peoples and the share each has of every region (see
+        /// <see cref="Cathedral.Game.Narrative.PeopleGeography"/>), read live against the avatar's
+        /// vertex as the coinage is.
+        /// </summary>
+        private void BuildPeoples()
+        {
+            Cathedral.Game.Narrative.WorldPeoples.Clear();
+            if (Regions == null) return;
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var peoples = Cathedral.Game.Narrative.Peoples.Of(GameRng.MasterSeed);
+            var shares = Cathedral.Game.Narrative.PeopleGeography.Build(peoples, GameRng.MasterSeed, Regions,
+                VertexCount, v => { var q = GetVertexPosition(v); return new System.Numerics.Vector3(q.X, q.Y, q.Z); });
+            Cathedral.Game.Narrative.WorldPeoples.Publish(peoples, shares,
+                v => v >= 0 && Regions != null ? Regions.RegionAt(v) : -1, () => _protagonistVertex);
+            Console.WriteLine($"[Peoples] {peoples.Count} human species: "
+                            + string.Join(", ", peoples.Select(p => $"{p.Name} ({Cathedral.Game.Narrative.WorldPeoples.RegionsOf(p)} regions)"))
+                            + $", in {sw.ElapsedMilliseconds} ms.");
+        }
 
         /// <summary>
         /// Lays the settled country onto the map: each settled cell takes its location, glyph and

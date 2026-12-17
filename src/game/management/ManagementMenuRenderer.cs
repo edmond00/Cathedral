@@ -14,6 +14,7 @@ namespace Cathedral.Game.Management;
 /// </summary>
 public enum ManagementTab
 {
+    Semblance,
     Anatomy,
     Inventory,
     Purse,
@@ -47,6 +48,7 @@ public class ManagementMenuRenderer
     private readonly BellicMenuRenderer _bellicMenu;
     private readonly JournalMenuRenderer _journalMenu;
     private readonly PurseMenuRenderer _purseMenu;
+    private readonly SemblanceMenuRenderer _semblanceMenu;
 
     // ── Cached art data per anatomy type ─────────────────────────
     private readonly BodyArtData _humanArtData;
@@ -57,7 +59,7 @@ public class ManagementMenuRenderer
     private readonly Dictionary<string, GearAnchorData> _creatureGearData = new();
 
     // ── Tab state ────────────────────────────────────────────────
-    private ManagementTab _activeTab = ManagementTab.Anatomy;
+    private ManagementTab _activeTab = ManagementTab.Semblance;
     private int _selectedCharacterIndex = 0; // 0 = protagonist, 1+ = companions
 
     // ── Tab definitions ──────────────────────────────────────────
@@ -66,6 +68,7 @@ public class ManagementMenuRenderer
     // "Chorography" and not "Maps", beside "Memory".
     private static readonly TabDefinition[] AllTabs = CheckShortcuts(new[]
     {
+        new TabDefinition("Semblance",   ManagementTab.Semblance,   AllCharacters: true),  // the face and the general figures
         new TabDefinition("Anatomy",     ManagementTab.Anatomy,     AllCharacters: true),
         new TabDefinition("Inventory",   ManagementTab.Inventory,   AllCharacters: true),
         new TabDefinition("Purse",       ManagementTab.Purse,       AllCharacters: true),  // the party's, whoever is selected
@@ -261,6 +264,7 @@ public class ManagementMenuRenderer
         _bellicMenu = new BellicMenuRenderer(terminal);
         _journalMenu = new JournalMenuRenderer(terminal);
         _purseMenu = new PurseMenuRenderer(terminal);
+        _semblanceMenu = new SemblanceMenuRenderer(terminal);
     }
 
     /// <summary>
@@ -269,7 +273,7 @@ public class ManagementMenuRenderer
     /// </summary>
     private static bool OwnsWholeScreen(ManagementTab tab) =>
         tab is ManagementTab.Memory or ManagementTab.Humors or ManagementTab.Chorography or ManagementTab.Bellic
-            or ManagementTab.Journal or ManagementTab.Purse;
+            or ManagementTab.Journal or ManagementTab.Purse or ManagementTab.Semblance;
 
     // ── Art/gear data helpers ─────────────────────────────────────
 
@@ -390,6 +394,9 @@ public class ManagementMenuRenderer
             case ManagementTab.Bellic:
                 _bellicMenu.Render(GetPartyMember(_selectedCharacterIndex));
                 break;
+            case ManagementTab.Semblance:
+                _semblanceMenu.Render(GetPartyMember(_selectedCharacterIndex));
+                break;
         }
 
         // Left panel (rendered AFTER all tab content so it overlays cleanly)
@@ -421,6 +428,11 @@ public class ManagementMenuRenderer
         }
 
         if (_activeTab == ManagementTab.Inventory && _inventoryMenu.Update())
+            Render();
+
+        // The face is drawn off the main thread; the tab is drawn again once it is ready.
+        if (_activeTab == ManagementTab.Semblance && !_semblanceMenu.PortraitShown
+            && Cathedral.Game.AreaArt.PortraitPictures.Ready(GetPartyMember(_selectedCharacterIndex)) != null)
             Render();
 
         // The map's selected icon blinks, and a press kept on its pan pad keeps it moving.
@@ -619,6 +631,13 @@ public class ManagementMenuRenderer
         Render();
         return true;
     }
+
+    /// <summary>Whether the Semblance tab is up with the face still being drawn: `wait` outlasts it.</summary>
+    public bool CliFacePending => _activeTab == ManagementTab.Semblance && !_semblanceMenu.PortraitShown;
+
+    /// <summary>What <c>inspect semblance</c> reads: the Semblance tab's lines, or null off that tab.</summary>
+    public IEnumerable<string>? CliSemblanceLines() =>
+        _activeTab == ManagementTab.Semblance ? _semblanceMenu.CliLines(GetPartyMember(_selectedCharacterIndex)) : null;
 
     /// <summary>The tab labels a <c>--cli</c> script may pass to <see cref="CliSelectTab"/>.</summary>
     public IReadOnlyList<string> CliTabNames =>
@@ -994,7 +1013,9 @@ public class ManagementMenuRenderer
         }
 
         Line(ContentStartRow,     "Anatomy", member.AnatomyType.ToString());
-        Line(ContentStartRow + 1, "Species", member.Species.DisplayName);
+        Line(ContentStartRow + 1, "Species", member.People is { } people
+            ? $"{people.Name} ({member.Species.DisplayName.ToLowerInvariant()})"
+            : member.Species.DisplayName);
     }
 
     /// <summary>Column, relative to the panel's content edge, the identity values line up on.</summary>

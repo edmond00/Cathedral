@@ -33,7 +33,7 @@ refuse-focus off
 expect-state trees refusal area="Test Yard"
 expect-no-state trees element "Test Rack"
 # Told of it by the protagonist: the rack is on the hyena's trees, and the refusal under it.
-click member "Kenryc Greygate"
+click member "Cynewulph Fairbourne"
 wait
 click speak "Test Rack" to Brindletail
 advance 12 180

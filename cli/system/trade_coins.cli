@@ -59,8 +59,9 @@ expect lavish
 # No price is drawn anywhere: the basket has no price column and the purse shows no worth.
 expect-not Price
 
-# --- stage one of the first ware; nothing offered is far short ---
-trade stage 0 1
+# --- stage the keg of mead (the brewer's wares are generated with the brewer, and the others
+# would want a container); nothing offered is far short ---
+trade stage mead 1
 inspect trade
 expect-state trade offer=0 word=far_short acceptable=no confirm=dim
 

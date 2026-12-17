@@ -102,6 +102,8 @@ public sealed class PartyState
             DisplayName       = m.DisplayName,
             BiologicalSexMale = m.BiologicalSexMale,
             BirthTimeDays     = m.BirthTimeDays,
+            PeopleIndex       = m.People?.Index,
+            PortraitSeed      = m.PortraitSeed,
             ArchetypeId       = (m as EnemyCombatant)?.ArchetypeId ?? "",
             PersistentId      = (m as EnemyCombatant)?.PersistentId ?? "",
         };
@@ -259,6 +261,22 @@ public sealed class PartyState
         // 2. Identity and age.
         m.BiologicalSexMale = dto.BiologicalSexMale;
         m.RestoreBirthTime(dto.BirthTimeDays);
+        m.PortraitSeed = dto.PortraitSeed;
+
+        // The people, by its index in the world's list. The party is rebuilt before the world is, but
+        // the peoples are a function of the seed alone (and the same objects the world will publish);
+        // an index this world has no people for is corruption.
+        if (dto.PeopleIndex is int people)
+        {
+            var all = Peoples.Of(GameRng.MasterSeed);
+            m.People = people >= 0 && people < all.Count ? all[people] : null;
+            if (m.People == null)
+            {
+                Console.Error.WriteLine($"PartyState: no people #{people} in this world for '{dto.DisplayName}'.");
+                return false;
+            }
+        }
+        else m.People = null;
 
         // 3. Memory modules, sized from the scores just restored.
         m.InitializeMemory();
@@ -497,6 +515,12 @@ public sealed class PartyState
         public string DisplayName { get; set; } = "";
         public bool? BiologicalSexMale { get; set; }
         public double BirthTimeDays { get; set; }
+
+        /// <summary>Which of the world's peoples (<see cref="WorldPeoples"/>), by index; null for a beast.</summary>
+        public int? PeopleIndex { get; set; }
+
+        /// <summary>The seed of the member's face.</summary>
+        public uint PortraitSeed { get; set; }
 
         /// <summary>Empty for the protagonist; set for a recruited companion.</summary>
         public string ArchetypeId { get; set; } = "";

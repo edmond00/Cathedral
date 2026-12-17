@@ -36,7 +36,15 @@ public class BodyArtViewer
     private const int HealBarWidth = 10;
 
     // ── Creation point budget ─────────────────────────────────────
+    /// <summary>The one budget of a protagonist of no people (no world published): the whole body's.</summary>
     public const int PointBudget = 25;
+
+    /// <summary>
+    /// The pools the creation screen spends, one per region of the body (<see cref="People.Pools"/>):
+    /// a point raised in a region comes out of that region's pool, and a point lowered goes back to
+    /// it. Null: one budget for the whole body (<see cref="PointBudget"/>).
+    /// </summary>
+    public IReadOnlyList<int>? RegionPools { get; set; }
 
     // ── Configuration ────────────────────────────────────────────
     /// <summary>Horizontal offset for the body art (default 0, increase to shift art right).</summary>
@@ -864,7 +872,12 @@ public class BodyArtViewer
             }
 
             string header = $"▸ {bp.DisplayName.ToUpper()}";
-            string scoreStr = $"[{bp.Score}]";
+            // At creation a region's header says what its pool has left: what a click there may spend.
+            string scoreStr = ShowScoreEditControls && RegionPools != null && Peoples.RegionIndex(bp) >= 0
+                ? $"{GetRemainingPoints(bp)}/{RegionPools[Peoples.RegionIndex(bp)]} pts"
+                : $"[{bp.Score}]";
+            if (ShowScoreEditControls && RegionPools != null && Peoples.RegionIndex(bp) >= 0 && !isHoveredBP)
+                headerScoreColor = GetRemainingPoints(bp) > 0 ? Config.Colors.BrightYellow : Config.Colors.DarkGray35;
             _terminal.Text(PanelContentX, row, header, headerColor, headerBg);
             _terminal.Text(PanelContentX + PanelContentW - scoreStr.Length, row, scoreStr,
                 headerScoreColor, headerBg);
@@ -1519,7 +1532,7 @@ public class BodyArtViewer
             .FirstOrDefault(p => p.Id == organPartName);
 
         if (organPart == null) return;
-        if (delta > 0 && GetRemainingPoints() <= 0) return;
+        if (delta > 0 && RemainingFor(organPart) <= 0) return;
         organPart.Score = Math.Clamp(organPart.Score + delta, 0, organPart.MaxScore);
     }
 
@@ -1536,7 +1549,7 @@ public class BodyArtViewer
 
         if (organPart == null) return;
         if (organPart.Score >= organPart.MaxScore) return;  // already at max, do nothing
-        if (GetRemainingPoints() > 0)
+        if (RemainingFor(organPart) > 0)
             organPart.Score++;             // spend one point
     }
 
@@ -1554,15 +1567,34 @@ public class BodyArtViewer
     }
 
     /// <summary>
-    /// Points remaining in the creation budget (each organ starts at 1; budget covers extras).
+    /// Points remaining in the creation budget (each organ starts at 1; budget covers extras): with
+    /// region pools, what every region has left together.
     /// </summary>
     public int GetRemainingPoints()
     {
+        if (RegionPools != null)
+            return _protagonist.BodyParts.Where(bp => Peoples.RegionIndex(bp) >= 0).Sum(GetRemainingPoints);
         int organCount = _protagonist.BodyParts
             .SelectMany(bp => bp.Organs)
             .SelectMany(o => o.Parts)
             .Count();
         return PointBudget - (GetTotalScore() - organCount);
+    }
+
+    /// <summary>What region <paramref name="bp"/>'s pool has left: its pool less what its organs hold above 1.</summary>
+    public int GetRemainingPoints(BodyPart bp)
+    {
+        int r = Peoples.RegionIndex(bp);
+        if (RegionPools == null || r < 0) return GetRemainingPoints();
+        var parts = bp.Organs.SelectMany(o => o.Parts).ToList();
+        return RegionPools[r] - (parts.Sum(p => p.Score) - parts.Count);
+    }
+
+    // What the pool a raise of this part would come out of has left.
+    private int RemainingFor(OrganPart part)
+    {
+        var bp = _protagonist.BodyParts.FirstOrDefault(b => b.Organs.Any(o => o.Parts.Contains(part)));
+        return bp != null ? GetRemainingPoints(bp) : GetRemainingPoints();
     }
 
     /// <summary>Finds organ part info by its string id.</summary>
