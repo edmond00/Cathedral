@@ -265,6 +265,14 @@ one of the people most of the country they wake in are (`WorldPeoples.MostCommon
   It now has two sides of its own: the one toward the light is lit wherever the face's shadow falls, the
   other is darker than before, a soft edge parts the lit side from the cheek, its underside is shaded under
   any light not from below, and its nostrils are larger and darker.
+- **Every eye has its contour.** An eye is a few cells wide and two or three high, and the brow, the crease
+  and the lid lie within three rows of each other in the socket's shadow: a lid line under a cell wide was
+  averaged into it, and an eye read as a dark smudge with a speck of white. Legible (`Legibility.Eyes`), an
+  eye light round the open eye gives back the light the socket took (`EyeLit`, 0.72 of the skin's light), and
+  round the eye on the side in shadow brings the skin up to half its light and out of the shadow's purple
+  (`EyeFill`, 0.5: at 0.36 the far eye was still lost, at 0.62 it glowed). The upper lid is then a cell wide,
+  heavier at the outer corner and run on a little past it, for both eyes (the right eye had its heavy end at
+  the inner corner); the lower lid runs nearly corner to corner and lighter; the crease is fainter.
 
 **The save keeps the people's index and the portrait seed** (`MemberDto.PeopleIndex`,
 `PortraitSeed`; `SaveGame.CurrentVersion` 13). The people itself is never saved: `RestoreMember`

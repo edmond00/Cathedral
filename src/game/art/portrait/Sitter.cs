@@ -226,6 +226,8 @@ public static class Sitters
 {
     /// <summary>The neck's shadow plane: between the face's shadow and its half-light.</summary>
     const float NeckShadow = 0.45f;
+    /// <summary>The eye light, legible (as a share of the skin's light): round the eye toward the light, and round the far eye.</summary>
+    const float EyeLit = 0.72f, EyeFill = 0.5f;
     const byte RHairB = 1, RBody = 2, RHead = 3, RNose = 4, REye = 5, RLip = 6, RBeard = 7, RCap = 8, REar = 9, RCurtain = 10;
 
     /// <summary>
@@ -706,7 +708,7 @@ public static class Sitters
             f.Fill(eyePoly, i => OnFace(i), (int i, float X, float Y, ref Px p) =>
             {
                 float v = plane[i];
-                float lidShade = Flat.Dist(up, X, Y, false) < eh * 0.4f ? 0.7f : 1f;
+                float lidShade = brightEyes ? (Flat.Dist(up, X, Y, false) < eh * 0.3f ? 0.86f : 1f) : Flat.Dist(up, X, Y, false) < eh * 0.4f ? 0.7f : 1f;
                 p.M = mFeat; p.L = sclL * (brightEyes ? 0.62f + 0.38f * v : 0.45f + 0.55f * v) * lidShade; p.Y = skinY * 0.3f; p.P = skinP * 0.3f + 0.05f;
             }, REye);
             // The iris, turned with the gaze, cut by the lids.
@@ -728,16 +730,46 @@ public static class Sitters
                 if (pupil < 1) L = 0.03f;
                 p.M = mFeat; p.L = L; p.Y = iY; p.P = iP;
             }, REye);
-            // The upper lid: the one line every eye has, heavy toward the outer corner.
-            var lidUp = up.Select(q => q + new Vector2(0, -0.012f)).ToList();
-            f.Stroke(lidUp, sd < 0 ? 0.026f : 0.04f, sd < 0 ? 0.04f : 0.026f, true, i => OnFace(i) || f.Reg[i] == REye,
-                (int i, float X, float Y, float t, float u, ref Px p) => { p.M = mFeat; p.L = 0.03f + 0.04f * skinL; p.P = MathF.Min(1, p.P + 0.1f); });
-            // The lower lid, lighter, and the crease above, lower with age.
-            var lowMid = lo.GetRange(2, 7);
-            f.Stroke(lowMid, 0.022f, 0.022f, true, i => OnFace(i), (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 0.62f; });
+            // The eye's contour, drawn in whole cells. At the size a face is drawn an eye is a few cells wide and two
+            // or three high, the brow, the crease and the lid lie within three rows of each other, and all of it lies
+            // in the socket's shadow: a lid line under a cell wide was averaged into that shadow and the three ran into
+            // one dark smudge with a speck of white in it. Legible, an eye light gives back round the open eye the
+            // light the socket took, and on the side in shadow brings the skin there up to half its light (and out of
+            // the shadow's purple), as a painter picks out the far eye with what the room throws back; the lid line
+            // then has something to be dark against, and it is a cell wide and more at the outer corner.
+            float cell = 1f / scale;
             float cr = eh * (1.6f - 0.7f * s.Hood) + 0.05f;
             var crease = Flat.Quad(S(inner.X + sd * 0.03f, inner.Y - 0.05f, -0.02f), S(ex + skew, ey - cr * 2 + 0.06f, 0), S(outer.X + sd * 0.03f, outer.Y - 0.05f - 0.04f * s.Hood, -0.02f), 10);
-            f.Stroke(crease, 0.025f, 0.025f, true, i => OnFace(i), (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 0.66f; });
+            if (brightEyes)
+            {
+                Vector2 c0 = hr.S(inner, -0.03f), c1 = hr.S(outer, -0.03f), mid = (c0 + c1) / 2 + new Vector2(0, -0.2f * eh);
+                float rx = Vector2.Distance(c0, c1) / 2 + 2f * cell, ry = 1.8f * eh + 2f * cell;
+                float target = skinL * (sd == shadeSide ? EyeFill : EyeLit);
+                f.Fill(Ellipse(mid, rx, ry, 24), i => OnFace(i), (int i, float X, float Y, ref Px p) =>
+                {
+                    float dx = (X - mid.X) / rx, dy = (Y - mid.Y) / ry;
+                    float w = Look.Smooth(1f, 0.5f, MathF.Sqrt(dx * dx + dy * dy));
+                    if (p.L < target) { float k = (target - p.L) / MathF.Max(target, 1e-3f) * w; p.L += (target - p.L) * w; p.Y += (skinY - p.Y) * k; p.P += (skinP - p.P) * k; }
+                });
+            }
+            // The upper lid: the one line every eye has, heavy toward the outer corner (the path runs from the inner
+            // corner to the outer, for both eyes). Legible, it runs on a little past the outer corner and is not
+            // tapered there, so the corner keeps its weight.
+            float lashIn = brightEyes ? MathF.Max(0.026f, 0.8f * cell) : 0.026f, lashOut = brightEyes ? MathF.Max(0.04f, 1.35f * cell) : 0.04f;
+            var lidUp = up.Select(q => q + new Vector2(0, -0.012f - (brightEyes ? 0.2f * lashOut : 0))).ToList();
+            if (brightEyes)
+            {
+                var run = Vector2.Normalize(lidUp[^1] - lidUp[^3]);
+                lidUp.Add(lidUp[^1] + run * 0.7f * cell + new Vector2(0, 0.2f * cell));
+            }
+            f.Stroke(lidUp, lashIn, lashOut, !brightEyes, i => OnFace(i) || f.Reg[i] == REye,
+                (int i, float X, float Y, float t, float u, ref Px p) => { p.M = mFeat; p.L = 0.03f + 0.04f * skinL; p.P = MathF.Min(1, p.P + 0.1f); });
+            // The lower lid, lighter, and the crease above, lower with age; legible, the lower lid runs nearly corner to
+            // corner and the crease is fainter, or it is one more dark line beside the lid's.
+            var lowMid = brightEyes ? lo.GetRange(1, 9) : lo.GetRange(2, 7);
+            float lowW = brightEyes ? MathF.Max(0.022f, 0.8f * cell) : 0.022f;
+            f.Stroke(lowMid, lowW, lowW, true, i => OnFace(i), (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= brightEyes ? 0.66f : 0.62f; });
+            f.Stroke(crease, 0.025f, 0.025f, true, i => OnFace(i), (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= brightEyes ? 0.8f : 0.66f; });
             if (qk.Has(Quirk.DoubleLids))
             {
                 // A second lid under the first, and a second crease above: an eye drawn twice.
