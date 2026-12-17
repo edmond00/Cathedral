@@ -1261,6 +1261,23 @@ public sealed class LocationMap
         /// <summary>Whether the cell is in the picture of a card, above its name.</summary>
         public bool InStrip(int x, int y) => _map.InStrip(x, y);
 
+        /// <summary>
+        /// Marks in <paramref name="mask"/> (a cell to an entry, row by row) every cell
+        /// <see cref="InStrip"/> or <see cref="IsLitLine"/> answers yes for: what a tint over the
+        /// whole canvas reads once rather than asks of every cell.
+        /// </summary>
+        public void MarkStripsAndLitLines(bool[] mask)
+        {
+            int cells = Width * Height;
+            if (_map.StripRows > 0)
+                foreach (var (bx, by) in _map._boxAt.Values)
+                    for (int y = Math.Max(0, by); y < Math.Min(Height, by + _map.StripRows); y++)
+                        for (int x = Math.Max(0, bx); x < Math.Min(Width, bx + _map.BoxW); x++)
+                            mask[y * Width + x] = true;
+            foreach (int c in _map._litCells) if (c >= 0 && c < cells) mask[c] = true;
+            foreach (int c in _map._hoverCells) if (c >= 0 && c < cells) mask[c] = true;
+        }
+
         /// <summary>Whether the area's scene has been shown whole, where that is waited for (<see cref="StripShown"/>).</summary>
         public bool PictureShown(Area area) => _map.StripShown?.Invoke(area) ?? true;
 

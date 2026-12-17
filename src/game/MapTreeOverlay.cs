@@ -337,9 +337,17 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         // lighter: the tree is the light thing on the screen, and the pictures on the cards do not
         // compete with it.
         var here = Frame.Here != null ? canvas.CardOf(Frame.Here) : null;
+        // What keeps its colours (the tree, the roots, the pictures on the cards, which the map
+        // fades itself, and the lit way) is read into a mask once, not asked of every cell.
+        int tintW = canvas.Width, tintCells = Math.Max(0, tintW * canvas.Height);
+        if (_untinted.Length != tintCells) _untinted = new bool[tintCells];
+        else Array.Clear(_untinted);
+        foreach (var (x, y) in _taken) if (canvas.InBounds(x, y)) _untinted[y * tintW + x] = true;
+        foreach (var (x, y) in _keepTint) if (canvas.InBounds(x, y)) _untinted[y * tintW + x] = true;
+        canvas.MarkStripsAndLitLines(_untinted);
+        var untinted = _untinted;
         canvas.Tint((x, y) =>
-            // The pictures on the cards are faded by the map itself, and keep their own hues.
-            _taken.Contains((x, y)) || _keepTint.Contains((x, y)) || canvas.InStrip(x, y) || canvas.IsLitLine(x, y) ? -1f
+            untinted[y * tintW + x] ? -1f
             : here is { } h && x >= h.X && x < h.X + canvas.CardWidth && y >= h.Y && y < h.Y + canvas.CardHeight ? HereLight
             : MapLight);
         EndGrowth();
@@ -457,6 +465,9 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         _taken.Add((x, y));
         if (_litTree) _lit.Add((x, y));
     }
+
+    // The cells the tint leaves as they are, a frame at a time (Paint).
+    private bool[] _untinted = Array.Empty<bool>();
 
     /// <summary>The rows <paramref name="node"/> and everything under it are drawn on.</summary>
     private int Rows(ThoughtNode node)

@@ -258,6 +258,7 @@ public sealed partial class MapTreeOverlay
         _forced = 0;
         _upward = true;
         _notesOn = false;
+        BeginLaying(canvas);
         try
         {
             // The first branch to the side with more room for it, then each side in turn.
@@ -271,6 +272,7 @@ public sealed partial class MapTreeOverlay
         }
         finally
         {
+            EndLaying();
             _upward = false;
             _notesOn = true;
         }
