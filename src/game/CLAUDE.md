@@ -162,10 +162,18 @@ hold and every `is HumanSpecies` test are the same — and a `People` rides besi
   besides sex and age (skin, eye colour, hair colour, hair shape, eye shape). The pools are organ
   points, one per region of the body (`Peoples.Regions`: encephalon, visage, trunk, upper limbs,
   lower limbs), and keep three rules, which `Peoples.Fault` states and `--portrait-art-audit` checks on
-  every people of a spread of worlds: they add up to what raising every organ from 1 to 2 costs
-  (`TotalPoints`), each holds at least one point, and none holds more than one short of raising every
-  organ of its region to its full score (`MaxPool`). A people is good at something by being worse at
-  something else.
+  every people of a spread of worlds: they add up to what raising every organ from 0 to 2 costs
+  (`TotalPoints`, 56), each holds at least one point, and none holds more than one short of every
+  organ of its region at its full score (`MaxPool`). A people is good at something by being worse at
+  something else. **Every point is counted from 0, the first one too**: they used to be counted above
+  a first point every organ had for nothing (28, a region at least one point over its organs), and the
+  developer asked for a pool that may be too short to give each organ of its region a first point. **About
+  one people in four is** (the audit reports 107 of 390): how lopsided a people may be is
+  `Peoples.LeanFloor`, the least a region's leaning is as a share of the most before it is squared. At
+  0.15 it was 278 of 390, which the developer found too often, and asked for a quarter. **The world's stream gives
+  the pools what it always gave** (the leanings, and 23 points, one draw a point) and the other 28
+  points come from `peoples-points` (`DrawPools`): drawing more from `peoples` would have given every
+  people after the first another look, name and accent, and every person of every place another name.
 - **Where they live is coherent the way the climate is** (`PeopleGeography.Build`): each people has a
   Perlin field of its own over the sphere, read as the mean over a region's land cells and blended
   three times, half and half, with the neighbouring regions' (`SmoothingPasses`); a region is peopled
@@ -205,6 +213,16 @@ one of the people most of the country they wake in are (`WorldPeoples.MostCommon
 - **Anatomy**: the organs, with **no global pool** — the points are the people's five pools, a
   region's header saying what its pool has left, and a raise is refused when its region's pool is
   empty whatever the others hold (`BodyArtViewer.RegionPools`). The name is no longer chosen here.
+  **The body opens with every organ at 0** (`Protagonist.OpenBody`, from the constructor and
+  `BecomeOf`) and every pool whole: the player places all 56 points (the developer's ask; a region
+  that could give each organ a first point used to open with it given). With no people (the audits'
+  protagonists) it opens at 1, as it always did. A body at 0 reads as female (genitories), so
+  `run_tests.sh` passes `--organs all=1` ahead of every script's flags (a second `--organs` goes over
+  the first), and **the constructor applies `--organs` between opening the body and drawing the name**:
+  the name is drawn for the sex the flag sets, which kept seed 42's "Cynewulph Fairbourne" that seven
+  scripts name, and `--weapons` and `--grant-item`, which hand things out before creation, are placed
+  by arms that have a score. It is applied again at acceptance. `BecomeOf` opens the body again, bare,
+  so a species chosen over the sky shows the creation screen as a player sees it.
 - **Portrait**: the face and the name, and two buttons only, NEW NAME and NEW PORTRAIT. The name is
   drawn in the people's way and for the sex the genitories set on the step before. The face is
   `PortraitPictures.For(member)`: the kit in `src/game/art/portrait/` (moved in from
@@ -281,13 +299,28 @@ one of the people most of the country they wake in are (`WorldPeoples.MostCommon
   under the figure (`Sitters.Recede`: `GroundDim` 0.9 of its light, `GroundMute` 0.85 of its tint; not on a
   plate), and so does a beast's. Both come after the halo, which once erased the frame beside the head; at
   `Dim` 0.68 the gloom's gamma doubled the dimming and the frames were lost.
+- **A landscape ground is a country put together from the seed** (`Country`, behind `Grounds.Landscape`). It
+  was one picture, hills and a tower on a hill, and the developer saw the same tower behind every sitter who had
+  a landscape. It is now four draws, on the ground's own stream (`c.Sub("backdrop")`, so nothing else of the
+  portrait moves): the lay of the land (hills, mountains with snow, a plain, a lake or the sea to a far shore, a
+  valley with its river, crags and mesas), what stands in it (nothing, a tower, a castle, a church, a windmill, a
+  ruin, a town, standing stones, a gallows, one great tree — to one side of the sitter, its foot cut by the
+  ground it stands in), the sky (clear, clouded, a storm with rain or lightning, dusk, a moon and stars) and the
+  trees (none, a few, a grove, a line of forest); then a road or a river, a ship on a lake, birds. **How often a
+  ground is a landscape is unchanged** (`Backdrop.Weights`, 9 in 100). The far and the middle ground are dark
+  against the horizon's light and outlined (`Edge.Contour`, at depth 1, under the figure's): drawn as a band of
+  dots, as the old hills were, mountains were lost in the sky above them. `tools/portrait_art ground <out.json>
+  Landscape <seeds>` draws grounds alone, captioned with what each seed chose.
 - **A face is cut in characters, not in squares** (`Letters`, `Canvas.Letter`). The shared converter picks a
   glyph by its light alone, and on a face that is the block ramp: a portrait read as pixel art, a face of
   coloured squares. Each cell of the figure is read off its 4x4 subpixels and its part (skin, hair, eye;
   `Part`) and drawn as what it is: on the silhouette an edge (`_ - ‾ ( ) | / \`, by where the figure lies in
   the cell and how much of it), across a band a line (`- | / \`), across a step in the light the edge of the
-  step, and otherwise a tone from the part's own ramp (skin `. · : ; = + * x o e %`, hair `' , ; ! i l | 1 I % # @`,
-  eyes `. : o O 0`). A line or a step is taken only when it is coherent (the band's sign on both middle rows,
+  step, and otherwise a tone from the part's own ramp (skin `. · : ; = + * x o e %`, hair `' , ; ! i l | 1 I % # @`).
+  **An eye is drawn solid** (`Letters.Eye`: `· • ● ▓ █`, the pupil a dot, the iris a disc, the white a block), its
+  tone alone and never a line or a step: in strokes (`. : o O 0`, `/ - \ ( )`) neither the white nor the iris's
+  colour showed, and the developer asked for plain characters there. The lid round it, a cell mostly skin,
+  keeps its strokes. A line or a step is taken only when it is coherent (the band's sign on both middle rows,
   the lit and dark halves apart), or the grain scattered strokes through the face. A character covers a third
   of its cell at most, so the face was drawn dark; the cell is given a ground of its own light under the
   character (`Letters.Ground` 0.4, curved by 1.3), and the gloom spares that ground in proportion to the
@@ -2364,9 +2397,21 @@ and had no means for it is spent on the element for the visit.
 what has been thought of, keyed by **verb + target + variant** and not by instance, since
 `RefreshSceneVerbs` re-expands every verb list on every reconcile. An act is `Propose`d when its
 thought is written and `Withdraw`n when the thought is closed (`CloseThought`): carried out, lapsed,
-or its person dead — so a failed `get_up` or a second fish may be thought of again. **An act every
+or its person dead — so a failed `get_up` may be thought of again. **An act every
 one of its three means refused stays proposed**: it is dead for the visit, and is not thought of
 again to be refused again.
+
+**Nor is what has succeeded.** `OffersOf` leaves out every act with a success on the element's own
+tree (`ThoughtNode.IsAccomplished`, read off the tree, so it is per member and goes with the visit).
+A thought closed used to free its act whatever came of it, and a mind's favourite came back for ever:
+a blacksmith who hired was asked to grow closer, again and again, and never for work, which ranked
+second. What is worth repeating is a routine, `fish`, `mine`, `dig` and `cut_wood` included, whose target
+is the place and not the thing taken. Three limits: **a conversation lost is not a success** (the act that opens one only meets
+somebody and always reads SUCCESS; the `Dialogue` node under it decides); **what must recur does**
+(`Recurs`: the transit verbs and the waits, `attack`, `reconcile`, `wake_up`); and **nothing counts as
+done while confronted**, or a second confrontation would find no answer. A script's goal pin goes
+past this, as it goes past the fit. `cli/system/success_not_thought_again.cli`,
+`failed_talk_thought_again.cli`.
 
 **A thought closes when its act is done with.** An `Act` is `Waiting` (the one state a click
 rolls), `Done`, `Refused` (a coded rule of the moment refused it on the roll — a witness walked in)
@@ -3500,6 +3545,18 @@ starts from the black with no text under it. The narration's boxes keep every se
 
 `inspect portraits` reads `portraits pc=lit|dark npc=lit|dark faces=shown|pending
 npc-line=inline|none`; `cli/system/mind_picture_dialogue.cli` asserts the three moments.
+
+**The log scrolls in the window it is drawn in, not the panel's** (`NarrationScrollBuffer`'s
+`_windowRows`, set by `GetVisibleLines`). The buffer is built by `NarrativeController` on the
+narration's layout, and it measured how far it scrolls against that layout's height: 76 rows, where
+the log under the faces has 45 (and fewer while the person's line is written under it). The last 26
+lines of a long conversation, the replies among them, could not be scrolled into view. It now keeps
+`BottomMargin` (3) empty rows under the last line of the window it was last drawn in, follows the end
+while the view is at the end (`_atEnd`, so a window that shrinks under the person's line keeps the
+last lines in sight), and the scrollbar takes its window and range from it (`WindowRows`,
+`MaxScroll`). `inspect dialogue-log` reads `dialogue-log lines= window= offset= max= end=yes|no
+last-shown=yes|no replies-shown=<n>/<n>`, the replies counted on rows a click reaches;
+`cli/system/dialogue_scroll.cli` holds two conversations in one visit to overflow it.
 
 ### The affinity ladder, and what gates a conversation
 

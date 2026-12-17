@@ -19,91 +19,9 @@ public static class Grounds
     static float Frac(float v) => v - MathF.Floor(v);
     static float H01(int a, int b, uint salt) => (Noise.Hash(a, b, salt) & 0xFFFF) / 65535f;
 
-    /// <summary>A country seen behind the sitter, as the Flemish painted it: a low horizon, hills paling into
-    /// the distance, a road or a river winding toward a tower on a hill, a few trees, a sky light at the horizon.</summary>
-    public static void Landscape(Canvas c, Rng r, float hx, float hy, float hr, Hue hue)
-    {
-        float W = c.W, H = c.H, k = W / 80f;
-        var n = c.N;
-        byte sky = c.Mat("land-sky", SkyRamp, Edge.None, 0, bg: 0.8f);
-        byte far = c.Mat("land-far", Ramps.Far, Edge.None, 0, bg: 0.8f);
-        byte near = c.Mat("land-near", Ramps.Grass, Edge.None, 0, bg: 0.8f);
-        byte tree = c.Mat("land-tree", Ramps.Foliage, Edge.Contour, 0, bg: 0.8f);
-        byte tower = c.Mat("land-tower", Ramps.Stone, Edge.Contour, 0, bg: 0.85f);
-        byte path = c.Mat("land-road", Ramps.Sand, Edge.None, 0, bg: 0.8f);
-        float y0 = MathF.Min(H * 0.8f, hy + hr * r.R(0.05f, 0.55f));
-        var hue2 = hue == Hue.Gold ? Hue.Purple : hue;
-        var (sy, sp) = Look.T(hue2, 0.55f);
-        float[] off = { r.R(0, 50), r.R(0, 50), r.R(0, 50) };
-        float[] amp = { r.R(5f, 10f) * k, r.R(4f, 8f) * k, r.R(2f, 5f) * k };
-        float[] fq = { 0.035f / k, 0.05f / k, 0.07f / k };
-        float Ridge(int j, float x) => y0 + j * 2.2f * k - amp[j] * n.Fbm(x * fq[j] + off[j], off[j] * 0.3f, 3);
-        bool river = r.Chance(0.4f);
-        float rx0 = W * r.R(0.2f, 0.8f), rA = r.R(4f, 9f) * k, rF = r.R(0.12f, 0.22f) / k;
-        float tx = hx + (r.Chance(0.5f) ? -1 : 1) * W * r.R(0.28f, 0.42f);
-        tx = Math.Clamp(tx, 4 * k, W - 4 * k);
-        float tBase = Ridge(1, tx) + 0.6f * k, tw = r.R(2.6f, 3.8f) * k, th = r.R(9f, 14f) * k, rh = r.R(3.5f, 6f) * k;
-        bool spire = r.Chance(0.6f);
-        var trees = new List<(float x, float r, bool cypress)>();
-        for (int q = r.I(3, 8); q > 0; q--) trees.Add((r.R(0, W), r.R(1.6f, 3f) * k, r.Chance(0.45f)));
-        float lightX = hx + (r.Chance(0.5f) ? -1 : 1) * W * 0.4f;
-        c.Paint((float x, float y, ref Px p) =>
-        {
-            // The tower on its hill, standing against the sky.
-            float tdx = MathF.Abs(x - tx);
-            if (y < tBase && y > tBase - th && tdx < tw / 2)
-            {
-                float lit = x < tx == lightX < tx ? 0.2f : 0.1f;
-                bool window = tdx < 0.4f * k && MathF.Abs(y - (tBase - th * 0.7f)) < 0.7f * k;
-                p.M = tower; p.L = window ? 0.8f : lit * (0.8f + 0.4f * n.Fbm(x * 0.8f, y * 0.8f, 2)); p.Y = window ? 0.9f : 0.2f; p.P = 0.05f;
-                return;
-            }
-            float top = tBase - th;
-            if (y <= top && y > top - rh && tdx < (spire ? tw * 0.6f * (y - (top - rh)) / rh : tw * 0.65f))
-            {
-                bool merlon = !spire && y < top - rh * 0.55f && Frac(x / (0.6f * k)) < 0.5f;
-                if (!spire && y < top - rh * 0.55f && !merlon) goto land;
-                p.M = tower; p.L = spire ? 0.1f : 0.14f; p.Y = 0.15f; p.P = 0.1f;
-                return;
-            }
-            land:
-            // The hills, the farthest first, each nearer one darker; the road or the river across the nearest.
-            for (int j = 2; j >= 0; j--)
-            {
-                float ry = Ridge(j, x);
-                if (y < ry) continue;
-                if (j == 2)
-                {
-                    foreach (var (txx, tr, cy) in trees)
-                    {
-                        float base0 = Ridge(2, txx);
-                        float dx = x - txx, dy = y - (base0 - (cy ? 2.2f : 1.2f) * tr);
-                        if (cy ? dx * dx / (0.16f * tr * tr) + dy * dy / (4.8f * tr * tr) < 1 : dx * dx + dy * dy < tr * tr)
-                        { p.M = tree; p.L = 0.05f + 0.07f * n.Fbm(x * 1.2f, y * 1.2f, 2); p.Y = 0.1f; p.P = sp * 0.5f; return; }
-                    }
-                    float depth = Math.Clamp((y - y0) / MathF.Max(1, H - y0), 0, 1);
-                    float cx = rx0 + rA * MathF.Sin(y * rF + off[2]) * (0.3f + depth);
-                    float rw = (0.3f + (river ? 3.2f : 2.4f) * depth) * k;
-                    if (MathF.Abs(x - cx) < rw)
-                    {
-                        p.M = path;
-                        if (river) { p.L = 0.5f + 0.14f * MathF.Sin(x * 1.3f + y * 0.4f); p.Y = sy * 0.4f; p.P = MathF.Max(sp, 0.5f); }
-                        else { p.L = 0.5f + 0.1f * n.Fbm(x, y, 2); p.Y = 0.7f; p.P = 0; }
-                        return;
-                    }
-                    p.M = near; p.L = (0.3f + 0.22f * n.Fbm(x * 0.3f, y * 0.3f, 3)) * (1 - 0.3f * depth); p.Y = 0.6f; p.P = 0.05f;
-                    return;
-                }
-                p.M = far; p.L = j == 0 ? 0.36f + 0.1f * n.Fbm(x * 0.2f, y * 0.2f, 2) : 0.24f + 0.1f * n.Fbm(x * 0.25f, y * 0.25f, 2);
-                p.Y = sy * (j == 0 ? 0.5f : 0.3f); p.P = sp * (j == 0 ? 1f : 0.7f);
-                return;
-            }
-            // The sky: light at the horizon, a few long clouds.
-            float t = Look.Smooth(0, y0, y);
-            float cloud = Look.Smooth(0.56f, 0.74f, n.Fbm(x * 0.035f / k + 7, y * 0.16f / k, 3)) * (1 - 0.5f * t);
-            p.M = sky; p.L = 0.22f + 0.5f * t * t + 0.2f * cloud; p.Y = sy * (0.4f + 0.6f * t); p.P = sp * (0.6f + 0.4f * t);
-        });
-    }
+    /// <summary>A country seen behind the sitter, as the Flemish painted it: put together from the seed out of a lay of
+    /// the land, what stands in it, a sky and its trees (<see cref="Country"/>).</summary>
+    public static void Landscape(Canvas c, Rng r, float hx, float hy, float hr, Hue hue) => Country.Paint(c, r, hx, hy, hr, hue);
 
     /// <summary>A cloth of honour hung behind the sitter: a woven ogee lattice with a pomegranate in each
     /// cell, the pattern in gold on a ground of the accent, the cloth falling in folds.</summary>

@@ -113,6 +113,20 @@ public class DialogueTreeUI : TerminalPanelUI
         $"portraits pc={(_lit.Pc ? "lit" : "dark")} npc={(_lit.Npc ? "lit" : "dark")} "
         + $"faces={(_pcShown && _npcShown ? "shown" : "pending")} npc-line={(_inlineLine ? "inline" : "none")}";
 
+    /// <summary>
+    /// What a script reads of the log as last drawn: its lines, the window it is shown in, where it is
+    /// scrolled to and how far it can go, whether its last line is in sight, and how many of the live
+    /// replies stand on a row a click reaches (<c>inspect dialogue-log</c>).
+    /// </summary>
+    public string CliLog(int replies)
+    {
+        int lines = _buffer.TotalLines, window = _buffer.WindowRows, offset = _buffer.ScrollOffset, max = _buffer.MaxScroll;
+        bool lastShown = lines == 0 || lines - 1 < offset + window;
+        return $"dialogue-log lines={lines} window={window} offset={offset} max={max} "
+             + $"end={(offset >= max ? "yes" : "no")} last-shown={(lastShown ? "yes" : "no")} "
+             + $"replies-shown={_optionRowToIndex.Values.Distinct().Count()}/{replies}";
+    }
+
     /// <summary>Returns the 0-based index of the option at the given cell row, or -1.</summary>
     public int GetOptionIndexAt(int mx, int my)
         => _optionRowToIndex.TryGetValue(my, out int idx) ? idx : -1;
@@ -443,8 +457,9 @@ public class DialogueTreeUI : TerminalPanelUI
             screenY++;
         }
 
-        // Scrollbar (reflects position in the whole shared history)
-        RenderScrollbar(_buffer.TotalLines, _buffer.ScrollOffset, false);
+        // Scrollbar (reflects position in the whole shared history, measured against the log's own
+        // window, the one the buffer scrolls in)
+        RenderScrollbar(_buffer.TotalLines, _buffer.ScrollOffset, false, _buffer.WindowRows, _buffer.MaxScroll);
         return screenY;
     }
 

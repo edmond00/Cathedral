@@ -917,8 +917,7 @@ public class LocationTravelGameController : IDisposable
         {
             int i = Cathedral.Game.Narrative.Peoples.RegionIndex(bp);
             if (i < 0 || p.People == null) continue;
-            var parts = bp.Organs.SelectMany(o => o.Parts).ToList();
-            int spent = parts.Sum(x => x.Score) - parts.Count;
+            int spent = bp.Organs.SelectMany(o => o.Parts).Sum(x => x.Score);
             lines.Add($"creation pool {bp.Id} spent={spent} pool={p.People.Pools[i]} left={p.People.Pools[i] - spent}");
         }
         return lines;
@@ -4065,6 +4064,9 @@ public class LocationTravelGameController : IDisposable
         // The faces over a conversation, and who of the two is in the light.
         if (subject == "portraits")
             return new List<string> { _dialogueAdapter?.Controller?.CliPortraits ?? "portraits dialogue=none" };
+        // The conversation's log: the window it is shown in, its scroll, the replies a click reaches.
+        if (subject == "dialogue-log")
+            return new List<string> { _dialogueAdapter?.Controller?.CliLog ?? "dialogue-log dialogue=none" };
 
         // The Semblance tab: the selected member's face and the figures beside it.
         if (subject == "semblance")
@@ -5782,6 +5784,8 @@ public class LocationTravelGameController : IDisposable
         // No starter modus mentis, no starter items, no companions: the run starts in the
         // childhood reminescence phase, and the player acquires their first MM and items
         // via REMEMBER.
+        // --organs is applied inside (Protagonist's constructor) as well as at acceptance: what is handed
+        // out before creation (--weapons, --grant-item) is placed by the body, which opens at 0.
         _protagonist = new Protagonist();
         _protagonist.InitializeMemory();
         WeaponsMode.ApplyIfActive(_protagonist);

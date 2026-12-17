@@ -439,6 +439,9 @@ public class DialogueTreeController
         return (s.Active, s.Title, s.DisplayText, s.Ready);
     }
 
+    /// <summary>The log as last drawn: its window, its scroll and the replies in sight (<c>inspect dialogue-log</c>).</summary>
+    public string CliLog => _ui.CliLog(_state.Options.Count);
+
     /// <summary>The faces over the conversation: who is in the light (<c>inspect portraits</c>).</summary>
     public string CliPortraits => _ui.CliPortraits;
 

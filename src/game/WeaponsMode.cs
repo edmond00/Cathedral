@@ -21,6 +21,8 @@ public static class WeaponsMode
     public static void ApplyIfActive(Protagonist protagonist)
     {
         if (!IsActive) return;
+        // The arms first, as at acceptance: what is acquired is placed by what the arms can bear.
+        StrengthenArmsIfActive(protagonist);
 
         var sword  = new ArmingSword();
         var bow    = new HuntingBow();
