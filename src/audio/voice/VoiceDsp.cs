@@ -26,6 +26,20 @@ internal static class VoiceDsp
         /// <summary>A shelf (slope 1): everything over <paramref name="hz"/> raised or lowered by <paramref name="db"/>.</summary>
         public static Biquad HighShelf(float hz, float db) => Shelf(hz, db, low: false);
 
+        /// <summary>A peak (RBJ): <paramref name="db"/> at <paramref name="hz"/>, as wide as <paramref name="q"/> says.</summary>
+        public static Biquad Peak(float hz, float db, float q)
+        {
+            double A = Math.Pow(10, db / 40.0);
+            double w = 2 * Math.PI * Math.Clamp(hz, 10f, Rate * 0.49f) / Rate;
+            double cos = Math.Cos(w), alpha = Math.Sin(w) / (2 * q);
+            double a0 = 1 + alpha / A;
+            return new Biquad
+            {
+                _b0 = (float)((1 + alpha * A) / a0), _b1 = (float)(-2 * cos / a0), _b2 = (float)((1 - alpha * A) / a0),
+                _a1 = (float)(-2 * cos / a0), _a2 = (float)((1 - alpha / A) / a0),
+            };
+        }
+
         private static Biquad Shelf(float hz, float db, bool low)
         {
             double A = Math.Pow(10, db / 40.0);

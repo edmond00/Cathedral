@@ -908,6 +908,9 @@ public class LocationTravelGameController : IDisposable
             if (dlg != null)
             {
                 var s = dlg.CliSnapshot();
+                // A line written whole and still being said (or a picture still appearing) shows
+                // itself out, as in the narration: idle once the box is ready for CONTINUE.
+                if (dlg.CliPreviewSnapshot() is { Active: true, Complete: true, Ready: false }) return false;
                 // IsDiceRolling is only meaningful while a roll is active — it rests at true.
                 return !s.Loading && !(s.DiceActive && s.DiceRolling);
             }

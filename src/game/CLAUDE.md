@@ -1486,10 +1486,34 @@ height with a progress bar.
   (`UserSettings.VoiceEnabled`; `Voices.Enabled`), which `--voice` overrides for one run. On in play,
   off under `--cli` and `--record` unless `--voice`; `--no-voice` turns it off. Without
   `models/voice/` the minds stay silent and everything is as before. **The scene box is said too**:
-  `TellSceneAsync` gives the part its mind as `Speaker`, so the look at the whole place is read in
-  that mind's voice (the scene opened again from the eye is not). What is not said: a part no mind
-  writes (a person's line, an outcome no mind narrates). `inspect voice` (`pieces=` is the clause
-  count), `wait hold`, `cli/system/voice_paces_text.cli`.
+  `TellSceneAsync` gives the part its mind as `Speaker` (a `SpokenVoice`: the profile and who it is
+  for `inspect voice`), so the look at the whole place is read in that mind's voice (the scene opened
+  again from the eye is not). **A person spoken to is said too, in a voice of their own**
+  (`NpcVoices`, `DialogueTreeController.NpcVoice`: their lines and the line the conversation ends
+  on, `who=npc:<archetype>`). Plainer than a mind's, by the developer's ask: one of 142 clear
+  speakers (`NpcVoices.Pool`, 71 of each sex, at least 0.90 of the words heard,
+  `tools/voice/npc_pool.py` from `npc_screen.tsv`), chosen near what their years (older lower,
+  darker, slower, breathier; a boy reads with a woman's speaker, raised), their build and their
+  temper ask on the five traits, among the three nearest; a step of pitch and pace of their own;
+  and **the mood their traits stand them in, heard at `Config.Voice.NpcFeeling` (0.9)** of its
+  strength (the developer's choice of 0.3, 0.6 and 0.9): its pace, pauses, drift, end of sentence
+  and pitch, its throat's colours (push, wavering, creak) at half, and its noise for anger and fear
+  only. **The mood is declared on the trait** (`PersonalityTrait.Voice`, a `TraitVoice`: a mood, a
+  weight, a push of the speaker), never by its id: a global trait with none is not heard, an
+  archetype's trait with none is heard through the minds it grants at a third of their strength,
+  the strongest mood wins over 0.4 (about a fifth of the people have none). **Nobody of a place
+  shares a speaker** (`NpcVoices.Assign` as the scene is adopted, in id order), and a person keeps
+  their voice for the process; one met on the road is given one alone. **They are heard outside the
+  head** (`VoiceProfile.Space`, `OuterVoice.Bus` in place of the inner bus): a few steps away to one
+  side, a plain room slightly cool, the middle lifted for the words, the room never ducked
+  (`NpcVoices.Stranger`, chosen over a colder room, a further one and one that warmed with
+  affinity; 0.82 to 0.88 of the words heard). **Their speakers' rows**: the 27 that are also among
+  the minds' 206 are read in place; the other 115 are copied as shipped into the rows the minds
+  leave free, from the end (671 written of 698 free, 27 to spare), since a mind may have written
+  over their own; `--voice-audit` fails when they would meet. What is not said: an outcome no mind
+  narrates. `inspect voice` (`pieces=` is the clause count), `wait hold`,
+  `cli/system/voice_paces_text.cli`, `voice_npc.cli`, `--voice-render-npc <dir>
+  tools/voice/npc_sample.tsv [--voice-dry]`.
 - **Nothing judges the text but a list of words.** A text a mind writes goes through
   `TextSanitizationPipeline.Sanitize`, which is `ForbiddenWordsDictionary.Apply` (Layer 1: a
   hand-written table of anachronisms and their period words) and nothing else, synchronously, a

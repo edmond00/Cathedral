@@ -56,7 +56,7 @@ public static class MindVoices
     /// </summary>
     public static void Install()
     {
-        Voices.SpeakerDesign ??= MindVoiceDesign.Speakers;
+        Voices.SpeakerDesign ??= t => MindVoiceDesign.Speakers(t).Concat(NpcVoices.Speakers(t)).ToList();
         Voices.Noises ??= Noises;
     }
 
@@ -313,10 +313,12 @@ public static class MindVoices
             if (!held.Contains(t)) problems.Add($"{t.Name} has a rare voice ({rare}) and is no modus mentis of the registry");
             if (MindVoiceDesign.BrokenMinds.ContainsKey(t)) problems.Add($"{t.Name} is both a rare voice ({rare}) and a broken mind");
         }
-        // A mind past the free rows is read by its base speaker: a voice another mind may share.
+        // A mind past the free rows is read by its base speaker: a voice another mind may share. The
+        // people's copied speakers take the free rows from the other end (NpcVoices.Audit).
         int count = minds.Count();
         if (count > MindVoiceDesign.FreeRows.Count)
             problems.Add($"{count} minds and {MindVoiceDesign.FreeRows.Count} free rows of the speakers' table: {count - MindVoiceDesign.FreeRows.Count} would have no voice of their own");
+        problems.AddRange(NpcVoices.Audit(count));
         return problems.Distinct().ToList();
     }
 }

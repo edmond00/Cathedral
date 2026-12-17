@@ -68,7 +68,8 @@ public readonly record struct VoiceNoise(float Scale, float Width)
 /// <summary>
 /// Everything that makes one voice: which speaker of the model reads, how fast, how far the tape
 /// moves its pitch, the colours of its organs, and how the shared inner-voice bus sits round it.
-/// Built by the game from a mind (<c>MindVoices.For</c>); the audio side knows nothing of minds.
+/// Built by the game from a mind (<c>MindVoices.For</c>) or a person (<c>NpcVoices.For</c>); the
+/// audio side knows nothing of either.
 ///
 /// <para>The bus: <see cref="Near"/> tones the voice as heard from inside the skull; a whispered
 /// double (<see cref="WhisperMix"/>), a thought-echo (<see cref="EchoMix"/>) and a small closed space
@@ -95,6 +96,10 @@ public readonly record struct VoiceNoise(float Scale, float Width)
 /// <para><see cref="Clause"/> is which clause of a text this reading is, set by
 /// <c>Voices.Read</c>: the colours that draw where they strike (stutter, dropout, reverse, wear)
 /// draw afresh in each clause from it, or every clause would stumble in the same places.</para>
+///
+/// <para><see cref="Space"/> puts the voice outside the head: somebody of the place speaking, heard in
+/// a room beside the listener (<see cref="OuterVoice"/>) and never through the inner bus, whose
+/// settings above it leaves unread. Null is a mind's voice, inside the head.</para>
 /// </summary>
 public sealed record VoiceProfile(
     int Speaker,
@@ -122,7 +127,8 @@ public sealed record VoiceProfile(
     int Possessor = -1,
     float PossessorSemitones = 0,
     float PossessorMix = 0,
-    int Clause = 0);
+    int Clause = 0,
+    VoiceSpace? Space = null);
 
 /// <summary>
 /// How a voice says what it says, beside who says it: the game gives each mind one from its temper

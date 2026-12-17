@@ -39,6 +39,13 @@ public class PersonalityTrait
     /// <summary>Human-readable name, shown in the NPC audit (e.g. "Greedy").</summary>
     public required string DisplayName { get; init; }
 
+    /// <summary>
+    /// What this trait makes the person's voice sound like when what they say is read aloud: a mood
+    /// and a push of the speaker (<see cref="TraitVoice"/>). Null on a global trait means it is not
+    /// heard; on an archetype's own trait, that it is heard through the minds it grants.
+    /// </summary>
+    public TraitVoice? Voice { get; init; }
+
     // ── Declarative gameplay payload ───────────────────────────────────────────
 
     /// <summary>

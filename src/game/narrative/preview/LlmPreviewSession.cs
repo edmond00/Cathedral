@@ -40,6 +40,16 @@ public readonly record struct PreviewSnapshot(bool Active, string Title, IReadOn
 /// The voice of the segment a preview box is showing, as the CLI reads it: its clauses' lines (see
 /// <see cref="SpokenSegment"/>) and whether the model has finished it.
 /// </summary>
+/// <summary>
+/// Who says a part's text aloud: the voice it is read with, and who it is for <see cref="VoiceLine.Who"/>
+/// (a mind's id, or <c>npc:&lt;archetype&gt;</c> for a person of a place).
+/// </summary>
+public sealed record SpokenVoice(VoiceProfile Profile, string Who)
+{
+    /// <summary>The voice of what <paramref name="mind"/> writes.</summary>
+    public static SpokenVoice Of(ModusMentis mind) => new(MindVoices.For(mind), mind.ModusMentisId);
+}
+
 public sealed record PreviewVoice(IReadOnlyList<VoiceLine> Lines, bool Closed);
 
 /// <summary>
@@ -93,6 +103,13 @@ public sealed class LlmPreviewSession
         => Begin(title, accumulate: false, linePrefix: "", transform, mind: null);
 
     /// <summary>
+    /// <see cref="BeginPart(string, Func{string, string}?)"/> for a text said aloud in
+    /// <paramref name="voice"/> with no picture over it: what a person spoken to says.
+    /// </summary>
+    public PreviewPart BeginPart(string title, SpokenVoice? voice, Func<string, string>? transform = null)
+        => Begin(title, accumulate: false, linePrefix: "", transform, mind: null, voice);
+
+    /// <summary>
     /// <see cref="BeginPart(string, Func{string, string}?)"/> for a text <paramref name="mind"/> writes:
     /// titled with its name and level, and headed by its picture (<see cref="MindPictures"/>), in a box
     /// sized to the picture.
@@ -117,7 +134,8 @@ public sealed class LlmPreviewSession
     public PreviewPart BeginAccumulatingPart(ModusMentis mind, string linePrefix = "", Func<string, string>? transform = null)
         => Begin(PreviewTitles.For(mind), accumulate: true, linePrefix, transform, mind);
 
-    private PreviewPart Begin(string title, bool accumulate, string linePrefix, Func<string, string>? transform, ModusMentis? mind)
+    private PreviewPart Begin(string title, bool accumulate, string linePrefix, Func<string, string>? transform, ModusMentis? mind,
+        SpokenVoice? voice = null)
     {
         // The picture is drawn (or taken from the cache) before the lock: a first drawing takes
         // tens of milliseconds, and the UI thread reads the snapshot under this lock every frame.
@@ -125,7 +143,7 @@ public sealed class LlmPreviewSession
         lock (_lock)
         {
             var part = new PreviewPart(title, _lock, accumulate, linePrefix, transform);
-            part.Speaker = mind;
+            part.Speaker = voice ?? (mind != null ? SpokenVoice.Of(mind) : null);
             if (!accumulate) part.StartSegment();
             // The same mind going on from the part before keeps its picture standing: it is shown
             // whole, not drawn again from the black.
@@ -274,12 +292,13 @@ public sealed class PreviewPart
     public ScenePicture? Picture { get; set; }
 
     /// <summary>
-    /// The mind writing the segment being streamed, which says it aloud once it is written
-    /// (<see cref="Voices"/>); null for a part no mind writes, which is only ever read.
+    /// The voice the segment being streamed is said aloud in, a clause at a time as it is written
+    /// (<see cref="Voices"/>): the mind writing it, or the person speaking; null for a part nobody
+    /// says (an outcome no mind narrates), which is only ever read.
     /// </summary>
-    internal ModusMentis? Speaker { get; set; }
+    internal SpokenVoice? Speaker { get; set; }
 
-    /// <summary>Whether a segment begun now is said aloud: a mind writes it, and the voices are on.</summary>
+    /// <summary>Whether a segment begun now is said aloud: somebody says it, and the voices are on.</summary>
     private bool SpeakerSpeaks => Speaker != null && Voices.Enabled;
 
     public bool IsComplete { get { lock (_lock) return _complete; } }
@@ -429,7 +448,7 @@ public sealed class PreviewPart
             _title = PreviewTitles.For(mind);
             if (art != null && Picture?.Mind != mind.ModusMentisId)
                 Picture = new ScenePicture(art, mind.DisplayName) { Mind = mind.ModusMentisId };
-            Speaker = mind;
+            Speaker = SpokenVoice.Of(mind);
         }
         StartSegment();
         return new PreviewSegmentSink(this);
@@ -512,14 +531,14 @@ public sealed class PreviewPart
     /// </summary>
     private void AddPieces(SpokenSegment voice, string text, int from)
     {
-        if (Speaker == null) return;
+        if (Speaker is not { } speaker) return;
         foreach (var (at, clause) in NarrationClauses.Split(text[from..]))
         {
             int start = from + at;
             while (start < text.Length && char.IsWhiteSpace(text[start])) start++;
             string said = clause.Trim();
             if (!said.Any(char.IsLetterOrDigit)) continue;   // a mark alone is shown with the clause before
-            if (Voices.Speak(said, MindVoices.For(Speaker), Speaker.ModusMentisId, voice.Pieces.Count) is { } line)
+            if (Voices.Speak(said, speaker.Profile, speaker.Who, voice.Pieces.Count) is { } line)
                 voice.Pieces.Add((start, line));
         }
     }

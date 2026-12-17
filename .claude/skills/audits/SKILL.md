@@ -1,6 +1,6 @@
 ---
 name: audits
-description: The twenty-three headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --fit-audit, --fit-sample, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit, --forbidden-words-audit, --area-art-audit, --mind-art-audit and --voice-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a row of the fit tables (or anything that needs one: a mind, a kind of point of interest or area, an archetype, a combinable item, a verb, a dialogue reply), a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, the Layer 1 forbidden-word list, an area kind or its picture generator, a mind's picture (its sigil, a symbol, a ground, a frame), a mind's organs or the voice tables, or a batch of scene content, and to find out which audit covers a change.
+description: The twenty-three headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --fit-audit, --fit-sample, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit, --forbidden-words-audit, --area-art-audit, --mind-art-audit and --voice-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a row of the fit tables (or anything that needs one: a mind, a kind of point of interest or area, an archetype, a combinable item, a verb, a dialogue reply), a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, the Layer 1 forbidden-word list, an area kind or its picture generator, a mind's picture (its sigil, a symbol, a ground, a frame), a mind's organs or the voice tables, a personality trait's voice, or a batch of scene content, and to find out which audit covers a change.
 ---
 
 # The audits
@@ -158,7 +158,8 @@ Two things differ for an animal and are handled rather than warned about: a beas
 trait pool of its own, so it is dealt the global draw alone (the trait-count check reads the pool
 size rather than a constant), and it carries nothing, so the table drops the items column.
 
-Run it after touching `NpcContentGenerator`, any archetype's generation block, or any trait.
+Run it after touching `NpcContentGenerator`, any archetype's generation block, or any trait (and
+`--voice-audit` after a trait's `Voice`, or a trait granting other minds).
 
 ### Checking the modi mentis
 
@@ -795,6 +796,21 @@ speakers, and a possessor missing, on another mind, or itself rare or broken; ea
 `rare=`. Headless, a few seconds. A new organ needs a row in
 `MindVoices.Families` and `MindVoices.OrganColours`; a new mind needs nothing (its row of the fit
 tables is its temper).
+
+**The people's voices** (`NpcVoices`, a person spoken to in a conversation) are checked in the same
+run. It fails the pool (`NpcVoices.Pool`, written by `tools/voice/npc_pool.py`) empty, a speaker in
+it twice, out of the model or of the wrong sex for its pitch, fewer than three of a sex; **the
+minds and the people's copied speakers needing more rows than are free** (minds from the start of
+`MindVoiceDesign.FreeRows`, copies from the end: 556 + 115 of 698), a copy into a mind's row or a
+pool speaker's, a speaker read in place whose row a mind writes, two copies in one row; and, with
+`models/voice/`, a copy that is not the speaker as shipped. It spawns twenty of every archetype one
+speaks with, prints the moods of each (`npc-voice <archetype>: …`) and of all
+(`npc-voices: … moods …; pool …, rows free n`), and gives each twenty's archetypes their voices as
+one place: two people of a place on one speaker (while the pool of their sex lasts), a person heard
+inside the head, or read by a row not their speaker's, fails. A trait's `Voice` (`TraitVoice`) fails
+with a weight outside 0..1.5, a mood without a weight or a weight without a mood, a push past 1.5
+deviations, or nothing at all. A mood count that moves when no trait's voice did means a mind's mood
+moved under an archetype's trait.
 
 `SpeakerSpace.cs` is generated: `python tools/voice/speaker_space.py fit` then `emit` (needs
 `pip install numpy onnx`; `survey` re-measures every speaker, which also needs `piper-tts pyworld`,

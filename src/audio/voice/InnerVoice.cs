@@ -64,7 +64,7 @@ internal static class InnerVoice
         if (inserts.Count > 0) timeline = Warp(timeline, inserts);
 
         // Room before the first word for the swell to rise in: the words move later by as much.
-        int lead = p.Swell > 0 ? (int)(Sr * LeadSeconds) : 0;
+        int lead = p.Swell > 0 && p.Space == null ? (int)(Sr * LeadSeconds) : 0;
         if (lead > 0)
         {
             var padded = new float[x.Length + lead];
@@ -75,8 +75,9 @@ internal static class InnerVoice
                 timeline[i] = timeline[i] with { T0 = timeline[i].T0 + shift, T1 = timeline[i].T1 + shift };
         }
 
-        var (l, r) = Bus(x, p);
-        FinishStereo(ref l, ref r);
+        // A voice outside the head (somebody of the place) stands in a room instead of the inner bus.
+        var (l, r) = p.Space is { } space ? OuterVoice.Bus(x, space, p.Seed) : Bus(x, p);
+        FinishStereo(ref l, ref r, p.Space is { } sp ? OuterVoice.Level(sp) : 0.11f);
         double speechEnd = timeline.Count > 0 ? timeline[^1].T1 : x.Length / (double)Sr;
         return new VoiceClip(l, r, timeline, speechEnd, text, lead / (double)Sr);
     }
