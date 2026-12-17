@@ -12,7 +12,8 @@ using Cathedral.Game.PortraitArt;
 // dotnet run -c Release -- beast <out.json> <species|all> [seeds=1-4] [size=80x80]
 //
 // Switches for comparing the flat sitter with and without what the second pass added:
-//   PA_OFF=grain,glitch,frame,quirks,invert,strange   turn those off (strange: the seeded uncanny touches)
+//   PA_OFF=grain,glitch,frame,quirks,invert,strange,letters   turn those off (strange: the seeded uncanny touches;
+//                      letters: the figure in block shades, not cut in characters)
 //   PA_FRAME=<Frame>   force a frame (PointedArch, RoundArch, Trefoil, Tondo, Quatrefoil, Border, Legend, Lozenge,
 //                      Oval, Initial, Torn, Thorns, Parapet, None)
 //   PA_QUIRK=Teeth+UnevenEyes   force these small wrongnesses (Quirk enum) in place of the drawn ones

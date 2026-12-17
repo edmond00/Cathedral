@@ -118,6 +118,9 @@ public struct StampCell { public bool On, Lit; public byte Mat; public char Ch; 
 
 public delegate void PxFn(float x, float y, ref Px p);
 
+/// <summary>A cell's glyph, chosen by the picture (<see cref="Canvas.Letter"/>).</summary>
+public delegate char LetterFn(int cx, int cy, char ramp, ref float light, ref float ground);
+
 public sealed class Canvas
 {
     public const int S = 4;                     // sub-pixels per cell side
@@ -128,6 +131,16 @@ public sealed class Canvas
     /// the few small lights a picture must keep however gloomy it is drawn, a portrait's eyes and teeth. Null
     /// spares nothing, which is every area picture.</summary>
     public float[] Keep;
+    /// <summary>Per cell, the glyph a picture chooses for itself in place of the one its material's ramp gives: called with
+    /// the cell, the ramp's glyph, the light it is drawn at and the light of the cell's ground (either of which it may
+    /// change), only where a ramp chose. A portrait
+    /// cuts its figure in characters by the light within the cell (the portrait kit's <c>Letters</c>). Null for every area
+    /// picture.</summary>
+    public LetterFn Letter;
+    /// <summary>Per cell, 0 to 1, how far its ground (the painted field under the glyph) is spared the darkness
+    /// (<see cref="Converter.Grit"/>): a portrait's figure, cut in characters (<see cref="Letter"/>), keeps a dim ground of
+    /// its own tone, where a glyph covering a third of its cell could not carry the light alone. Null spares nothing.</summary>
+    public float[] Hold;
     public readonly List<Material> Mats = new();
     public readonly Rng Rng;
     public readonly Noise N;
@@ -513,6 +526,14 @@ public static class Converter
                     string lvl = ramp[k];
                     g = lvl.Length == 1 ? lvl[0] : lvl[(int)(Noise.Hash(cx, cy, c.Seed) % (uint)lvl.Length)];
                     gl = lm;
+                    // A cell a stamp will take keeps the ramp's ground: the letter's is for a letter.
+                    var sc = c.Stamps[idx];
+                    if (c.Letter != null && !(sc.On && (!sc.Lit || count[sc.Mat] >= S * S / 2)))
+                    {
+                        float gr = bgL[idx];
+                        g = c.Letter(cx, cy, g, ref gl, ref gr);
+                        bgL[idx] = MathF.Round(gr * 32) / 32f;
+                    }
                 }
 
                 // Glyph brightness: lifted so the glyph stands off its background.
@@ -540,7 +561,7 @@ public static class Converter
         ApplyGrit(c, art, grit, fgL, fgY, fgP, bgL, bgY, bgP);
         // A kept cell's glyph as it stood before the darkness, to be given back as far as it is kept.
         float[] lit = c.Keep != null ? (float[])fgL.Clone() : null;
-        Darken(W, H, fgL, bgL, grit);
+        Darken(W, H, fgL, bgL, grit, c.Hold);
         if (grit.Ceiling < 1 || grit.Muted > 0)
             for (int i = 0; i < W * H; i++)
             {
@@ -561,7 +582,7 @@ public static class Converter
     }
 
     /// <summary>The <see cref="Darkness"/> pass, on the finished luminances.</summary>
-    static void Darken(int W, int H, float[] fgL, float[] bgL, Grit grit)
+    static void Darken(int W, int H, float[] fgL, float[] bgL, Grit grit, float[] hold = null)
     {
         float kD = Math.Clamp(grit.Darkness ?? Darkness, 0, 1);
         if (kD <= 0) return;
@@ -575,7 +596,7 @@ public static class Converter
                 float vig = 1 - grit.Vignette * kD * MathF.Pow(r2, 1.3f);
                 int i = y * W + x;
                 fgL[i] = MathF.Pow(Math.Clamp(fgL[i], 0, 1), gamma) * vig;
-                bgL[i] = bgL[i] * ground * vig;
+                bgL[i] = bgL[i] * (hold == null ? ground : ground + (1 - ground) * Math.Clamp(hold[i], 0, 1)) * vig;
             }
     }
 

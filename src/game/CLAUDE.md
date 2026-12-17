@@ -273,6 +273,29 @@ one of the people most of the country they wake in are (`WorldPeoples.MostCommon
   (`EyeFill`, 0.5: at 0.36 the far eye was still lost, at 0.62 it glowed). The upper lid is then a cell wide,
   heavier at the outer corner and run on a little past it, for both eyes (the right eye had its heavy end at
   the inner corner); the lower lid runs nearly corner to corner and lighter; the crease is fainter.
+- **The frame is always behind the sitter, and the ground recedes.** A frame used to be painted over the
+  figure, and an arch, a legend or a parapet cut into the head or the face. It is now drawn and then given
+  back wherever the figure stands (`Frames.Behind`: the figure's pixels restored, and its glyphs, where the
+  cell is half figure or held a figure's stamp before the frame was drawn), and what is left of it is a little
+  darker and its gold and purple muted (`Frames.Dim` 0.88, `Mute` 0.7, `GlyphDim` 0.88). The ground then sinks
+  under the figure (`Sitters.Recede`: `GroundDim` 0.9 of its light, `GroundMute` 0.85 of its tint; not on a
+  plate), and so does a beast's. Both come after the halo, which once erased the frame beside the head; at
+  `Dim` 0.68 the gloom's gamma doubled the dimming and the frames were lost.
+- **A face is cut in characters, not in squares** (`Letters`, `Canvas.Letter`). The shared converter picks a
+  glyph by its light alone, and on a face that is the block ramp: a portrait read as pixel art, a face of
+  coloured squares. Each cell of the figure is read off its 4x4 subpixels and its part (skin, hair, eye;
+  `Part`) and drawn as what it is: on the silhouette an edge (`_ - ‾ ( ) | / \`, by where the figure lies in
+  the cell and how much of it), across a band a line (`- | / \`), across a step in the light the edge of the
+  step, and otherwise a tone from the part's own ramp (skin `. · : ; = + * x o e %`, hair `' , ; ! i l | 1 I % # @`,
+  eyes `. : o O 0`). A line or a step is taken only when it is coherent (the band's sign on both middle rows,
+  the lit and dark halves apart), or the grain scattered strokes through the face. A character covers a third
+  of its cell at most, so the face was drawn dark; the cell is given a ground of its own light under the
+  character (`Letters.Ground` 0.4, curved by 1.3), and the gloom spares that ground in proportion to the
+  figure in the cell (`Canvas.Hold`, read by `Converter.Darken`). Beasts too, by their materials. The ground,
+  the frame and every area and mind picture keep the converter's own choice (`Letter` is null for them), and so
+  does a cell a stamp takes (a strand of hair, a tooth): it took the letter's light ground under its own glyph
+  and the hair came out in grey squares.
+  `PA_OFF=letters` draws the blocks in `tools/portrait_art`.
 
 **The save keeps the people's index and the portrait seed** (`MemberDto.PeopleIndex`,
 `PortraitSeed`; `SaveGame.CurrentVersion` 13). The people itself is never saved: `RestoreMember`

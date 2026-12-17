@@ -386,9 +386,17 @@ public static class Beasts
         if (uncanny.Contains("echo"))
             Humans.Echo(c, sc, head.Id, (yaw > 0 ? -1 : 1) * 2.5f * k, -0.8f * k, accent);
 
+        // The ground sinks behind the beast, as behind a sitter; then the beast is cut in characters, as a sitter is.
+        Sitters.Recede(c, i => c.Px[i].M >= mCoat && c.Px[i].M <= mEye, null);
         Backdrop.Patina(c, c.Sub("patina"));
         var grit = Look.Grit(c.Sub("grit"));
         if (uncanny.Contains("dissolving")) { grit.Dropout = 0.06f; grit.GlitchBands = 4; }
+        if (!Overrides.Off.HasFlag(Layer.Letters))
+            c.Letter = Letters.For(c, i =>
+            {
+                byte m = c.Px[i].M;
+                return m < mCoat || m > mEye ? Part.Ground : m == mEye ? Part.Eye : m == mFur || m == mMane ? Part.Hair : Part.Skin;
+            });
         var art = Converter.Convert(c, grit, "");
         if (uncanny.Contains("dissolving")) Humans.Dissolve(art, c.Sub("dissolve"));
         if (uncanny.Count > 0) info.Add(string.Join("+", uncanny));

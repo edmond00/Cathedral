@@ -5,10 +5,11 @@ using Cathedral.Game.AreaArt;
 namespace Cathedral.Game.PortraitArt;
 
 /// <summary>
-/// What a sitter is seen through, laid over everything: the opening of a painted arch on its columns,
-/// a tondo, a quatrefoil, a lozenge, a beaded oval, the margin of a page with its vine, a scroll with a
-/// legend, the bowl of a great initial, a page torn or burnt at its edge, a briar of thorns, a stone
-/// parapet across the foot. Moulded in stone or in gilt; the figure behind it is cut by it as by a window.
+/// What a sitter is seen through: the opening of a painted arch on its columns, a tondo, a quatrefoil, a
+/// lozenge, a beaded oval, the margin of a page with its vine, a scroll with a legend, the bowl of a great
+/// initial, a page torn or burnt at its edge, a briar of thorns, a stone parapet across the foot. Moulded in
+/// stone or in gilt, and always behind the sitter (<see cref="Frames.Behind"/>): a frame laid over the figure
+/// cut the head and the shoulders, and on a close shot the face itself, as a window would.
 /// </summary>
 public enum Frame { None, PointedArch, RoundArch, Trefoil, Tondo, Quatrefoil, Border, Legend, Lozenge, Oval, Initial, Torn, Thorns, Parapet }
 
@@ -42,8 +43,52 @@ public static class Frames
         Frame.Thorns => "briar of thorns", Frame.Parapet => "parapet", _ => "",
     };
 
-    /// <summary>Lays the frame over the canvas and clears the stamps it covers. (hx, hy) is the head, hr its size, in cells;
-    /// years is the sitter's age, for an inscription. Returns what was drawn, for the caption.</summary>
+    /// <summary>How far a frame sinks once drawn: its light, and its gilt and its colour, by these shares. A frame drawn at
+    /// the light it was made with was the brightest thing in the picture after the eyes, a saturated purple band round
+    /// some heads; it is the room the sitter is seen in, and stays under them.</summary>
+    public const float Dim = 0.88f, Mute = 0.7f, GlyphDim = 0.88f;
+
+    /// <summary>
+    /// Draws a frame (<paramref name="draw"/>) behind the figure and lets it sink. Whatever the frame painted over a pixel
+    /// of the figure, and whatever it stamped or cleared in a cell the figure fills, is put back as it was: the figure
+    /// stands in front of every frame, its hair and what it holds included. <paramref name="ground"/> is the stamps as the
+    /// backdrop left them, which tells the figure's stamps (a strand of hair over the ground, a glint) from the ground's:
+    /// the figure's are kept wherever they stand, the ground's go where the frame covers them. Then every pixel and
+    /// stamp of the frame's own is darkened and muted (<see cref="Dim"/>, <see cref="Mute"/>, <see cref="GlyphDim"/>).
+    /// </summary>
+    public static string Behind(Canvas c, Func<int, bool> figure, StampCell[] ground, Func<string> draw)
+    {
+        int S = Canvas.S, mats = c.Mats.Count;
+        var px = (Px[])c.Px.Clone();
+        var before = (StampCell[])c.Stamps.Clone();
+        string name = draw();
+        for (int i = 0; i < c.Px.Length; i++)
+        {
+            if (figure(i)) { c.Px[i] = px[i]; continue; }
+            ref Px p = ref c.Px[i];
+            if (p.M >= mats) { p.L *= Dim; p.Y *= Mute; p.P *= Mute; }
+        }
+        for (int cy = 0; cy < c.H; cy++)
+            for (int cx = 0; cx < c.W; cx++)
+            {
+                int ci = cy * c.W + cx, cover = 0;
+                for (int j = 0; j < S; j++)
+                    for (int k = 0; k < S; k++)
+                        if (figure((cy * S + j) * c.PW + cx * S + k)) cover++;
+                bool figures = before[ci].On && !Same(before[ci], ground[ci]);
+                if (figures || 2 * cover >= S * S) { c.Stamps[ci] = before[ci]; continue; }
+                ref StampCell st = ref c.Stamps[ci];
+                if (st.On && !Same(st, before[ci])) { st.L *= GlyphDim; st.Y *= Mute; st.P *= Mute; }
+            }
+        return name;
+    }
+
+    /// <summary>Whether two stamps are the same glyph in the same light.</summary>
+    public static bool Same(StampCell a, StampCell b) => a.On == b.On && a.Ch == b.Ch && a.Lit == b.Lit && a.Mat == b.Mat && a.L == b.L && a.Y == b.Y && a.P == b.P;
+
+    /// <summary>Paints the frame on the canvas and clears the stamps it covers (<see cref="Behind"/> then gives the figure
+    /// back). (hx, hy) is the head, hr its size, in cells; years is the sitter's age, for an inscription. Returns what was
+    /// drawn, for the caption.</summary>
     public static string Draw(Canvas c, Frame kind, Rng r, float hx, float hy, float hr, Hue hue, int years = 0)
     {
         switch (kind)

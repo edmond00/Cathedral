@@ -320,6 +320,8 @@ public static class Sitters
 
         // ── Backdrop ──
         Backdrop.Paint(c, g.Back, c.Sub("backdrop"), ox, oy, scale * 1.25f, accent);
+        // The ground's own stamps, to tell them from the figure's when a frame is drawn behind the figure.
+        var groundStamps = (StampCell[])c.Stamps.Clone();
         info.Add(g.Back.ToString().ToLower());
         info.Add(rig.Name);
 
@@ -1092,10 +1094,17 @@ public static class Sitters
         if (lg.HasFlag(Legibility.Halo)) Halo(c, f, scale);
         if (g.Has("echo")) Echo(c, f, (yaw > 0 ? -1 : 1) * 2.5f * k, -0.8f * k, accent);
 
-        // ── 14. The frame it is seen through ──
+        // ── 14. The frame it is seen through, behind the sitter, and the ground sinking ──
         // The sitter's age in years, for an inscription: from the age, with a few years either way kept by the seed.
         int years = (int)MathF.Round(14 + 58 * a.AgeValue + new Rng(seed * 0x1B873593u ^ 0xA5Eu).R(-3f, 3f));
-        string frameName = Frames.Draw(c, frame, c.Sub("frame"), ox, oy, scale * 1.25f, accent, years);
+        // What the figure is drawn in, before the frame and the plate add materials of their own.
+        int figureMats = c.Mats.Count;
+        // The figure's stamps (a strand of hair over the ground, a glint) stay in front of the frame and do not sink.
+        var figureStamps = new bool[W * H];
+        for (int i = 0; i < W * H; i++) figureStamps[i] = c.Stamps[i].On && !Frames.Same(c.Stamps[i], groundStamps[i]);
+        string frameName = frame == Frame.None ? ""
+            : Frames.Behind(c, i => f.Reg[i] != 0, groundStamps, () => Frames.Draw(c, frame, c.Sub("frame"), ox, oy, scale * 1.25f, accent, years));
+        if (plate == null) Recede(c, i => f.Reg[i] != 0, figureStamps);
         if (plate != null) { Cathedral.Game.PortraitArt.Plate.Draw(c, plate); frameName = "plate " + Cathedral.Game.PortraitArt.Plate.Roman(Math.Max(1, plate.Number)); }
 
         // Where the face is, in cells, for the signal's failures to find it.
@@ -1114,6 +1123,14 @@ public static class Sitters
         var grit = Look.Grit(c.Sub("grit"));
         if (g.Has("dissolving")) { grit.Dropout = 0.06f; grit.GlitchBands = 4; }
         if (plate != null) grit.Vignette = Cathedral.Game.PortraitArt.Plate.Vignette;
+        if (!off.HasFlag(Layer.Letters))
+            c.Letter = Letters.For(c, i => c.Px[i].M >= figureMats ? Part.Ground : f.Reg[i] switch
+            {
+                0 => Part.Ground,
+                RHairB or RCap or RCurtain or RBeard => Part.Hair,
+                REye => Part.Eye,
+                _ => Part.Skin,
+            });
         var art = Converter.Convert(c, grit, "");
         if (g.Has("dissolving")) Humans.Dissolve(art, c.Sub("dissolve"));
         var inv = c.Sub("invert");
@@ -1435,6 +1452,33 @@ public static class Sitters
         {
             float x = c.Px[i].L * (f.Reg[i] != 0 ? gain : groundGain);
             c.Px[i].L = x <= Target ? x : Target + (1 - Target) * (1 - MathF.Exp(-(x - Target) * 2.2f));
+        }
+    }
+
+    /// <summary>How far the ground sinks behind the sitter, the frame with it: its light, and its gold and purple.</summary>
+    const float GroundDim = 0.9f, GroundMute = 0.85f;
+
+    /// <summary>
+    /// The ground and the frame sink behind the sitter: darker, and their tints muted, so the figure is what the eye
+    /// finds and the room it stands in stays a room. Not on a plate, whose engraved ground is drawn for the page.
+    /// <paramref name="figure"/> says which pixels are the figure's; the stamps of the ground sink with it, but not the
+    /// figure's (<paramref name="figureStamps"/>, null to leave every stamp as it is).
+    /// </summary>
+    internal static void Recede(Canvas c, Func<int, bool> figure, bool[] figureStamps)
+    {
+        for (int i = 0; i < c.Px.Length; i++)
+        {
+            if (figure(i)) continue;
+            ref Px p = ref c.Px[i];
+            p.L *= GroundDim; p.Y *= GroundMute; p.P *= GroundMute;
+        }
+        if (figureStamps == null) return;
+        for (int i = 0; i < c.Stamps.Length; i++)
+        {
+            ref StampCell st = ref c.Stamps[i];
+            int cx = i % c.W, cy = i / c.W;
+            if (!st.On || figureStamps[i] || figure((cy * Canvas.S + Canvas.S / 2) * c.PW + cx * Canvas.S + Canvas.S / 2)) continue;
+            st.L *= GroundDim; st.Y *= GroundMute; st.P *= GroundMute;
         }
     }
 

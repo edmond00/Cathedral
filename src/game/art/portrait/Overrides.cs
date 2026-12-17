@@ -11,6 +11,8 @@ public enum Layer
     Grain = 1, Glitch = 2, Frame = 4, Quirks = 8, Invert = 16,
     /// <summary>The seeded uncanny touches (glowing eyes, an echo, a weeping glitch...).</summary>
     Strange = 32,
+    /// <summary>The figure cut in characters (<see cref="Letters"/>); off, it is drawn in its ramps' block shades.</summary>
+    Letters = 64,
 }
 
 /// <summary>
