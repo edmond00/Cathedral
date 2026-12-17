@@ -5,7 +5,7 @@ the main mode of play, and it is where most of the rules of the earlier chapters
 
 **In short**
 
-1. A character in a place has a budget of **noetic points** (attention points) = ⌊encephalon score ÷ 2⌋ + 4; every observation, deliberation, means asked, implement reached for and roll costs 1 point, refused or not, and a successful act refills the budget (§3).
+1. A character in a place has a budget of **noetic points** (attention points) = ⌊encephalon score ÷ 2⌋ + 4; every observation, deliberation, means asked, implement reached for and roll costs 1 point, refused or not (one observation of something that has just come in is free), and a successful act refills the budget (§3).
 2. Every act passes through a chain of modi mentis: one observes, one thinks, one acts. Which one answers each step is decided by its fit, not by the player and not by chance (§5).
 3. A refusal is final for the visit: a thing refused is not observed again, and a means that refused is not asked again (§4, §5).
 4. The die pool is the sum of the levels of the modi mentis in the chain, plus any implement; the act succeeds when the number of sixes reaches the difficulty (§5).
@@ -126,11 +126,11 @@ observed and an act it has taken on waits to be rolled. The limit is its budget 
 15. In a party, a member with no noetic point left cannot be played until its budget refills. When the member being played reaches that state, play passes to a member who can still do something, a member standing in the same area first (§10).
 16. Leaving is blocked only by someone with a reason to stop the character: an enemy, or a confronting witness (§7).
 17. Nothing costs a noetic point in the two opening scenes of a run: the childhood recollection, and getting up after it.
-18. The look at the whole place (§5) costs nothing. Walking by known ways (§1) costs nothing.
+18. The look at the whole place (§5) costs nothing. Walking by known ways (§1) costs nothing. The observation of something that has just come into the area (§5) costs nothing.
 
 **Each of these costs 1 noetic point:**
 
-1. An observation, made or refused (§5).
+1. An observation, made or refused (§5), except the observation of something that has just come in.
 2. A deliberation (§5).
 3. A means asked to carry out an act, whatever it answers (§5).
 4. An implement reached for, accepted or refused (see [Chapter IV §7](04-items.md#7-implements)).
@@ -164,8 +164,8 @@ Everything a character observes, decides and does in a place is kept for the who
 2. An act a means has accepted and that has not yet been rolled **waits**. It can be rolled at any later moment of the visit, as long as the world still allows it.
 3. When the world no longer allows it (the thing was taken, the person went to bed, the way has been walked), the act lapses and is withdrawn.
 4. A person who moves keeps everything recorded about them, wherever they go in the place.
-5. A person who is killed is removed from the record. Their corpse enters it already observed, for every party member standing in the area (§11).
-6. Someone who comes because of a noise also enters the record already observed (§7). Anyone else who confronts the character does not: they must be observed like anything else.
+5. A person who is killed is removed from the record. Their corpse has just come into the area, and may be observed for free (§5, §11).
+6. Someone who comes because of a noise, or a householder who comes home to find the character, has just come in too (§5, §7). Anyone who confronts the character without coming in, such as an enemy already in the area the character enters, must be observed like anything else.
 
 ### What has been thought of
 
@@ -226,7 +226,7 @@ modus mentis answers is decided by fit.
 5. A way is chosen by the 2 areas it joins: the open way between them, a door, a stair, a path, a climb or a crossing.
 6. When 2 or more ways join the same 2 areas, each is observed separately and has its own pairing.
 7. A way is the same way from both its ends. It is observed once, from the end the character stands at.
-8. Nothing is observed unasked. Arriving in a place observes no thing; the area as a whole is described for free instead (below).
+8. Nothing is observed unasked, except 1 thing that has just come into the area (below). Arriving in a place observes no thing; the area as a whole is described for free instead (below).
 9. Observing needs presence. Only a thing in the area where the character stands can be observed. A thing in any other area, visited or not, can be observed only after the character has walked there (§1).
 
 ### The look at the whole place
@@ -237,6 +237,25 @@ modus mentis answers is decided by fit.
 4. It costs no noetic point and is not an observation: no thing in the area becomes observed or known, and nothing is added to the record (§4).
 5. An area is described at most once per period of the day in one visit.
 6. In the childhood recollection nothing is described. In getting up after it, the description is of waking under the tree.
+
+### Something that comes in
+
+Something can come into the area where a character stands during a visit. One such thing is
+observed at once, for free.
+
+1. Something **comes in** when a body falls in the area, when someone comes because of a noise (§7), when a householder comes home at nightfall to find the character (§7), or when the period of the day changes and someone's day brings them into the area.
+2. Nobody comes in when a visit begins. Whoever is there at arrival was already there.
+3. Once the act or the change of period that brought it is settled, and after the look at the whole place if there is one, the played character observes 1 thing that has come in.
+4. That observation costs no noetic point.
+5. It is made by the thing's paired modus mentis (§5), the one that would observe it if chosen.
+6. That modus mentis does not refuse, whatever its fit. Reason: what walks in or falls in front of a character is seen whether a modus mentis cares for it or not.
+7. The description says why the thing is there: it has just fallen, it came looking, it came to see what the noise was, it came home, or it has just come in.
+8. Only 1 thing is observed this way. When several come in together, the order is: an enemy; then someone who came because of the character (a noise, a householder); then someone brought by the period; then a corpse. Among equals, the first to come in is observed.
+9. The others stay unknown. They are observed like anything else, for 1 noetic point.
+10. Only the played character observes it, and only in the area where it stands. Other party members observe it like anything else.
+11. A thing this character has already observed, or refused to observe, during the visit is not observed again this way. Neither is a thing whose paired modus mentis is broken (§6).
+12. It is an observation like any other: the thing becomes observed, it is recorded (§4), and its modus mentis counts in a roll made on it.
+13. When the played character has no noetic point left, the observation is still made before play passes to another member (§3).
 
 ### Refusing to observe
 
@@ -582,7 +601,7 @@ same building, or the same stretch of open ground; a door is a gate, not a wall)
 
 1. The Audio level is an approach, not a verdict. Nothing is said yet. The cost is that someone now stands in the area, having come because of the character, and that is a confrontation (below).
 2. Being heard is announced as a consequence of the failed act.
-3. The one who came enters the record of every party member in that area, already observed (§4): an enemy as the one who came looking, a witness as the one who came to see what the noise was.
+3. The one who came has just come into the area (§5): the played character observes them for free, an enemy as the one who came looking, a witness as the one who came to see what the noise was. Other party members in that area observe them like anything else.
 
 ### Under threat, and confronted
 
@@ -601,7 +620,7 @@ Two kinds of presence in the area restrict the character, and they work alike on
 ### While confronted
 
 1. While an enemy or a confronting witness stands over a character, that character cannot walk away. It can observe and deliberate only on what stands in the area where it is.
-2. The one confronting it is observed like anything else, for 1 noetic point (§3), before it can be deliberated on.
+2. The one confronting it is observed like anything else, for 1 noetic point (§3), before it can be deliberated on. One who has just come in (a noise, a householder, the period) is observed for free instead (§5).
 3. A thinking modus mentis thinks only of the acts the presence permits (above). This is a rule of choice: the other acts are withheld, and cost nothing. It does not apply while the character holds a discreet acting modus mentis, which alone could attempt them.
 4. A thing that allows none of the acts still permitted cannot be deliberated on while the confrontation lasts. It can still be observed.
 5. The character cannot speak to a companion (§10).
@@ -633,7 +652,7 @@ Two kinds of presence in the area restrict the character, and they work alike on
 
 ### Found waiting
 
-1. A householder who comes home at nightfall to find the character waiting in their house (see [Chapter V §8](05-travel.md#8-the-periods-of-the-day)) confronts the character like any witness.
+1. A householder who comes home at nightfall to find the character waiting in their house (see [Chapter V §8](05-travel.md#8-the-periods-of-the-day)) confronts the character like any witness. They have just come in, and are observed for free (§5).
 2. The same three ways open the conversation: a failed act in front of them, a failed runaway, or going up to explain oneself.
 3. This conversation is not the one a crime opens. It asks why the character is still there and whether they are to be kept for the night.
 4. Every rolled check in it uses the hardest difficulty ladder ([Chapter VII §2](07-social.md#2-the-conversation)).
@@ -768,9 +787,10 @@ a place to enter.
 
 ### When a corpse appears
 
-1. A corpse needs no observation. It enters the record of every party member standing in the area, already observed (§4), and can be deliberated on at once.
-2. Several bodies enter in the order they fell.
-3. No modus mentis observed it, so a roll made on it counts only the modi mentis that deliberate and act.
+1. A corpse has just come into the area (§5). Once the killing is settled, the played character standing there observes it for free, with its paired modus mentis, and can deliberate on it at once.
+2. When several bodies fall together, only 1 is observed this way: the first to fall. The others are observed like anything else.
+3. A person who comes in at the same time is observed first, and the corpse is then observed like anything else (§5).
+4. The modus mentis that observed it counts in a roll made on it, as after any observation.
 
 ## Terms
 
@@ -814,6 +834,7 @@ a place to enter.
 | Rule of choice | A rule that judges a modus mentis against an act: it withholds the act from a thinking modus mentis, or bars a means, which then refuses when asked. |
 | Runaway | Leaving while an enemy or confronting witness is present: a roll of the runaway dice, needing 1 six. |
 | Section | A building, or a stretch of open ground; the reach of hearing. |
+| Something that comes in | A body that falls, or a person who walks into the area during a visit; 1 is observed for free by the played character. |
 | Tenure | Who the ground belongs to: private, protected, public or wild. |
 | Trespass | Any act done on private ground. |
 | Waiting act | An act a means has accepted and that is not yet rolled; it can be rolled later in the visit, for 1 noetic point, while the world allows it. |

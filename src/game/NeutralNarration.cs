@@ -149,11 +149,30 @@ public static class NeutralNarration
         => place ? "I have been there before; I know the way back." : "I have gone that way before; I know where it leads.";
 
     /// <summary>
-    /// What is said of an enemy who heard an act go wrong and has just walked in: nobody observed
-    /// them, so this stands on the map where an observation's text would.
+    /// What the look given to an enemy who heard an act go wrong and has just walked in adds to its
+    /// account of them: why they are there.
     /// </summary>
     public static string ArrivalEnemyCaution()
         => "They heard me and have come looking for me — this one means me harm, and I must stay wary and ready.";
+
+    /// <summary>The same of an enemy the turn of the hour has brought in.</summary>
+    public static string ArrivalHostile()
+        => "They have just come in, and this one means me harm; I must stay wary and ready.";
+
+    /// <summary>The same of somebody the turn of the hour has brought in, on their own business.</summary>
+    public static string JustCameIn() => "They have just come in.";
+
+    /// <summary>The same of somebody the hours brought to their bed where the member stands.</summary>
+    public static string CameToBed() => "They came to their bed while the hours went by.";
+
+    /// <summary>
+    /// The same of a householder who came in at night and found the member waiting in their house.
+    /// </summary>
+    public static string ArrivalHouseholder()
+        => "This is their house, and they have come in to find me in it; they will want to know why I am here.";
+
+    /// <summary>The same of a body that has just fallen in front of the member.</summary>
+    public static string JustFallen() => "It lies where it has only just fallen.";
 
     /// <summary>
     /// What is said of somebody a conversation was held with before they were ever looked at — they
@@ -162,9 +181,9 @@ public static class NeutralNarration
     public static string SpokenWith() => "They stopped me and had their say before I had so much as looked at them.";
 
     /// <summary>
-    /// The same of a witness who heard a crime go wrong and has just walked in. Not a threat: they
-    /// came to see what the noise was, and what they saw is the trouble — they will not simply watch
-    /// me walk away.
+    /// What the look given to a witness who heard a crime go wrong and has just walked in adds to
+    /// its account of them. Not a threat: they came to see what the noise was, and what they saw is
+    /// the trouble — they will not simply watch me walk away.
     /// </summary>
     public static string ArrivalWitnessNotice()
         => "They have come to see what the noise was, and they have seen what I was doing; they will not let me simply walk away.";

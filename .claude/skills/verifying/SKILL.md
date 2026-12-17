@@ -488,7 +488,9 @@ Run `help` for the authoritative list. The essentials:
                             cli/outcome/ reads: `expect` scans the SCREEN, this reads the world.
                             `where` carries trespass=yes|no (the header's ◆ TRESPASSING ◆),
                             day=<n> (the calendar), confronted=<Kind:archetype>|none
-                            (ConfrontationSelector.Current) and exit=LEAVE|RUNAWAY; `party` one
+                            (ConfrontationSelector.Current) and exit=LEAVE|RUNAWAY, and a
+                            second line for the last thing that came in and was looked at
+                            for nothing (`where noticed "<name>" by <mm-id> came= of=`); `party` one
                             `member "<name>" area="…" noetic=<cur>/<max> played=yes|no` line each;
                             `trees` the played member's thought trees, node by node (`tree element
                             "<name>" kind= area= observer=`, `tree act state=waiting|done|
@@ -703,8 +705,14 @@ Things this shape depends on, each of which has cost a script:
   is gone, an implement refused is not offered for that act again — nothing is retried, and no
   second ask is accepted. A script goes on with another symbol: the next `click means`, another
   `?`. An act all of whose means refused is not thought of again this visit.
-  Somebody who walked in (drawn by a noise, a householder at nightfall) and a body that has just
-  fallen are on the map *already observed* — think about them directly, with no `click observe`.
+  Somebody who walked in (drawn by a noise, a householder at nightfall, brought by the turn of the
+  hour) and a body that has just fallen are **looked at for nothing**, by the mind on their symbol,
+  the first time the screen is free — after the CONTINUE that closes the act's result box, a
+  preview box comes up with that look. `advance` presses it away like any other (`wait` alone
+  stops with it up, to read it), and then think about them directly, with no `click observe`. Only
+  one a burst: two bodies after a fight leave one looked at and one symbol. `inspect where` names
+  it: `where noticed "<name>" by <mm-id> came=Fell|ForMe|WithTheHour of=<n>`
+  (`cli/system/appearance_corpse.cli`, `appearance_hour.cli`).
   Whoever merely **confronts** the member is not (the wolf in the den the visit opens in, whoever
   stopped a walk): `click observe hostile` (or `person`) first, which lands on the confronter.
 - **Private ground, by day.** Arriving in a private room whose householder is awake means being
