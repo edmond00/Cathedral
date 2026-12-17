@@ -373,6 +373,14 @@ public static class Converter
         public float Dropout = 0.04f;   // share of cells whose glyph drops to a dot
         public float BgLevel = 0.3f;
         public float Sharpen = 0.8f;    // unsharp mask on the glyph choice   // how much of the luminance the background carries
+        /// <summary>This picture's <see cref="Converter.Darkness"/>, in place of the one every picture shares.</summary>
+        public float? Darkness;
+        /// <summary>How much light the darkness takes from the corners, times its strength (0.55 for every picture).</summary>
+        public float Vignette = 0.55f;
+        /// <summary>The brightest a glyph is drawn: every light is scaled under it (1 leaves them as they are).</summary>
+        public float Ceiling = 1f;
+        /// <summary>How much of the gold and the purple is taken out, 0 to 1: a muted picture leans to grey.</summary>
+        public float Muted;
     }
 
     /// <summary>How hard the picture is pushed apart, 0 to 1: a deeper black point and an S-curve on the
@@ -522,7 +530,14 @@ public static class Converter
             }
 
         ApplyGrit(c, art, grit, fgL, fgY, fgP, bgL, bgY, bgP);
-        Darken(W, H, fgL, bgL);
+        Darken(W, H, fgL, bgL, grit);
+        if (grit.Ceiling < 1 || grit.Muted > 0)
+            for (int i = 0; i < W * H; i++)
+            {
+                fgL[i] *= grit.Ceiling; bgL[i] *= grit.Ceiling;
+                float keep = 1 - Math.Clamp(grit.Muted, 0, 1);
+                fgY[i] *= keep; fgP[i] *= keep; bgY[i] *= keep; bgP[i] *= keep;
+            }
 
         for (int i = 0; i < W * H; i++)
         {
@@ -533,9 +548,9 @@ public static class Converter
     }
 
     /// <summary>The <see cref="Darkness"/> pass, on the finished luminances.</summary>
-    static void Darken(int W, int H, float[] fgL, float[] bgL)
+    static void Darken(int W, int H, float[] fgL, float[] bgL, Grit grit)
     {
-        float kD = Math.Clamp(Darkness, 0, 1);
+        float kD = Math.Clamp(grit.Darkness ?? Darkness, 0, 1);
         if (kD <= 0) return;
         float gamma = 1 + 0.9f * kD, ground = 1 - 0.6f * kD;
         for (int y = 0; y < H; y++)
@@ -544,7 +559,7 @@ public static class Converter
                 // The vignette: nothing at the middle, a share of the light gone at the corners.
                 float vx = (x + 0.5f) / W * 2 - 1, vy = (y + 0.5f) / H * 2 - 1;
                 float r2 = Math.Clamp((vx * vx + vy * vy) / 2f, 0, 1);
-                float vig = 1 - 0.55f * kD * MathF.Pow(r2, 1.3f);
+                float vig = 1 - grit.Vignette * kD * MathF.Pow(r2, 1.3f);
                 int i = y * W + x;
                 fgL[i] = MathF.Pow(Math.Clamp(fgL[i], 0, 1), gamma) * vig;
                 bgL[i] = bgL[i] * ground * vig;

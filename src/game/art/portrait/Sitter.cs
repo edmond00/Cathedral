@@ -215,9 +215,14 @@ public static class Sitters
 {
     const byte RHairB = 1, RBody = 2, RHead = 3, RNose = 4, REye = 5, RLip = 6, RBeard = 7, RCap = 8, REar = 9, RCurtain = 10;
 
-    public static Art Draw(HumanArgs a, uint seed, int W, int H, out string notes)
+    /// <summary>
+    /// Draws a person. With <paramref name="plate"/> they are drawn as an ethnographic plate
+    /// (<see cref="Plate"/>), the composition every people is shown in, in place of the picture of their own.
+    /// </summary>
+    public static Art Draw(HumanArgs a, uint seed, int W, int H, out string notes, Plate plate = null)
     {
         var g = Genome.Of(seed);
+        if (plate != null) Cathedral.Game.PortraitArt.Plate.Pose(g);
         // What the gallery tool forces, to compare one choice across seeds (the game forces nothing).
         if (Overrides.Face is { } face) g.Face = face;
         if (Overrides.Build is { } build) g.Build = build;
@@ -236,7 +241,7 @@ public static class Sitters
         var odd = new Rng(seed * 0x2C9277B5u ^ 0x77F1u);
         var frame = Frames.Pick(odd);
         if (Overrides.Frame is { } forceF) frame = forceF;
-        if (off.HasFlag(Layer.Frame)) frame = Frame.None;
+        if (off.HasFlag(Layer.Frame) || plate != null) frame = Frame.None;
         float grainK = 0.55f + 0.45f * a.AgeValue + 0.4f * odd.F();
         var c = new Canvas(W, H, seed);
         var nz = c.N;
@@ -299,7 +304,7 @@ public static class Sitters
         {
             float xt = hr.Term(Y);
             float d = (X - xt) * ls;
-            float v = d > 0.08f ? 1f : d > -0.02f ? 0.7f : 0.36f;
+            float v = d > 0.08f ? 1f : d > -0.02f ? Look.HalfLight : Look.Shadow;
             if (MathF.Abs(key.Z) > 0.9f) v = 1;
             // The far edge in shadow catches light thrown back into it.
             float edge = ls > 0 ? X - l : rr - X;
@@ -398,7 +403,7 @@ public static class Sitters
             if (MathF.Sin(ph) < 0) ph += MathF.PI;
             float xt = a0 * MathF.Cos(ph) * bc + f0 * MathF.Sin(ph) * bsn + 0.08f * (nz.Fbm(Y * 2, 5.5f, 2) - 0.5f);
             float dd = (X - xt) * ls;
-            float v = dd > 0.08f ? 1f : dd > -0.03f ? 0.7f : 0.36f;
+            float v = dd > 0.08f ? 1f : dd > -0.03f ? Look.HalfLight : Look.Shadow;
             v = v * (rig.KeyK * 0.85f + 0.15f) + rig.Amb * 0.3f;
             v *= 0.35f + 0.65f * Look.Smooth((H - oy) / scale + 0.4f, shY + 0.6f, Y);
             plane[i] = v;
@@ -920,6 +925,7 @@ public static class Sitters
         // The sitter's age in years, for an inscription: from the age, with a few years either way kept by the seed.
         int years = (int)MathF.Round(14 + 58 * a.AgeValue + new Rng(seed * 0x1B873593u ^ 0xA5Eu).R(-3f, 3f));
         string frameName = Frames.Draw(c, frame, c.Sub("frame"), ox, oy, scale * 1.25f, accent, years);
+        if (plate != null) { Cathedral.Game.PortraitArt.Plate.Draw(c, plate); frameName = "plate " + Cathedral.Game.PortraitArt.Plate.Roman(Math.Max(1, plate.Number)); }
 
         // Where the face is, in cells, for the signal's failures to find it.
         int fx0 = W, fx1 = 0, fy0 = H, fy1 = 0;
@@ -935,10 +941,11 @@ public static class Sitters
         var glitches = off.HasFlag(Layer.Glitch) ? new List<string>() : Surface.Glitch(c, c.Sub("glitch"), fx0, fx1, fy0, fy1);
         var grit = Look.Grit(c.Sub("grit"));
         if (g.Has("dissolving")) { grit.Dropout = 0.06f; grit.GlitchBands = 4; }
+        if (plate != null) grit.Vignette = Cathedral.Game.PortraitArt.Plate.Vignette;
         var art = Converter.Convert(c, grit, "");
         if (g.Has("dissolving")) Humans.Dissolve(art, c.Sub("dissolve"));
         var inv = c.Sub("invert");
-        if (inv.Chance(0.45f) && !off.HasFlag(Layer.Invert)) { Surface.Invert(art, inv, fx0, fx1, fy0, fy1); glitches.Add("inverted cells"); }
+        if (inv.Chance(0.45f) && !off.HasFlag(Layer.Invert) && plate == null) { Surface.Invert(art, inv, fx0, fx1, fy0, fy1); glitches.Add("inverted cells"); }
 
         if (frameName != "") info.Add(frameName);
         info.Add(string.Join("+", g.Uncanny));

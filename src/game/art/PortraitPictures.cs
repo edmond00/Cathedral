@@ -63,21 +63,33 @@ public static class PortraitPictures
         foreach (var m in members) Ready(m);
     }
 
-    /// <summary>A face of <paramref name="people"/>, by seed, sex and age: the species screen's sample.</summary>
+    /// <summary>
+    /// A face of <paramref name="people"/>, by seed, sex and age, drawn as an ethnographic plate
+    /// (<see cref="Plate"/>): the species screen's sample. Every people is shown in the one composition,
+    /// numbered by its place in the world's list and captioned with its name, so the screen reads as one
+    /// atlas and only the faces differ.
+    /// </summary>
     public static Art? Sample(People people, bool male, float age01, uint seed)
     {
-        var a = ArgsOf(people, male, age01, seed);
-        return Human(a, seed);
+        var (key, draw) = SampleRecipe(people, male, age01, seed);
+        return _cache.GetOrAdd(key, _ => new Lazy<Art?>(draw)).Value;
     }
 
     /// <summary>A sample of <paramref name="people"/> if drawn, else null, having set it drawing.</summary>
     public static Art? SampleReady(People people, bool male, float age01, uint seed)
     {
-        var a = ArgsOf(people, male, age01, seed);
-        var lazy = _cache.GetOrAdd(KeyOf(a, seed), _ => new Lazy<Art?>(() => DrawHuman(a, seed)));
+        var (key, draw) = SampleRecipe(people, male, age01, seed);
+        var lazy = _cache.GetOrAdd(key, _ => new Lazy<Art?>(draw));
         if (lazy.IsValueCreated) return lazy.Value;
         Task.Run(() => lazy.Value);
         return null;
+    }
+
+    private static (string Key, Func<Art?> Draw) SampleRecipe(People people, bool male, float age01, uint seed)
+    {
+        var a = ArgsOf(people, male, age01, seed);
+        var plate = new Plate { Number = people.Index + 1, Caption = people.Name };
+        return ($"plate|{plate.Number}|{plate.Caption}|" + KeyOf(a, seed), () => DrawHuman(a, seed, plate));
     }
 
     public static Art? Human(HumanArgs a, uint seed)
@@ -125,9 +137,9 @@ public static class PortraitPictures
 
     private static AgeBand BandOf(float age01) => age01 < 0.3f ? AgeBand.Young : age01 < 0.7f ? AgeBand.Adult : AgeBand.Old;
 
-    private static Art? DrawHuman(HumanArgs a, uint seed)
+    private static Art? DrawHuman(HumanArgs a, uint seed, Plate? plate = null)
     {
-        try { return Sitters.Draw(a, seed, Width, Height, out _); }
+        try { return Sitters.Draw(a, seed, Width, Height, out _, plate); }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"[portrait-art] {a} seed {seed} failed: {ex.Message}");

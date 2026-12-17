@@ -187,7 +187,14 @@ hold and every `is HumanSpecies` test are the same — and a `People` rides besi
 
 **The species is chosen over the sky.** CONFIRM on a moon no longer starts the run: it opens a box
 of that world's peoples over the sky (`SpeciesSelectionRenderer`), each with its name, its look, its
-five pools and a sample face (`PortraitPictures.SampleReady`, drawn off the main thread). CANCEL and
+five pools and a sample face (`PortraitPictures.SampleReady`, drawn off the main thread). **Every
+sample is drawn as an ethnographic plate** (`src/game/art/portrait/Plate.cs`, `Sitters.Draw(…, plate)`):
+the one composition for every people, so the box reads as the pages of one atlas and only the faces
+differ — head and shoulders square in a ruled window on an engraved ground (`Backdrop.Kind.Engraved`,
+never drawn at random), turned the same way under the same light (`Look.Rig.Plate`), `PL. <n>` over
+the window and the people's name under it. The seed's own frame, ground, light, shot, lean, strange
+touches and inverted cells are put aside; the person (cast, build, hair, small wrongnesses) stays.
+`PA_PLATE=<name>` draws plates in `tools/portrait_art`. CANCEL and
 Escape close the box and leave the moon chosen; CONFIRM there is what calls `StartNewRun` and then
 `Protagonist.BecomeOf(people)`. **`--seed` skips both screens**, as before: the protagonist is then
 one of the people most of the country they wake in are (`WorldPeoples.MostCommonAt`, set in the
@@ -203,7 +210,14 @@ one of the people most of the country they wake in are (`WorldPeoples.MostCommon
   `PortraitPictures.For(member)`: the kit in `src/game/art/portrait/` (moved in from
   `tools/portrait_art/`, which still builds the gallery from it), seeded from
   `PartyMember.PortraitSeed`, 80x80 in the half cells of a 40x40 room. NEW PORTRAIT draws a new seed
-  from the `protagonist-portrait` stream.
+  from the `protagonist-portrait` stream. CONTINUE stands under the two buttons on this step (in the
+  footer on the anatomy step), the three one group under the face.
+- **Every face is gloomy** (`Look.Gloom`, read into the portrait's `Converter.Grit`): darker than the
+  area pictures (`Grit.Darkness` 1 against the shared 0.5), its corners further into the dark
+  (`Vignette`), no light above `Ceiling` (0.64 — the game's glow and dither lift a face's whites well
+  past what the art holds, so the art is drawn under it), the gold and the purple muted a third, and the
+  face's shadow plane deeper (`Look.HalfLight`, `Look.Shadow`). Beasts too. `PA_DARK`, `PA_VIG`,
+  `PA_CEIL`, `PA_MUTE` try another level in `tools/portrait_art`.
 
 **The save keeps the people's index and the portrait seed** (`MemberDto.PeopleIndex`,
 `PortraitSeed`; `SaveGame.CurrentVersion` 13). The people itself is never saved: `RestoreMember`

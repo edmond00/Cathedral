@@ -32,10 +32,11 @@ public class ProtagonistCreationRenderer
     private readonly BodyArtViewer _viewer;
     private readonly Protagonist _protagonist;
 
-    // Footer layout
-    private const int ContinueButtonY = 96;
-    private const int ContinueButtonX = 72;
+    // Footer layout: the anatomy step's CONTINUE stands in the footer; the portrait step's under its two
+    // buttons, the three of them one group under the face.
     private const int ContinueButtonW = 18;
+    private int ContinueButtonX => Step == CreationStep.Portrait ? 50 - ContinueButtonW / 2 : 72;
+    private int ContinueButtonY => Step == CreationStep.Portrait ? ButtonsRowP + 2 : 96;
 
     // The species banner (top of the body-art pane).
     private const int BannerRow = 2;

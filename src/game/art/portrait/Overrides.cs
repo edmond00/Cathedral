@@ -42,4 +42,6 @@ public static class Overrides
     /// <summary>One of the sculpted skin's trial ramps, by letter; null is the kept one.</summary>
     public static char? SkinRamp;
     public static float Sharpen = 0.4f;
+    /// <summary>The gloom (<see cref="Look.Gloom"/>) tried in place of the kept one: darkness, vignette, ceiling, muting.</summary>
+    public static float? Darkness, Vignette, Ceiling, Muted;
 }

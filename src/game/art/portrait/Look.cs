@@ -77,6 +77,19 @@ public static class Look
             return g;
         }
 
+        /// <summary>The light of an ethnographic plate (<see cref="Plate"/>): the same for every sitter, from high on
+        /// the side the head turns to, grey, with a soft purple rim.</summary>
+        public static Rig Plate()
+        {
+            var g = new Rig
+            {
+                Key = Vector3.Normalize(new(-0.7f, -0.5f, 0.6f)), Amb = 0.22f, FillK = 0.25f,
+                KeyHue = Hue.Grey, KeyTint = 0, RimHue = Hue.Purple, RimTint = 0.5f, RimK = 0.5f, Name = "plate",
+            };
+            g.Fill = Vector3.Normalize(new(-g.Key.X, 0.1f, 0.9f));
+            return g;
+        }
+
         /// <summary>Light on a surface of normal n: diffuse, specular, rim.</summary>
         public (float diff, float spec, float rim) At(Vector3 n, float shine)
         {
@@ -89,9 +102,26 @@ public static class Look
         }
     }
 
+    /// <summary>
+    /// How gloomy a portrait is, past every picture's own darkness: the mid tones sunk further, the corners
+    /// gone into the dark, no light drawn at full strength, and the gold and the purple a little muted.
+    /// A face is seen in a dim room, not under a lamp. The ceiling sits well under white because the game's
+    /// glow and dither lift a face's whites on screen past what the art holds.
+    /// </summary>
+    public static class Gloom
+    {
+        public const float Darkness = 1f, Vignette = 0.9f, Ceiling = 0.64f, Muted = 0.3f;
+    }
+
+    /// <summary>A face's three planes of light, the lit one at 1: the half-light and the shadow, deep enough
+    /// that the side away from the light falls toward the dark around it.</summary>
+    public const float HalfLight = 0.64f, Shadow = 0.27f;
+
     public static Converter.Grit Grit(Rng r) => new()
     {
         GlitchBands = r.I(0, 3), Corrupt = 0.005f, Scan = 0.9f, Tear = 0.3f, Dropout = 0.012f, BgLevel = 0.32f, Sharpen = Overrides.Sharpen,
+        Darkness = Overrides.Darkness ?? Gloom.Darkness, Vignette = Overrides.Vignette ?? Gloom.Vignette,
+        Ceiling = Overrides.Ceiling ?? Gloom.Ceiling, Muted = Overrides.Muted ?? Gloom.Muted,
     };
 
     // ── Glyph ramps, dark to light. Every glyph is in DejaVu Sans Mono. ──

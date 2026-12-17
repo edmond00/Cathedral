@@ -12,7 +12,13 @@ public static class Backdrop
     /// <summary>Gold leaf: a little denser than the gilt of a frame's dots, so it reads as a laid surface.</summary>
     static readonly string[] LeafGround = { " ", ".", "·", ":", "=", "≡", "▒" };
 
-    public enum Kind { Void, Nimbus, Palimpsest, Drape, Stone, Niche, Smoke, Gilt, Vault, Glass, Landscape, Damask, Diaper, Glory, Thicket, Ossuary, Pyre, Millefleur }
+    public enum Kind
+    {
+        Void, Nimbus, Palimpsest, Drape, Stone, Niche, Smoke, Gilt, Vault, Glass, Landscape, Damask, Diaper, Glory, Thicket, Ossuary, Pyre, Millefleur,
+        /// <summary>The ground of an ethnographic plate (<see cref="Plate"/>): an engraver's ruled tone, a little
+        /// lighter behind the head. Never drawn at random.</summary>
+        Engraved,
+    }
 
     /// <summary>How often each ground is drawn, in hundredths.</summary>
     static readonly (Kind kind, int w)[] Weights =
@@ -43,6 +49,19 @@ public static class Backdrop
         float phase = r.R(0, 6.28f);
         switch (kind)
         {
+            case Kind.Engraved:
+            {
+                // Ruled lines, one cell in two, their weight swelling behind the head as an engraver's tone does.
+                byte m = c.Mat("engraved", new[] { " ", " ", "·", "-", "─" }, Edge.None, 0, bg: 0.5f);
+                c.Paint((float x, float y, ref Px p) =>
+                {
+                    p.M = m; p.Y = 0.1f; p.P = 0;
+                    if ((int)y % 2 == 1) { p.L = 0.02f; return; }
+                    float d = MathF.Sqrt((x - hx) * (x - hx) + (y - hy) * (y - hy) * 0.6f) / (W * 0.55f);
+                    p.L = 0.08f + 0.3f * MathF.Max(0, 1 - d) + 0.04f * n.Fbm(x * 0.2f, y * 0.2f, 2);
+                });
+                break;
+            }
             case Kind.Void:
             {
                 byte m = c.Mat("void-dust", Look.Dust, Edge.None, 0, bg: 0.8f);

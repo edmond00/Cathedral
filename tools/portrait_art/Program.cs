@@ -25,6 +25,8 @@ using Cathedral.Game.PortraitArt;
 //                      Thicket, Ossuary, Pyre, Millefleur)
 //   PA_SPREAD=<float>  how far each sitter's proportions stray from the cast's (1 is the usual, 2 the extreme)
 //   PA_YAW=<float>     turn the head (0 faces the viewer; the drawn range is about -0.6 to 0.6)
+//   PA_PLATE=<name>    draw each sitter as the species screen's ethnographic plate, captioned <name>
+//   PA_DARK, PA_VIG, PA_CEIL, PA_MUTE   try another gloom (Look.Gloom: darkness, vignette, ceiling, muting)
 
 ReadSwitches();
 string mode = args.Length > 0 ? args[0] : "human";
@@ -81,7 +83,8 @@ switch (mode)
         {
             var a = Spec(spec, seed);
             var sw = Stopwatch.StartNew();
-            var art = (Overrides.Sculpt ? Humans.Draw(a, (uint)seed, w, h, out string notes) : Sitters.Draw(a, (uint)seed, w, h, out notes));
+            var plate = Environment.GetEnvironmentVariable("PA_PLATE") is { Length: > 0 } pc ? new Plate { Number = seed, Caption = pc } : null;
+            var art = (Overrides.Sculpt ? Humans.Draw(a, (uint)seed, w, h, out string notes) : Sitters.Draw(a, (uint)seed, w, h, out notes, plate));
             double ms = sw.Elapsed.TotalMilliseconds;
             Console.WriteLine($"s{seed,-4} {ms,5:F0} ms  {Describe(a)} · {notes}");
             Add($"s{seed} {Describe(a)}", notes, art, ms);
@@ -176,4 +179,8 @@ static void ReadSwitches()
     if (Env("STYLE") is { } style) Overrides.Style = Enum.Parse<SculptStyle>(style, true);
     if (Env("SKIN") is { } skin) Overrides.SkinRamp = skin[0];
     if (Env("SHARP") is { } sharp) Overrides.Sharpen = F(sharp);
+    if (Env("PA_DARK") is { } dark) Overrides.Darkness = F(dark);
+    if (Env("PA_VIG") is { } vig) Overrides.Vignette = F(vig);
+    if (Env("PA_CEIL") is { } ceil) Overrides.Ceiling = F(ceil);
+    if (Env("PA_MUTE") is { } mute) Overrides.Muted = F(mute);
 }
