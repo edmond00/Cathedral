@@ -3499,6 +3499,18 @@ starts from the black with no text under it. The narration's boxes keep every se
 `inspect portraits` reads `portraits pc=lit|dark npc=lit|dark faces=shown|pending
 npc-line=inline|none`; `cli/system/mind_picture_dialogue.cli` asserts the three moments.
 
+**The log scrolls in the window it is drawn in, not the panel's** (`NarrationScrollBuffer`'s
+`_windowRows`, set by `GetVisibleLines`). The buffer is built by `NarrativeController` on the
+narration's layout, and it measured how far it scrolls against that layout's height: 76 rows, where
+the log under the faces has 45 (and fewer while the person's line is written under it). The last 26
+lines of a long conversation, the replies among them, could not be scrolled into view. It now keeps
+`BottomMargin` (3) empty rows under the last line of the window it was last drawn in, follows the end
+while the view is at the end (`_atEnd`, so a window that shrinks under the person's line keeps the
+last lines in sight), and the scrollbar takes its window and range from it (`WindowRows`,
+`MaxScroll`). `inspect dialogue-log` reads `dialogue-log lines= window= offset= max= end=yes|no
+last-shown=yes|no replies-shown=<n>/<n>`, the replies counted on rows a click reaches;
+`cli/system/dialogue_scroll.cli` holds two conversations in one visit to overflow it.
+
 ### The affinity ladder, and what gates a conversation
 
 `AffinityLevel` is an ordinary 0–5 ladder (Stranger → Close Friend) whose value is the bonus dice a

@@ -4057,6 +4057,9 @@ public class LocationTravelGameController : IDisposable
         // The faces over a conversation, and who of the two is in the light.
         if (subject == "portraits")
             return new List<string> { _dialogueAdapter?.Controller?.CliPortraits ?? "portraits dialogue=none" };
+        // The conversation's log: the window it is shown in, its scroll, the replies a click reaches.
+        if (subject == "dialogue-log")
+            return new List<string> { _dialogueAdapter?.Controller?.CliLog ?? "dialogue-log dialogue=none" };
 
         // The Semblance tab: the selected member's face and the figures beside it.
         if (subject == "semblance")

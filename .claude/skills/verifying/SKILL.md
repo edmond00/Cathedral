@@ -211,6 +211,11 @@ Run `help` for the authoritative list. The essentials:
   inspect portraits         a conversation's two faces: `portraits pc=lit|dark npc=lit|dark
                             faces=shown|pending npc-line=inline|none` — who is in the shade, and
                             whether the person's line is being written in the panel itself
+  inspect dialogue-log      a conversation's log as last drawn: `dialogue-log lines= window=
+                            offset= max= end=yes|no last-shown=yes|no replies-shown=<n>/<n>` —
+                            where it is scrolled, whether its last line is in sight, and how many
+                            of the replies offered stand on a row a click reaches. `scroll up|down`
+                            then `wait` before reading it, since the replies are counted as drawn
   inspect peoples           the world's peoples: `peoples count=`, a `people #<i> "<name>" regions=
                             pools=` line each, `peoples here region= "<name>"=<n>%…` where the party
                             stands, and `people member= is= portrait=` for each member
