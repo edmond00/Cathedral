@@ -21,6 +21,9 @@ of affinities (src/game/narrative/fit/data/MindAffinities.*.cs), read the way fr
   ground  one of the two grounds whose aspects weigh most, the choice hashed from the id, so that
           minds drawn to the same things are not all drawn on the same pattern.
 
+A later version of a mind (a class that overrides ModusMentis.Likeness, as childhood_memory wears the
+childhood reminescence) is drawn as the mind it is a version of, and has no line: one here is refused.
+
 Run it after adding a mind (a line in sigils.tsv) or changing a row of affinities; --mind-art-audit
 fails a mind with no entry. --check only reports, writing nothing.
 """
@@ -95,6 +98,8 @@ for path in glob.glob(os.path.join(root, "src/game/narrative/fit/data/MindAffini
     for m in re.finditer(r"t\.Add(?:Broad)?<(\w+)>\(([^;]*)\);", open(path, encoding="utf-8").read()):
         rows[m.group(1)] = {a: int(w) for a, w in re.findall(r"\((\w+),\s*(-?\d+)\)", m.group(2))}
 ids = {}
+# The minds that are a later version of another, and wear its picture (ModusMentis.Likeness).
+versions = set()
 for path in glob.glob(os.path.join(root, "src/game/narrative/modimentis/*.cs")):
     text = open(path, encoding="utf-8").read()
     parts = re.split(r"\bclass\s+(\w+)\s*:\s*\w*ModusMentis\b", text)
@@ -102,6 +107,8 @@ for path in glob.glob(os.path.join(root, "src/game/narrative/modimentis/*.cs")):
         mid = re.search(r'ModusMentisId\s*=>\s*"([^"]+)"', body)
         if mid:
             ids[mid.group(1)] = cls
+            if re.search(r"\boverride\s+ModusMentis\s+Likeness\b", body):
+                versions.add(mid.group(1))
 
 bespoke = set(re.findall(r'Id = "([a-z_]+)"', open(os.path.join(root, "src/game/art/mind/Bespoke.cs"), encoding="utf-8").read()))
 syms = set(re.findall(r"\b([A-Z]\w+)\b", open(os.path.join(root, "src/game/art/mind/Sym.cs"), encoding="utf-8").read().split("{", 1)[1]))
@@ -128,6 +135,9 @@ for n, line in enumerate(open(os.path.join(here, "sigils.tsv"), encoding="utf-8"
         continue
     if mid in bespoke:
         problems.append(f"sigils.tsv:{n}: {mid} has a picture of its own (Bespoke.cs)")
+    if mid in versions:
+        problems.append(f"sigils.tsv:{n}: {mid} is a version of another mind and wears its picture (ModusMentis.Likeness)")
+        continue
     if not 1 <= len(picks) <= 2:
         problems.append(f"sigils.tsv:{n}: {mid}: one symbol, or two crossed, not {len(picks)}")
         if not picks:
@@ -191,7 +201,7 @@ for mid, sym, opts in sorted(lines):
 
 seen = {e[0] for e in entries}
 for mid in sorted(ids):
-    if mid not in bespoke and mid not in seen:
+    if mid not in bespoke and mid not in seen and mid not in versions:
         problems.append(f"{mid}: no line in sigils.tsv")
 for (sym, frame), who in taken.items():
     if len(who) > 1:

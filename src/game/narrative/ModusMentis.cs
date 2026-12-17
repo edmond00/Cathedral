@@ -210,6 +210,22 @@ public abstract class ModusMentis
     /// </summary>
     public virtual string StyleInstruction =>
         "Where it fits, a figure of speech (metaphor, comparison, imagery) or an inner feeling that suits your character is welcome.";
+
+    /// <summary>
+    /// The mind whose picture and voice this one wears: itself, for every mind but a later version of
+    /// another. A version is one mind to the player — the same name, the level carried over — and a
+    /// second class only because its rules change with the phase it is played in. It is drawn and heard
+    /// as the mind it is a version of: <c>MindPictures</c> draws the likeness (its id, its name, its
+    /// description on a folio's page) and <c>MindVoices</c> / <c>MindVoiceDesign</c> read it in the
+    /// likeness's voice, so it needs no sigil and no speaker of its own. <c>--mind-art-audit</c> checks
+    /// that a likeness is a registered mind of the same name.
+    ///
+    /// <para>One mind has two versions: the childhood reminescence
+    /// (<see cref="ModiMentis.ChildhoodReminescenceModusMentis"/>, the opening phase's) and what it
+    /// becomes once the childhood is over (<see cref="ModiMentis.ChildhoodMemoryModusMentis"/>), whose
+    /// likeness is the first.</para>
+    /// </summary>
+    public virtual ModusMentis Likeness => this;
 }
 
 /// <summary>

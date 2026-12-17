@@ -36,6 +36,9 @@ wait
 expect-state picture box=mind
 expect-state picture mind=childhood_memory size=80x60 cells=40x30
 expect-state picture revealed=4800/4800
+# childhood_memory is the second version of the childhood reminescence, and wears the first's picture
+# (ModusMentis.Likeness): the babe on a folio, not a sigil of its own.
+expect-state picture caption="Childhood Reminescence · Folio
 expect CONTINUE
 advance 12 180
 

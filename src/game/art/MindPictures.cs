@@ -19,6 +19,10 @@ namespace Cathedral.Game.AreaArt;
 /// is drawn from a sigil made up from its id, and <c>--mind-art-audit</c> fails it. See the
 /// <c>mind-art</c> skill.</para>
 ///
+/// <para>A mind that is a later version of another (<see cref="ModusMentis.Likeness"/>: the childhood
+/// reminescence once the childhood is over) is drawn as that one: the same id, name and page, and so
+/// the very same picture.</para>
+///
 /// <para>This file lives outside <c>src/game/art/mind/</c> because <c>tools/mind_art</c> compiles that
 /// folder alone, without the game's types.</para>
 /// </summary>
@@ -37,11 +41,16 @@ public static class MindPictures
     private static readonly ConcurrentDictionary<(string Id, int W, int H), Lazy<Art?>> _cache = new();
 
     /// <summary>
-    /// The picture of <paramref name="mind"/>, drawn once a run and kept. Null only when drawing it
-    /// threw, which the audit would have said. Safe from any thread: the text it heads is often begun
-    /// on the generation's own.
+    /// The picture of <paramref name="mind"/>, drawn once a run and kept: its
+    /// <see cref="ModusMentis.Likeness"/>'s, which is itself for every mind but a later version of
+    /// another. Null only when drawing it threw, which the audit would have said. Safe from any
+    /// thread: the text it heads is often begun on the generation's own.
     /// </summary>
-    public static Art? For(ModusMentis mind) => For(mind.ModusMentisId, mind.DisplayName, Width, Height, mind.MenuDescription);
+    public static Art? For(ModusMentis mind)
+    {
+        var face = mind.Likeness;
+        return For(face.ModusMentisId, face.DisplayName, Width, Height, face.MenuDescription);
+    }
 
     /// <summary>The picture of the mind <paramref name="id"/> at a given size (the audit's and the tool's door).</summary>
     public static Art? For(string id, string name, int w, int h, string? text = null)
@@ -79,7 +88,7 @@ public static class MindPictures
     /// null where <see cref="For(ModusMentis)"/> is.
     /// </summary>
     public static Art? Vignette(ModusMentis mind)
-        => _vignettes.GetOrAdd(mind.ModusMentisId, _ => new Lazy<Art?>(() =>
+        => _vignettes.GetOrAdd(mind.Likeness.ModusMentisId, _ => new Lazy<Art?>(() =>
         {
             var full = For(mind);
             return full == null ? null : AreaPictures.Reduce(full, 2 * VignetteCellsW, 2 * VignetteCellsH, stretch: true);
@@ -92,7 +101,7 @@ public static class MindPictures
     /// </summary>
     public static void Warm(IEnumerable<ModusMentis> minds)
     {
-        var todo = minds.Where(m => !_cache.ContainsKey((m.ModusMentisId, Width, Height))).ToList();
+        var todo = minds.Where(m => !_cache.ContainsKey((m.Likeness.ModusMentisId, Width, Height))).ToList();
         if (todo.Count == 0) return;
         Task.Run(() => { foreach (var m in todo) For(m); });
     }

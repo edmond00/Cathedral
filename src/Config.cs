@@ -1727,6 +1727,14 @@ public static class Config
 
         /// <summary>How long the voices are quiet before the music comes back up: two lines said one after another keep it down.</summary>
         public const double DuckHoldSeconds = 0.8;
+
+        /// <summary>
+        /// How much of a person's mood is heard when what they say is read aloud (<c>NpcVoices</c>), 0
+        /// to 1: the pace, pauses, pitch and throat of the mood their traits stand them in, times its
+        /// strength. Tried at 0.3, 0.6 and 0.9 on a proposals page; the developer chose 0.9, which cost
+        /// a recogniser nothing it did not cost at 0.6 (0.84 of the words, 0.82 at 0.6, 0.88 at 0.3).
+        /// </summary>
+        public const float NpcFeeling = 0.9f;
     }
 
     #endregion

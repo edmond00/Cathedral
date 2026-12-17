@@ -61,7 +61,13 @@ public sealed partial class MapTreeOverlay
     private const int Solid = 0;
     // A cell a symbol of a tree stands on: taken as Solid is, and kept clear round (Spaced).
     private const int NodeCell = -1;
-    private readonly Dictionary<(int X, int Y), int> _occ = new();
+    // What is taken: a cell of the canvas in a flat grid (Vacant where nothing is), anything off the
+    // canvas in a dictionary. The layout asks it tens of thousands of times a frame, and a dictionary
+    // keyed by cell was most of the cost of laying a big tree out.
+    private const int Vacant = int.MinValue;
+    private int[] _occ = Array.Empty<int>();
+    private int _occW, _occH;
+    private readonly Dictionary<(int X, int Y), int> _occOff = new();
     private readonly List<(int X, int Y)> _occLog = new();
     private int _owners;
     private int _budget;
@@ -70,7 +76,11 @@ public sealed partial class MapTreeOverlay
     /// <summary>Starts a frame's layout: what the map holds that no tree may take.</summary>
     private void BeginLayout(LocationMap.MapCanvas canvas)
     {
-        _occ.Clear();
+        _occW = Math.Max(0, canvas.Width);
+        _occH = Math.Max(0, canvas.Height);
+        if (_occ.Length != _occW * _occH) _occ = new int[_occW * _occH];
+        Array.Fill(_occ, Vacant);
+        _occOff.Clear();
         _occLog.Clear();
         _owners = 0;
         _layCanvas = canvas;
@@ -80,17 +90,92 @@ public sealed partial class MapTreeOverlay
         _occLog.Clear();
     }
 
+    /// <summary>Whether a tree took the cell, and whose it is.</summary>
+    private bool Taken(int x, int y, out int who)
+    {
+        if ((uint)x < (uint)_occW && (uint)y < (uint)_occH)
+        {
+            who = _occ[y * _occW + x];
+            return who != Vacant;
+        }
+        return _occOff.TryGetValue((x, y), out who);
+    }
+
     private void Take(int x, int y, int owner)
     {
-        if (_occ.ContainsKey((x, y))) return;
-        _occ[(x, y)] = owner;
+        if ((uint)x < (uint)_occW && (uint)y < (uint)_occH)
+        {
+            int i = y * _occW + x;
+            if (_occ[i] != Vacant) return;
+            _occ[i] = owner;
+        }
+        else
+        {
+            if (_occOff.ContainsKey((x, y))) return;
+            _occOff[(x, y)] = owner;
+        }
         _occLog.Add((x, y));
     }
 
     private void Undo(int mark)
     {
-        for (int i = _occLog.Count - 1; i >= mark; i--) _occ.Remove(_occLog[i]);
+        for (int i = _occLog.Count - 1; i >= mark; i--)
+        {
+            var (x, y) = _occLog[i];
+            if ((uint)x < (uint)_occW && (uint)y < (uint)_occH) _occ[y * _occW + x] = Vacant;
+            else _occOff.Remove((x, y));
+        }
         _occLog.RemoveRange(mark, _occLog.Count - mark);
+    }
+
+    // ── What a layout reads, kept for the length of one ──────────────────────
+    //
+    // Nothing is painted while a tree is laid out, and nothing of the tree changes: what the canvas
+    // says of a cell, whether a node is live and what hangs from it are the same at every one of the
+    // thousands of tries the layout makes. They are read once and kept until it ends.
+
+    /// <summary>Set while a tree is laid out: the canvas and the tree stand still.</summary>
+    private bool _laying;
+    // Per cell of the canvas, what Open reads off it: 0 not yet read; else Read, and Blocked (a card
+    // or the ring round one), and whether it is open to a node, to a stroke across and to one down.
+    private byte[] _openAt = Array.Empty<byte>();
+    private const byte Read = 1, Blocked = 2, OpenNode = 4, OpenAcross = 8, OpenDown = 16;
+    private readonly Dictionary<ThoughtNode, bool> _liveAt = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<(ThoughtNode Node, bool Upward, bool Compact), List<object>> _hangingAt = new();
+
+    /// <summary>Begins laying a tree out on <paramref name="canvas"/>; <see cref="EndLaying"/> ends it.</summary>
+    private void BeginLaying(LocationMap.MapCanvas canvas)
+    {
+        int cells = Math.Max(0, canvas.Width) * Math.Max(0, canvas.Height);
+        if (_openAt.Length != cells) _openAt = new byte[cells];
+        else Array.Clear(_openAt);
+        _liveAt.Clear();
+        _hangingAt.Clear();
+        _laying = true;
+    }
+
+    private void EndLaying()
+    {
+        _laying = false;
+        _liveAt.Clear();
+        _hangingAt.Clear();
+    }
+
+    /// <summary><see cref="ThoughtNode.IsLive"/>, read once a layout.</summary>
+    private bool LiveOf(ThoughtNode node)
+    {
+        if (!_laying) return node.IsLive;
+        if (!_liveAt.TryGetValue(node, out var live)) _liveAt[node] = live = node.IsLive;
+        return live;
+    }
+
+    /// <summary><see cref="Hanging"/>, read once a layout for each shape a node's leaves may take.</summary>
+    private List<object> HangingOf(ThoughtNode node)
+    {
+        if (!_laying) return Hanging(node);
+        var key = (node, _upward, _compact);
+        if (!_hangingAt.TryGetValue(key, out var items)) _hangingAt[key] = items = Hanging(node);
+        return items;
     }
 
     private const int H = 1, V = 2;
@@ -103,8 +188,35 @@ public sealed partial class MapTreeOverlay
     private bool Open(int x, int y, int dir, int owner = -1)
     {
         var c = _layCanvas!;
-        if (!c.InBounds(x, y) || c.IsCard(x, y) || c.BesideCard(x, y)) return false;
-        if (_occ.TryGetValue((x, y), out var who)) return owner > 0 && who == owner;
+        if (!c.InBounds(x, y)) return false;
+        if (_laying && dir is 0 or H or V)
+        {
+            int i = y * c.Width + x;
+            byte m = _openAt[i];
+            if (m == 0) _openAt[i] = m = ReadOpen(c, x, y);
+            if ((m & Blocked) != 0) return false;
+            if (Taken(x, y, out var taker)) return owner > 0 && taker == owner;
+            return (m & (dir == 0 ? OpenNode : dir == H ? OpenAcross : OpenDown)) != 0;
+        }
+        if (c.IsCard(x, y) || c.BesideCard(x, y)) return false;
+        if (Taken(x, y, out var who)) return owner > 0 && who == owner;
+        return OpenOnCanvas(c, x, y, dir);
+    }
+
+    /// <summary>What the canvas says of a cell for <see cref="Open"/>, whatever the trees took.</summary>
+    private static byte ReadOpen(LocationMap.MapCanvas c, int x, int y)
+    {
+        if (c.IsCard(x, y) || c.BesideCard(x, y)) return Read | Blocked;
+        byte m = Read;
+        if (OpenOnCanvas(c, x, y, 0)) m |= OpenNode;
+        if (OpenOnCanvas(c, x, y, H)) m |= OpenAcross;
+        if (OpenOnCanvas(c, x, y, V)) m |= OpenDown;
+        return m;
+    }
+
+    /// <summary>Whether the map's own marks leave a cell (not a card's, nor beside one) to a tree, a node there or a stroke across or down.</summary>
+    private static bool OpenOnCanvas(LocationMap.MapCanvas c, int x, int y, int dir)
+    {
         // A section's edge is crossed at right angles, as a line is, and nothing stands on one.
         switch (c.BorderAxis(x, y))
         {
@@ -142,8 +254,8 @@ public sealed partial class MapTreeOverlay
             var item = items[i];
             int d = dirOf?.Invoke(i) ?? dir;
             bool childLive = item is ThoughtNode c
-                ? (port != null ? c.Kind == ThoughtNodeKind.Element || c.IsLive
-                   : fromElement ? c.IsLive || c.Kind == ThoughtNodeKind.Element : live)
+                ? (port != null ? c.Kind == ThoughtNodeKind.Element || LiveOf(c)
+                   : fromElement ? LiveOf(c) || c.Kind == ThoughtNodeKind.Element : live)
                 : live;
             var ink = item is ThoughtNode cn ? BranchInk(cn, childLive) : live ? StemInk : DoneStemInk;
             var spot = new Spot
@@ -233,8 +345,14 @@ public sealed partial class MapTreeOverlay
     /// </summary>
     private bool _wide;
 
-    /// <summary>The places a child may take off its parent, best first.</summary>
-    private IEnumerable<(int X, int Y)> Candidates(Spot s, bool first, int childX, IReadOnlyList<int>? rows)
+    /// <summary>
+    /// The places a child may take off its parent where its own cells fit (<see cref="CellsFit"/>),
+    /// best first: by cost, then row, then column. No two share a cell, so the order is the whole of
+    /// it. A place whose cells do not fit is left out before it is costed: <see cref="Lay"/> undoes
+    /// every place it tries and gives up, so the grid each place is tried against is the grid as
+    /// it was when <see cref="Lay"/> began, and a place that does not fit now never will.
+    /// </summary>
+    private List<(int X, int Y, float Cost)> Candidates(Spot s, bool first, int childX, IReadOnlyList<int>? rows)
     {
         var list = new List<(int X, int Y, float Cost)>();
         int d = s.Dir;
@@ -246,6 +364,7 @@ public sealed partial class MapTreeOverlay
                 for (int dx = 0; dx <= 2; dx++)
                 {
                     int x = childX + d * dx;
+                    if (!CellsFit(s, x, rows[i])) continue;
                     float cost = (_upward ? Math.Abs(i - aim) : i) * 0.9f + dx * 1.2f;
                     list.Add((x, rows[i], cost + Crowd(x, rows[i])));
                 }
@@ -257,6 +376,7 @@ public sealed partial class MapTreeOverlay
                 for (int dy = _wide ? -10 : -5; dy <= (_wide ? 6 : 3); dy++)
                 {
                     int x = s.Px + d * dx, y = s.Py + dy;
+                    if (!CellsFit(s, x, y)) continue;
                     float cost = first ? (dy == -1 ? 0f : dy == 0 ? 0.5f : 0.4f + Math.Abs(dy + 1) * 0.9f)
                                        : Math.Abs(dy + 2) * 0.7f + (dy > 0 ? 1.4f : 0f);
                     cost += (dx - 3) * 1.0f;
@@ -267,11 +387,21 @@ public sealed partial class MapTreeOverlay
                 for (int dy = _wide ? -10 : -6; dy <= (_wide ? 10 : 6); dy++)
                 {
                     int x = s.Px + dx, y = s.Py + dy;
+                    if (!CellsFit(s, x, y)) continue;
                     float cost = Math.Abs(dy) * 0.8f + (dx - 4) * 1.1f + (dy < 0 ? 0.5f : 0f) + (first && dy != 0 ? 2.5f : 0f);
                     list.Add((x, y, cost + Crowd(x, y)));
                 }
-        foreach (var (x, y, _) in list.OrderBy(t => t.Cost).ThenBy(t => t.Y).ThenBy(t => t.X)) yield return (x, y);
+        list.Sort(ByCost);
+        return list;
     }
+
+    private static readonly Comparison<(int X, int Y, float Cost)> ByCost = (a, b) =>
+    {
+        int c = a.Cost.CompareTo(b.Cost);
+        if (c != 0) return c;
+        c = a.Y.CompareTo(b.Y);
+        return c != 0 ? c : a.X.CompareTo(b.X);
+    };
 
     /// <summary>
     /// What it costs to stand among what is already laid: a tree reads as branches only with air
@@ -280,15 +410,52 @@ public sealed partial class MapTreeOverlay
     private float Crowd(int x, int y)
     {
         float c = 0;
+        if (x >= 2 && x + 3 < _occW && y >= 2 && y + 2 < _occH)
+        {
+            // Wholly on the canvas, the common case: the same cells in the same order, read
+            // straight off the grid.
+            int k = 0;
+            for (int dy = -2; dy <= 2; dy++)
+            {
+                int row = (y + dy) * _occW + x;
+                for (int dx = -2; dx <= 3; dx++, k++)
+                {
+                    if (dx == 0 && dy == 0) continue;
+                    int who = _occ[row + dx];
+                    if (who == Vacant) continue;
+                    c += who == NodeCell ? CrowdNodeWeight[k] : CrowdWeight[k];
+                }
+            }
+            return c;
+        }
         for (int dy = -2; dy <= 2; dy++)
             for (int dx = -2; dx <= 3; dx++)
             {
-                if ((dx == 0 && dy == 0) || !_occ.TryGetValue((x + dx, y + dy), out var who)) continue;
+                if ((dx == 0 && dy == 0) || !Taken(x + dx, y + dy, out var who)) continue;
                 bool near = Math.Abs(dy) <= 1 && dx >= -1 && dx <= 2;
                 float w = near ? (dy == 0 ? 0.8f : 1.6f) : 0.35f;
                 c += who == NodeCell ? 2 * w : w;
             }
         return c;
+    }
+
+    // What each cell round a place weighs in Crowd, row by row from (-2, -2) to (3, 2): beside it a
+    // stroke 0.8 on its row and 1.6 on the rows next to it, further off 0.35; a symbol twice that.
+    private static readonly float[] CrowdWeight = CrowdWeights(1);
+    private static readonly float[] CrowdNodeWeight = CrowdWeights(2);
+
+    private static float[] CrowdWeights(int times)
+    {
+        var weights = new float[30];
+        int k = 0;
+        for (int dy = -2; dy <= 2; dy++)
+            for (int dx = -2; dx <= 3; dx++, k++)
+            {
+                bool near = Math.Abs(dy) <= 1 && dx >= -1 && dx <= 2;
+                float w = near ? (dy == 0 ? 0.8f : 1.6f) : 0.35f;
+                weights[k] = times == 2 ? 2 * w : w;
+            }
+        return weights;
     }
 
     /// <summary>
@@ -301,7 +468,7 @@ public sealed partial class MapTreeOverlay
     {
         for (int dy = -1; dy <= 1; dy++)
             for (int dx = -2; dx <= 2; dx++)
-                if ((dx != 0 || dy != 0) && _occ.TryGetValue((x + dx, y + dy), out var who) && who == NodeCell) return false;
+                if ((dx != 0 || dy != 0) && Taken(x + dx, y + dy, out var who) && who == NodeCell) return false;
         return true;
     }
 
@@ -379,21 +546,10 @@ public sealed partial class MapTreeOverlay
     /// <summary>Lays one spot and everything under it; false (and nothing taken) when it does not fit anywhere.</summary>
     private bool Lay(Spot s, int owner, bool first, int childX, IReadOnlyList<int>? rows)
     {
-        int width = s.Width;
-        foreach (var (cx, cy) in Candidates(s, first, childX, rows))
+        // Candidates holds only the places whose cells fit; the link is weighed here, in order.
+        foreach (var (cx, cy, _) in Candidates(s, first, childX, rows))
         {
-            bool fits = true;
-            if (s.Item is Comb)
-                // The comb's line along its row, and its leaves on the row above, a cell apart.
-                for (int i = 0; i < width && fits; i++)
-                    fits = Open(cx + s.Dir * i, cy, H) && (i % 2 == 1 || Open(cx + s.Dir * i, cy - 1, 0) && (_loose || Spaced(cx + s.Dir * i, cy - 1)));
-            else
-                for (int i = 0; i < width && fits; i++)
-                {
-                    bool between = i % 2 == 1 && s.Item is List<MapSymbol>;
-                    fits = Open(cx + s.Dir * i, cy, between ? H : 0) && (between || _loose || Spaced(cx + s.Dir * i, cy));
-                }
-            if (!fits || !LinkOpen(s, cx, cy, owner)) continue;
+            if (!LinkOpen(s, cx, cy, owner)) continue;
 
             int mark = _occLog.Count;
             s.X = cx; s.Y = cy;
@@ -405,6 +561,24 @@ public sealed partial class MapTreeOverlay
             if (--_budget < 0) _budget = 0;
         }
         return false;
+    }
+
+    /// <summary>Whether the cells <paramref name="s"/> would stand on from (cx, cy) are open to it, its link aside.</summary>
+    private bool CellsFit(Spot s, int cx, int cy)
+    {
+        int width = s.Width;
+        bool fits = true;
+        if (s.Item is Comb)
+            // The comb's line along its row, and its leaves on the row above, a cell apart.
+            for (int i = 0; i < width && fits; i++)
+                fits = Open(cx + s.Dir * i, cy, H) && (i % 2 == 1 || Open(cx + s.Dir * i, cy - 1, 0) && (_loose || Spaced(cx + s.Dir * i, cy - 1)));
+        else
+            for (int i = 0; i < width && fits; i++)
+            {
+                bool between = i % 2 == 1 && s.Item is List<MapSymbol>;
+                fits = Open(cx + s.Dir * i, cy, between ? H : 0) && (between || _loose || Spaced(cx + s.Dir * i, cy));
+            }
+        return fits;
     }
 
     /// <summary>Whether a spot <paramref name="width"/> wide, laid from <paramref name="x"/> toward <paramref name="dir"/>, stands inside the canvas.</summary>
@@ -517,7 +691,7 @@ public sealed partial class MapTreeOverlay
         }
         string? said = TextOf(node) ?? s.Said;
         bool lit = s.Lit && s.Live;
-        var hanging = Hanging(node);
+        var hanging = HangingOf(node);
         if (hanging.Count == 0)
         {
             s.Said = said;

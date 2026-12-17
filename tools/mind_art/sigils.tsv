@@ -3,6 +3,8 @@
 # Two Sym names cross two long things, a craft's sign (swordsmithing Sword Hammer); never in Shards.
 # A concrete frame (plinth, vessel, hands, chains, fangs, lightning, flower, web, door, leaves, roots,
 # sea, anvil) is only ever named here, for a mind whose one symbol needs what holds it to say the mind.
+# A later version of a mind (a class overriding ModusMentis.Likeness: childhood_memory, the childhood
+# reminescence once the childhood is over) has no line: it is drawn as the version it wears.
 absolution	Kneeler
 abstinence	Bread	frame=chains	look=0
 acrobatics	Leaper
@@ -85,8 +87,7 @@ cellarcraft	Barrel	frame=door
 chandlery	Candle
 chant	Sound
 chasing	Hound
-childhood_memory	Top
-childhood_reminescence	Babe	facing=Top
+childhood_reminescence	Babe	facing=Top	# both versions of it: childhood_memory wears this picture
 civic_pride	Banner
 clairvoyance	Eye
 clambering	Claw	frame=leaves
@@ -531,7 +532,7 @@ weaving	Shuttle
 weeping	Eye
 wheedling	Kneeler
 wheel_throwing	Jug
-whirligig	Top
+whirligig	Top	frame=emblem
 whistling	Pipe
 whittlecraft	Knife
 wind_reading	Wind

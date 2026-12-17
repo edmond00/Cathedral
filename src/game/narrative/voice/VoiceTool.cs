@@ -10,9 +10,9 @@ namespace Cathedral.Game.Narrative;
 
 /// <summary>
 /// The voices offline: <c>--voice-audit</c> (every organ a mind names has a voice, every mind has a
-/// row of the table, and the rows written are sound; every mind's voice listed) and
-/// <c>--voice-render</c> (a text read in a mind's voice to a WAV, a clause at a time as play says it,
-/// with its timings). Both headless; the render needs <c>models/voice/</c>, and so does the audit's
+/// row of the table, and the rows written are sound; every mind's voice listed; the people's pool,
+/// rows and moods), <c>--voice-render</c> (a text read in a mind's voice to a WAV, a clause at a time
+/// as play says it, with its timings) and <c>--voice-render-npc</c> (people's lines in their voices). Both headless; the render needs <c>models/voice/</c>, and so does the audit's
 /// check of the rows (it says when it is skipped).
 /// </summary>
 public static class VoiceTool
@@ -87,10 +87,86 @@ public static class VoiceTool
             }
             else if (v.Possessor >= 0) problems.Add($"{m.ModusMentisId}: has a possessor and is not that rare voice");
         }
+        // A later version of a mind, which the registry does not hold (the childhood reminescence once the
+        // childhood is over), is heard as the mind it is a version of (ModusMentis.Likeness): the very
+        // voice, not one of its own with no row.
+        foreach (var version in new ModusMentis[] { new ModiMentis.ChildhoodMemoryModusMentis("") })
+        {
+            var face = version.Likeness;
+            if (ReferenceEquals(face, version) || !ReferenceEquals(MindVoices.For(version), MindVoices.For(face))
+                || !ReferenceEquals(MindVoiceDesign.Of(version), MindVoiceDesign.Of(face)))
+                problems.Add($"{version.ModusMentisId}: a version of {face.ModusMentisId}, and not heard in its voice");
+            else
+                Console.WriteLine($"voice {version.ModusMentisId} as {face.ModusMentisId} row={MindVoices.For(version).Speaker} rare={MindVoiceDesign.Of(version).Rare.ToString().ToLowerInvariant()}");
+        }
+        problems.AddRange(AuditPeople());
         problems.AddRange(AuditRows());
         foreach (var p in problems) Console.WriteLine($"FAIL {p}");
         Console.WriteLine(problems.Count == 0 ? "PASS voice audit" : $"FAILED voice audit: {problems.Count} problem(s)");
         return problems.Count == 0 ? 0 : 1;
+    }
+
+    /// <summary>Every archetype a person can be spoken with, one of each kind.</summary>
+    private static List<Cathedral.Game.Npc.NamedNpcArchetype> SpeakingArchetypes()
+        => typeof(Cathedral.Game.Npc.NamedNpcArchetype).Assembly.GetTypes()
+            .Where(t => !t.IsAbstract && typeof(Cathedral.Game.Npc.NamedNpcArchetype).IsAssignableFrom(t) && t.GetConstructor(Type.EmptyTypes) != null)
+            .Select(t => (Cathedral.Game.Npc.NamedNpcArchetype)Activator.CreateInstance(t)!)
+            .Where(a => a.CanSpeak).OrderBy(a => a.ArchetypeId, StringComparer.Ordinal).ToList();
+
+    /// <summary>
+    /// The people's voices: twenty of every archetype one speaks with, their moods counted (a census,
+    /// to read), and every twenty given voices as one place would give them, none of a place sharing
+    /// a speaker while the pool of their sex lasts.
+    /// </summary>
+    private static List<string> AuditPeople()
+    {
+        var problems = new List<string>();
+        var archetypes = SpeakingArchetypes();
+        var moods = new Dictionary<VoiceMood, int>();
+        var lines = new List<string>();
+        const int Each = 20;
+        var places = Enumerable.Range(0, Each).Select(_ => new List<Cathedral.Game.Npc.NpcEntity>()).ToList();
+        foreach (var a in archetypes)
+        {
+            var mine = new Dictionary<VoiceMood, int>();
+            for (int k = 0; k < Each; k++)
+            {
+                var npc = a.Spawn(Cathedral.GameRng.ForWorld(k, "npc-voice-census"));
+                var (m, _, _) = NpcVoices.MoodOf(npc);
+                moods[m] = moods.GetValueOrDefault(m) + 1;
+                mine[m] = mine.GetValueOrDefault(m) + 1;
+                places[k].Add(npc);
+            }
+            lines.Add($"npc-voice {a.ArchetypeId}: " + string.Join(" ", mine.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key)
+                .Select(kv => $"{kv.Key.ToString().ToLowerInvariant()}{kv.Value}")));
+        }
+        foreach (var l in lines) Console.WriteLine(l);
+        int total = moods.Values.Sum();
+        Console.WriteLine($"npc-voices: {archetypes.Count} archetypes, {total} people; moods " +
+                          string.Join(", ", moods.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key).Select(kv => $"{kv.Key.ToString().ToLowerInvariant()} {kv.Value}")) +
+                          $"; pool {NpcVoices.Pool.Count(p => p.Male)} men, {NpcVoices.Pool.Count(p => !p.Male)} women, {NpcVoices.CopyCount} copied, " +
+                          $"rows free {MindVoiceDesign.FreeRows.Count - ModusMentisRegistry.Instance.GetAllModiMentis().Count - NpcVoices.CopyCount}");
+        // One place each: every archetype once, as a crowded village might hold them.
+        foreach (var place in places)
+        {
+            NpcVoices.Forget();
+            NpcVoices.Assign(place);
+            foreach (var sex in place.GroupBy(n => NpcVoices.Pool.First(p => p.Sid == NpcVoices.DesignFor(n).Speaker).Male))
+            {
+                var shared = sex.GroupBy(n => NpcVoices.DesignFor(n).Speaker).Where(g => g.Count() > 1).ToList();
+                int pool = NpcVoices.Pool.Count(p => p.Male == sex.Key);
+                if (shared.Count > 0 && sex.Count() <= pool)
+                    problems.Add($"two people of one place read with one speaker ({string.Join(", ", shared.Select(g => $"{g.Key}: {string.Join("+", g.Select(n => n.Archetype.ArchetypeId))}"))})");
+            }
+            foreach (var n in place)
+            {
+                var v = NpcVoices.For(n);
+                if (v.Space == null) problems.Add($"{n.PersistentId}: a person heard inside the head");
+                if (v.Speaker != NpcVoices.RowOf(NpcVoices.DesignFor(n).Speaker)) problems.Add($"{n.PersistentId}: read by row {v.Speaker}, not its speaker's");
+            }
+        }
+        NpcVoices.Forget();
+        return problems.Distinct().ToList();
     }
 
     /// <summary>
@@ -133,8 +209,15 @@ public static class VoiceTool
                 nearest = Math.Min(nearest, Math.Sqrt(d));
             }
         if (rows.Count > 1 && nearest < 1.0) problems.Add($"two minds' speakers are {nearest:F2} apart: as good as one voice");
+        // The people's speakers copied as the model ships them, into rows no mind writes.
+        var copies = NpcVoices.Speakers(table);
+        foreach (var c in copies)
+        {
+            if (!c.Embedding.SequenceEqual(table[c.Base])) problems.Add($"row {c.Row}: the copy of speaker {c.Base} differs from it");
+            if (rows.Any(r => r.Row == c.Row)) problems.Add($"row {c.Row}: written for a mind and for speaker {c.Base} of the people");
+        }
         Console.WriteLine($"rows: {rows.Count} written at {place.Offset} of {place.Rows}x{place.Width}; from the base {fromBase.Min():F2}-{fromBase.Max():F2} " +
-                          $"(mean {fromBase.Average():F2}); nearest two minds {nearest:F2} apart");
+                          $"(mean {fromBase.Average():F2}); nearest two minds {nearest:F2} apart; {copies.Count} of the people's speakers copied");
         return problems;
     }
 
@@ -176,6 +259,77 @@ public static class VoiceTool
                               $"made_in={ms}ms ratio={ms / 1000.0 / Math.Max(0.01, clip.SpeechEnd):F3} out={path}");
             foreach (var s in clip.Spans)
                 Console.WriteLine($"  span {s.T0:F2}-{s.T1:F2}s chars {s.C0}-{s.C1} \"{text[s.C0..s.C1]}\"");
+        }
+        Console.WriteLine($"table: {Voices.SpeakerTableState}");
+        return 0;
+    }
+
+    /// <summary>
+    /// <c>--voice-render-npc &lt;dir&gt; &lt;sample.tsv&gt; [--voice-dry]</c>: people's lines read in their
+    /// voices. Each line of the sample is a key, an archetype (its id or its class), m/f/-, traits
+    /// wanted (comma-separated, or -), the least and the most age, and the line said: the first person
+    /// of that archetype to fit (of a few thousand spawned) says it, as a stranger (and dry, beside
+    /// it, with <c>--voice-dry</c>). A key seen before (<c>smith#2</c> after <c>smith</c>) is the same
+    /// person again. The people of the sample are given voices as one place: none shares a speaker.
+    /// </summary>
+    public static int RenderNpcs(string[] args)
+    {
+        string dir = args[1];
+        bool dry = args.Contains("--voice-dry");
+        var lines = File.ReadAllLines(args[2]).Where(l => l.Trim().Length > 0 && !l.StartsWith('#')).ToList();
+        MindVoices.Install();
+        if (!VoiceModel.Ensure()) { Console.Error.WriteLine($"[voice] {VoiceModel.Problem}"); return 2; }
+        Directory.CreateDirectory(dir);
+        var archetypes = typeof(Cathedral.Game.Npc.NamedNpcArchetype).Assembly.GetTypes()
+            .Where(t => !t.IsAbstract && typeof(Cathedral.Game.Npc.NamedNpcArchetype).IsAssignableFrom(t) && t.GetConstructor(Type.EmptyTypes) != null)
+            .Select(t => (Type: t, Archetype: (Cathedral.Game.Npc.NamedNpcArchetype)Activator.CreateInstance(t)!)).ToList();
+        var people = new Dictionary<string, Cathedral.Game.Npc.NpcEntity>();
+        var said = new List<(string Key, Cathedral.Game.Npc.NpcEntity Npc, string Text)>();
+        foreach (var l in lines)
+        {
+            var f = l.Split('\t');
+            if (f.Length < 7) { Console.Error.WriteLine($"[voice] a sample line of {f.Length} fields, not 7: {l}"); return 2; }
+            string key = f[0], who = key.Split('#')[0], sex = f[2], text = f[6];
+            var want = f[3] == "-" ? Array.Empty<string>() : f[3].Split(',');
+            double lo = double.Parse(f[4], System.Globalization.CultureInfo.InvariantCulture), hi = double.Parse(f[5], System.Globalization.CultureInfo.InvariantCulture);
+            if (!people.TryGetValue(who, out var best))
+            {
+                var arch = archetypes.FirstOrDefault(a => a.Archetype.ArchetypeId == f[1] || a.Type.Name == f[1]).Archetype;
+                if (arch == null) { Console.Error.WriteLine($"[voice] no archetype '{f[1]}'"); return 2; }
+                int score = -1, most = 2 + Math.Min(2, Math.Max(1, want.Length));
+                for (int k = 0; k < 3000 && score < most; k++)
+                {
+                    var npc = arch.Spawn(Cathedral.GameRng.ForWorld(k, "npc-voice." + who));
+                    double age = npc.Combatant.GetAgeDays() / LifetimeStat.DaysPerYear;
+                    int sc = (sex == "-" || (sex == "m") == (npc.Combatant.BiologicalSexMale ?? true) ? 1 : 0)
+                           + (age >= lo && age <= hi ? 1 : 0)
+                           + (want.Length == 0 ? 1 : Math.Min(2, want.Count(w => npc.Text.TraitIds.Contains(w))));
+                    if (sc > score) { best = npc; score = sc; }
+                }
+                people[who] = best!;
+            }
+            said.Add((key.Replace('#', '_'), people[who], text));
+        }
+        NpcVoices.Assign(people.Values);
+        foreach (var (key, npc, text) in said)
+        {
+            var d = NpcVoices.DesignFor(npc);
+            foreach (var (tag, space) in dry ? new[] { ("stranger", (VoiceSpace?)NpcVoices.Stranger(npc.PersistentId)), ("dry", null) }
+                                             : new[] { ("stranger", (VoiceSpace?)NpcVoices.Stranger(npc.PersistentId)) })
+            {
+                var profile = NpcVoices.For(d, space);
+                var sw = Stopwatch.StartNew();
+                var clip = Said(text, profile);
+                long ms = sw.ElapsedMilliseconds;
+                if (clip == null) { Console.Error.WriteLine($"[voice] {key}: nothing read"); return 1; }
+                string path = Path.Combine(dir, $"{key}_{tag}.wav");
+                WriteWav(path, clip);
+                Console.WriteLine($"npc-render {key} {tag} archetype={npc.Archetype.ArchetypeId} male={d.Male} age={d.Age:F0} " +
+                                  $"traits={string.Join(",", npc.Text.TraitIds)} mood={d.Mood.ToString().ToLowerInvariant()}:{d.Strength:F2} " +
+                                  $"speaker={d.Speaker} row={profile.Speaker} semitones={profile.Semitones:+0.00;-0.00} pace={profile.Delivery!.Pace:F3} " +
+                                  $"noise={(profile.Noise is { } nz ? $"{nz.Scale:0.##}/{nz.Width:0.##}" : "own")} colours={string.Join(",", profile.Colours.Select(c => c.Kind))} " +
+                                  $"speech={clip.SpeechEnd:F2}s made_in={ms}ms out={path}");
+            }
         }
         Console.WriteLine($"table: {Voices.SpeakerTableState}");
         return 0;

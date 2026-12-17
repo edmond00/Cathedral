@@ -17,6 +17,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "quick_tempered",
             DisplayName = "Quick-Tempered",
+            Voice       = new(VoiceMood.Anger, 1.0f),
             ModiMentis  = new[] { "rage", "invective" },
             Organs      = new[] { ("spleen", 1) },
             Appearance  = "carries a tightness about the jaw, as though halfway through an argument",
@@ -28,6 +29,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "slow_to_anger",
             DisplayName = "Slow to Anger",
+            Voice       = new(VoiceMood.Calm, 0.8f),
             ModiMentis  = new[] { "patience", "cold_blood" },
             Appearance  = "unhurried, and looks at people a moment longer than they expect before answering",
             Persona     = "You are very hard to provoke. You let insults sit rather than answer them, which unsettles people more than shouting would.",
@@ -38,6 +40,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "talkative",
             DisplayName = "Talkative",
+            Voice       = new(VoiceMood.Gladness, 0.6f) { Length = -0.4f, Liveliness = 0.6f },
             ModiMentis  = new[] { "social_interaction", "prosaic_grammar" },
             Organs      = new[] { ("tongue", 1) },
             Appearance  = "already talking before you are close enough to hear it",
@@ -49,6 +52,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "taciturn",
             DisplayName = "Taciturn",
+            Voice       = new(VoiceMood.Hardening, 0.6f) { Length = 0.4f, Liveliness = -0.6f },
             ModiMentis  = new[] { "stoneface", "introspection" },
             Appearance  = "says nothing at all, and does not seem to find the silence uncomfortable",
             Persona     = "You use as few words as will do. Long answers feel like showing off to you. When you have nothing to add you simply stop.",
@@ -59,6 +63,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "suspicious",
             DisplayName = "Suspicious",
+            Voice       = new(VoiceMood.Hardening, 0.6f),
             ModiMentis  = new[] { "vigilance", "scrutiny" },
             Appearance  = "watches your hands rather than your face",
             Persona     = "You assume you are about to be cheated, and you are right often enough that you have never given the habit up. You ask a second question where one would do.",
@@ -73,6 +78,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "open_hearted",
             DisplayName = "Open-Hearted",
+            Voice       = new(VoiceMood.Gladness, 0.8f),
             ModiMentis  = new[] { "open_mindedness", "hospitality" },
             Appearance  = "greets you like someone they have already decided to like",
             Persona     = "You take people at their word until they give you a reason not to. You have been burned by it and have not learned a thing.",
@@ -83,6 +89,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "gloomy",
             DisplayName = "Gloomy",
+            Voice       = new(VoiceMood.Sadness, 1.0f),
             ModiMentis  = new[] { "elegy", "weeping" },
             Organs      = new[] { ("hepar", 1) },
             Appearance  = "has a settled, downward set to the face that no amount of good news shifts",
@@ -98,6 +105,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "irrepressible",
             DisplayName = "Irrepressible",
+            Voice       = new(VoiceMood.Gladness, 1.0f) { Length = -0.4f, Liveliness = 0.6f },
             ModiMentis  = new[] { "sense_of_humor", "carousal" },
             Appearance  = "grinning at something before anyone has said anything funny",
             Persona     = "You find most things funny, including things you should not. You make jokes at bad moments and you are usually forgiven for it.",
@@ -108,6 +116,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "proud",
             DisplayName = "Proud",
+            Voice       = new(VoiceMood.Hardening, 0.8f),
             ModiMentis  = new[] { "bearing", "grudgekeeping" },
             Appearance  = "stands very straight, and dressed with more care than the work warrants",
             Persona     = "You have a high sense of your own worth and you take slights seriously. You would rather go without than be pitied.",
@@ -118,6 +127,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "self_effacing",
             DisplayName = "Self-Effacing",
+            Voice       = new(VoiceMood.Shame, 0.8f),
             ModiMentis  = new[] { "obedience", "discipline" },
             Appearance  = "stands slightly back, as though someone more important is about to arrive",
             Persona     = "You deflect praise and assume you are in the way. You are competent and would be astonished to hear anyone say so.",
@@ -128,6 +138,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "nervous",
             DisplayName = "Nervous",
+            Voice       = new(VoiceMood.Fear, 1.0f),
             ModiMentis  = new[] { "vigilance", "clenched_grit" },
             Organs      = new[] { ("cerebellum", -1) },
             Appearance  = "hands never still, and glances toward the door when anyone moves",
@@ -139,6 +150,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "unflappable",
             DisplayName = "Unflappable",
+            Voice       = new(VoiceMood.Calm, 1.0f) { Length = 0.4f, Liveliness = -0.6f },
             ModiMentis  = new[] { "iron_nerves", "meditation" },
             Organs      = new[] { ("heart", 1) },
             Items       = new Func<Item>[] { () => new WalkingStaff() },

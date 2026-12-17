@@ -17,6 +17,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "greedy",
             DisplayName = "Greedy",
+            Voice       = new(VoiceMood.Craving, 0.6f),
             ModiMentis  = new[] { "avarice", "greed", "bargaining" },
             Items       = new Func<Item>[] { () => new CoinPurse() },
             Appearance  = "keeps one hand near the purse at the belt without seeming to know it",
@@ -32,6 +33,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "drunkard",
             DisplayName = "Fond of Drink",
+            Voice       = new(VoiceMood.Gladness, 0.5f),
             ModiMentis  = new[] { "carousal", "brewcraft" },
             Organs      = new[] { ("hepar", -1) },
             Items       = new Func<Item>[] { () => new DrinkingHorn() },
@@ -48,6 +50,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "gambler",
             DisplayName = "Gambler",
+            Voice       = new(VoiceMood.Craving, 0.5f),
             ModiMentis  = new[] { "gambling", "enterprise" },
             Items       = new Func<Item>[] { () => new BoneDice() },
             Appearance  = "turning a pair of bone dice over and over in one hand",
@@ -63,6 +66,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "glutton",
             DisplayName = "Glutton",
+            Voice       = new(VoiceMood.Craving, 0.4f),
             ModiMentis  = new[] { "gluttony", "trencherman" },
             Organs      = new[] { ("paunch", 1) },
             Items       = new Func<Item>[] { () => new SaltPouch() },
@@ -75,6 +79,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "idle",
             DisplayName = "Idle",
+            Voice       = new(VoiceMood.Calm, 0.5f),
             ModiMentis  = new[] { "sloth" },
             Organs      = new[] { ("backbone", -1) },
             Appearance  = "leaning on something, and shows no sign of intending to stop",
@@ -91,6 +96,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "light_fingered",
             DisplayName = "Light-Fingered",
+            Voice       = new(VoiceMood.Fear, 0.3f),
             ModiMentis  = new[] { "petty_thief", "sneak_art" },
             Organs      = new[] { ("left_hand", 1), ("right_hand", 1) },
             Appearance  = "eyes travel over what you are carrying rather than over you",
@@ -102,6 +108,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "liar",
             DisplayName = "Practised Liar",
+            Voice       = new(VoiceMood.Gladness, 0.3f),
             ModiMentis  = new[] { "mythomania", "masquerade" },
             Appearance  = "meets your eye a fraction too steadily",
             Persona     = "You lie easily and often, mostly about small things and mostly for no reason. You have told some of your stories so many times that you half believe them.",
@@ -112,6 +119,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "grudge_bearer",
             DisplayName = "Grudge-Bearer",
+            Voice       = new(VoiceMood.Anger, 0.6f),
             ModiMentis  = new[] { "grudgekeeping", "rote" },
             Appearance  = "watchful in a way that suggests they are keeping count of something",
             Persona     = "You remember every slight, going back tens of rounds, with dates. You are civil to people you have not forgiven, which is most people.",
@@ -126,6 +134,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "cruel_streak",
             DisplayName = "Cruel Streak",
+            Voice       = new(VoiceMood.Anger, 0.7f),
             ModiMentis  = new[] { "cruelty", "low_blow" },
             Appearance  = "there is something a little too interested in the way they watch you",
             Persona     = "You enjoy other people's discomfort more than you should. You are careful about it — you pick targets who cannot answer back.",
@@ -136,6 +145,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "boastful",
             DisplayName = "Boastful",
+            Voice       = new(VoiceMood.Gladness, 0.6f),
             ModiMentis  = new[] { "dramaturgy", "rhetoric" },
             Appearance  = "dressed a notch finer than the trade would explain",
             Persona     = "You exaggerate your own part in everything. You are not lying exactly — you are simply always the most important person in your own stories.",
@@ -146,6 +156,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "superstitious",
             DisplayName = "Superstitious",
+            Voice       = new(VoiceMood.Fear, 0.6f),
             ModiMentis  = new[] { "dreamlore", "clairvoyance" },
             Items       = new Func<Item>[] { () => new LuckCharm() },
             Appearance  = "a hare's foot and a holed pebble hang together at the throat",
@@ -161,6 +172,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "envious",
             DisplayName = "Envious",
+            Voice       = new(VoiceMood.Craving, 0.5f),
             ModiMentis  = new[] { "avarice", "invective" },
             Appearance  = "takes careful note of what you are wearing and what you are carrying",
             Persona     = "You measure yourself against everyone and always come up short. You are pleasant to people's faces and sour about them afterwards.",

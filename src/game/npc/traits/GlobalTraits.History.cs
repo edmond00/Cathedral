@@ -18,6 +18,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId          = "old_soldier",
             DisplayName      = "Old Soldier",
+            Voice            = new(VoiceMood.Hardening, 0.5f),
             ModiMentis       = new[] { "battlecraft", "swordsmanship", "iron_nerves" },
             Wounds           = new Func<Wound>[] { () => new ScarWound() },
             Organs           = new[] { ("right_arm", 1) },
@@ -35,6 +36,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId          = "widowed",
             DisplayName      = "Widowed",
+            Voice            = new(VoiceMood.Sadness, 0.8f),
             ModiMentis       = new[] { "elegy", "endurance" },
             Appearance       = "wearing something that plainly belonged to somebody else, and mended carefully",
             Persona          = "You lost your husband or wife some rounds ago. You are not broken by it now, but it is the fact underneath everything else about you.",
@@ -49,6 +51,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId          = "outsider",
             DisplayName      = "Come from Away",
+            Voice            = new(VoiceMood.Fear, 0.3f),
             ModiMentis       = new[] { "wayfaring", "linguistic" },
             Items            = new Func<Item>[] { () => new WalkingStaff() },
             Appearance       = "dressed subtly wrong for here, in a way that is hard to name",
@@ -65,6 +68,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "raised_hungry",
             DisplayName = "Raised Hungry",
+            Voice       = new(VoiceMood.Craving, 0.3f),
             ModiMentis  = new[] { "forage_lore", "survivalism" },
             Items       = new Func<Item>[] { () => new SaltPouch() },
             Organs      = new[] { ("viscera", 1) },
@@ -81,6 +85,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId          = "former_servant",
             DisplayName      = "Served in a Great House",
+            Voice            = new(VoiceMood.Shame, 0.4f),
             ModiMentis       = new[] { "high_society_manners", "stewardry", "obedience" },
             Items            = new Func<Item>[] { () => new TownsmanCap() },
             Appearance       = "carries themselves with an odd, formal neatness for the work",
@@ -96,6 +101,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "lost_a_child",
             DisplayName = "Lost a Child",
+            Voice       = new(VoiceMood.Sadness, 1.0f),
             ModiMentis  = new[] { "weeping", "clenched_grit" },
             Appearance  = "there is something held very carefully in place about the face",
             Persona     = "You buried a child. You do not raise it and you do not want sympathy, but it is why you are gentler with the young than people expect.",
@@ -124,6 +130,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId          = "orphaned_young",
             DisplayName      = "Orphaned Young",
+            Voice            = new(VoiceMood.Sadness, 0.4f),
             ModiMentis       = new[] { "survivalism", "gut_feeling" },
             Appearance       = "self-contained in the way of someone who learned early that nobody was coming",
             Persona          = "You lost your parents as a small child and were raised by whoever would take you. You are entirely self-reliant and slow to accept help.",
@@ -135,6 +142,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "survived_the_fever",
             DisplayName = "Survived the Fever",
+            Voice       = new(VoiceMood.Sickness, 0.3f),
             ModiMentis  = new[] { "endurance", "herblore" },
             Wounds      = new Func<Wound>[] { () => new DisfiguredWound() },
             Appearance  = "the face and neck are pitted with the deep scarring of an old fever",

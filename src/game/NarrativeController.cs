@@ -210,6 +210,8 @@ public partial class NarrativeController
         _active = _protagonist;
         // The pictures that will head what these minds write, drawn off the main thread meanwhile.
         Cathedral.Game.AreaArt.MindPictures.Warm(_minds.Keys.SelectMany(m => m.ModiMentis));
+        // The voices the people here speak with, none of them sharing a speaker.
+        NpcVoices.Assign(scene.Npcs.Select(n => n.Entity).OfType<NpcEntity>());
     }
 
     /// <summary>

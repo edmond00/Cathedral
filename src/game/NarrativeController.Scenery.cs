@@ -127,7 +127,7 @@ public partial class NarrativeController
             // it writes, a clause at a time, as it says every text it writes.
             var part = _previewSession.BeginAccumulatingPart(PreviewTitles.For(mind));
             part.Picture = picture;
-            part.Speaker = mind;
+            part.Speaker = SpokenVoice.Of(mind);
             _scenePart = part;
 
             string? description = null;

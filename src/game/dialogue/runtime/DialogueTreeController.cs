@@ -512,13 +512,20 @@ public class DialogueTreeController
         _ = Task.Run(NpcSpeakAsync);
     }
 
+    /// <summary>
+    /// The voice the person spoken to says their lines in (<see cref="NpcVoices"/>): theirs for the
+    /// rest of the process, heard outside the head, a few steps away.
+    /// </summary>
+    private SpokenVoice NpcVoice => _npcVoice ??= new SpokenVoice(NpcVoices.For(_npc), NpcVoices.WhoOf(_npc));
+    private SpokenVoice? _npcVoice;
+
     private async Task NpcSpeakAsync()
     {
         _preview.Reset();
         // The NPC's line streams into a preview box titled with the NPC name; on CONTINUE it is added
         // to the log and the player-reply generation begins (which shows its own preview box). The
         // transform restores real names (the rewrite streams the simpler placeholder names).
-        var part = _preview.BeginPart(_npc.DisplayName.ToUpper(), _context.Names.ToReal);
+        var part = _preview.BeginPart(_npc.DisplayName.ToUpper(), NpcVoice, _context.Names.ToReal);
         try
         {
             string text = await _replicaWriter.WriteAsync(
@@ -747,7 +754,7 @@ public class DialogueTreeController
             _preview.Reset();
             // The NPC's closing line streams into a preview box titled with the NPC name, just like its
             // opening lines; XP, outcomes and the conversation end commit on the preview CONTINUE.
-            var part = _preview.BeginPart(_npc.DisplayName.ToUpper(), _context.Names.ToReal);
+            var part = _preview.BeginPart(_npc.DisplayName.ToUpper(), NpcVoice, _context.Names.ToReal);
 
             // The NPC's closing line — one of the node's two authored replicas.
             string neutral = succeeded ? resolution.SuccessReplica : resolution.FailureReplica;

@@ -17,6 +17,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "ox_strong",
             DisplayName = "Ox-Strong",
+            Voice       = new() { Pitch = -0.6f, Brightness = -0.3f },
             Organs      = new[] { ("left_arm", 1), ("right_arm", 1), ("backbone", 1) },
             ModiMentis  = new[] { "brute_force", "hard_labor" },
             Appearance  = "built heavy through the shoulders, with forearms like knotted rope",
@@ -89,6 +90,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "broken_nose",
             DisplayName = "Broken-Nosed",
+            Voice       = new() { Brightness = -0.3f },
             Wounds      = new Func<Wound>[] { () => new BrokenNoseWound() },
             ModiMentis  = new[] { "brawling" },
             Appearance  = "the nose has been broken and reset crooked, more than once by the look of it",
@@ -100,6 +102,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "great_height",
             DisplayName = "Long-Limbed",
+            Voice       = new() { Pitch = -0.6f, Brightness = -0.3f },
             Organs      = new[] { ("left_leg", 1), ("right_leg", 1) },
             ModiMentis  = new[] { "bearing" },
             Appearance  = "stands a full head above most folk and stoops out of habit under low beams",
@@ -111,6 +114,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "small_and_quick",
             DisplayName = "Small and Quick",
+            Voice       = new() { Pitch = 0.5f, Length = -0.4f },
             Organs      = new[] { ("left_foot", 1), ("right_foot", 1), ("cerebellum", 1) },
             ModiMentis  = new[] { "finesse", "acrobatics" },
             Appearance  = "small, wiry and never quite still",
@@ -133,6 +137,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "weak_chested",
             DisplayName = "Weak-Chested",
+            Voice       = new(VoiceMood.Sickness, 0.3f) { Breath = 0.8f },
             Organs      = new[] { ("pulmones", -1) },
             ModiMentis  = new[] { "patience", "herblore" },
             Appearance  = "pauses for breath more often than the work should require",

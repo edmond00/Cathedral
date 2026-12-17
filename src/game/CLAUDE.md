@@ -1341,7 +1341,9 @@ height with a progress bar.
   mind, never two symbols side by side; two long implements crossed are the one pairing kept (a
   sword over a hammer for swordsmithing) — generated from `tools/mind_art/sigils.tsv` by
   `draft_table.py`. **A new modus mentis needs a line there**, and
-  `--mind-art-audit` fails it until it has one.
+  `--mind-art-audit` fails it until it has one — unless it is a later version of another mind
+  (`ModusMentis.Likeness`: the childhood reminescence once the childhood is over, see "The two
+  opening phases"), which is drawn and heard as the mind it is a version of.
 - **Begun with the mind, not its title.** `LlmPreviewSession.BeginPart(ModusMentis)` and
   `BeginAccumulatingPart(ModusMentis)` title the part (`PreviewTitles.For`) and give it the picture
   (`ScenePicture` with `Mind` set, `IsMind`); `PreviewPart.NextSegment(ModusMentis)` turns both to
@@ -1448,7 +1450,7 @@ height with a progress bar.
   mysticism, dreamlore: every clause read again under the voice by the mind furthest from it,
   `VoiceProfile.Possessor`, a little slower and 90 ms ahead, at 0.4 of its loudness: at 0.6 two
   fifths of the words were left); **worn tape** (lineage lore, relic lore, elegy, childhood
-  reminescence: a narrow band, hiss, and a warble or a drag of the tape in about one clause in two,
+  reminescence, in both its versions: a narrow band, hiss, and a warble or a drag of the tape in about one clause in two,
   `Colour.Wear`); **underground** (gravesight, obsequies, sextonry, grave robbing: dark, a short
   comb and a closed room, as through earth); **whisper only** (eavesdropping, stealth, smuggling,
   sneak art: all breath, no voiced sound). They cost words: a recogniser heard 0.67 of them on
@@ -1484,10 +1486,34 @@ height with a progress bar.
   (`UserSettings.VoiceEnabled`; `Voices.Enabled`), which `--voice` overrides for one run. On in play,
   off under `--cli` and `--record` unless `--voice`; `--no-voice` turns it off. Without
   `models/voice/` the minds stay silent and everything is as before. **The scene box is said too**:
-  `TellSceneAsync` gives the part its mind as `Speaker`, so the look at the whole place is read in
-  that mind's voice (the scene opened again from the eye is not). What is not said: a part no mind
-  writes (a person's line, an outcome no mind narrates). `inspect voice` (`pieces=` is the clause
-  count), `wait hold`, `cli/system/voice_paces_text.cli`.
+  `TellSceneAsync` gives the part its mind as `Speaker` (a `SpokenVoice`: the profile and who it is
+  for `inspect voice`), so the look at the whole place is read in that mind's voice (the scene opened
+  again from the eye is not). **A person spoken to is said too, in a voice of their own**
+  (`NpcVoices`, `DialogueTreeController.NpcVoice`: their lines and the line the conversation ends
+  on, `who=npc:<archetype>`). Plainer than a mind's, by the developer's ask: one of 142 clear
+  speakers (`NpcVoices.Pool`, 71 of each sex, at least 0.90 of the words heard,
+  `tools/voice/npc_pool.py` from `npc_screen.tsv`), chosen near what their years (older lower,
+  darker, slower, breathier; a boy reads with a woman's speaker, raised), their build and their
+  temper ask on the five traits, among the three nearest; a step of pitch and pace of their own;
+  and **the mood their traits stand them in, heard at `Config.Voice.NpcFeeling` (0.9)** of its
+  strength (the developer's choice of 0.3, 0.6 and 0.9): its pace, pauses, drift, end of sentence
+  and pitch, its throat's colours (push, wavering, creak) at half, and its noise for anger and fear
+  only. **The mood is declared on the trait** (`PersonalityTrait.Voice`, a `TraitVoice`: a mood, a
+  weight, a push of the speaker), never by its id: a global trait with none is not heard, an
+  archetype's trait with none is heard through the minds it grants at a third of their strength,
+  the strongest mood wins over 0.4 (about a fifth of the people have none). **Nobody of a place
+  shares a speaker** (`NpcVoices.Assign` as the scene is adopted, in id order), and a person keeps
+  their voice for the process; one met on the road is given one alone. **They are heard outside the
+  head** (`VoiceProfile.Space`, `OuterVoice.Bus` in place of the inner bus): a few steps away to one
+  side, a plain room slightly cool, the middle lifted for the words, the room never ducked
+  (`NpcVoices.Stranger`, chosen over a colder room, a further one and one that warmed with
+  affinity; 0.82 to 0.88 of the words heard). **Their speakers' rows**: the 27 that are also among
+  the minds' 206 are read in place; the other 115 are copied as shipped into the rows the minds
+  leave free, from the end (671 written of 698 free, 27 to spare), since a mind may have written
+  over their own; `--voice-audit` fails when they would meet. What is not said: an outcome no mind
+  narrates. `inspect voice` (`pieces=` is the clause count), `wait hold`,
+  `cli/system/voice_paces_text.cli`, `voice_npc.cli`, `--voice-render-npc <dir>
+  tools/voice/npc_sample.tsv [--voice-dry]`.
 - **Nothing judges the text but a list of words.** A text a mind writes goes through
   `TextSanitizationPipeline.Sanitize`, which is `ForbiddenWordsDictionary.Apply` (Layer 1: a
   hand-written table of anachronisms and their period words) and nothing else, synchronously, a
@@ -1651,6 +1677,20 @@ still names a fragment (`click observe "a scream"`), which pins that one observa
     blow landing in a fight, the loudest sound and hardest dither pulse there is — in place of the
     `Transition` every other mode change gets. It is the first sight of the sky, the plain and the
     ordinary screen.
+  - **Its mind has two versions, and the player meets one.** The childhood is played by
+    `ChildhoodReminescenceModusMentis` (`childhood_reminescence`), the only mind held then, with
+    rules that hold there alone: it observes, thinks and acts, and `ModusMentisRuleValidator` exempts
+    it from the thinking/action rule. When the childhood ends (or `--skip-childhood` simulates it),
+    `SwapReminescenceForChildhoodMemory` puts its second version in its place,
+    `ChildhoodMemoryModusMentis` (`childhood_memory`): an observer only, a row of affinities of its
+    own, a persona built from the childhood just lived, and its own id (a fresh LLM slot, saved as
+    itself by `PartyState`). **It is the same mind**: the same name, the level and the progress toward
+    the next one carried over, and the first version's picture and voice — its
+    `ModusMentis.Likeness` is the registry's `ChildhoodReminescenceModusMentis`, which `MindPictures`
+    and `MindVoices` / `MindVoiceDesign` read in its place. So it has no line in
+    `tools/mind_art/sigils.tsv` and no speaker row of its own, and the worn tape is the
+    reminescence's whichever version is held. Change the look or the voice of the childhood's mind on
+    the first version; `--mind-art-audit` fails a version with a picture of its own.
 - **Get-up: the first ordinary screen.** A new controller. Nothing is observed: the card shows
   three things (the tree, the road, the horizon) and **one person, "myself"** (`ElementKinds.Of`
   answers `Person` for it), to be noticed like the rest. Observed, it is drawn with the
