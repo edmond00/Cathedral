@@ -217,7 +217,22 @@ one of the people most of the country they wake in are (`WorldPeoples.MostCommon
   (`Vignette`), no light above `Ceiling` (0.64 — the game's glow and dither lift a face's whites well
   past what the art holds, so the art is drawn under it), the gold and the purple muted a third, and the
   face's shadow plane deeper (`Look.HalfLight`, `Look.Shadow`). Beasts too. `PA_DARK`, `PA_VIG`,
-  `PA_CEIL`, `PA_MUTE` try another level in `tools/portrait_art`.
+  `PA_CEIL`, `PA_MUTE`, `PA_BURN` try another level in `tools/portrait_art`.
+- **A face is modelled, not only cut into planes** (`Sitter`'s `Relief`): the three planes alone read
+  as a flat drawing, and a frontal light left one plane and nothing else. Within each plane the head
+  still turns — what faces the key (in the shadow, the fill) keeps its value, what turns from it and
+  from the eye sinks, the normal taken off the head's rings — and the hollows hold a little dark under
+  any light: the temples, under the cheekbone, the corners of the mouth, beside the chin. The neck and
+  the chest darken toward their sides, the throat under the jaw, the brow under the hair and the cheek
+  beside a curtain of it, for every light and more from above. **The relief needed the converter's
+  white point moved**: its auto-levels let the top 3–7% of a picture burn to white, which in a portrait
+  is the whole lit side of the face, so all of it came out one value; a portrait lets 1% burn
+  (`Look.Gloom.Burn`, `Converter.Grit.Burn`; the area pictures keep theirs).
+- **No shot cuts the head down to a feature.** `Shot.Extreme` (1.7–1.95 times) is never drawn from a
+  seed — a face cut to an eye and a mouth was not read as a face — and `Close` is 1.1–1.22 times; the
+  draws that made an extreme close-up make a close shot, so no other seed's face moved. A close shot
+  stands behind no parapet (it takes a vine border): the ledge rose to its mouth. `tools/portrait_art`
+  can still force either.
 
 **The save keeps the people's index and the portrait seed** (`MemberDto.PeopleIndex`,
 `PortraitSeed`; `SaveGame.CurrentVersion` 13). The people itself is never saved: `RestoreMember`

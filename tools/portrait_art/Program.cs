@@ -26,7 +26,8 @@ using Cathedral.Game.PortraitArt;
 //   PA_SPREAD=<float>  how far each sitter's proportions stray from the cast's (1 is the usual, 2 the extreme)
 //   PA_YAW=<float>     turn the head (0 faces the viewer; the drawn range is about -0.6 to 0.6)
 //   PA_PLATE=<name>    draw each sitter as the species screen's ethnographic plate, captioned <name>
-//   PA_DARK, PA_VIG, PA_CEIL, PA_MUTE   try another gloom (Look.Gloom: darkness, vignette, ceiling, muting)
+//   PA_DARK, PA_VIG, PA_CEIL, PA_MUTE, PA_BURN   try another gloom (Look.Gloom: darkness, vignette, ceiling, muting,
+//                                       the share let burn to white)
 
 ReadSwitches();
 string mode = args.Length > 0 ? args[0] : "human";
@@ -183,4 +184,5 @@ static void ReadSwitches()
     if (Env("PA_VIG") is { } vig) Overrides.Vignette = F(vig);
     if (Env("PA_CEIL") is { } ceil) Overrides.Ceiling = F(ceil);
     if (Env("PA_MUTE") is { } mute) Overrides.Muted = F(mute);
+    if (Env("PA_BURN") is { } burn) Overrides.Burn = F(burn);
 }

@@ -43,5 +43,5 @@ public static class Overrides
     public static char? SkinRamp;
     public static float Sharpen = 0.4f;
     /// <summary>The gloom (<see cref="Look.Gloom"/>) tried in place of the kept one: darkness, vignette, ceiling, muting.</summary>
-    public static float? Darkness, Vignette, Ceiling, Muted;
+    public static float? Darkness, Vignette, Ceiling, Muted, Burn;
 }

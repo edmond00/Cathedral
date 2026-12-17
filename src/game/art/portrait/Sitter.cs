@@ -229,7 +229,7 @@ public static class Sitters
         if (Overrides.Shot is { } shot)
         {
             g.Shot = shot;
-            g.ShotK = g.Shot switch { Shot.Distant => 0.54f, Shot.Half => 0.75f, Shot.Close => 1.3f, Shot.Extreme => 1.82f, _ => 1f };
+            g.ShotK = g.Shot switch { Shot.Distant => 0.54f, Shot.Half => 0.75f, Shot.Close => 1.16f, Shot.Extreme => 1.82f, _ => 1f };
         }
         if (Overrides.Back is { } forcedBack) g.Back = forcedBack;
         if (Overrides.Spread is { } spread) g.Spread = spread;
@@ -240,6 +240,8 @@ public static class Sitters
         var qk = Quirks.Of(seed, s, off.HasFlag(Layer.Quirks) ? new List<Quirk>() : Overrides.Quirks);
         var odd = new Rng(seed * 0x2C9277B5u ^ 0x77F1u);
         var frame = Frames.Pick(odd);
+        // A close shot stands behind no parapet: the ledge rises to its mouth and leaves half a face.
+        if (frame == Frame.Parapet && g.Shot is Shot.Close or Shot.Extreme) frame = Frame.Border;
         if (Overrides.Frame is { } forceF) frame = forceF;
         if (off.HasFlag(Layer.Frame) || plate != null) frame = Frame.None;
         float grainK = 0.55f + 0.45f * a.AgeValue + 0.4f * odd.F();
@@ -312,6 +314,56 @@ public static class Sitters
             // Every edge turns away a little.
             if (MathF.Min(X - l, rr - X) < 0.05f) v *= 0.85f;
             return v * (rig.KeyK * 0.85f + 0.15f) + rig.Amb * 0.3f;
+        }
+
+        // The form under the planes. The three planes alone read as a flat cut-out, a face drawn rather than
+        // a head lit, and a frontal light left one plane and nothing else. So within each plane the head still
+        // turns: what faces the key (or, in the shadow, the fill) keeps its value, what turns from it and from
+        // the eye sinks, and the hollows a skull has (the temples, under the cheekbone, the corners of the
+        // mouth) hold a little dark whatever the light. A factor on the plane's value, 1 at most.
+        var Fl = new Vector3(rig.Fill.X * hr.Cos - rig.Fill.Z * hr.Sin, rig.Fill.Y, rig.Fill.X * hr.Sin + rig.Fill.Z * hr.Cos);
+        var View = new Vector3(-hr.Sin, 0, hr.Cos);
+        float Gauss(float d) => MathF.Exp(-d * d);
+        float SegD(Vector2 p, Vector2 a0, Vector2 b0)
+        {
+            var ab = b0 - a0; float t = Math.Clamp(Vector2.Dot(p - a0, ab) / ab.LengthSquared(), 0, 1);
+            return Vector2.Distance(p, a0 + ab * t);
+        }
+        float Relief(float X, float Y, float v)
+        {
+            if (!hr.Local(X, Y, out var q)) return 1;
+            const float e = 0.02f;
+            var dx = hr.Surf(q.X + e, q.Y) - hr.Surf(q.X - e, q.Y);
+            var dy = hr.Surf(q.X, q.Y + e) - hr.Surf(q.X, q.Y - e);
+            var n = Vector3.Cross(dx, dy);
+            if (n.LengthSquared() < 1e-8f) return 1;
+            n = Vector3.Normalize(n); if (n.Z < 0) n = -n;
+            float lit = Look.Smooth(Look.Shadow * 0.9f, 0.95f, v);
+            float keyF = 0.36f + 0.64f * Look.Smooth(-0.2f, 0.8f, Vector3.Dot(n, Ll));
+            float fillF = 0.68f + 0.32f * Look.Smooth(-0.1f, 0.8f, Vector3.Dot(n, Fl));
+            float k = fillF + (keyF - fillF) * lit;
+            // Turning from the eye: the head's sides and its underside go dark before its edge; in the shadow
+            // a little less, or the side away from the light is lost in the dark around it.
+            float turn = 0.42f + 0.22f * (1 - lit);
+            k *= turn + (1 - turn) * Look.Smooth(0.1f, 0.8f, Vector3.Dot(n, View));
+            float fl0 = s.FaceLen, u = q.X / MathF.Max(0.05f, hr.A(q.Y)), ax = MathF.Abs(q.X), au = MathF.Abs(u);
+            var pq = new Vector2(ax, q.Y);
+            // The temple, sunk between the brow's end and the hair.
+            float temple = Gauss((au - 0.86f) / 0.16f) * Gauss((q.Y + 0.32f) / 0.26f);
+            k *= 1 - temple * (0.34f + 0.2f * s.Gaunt + 0.1f * s.Hollow - 0.14f * s.Fat);
+            // The hollow under the cheekbone, running from the ear toward the mouth: every grown face has a little.
+            float cheek = Gauss(SegD(pq, new Vector2(0.74f, (0.3f + 0.1f * s.CheekY) * fl0), new Vector2(0.4f, 0.64f * fl0)) / 0.11f);
+            k *= 1 - cheek * Math.Clamp(0.28f + 0.22f * s.Hollow + 0.2f * s.Gaunt - 0.18f * s.Fat + 0.06f * s.CheekBone, 0.08f, 0.6f);
+            // The bone above it takes the light: a ridge from the eye's outer corner out to the ear.
+            float bone = Gauss(SegD(pq, new Vector2(s.EyeSep + 0.1f, s.EyeY + 0.17f * fl0), new Vector2(0.78f, (0.18f + 0.08f * s.CheekY) * fl0)) / 0.07f);
+            k *= 1 + bone * 0.1f * lit;
+            // The corners of the mouth turn in, and the flesh beside the chin.
+            float mY0 = s.MouthY * fl0;
+            k *= 1 - 0.3f * Gauss(Vector2.Distance(pq, new Vector2(0.3f * s.MouthW + 0.05f, mY0 + 0.01f)) / 0.08f);
+            k *= 1 - 0.18f * Gauss((ax - 0.36f) / 0.12f) * Gauss((q.Y - 0.9f * fl0) / 0.14f);
+            // The brow's ridge, over the socket, catches the light.
+            k *= 1 + 0.08f * lit * Gauss((q.Y - (s.EyeY - s.EyeH - 0.2f)) / 0.07f) * Gauss(ax / 0.55f) * (0.6f + 0.6f * s.BrowRidge);
+            return MathF.Min(1.08f, k);
         }
 
         void SkinPx(ref Px p, byte m, float v, float baseL, float ty0, float tp0, float X, float Y)
@@ -406,6 +458,10 @@ public static class Sitters
             float v = dd > 0.08f ? 1f : dd > -0.03f ? Look.HalfLight : Look.Shadow;
             v = v * (rig.KeyK * 0.85f + 0.15f) + rig.Amb * 0.3f;
             v *= 0.35f + 0.65f * Look.Smooth((H - oy) / scale + 0.4f, shY + 0.6f, Y);
+            // A column and a drum are round: their sides turn from the eye and darken before the edge.
+            float across = MathF.Abs(X - (neck ? -0.15f : -0.3f) * bsn) / MathF.Max(0.05f, a0 * MathF.Abs(bc) + f0 * MathF.Abs(bsn) * 0.5f);
+            float face = MathF.Sqrt(MathF.Max(0, 1 - MathF.Min(1, across) * MathF.Min(1, across)));
+            v *= neck ? 0.45f + 0.55f * Look.Smooth(0f, 0.75f, face) : 0.62f + 0.38f * Look.Smooth(0f, 0.6f, face);
             plane[i] = v;
             SkinPx(ref p, mBody, v, skinL * 0.92f, skinY, skinP, X, Y);
         }, RBody);
@@ -448,6 +504,7 @@ public static class Sitters
         {
             var (l, rr) = hr.Edges(Y);
             float v = PlaneAt(X, Y, l, rr);
+            v *= Relief(X, Y, v);
             // Under the jaw the form faces down, away from a light above.
             if (fromAbove && Y > 0.92f * s.FaceLen && MathF.Min(X - l, rr - X) < 0.18f) v *= 0.8f;
             plane[i] = v;
@@ -771,11 +828,12 @@ public static class Sitters
                 f.Reg[i] = RBeard;
             });
 
-        // ── 10. The jaw's shadow on the throat ──
-        if (fromAbove)
+        // ── 10. The jaw's shadow on the throat: cast from a light above, and under any light the throat is
+        // tucked in under the jaw, where little light reaches ──
         {
-            int reach = (int)((0.16f + 0.3f * (1 - MathF.Abs(key.Z))) * scale * Canvas.S);
-            int shift = (int)(-key.X * 0.15f * scale * Canvas.S);
+            int reach = (int)((fromAbove ? 0.16f + 0.3f * (1 - MathF.Abs(key.Z)) : 0.14f) * scale * Canvas.S);
+            int shift = fromAbove ? (int)(-key.X * 0.15f * scale * Canvas.S) : 0;
+            float jawK = fromAbove ? 0.66f : 0.42f;
             for (int px = 0; px < PW; px++)
             {
                 int low = -1;
@@ -787,7 +845,7 @@ public static class Sitters
                     int i = py * PW + px;
                     if (f.Reg[i] != RBody) continue;
                     float t = (py - low) / (float)reach;
-                    float dark = 0.6f * (1 - Look.Smooth(0.35f, 1f, t + 0.25f * (nz.Fbm(px * 0.05f, py * 0.02f, 2) - 0.5f)));
+                    float dark = jawK * (1 - Look.Smooth(0.35f, 1f, t + 0.25f * (nz.Fbm(px * 0.05f, py * 0.02f, 2) - 0.5f)));
                     c.Px[i].L *= 1 - dark; c.Px[i].P = MathF.Min(1, c.Px[i].P + 0.1f * dark);
                 }
             }
@@ -847,22 +905,39 @@ public static class Sitters
                 foreach (var cur in Curtains(hr, hair, yaw, nz, hs))
                     f.Fill(cur, null, (int i, float X, float Y, ref Px p) => { HairPx(i, X, Y, mHair, 0.92f, true); }, RCurtain);
 
-            // The hair's shadow on the brow under it.
-            if (fromAbove)
+            // The hair's shadow on the brow under it, cast from a light above and, under any light, the skin
+            // tucked under the hair's mass; and the same beside a curtain hanging past the cheek.
             {
-                int reach = (int)(0.09f * scale * Canvas.S);
-                for (int px = 0; px < PW; px++)
-                {
-                    int run = 0;
-                    for (int py = 0; py < PH; py++)
+                int reach = (int)((fromAbove ? 0.13f : 0.08f) * scale * Canvas.S), side = (int)(0.07f * scale * Canvas.S);
+                float hk = fromAbove ? 0.58f : 0.38f;
+                bool Skin(byte rg) => rg is RHead or RNose or REye or REar;
+                if (reach > 0)
+                    for (int px = 0; px < PW; px++)
                     {
-                        int i = py * PW + px;
-                        byte rg = f.Reg[i];
-                        if (rg is RCap or RCurtain) { run = reach; continue; }
-                        if (run > 0 && rg is RHead or RNose or REye or REar) { c.Px[i].L *= 0.55f; run--; }
-                        else run = 0;
+                        int run = 0;
+                        for (int py = 0; py < PH; py++)
+                        {
+                            int i = py * PW + px;
+                            byte rg = f.Reg[i];
+                            if (rg is RCap or RCurtain) { run = reach; continue; }
+                            if (run > 0 && Skin(rg)) { c.Px[i].L *= 1 - hk * MathF.Pow(run / (float)reach, 1.4f); run--; }
+                            else run = 0;
+                        }
                     }
-                }
+                if (side > 0)
+                    for (int py = 0; py < PH; py++)
+                        for (int dir = -1; dir <= 1; dir += 2)
+                        {
+                            int run = 0;
+                            for (int q = 0; q < PW; q++)
+                            {
+                                int px = dir > 0 ? q : PW - 1 - q, i = py * PW + px;
+                                byte rg = f.Reg[i];
+                                if (rg is RCurtain) { run = side; continue; }
+                                if (run > 0 && Skin(rg)) { c.Px[i].L *= 1 - 0.4f * MathF.Pow(run / (float)side, 1.4f); run--; }
+                                else run = 0;
+                            }
+                        }
             }
 
             // Hair coming loose past its outline.

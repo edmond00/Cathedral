@@ -13,7 +13,9 @@ public enum HairShape { Curly, Wavy, Straight }
 public enum EyeShape { Slanted, Round, Almond }
 /// <summary>The cast of a face, drawn from the seed: the proportions the ordinary variation plays around.</summary>
 public enum Visage { Oval, Long, Round, Square, Heart, Pear, Diamond, Narrow, Moon, Wedge }
-/// <summary>How much of the picture the sitter fills: a small figure in its ground, down to a face cut by the frame.</summary>
+/// <summary>How much of the picture the sitter fills: a small figure in its ground, down to a face cut by the frame.
+/// <see cref="Shot.Extreme"/> is never drawn from a seed: cut down to an eye and a mouth, a face was no longer
+/// read as one. Only tools/portrait_art forces it (<see cref="Overrides.Shot"/>).</summary>
 public enum Shot { Distant, Half, Bust, Close, Extreme }
 
 /// <summary>What a player (or the game) says of a person: the seven arguments of the human generator.</summary>
@@ -124,11 +126,13 @@ public sealed class Genome
                 : bk < 0.84f ? form.R(0.35f, 0.7f) : form.R(0.75f, 1f);
         g.Spread = form.Chance(0.3f) ? form.R(1.5f, 2.1f) : form.R(0.9f, 1.4f);
         int sk = form.I(0, 100);
-        g.Shot = sk < 14 ? Shot.Distant : sk < 30 ? Shot.Half : sk < 60 ? Shot.Bust : sk < 85 ? Shot.Close : Shot.Extreme;
+        // A close shot stops short of cutting the brow and the chin: the head is still a head. What was an
+        // extreme close-up (85 and over) is a close shot, its draw kept so that no other seed's face moves.
+        g.Shot = sk < 14 ? Shot.Distant : sk < 30 ? Shot.Half : sk < 60 ? Shot.Bust : Shot.Close;
         g.ShotK = g.Shot switch
         {
-            Shot.Distant => form.R(0.48f, 0.6f), Shot.Half => form.R(0.7f, 0.8f), Shot.Close => form.R(1.22f, 1.38f),
-            Shot.Extreme => form.R(1.7f, 1.95f), _ => 1f,
+            Shot.Distant => form.R(0.48f, 0.6f), Shot.Half => form.R(0.7f, 0.8f), Shot.Close => form.R(1.1f, 1.22f),
+            _ => 1f,
         };
         g.Lean = form.Chance(0.14f) ? (form.Chance(0.5f) ? 1 : -1) * form.R(0.14f, 0.24f) : 0;
         return g;

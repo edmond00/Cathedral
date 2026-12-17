@@ -106,11 +106,13 @@ public static class Look
     /// How gloomy a portrait is, past every picture's own darkness: the mid tones sunk further, the corners
     /// gone into the dark, no light drawn at full strength, and the gold and the purple a little muted.
     /// A face is seen in a dim room, not under a lamp. The ceiling sits well under white because the game's
-    /// glow and dither lift a face's whites on screen past what the art holds.
+    /// glow and dither lift a face's whites on screen past what the art holds. Burn is the share of the
+    /// picture let go to white before the rest is stretched: the 3 to 7% the area pictures allow is the whole
+    /// lit side of a face, which then came out one flat value and lost its modelling.
     /// </summary>
     public static class Gloom
     {
-        public const float Darkness = 1f, Vignette = 0.9f, Ceiling = 0.64f, Muted = 0.3f;
+        public const float Darkness = 1f, Vignette = 0.9f, Ceiling = 0.64f, Muted = 0.3f, Burn = 0.01f;
     }
 
     /// <summary>A face's three planes of light, the lit one at 1: the half-light and the shadow, deep enough
@@ -122,6 +124,7 @@ public static class Look
         GlitchBands = r.I(0, 3), Corrupt = 0.005f, Scan = 0.9f, Tear = 0.3f, Dropout = 0.012f, BgLevel = 0.32f, Sharpen = Overrides.Sharpen,
         Darkness = Overrides.Darkness ?? Gloom.Darkness, Vignette = Overrides.Vignette ?? Gloom.Vignette,
         Ceiling = Overrides.Ceiling ?? Gloom.Ceiling, Muted = Overrides.Muted ?? Gloom.Muted,
+        Burn = Overrides.Burn ?? Gloom.Burn,
     };
 
     // ── Glyph ramps, dark to light. Every glyph is in DejaVu Sans Mono. ──

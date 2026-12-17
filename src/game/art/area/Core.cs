@@ -381,6 +381,10 @@ public static class Converter
         public float Ceiling = 1f;
         /// <summary>How much of the gold and the purple is taken out, 0 to 1: a muted picture leans to grey.</summary>
         public float Muted;
+        /// <summary>The share of the picture the auto-levels let burn to white, in place of the 3 to 7% every
+        /// picture allows. A picture whose lights are one broad form (a face) sets it low, or the whole form
+        /// burns to one flat value and its modelling is lost.</summary>
+        public float? Burn;
     }
 
     /// <summary>How hard the picture is pushed apart, 0 to 1: a deeper black point and an S-curve on the
@@ -404,7 +408,7 @@ public static class Converter
         Span<int> count = stackalloc int[256];
         Span<float> lumBy = stackalloc float[256];
 
-        Levels(c, kC);
+        Levels(c, kC, grit.Burn);
         // Cell luminance and its local average: the difference sharpens edges (an unsharp mask),
         // so shapes read at a glance instead of dissolving into even texture.
         var cellL = new float[W * H];
@@ -590,14 +594,14 @@ public static class Converter
 
     /// <summary>Auto-levels: stretch the painted luminance to use the full ramp. A dark scene keeps a
     /// lower ceiling, so night stays night.</summary>
-    static void Levels(Canvas c, float k = 0)
+    static void Levels(Canvas c, float k = 0, float? burn = null)
     {
         var hist = new int[256];
         foreach (ref readonly var p in c.Px.AsSpan()) hist[Math.Clamp((int)(p.L * 255), 0, 255)]++;
         int total = c.Px.Length, acc = 0, lo = 0, hi = 255;
         for (int i = 0; i < 256; i++) { acc += hist[i]; if (acc >= total * (0.02f + 0.04f * k)) { lo = i; break; } }
         acc = 0;
-        for (int i = 255; i >= 0; i--) { acc += hist[i]; if (acc >= total * (0.03f + 0.04f * k)) { hi = i; break; } }
+        for (int i = 255; i >= 0; i--) { acc += hist[i]; if (acc >= total * (burn ?? 0.03f + 0.04f * k)) { hi = i; break; } }
         // The black point is capped: a scene with no shadow in it (a bright meadow) keeps its middle
         // tones instead of having its darkest grass stretched to black.
         float flo = MathF.Min(lo / 255f, 0.08f + 0.08f * k), fhi = MathF.Max(hi / 255f, flo + 0.05f);
