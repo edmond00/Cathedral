@@ -13,9 +13,18 @@ using Cathedral.Game.PortraitArt;
 //
 // Switches for comparing the flat sitter with and without what the second pass added:
 //   PA_OFF=grain,glitch,frame,quirks,invert,strange   turn those off (strange: the seeded uncanny touches)
-//   PA_FRAME=PointedArch|RoundArch|Trefoil|Tondo|Quatrefoil|Border|Legend|None   force a frame
+//   PA_FRAME=<Frame>   force a frame (PointedArch, RoundArch, Trefoil, Tondo, Quatrefoil, Border, Legend, Lozenge,
+//                      Oval, Initial, Torn, Thorns, Parapet, None)
 //   PA_QUIRK=Teeth+UnevenEyes   force these small wrongnesses (Quirk enum) in place of the drawn ones
 //   RENDER=sculpt   the earlier shaded generator
+// Switches for the third pass, the variety between sitters:
+//   PA_FACE=<Visage>   the face's cast (Oval, Long, Round, Square, Heart, Pear, Diamond, Narrow, Moon, Wedge)
+//   PA_BUILD=<-1..1>   gaunt (-1) to fat (1)
+//   PA_SHOT=<Shot>     how much of the picture the sitter fills (Distant, Half, Bust, Close, Extreme)
+//   PA_BACK=<Backdrop.Kind>   force a ground (the ten earlier ones, and Landscape, Damask, Diaper, Glory,
+//                      Thicket, Ossuary, Pyre, Millefleur)
+//   PA_SPREAD=<float>  how far each sitter's proportions stray from the cast's (1 is the usual, 2 the extreme)
+//   PA_YAW=<float>     turn the head (0 faces the viewer; the drawn range is about -0.6 to 0.6)
 
 string mode = args.Length > 0 ? args[0] : "human";
 string outPath = args.Length > 1 ? args[1] : "portraits.json";

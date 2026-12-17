@@ -11,6 +11,10 @@ public enum EyeColor { Black, Mauve, Golden, Yellow, Purple }
 public enum HairColor { Bronze, White, Grey, Black, Blond }
 public enum HairShape { Curly, Wavy, Straight }
 public enum EyeShape { Slanted, Round, Almond }
+/// <summary>The cast of a face, drawn from the seed: the proportions the ordinary variation plays around.</summary>
+public enum Visage { Oval, Long, Round, Square, Heart, Pear, Diamond, Narrow, Moon, Wedge }
+/// <summary>How much of the picture the sitter fills: a small figure in its ground, down to a face cut by the frame.</summary>
+public enum Shot { Distant, Half, Bust, Close, Extreme }
 
 /// <summary>What a player (or the game) says of a person: the seven arguments of the human generator.</summary>
 public sealed record HumanArgs(Sex Sex, AgeBand Age, SkinColor Skin, EyeColor Eyes, HairColor Hair, HairShape HairShape, EyeShape EyeShape)
@@ -48,6 +52,11 @@ public sealed class Genome
     public bool CastShadow;
     public readonly List<string> Uncanny = new();
     public Vector2 MoleAt;
+    // The second pass on variety: a cast of face, a build from gaunt (-1) to fat (+1), how far the ordinary
+    // proportions stray, how much of the picture the sitter fills, a head leant hard to one side.
+    public Visage Face;
+    public float Build, Spread, ShotK, Lean;
+    public Shot Shot;
 
     static readonly string[] Strange =
     {
@@ -104,6 +113,24 @@ public sealed class Genome
             string s = Strange[show.I(0, Strange.Length)];
             if (!g.Uncanny.Contains(s)) g.Uncanny.Add(s);
         }
+
+        // A stream of its own, so everything above stays what it was for every seed.
+        var form = new Rng(seed * 0x165667B1u ^ 0x5D2F3u);
+        int fk = form.I(0, 100);
+        g.Face = fk < 16 ? Visage.Oval : fk < 26 ? Visage.Long : fk < 36 ? Visage.Round : fk < 45 ? Visage.Square : fk < 55 ? Visage.Heart
+               : fk < 64 ? Visage.Pear : fk < 73 ? Visage.Diamond : fk < 82 ? Visage.Narrow : fk < 91 ? Visage.Moon : Visage.Wedge;
+        float bk = form.F();
+        g.Build = bk < 0.13f ? -form.R(0.75f, 1f) : bk < 0.3f ? -form.R(0.3f, 0.7f) : bk < 0.64f ? form.R(-0.25f, 0.25f)
+                : bk < 0.84f ? form.R(0.35f, 0.7f) : form.R(0.75f, 1f);
+        g.Spread = form.Chance(0.3f) ? form.R(1.5f, 2.1f) : form.R(0.9f, 1.4f);
+        int sk = form.I(0, 100);
+        g.Shot = sk < 14 ? Shot.Distant : sk < 30 ? Shot.Half : sk < 60 ? Shot.Bust : sk < 85 ? Shot.Close : Shot.Extreme;
+        g.ShotK = g.Shot switch
+        {
+            Shot.Distant => form.R(0.48f, 0.6f), Shot.Half => form.R(0.7f, 0.8f), Shot.Close => form.R(1.22f, 1.38f),
+            Shot.Extreme => form.R(1.7f, 1.95f), _ => 1f,
+        };
+        g.Lean = form.Chance(0.14f) ? (form.Chance(0.5f) ? 1 : -1) * form.R(0.14f, 0.24f) : 0;
         return g;
     }
 
@@ -118,8 +145,28 @@ public sealed class Shape
     public float NoseLen, NoseW, NoseProj, TipDrop, Hump, MouthW, LipU, LipL, MouthY, Corner, Open;
     public float EarS, NeckLen, NeckW, ShoulderW, Jowl, Hollow, Wrinkle, Spots, Recede, Bald, Thin, Grey, Adam;
     public float BrowThick, BrowArch, BrowLift, Lash, Age;
-    /// <summary>Where the neck meets the line of the shoulders, at the side.</summary>
-    public float ShY => 1.12f + 0.42f * NeckLen;
+    /// <summary>The width of the face under the cheekbones, as a factor; the flesh of a fat face and the hollows of a gaunt one, 0..1.</summary>
+    public float MidW = 1, Fat, Gaunt, CheekOut;
+    /// <summary>Where the neck meets the line of the shoulders, at the side: lower under a long face, so it keeps its neck.</summary>
+    public float ShY => 1.12f + 0.42f * NeckLen + 1.2f * (FaceLen - 1f);
+
+    /// <summary>What each cast of face moves, before the seed's own proportions are laid over it.</summary>
+    readonly record struct Cast(float CranW = 0, float CranH = 0, float FaceLen = 0, float Jaw = 0, float Chin = 0, float ChinLen = 0,
+        float CheekBone = 0, float CheekOut = 0, float Mid = 0, float Eye = 0, float Nose = 0, float Mouth = 0, float EyeSep = 0);
+
+    static Cast CastOf(Visage v) => v switch
+    {
+        Visage.Long => new(CranW: -0.06f, CranH: 0.08f, FaceLen: 0.2f, Jaw: -0.07f, Mid: -0.07f, Nose: 0.12f),
+        Visage.Round => new(CranW: 0.08f, FaceLen: -0.15f, Jaw: 0.16f, Chin: 0.1f, ChinLen: -0.2f, Mid: 0.13f, Eye: 0.01f),
+        Visage.Square => new(CranW: 0.03f, FaceLen: 0.03f, Jaw: 0.22f, Chin: 0.2f, ChinLen: -0.1f, Mid: 0.07f),
+        Visage.Heart => new(CranW: 0.08f, CranH: 0.05f, Jaw: -0.2f, Chin: -0.16f, ChinLen: 0.2f, CheekBone: 0.18f, CheekOut: 0.04f, Mid: -0.08f),
+        Visage.Pear => new(CranW: -0.12f, CranH: -0.08f, FaceLen: 0.03f, Jaw: 0.25f, Chin: 0.12f, Mid: 0.14f),
+        Visage.Diamond => new(CranW: -0.12f, Jaw: -0.15f, Chin: -0.12f, ChinLen: 0.14f, CheekBone: 0.3f, CheekOut: 0.13f, Mid: -0.02f),
+        Visage.Narrow => new(CranW: -0.15f, CranH: 0.06f, FaceLen: 0.28f, Jaw: -0.2f, Chin: -0.08f, Mid: -0.16f, Nose: 0.2f, EyeSep: -0.035f),
+        Visage.Moon => new(CranW: 0.1f, FaceLen: -0.18f, Jaw: 0.26f, Chin: 0.14f, ChinLen: -0.15f, Mid: 0.2f, Eye: -0.03f, Nose: -0.15f, Mouth: -0.22f),
+        Visage.Wedge => new(CranW: 0.1f, CranH: 0.25f, FaceLen: -0.12f, Jaw: -0.18f, Chin: -0.1f, Eye: 0.025f, Nose: -0.12f, Mouth: -0.16f),
+        _ => default,
+    };
 
     public static Shape Of(Genome g, HumanArgs a)
     {
@@ -127,48 +174,55 @@ public sealed class Shape
         float age = a.AgeValue;
         float y = 1 - Look.Smooth(0.05f, 0.45f, age), o = Look.Smooth(0.5f, 1f, age);
         var s = new Shape { Age = age };
-        s.CranW = 0.93f + 0.04f * g.CranW;
-        s.CranH = 1.06f + 0.05f * g.CranH + 0.04f * g.Forehead;
-        s.FaceLen = (m ? 1.04f : 0.97f) + 0.06f * g.FaceLen - 0.06f * y + 0.03f * o;
-        s.JawW = (m ? 0.82f : 0.7f) + 0.07f * g.Jaw - 0.03f * y + 0.03f * o;
-        s.ChinW = (m ? 0.34f : 0.29f) + 0.05f * g.Chin;
-        s.ChinLen = (m ? 1.05f : 0.95f) + 0.08f * g.ChinLen;
-        s.CheekFull = 1 + 0.1f * g.Fat + 0.15f * y - 0.3f * o;
+        var v = CastOf(g.Face);
+        float z = g.Spread;                                              // how far this face strays from the common run
+        float fat = Look.Smooth(0.15f, 1f, g.Build), gaunt = Look.Smooth(0.15f, 1f, -g.Build);
+        s.Fat = fat; s.Gaunt = gaunt;
+        s.MidW = 1 + v.Mid;
+        s.CheekOut = v.CheekOut;
+        s.CranW = 0.93f + 0.04f * z * g.CranW + v.CranW;
+        s.CranH = 1.06f + (0.05f * g.CranH + 0.04f * g.Forehead) * z + v.CranH;
+        s.FaceLen = (m ? 1.04f : 0.97f) + 0.06f * z * g.FaceLen - 0.06f * y + 0.03f * o + v.FaceLen;
+        s.JawW = MathF.Max(0.44f, (m ? 0.82f : 0.7f) + 0.07f * z * g.Jaw - 0.03f * y + 0.03f * o + v.Jaw);
+        s.ChinW = MathF.Max(0.11f, (m ? 0.34f : 0.29f) + 0.05f * z * g.Chin + v.Chin);
+        s.ChinLen = (m ? 1.05f : 0.95f) + 0.08f * z * g.ChinLen + v.ChinLen;
+        s.CheekFull = 1 + 0.1f * g.Fat + 0.15f * y - 0.3f * o + 0.35f * fat;
         s.CheekY = 0.03f * g.CheekY;
-        s.CheekBone = 0.95f + 0.15f * g.Cheek;
+        s.CheekBone = 0.95f + 0.15f * z * g.Cheek + v.CheekBone + 0.12f * gaunt;
         s.BrowRidge = (m ? 0.15f : 0.07f) + 0.04f * g.Brow + 0.02f * o;
 
-        s.EyeSep = 0.37f + 0.025f * g.EyeSep + (g.Has("wide-set eyes") ? 0.05f : 0);
-        s.EyeW = (m ? 0.215f : 0.232f) * (Humans.Style == "organic" ? 0.9f : 1f) + 0.018f * g.EyeSize + 0.012f * y + (g.Has("wide-set eyes") ? 0.015f : 0);
+        s.EyeSep = 0.37f + 0.025f * z * g.EyeSep + (g.Has("wide-set eyes") ? 0.05f : 0) + v.EyeSep;
+        s.EyeW = ((m ? 0.215f : 0.232f) * (Humans.Style == "organic" ? 0.9f : 1f) + 0.018f * z * g.EyeSize + 0.012f * y + (g.Has("wide-set eyes") ? 0.015f : 0) + v.Eye)
+                 * (1 - 0.07f * fat);
         float h = a.EyeShape switch { EyeShape.Round => 0.125f, EyeShape.Almond => 0.095f, _ => 0.08f };
-        s.EyeH = h * (1 + 0.1f * g.EyeSize + 0.12f * y - 0.18f * o);
-        s.EyeY = 0.02f + 0.025f * g.EyeY;
+        s.EyeH = h * (1 + 0.1f * z * g.EyeSize + 0.12f * y - 0.18f * o) * (1 - 0.3f * fat);
+        s.EyeY = 0.02f + 0.025f * z * g.EyeY;
         s.Tilt = a.EyeShape switch { EyeShape.Slanted => 0.24f + 0.05f * g.Tilt, EyeShape.Almond => 0.08f + 0.05f * g.Tilt, _ => 0.02f * g.Tilt } - 0.05f * o;
         s.LowerK = a.EyeShape switch { EyeShape.Round => 0.85f, EyeShape.Almond => 0.55f, _ => 0.45f };
         s.Skew = a.EyeShape switch { EyeShape.Round => 0, EyeShape.Almond => -0.22f, _ => 0.15f };
         s.Epicanthus = a.EyeShape == EyeShape.Slanted ? 0.55f : 0;
         s.Hood = 0.55f * o;
-        s.Bags = o;
+        s.Bags = MathF.Max(o, 0.45f * fat);
         s.IrisK = g.ScleralShow ? 0.78f : 1.02f;
 
-        s.NoseLen = (m ? 1.05f : 0.95f) + 0.08f * g.NoseLen - 0.08f * y + 0.08f * o;
-        s.NoseW = (m ? 1.05f : 0.9f) + 0.12f * g.NoseW - 0.06f * y + 0.08f * o;
-        s.NoseProj = 0.05f * g.NoseProj - 0.03f * y;
+        s.NoseLen = (m ? 1.05f : 0.95f) + 0.08f * z * g.NoseLen - 0.08f * y + 0.08f * o + v.Nose;
+        s.NoseW = (m ? 1.05f : 0.9f) + 0.12f * z * g.NoseW - 0.06f * y + 0.08f * o + 0.1f * fat;
+        s.NoseProj = 0.05f * z * g.NoseProj - 0.03f * y;
         s.TipDrop = 0.04f * o;
-        s.Hump = MathF.Max(0, g.NoseHump) * (m ? 0.05f : 0.03f);
-        s.MouthW = 1.1f + 0.1f * g.MouthW;
-        s.LipU = ((m ? 0.9f : 1.15f) + 0.2f * g.LipU) * (1 + 0.1f * y - 0.4f * o);
-        s.LipL = ((m ? 1.0f : 1.2f) + 0.2f * g.LipL) * (1 + 0.1f * y - 0.35f * o);
-        s.MouthY = 0.66f + 0.03f * g.MouthY;
+        s.Hump = MathF.Max(0, g.NoseHump) * (m ? 0.05f : 0.03f) * z;
+        s.MouthW = 1.1f + 0.1f * z * g.MouthW + v.Mouth;
+        s.LipU = ((m ? 0.9f : 1.15f) + 0.2f * z * g.LipU) * (1 + 0.1f * y - 0.4f * o) * (1 - 0.3f * gaunt);
+        s.LipL = ((m ? 1.0f : 1.2f) + 0.2f * z * g.LipL) * (1 + 0.1f * y - 0.35f * o) * (1 - 0.25f * gaunt);
+        s.MouthY = 0.66f + 0.03f * z * g.MouthY;
         s.Corner = -0.025f * o + (g.Expr == 1 ? 0.025f : 0);
         s.Open = g.Expr == 2 ? 0.035f : 0;
 
-        s.EarS = 1 + 0.12f * g.Ear + 0.15f * o;
-        s.NeckLen = 0.92f + 0.08f * g.NeckLen - 0.05f * o;
-        s.NeckW = (m ? 1.32f : 1.08f) + 0.06f * g.NeckW;
-        s.ShoulderW = (m ? 1.12f : 0.95f) + 0.07f * g.Shoulder;
-        s.Jowl = o;
-        s.Hollow = o;
+        s.EarS = 1 + 0.12f * z * g.Ear + 0.15f * o;
+        s.NeckLen = 0.92f + 0.08f * g.NeckLen - 0.05f * o - 0.3f * fat + 0.08f * gaunt;
+        s.NeckW = ((m ? 1.32f : 1.08f) + 0.06f * g.NeckW) * (1 + 0.85f * fat - 0.3f * gaunt);
+        s.ShoulderW = (m ? 1.12f : 0.95f) + 0.07f * g.Shoulder + 0.24f * fat - 0.1f * gaunt;
+        s.Jowl = MathF.Max(o, 0.7f * fat);
+        s.Hollow = MathF.Max(o, 0.9f * gaunt);
         s.Wrinkle = Look.Smooth(0.3f, 1f, age);
         s.Spots = o;
         s.Recede = (m ? 0.18f * (1 + 0.6f * g.Bald) : 0.04f) * Look.Smooth(0.25f, 1f, age);

@@ -12,15 +12,24 @@ public static class Backdrop
     /// <summary>Gold leaf: a little denser than the gilt of a frame's dots, so it reads as a laid surface.</summary>
     static readonly string[] LeafGround = { " ", ".", "·", ":", "=", "≡", "▒" };
 
-    public enum Kind { Void, Nimbus, Palimpsest, Drape, Stone, Niche, Smoke, Gilt, Vault, Glass }
+    public enum Kind { Void, Nimbus, Palimpsest, Drape, Stone, Niche, Smoke, Gilt, Vault, Glass, Landscape, Damask, Diaper, Glory, Thicket, Ossuary, Pyre, Millefleur }
+
+    /// <summary>How often each ground is drawn, in hundredths.</summary>
+    static readonly (Kind kind, int w)[] Weights =
+    {
+        (Kind.Stone, 8), (Kind.Niche, 7), (Kind.Smoke, 6), (Kind.Palimpsest, 5), (Kind.Drape, 5), (Kind.Void, 4), (Kind.Nimbus, 6),
+        (Kind.Gilt, 8), (Kind.Vault, 5), (Kind.Glass, 5), (Kind.Landscape, 9), (Kind.Damask, 6), (Kind.Diaper, 5), (Kind.Glory, 5),
+        (Kind.Thicket, 5), (Kind.Ossuary, 4), (Kind.Pyre, 4), (Kind.Millefleur, 3),
+    };
 
     /// <summary>The grounds of old painted portraits: a wall, a niche, smoke, an older text, a halo; gold leaf
-    /// tooled round a punched halo, a vault of stars, a window of stained glass.</summary>
+    /// tooled round a punched halo, a vault of stars, a window of stained glass; a country behind, a cloth of
+    /// honour, an illuminated diaper, a glory, a thicket, a charnel wall, a pyre, a millefleur.</summary>
     public static Kind Pick(Rng r)
     {
         int k = r.I(0, 100);
-        return k < 14 ? Kind.Stone : k < 25 ? Kind.Niche : k < 36 ? Kind.Smoke : k < 45 ? Kind.Palimpsest : k < 53 ? Kind.Drape
-             : k < 60 ? Kind.Void : k < 70 ? Kind.Nimbus : k < 84 ? Kind.Gilt : k < 92 ? Kind.Vault : Kind.Glass;
+        foreach (var (kind, w) in Weights) { if (k < w) return kind; k -= w; }
+        return Kind.Stone;
     }
 
     static readonly string[] Stars = { " ", " ", ".", "·", ":", "+", "*" };
@@ -279,6 +288,14 @@ public static class Backdrop
                 });
                 break;
             }
+            case Kind.Landscape: Grounds.Landscape(c, r, hx, hy, hr, hue); break;
+            case Kind.Damask: Grounds.Damask(c, r, hx, hy, hr, hue); break;
+            case Kind.Diaper: Grounds.Diaper(c, r, hx, hy, hr, hue); break;
+            case Kind.Glory: Grounds.Glory(c, r, hx, hy, hr, hue); break;
+            case Kind.Thicket: Grounds.Thicket(c, r, hx, hy, hr, hue); break;
+            case Kind.Ossuary: Grounds.Ossuary(c, r, hx, hy, hr, hue); break;
+            case Kind.Pyre: Grounds.Pyre(c, r, hx, hy, hr, hue); break;
+            case Kind.Millefleur: Grounds.Millefleur(c, r, hx, hy, hr, hue); break;
             default: // Smoke
             {
                 // Smoke drifting up through the dark, lit from below by a fire out of the frame; sparks.

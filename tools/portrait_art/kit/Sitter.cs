@@ -18,9 +18,9 @@ public sealed class HeadRings
     public HeadRings(Shape s, float yaw)
     {
         Cos = MathF.Cos(yaw); Sin = MathF.Sin(yaw);
-        float cw = s.CranW, fl = s.FaceLen, jaw = s.JawW, chin = s.ChinW, hol = s.Hollow, jowl = s.Jowl;
+        float cw = s.CranW, fl = s.FaceLen, jaw = s.JawW, chin = s.ChinW, hol = s.Hollow, jowl = s.Jowl, fat = s.Fat, gaunt = s.Gaunt;
         Crown = -0.4f - 1.02f * s.CranH;
-        ChinY = 1.2f * fl * (0.97f + 0.03f * s.ChinLen);
+        ChinY = 1.2f * fl * (0.97f + 0.03f * s.ChinLen) + 0.07f * fat;
         var rows = new (float y, float a, float f, float b, float z)[]
         {
             (Crown, 0.02f, 0.35f, 0.4f, -0.12f),
@@ -29,16 +29,20 @@ public sealed class HeadRings
             (Crown + 0.45f, 0.83f * cw, 0.9f, 1.02f, -0.12f),
             (-0.75f, 0.95f * cw, 0.98f, 1.1f, -0.12f),
             (-0.42f, 0.99f * cw, 1.02f, 1.1f, -0.12f),
-            (-0.2f, (0.95f - 0.05f * hol) * cw, 1.08f, 1.02f, -0.12f),
+            (-0.2f, (0.95f - 0.05f * hol - 0.05f * gaunt) * cw, 1.08f, 1.02f, -0.12f),
             (-0.02f, (0.93f - 0.04f * hol) * cw, 1.0f, 0.95f, -0.1f),
-            (0.12f * fl, cw * (0.86f + 0.09f * s.CheekBone), 1.0f, 0.85f, -0.1f),
-            (0.36f * fl, 0.8f + 0.07f * (s.CheekFull - 1) - 0.03f * hol, 1.0f, 0.68f, -0.08f),
-            (0.62f * fl, s.JawW + 0.05f * jowl, 0.93f, 0.5f, -0.08f),
-            (0.86f * fl, 0.5f * (jaw + chin) + 0.07f * jowl, 0.92f, 0.38f, -0.04f),
-            (1.04f * fl, chin + 0.04f, 0.9f, 0.32f, 0f),
-            (MathF.Min(1.14f * fl, ChinY - 0.03f), chin * 0.7f, 0.82f, 0.3f, 0f),
-            (ChinY, 0.04f, 0.7f, 0.3f, 0f),
+            (0.12f * fl, cw * (0.86f + 0.09f * s.CheekBone) + s.CheekOut + 0.12f * fat - 0.03f * gaunt, 1.0f, 0.85f, -0.1f),
+            // Under the cheekbone: the cast's width, the hollow of a gaunt face, the flesh of a fat one.
+            (0.36f * fl, (0.8f + 0.07f * (s.CheekFull - 1) - 0.03f * hol - 0.2f * gaunt) * s.MidW + 0.28f * fat, 1.0f, 0.68f, -0.08f),
+            (0.62f * fl, s.JawW + 0.05f * jowl + 0.3f * fat - 0.1f * gaunt, 0.93f, 0.5f, -0.08f),
+            (0.86f * fl, 0.5f * (jaw + chin) + 0.07f * jowl + 0.32f * fat - 0.06f * gaunt, 0.92f, 0.38f, -0.04f),
+            (1.04f * fl, chin + 0.04f + 0.28f * fat, 0.9f, 0.32f, 0f),
+            (MathF.Min(1.14f * fl, ChinY - 0.03f), chin * 0.7f + 0.24f * fat, 0.82f, 0.3f, 0f),
+            (ChinY, 0.04f + 0.1f * fat, 0.7f, 0.3f, 0f),
         };
+        // A fat head is fuller all the way up, a gaunt one narrower: the skull a little, the face more.
+        for (int i = 0; i < rows.Length; i++)
+            rows[i].a *= rows[i].y < 0 ? 1 + 0.06f * fat - 0.03f * gaunt : 1 + 0.08f * fat - 0.07f * gaunt;
         _y = rows.Select(r => r.y).ToArray(); _a = rows.Select(r => r.a).ToArray();
         _f = rows.Select(r => r.f).ToArray(); _b = rows.Select(r => r.b).ToArray(); _z = rows.Select(r => r.z).ToArray();
     }
@@ -214,6 +218,18 @@ public static class Sitters
     public static Art Draw(HumanArgs a, uint seed, int W, int H, out string notes)
     {
         var g = Genome.Of(seed);
+        // Prototype switches for the variety pass: PA_FACE=<Visage>, PA_BUILD=<-1..1>, PA_SHOT=<Shot>, PA_BACK=<Backdrop.Kind>.
+        string Env(string n) => Environment.GetEnvironmentVariable(n);
+        if (!string.IsNullOrEmpty(Env("PA_FACE"))) g.Face = Enum.Parse<Visage>(Env("PA_FACE"));
+        if (!string.IsNullOrEmpty(Env("PA_BUILD"))) g.Build = float.Parse(Env("PA_BUILD"), System.Globalization.CultureInfo.InvariantCulture);
+        if (!string.IsNullOrEmpty(Env("PA_SHOT")))
+        {
+            g.Shot = Enum.Parse<Shot>(Env("PA_SHOT"));
+            g.ShotK = g.Shot switch { Shot.Distant => 0.54f, Shot.Half => 0.75f, Shot.Close => 1.3f, Shot.Extreme => 1.82f, _ => 1f };
+        }
+        if (!string.IsNullOrEmpty(Env("PA_BACK"))) g.Back = Enum.Parse<Backdrop.Kind>(Env("PA_BACK"));
+        if (!string.IsNullOrEmpty(Env("PA_SPREAD"))) g.Spread = float.Parse(Env("PA_SPREAD"), System.Globalization.CultureInfo.InvariantCulture);
+        if (!string.IsNullOrEmpty(Env("PA_YAW"))) g.Yaw = float.Parse(Env("PA_YAW"), System.Globalization.CultureInfo.InvariantCulture);
         var s = Shape.Of(g, a);
         // Prototype switches, to judge one addition at a time: PA_OFF=grain,glitch,frame,quirks,invert;
         // PA_FRAME=<Frame>; PA_QUIRK=<Quirk>+<Quirk>.
@@ -236,10 +252,18 @@ public static class Sitters
         // ── Composition: a turned head, set off-centre toward the side it faces away from ──
         float k = W / 80f;
         float yaw = Math.Clamp(g.Yaw * 1.1f, -0.68f, 0.68f);
-        float scale = (20f + 1.3f * g.ScaleK) * k * MathF.Min(1, H / 80f);
-        float ox = W / 2f - MathF.Sin(yaw) * 6 * k + g.OffX * 2 * k;
-        float oy = H * 0.43f + g.OffY * 1.5f * k;
-        var f = new Flat(c, ox, oy, scale, g.Roll * 0.8f);
+        // How much of the picture the sitter fills: from a small figure low in its ground to a face the frame cuts.
+        float scale = (20f + 1.3f * g.ScaleK) * k * MathF.Min(1, H / 80f) * g.ShotK;
+        float drift = g.Shot is Shot.Distant or Shot.Half ? 6f : g.Shot == Shot.Bust ? 2f : 1f;
+        float ox = W / 2f - MathF.Sin(yaw) * 6 * k * MathF.Min(1, g.ShotK) + g.OffX * drift * k;
+        float oy = g.Shot switch
+        {
+            Shot.Distant => H * 0.52f, Shot.Half => H * 0.47f, Shot.Close => H * 0.47f, Shot.Extreme => H * 0.41f, _ => H * 0.43f,
+        } + g.OffY * 1.5f * k;
+        var f = new Flat(c, ox, oy, scale, g.Roll * 0.8f + g.Lean);
+        info.Add($"{g.Face.ToString().ToLower()} face");
+        info.Add(g.Build < -0.6f ? "gaunt" : g.Build < -0.25f ? "lean" : g.Build > 0.6f ? "fat" : g.Build > 0.25f ? "stout" : "middling");
+        info.Add(g.Shot.ToString().ToLower() + (g.Lean != 0 ? " leaning" : ""));
         var hr = new HeadRings(s, yaw);
         var hair = HairPlan.Of(g, s, a);
         info.Add(hair.Name);
@@ -360,16 +384,17 @@ public static class Sitters
         float bt = yaw * 0.35f + g.BodyTurn, bc = MathF.Cos(bt), bsn = MathF.Sin(bt);
         Vector2 B(float x, float y, float z) => new(x * bc + z * bsn, y);
         float nw = s.NeckW * 0.44f, sw = s.ShoulderW, shY = s.ShY;
+        float foot = MathF.Max(4.5f, (H - oy) / scale + 1.5f);
         var bodyPts = new List<Vector2>
         {
-            B(-2.3f * sw, 4.5f, -0.2f), B(-2.15f * sw, shY + 1.3f, -0.25f), B(-1.85f * sw, shY + 0.75f, -0.3f),
+            B(-2.3f * sw - 0.25f * (foot - 4.5f), foot, -0.2f), B(-2.15f * sw, shY + 1.3f, -0.25f), B(-1.85f * sw, shY + 0.75f, -0.3f),
             B(-1.2f * sw, shY + 0.4f, -0.35f), B(-0.62f * nw / 0.44f * 0.44f - 0.12f, shY + 0.08f, -0.2f),
             B(-nw * 1.02f, 0.62f, -0.15f), B(-nw, 0.35f, -0.15f),
             B(nw, 0.35f, -0.15f), B(nw * 1.02f, 0.62f, -0.15f), B(0.62f * nw / 0.44f * 0.44f + 0.12f, shY + 0.08f, -0.2f),
-            B(1.2f * sw, shY + 0.4f, -0.35f), B(1.85f * sw, shY + 0.75f, -0.3f), B(2.15f * sw, shY + 1.3f, -0.25f), B(2.3f * sw, 4.5f, -0.2f),
+            B(1.2f * sw, shY + 0.4f, -0.35f), B(1.85f * sw, shY + 0.75f, -0.3f), B(2.15f * sw, shY + 1.3f, -0.25f), B(2.3f * sw + 0.25f * (foot - 4.5f), foot, -0.2f),
         };
         var bodyPoly = Flat.Spline(bodyPts, false, 5);
-        bodyPoly.Add(B(-2.3f * sw, 4.5f, -0.2f));
+        bodyPoly.Add(B(-2.3f * sw - 0.25f * (foot - 4.5f), foot, -0.2f));
         f.Fill(bodyPoly, null, (int i, float X, float Y, ref Px p) =>
         {
             // The neck a column, the chest a broad drum: each turned from the light by the same rule.
@@ -392,10 +417,31 @@ public static class Sitters
             f.Stroke(clav, 0.035f, 0.02f, true, i => f.Reg[i] == RBody, (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 0.62f; }, 0);
         }
         f.Fill(Ellipse(B(0, shY + 0.47f, 0.4f), 0.07f, 0.05f, 10), i => f.Reg[i] == RBody, (int i, float X, float Y, ref Px p) => { p.L *= 0.55f; });
-        if (s.Wrinkle > 0.55f || s.Hollow > 0.6f)
+        if (s.Wrinkle > 0.55f || s.Hollow > 0.6f || s.Gaunt > 0.4f)
             for (int sd = -1; sd <= 1; sd += 2)
                 f.Stroke(new[] { B(sd * nw * 0.75f, 0.75f, 0.3f), B(sd * 0.12f, shY + 0.42f, 0.4f) }, 0.03f, 0.02f, true, i => f.Reg[i] == RBody,
                     (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 0.72f; });
+
+        // ── 2b. A second chin, under the first, on a fat sitter ──
+        float jowlW = 0, fat2 = s.Fat;
+        if (fat2 > 0.3f)
+        {
+            float fl0 = s.FaceLen;
+            jowlW = (0.5f * (s.JawW + s.ChinW) + 0.32f * fat2) * 0.82f;
+            Vector2 chinP = hr.S(0, hr.ChinY - 0.01f), lft = hr.S(-jowlW, 0.88f * fl0), rgt = hr.S(jowlW, 0.88f * fl0);
+            float drop = 0.1f + 0.16f * fat2;
+            var bottom = new Vector2(chinP.X, chinP.Y + drop);
+            var lobe = Flat.Spline(new[] { lft, new Vector2(lft.X + 0.05f, bottom.Y - 0.05f), bottom, new Vector2(rgt.X - 0.05f, bottom.Y - 0.05f), rgt,
+                                           new Vector2(chinP.X, 0.8f * fl0) }, true, 6);
+            f.Fill(lobe, null, (int i, float X, float Y, ref Px p) =>
+            {
+                float v = PlaneAt(X, Y, lft.X, rgt.X) * (fromAbove ? 0.92f : 1f);
+                // The fold faces down: its lower part turns from a light above.
+                if (fromAbove) v *= 1 - 0.22f * Look.Smooth(chinP.Y + 0.5f * drop, bottom.Y, Y);
+                plane[i] = v;
+                SkinPx(ref p, mSkin, v, skinL, skinY, skinP, X, Y);
+            }, RHead);
+        }
 
         // ── 3. The head ──
         var headPoly = hr.Outline(hr.Crown, hr.ChinY, _ => 0);
@@ -426,6 +472,13 @@ public static class Sitters
             // Blood under the skin: the cheeks flush toward purple.
             float cx2 = (MathF.Abs(q.X) - 0.5f) / 0.22f, cy2 = (q.Y - 0.22f) / 0.2f;
             p.P = MathF.Min(1, p.P + 0.25f * MathF.Exp(-(cx2 * cx2 + cy2 * cy2)) * g.Flush);
+        }
+
+        // The crease where the chin sits on the second.
+        if (jowlW > 0)
+        {
+            var crease = Flat.Quad(hr.S(-jowlW * 0.72f, 0.97f * s.FaceLen), hr.S(0, hr.ChinY - 0.01f) + new Vector2(0, 0.035f), hr.S(jowlW * 0.72f, 0.97f * s.FaceLen), 12);
+            f.Stroke(crease, 0.03f, 0.03f, true, i => f.Reg[i] == RHead, (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 0.5f; p.P = MathF.Min(1, p.P + 0.06f); });
         }
 
         bool OnFace(int i) => f.Reg[i] == RHead || f.Reg[i] == RNose;
@@ -487,13 +540,28 @@ public static class Sitters
                 float rx = s.EyeW * 1.42f * qk.EyeK[e], ry = (MathF.Sin(t) < 0 ? s.EyeH + 0.12f : s.EyeH + 0.07f + 0.05f * s.Bags) * qk.EyeK[e];
                 sock.Add(S(ex - sd * 0.02f + rx * MathF.Cos(t), ey - 0.03f + ry * MathF.Sin(t), -0.04f));
             }
-            float depth = (sd == shadeSide ? 0.6f : 0.8f) - 0.12f * s.Hollow;
+            float depth = (sd == shadeSide ? 0.6f : 0.8f) - 0.12f * s.Hollow - 0.1f * s.Gaunt;
             if (!fromAbove) depth = 0.88f;
             f.Fill(sock, i => OnFace(i), (int i, float X, float Y, ref Px p) => { p.L *= depth; p.P = MathF.Min(1, p.P + 0.05f); });
             if (s.Hollow > 0.25f)
             {
-                var hol = Ellipse(S(sd * 0.5f, 0.42f * fl, -0.03f), 0.15f * MathF.Max(0.3f, MathF.Abs(hr.Cos + sd * hr.Sin * 0.3f)), 0.1f, 12);
-                f.Fill(hol, i => f.Reg[i] == RHead, (int i, float X, float Y, ref Px p) => { p.L *= 1 - 0.25f * s.Hollow; });
+                float hk = 1 + 0.6f * s.Gaunt;
+                var hol = Ellipse(S(sd * 0.5f, (0.42f + 0.04f * s.Gaunt) * fl, -0.03f), 0.15f * hk * MathF.Max(0.3f, MathF.Abs(hr.Cos + sd * hr.Sin * 0.3f)), 0.1f * hk, 12);
+                f.Fill(hol, i => f.Reg[i] == RHead, (int i, float X, float Y, ref Px p) => { p.L *= 1 - 0.25f * s.Hollow - 0.12f * s.Gaunt; p.P = MathF.Min(1, p.P + 0.06f * s.Gaunt); });
+            }
+            if (s.Gaunt > 0.3f)
+            {
+                // The bone standing out over the hollow, and the temple sunk above the brow's end.
+                var bone = Flat.Quad(S(sd * 0.36f, 0.17f * fl, 0.02f), S(sd * 0.62f, 0.2f * fl, 0), S(sd * 0.8f, 0.12f * fl, -0.04f), 8);
+                f.Stroke(bone, 0.05f, 0.03f, true, i => f.Reg[i] == RHead, (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 1 + 0.18f * s.Gaunt * (sd == shadeSide ? 0.5f : 1f); });
+                var tmp = Ellipse(S(sd * 0.78f, -0.3f, -0.05f), 0.09f * MathF.Max(0.3f, MathF.Abs(hr.Cos + sd * hr.Sin * 0.3f)), 0.13f, 10);
+                f.Fill(tmp, i => f.Reg[i] == RHead, (int i, float X, float Y, ref Px p) => { p.L *= 1 - 0.28f * s.Gaunt; });
+            }
+            if (s.Fat > 0.3f && sd != shadeSide)
+            {
+                // A fat cheek takes the light as a round.
+                var pad = Ellipse(S(sd * 0.48f, 0.4f * fl, 0.05f), 0.17f * MathF.Max(0.3f, MathF.Abs(hr.Cos + sd * hr.Sin * 0.3f)), 0.13f, 14);
+                f.Fill(pad, i => f.Reg[i] == RHead, (int i, float X, float Y, ref Px p) => { p.L *= 1 + 0.14f * s.Fat; });
             }
         }
 
@@ -632,12 +700,12 @@ public static class Sitters
         }
 
         // ── 8. What age draws on a face, and what every adult face carries faintly ──
-        float w = s.Wrinkle;
-        if (w > 0.15f)
+        float w = s.Wrinkle, wf = MathF.Max(w, 0.5f * s.Fat + 0.3f * s.Gaunt);   // the cheek's fold: age, a fat cheek over it, or a gaunt one
+        if (wf > 0.15f)
             for (int sd = -1; sd <= 1; sd += 2)
             {
                 var fold = Flat.Quad(S(sd * 0.19f * nwid, tipY + 0.02f, 0.06f), S(sd * 0.4f * s.MouthW, mY - 0.12f, 0.03f), S(sd * 0.36f * s.MouthW, mY + 0.07f, 0.02f), 10);
-                float depth = 1 - 0.35f * Look.Smooth(0.15f, 0.8f, w) * (sd == shadeSide ? 1.2f : 0.9f);
+                float depth = 1 - 0.35f * Look.Smooth(0.15f, 0.8f, wf) * (sd == shadeSide ? 1.2f : 0.9f);
                 f.Stroke(fold, 0.035f, 0.02f, true, i => f.Reg[i] == RHead, (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= depth; });
                 if (w > 0.55f)
                 {
@@ -848,7 +916,9 @@ public static class Sitters
         if (g.Has("echo")) Echo(c, f, (yaw > 0 ? -1 : 1) * 2.5f * k, -0.8f * k, accent);
 
         // ── 14. The frame it is seen through ──
-        Frames.Draw(c, frame, c.Sub("frame"), ox, oy, scale * 1.25f, accent);
+        // The sitter's age in years, for an inscription: from the age, with a few years either way kept by the seed.
+        int years = (int)MathF.Round(14 + 58 * a.AgeValue + new Rng(seed * 0x1B873593u ^ 0xA5Eu).R(-3f, 3f));
+        string frameName = Frames.Draw(c, frame, c.Sub("frame"), ox, oy, scale * 1.25f, accent, years);
 
         // Where the face is, in cells, for the signal's failures to find it.
         int fx0 = W, fx1 = 0, fy0 = H, fy1 = 0;
@@ -869,7 +939,7 @@ public static class Sitters
         var inv = c.Sub("invert");
         if (inv.Chance(0.45f) && !off.Contains("invert")) { Surface.Invert(art, inv, fx0, fx1, fy0, fy1); glitches.Add("inverted cells"); }
 
-        if (frame != Frame.None) info.Add(Frames.Name(frame));
+        if (frameName != "") info.Add(frameName);
         info.Add(string.Join("+", g.Uncanny));
         info.Add(qk.Names);
         info.Add(string.Join("+", glitches));
