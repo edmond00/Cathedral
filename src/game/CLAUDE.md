@@ -233,6 +233,29 @@ one of the people most of the country they wake in are (`WorldPeoples.MostCommon
   draws that made an extreme close-up make a close shot, so no other seed's face moved. A close shot
   stands behind no parapet (it takes a vine border): the ledge rose to its mouth. `tools/portrait_art`
   can still force either.
+- **A face must read at a glance** (`Legibility`, `Overrides.Legible`; every part on by default, and
+  `PA_LEGIBLE=pose,halo,eyes,expose|none` in `tools/portrait_art` draws without some). Four parts, each
+  answering one way a seed made a confusing picture:
+  - **Pose**: no near profile and no speck of a figure. The yaw drawn (0.18–0.62) is pressed into
+    0.1–0.4, the body turns at most 0.3, the lean is halved, and a distant or half figure is drawn
+    larger (`ShotK` 0.68–0.76 and 0.82–0.90). Not on a plate, which has its own pose.
+  - **Halo**: the ground is parted from the figure: darkened behind its lit side, lifted behind its
+    dark side, within a reach of its edge (`Sitters.Halo`, a counterchange).
+  - **Eyes**: brighter whites, a darker rim to the iris, brighter teeth, and the glints, the eyes and
+    the teeth spared the gloom's darkness and ceiling (`Canvas.Keep`, read by `Converter.Convert`;
+    null for every area picture).
+  - **Expose**: the face is exposed for itself (its 85th percentile of light brought to 0.8, a gain of
+    1 to 2.6), the ground taking a third of the gain, the lights rolled off.
+- **No head floats.** The neck is lit as the face is: its lit side is taken in the body's own frame
+  (`lsBody`), the head's in the head's (`lsHead`) — a near-frontal light and a turned body or head
+  otherwise put the whole neck, or the whole face, in its shadow plane. The chest's fade toward the
+  foot of the picture applies only when the foot is below the shoulders (in a close shot it ran
+  backwards and took the neck down to a third), the neck's shadow plane is shallower than a face's
+  (`NeckShadow`), and the jaw's shadow takes only the top of the throat.
+- **No jaw much wider than the head over it.** The rows under the cheekbone are capped at 1.05 times the
+  wider of the skull and the cheekbones, and grow past it at a quarter (`HeadRings`): a pear on a stout
+  sitter had a jaw half as wide again as its skull. A fat face takes its fat on the cheeks as much as on
+  the jaw, and its second chin is never wider than the jaw over it.
 
 **The save keeps the people's index and the portrait seed** (`MemberDto.PeopleIndex`,
 `PortraitSeed`; `SaveGame.CurrentVersion` 13). The people itself is never saved: `RestoreMember`

@@ -15,7 +15,8 @@ public enum EyeShape { Slanted, Round, Almond }
 public enum Visage { Oval, Long, Round, Square, Heart, Pear, Diamond, Narrow, Moon, Wedge }
 /// <summary>How much of the picture the sitter fills: a small figure in its ground, down to a face cut by the frame.
 /// <see cref="Shot.Extreme"/> is never drawn from a seed: cut down to an eye and a mouth, a face was no longer
-/// read as one. Only tools/portrait_art forces it (<see cref="Overrides.Shot"/>).</summary>
+/// read as one. Only tools/portrait_art forces it (<see cref="Overrides.Shot"/>). A distant or half figure is drawn
+/// larger than its draw says (<see cref="Legibility.Pose"/>), so no sitter is a speck in its ground.</summary>
 public enum Shot { Distant, Half, Bust, Close, Extreme }
 
 /// <summary>What a player (or the game) says of a person: the seven arguments of the human generator.</summary>

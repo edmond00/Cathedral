@@ -14,12 +14,12 @@ public enum Layer
 }
 
 /// <summary>
-/// Trial changes that make a confusing portrait read, each on its own so they can be weighed one at a time:
-/// <see cref="Pose"/> keeps the head from turning toward a profile and the figure from shrinking to a speck,
-/// <see cref="Halo"/> parts the figure from its ground (the ground darkened behind a lit edge, lifted a little
-/// behind a dark one), <see cref="Eyes"/> lights the whites of the eyes and the teeth past the gloom,
-/// <see cref="Expose"/> takes the face's light as the picture's key, so a dark face is not lost in a brighter
-/// ground, frame or head of hair.
+/// What keeps a portrait legible, each part on its own so the gallery tool can draw one without it (the game
+/// draws all of them): <see cref="Pose"/> keeps the head from turning toward a profile and the figure from
+/// shrinking to a speck, <see cref="Halo"/> parts the figure from its ground (the ground darkened behind a lit
+/// edge, lifted a little behind a dark one), <see cref="Eyes"/> lights the whites of the eyes and the teeth past
+/// the gloom, <see cref="Expose"/> takes the face's light as the picture's key, so a dark face is not lost in a
+/// brighter ground, frame or head of hair.
 /// </summary>
 [System.Flags]
 public enum Legibility { None = 0, Pose = 1, Halo = 2, Eyes = 4, Expose = 8, All = Pose | Halo | Eyes | Expose }
@@ -55,6 +55,6 @@ public static class Overrides
     public static float Sharpen = 0.4f;
     /// <summary>The gloom (<see cref="Look.Gloom"/>) tried in place of the kept one: darkness, vignette, ceiling, muting.</summary>
     public static float? Darkness, Vignette, Ceiling, Muted, Burn;
-    /// <summary>The legibility trials turned on (none in the game until one is chosen).</summary>
-    public static Legibility Legible;
+    /// <summary>The parts of <see cref="Legibility"/> drawn, in place of all of them; null draws all.</summary>
+    public static Legibility? Legible;
 }

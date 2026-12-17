@@ -31,18 +31,25 @@ public sealed class HeadRings
             (-0.42f, 0.99f * cw, 1.02f, 1.1f, -0.12f),
             (-0.2f, (0.95f - 0.05f * hol - 0.05f * gaunt) * cw, 1.08f, 1.02f, -0.12f),
             (-0.02f, (0.93f - 0.04f * hol) * cw, 1.0f, 0.95f, -0.1f),
-            (0.12f * fl, cw * (0.86f + 0.09f * s.CheekBone) + s.CheekOut + 0.12f * fat - 0.03f * gaunt, 1.0f, 0.85f, -0.1f),
-            // Under the cheekbone: the cast's width, the hollow of a gaunt face, the flesh of a fat one.
-            (0.36f * fl, (0.8f + 0.07f * (s.CheekFull - 1) - 0.03f * hol - 0.2f * gaunt) * s.MidW + 0.28f * fat, 1.0f, 0.68f, -0.08f),
-            (0.62f * fl, s.JawW + 0.05f * jowl + 0.3f * fat - 0.1f * gaunt, 0.93f, 0.5f, -0.08f),
-            (0.86f * fl, 0.5f * (jaw + chin) + 0.07f * jowl + 0.32f * fat - 0.06f * gaunt, 0.92f, 0.38f, -0.04f),
-            (1.04f * fl, chin + 0.04f + 0.28f * fat, 0.9f, 0.32f, 0f),
+            (0.12f * fl, cw * (0.86f + 0.09f * s.CheekBone) + s.CheekOut + 0.18f * fat - 0.03f * gaunt, 1.0f, 0.85f, -0.1f),
+            // Under the cheekbone: the cast's width, the hollow of a gaunt face, the flesh of a fat one. The fat is
+            // spread over the whole face, the cheeks as much as the jaw: laid on the jaw, every fat face was a pear.
+            (0.36f * fl, (0.8f + 0.07f * (s.CheekFull - 1) - 0.03f * hol - 0.2f * gaunt) * s.MidW + 0.24f * fat, 1.0f, 0.68f, -0.08f),
+            (0.62f * fl, s.JawW + 0.05f * jowl + 0.2f * fat - 0.1f * gaunt, 0.93f, 0.5f, -0.08f),
+            (0.86f * fl, 0.5f * (jaw + chin) + 0.07f * jowl + 0.24f * fat - 0.06f * gaunt, 0.92f, 0.38f, -0.04f),
+            (1.04f * fl, chin + 0.04f + 0.22f * fat, 0.9f, 0.32f, 0f),
             (MathF.Min(1.14f * fl, ChinY - 0.03f), chin * 0.7f + 0.24f * fat, 0.82f, 0.3f, 0f),
             (ChinY, 0.04f + 0.1f * fat, 0.7f, 0.3f, 0f),
         };
         // A fat head is fuller all the way up, a gaunt one narrower: the skull a little, the face more.
         for (int i = 0; i < rows.Length; i++)
             rows[i].a *= rows[i].y < 0 ? 1 + 0.06f * fat - 0.03f * gaunt : 1 + 0.08f * fat - 0.07f * gaunt;
+        // No lower face much wider than the head over it. A pear cast on a stout sitter came out with a jaw half as
+        // wide again as the skull and the cheekbones, a mask more than a face. Past the cap the width still grows,
+        // at a quarter, so a pear is still a pear and a fat face still full.
+        float cap = 1.05f * MathF.Max(rows[5].a, rows[8].a);
+        for (int i = 9; i <= 12; i++)
+            if (rows[i].a > cap) rows[i].a = cap + (rows[i].a - cap) * 0.25f;
         _y = rows.Select(r => r.y).ToArray(); _a = rows.Select(r => r.a).ToArray();
         _f = rows.Select(r => r.f).ToArray(); _b = rows.Select(r => r.b).ToArray(); _z = rows.Select(r => r.z).ToArray();
     }
@@ -213,6 +220,8 @@ public sealed class HeadRings
 /// </summary>
 public static class Sitters
 {
+    /// <summary>The neck's shadow plane: between the face's shadow and its half-light.</summary>
+    const float NeckShadow = 0.45f;
     const byte RHairB = 1, RBody = 2, RHead = 3, RNose = 4, REye = 5, RLip = 6, RBeard = 7, RCap = 8, REar = 9, RCurtain = 10;
 
     /// <summary>
@@ -234,7 +243,7 @@ public static class Sitters
         if (Overrides.Back is { } forcedBack) g.Back = forcedBack;
         if (Overrides.Spread is { } spread) g.Spread = spread;
         if (Overrides.Yaw is { } yawK) g.Yaw = yawK;
-        var lg = Overrides.Legible;
+        var lg = Overrides.Legible ?? Legibility.All;
         if (lg.HasFlag(Legibility.Pose) && plate == null)
         {
             // A turned head, never near a profile: the drawn 0.18 to 0.62 is pressed into 0.1 to 0.4, so a
@@ -294,6 +303,10 @@ public static class Sitters
         var key = rig.Key;
         float ls = key.X >= 0 ? 1 : -1;
         var Ll = new Vector3(key.X * hr.Cos - key.Z * hr.Sin, key.Y, key.X * hr.Sin + key.Z * hr.Cos);
+        // The side the light is on, in the head's own frame, which is the frame its terminator is found in. A
+        // light from nearly in front (a butterfly, an icon) is on the other side of a turned head than of the
+        // picture, and taking the picture's side put the whole face in its shadow plane.
+        float lsHead = Ll.X >= 0 ? 1 : -1;
         bool fromAbove = key.Y < 0;
         var (keyY, keyP) = Look.T(rig.KeyHue, rig.KeyTint);
         var (rimY, rimP) = Look.T(rig.RimHue, rig.RimTint);
@@ -323,11 +336,11 @@ public static class Sitters
         float PlaneAt(float X, float Y, float l, float rr)
         {
             float xt = hr.Term(Y);
-            float d = (X - xt) * ls;
+            float d = (X - xt) * lsHead;
             float v = d > 0.08f ? 1f : d > -0.02f ? Look.HalfLight : Look.Shadow;
             if (MathF.Abs(key.Z) > 0.9f) v = 1;
             // The far edge in shadow catches light thrown back into it.
-            float edge = ls > 0 ? X - l : rr - X;
+            float edge = lsHead > 0 ? X - l : rr - X;
             if (v < 0.5f && edge < 0.1f) v = 0.46f;
             // Every edge turns away a little.
             if (MathF.Min(X - l, rr - X) < 0.05f) v *= 0.85f;
@@ -452,6 +465,9 @@ public static class Sitters
         // ── 2. The neck and the shoulders ──
         float bt = yaw * 0.35f + g.BodyTurn, bc = MathF.Cos(bt), bsn = MathF.Sin(bt);
         Vector2 B(float x, float y, float z) => new(x * bc + z * bsn, y);
+        // The light's side in the body's frame, as the head's is in the head's: a near-frontal light and a
+        // turned body otherwise left the whole neck in shadow under a lit face, and the head floated.
+        float lsBody = key.X * bc - key.Z * bsn >= 0 ? 1 : -1;
         float nw = s.NeckW * 0.44f, sw = s.ShoulderW, shY = s.ShY;
         float foot = MathF.Max(4.5f, (H - oy) / scale + 1.5f);
         var bodyPts = new List<Vector2>
@@ -462,6 +478,7 @@ public static class Sitters
             B(nw, 0.35f, -0.15f), B(nw * 1.02f, 0.62f, -0.15f), B(0.62f * nw / 0.44f * 0.44f + 0.12f, shY + 0.08f, -0.2f),
             B(1.2f * sw, shY + 0.4f, -0.35f), B(1.85f * sw, shY + 0.75f, -0.3f), B(2.15f * sw, shY + 1.3f, -0.25f), B(2.3f * sw + 0.25f * (foot - 4.5f), foot, -0.2f),
         };
+        float footY = (H - oy) / scale + 0.4f, fadeTop = shY + 0.6f;
         var bodyPoly = Flat.Spline(bodyPts, false, 5);
         bodyPoly.Add(B(-2.3f * sw - 0.25f * (foot - 4.5f), foot, -0.2f));
         f.Fill(bodyPoly, null, (int i, float X, float Y, ref Px p) =>
@@ -472,14 +489,18 @@ public static class Sitters
             float ph = MathF.Atan2(-(key.X * bc - key.Z * bsn) / a0, (key.X * bsn + key.Z * bc) / f0);
             if (MathF.Sin(ph) < 0) ph += MathF.PI;
             float xt = a0 * MathF.Cos(ph) * bc + f0 * MathF.Sin(ph) * bsn + 0.08f * (nz.Fbm(Y * 2, 5.5f, 2) - 0.5f);
-            float dd = (X - xt) * ls;
-            float v = dd > 0.08f ? 1f : dd > -0.03f ? Look.HalfLight : Look.Shadow;
+            float dd = (X - xt) * lsBody;
+            // The neck's far side is not let fall as deep as a face's: in the dark it was a gap under the chin,
+            // and the head floated over a lit chest. It faces the painter and takes the fill.
+            float v = dd > 0.08f ? 1f : dd > -0.03f ? Look.HalfLight : neck ? NeckShadow : Look.Shadow;
             v = v * (rig.KeyK * 0.85f + 0.15f) + rig.Amb * 0.3f;
-            v *= 0.35f + 0.65f * Look.Smooth((H - oy) / scale + 0.4f, shY + 0.6f, Y);
+            // The chest falls into the dark toward the foot of the picture. Only when the foot is below the
+            // shoulders: in a close shot the fade ran the other way and took the whole neck down to a third.
+            if (footY > fadeTop) v *= 0.35f + 0.65f * Look.Smooth(footY, fadeTop, Y);
             // A column and a drum are round: their sides turn from the eye and darken before the edge.
             float across = MathF.Abs(X - (neck ? -0.15f : -0.3f) * bsn) / MathF.Max(0.05f, a0 * MathF.Abs(bc) + f0 * MathF.Abs(bsn) * 0.5f);
             float face = MathF.Sqrt(MathF.Max(0, 1 - MathF.Min(1, across) * MathF.Min(1, across)));
-            v *= neck ? 0.45f + 0.55f * Look.Smooth(0f, 0.75f, face) : 0.62f + 0.38f * Look.Smooth(0f, 0.6f, face);
+            v *= neck ? 0.62f + 0.38f * Look.Smooth(0f, 0.75f, face) : 0.62f + 0.38f * Look.Smooth(0f, 0.6f, face);
             plane[i] = v;
             SkinPx(ref p, mBody, v, skinL * 0.92f, skinY, skinP, X, Y);
         }, RBody);
@@ -501,6 +522,7 @@ public static class Sitters
         {
             float fl0 = s.FaceLen;
             jowlW = (0.5f * (s.JawW + s.ChinW) + 0.32f * fat2) * 0.82f;
+            jowlW = MathF.Min(jowlW, 0.92f * hr.A(0.88f * fl0)); // under the jaw, never wider than it
             Vector2 chinP = hr.S(0, hr.ChinY - 0.01f), lft = hr.S(-jowlW, 0.88f * fl0), rgt = hr.S(jowlW, 0.88f * fl0);
             float drop = 0.1f + 0.16f * fat2;
             var bottom = new Vector2(chinP.X, chinP.Y + drop);
@@ -852,9 +874,10 @@ public static class Sitters
         // ── 10. The jaw's shadow on the throat: cast from a light above, and under any light the throat is
         // tucked in under the jaw, where little light reaches ──
         {
-            int reach = (int)((fromAbove ? 0.16f + 0.3f * (1 - MathF.Abs(key.Z)) : 0.14f) * scale * Canvas.S);
+            // Short and soft: the shadow takes the top of the neck, never all of it, or the head floats.
+            int reach = (int)((fromAbove ? 0.12f + 0.14f * (1 - MathF.Abs(key.Z)) : 0.1f) * scale * Canvas.S);
             int shift = fromAbove ? (int)(-key.X * 0.15f * scale * Canvas.S) : 0;
-            float jawK = fromAbove ? 0.66f : 0.42f;
+            float jawK = fromAbove ? 0.5f : 0.3f;
             for (int px = 0; px < PW; px++)
             {
                 int low = -1;
@@ -887,7 +910,7 @@ public static class Sitters
                     float x = sd * (ea + 0.01f + 0.08f * s.EarS * (0.5f - 0.5f * MathF.Cos(t)));
                     ear.Add(hr.P(new Vector3(x, y, z)));
                 }
-                bool lit = sd * hr.Cos * ls > 0 || MathF.Abs(key.Z) > 0.9f;
+                bool lit = sd * lsHead > 0 || MathF.Abs(key.Z) > 0.9f;
                 f.Fill(ear, null, (int i, float X, float Y, ref Px p) =>
                 {
                     float v = (lit ? 0.95f : 0.4f) * (rig.KeyK * 0.85f + 0.15f) + rig.Amb * 0.3f;
