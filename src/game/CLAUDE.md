@@ -256,6 +256,15 @@ one of the people most of the country they wake in are (`WorldPeoples.MostCommon
   wider of the skull and the cheekbones, and grow past it at a quarter (`HeadRings`): a pear on a stout
   sitter had a jaw half as wide again as its skull. A fat face takes its fat on the cheeks as much as on
   the jaw, and its second chin is never wider than the jaw over it.
+- **No face drawn out to a point.** A head is at most `Shape.MaxLength` (1.55) times as long, crown to chin,
+  as its skull is wide, and grows past it at three tenths; only the face is shortened, never the skull. The
+  long, narrow, heart, diamond and wedge casts were toned down beside it (a narrow face at the end of its
+  spread was more than twice as long as wide), and under the mouth a face keeps 0.44 of the jaw's width,
+  0.28 at the chin (`HeadRings`), so a heart or a diamond no longer narrows to a V.
+- **Every face has a nose.** Under a side light the nose took the face's planes and was lost in the cheeks.
+  It now has two sides of its own: the one toward the light is lit wherever the face's shadow falls, the
+  other is darker than before, a soft edge parts the lit side from the cheek, its underside is shaded under
+  any light not from below, and its nostrils are larger and darker.
 
 **The save keeps the people's index and the portrait seed** (`MemberDto.PeopleIndex`,
 `PortraitSeed`; `SaveGame.CurrentVersion` 13). The people itself is never saved: `RestoreMember`

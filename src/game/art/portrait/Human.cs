@@ -159,17 +159,20 @@ public sealed class Shape
     readonly record struct Cast(float CranW = 0, float CranH = 0, float FaceLen = 0, float Jaw = 0, float Chin = 0, float ChinLen = 0,
         float CheekBone = 0, float CheekOut = 0, float Mid = 0, float Eye = 0, float Nose = 0, float Mouth = 0, float EyeSep = 0);
 
+    /// <summary>How much longer than its skull is wide a head may be, crown to chin, before it is held back.</summary>
+    public const float MaxLength = 1.55f;
+
     static Cast CastOf(Visage v) => v switch
     {
-        Visage.Long => new(CranW: -0.06f, CranH: 0.08f, FaceLen: 0.2f, Jaw: -0.07f, Mid: -0.07f, Nose: 0.12f),
+        Visage.Long => new(CranW: -0.05f, CranH: 0.04f, FaceLen: 0.12f, Jaw: -0.06f, Mid: -0.06f, Nose: 0.08f),
         Visage.Round => new(CranW: 0.08f, FaceLen: -0.12f, Jaw: 0.16f, Chin: 0.1f, ChinLen: -0.1f, Mid: 0.13f),
         Visage.Square => new(CranW: 0.03f, FaceLen: 0.03f, Jaw: 0.22f, Chin: 0.2f, ChinLen: -0.1f, Mid: 0.07f),
-        Visage.Heart => new(CranW: 0.08f, CranH: 0.05f, Jaw: -0.2f, Chin: -0.16f, ChinLen: 0.2f, CheekBone: 0.18f, CheekOut: 0.04f, Mid: -0.08f),
+        Visage.Heart => new(CranW: 0.08f, CranH: 0.05f, Jaw: -0.17f, Chin: -0.09f, ChinLen: 0.1f, CheekBone: 0.18f, CheekOut: 0.04f, Mid: -0.08f),
         Visage.Pear => new(CranW: -0.12f, CranH: -0.08f, FaceLen: 0.03f, Jaw: 0.25f, Chin: 0.12f, Mid: 0.14f),
-        Visage.Diamond => new(CranW: -0.12f, Jaw: -0.15f, Chin: -0.12f, ChinLen: 0.14f, CheekBone: 0.3f, CheekOut: 0.13f, Mid: -0.02f),
-        Visage.Narrow => new(CranW: -0.15f, CranH: 0.06f, FaceLen: 0.28f, Jaw: -0.2f, Chin: -0.08f, Mid: -0.16f, Nose: 0.2f, EyeSep: -0.035f),
+        Visage.Diamond => new(CranW: -0.08f, Jaw: -0.12f, Chin: -0.06f, ChinLen: 0.07f, CheekBone: 0.26f, CheekOut: 0.1f, Mid: -0.02f),
+        Visage.Narrow => new(CranW: -0.09f, CranH: 0.03f, FaceLen: 0.13f, Jaw: -0.13f, Chin: -0.05f, Mid: -0.1f, Nose: 0.1f, EyeSep: -0.025f),
         Visage.Moon => new(CranW: 0.1f, FaceLen: -0.14f, Jaw: 0.26f, Chin: 0.14f, ChinLen: -0.1f, Mid: 0.2f, Eye: -0.025f, Nose: -0.05f, Mouth: -0.08f),
-        Visage.Wedge => new(CranW: 0.1f, CranH: 0.12f, FaceLen: -0.06f, Jaw: -0.18f, Chin: -0.1f, Nose: -0.02f, Mouth: -0.06f),
+        Visage.Wedge => new(CranW: 0.1f, CranH: 0.12f, FaceLen: -0.06f, Jaw: -0.16f, Chin: -0.05f, Nose: -0.02f, Mouth: -0.06f),
         _ => default,
     };
 
@@ -242,6 +245,14 @@ public sealed class Shape
         s.Lash = (m ? 0.026f : 0.036f) + 0.006f * g.Lash;
         if (g.Expr == 4) s.Hood = MathF.Max(s.Hood, 0.45f);
         if (g.Expr == 5) s.IrisK = MathF.Min(s.IrisK, 0.66f);
+
+        // No face much longer than its skull is wide. A narrow cast at the end of its spread came out more than
+        // twice as long as wide, a face drawn and not a head lit. Past the cap the face still grows, at three
+        // tenths. The length is the head rings' (crown to chin); only the face is shortened, never the skull.
+        float crownH = 0.4f + 1.02f * s.CranH, chinK = 1.2f * (0.97f + 0.03f * s.ChinLen);
+        float wide = 2 * 0.99f * s.CranW * (1 + 0.06f * fat - 0.03f * gaunt), len = crownH + chinK * s.FaceLen + 0.07f * fat;
+        float most = MaxLength * wide;
+        if (len > most) s.FaceLen = (most + (len - most) * 0.3f - crownH - 0.07f * fat) / chinK;
         return s;
     }
 }

@@ -50,6 +50,10 @@ public sealed class HeadRings
         float cap = 1.05f * MathF.Max(rows[5].a, rows[8].a);
         for (int i = 9; i <= 12; i++)
             if (rows[i].a > cap) rows[i].a = cap + (rows[i].a - cap) * 0.25f;
+        // Nor a chin come to a point: under the mouth the face keeps a share of the jaw's width, or a heart or a
+        // diamond narrowed to a V.
+        rows[12].a = MathF.Max(rows[12].a, 0.44f * rows[10].a);
+        rows[13].a = MathF.Max(rows[13].a, 0.28f * rows[10].a);
         _y = rows.Select(r => r.y).ToArray(); _a = rows.Select(r => r.a).ToArray();
         _f = rows.Select(r => r.f).ToArray(); _b = rows.Select(r => r.b).ToArray(); _z = rows.Select(r => r.z).ToArray();
     }
@@ -592,32 +596,45 @@ public static class Sitters
         Vector2 TipP(int sd) => SN(sd * 0.075f * nwid, tipY - 0.005f, tipDz - 0.03f);
         Vector2 RootP(int sd) => SN(sd * 0.07f, -0.06f, 0.02f);
         var nosePoly = new List<Vector2> { RootP(-1), TipP(-1), WingP(-1), colum, WingP(1), TipP(1), RootP(1) };
+        float noseLit = 0.92f * (rig.KeyK * 0.85f + 0.15f) + rig.Amb * 0.3f;
         f.Fill(nosePoly, null, (int i, float X, float Y, ref Px p) =>
         {
             float v = f.Reg[i] == RHead || f.Reg[i] == RNose ? plane[i] : 1f;
+            // The nose stands out of the face and has two sides of its own: the one toward the light is lit
+            // wherever the face's shadow falls. Under a side light it took the face's planes and was lost in the
+            // cheeks either side of it, and the face read as having none.
+            float t = Math.Clamp((Y - root.Y) / MathF.Max(0.01f, tip.Y - root.Y), 0, 1);
+            if ((X - (root.X + (tip.X - root.X) * t)) * lsLocal > 0) v = MathF.Max(v, noseLit);
             plane[i] = v;
             SkinPx(ref p, mSkin, v, skinL, skinY, skinP, X, Y);
         }, RNose);
         // The side of the nose turned from the light.
         int shadeSide = -(int)lsLocal;
         f.Fill(new[] { root, tip, TipP(shadeSide), WingP(shadeSide), SN(shadeSide * 0.12f, tipY - 0.12f, 0.05f) }, i => OnFace(i),
-            (int i, float X, float Y, ref Px p) => { p.L *= 0.6f; p.P = MathF.Min(1, p.P + 0.08f); });
-        // Its underside, and the cast shadow it throws on the lip and the cheek.
+            (int i, float X, float Y, ref Px p) => { p.L *= 0.48f; p.P = MathF.Min(1, p.P + 0.08f); });
+        // Where its lit side meets the cheek the nose turns from the eye: a soft edge, or a nose lit as the cheek
+        // beside it is lost in it.
+        f.Stroke(new[] { RootP((int)lsLocal), TipP((int)lsLocal) + new Vector2(lsLocal * 0.04f * nwid, 0), WingP((int)lsLocal) }, 0.03f, 0.02f, true, i => OnFace(i),
+            (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 0.8f - 0.12f * t; });
+        // Its underside, and the cast shadow it throws on the lip and the cheek. The underside faces down, so only
+        // a light from below leaves it unshaded: it is what says a nose is there when the light is from in front.
+        if (!fromAbove && key.Y < 0.5f)
+            f.Fill(new[] { WingP(-1), TipP(-1), tip, TipP(1), WingP(1), colum }, i => OnFace(i), (int i, float X, float Y, ref Px p) => { p.L *= 0.62f; });
         if (fromAbove)
         {
-            f.Fill(new[] { WingP(-1), TipP(-1), tip, TipP(1), WingP(1), colum }, i => OnFace(i), (int i, float X, float Y, ref Px p) => { p.L *= 0.62f; });
+            f.Fill(new[] { WingP(-1), TipP(-1), tip, TipP(1), WingP(1), colum }, i => OnFace(i), (int i, float X, float Y, ref Px p) => { p.L *= 0.52f; });
             var sv = Vector2.Normalize(new Vector2(-key.X, -key.Y)) * (0.1f + 0.22f * (1 - MathF.Abs(key.Z)));
             f.Fill(new[] { WingP(shadeSide), colum, colum + sv, WingP(shadeSide) + sv * 0.8f, tip + sv * 0.6f }, i => f.Reg[i] == RHead,
-                (int i, float X, float Y, ref Px p) => { p.L *= 0.55f; p.P = MathF.Min(1, p.P + 0.06f); });
+                (int i, float X, float Y, ref Px p) => { p.L *= 0.46f; p.P = MathF.Min(1, p.P + 0.06f); });
         }
         // The ridge catching the light.
         f.Stroke(new[] { SN(lsLocal * 0.03f, -0.02f, 0.05f), SN(lsLocal * 0.035f, tipY - 0.04f, tipDz - 0.02f) }, 0.035f, 0.045f, true, i => f.Reg[i] == RNose,
-            (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 1.18f; });
+            (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 1.25f; });
         // Nostrils and the wings' creases.
         for (int sd = -1; sd <= 1; sd += 2)
         {
             var nc = SN(sd * 0.075f * nwid, tipY + 0.07f, tipDz - 0.12f);
-            f.Fill(Ellipse(nc, 0.04f * nwid * (0.55f + 0.45f * MathF.Abs(hr.Cos)), 0.022f, 10), i => OnFace(i), (int i, float X, float Y, ref Px p) => { p.L *= 0.25f; });
+            f.Fill(Ellipse(nc, 0.05f * nwid * (0.55f + 0.45f * MathF.Abs(hr.Cos)), 0.028f, 10), i => OnFace(i), (int i, float X, float Y, ref Px p) => { p.L *= 0.22f; });
             var wing = Flat.Quad(SN(sd * 0.1f * nwid, tipY - 0.03f, 0.12f), SN(sd * 0.23f * nwid, tipY + 0.0f, 0.06f), SN(sd * 0.13f * nwid, tipY + 0.085f, 0.06f), 8);
             f.Stroke(wing, 0.03f, 0.03f, true, i => OnFace(i), (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= sd == shadeSide ? 0.45f : 0.7f; });
         }
