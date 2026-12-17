@@ -164,6 +164,17 @@ public sealed class ThoughtNode
     /// </summary>
     public bool IsAwaitingTool => Kind == ThoughtNodeKind.Refusal && Action != null && State == ActState.Waiting;
 
+    /// <summary>
+    /// Whether this is an act carried out with success. An act that opens a conversation
+    /// only meets somebody, which cannot fail: what succeeds or not is the conversation hung under
+    /// it, so one refused, walked away from or never begun leaves the act undone.
+    /// </summary>
+    public bool IsAccomplished
+        => Kind == ThoughtNodeKind.Act && State == ActState.Done
+           && Children.FirstOrDefault(c => c.Kind == ThoughtNodeKind.Success) is { } success
+           && (Action?.PreselectedOutcome is not { Verb: Cathedral.Game.Scene.Verbs.DialogueVerb }
+               || success.Children.Any(c => c.Dialogue is { Ending: Cathedral.Game.Dialogue.Runtime.DialogueEnding.Success }));
+
     /// <summary>Whether the implements carried stand beside this node: a waiting act, or a refusal awaiting an implement.</summary>
     public bool OffersTools => IsWaitingAct || IsAwaitingTool;
 

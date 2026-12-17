@@ -2365,9 +2365,21 @@ and had no means for it is spent on the element for the visit.
 what has been thought of, keyed by **verb + target + variant** and not by instance, since
 `RefreshSceneVerbs` re-expands every verb list on every reconcile. An act is `Propose`d when its
 thought is written and `Withdraw`n when the thought is closed (`CloseThought`): carried out, lapsed,
-or its person dead — so a failed `get_up` or a second fish may be thought of again. **An act every
+or its person dead — so a failed `get_up` may be thought of again. **An act every
 one of its three means refused stays proposed**: it is dead for the visit, and is not thought of
 again to be refused again.
+
+**Nor is what has succeeded.** `OffersOf` leaves out every act with a success on the element's own
+tree (`ThoughtNode.IsAccomplished`, read off the tree, so it is per member and goes with the visit).
+A thought closed used to free its act whatever came of it, and a mind's favourite came back for ever:
+a blacksmith who hired was asked to grow closer, again and again, and never for work, which ranked
+second. What is worth repeating is a routine, `fish`, `mine`, `dig` and `cut_wood` included, whose target
+is the place and not the thing taken. Three limits: **a conversation lost is not a success** (the act that opens one only meets
+somebody and always reads SUCCESS; the `Dialogue` node under it decides); **what must recur does**
+(`Recurs`: the transit verbs and the waits, `attack`, `reconcile`, `wake_up`); and **nothing counts as
+done while confronted**, or a second confrontation would find no answer. A script's goal pin goes
+past this, as it goes past the fit. `cli/system/success_not_thought_again.cli`,
+`failed_talk_thought_again.cli`.
 
 **A thought closes when its act is done with.** An `Act` is `Waiting` (the one state a click
 rolls), `Done`, `Refused` (a coded rule of the moment refused it on the roll — a witness walked in)

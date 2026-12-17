@@ -171,9 +171,12 @@ Everything a character observes, decides and does in a place is kept for the who
 
 1. An act is recorded as thought of when the deliberation that produces it is made (§5): this manner of acting, on this thing, together with the particular form it took where there are several (which trade was asked for, which third person one asked to be introduced to).
 2. An act thought of is not offered for deliberation again while its thought stands.
-3. A thought ends when its act has been rolled, whether it succeeded or failed, or when its act lapses. The act can then be thought of again.
-4. An act whose means have all refused stays recorded as thought of. It is not thought of again during the visit.
-5. Each party member has its own record (§10). An act lost to one member can still be thought of by another.
+3. A thought ends when its act has been rolled, whether it succeeded or failed, or when its act lapses. An act that failed or lapsed can then be thought of again.
+4. An act that succeeded on a thing is not thought of again for that thing during the visit. The modus mentis goes on to the next act it is drawn to there. What is worth repeating is repeated as a routine ([Chapter IX](09-routines.md)).
+5. An act that opens a conversation counts as succeeded only when the conversation does.
+6. These acts can be thought of again after a success: moving, opening or unlocking a way, following or tracking somebody, waiting, asking to be led, attacking, waking a sleeper, and making peace with an enemy. So can any act that answers somebody confronting the character.
+7. An act whose means have all refused stays recorded as thought of. It is not thought of again during the visit.
+8. Each party member has its own record (§10). An act lost to one member can still be thought of by another.
 
 ### What a refusal closes
 
