@@ -234,6 +234,24 @@ public static class Sitters
         if (Overrides.Back is { } forcedBack) g.Back = forcedBack;
         if (Overrides.Spread is { } spread) g.Spread = spread;
         if (Overrides.Yaw is { } yawK) g.Yaw = yawK;
+        var lg = Overrides.Legible;
+        if (lg.HasFlag(Legibility.Pose) && plate == null)
+        {
+            // A turned head, never near a profile: the drawn 0.18 to 0.62 is pressed into 0.1 to 0.4, so a
+            // three-quarter face shows both eyes and the far cheek. The body turns no further than 0.3.
+            if (Overrides.Yaw == null && MathF.Abs(g.Yaw) > 0.1f)
+            {
+                // Eyes that met the viewer's go on meeting them.
+                bool atViewer = MathF.Abs(g.GazeX + MathF.Sin(g.Yaw) * 0.9f) < 1e-4f;
+                g.Yaw = MathF.Sign(g.Yaw) * (0.1f + (MathF.Abs(g.Yaw) - 0.18f) / 0.44f * 0.3f);
+                if (atViewer) g.GazeX = -MathF.Sin(g.Yaw) * 0.9f;
+            }
+            g.BodyTurn = Math.Clamp(g.BodyTurn, -0.3f, 0.3f);
+            g.Lean *= 0.5f;
+            // No speck of a figure: a distant sitter is a half figure, a half figure is nearer a bust.
+            if (g.Shot == Shot.Distant) g.ShotK = 0.68f + (g.ShotK - 0.48f) / 0.12f * 0.08f;
+            else if (g.Shot == Shot.Half) g.ShotK = 0.82f + (g.ShotK - 0.7f) * 0.8f;
+        }
         var s = Shape.Of(g, a);
         var off = Overrides.Off;
         if (off.HasFlag(Layer.Strange)) g.Uncanny.Clear();
@@ -642,12 +660,15 @@ public static class Sitters
             var lo = Flat.Quad(hr.S(outer, -0.03f), S(ex - skew * 0.5f, ey + eh * s.LowerK * 1.6f, -0.02f), hr.S(inner, -0.03f), 10);
             var eyePoly = new List<Vector2>(up); eyePoly.AddRange(lo);
             // Visible only where the face is: the far eye goes behind the nose and the cheek.
-            float sclL = skinL * 0.62f + 0.08f;
+            // The white was drawn darker than the skin round it, and a dark face's eyes read as holes. Legible, it
+            // is lighter than any skin and keeps more of its light in the shadow: a wet eye catches what there is.
+            bool brightEyes = lg.HasFlag(Legibility.Eyes);
+            float sclL = brightEyes ? 0.5f + 0.3f * skinL : skinL * 0.62f + 0.08f;
             f.Fill(eyePoly, i => OnFace(i), (int i, float X, float Y, ref Px p) =>
             {
                 float v = plane[i];
                 float lidShade = Flat.Dist(up, X, Y, false) < eh * 0.4f ? 0.7f : 1f;
-                p.M = mFeat; p.L = sclL * (0.45f + 0.55f * v) * lidShade; p.Y = skinY * 0.3f; p.P = skinP * 0.3f + 0.05f;
+                p.M = mFeat; p.L = sclL * (brightEyes ? 0.62f + 0.38f * v : 0.45f + 0.55f * v) * lidShade; p.Y = skinY * 0.3f; p.P = skinP * 0.3f + 0.05f;
             }, REye);
             // The iris, turned with the gaze, cut by the lids.
             float gx = (g.GazeX + qk.Gaze[e].X) * s.EyeW * 0.38f, gy = (g.GazeY + qk.Gaze[e].Y) * s.EyeH * 0.4f;
@@ -663,7 +684,7 @@ public static class Sitters
             {
                 float dx = (X - ic.X) / MathF.Max(irx, 1e-3f), dy = (Y - ic.Y) / ir, rr = MathF.Sqrt(dx * dx + dy * dy);
                 float lidShade = Flat.Dist(up, X, Y, false) < eh * 0.25f ? 0.75f : 1f;
-                float L = (iL * 0.85f + 0.12f) * (rr > 0.78f ? 0.5f : 1f) * (0.55f + 0.45f * plane[i]) * lidShade;
+                float L = (iL * 0.85f + 0.12f) * (rr > 0.78f ? (brightEyes ? 0.32f : 0.5f) : 1f) * (brightEyes ? 0.68f + 0.32f * plane[i] : 0.55f + 0.45f * plane[i]) * lidShade;
                 float pupil = g.Has("pupils") ? MathF.Abs(dx) * 3.2f + MathF.Abs(dy) * 0.6f : rr * ir / pr;
                 if (pupil < 1) L = 0.03f;
                 p.M = mFeat; p.L = L; p.Y = iY; p.P = iP;
@@ -960,7 +981,7 @@ public static class Sitters
         // ── Grain: the skin is not paint ──
         // ── Teeth: drawn as glyphs, a tooth to a cell, since a tooth painted at this size is averaged away ──
         if (qk.TeethKind > 0 && mouthGap != null)
-            Teeth(c, f, mouthGap, qk, mFeat, f.Cell(cornerL).X, f.Cell(cornerR).X, c.Sub("teeth"));
+            Teeth(c, f, mouthGap, qk, mFeat, f.Cell(cornerL).X, f.Cell(cornerR).X, c.Sub("teeth"), lg.HasFlag(Legibility.Eyes));
 
         if (!off.HasFlag(Layer.Grain)) Surface.Grain(c, i =>
         {
@@ -980,7 +1001,9 @@ public static class Sitters
             if (gi < 0 || f.Reg[gi] != REye) continue;
             var cell = f.Cell(gp);
             c.Stamp((int)cell.X, (int)cell.Y, g.Catch == 0 ? '•' : '·', 1f, 0, 0);
+            if (lg.HasFlag(Legibility.Eyes)) { c.Keep ??= new float[W * H]; c.Keep[(int)cell.Y * W + (int)cell.X] = 1f; }
         }
+        if (lg.HasFlag(Legibility.Eyes)) KeepEyes(c, f);
         if (g.Has("glowing eyes"))
             for (int e = 0; e < 2; e++)
             {
@@ -994,6 +1017,7 @@ public static class Sitters
             for (int y = (int)cell.Y + 1; y < Math.Min(H, cell.Y + H * 0.35f); y++)
                 if (r.Chance(0.8f)) c.Stamp(x0 + (r.Chance(0.15f) ? r.I(-1, 2) : 0), y, r.Pick('¦', '|', '│', ':', '╎'), 0.75f - 0.4f * (y - cell.Y) / H, 0, 0.9f);
         }
+        if (lg.HasFlag(Legibility.Halo)) Halo(c, f, scale);
         if (g.Has("echo")) Echo(c, f, (yaw > 0 ? -1 : 1) * 2.5f * k, -0.8f * k, accent);
 
         // ── 14. The frame it is seen through ──
@@ -1013,6 +1037,7 @@ public static class Sitters
         if (fx1 <= fx0) { fx0 = W / 3; fx1 = 2 * W / 3; fy0 = H / 4; fy1 = H * 3 / 4; }
 
         Backdrop.Patina(c, c.Sub("patina"));
+        if (lg.HasFlag(Legibility.Expose)) Expose(c, f);
         var glitches = off.HasFlag(Layer.Glitch) ? new List<string>() : Surface.Glitch(c, c.Sub("glitch"), fx0, fx1, fy0, fy1);
         var grit = Look.Grit(c.Sub("grit"));
         if (g.Has("dissolving")) { grit.Dropout = 0.06f; grit.GlitchBands = 4; }
@@ -1036,7 +1061,7 @@ public static class Sitters
     /// a row hanging from the lip, both rows clenched and interlocking, or filed to points. Paler at the
     /// middle, one perhaps gone and one perhaps dark.
     /// </summary>
-    static void Teeth(Canvas c, Flat f, bool[] gap, Quirks qk, byte mouthMat, float cxL, float cxR, Rng r)
+    static void Teeth(Canvas c, Flat f, bool[] gap, Quirks qk, byte mouthMat, float cxL, float cxR, Rng r, bool bright = false)
     {
         int S = Canvas.S, PW = f.PW;
         float mid = 0.5f * (cxL + cxR), half = MathF.Max(1, 0.5f * MathF.Abs(cxR - cxL));
@@ -1061,7 +1086,7 @@ public static class Sitters
                 else if (top >= 0) break;
             }
             if (top < 0) continue;
-            float L = (0.82f - 0.42f * tx * tx) * r.R(0.85f, 1f);
+            float L = (bright ? 0.96f - 0.3f * tx * tx : 0.82f - 0.42f * tx * tx) * r.R(0.85f, 1f);
             float y = 0.3f + 0.12f * tx, p = 0.03f;
             if (col == dark) { L *= 0.5f; y = 0.45f; }
             // Not a row of tiles: a tooth shorter than its neighbours, one set crooked.
@@ -1078,6 +1103,12 @@ public static class Sitters
                 default:
                     c.Stamp(cx, top, n >= 2 && !shortT ? (crooked ? '▐' : '▌') : (crooked ? '▝' : '▘'), L, y, p);
                     break;
+            }
+            if (bright && col != dark)
+            {
+                c.Keep ??= new float[c.W * c.H];
+                c.Keep[top * c.W + cx] = 0.75f;
+                if (qk.TeethKind == 2 && n >= 2 && top + 1 < c.H) c.Keep[(top + 1) * c.W + cx] = 0.5f;
             }
         }
     }
@@ -1220,6 +1251,121 @@ public static class Sitters
     }
 
     /// <summary>The head doubled, a few cells off, faintly: an older drawing of it showing through.</summary>
+    /// <summary>
+    /// Spares the eyes the gloom: each cell where the open eye is lit (its white, a pale iris) keeps its glyph's
+    /// light past the darkness and the ceiling, as far as the eye fills it. The glints and the teeth are kept
+    /// where they are stamped.
+    /// </summary>
+    static void KeepEyes(Canvas c, Flat f)
+    {
+        int S = Canvas.S;
+        c.Keep ??= new float[c.W * c.H];
+        for (int cy = 0; cy < c.H; cy++)
+            for (int cx = 0; cx < c.W; cx++)
+            {
+                int n = 0, lit = 0;
+                for (int sy = 0; sy < S; sy++)
+                    for (int sx = 0; sx < S; sx++)
+                    {
+                        int i = (cy * S + sy) * c.PW + cx * S + sx;
+                        if (f.Reg[i] != REye) continue;
+                        n++;
+                        if (c.Px[i].L > 0.22f) lit++;
+                    }
+                if (n == 0) continue;
+                int j = cy * c.W + cx;
+                c.Keep[j] = MathF.Max(c.Keep[j], 0.6f * MathF.Min(1, lit / (S * S * 0.5f)));
+            }
+    }
+
+    /// <summary>
+    /// Parts the figure from its ground, the way a painter keeps a sitter off the wall behind: within a few
+    /// cells of the figure the ground is darkened where the figure's edge is lit, and lifted a little where the
+    /// edge is in shadow, so a lit cheek stands on the dark and a dark one on a faint light. The figure's light
+    /// is read a little inside its edge (a box of it, blurred), since the very edge turns from the eye and is
+    /// dark on every face. A busy ground loses its pattern there too, and the head is not lost in it.
+    /// </summary>
+    static void Halo(Canvas c, Flat f, float scale)
+    {
+        int PW = c.PW, PH = c.PH, n = PW * PH;
+        // The figure's light, blurred over its own pixels only (an integral image of light and of coverage).
+        var sumL = new double[(PW + 1) * (PH + 1)];
+        var sumN = new int[(PW + 1) * (PH + 1)];
+        for (int y = 0; y < PH; y++)
+            for (int x = 0; x < PW; x++)
+            {
+                int i = y * PW + x;
+                bool fig = f.Reg[i] != 0;
+                int a = (y + 1) * (PW + 1) + x + 1;
+                sumL[a] = (fig ? c.Px[i].L : 0) + sumL[a - 1] + sumL[a - PW - 1] - sumL[a - PW - 2];
+                sumN[a] = (fig ? 1 : 0) + sumN[a - 1] + sumN[a - PW - 1] - sumN[a - PW - 2];
+            }
+        int br = Math.Max(2, (int)(0.07f * scale * Canvas.S));
+        float Blurred(int i)
+        {
+            int x = i % PW, y = i / PW;
+            int x0 = Math.Max(0, x - br), x1 = Math.Min(PW, x + br + 1), y0 = Math.Max(0, y - br), y1 = Math.Min(PH, y + br + 1);
+            int A = y0 * (PW + 1) + x0, B = y0 * (PW + 1) + x1, C = y1 * (PW + 1) + x0, D = y1 * (PW + 1) + x1;
+            int cnt = sumN[D] - sumN[B] - sumN[C] + sumN[A];
+            return cnt == 0 ? 0 : (float)((sumL[D] - sumL[B] - sumL[C] + sumL[A]) / cnt);
+        }
+        // How far every ground pixel is from the figure, and which figure pixel is nearest (a two-pass chamfer).
+        var d = new float[n]; var src = new int[n];
+        for (int i = 0; i < n; i++) { bool fig = f.Reg[i] != 0; d[i] = fig ? 0 : 1e9f; src[i] = fig ? i : -1; }
+        const float D1 = 1f, D2 = 1.414f;
+        void Relax(int i, int j, float w) { if (src[j] >= 0 && d[j] + w < d[i]) { d[i] = d[j] + w; src[i] = src[j]; } }
+        for (int y = 0; y < PH; y++)
+            for (int x = 0; x < PW; x++)
+            {
+                int i = y * PW + x;
+                if (x > 0) Relax(i, i - 1, D1);
+                if (y > 0) { Relax(i, i - PW, D1); if (x > 0) Relax(i, i - PW - 1, D2); if (x < PW - 1) Relax(i, i - PW + 1, D2); }
+            }
+        for (int y = PH - 1; y >= 0; y--)
+            for (int x = PW - 1; x >= 0; x--)
+            {
+                int i = y * PW + x;
+                if (x < PW - 1) Relax(i, i + 1, D1);
+                if (y < PH - 1) { Relax(i, i + PW, D1); if (x < PW - 1) Relax(i, i + PW + 1, D2); if (x > 0) Relax(i, i + PW - 1, D2); }
+            }
+        float R = MathF.Max(8, 0.32f * scale * Canvas.S);
+        var lightAt = new Dictionary<int, float>();
+        for (int i = 0; i < n; i++)
+        {
+            if (src[i] < 0 || d[i] <= 0 || d[i] >= R) continue;
+            if (!lightAt.TryGetValue(src[i], out float fl)) lightAt[src[i]] = fl = Blurred(src[i]);
+            float w = MathF.Pow(1 - d[i] / R, 1.2f);
+            ref Px p = ref c.Px[i];
+            float target = fl > 0.3f ? MathF.Min(p.L, fl * 0.18f) : MathF.Max(p.L, MathF.Min(0.46f, fl + 0.24f));
+            p.L += (target - p.L) * w;
+        }
+    }
+
+    /// <summary>
+    /// Exposes the picture for the face, as a portrait is: the lit side of the face (its 85th percentile)
+    /// is brought to 0.8 of white, the rest of the figure by the same gain and the ground and the frame by a
+    /// third of it, and everything brighter (white hair, gilt, a lit ground) pressed into the light above it. A
+    /// face only ever gains: one already the brightest thing is left as it is. The converter's levels and the gloom then work on a picture whose key is the face.
+    /// </summary>
+    static void Expose(Canvas c, Flat f)
+    {
+        var face = new List<float>();
+        for (int i = 0; i < c.Px.Length; i++) if (f.Reg[i] is RHead or RNose) face.Add(c.Px[i].L);
+        if (face.Count < 16) return;
+        face.Sort();
+        float key = face[(int)(face.Count * 0.85f)];
+        const float Target = 0.8f;
+        float gain = Math.Clamp(Target / MathF.Max(key, 1e-3f), 1f, 2.6f);
+        if (gain <= 1.001f) return;
+        // The ground and the frame take a third of the gain: the light goes to the sitter, the room stays dim.
+        float groundGain = 1 + (gain - 1) * 0.35f;
+        for (int i = 0; i < c.Px.Length; i++)
+        {
+            float x = c.Px[i].L * (f.Reg[i] != 0 ? gain : groundGain);
+            c.Px[i].L = x <= Target ? x : Target + (1 - Target) * (1 - MathF.Exp(-(x - Target) * 2.2f));
+        }
+    }
+
     static void Echo(Canvas c, Flat f, float dx, float dy, Hue hue)
     {
         var (ty, tp) = Look.T(hue, 0.9f);

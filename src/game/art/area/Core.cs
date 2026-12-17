@@ -124,6 +124,10 @@ public sealed class Canvas
     public readonly int W, H, PW, PH;
     public readonly Px[] Px;
     public readonly StampCell[] Stamps;
+    /// <summary>Per cell, 0 to 1, how far its glyph is spared the darkness and the ceiling (<see cref="Converter.Grit"/>):
+    /// the few small lights a picture must keep however gloomy it is drawn, a portrait's eyes and teeth. Null
+    /// spares nothing, which is every area picture.</summary>
+    public float[] Keep;
     public readonly List<Material> Mats = new();
     public readonly Rng Rng;
     public readonly Noise N;
@@ -534,6 +538,8 @@ public static class Converter
             }
 
         ApplyGrit(c, art, grit, fgL, fgY, fgP, bgL, bgY, bgP);
+        // A kept cell's glyph as it stood before the darkness, to be given back as far as it is kept.
+        float[] lit = c.Keep != null ? (float[])fgL.Clone() : null;
         Darken(W, H, fgL, bgL, grit);
         if (grit.Ceiling < 1 || grit.Muted > 0)
             for (int i = 0; i < W * H; i++)
@@ -542,6 +548,9 @@ public static class Converter
                 float keep = 1 - Math.Clamp(grit.Muted, 0, 1);
                 fgY[i] *= keep; fgP[i] *= keep; bgY[i] *= keep; bgP[i] *= keep;
             }
+        if (lit != null)
+            for (int i = 0; i < W * H; i++)
+                if (c.Keep[i] > 0) fgL[i] += (MathF.Min(1, lit[i]) - fgL[i]) * Math.Clamp(c.Keep[i], 0, 1);
 
         for (int i = 0; i < W * H; i++)
         {

@@ -28,6 +28,8 @@ using Cathedral.Game.PortraitArt;
 //   PA_PLATE=<name>    draw each sitter as the species screen's ethnographic plate, captioned <name>
 //   PA_DARK, PA_VIG, PA_CEIL, PA_MUTE, PA_BURN   try another gloom (Look.Gloom: darkness, vignette, ceiling, muting,
 //                                       the share let burn to white)
+//   PA_LEGIBLE=pose,halo,eyes,expose|all   the legibility trials (Legibility): no near profile, no speck of a figure;
+//                                       the ground parted from the figure; eyes and teeth lit past the gloom; exposed for the face
 
 ReadSwitches();
 string mode = args.Length > 0 ? args[0] : "human";
@@ -185,4 +187,6 @@ static void ReadSwitches()
     if (Env("PA_CEIL") is { } ceil) Overrides.Ceiling = F(ceil);
     if (Env("PA_MUTE") is { } mute) Overrides.Muted = F(mute);
     if (Env("PA_BURN") is { } burn) Overrides.Burn = F(burn);
+    if (Env("PA_LEGIBLE") is { } leg)
+        foreach (var part in leg.Split(',', StringSplitOptions.RemoveEmptyEntries)) Overrides.Legible |= Enum.Parse<Legibility>(part, true);
 }
