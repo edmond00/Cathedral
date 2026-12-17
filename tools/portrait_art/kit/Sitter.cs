@@ -537,7 +537,8 @@ public static class Sitters
             for (int q = 0; q < 18; q++)
             {
                 float t = q / 18f * MathF.PI * 2;
-                float rx = s.EyeW * 1.42f * qk.EyeK[e], ry = (MathF.Sin(t) < 0 ? s.EyeH + 0.12f : s.EyeH + 0.07f + 0.05f * s.Bags) * qk.EyeK[e];
+                // The socket keeps a grown skull's size however small the eye in it: an adult's eyes sit deep.
+                float rx = (0.07f + s.EyeW) * 1.22f * qk.EyeK[e], ry = (MathF.Sin(t) < 0 ? MathF.Max(s.EyeH, 0.075f) + 0.13f : MathF.Max(s.EyeH, 0.075f) + 0.07f + 0.05f * s.Bags) * qk.EyeK[e];
                 sock.Add(S(ex - sd * 0.02f + rx * MathF.Cos(t), ey - 0.03f + ry * MathF.Sin(t), -0.04f));
             }
             float depth = (sd == shadeSide ? 0.6f : 0.8f) - 0.12f * s.Hollow - 0.1f * s.Gaunt;
@@ -560,13 +561,15 @@ public static class Sitters
             if (s.Fat > 0.3f && sd != shadeSide)
             {
                 // A fat cheek takes the light as a round.
-                var pad = Ellipse(S(sd * 0.48f, 0.4f * fl, 0.05f), 0.17f * MathF.Max(0.3f, MathF.Abs(hr.Cos + sd * hr.Sin * 0.3f)), 0.13f, 14);
+                var pad = Ellipse(S(sd * 0.5f, 0.5f * fl, 0.05f), 0.18f * MathF.Max(0.3f, MathF.Abs(hr.Cos + sd * hr.Sin * 0.3f)), 0.12f, 14);
                 f.Fill(pad, i => f.Reg[i] == RHead, (int i, float X, float Y, ref Px p) => { p.L *= 1 + 0.14f * s.Fat; });
             }
         }
 
         // ── 6. The eyes ──
         var (iL, iY, iP) = IrisTone(a.Eyes);
+        // A small head opens its eyes a little wider than it should, or a grown eye shrinks to a line under its lid.
+        float legible = 1 + 0.25f * Look.Smooth(1.3f, 0.75f, g.ShotK);
         var irisAt = new Vector2[2];
         var irisR = new float[2];
         for (int e = 0; e < 2; e++)
@@ -574,7 +577,7 @@ public static class Sitters
             int sd = e == 0 ? -1 : 1;
             float ex = eyeC[e].X, ey = eyeC[e].Y;
             float tl = s.Tilt * s.EyeW * 0.45f;
-            float ew = s.EyeW * 1.08f * qk.EyeK[e], eh = s.EyeH * 1.3f * qk.EyeK[e];
+            float ew = s.EyeW * 1.08f * qk.EyeK[e], eh = s.EyeH * 1.3f * qk.EyeK[e] * legible;
             var inner = new Vector2(ex - sd * ew, ey + tl + 0.01f);
             var outer = new Vector2(ex + sd * ew, ey - tl);
             float skew = s.Skew * sd * ew * 0.5f;
@@ -593,14 +596,17 @@ public static class Sitters
             // The iris, turned with the gaze, cut by the lids.
             float gx = (g.GazeX + qk.Gaze[e].X) * s.EyeW * 0.38f, gy = (g.GazeY + qk.Gaze[e].Y) * s.EyeH * 0.4f;
             float ir = ew * 0.5f * s.IrisK;
-            var ic = S(ex + gx, ey + gy - 0.005f, -0.01f);
+            // A grown eye rests its iris on the lower lid and tucks its top under the upper; only a stare shows white all round.
+            bool stare = g.ScleralShow || g.Expr == 5;
+            float seat = stare ? -0.005f : MathF.Min(0.8f * s.LowerK * eh - 0.92f * ir, -0.005f);
+            var ic = S(ex + gx, ey + seat + gy * (stare ? 1 : 0.5f), -0.01f);
             float irx = MathF.Abs(S(ex + gx + ir, ey, -0.01f).X - S(ex + gx - ir, ey, -0.01f).X) / 2;
             irisAt[e] = ic; irisR[e] = ir;
             float pr = ir * g.PupilK * qk.PupilK[e] * (g.Has("pupils") ? 1.2f : 1);
             f.Fill(Ellipse(ic, irx, ir, 20), i => f.Reg[i] == REye, (int i, float X, float Y, ref Px p) =>
             {
                 float dx = (X - ic.X) / MathF.Max(irx, 1e-3f), dy = (Y - ic.Y) / ir, rr = MathF.Sqrt(dx * dx + dy * dy);
-                float lidShade = Flat.Dist(up, X, Y, false) < eh * 0.4f ? 0.75f : 1f;
+                float lidShade = Flat.Dist(up, X, Y, false) < eh * 0.25f ? 0.75f : 1f;
                 float L = (iL * 0.85f + 0.12f) * (rr > 0.78f ? 0.5f : 1f) * (0.55f + 0.45f * plane[i]) * lidShade;
                 float pupil = g.Has("pupils") ? MathF.Abs(dx) * 3.2f + MathF.Abs(dy) * 0.6f : rr * ir / pr;
                 if (pupil < 1) L = 0.03f;
@@ -700,7 +706,8 @@ public static class Sitters
         }
 
         // ── 8. What age draws on a face, and what every adult face carries faintly ──
-        float w = s.Wrinkle, wf = MathF.Max(w, 0.5f * s.Fat + 0.3f * s.Gaunt);   // the cheek's fold: age, a fat cheek over it, or a gaunt one
+        float grown = Look.Smooth(0.05f, 0.45f, s.Age);
+        float w = s.Wrinkle, wf = MathF.Max(MathF.Max(w, 0.5f * s.Fat + 0.3f * s.Gaunt), 0.3f + 0.14f * grown);   // the cheek's fold: age, a fat cheek over it, a gaunt one, or faintly any grown face
         if (wf > 0.15f)
             for (int sd = -1; sd <= 1; sd += 2)
             {
