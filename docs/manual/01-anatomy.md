@@ -10,7 +10,7 @@ game is computed from one of those scores.
 3. A Low wound costs 1 health point. A Medium wound also takes 1 from the score of what it hits. A High wound switches what it hits off, and every value drawn from it falls to its worst value.
 4. Current health is Health Points minus the number of wounds. The character dies when it reaches 0.
 5. Humans can speak, use their hands finely and think abstractly. Beasts and reptiles can do none of these.
-6. A protagonist is one of its world's human peoples. It starts with every organ part at 1 and spends 28 more points, from five pools its people sets, one per region.
+6. A protagonist is one of its world's human peoples. Every point of every organ part, the first one included, comes from five pools its people sets, one per region: 56 points in all.
 
 ## 1. Regions, organs and organ parts
 
@@ -378,31 +378,33 @@ A protagonist is created by choosing one of the world's peoples (§4), then spen
 **Rules**
 
 1. A protagonist belongs to one people, chosen from those of its world before the body is made.
-2. Every organ part starts at 1.
+2. A part's score is the number of points spent on it. Every point comes out of a pool, the first one included.
 3. Each region of the body has its own pool, set by the people. Each point raises one organ part of that region by 1.
 4. A pool's points can only be spent in its own region. A region whose pool is empty cannot be raised, whatever the other pools hold.
 5. A part can be lowered to 0. This adds 1 point back to its region's pool.
 6. No part can be raised past its maximum.
-7. The five pools add up to **28 points**: the cost of raising every organ part from 1 to 2.
+7. The five pools add up to **56 points**: the cost of raising every organ part from 0 to 2.
 8. Each pool holds at least 1 point, and at most 1 point less than raising every part of its region to its maximum (see the table).
-9. The 28 parts have 65 points of room above 1 between them, so the pools buy less than half of the possible maximum. Creating a protagonist is a choice of what to give up.
-10. A people is strong in one region only by being weak in another, since the total is always 28.
-11. The genitories set the sex: male above 0, female at 0 (Gender, §6).
-12. The name and the face are drawn at random for the people and the sex, and can be drawn again. Neither changes any value.
-13. When creation ends, the memory is built with the sizes the final scores give (see [Chapter II](02-memory.md)). Later changes do not rebuild it.
-14. When creation ends, the humor queues are filled by production from the final scores of the four sanguific organs, with no black bile. Then a share of the places equal to Youthfulness is replaced with the humor of youth (see [Chapter III](03-humors.md)).
-15. A protagonist starts with exactly one modus mentis, childhood recollection, at level 1. Everything else is learned in play.
+9. A pool can hold fewer points than its region has parts. Some of those parts then stay at 0.
+10. Where a region's pool holds at least 1 point per part, every part of the region begins at 1, and the rest of the pool is left to spend. Where it holds fewer, every part of the region begins at 0, and the whole pool is left to place.
+11. The 28 parts have 93 points of room between them, so the pools buy 56 of the 93. Creating a protagonist is a choice of what to give up.
+12. A people is strong in one region only by being weak in another, since the total is always 56.
+13. The genitories set the sex: male above 0, female at 0 (Gender, §6).
+14. The name and the face are drawn at random for the people and the sex, and can be drawn again. Neither changes any value.
+15. When creation ends, the memory is built with the sizes the final scores give (see [Chapter II](02-memory.md)). Later changes do not rebuild it.
+16. When creation ends, the humor queues are filled by production from the final scores of the four sanguific organs, with no black bile. Then a share of the places equal to Youthfulness is replaced with the humor of youth (see [Chapter III](03-humors.md)).
+17. A protagonist starts with exactly one modus mentis, childhood recollection, at level 1. Everything else is learned in play.
 
-| Region | Organ parts | Room above 1 | Smallest pool | Largest pool |
+| Region | Organ parts | Room (every part at its maximum) | Smallest pool | Largest pool |
 |---|---|---|---|---|
-| Encephalon | 5 | 18 | 1 | 17 |
-| Visage | 7 | 15 | 1 | 14 |
-| Trunk | 8 | 20 | 1 | 19 |
-| Upper limbs | 4 | 6 | 1 | 5 |
-| Lower limbs | 4 | 6 | 1 | 5 |
-| **All** | 28 | 65 | | |
+| Encephalon | 5 | 23 | 1 | 22 |
+| Visage | 7 | 22 | 1 | 21 |
+| Trunk | 8 | 28 | 1 | 27 |
+| Upper limbs | 4 | 10 | 1 | 9 |
+| Lower limbs | 4 | 10 | 1 | 9 |
+| **All** | 28 | 93 | | |
 
-**Example.** A people's pools are 4 · 5 · 13 · 3 · 3 (encephalon, visage, trunk, upper limbs, lower limbs). Its protagonist can raise the heart and the viscera from 1 to 5 each and still have 5 trunk points left. Its encephalon has only 4 points to spend.
+**Example.** A people's pools are 2 · 20 · 18 · 9 · 7 (encephalon, visage, trunk, upper limbs, lower limbs). Its trunk pool gives all 8 trunk parts 1 point, raises the heart and the viscera from 1 to 5 each, and still has 2 points left. Its encephalon pool cannot give its 5 parts 1 point each: all 5 begin at 0, and at most 2 of them can be raised.
 
 ## Terms
 

@@ -917,8 +917,7 @@ public class LocationTravelGameController : IDisposable
         {
             int i = Cathedral.Game.Narrative.Peoples.RegionIndex(bp);
             if (i < 0 || p.People == null) continue;
-            var parts = bp.Organs.SelectMany(o => o.Parts).ToList();
-            int spent = parts.Sum(x => x.Score) - parts.Count;
+            int spent = bp.Organs.SelectMany(o => o.Parts).Sum(x => x.Score);
             lines.Add($"creation pool {bp.Id} spent={spent} pool={p.People.Pools[i]} left={p.People.Pools[i] - spent}");
         }
         return lines;
@@ -5142,6 +5141,7 @@ public class LocationTravelGameController : IDisposable
             if (_protagonist == null)
             {
                 _protagonist = new Protagonist();
+                StartingBodyMode.ApplyOrgans(_protagonist, announce: false);
                 _protagonist.InitializeMemory();
                 WeaponsMode.ApplyIfActive(_protagonist);
         GrantItemMode.ApplyIfActive(_protagonist);
@@ -5776,6 +5776,10 @@ public class LocationTravelGameController : IDisposable
         // childhood reminescence phase, and the player acquires their first MM and items
         // via REMEMBER.
         _protagonist = new Protagonist();
+        // --organs from the first moment as well as at acceptance: what is handed out before creation
+        // (--weapons, --grant-item) is placed by the body, and the body the creation screen opens on
+        // is the people's, which may be short of a first point in a whole region.
+        StartingBodyMode.ApplyOrgans(_protagonist, announce: false);
         _protagonist.InitializeMemory();
         WeaponsMode.ApplyIfActive(_protagonist);
         GrantItemMode.ApplyIfActive(_protagonist);

@@ -290,7 +290,8 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --grant-mm <id[:lvl][,id[:lvl]…]>  DEBUG: grant modi mentis, each at its own level (default 1), into free memory slots.");
     Console.WriteLine("                                     The older 'a,b:3' still means every id at level 3");
     Console.WriteLine("  --organs <part|organ|all>=<n>[,…] DEBUG: set organ part scores on accepting the protagonist (ignores the point budget),");
-    Console.WriteLine("                                     e.g. all=3,encephalon=5,viscera=5. Memory, noetic points and humors follow from them");
+    Console.WriteLine("                                     e.g. all=3,encephalon=5,viscera=5. Memory, noetic points and humors follow from them.");
+    Console.WriteLine("                                     Given twice, the second is applied after the first");
     Console.WriteLine("  --humors <humor>[,…] | <queue>=<humor>[,…]  DEBUG: fill humor queues (paunch, hepar, spleen, pulmones, or all)");
     Console.WriteLine("                                     with these humors, e.g. voluptas or hepar=juvenescence,spleen=laetitia");
     Console.WriteLine("  --craft-audit [out.json]           Print the crafting audit (materials, trades, stations, supply) and exit");
@@ -1271,12 +1272,15 @@ for (int i = 0; i < args.Length; i++)
             Cathedral.Config.Debug.GrantModiMentis = tokens.Select(t => (t.Id, t.Level ?? shared)).ToArray();
     }
 
-    // --organs <part|organ|all>=<n>[,…]
+    // --organs <part|organ|all>=<n>[,…]. Given twice, the second is applied after the first: the
+    // test runner puts every script on a body of every organ at 1, and a script's own scores go
+    // over it.
     if (args[i] == "--organs" && i + 1 < args.Length)
     {
-        Cathedral.Config.Debug.Organs = args[i + 1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        var organs = args[i + 1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(t => t.Split('=')).Where(p => p.Length == 2 && int.TryParse(p[1], out _))
-            .Select(p => (p[0].ToLowerInvariant(), int.Parse(p[1]))).ToArray();
+            .Select(p => (p[0].ToLowerInvariant(), int.Parse(p[1])));
+        Cathedral.Config.Debug.Organs = (Cathedral.Config.Debug.Organs ?? Array.Empty<(string, int)>()).Concat(organs).ToArray();
     }
 
     // --humors <humor>[,…] | <queue>=<humor>[,…]

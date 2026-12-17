@@ -227,14 +227,33 @@ public class Protagonist : PartyMember
         => PortraitSeed = (uint)GameRng.Stream("protagonist-portrait").Next();
 
     /// <summary>
-    /// Makes the protagonist one of <paramref name="people"/>: the species chosen over the sky. Their
-    /// name is drawn again in that people's way; the organs are left for the creation screen, whose
-    /// pools are that people's.
+    /// Makes the protagonist one of <paramref name="people"/>: the species chosen over the sky. The body
+    /// is opened on that people's pools (<see cref="OpenBody"/>) and the name drawn again in their way;
+    /// the rest of the organs is the creation screen's.
     /// </summary>
     public void BecomeOf(People? people)
     {
         People = people;
+        OpenBody();
         RegenerateName();
+    }
+
+    /// <summary>
+    /// The body the creation screen opens on. Every point of an organ comes out of its region's pool,
+    /// the first one too, so an organ may stand at 0: a region whose pool can give each of its organs a
+    /// first point opens with it given, the rest of the pool to spend, and a region whose pool cannot
+    /// opens with all of them at 0 and the whole pool to place. With no people (no world published)
+    /// every organ opens at 1, out of the whole body's budget.
+    /// </summary>
+    public void OpenBody()
+    {
+        foreach (var bp in BodyParts)
+        {
+            var parts = bp.Organs.SelectMany(o => o.Parts).ToList();
+            int r = Peoples.RegionIndex(bp);
+            int score = People == null || r < 0 || People.Pools[r] >= parts.Count ? 1 : 0;
+            foreach (var part in parts) part.Score = System.Math.Min(score, part.MaxScore);
+        }
     }
 
     // ── Starting age ─────────────────────────────────────────────
@@ -265,10 +284,11 @@ public class Protagonist : PartyMember
         // One of the people most of the country the run starts in is; the species chosen over the sky
         // replaces it (BecomeOf). With no world published (the audits) there is none.
         People = WorldPeoples.MostCommonAt(WorldPeoples.AvatarVertex);
+        OpenBody();
         RegeneratePortrait();
 
-        // Roll an initial name. Organ scores were just randomised to 1 (genitories = 1 → male), so
-        // this starts as a male name matching the default body; it rerolls when gender changes.
+        // Roll an initial name, for the sex the body opened on (genitories above 0 → male); it rerolls
+        // when the sex changes.
         RegenerateName();
     }
 

@@ -162,10 +162,16 @@ hold and every `is HumanSpecies` test are the same — and a `People` rides besi
   besides sex and age (skin, eye colour, hair colour, hair shape, eye shape). The pools are organ
   points, one per region of the body (`Peoples.Regions`: encephalon, visage, trunk, upper limbs,
   lower limbs), and keep three rules, which `Peoples.Fault` states and `--portrait-art-audit` checks on
-  every people of a spread of worlds: they add up to what raising every organ from 1 to 2 costs
-  (`TotalPoints`), each holds at least one point, and none holds more than one short of raising every
-  organ of its region to its full score (`MaxPool`). A people is good at something by being worse at
-  something else.
+  every people of a spread of worlds: they add up to what raising every organ from 0 to 2 costs
+  (`TotalPoints`, 56), each holds at least one point, and none holds more than one short of every
+  organ of its region at its full score (`MaxPool`). A people is good at something by being worse at
+  something else. **Every point is counted from 0, the first one too**: they used to be counted above
+  a first point every organ had for nothing (28, a region at least one point over its organs), and the
+  developer asked for a pool that may be too short to give each organ of its region a first point. It
+  is often so: the audit reports 278 of 390 peoples short in some region. **The world's stream gives
+  the pools what it always gave** (the leanings, and 23 points, one draw a point) and the other 28
+  points come from `peoples-points` (`DrawPools`): drawing more from `peoples` would have given every
+  people after the first another look, name and accent, and every person of every place another name.
 - **Where they live is coherent the way the climate is** (`PeopleGeography.Build`): each people has a
   Perlin field of its own over the sphere, read as the mean over a region's land cells and blended
   three times, half and half, with the neighbouring regions' (`SmoothingPasses`); a region is peopled
@@ -205,6 +211,12 @@ one of the people most of the country they wake in are (`WorldPeoples.MostCommon
 - **Anatomy**: the organs, with **no global pool** — the points are the people's five pools, a
   region's header saying what its pool has left, and a raise is refused when its region's pool is
   empty whatever the others hold (`BodyArtViewer.RegionPools`). The name is no longer chosen here.
+  **The body opens on the pools** (`Protagonist.OpenBody`, from the constructor and `BecomeOf`): a
+  region whose pool can give each of its organs a first point opens with it given, one that cannot
+  opens at 0 with its whole pool to place. Seed 42's protagonist opens with both limbs at 0, so
+  `run_tests.sh` passes `--organs all=1` ahead of every script's flags (a second `--organs` goes over
+  the first), and `--organs` is applied the moment the protagonist is built as well as at acceptance:
+  `--weapons` and `--grant-item` hand things out before creation, and the arms place them.
 - **Portrait**: the face and the name, and two buttons only, NEW NAME and NEW PORTRAIT. The name is
   drawn in the people's way and for the sex the genitories set on the step before. The face is
   `PortraitPictures.For(member)`: the kit in `src/game/art/portrait/` (moved in from
