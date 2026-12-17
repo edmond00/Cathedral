@@ -10,6 +10,8 @@ using Cathedral.Game.PortraitArt;
 // dotnet run -c Release -- ages <out.json> <spec> [seeds=1-4] [steps=young,adult,old] [grey]
 //   One sitter a row, older along it: the same seed with only the age changed.
 // dotnet run -c Release -- beast <out.json> <species|all> [seeds=1-4] [size=80x80]
+// dotnet run -c Release -- ground <out.json> <Backdrop.Kind> [seeds=1-8] [size=80x80]
+//   A ground alone, with no sitter in front of it: what a landscape (or any ground) draws, captioned.
 //
 // Switches for comparing the flat sitter with and without what the second pass added:
 //   PA_OFF=grain,glitch,frame,quirks,invert,strange,letters   turn those off (strange: the seeded uncanny touches;
@@ -117,6 +119,29 @@ switch (mode)
                 Console.WriteLine($"s{seed,-4} {step,-6} {ms,5:F0} ms  {notes}");
                 Add($"s{seed} {step} {Describe(a)}", notes, art, ms);
             }
+        }
+        break;
+    }
+    case "ground":
+    {
+        // A ground alone, no sitter: dotnet run -c Release -- ground <out.json> <Backdrop.Kind> [seeds] [size]
+        var kind = Enum.Parse<Backdrop.Kind>(args.Length > 2 ? args[2] : "Landscape", true);
+        var seeds = Seeds(args.Length > 3 ? args[3] : "1-8");
+        var (w, h) = Size(args.Length > 4 ? args[4] : "80x80");
+        foreach (int seed in seeds)
+        {
+            var sw = Stopwatch.StartNew();
+            var c = new Canvas(w, h, (uint)seed);
+            float k = w / 80f, hx = w / 2f, hy = h * 0.43f, hr = 26 * k;
+            var hue = (Hue)(seed % 3);
+            string notes = kind == Backdrop.Kind.Landscape
+                ? Country.Paint(c, c.Sub("backdrop"), hx, hy, hr, hue)
+                : kind.ToString().ToLowerInvariant();
+            if (kind != Backdrop.Kind.Landscape) Backdrop.Paint(c, kind, c.Sub("backdrop"), hx, hy, hr, hue);
+            var art = Converter.Convert(c, Look.Grit(c.Sub("grit")), "");
+            double ms = sw.Elapsed.TotalMilliseconds;
+            Console.WriteLine($"{kind,-11} s{seed,-4} {ms,5:F0} ms  {notes}");
+            Add($"{kind} s{seed}", notes, art, ms);
         }
         break;
     }

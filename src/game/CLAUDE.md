@@ -299,6 +299,18 @@ one of the people most of the country they wake in are (`WorldPeoples.MostCommon
   under the figure (`Sitters.Recede`: `GroundDim` 0.9 of its light, `GroundMute` 0.85 of its tint; not on a
   plate), and so does a beast's. Both come after the halo, which once erased the frame beside the head; at
   `Dim` 0.68 the gloom's gamma doubled the dimming and the frames were lost.
+- **A landscape ground is a country put together from the seed** (`Country`, behind `Grounds.Landscape`). It
+  was one picture, hills and a tower on a hill, and the developer saw the same tower behind every sitter who had
+  a landscape. It is now four draws, on the ground's own stream (`c.Sub("backdrop")`, so nothing else of the
+  portrait moves): the lay of the land (hills, mountains with snow, a plain, a lake or the sea to a far shore, a
+  valley with its river, crags and mesas), what stands in it (nothing, a tower, a castle, a church, a windmill, a
+  ruin, a town, standing stones, a gallows, one great tree — to one side of the sitter, its foot cut by the
+  ground it stands in), the sky (clear, clouded, a storm with rain or lightning, dusk, a moon and stars) and the
+  trees (none, a few, a grove, a line of forest); then a road or a river, a ship on a lake, birds. **How often a
+  ground is a landscape is unchanged** (`Backdrop.Weights`, 9 in 100). The far and the middle ground are dark
+  against the horizon's light and outlined (`Edge.Contour`, at depth 1, under the figure's): drawn as a band of
+  dots, as the old hills were, mountains were lost in the sky above them. `tools/portrait_art ground <out.json>
+  Landscape <seeds>` draws grounds alone, captioned with what each seed chose.
 - **A face is cut in characters, not in squares** (`Letters`, `Canvas.Letter`). The shared converter picks a
   glyph by its light alone, and on a face that is the block ramp: a portrait read as pixel art, a face of
   coloured squares. Each cell of the figure is read off its 4x4 subpixels and its part (skin, hair, eye;
