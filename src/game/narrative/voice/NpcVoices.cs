@@ -12,7 +12,8 @@ namespace Cathedral.Game.Narrative;
 /// clear speaker of the model (<see cref="Pool"/>, screened for words heard), of their sex, chosen near
 /// what their age, their build and their temper ask on the five traits of <see cref="SpeakerSpace"/>;
 /// a step of pitch and pace of their own; and the mood their traits stand them in
-/// (<see cref="TraitVoice"/>), heard at <see cref="Config.Voice.NpcFeeling"/> of its strength. No
+/// (<see cref="TraitVoice"/>), heard at <see cref="Config.Voice.NpcFeeling"/> of its strength; and the
+/// accent of their people (<see cref="PeopleAccents"/>), the one thing of it they share. No
 /// colours of a mind, no inner bus: they are heard outside the head, a few steps away in a plain room,
 /// slightly cool (<see cref="Stranger"/>), the developer's choice of four spaces tried.
 /// </summary>
@@ -69,9 +70,12 @@ public static class NpcVoices
         // npc_pool.py: end
     };
 
-    /// <summary>The voice a person of a place is given: chosen once, kept for the process.</summary>
+    /// <summary>
+    /// The voice a person of a place is given: chosen once, kept for the process. <see cref="Accent"/> is
+    /// their people's (<see cref="PeopleAccents"/>), the one thing of the voice that is not their own.
+    /// </summary>
     public sealed record Design(string Id, int Speaker, bool Male, double Age, VoiceMood Mood, float Strength,
-        float Semitones, float Pace, float[] Target, string Why);
+        float Semitones, float Pace, float[] Target, string Why, VoiceAccent? Accent = null);
 
     private static readonly Dictionary<string, Design> Cache = new();
 
@@ -234,7 +238,7 @@ public static class NpcVoices
 
         float semitones = 1.1f * U(id, "pitch") - (age > 50 ? 0.4f : 0f) + (float)Math.Clamp((17 - age) * 0.5, 0, 2.5);
         float pace = 1f + 0.06f * U(id, "pace") - (age > 50 ? 0.05f : 0f);
-        return new Design(id, speaker, male, age, mood, k, semitones, pace, target, why);
+        return new Design(id, speaker, male, age, mood, k, semitones, pace, target, why, PeopleAccents.For(npc.Combatant.People));
     }
 
     /// <summary>
@@ -272,9 +276,21 @@ public static class NpcVoices
 
     /// <summary>
     /// The voice <paramref name="npc"/> speaks with: their speaker, their own step of pitch and pace,
-    /// their mood's delivery as far as it is felt, and the stranger's space.
+    /// their mood's delivery as far as it is felt, their people's accent, and the stranger's space.
     /// </summary>
-    public static VoiceProfile For(NpcEntity npc) => For(DesignFor(npc), Stranger(npc.PersistentId));
+    public static VoiceProfile For(NpcEntity npc) => For(DesignOfNow(npc), Stranger(npc.PersistentId));
+
+    /// <summary>
+    /// The design <paramref name="npc"/> was given, with the accent of the people they are of now: the
+    /// voice is kept for the process, and a person of the same id in another run's world may be of
+    /// another people.
+    /// </summary>
+    public static Design DesignOfNow(NpcEntity npc)
+    {
+        var d = DesignFor(npc);
+        var accent = PeopleAccents.For(npc.Combatant.People);
+        return ReferenceEquals(d.Accent, accent) ? d : d with { Accent = accent };
+    }
 
     /// <summary>The voice of a design, heard in <paramref name="space"/> (null: dry, for a comparison).</summary>
     public static VoiceProfile For(Design d, VoiceSpace? space)
@@ -304,7 +320,7 @@ public static class NpcVoices
         }
         if (d.Age > 55 && !colours.Any(c => c.Kind == Colour.Creak)) colours.Add(new VoiceColour(Colour.Creak, 40, 0.3f, 1));
         return new VoiceProfile(RowOf(d.Speaker), 1f, semis, colours, 0, 0, 0, 0, 0, 0, 0, 0, H(d.Id, "seed"),
-            Delivery: new VoiceDelivery(pace, drift, pause, final), Noise: noise, Space: space);
+            Delivery: new VoiceDelivery(pace, drift, pause, final), Noise: noise, Space: space, Accent: d.Accent);
     }
 
     /// <summary>

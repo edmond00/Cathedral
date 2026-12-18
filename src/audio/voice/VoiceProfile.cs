@@ -97,6 +97,9 @@ public readonly record struct VoiceNoise(float Scale, float Width)
 /// <c>Voices.Read</c>: the colours that draw where they strike (stutter, dropout, reverse, wear)
 /// draw afresh in each clause from it, or every clause would stumble in the same places.</para>
 ///
+/// <para><see cref="Accent"/> is how the words are sounded before the model reads them: a person's
+/// people's accent (<see cref="VoiceAccent"/>). Null is the model's own English, a mind's.</para>
+///
 /// <para><see cref="Space"/> puts the voice outside the head: somebody of the place speaking, heard in
 /// a room beside the listener (<see cref="OuterVoice"/>) and never through the inner bus, whose
 /// settings above it leaves unread. Null is a mind's voice, inside the head.</para>
@@ -128,7 +131,8 @@ public sealed record VoiceProfile(
     float PossessorSemitones = 0,
     float PossessorMix = 0,
     int Clause = 0,
-    VoiceSpace? Space = null);
+    VoiceSpace? Space = null,
+    VoiceAccent? Accent = null);
 
 /// <summary>
 /// How a voice says what it says, beside who says it: the game gives each mind one from its temper

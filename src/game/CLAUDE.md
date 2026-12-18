@@ -1743,10 +1743,36 @@ height with a progress bar.
   affinity; 0.82 to 0.88 of the words heard). **Their speakers' rows**: the 27 that are also among
   the minds' 206 are read in place; the other 115 are copied as shipped into the rows the minds
   leave free, from the end (671 written of 698 free, 27 to spare), since a mind may have written
-  over their own; `--voice-audit` fails when they would meet. What is not said: an outcome no mind
-  narrates. `inspect voice` (`pieces=` is the clause count), `wait hold`,
+  over their own; `--voice-audit` fails when they would meet. **A person speaks with the accent of
+  their people** (`PeopleAccents`, the developer's ask: an accent a species, everything else of the
+  voice the person's own; minds have none). An accent is one of espeak's English voices for the
+  vowels, the r and the stress (American, southern, received, Scottish, Lancastrian, West Midlands)
+  and one to three sound changes over it, espeak's own `replace` lines (th as t, s or f; no h; w as
+  v; a word's last sound unvoiced; the vowels of cup, nine, say, go, now, sit, cat, put moved;
+  -ing as -in; a last l as w). Drawn per world from its seed alone (`GameRng.ForWorld(seed,
+  "peoples-voice")`, in the order of its peoples), the bases dealt evenly, no two peoples of a world
+  alike, a change at least each. **Every base and change carries what it was measured to cost in
+  words heard, and an accent is held to a budget** (`Budget`, 0.20 of the words): the costs add up
+  (drawn accents heard within a few hundredths of the sum), and the bases cost most (Scottish and
+  West Midlands 0.17 each, through a model trained on American speech), so a costly base takes one
+  cheap change. Without it two worlds' accents were heard at 0.67 against 0.86 plain, the worst at
+  0.52. **No copy of the model an accent**: the model's copy names the game's espeak voice
+  (`EspeakVoice.Name`, "en-xv", written over its `voice` metadata in place), espeak reads that
+  voice's file every time sherpa-onnx asks for it (before every reading), and the game rewrites the
+  file before each reading (`VoiceModel.Read`, under a lock of the process and one named across
+  processes, so two games never read with each other's accent). For a mind the file is espeak's own
+  `en-US`, and a mind is read as with the shipped model (the same lengths, differences no larger
+  than two runs of the shipped model have). The file is in a copy of espeak's data in the cache
+  (`cache/voice/espeak-<hash>/`), and every copy of the model (the noise copies too) must be opened
+  on that one folder: espeak takes its folder once, from the first model loaded. Where it cannot be
+  made, nobody has an accent (`[voice] accents: off (…)` in the log). `--voice-audit` checks the
+  catalogue, the accents of 201 worlds (distinct, even bases, the budget, no change its base already
+  makes), every base a voice of espeak's data, and a mind's voice file espeak's `en-US` line for line. What is not said: an outcome no mind
+  narrates. `inspect voice` (`pieces=` is the clause count; `accents=on|off` on the head,
+  `accent=<base:changes|none>` on the line), `wait hold`,
   `cli/system/voice_paces_text.cli`, `voice_npc.cli`, `--voice-render-npc <dir>
-  tools/voice/npc_sample.tsv [--voice-dry]`.
+  tools/voice/npc_sample.tsv [--voice-dry] [--voice-people <world> | --voice-accents "plain;us:th=t;scot:"]`
+  (every line once in each accent of a world's peoples, or in each accent named).
 - **Nothing judges the text but a list of words.** A text a mind writes goes through
   `TextSanitizationPipeline.Sanitize`, which is `ForbiddenWordsDictionary.Apply` (Layer 1: a
   hand-written table of anachronisms and their period words) and nothing else, synchronously, a

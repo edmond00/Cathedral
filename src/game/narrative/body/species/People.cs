@@ -48,11 +48,14 @@ public sealed class People
     /// <summary>The spelling twists its names favour: indices into <c>NameModifiers.All</c>.</summary>
     public IReadOnlyList<int> Accent { get; }
 
+    /// <summary>The seed of the world it is one of (<see cref="Peoples.Of"/>): what finds its neighbours.</summary>
+    public int WorldSeed { get; }
+
     internal People(int index, string name, SkinColor skin, EyeColor eyes, HairColor hair, HairShape hairShape,
-                    EyeShape eyeShape, int[] pools, int seed, int[] accent)
+                    EyeShape eyeShape, int[] pools, int seed, int[] accent, int worldSeed)
     {
         Index = index; Name = name; Skin = skin; Eyes = eyes; Hair = hair; HairShape = hairShape;
-        EyeShape = eyeShape; Pools = pools; Seed = seed; Accent = accent;
+        EyeShape = eyeShape; Pools = pools; Seed = seed; Accent = accent; WorldSeed = worldSeed;
     }
 
     /// <summary>The pool of the region <paramref name="part"/> is, or 0 for a part of no human region.</summary>
@@ -151,7 +154,7 @@ public static class Peoples
             int seed = rng.Next();
             int[] accent = DrawAccent(rng);
             list.Add(new People(i, language.Word(), look.Item1, look.Item2, look.Item3, look.Item4, look.Item5,
-                                pools, seed, accent));
+                                pools, seed, accent, worldSeed));
         }
         return list;
     }
