@@ -148,11 +148,17 @@ Hugging Face copy.
 rows none of the pool's speakers is in, and the runtime takes a model only by its path: so the game
 writes a copy, `minds-<hash>.onnx` in `cache/voice/` under the local application data
 (`%LOCALAPPDATA%\ProscribedPalimpsest\cache\voice\` for a player, `Cathedral` in a development
-build). It is the same 78 MB with 556 rows changed, made on the first launch that speaks, named by a
-hash of what was written and made again only when the voices change; the stale copy is removed.
-This folder's files are never written, so the hashes above still hold. Where the copy cannot be made
-or will not load, the shipped model is loaded and each mind is read by the real speaker its own was
-made from. `tools/voice/speaker_survey.json` is every speaker of this model measured
+build). It is the same 78 MB with 556 rows changed (and 115 people's speakers copied into free
+rows), made on the first launch that speaks, named by a hash of what was written and made again only
+when the voices change; the stale copy is removed. **It also names another espeak voice**: the
+model's `voice` metadata, "en-us" as shipped, is written over with "en-xv", the game's own voice,
+whose file is rewritten before every reading to give a person their people's accent
+(`PeopleAccents`, `EspeakVoice`); for a mind it is espeak's own `en-US`, so a mind reads exactly as
+with the shipped model. That file lives in a copy of `espeak-ng-data/` beside the model's
+(`cache/voice/espeak-<hash>/`, 19 MB, named by a hash of the shipped files' names and sizes), since
+this folder need not be writable. This folder's files are never written, so the hashes above still
+hold. Where the copy cannot be made or will not load, the shipped model is loaded, each mind is read
+by the real speaker its own was made from, and nobody has an accent. `tools/voice/speaker_survey.json` is every speaker of this model measured
 (`tools/voice/speaker_space.py`); a new model needs a new survey.
 
 **Licences to weigh before shipping it.** The voice's training data is CC BY 4.0, which asks for

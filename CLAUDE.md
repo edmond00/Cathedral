@@ -156,6 +156,14 @@ which reaches the code path (grep `cli/` for the feature, the flag or the expect
 
 Say which scripts you ran, and that the full suite was not.
 
+**Commit, push and present the work before any long run.** Before starting anything that will keep
+the session busy for more than a couple of minutes (the full suite, several `cli/` folders at once, a
+slow audit), commit the change, push it to the session's branch, and tell the user what changed and
+how to try it. Then start the run, in the background. The user can pull, play or read the work while
+the run goes on, rather than waiting for it to finish before seeing anything. If the run finds a
+problem, fix it in a new commit; never amend or force-push a commit that is already pushed, because
+the user may have pulled it.
+
 When the user wants to *play* the change rather than read `[cli]` output — anything visual, anything
 about feel, "let me try it" — **invoke `playtest`**. It carries the baseline launch command, the flags
 that put them in front of a given feature, and the standing rule that a run is `--cpu` unless the GPU

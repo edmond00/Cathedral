@@ -216,7 +216,7 @@ says `"failed": true`.
 | `title` | `params`: `title`, `subtitle`, `kicker` |
 | `card` | `params`: `heading`, `lines`, `color` |
 | `manim` | `scene` (a class in `manim_file`), `params` (anything; strings starting `./` become absolute paths, lists too) |
-| `game` | `recording`, then `clip` (name) or `mark` + `length` or `from`/`to` (seconds); `pre`/`post` to widen, `speed`, `fast_forward` (×N for model waits, or false), `zoom: {"factor": 1.5, "center": [x, y]}` (recording pixels), `hover_ticks` |
+| `game` | `recording`, then `clip` (name) or `mark` + `length` or `from`/`to` (seconds); `pre`/`post` to widen, `speed`, `fast_forward` (×N for model waits, or false), `zoom: {"factor": 1.5, "center": [x, y]}` (recording pixels), `hover_ticks`, `transitions` (false to leave out the transition cue) |
 | all | `vo` (the narration), `min` (seconds), `fade` (default true), `voice` (override) |
 
 **A segment lasts** the longest of: its picture, its narration plus a breath either side, its `min`.
@@ -288,7 +288,9 @@ Put the command in the storyboard's `prepare` so the data regenerates when the g
 - **Voice**: `grit` 0.35 is the house setting (band-limited, lightly crushed, a noise floor, a small
   room). Lower for long internal summaries if the user finds it tiring; never 0 for shared material.
 - **Clicks**: the game's own click WAV under every cursor press in a game clip; hover ticks at a quarter
-  of that.
+  of that; and the game's transition cue (`sfx/transition.wav`, the timeline's `sfx` events named
+  `Transition`: a change of screen, a reply box passing from one mind to another) at the game's own
+  level beside the click.
 
 ## 5. Writing the narration
 

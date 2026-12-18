@@ -202,6 +202,10 @@ public partial class NarrativeController
         _minds.Clear();
         _goneOut.Clear();
         _lastRooted.Clear();
+        // Nothing has come into a scene just taken, and its first hour brings nobody in.
+        _appeared.Clear();
+        _lastNoticed = null;
+        _hourSet = false;
         _minds[_protagonist] = new MemberMind(_protagonist, new PoV(entry, TimePeriod.Morning));
         // Companions take part in a real place only: the opening phases are the protagonist's alone.
         if (scene.Phase == NarrationPhase.Exploration)
@@ -355,6 +359,9 @@ public partial class NarrativeController
         _cliMind = null;
         _result = null;
         _passedTo = null;
+        _appeared.Clear();
+        _lastNoticed = null;
+        _hourSet = false;
         CloseScene();
         ActionPathPlanner.Forget();
         ForgetPairings();
@@ -424,8 +431,9 @@ public partial class NarrativeController
     /// </summary>
     private void ApplyTimePeriod(TimePeriod period)
     {
+        var was = _graph.CurrentPeriod;
         // A routine learned at this hour was waited for where the protagonist stands now.
-        if (period != _graph.CurrentPeriod && _minds.TryGetValue(_protagonist, out var own))
+        if (period != was && _minds.TryGetValue(_protagonist, out var own))
             _recorder?.OnHourTurned(new PoV(own.Pov.Where, period));
         _graph.SetCurrentPeriod(period);
         foreach (var mind in _minds.Values) mind.Pov.When = period;
@@ -434,6 +442,10 @@ public partial class NarrativeController
         if (Exploring)
             foreach (var mind in _minds.Values) AreaVisits.Arrive(_scene, mind.Pov.Where);
         ReconcileTrees();
+        // Whoever the new hour brings in where a member stands is looked at once the screen is free.
+        // The hour the visit opens at brings nobody: they were there.
+        if (_hourSet && period != was) NoticeComers(was, period);
+        _hourSet = true;
     }
 
     /// <summary>The hour.</summary>
@@ -630,7 +642,8 @@ public partial class NarrativeController
             Switch(confronted.Member);
             _overlay.Frame = BuildFrame();
         }
-        if (!OutOfPoints || Busy || _spentSeen.Contains(Mind)) return;
+        // What has just come in is looked at first, for nothing, by the member it came in front of.
+        if (!OutOfPoints || Busy || _appeared.Count > 0 || _spentSeen.Contains(Mind)) return;
         var others = MembersWithPoints;
         _spentSeen.Add(Mind);
         if (others.Count == 0) return;

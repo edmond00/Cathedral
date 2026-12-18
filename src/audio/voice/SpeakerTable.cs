@@ -61,6 +61,47 @@ internal static class SpeakerTable
         return null;
     }
 
+    /// <summary>Where the model's espeak voice is named in its metadata ("en-us"): its bytes' place and the name.</summary>
+    public readonly record struct VoiceName(long Offset, int Length, string Value);
+
+    /// <summary>
+    /// The name of the espeak voice <paramref name="model"/> sounds its words with (its metadata's
+    /// <c>voice</c>), and where its bytes are; null when it names none.
+    /// </summary>
+    public static VoiceName? FindVoice(string model)
+    {
+        using var f = new BufferedStream(File.OpenRead(model), 1 << 16);
+        long end = f.Length;
+        // ModelProto: a metadata entry is field 14, a StringStringEntryProto: key 1, value 2.
+        while (f.Position < end)
+        {
+            var (field, wire) = Tag(f);
+            if (field == 14 && wire == 2)
+            {
+                long len = (long)Varint(f), stop = f.Position + len;
+                string? key = null, value = null;
+                long at = -1;
+                while (f.Position < stop)
+                {
+                    var (ef, ew) = Tag(f);
+                    if (ew == 2 && ef is 1 or 2)
+                    {
+                        int l = (int)Varint(f);
+                        long here = f.Position;
+                        var b = new byte[l];
+                        f.ReadExactly(b);
+                        if (ef == 1) key = System.Text.Encoding.UTF8.GetString(b);
+                        else { value = System.Text.Encoding.UTF8.GetString(b); at = here; }
+                    }
+                    else Skip(f, ew);
+                }
+                if (key == "voice" && value != null) return new VoiceName(at, System.Text.Encoding.UTF8.GetByteCount(value), value);
+            }
+            else Skip(f, wire);
+        }
+        return null;
+    }
+
     private static Place? Tensor(Stream f, long stop)
     {
         var dims = new List<long>();
@@ -132,11 +173,16 @@ internal static class SpeakerTable
     }
 
     /// <summary>
-    /// A copy of <paramref name="model"/> with <paramref name="rows"/> written into its table: made
-    /// once (the name says what was written), the copies of earlier voices removed. Throws on failure.
+    /// A copy of <paramref name="model"/> with <paramref name="rows"/> written into its table, and,
+    /// given <paramref name="voice"/>, the espeak voice it names written over the shipped one (the same
+    /// length: <see cref="EspeakVoice.Name"/>): made once (the name says what was written), the copies
+    /// of earlier voices removed. Throws on failure.
     /// </summary>
-    public static string WriteCopy(string model, Place at, IReadOnlyList<DesignedSpeaker> rows)
+    public static string WriteCopy(string model, Place at, IReadOnlyList<DesignedSpeaker> rows,
+                                   (VoiceName Where, string Name)? voice = null)
     {
+        if (voice is { } v && System.Text.Encoding.UTF8.GetByteCount(v.Name) != v.Where.Length)
+            throw new ArgumentException($"the voice '{v.Name}' is not as long as the shipped '{v.Where.Value}'");
         // FNV-1a over the model's length, the table's place and every number written. The length is
         // the model's own where the path is a link to it: a link's is its own, and a model linked
         // into a second checkout made a different name, and a fresh copy at every start.
@@ -152,6 +198,7 @@ internal static class SpeakerTable
             Mix(BitConverter.GetBytes(r.Row));
             Mix(System.Runtime.InteropServices.MemoryMarshal.AsBytes(r.Embedding.AsSpan()));
         }
+        if (voice is { } vn) Mix(System.Text.Encoding.UTF8.GetBytes("voice:" + vn.Name));
         string dir = CacheFolder;
         Directory.CreateDirectory(dir);
         string path = Path.Combine(dir, $"minds-{h:x16}.onnx");
@@ -170,6 +217,11 @@ internal static class SpeakerTable
                         throw new ArgumentException($"row {r.Row} does not fit a table of {at.Rows}x{at.Width}");
                     f.Position = at.Offset + (long)r.Row * at.Width * 4;
                     f.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(r.Embedding.AsSpan()));
+                }
+                if (voice is { } w)
+                {
+                    f.Position = w.Where.Offset;
+                    f.Write(System.Text.Encoding.UTF8.GetBytes(w.Name));
                 }
             }
             try { File.Move(tmp, path, overwrite: true); }

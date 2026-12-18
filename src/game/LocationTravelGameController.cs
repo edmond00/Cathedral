@@ -917,8 +917,7 @@ public class LocationTravelGameController : IDisposable
         {
             int i = Cathedral.Game.Narrative.Peoples.RegionIndex(bp);
             if (i < 0 || p.People == null) continue;
-            var parts = bp.Organs.SelectMany(o => o.Parts).ToList();
-            int spent = parts.Sum(x => x.Score) - parts.Count;
+            int spent = bp.Organs.SelectMany(o => o.Parts).Sum(x => x.Score);
             lines.Add($"creation pool {bp.Id} spent={spent} pool={p.People.Pools[i]} left={p.People.Pools[i] - spent}");
         }
         return lines;
@@ -946,6 +945,11 @@ public class LocationTravelGameController : IDisposable
 
     public bool CliIsIdle()
     {
+        // The companion-death notice is modal over every mode and nothing under it is ticked
+        // (Update returns before the mode's own work): what was under way waits for its button. A
+        // text a mind was writing when it came up — a body looked at as the fight handed back —
+        // cannot become ready behind it, so it is idle until pressed.
+        if (_companionDeathBox != null) return true;
         if (_currentMode == GameMode.Traveling) return false;
 
         // A moon's history being built for the viewer is work in flight: `wait` must outlast it, or
@@ -992,6 +996,8 @@ public class LocationTravelGameController : IDisposable
             if (_narrativeController.CliWalking) return false;
             // The scene box opens on the tick after the screen is freed: wait for it to be up.
             if (_narrativeController.CliScenePending) return false;
+            // So does the look at what has just come in: wait for it to be up.
+            if (_narrativeController.CliAppearanceDue) return false;
         }
         return true;
     }
@@ -1913,7 +1919,9 @@ public class LocationTravelGameController : IDisposable
     {
         if (_currentMode == GameMode.ProtagonistManagement && _managementMenuRenderer != null)
         {
-            _managementMenuRenderer.OnMouseUp(x, y);
+            // The release of a dragged item clicks, as a pressed button does.
+            if (_managementMenuRenderer.OnMouseUp(x, y))
+                _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
         }
     }
     
@@ -3983,8 +3991,11 @@ public class LocationTravelGameController : IDisposable
         {
             var snap = _dialogueAdapter?.Controller is { } dc && dc.CliPreviewSnapshot() is { Active: true } d ? d
                      : _narrativeController?.CliPreviewSnapshot() ?? Cathedral.Game.Narrative.Preview.PreviewSnapshot.Inactive;
-            if (!snap.Active) return new List<string> { "picture box=none" };
-            if (snap.Picture is not { } pic) return new List<string> { $"picture box=plain title=\"{snap.Title}\"" };
+            // In a conversation, how often its box passed from one speaking mind to another: each
+            // time is marked by the transition's swish and pulse.
+            string switches = _dialogueAdapter?.Controller is { } conv ? $" mind-switches={conv.CliMindSwitches}" : "";
+            if (!snap.Active) return new List<string> { "picture box=none" + switches };
+            if (snap.Picture is not { } pic) return new List<string> { $"picture box=plain title=\"{snap.Title}\"" + switches };
             int cw = Cathedral.Game.AreaArt.PictureCells.CellsW(pic.Art), ch = Cathedral.Game.AreaArt.PictureCells.CellsH(pic.Art);
             return new List<string>
             {
@@ -3992,14 +4003,16 @@ public class LocationTravelGameController : IDisposable
                 + (pic.IsMind ? $" mind={pic.Mind}" : "")
                 + $" size={pic.Art.W}x{pic.Art.H} cells={cw}x{ch} caption=\"{pic.Art.Caption}\" revealed={pic.Shown}/{pic.Total}"
                 + $" complete={(snap.Complete ? "yes" : "no")} written={(snap.Written ? "yes" : "no")} ready={(snap.Ready ? "yes" : "no")}"
-                + $" hastened={(pic.Hastened ? "yes" : "no")}"
+                + $" hastened={(pic.Hastened ? "yes" : "no")}" + switches
             };
         }
 
         // The voice reading the text being written, in whichever preview box is up. Whether the
         // model loaded, whether the output is speaking (what ducks the music), and the line of the
         // segment shown: its state, how much of it the voice has said, how long it is and what it
-        // cost to make. Voices are off under --cli unless --voice.
+        // cost to make, and the accent it is sounded with (a person's people's; none for a mind), with
+        // whether accents are heard at all (accents=off: the model as shipped). Voices are off under
+        // --cli unless --voice.
         if (subject == "voice")
         {
             var snap = _dialogueAdapter?.Controller is { } dc && dc.CliPreviewSnapshot() is { Active: true } d ? d
@@ -4007,7 +4020,8 @@ public class LocationTravelGameController : IDisposable
             var head = $"voice enabled={(Cathedral.Audio.Voice.Voices.Enabled ? "yes" : "no")}"
                      + $" model={(Cathedral.Audio.Voice.VoiceModel.Problem == null ? (Cathedral.Audio.Voice.VoiceModel.Loaded ? "loaded" : "not-loaded") : "missing")}"
                      + $" output={(Cathedral.Audio.Voice.VoiceOut.HasOutput ? "open" : "none")}"
-                     + $" speaking={(Cathedral.Audio.Voice.VoiceOut.Speaking ? "yes" : "no")}";
+                     + $" speaking={(Cathedral.Audio.Voice.VoiceOut.Speaking ? "yes" : "no")}"
+                     + $" accents={(Cathedral.Audio.Voice.VoiceModel.Accents ? "on" : "off")}";
             // The segment is said a clause at a time, a line each: read as one line, from its first
             // clause (state, who, started) to its last (finished: every clause said and the model done).
             if (snap.Voice is not { } sv || sv.Lines.Count == 0 && sv.Closed)
@@ -4021,7 +4035,7 @@ public class LocationTravelGameController : IDisposable
             {
                 head,
                 FormattableString.Invariant($"voice line={state} who={first?.Who ?? "?"} started={(first?.Started == true ? "yes" : "no")} finished={(finished ? "yes" : "no")}")
-                + FormattableString.Invariant($" said={said}/{lines.Sum(l => l.Text.Length)} speech={lines.Sum(l => l.Clip?.SpeechEnd ?? 0):0.00}s render={lines.Sum(l => l.RenderMs)}ms pieces={lines.Count}")
+                + FormattableString.Invariant($" said={said}/{lines.Sum(l => l.Text.Length)} speech={lines.Sum(l => l.Clip?.SpeechEnd ?? 0):0.00}s render={lines.Sum(l => l.RenderMs)}ms pieces={lines.Count} accent={first?.AccentId ?? "none"}")
             };
         }
 
@@ -4058,6 +4072,9 @@ public class LocationTravelGameController : IDisposable
         // The faces over a conversation, and who of the two is in the light.
         if (subject == "portraits")
             return new List<string> { _dialogueAdapter?.Controller?.CliPortraits ?? "portraits dialogue=none" };
+        // The conversation's log: the window it is shown in, its scroll, the replies a click reaches.
+        if (subject == "dialogue-log")
+            return new List<string> { _dialogueAdapter?.Controller?.CliLog ?? "dialogue-log dialogue=none" };
 
         // The Semblance tab: the selected member's face and the figures beside it.
         if (subject == "semblance")
@@ -5776,6 +5793,8 @@ public class LocationTravelGameController : IDisposable
         // No starter modus mentis, no starter items, no companions: the run starts in the
         // childhood reminescence phase, and the player acquires their first MM and items
         // via REMEMBER.
+        // --organs is applied inside (Protagonist's constructor) as well as at acceptance: what is handed
+        // out before creation (--weapons, --grant-item) is placed by the body, which opens at 0.
         _protagonist = new Protagonist();
         _protagonist.InitializeMemory();
         WeaponsMode.ApplyIfActive(_protagonist);

@@ -380,7 +380,12 @@ public sealed class RecordGate
                 var pv = narration.CliPreviewContinue();
                 if (pv.Present) return Span((pv.X, pv.Y, pv.Width), "CONTINUE");
                 var dice = narration.CliDiceContinue();
-                return dice.Present ? Span((dice.X, dice.Y, dice.Width), "Continue") : Fail("no continue button on screen");
+                if (dice.Present) return Span((dice.X, dice.Y, dice.Width), "Continue");
+                // An act's result box (SUCCESS / FAILURE and its chips): every phase the act opens, a
+                // conversation among them, waits for this press.
+                if (narration.CliResult() is { Width: > 0 } result) return Span((result.X, result.Y, result.Width), "CONTINUE");
+                var scene = narration.CliSceneOpenContinue();
+                return scene.Present ? Span((scene.X, scene.Y, scene.Width), "CONTINUE") : Fail("no continue button on screen");
             }
 
             case "menu":

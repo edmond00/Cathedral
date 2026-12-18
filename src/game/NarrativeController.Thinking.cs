@@ -82,8 +82,13 @@ public partial class NarrativeController
     /// <summary>
     /// The mind looks, or turns away (<see cref="DecideLook"/>). A point either way; what is looked
     /// at becomes the root of a tree, what is turned from stays greyed for the visit.
+    ///
+    /// <para>With <paramref name="noticed"/>, the look at something that has just come in
+    /// (<see cref="SettleAppearance"/>): nobody clicked, so it costs nothing and the mind does not
+    /// turn from it — what walks in or falls in front of a member is seen whether a mind cares for
+    /// it or not — and <paramref name="noticed"/> says why it is there.</para>
     /// </summary>
-    private async Task ObserveAsync(LookAsk ask)
+    private async Task ObserveAsync(LookAsk ask, string? noticed = null)
     {
         try
         {
@@ -91,14 +96,21 @@ public partial class NarrativeController
             var owner = Mind;
             var area = ask.Area;
             var (looks, trailing, refusal) = DecideLook(ask.Mind, ask.Anchor, area);
+            if (noticed != null)
+            {
+                // A will's reason, when what came in is on its course, comes after why it is there.
+                trailing = looks && !string.IsNullOrWhiteSpace(trailing) ? $"{noticed} {trailing}" : noticed;
+                (looks, refusal) = (true, null);
+            }
 
             var result = await _observationController.ObserveAsync(
                 ask.Anchor, ask.Mind, _active, (_scene, owner.Pov), _locationId, looks, trailing, refusal,
                 preview: _previewSession, commit: Commit);
 
             _loading = null;
-            // No text at all: nothing was observed and nothing is owed.
-            if (result != null) SpendPoint();
+            // No text at all: nothing was observed and nothing is owed. Nor is anything for a look
+            // nobody asked for.
+            if (result != null && noticed == null) SpendPoint();
 
             void Commit(ObservationResult observed)
             {
