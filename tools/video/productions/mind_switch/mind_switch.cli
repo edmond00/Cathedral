@@ -1,0 +1,48 @@
+# The footage for "the reply box passing between minds": a conversation with the brewer of the test
+# location, whose replies are written one after another by four speaking minds, each under its own
+# picture, the passing from one to the next marked by the transition's swish and dither pulse.
+#
+# Player commands only (this runs under --record), with the real model writing the prose. The
+# situation is shaped by the flags in storyboard.json: a tongue of 4 (four replies), four speaking
+# minds granted (four voices to choose from), the brewer pinned in the Test Hall, the thought pinned
+# to meet_stranger and the means eager, so the act is of difficulty 0 and rolls no dice.
+# Timeouts are long: on the CPU the model takes a minute or more per passage. The cutter
+# fast-forwards those waits (timeline: model-busy / model-idle).
+
+# The model loads before the menu is offered.
+wait mode MainMenu 900
+click menu New
+wait mode ProtagonistCreation 120
+# Creation is two steps: the anatomy, then the face and the name.
+click continue
+wait
+click continue
+wait mode WorldView 300
+travel here
+wait mode LocationInteraction 900
+wait 900
+
+click observe person
+advance 12 900
+click think "the brewer"
+advance 12 900
+click means
+advance 12 900
+click act 0
+advance 12 900
+hold 2
+click continue
+wait mode Dialogue 300
+
+clip talk
+wait 900
+hold 3
+cursor rest
+# The replies: one box, four minds, one after another.
+click continue
+wait 900
+hold 4
+clip end talk
+
+inspect picture
+quit
