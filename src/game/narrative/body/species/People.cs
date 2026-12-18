@@ -20,7 +20,7 @@ namespace Cathedral.Game.Narrative;
 /// <para>What one is: a name in the world's language, a look (the five things a portrait is drawn
 /// from besides sex and age), and five pools of organ points, one per region of the body, which are
 /// what a protagonist of it spends at creation, every point of every organ, the first one too. The pools
-/// always add up to what raising every organ from 0 to 2 costs (<see cref="Peoples.TotalPoints"/>), each
+/// always add up to <see cref="Peoples.TotalPoints"/> (50, a little over half of what the whole body can hold), each
 /// holds at least one point and at most one short of every organ of its region at its full score: a
 /// people is good at something by being worse at something else, and a pool may be too short to give
 /// each organ of its region a first point.</para>
@@ -112,8 +112,15 @@ public static class Peoples
     /// <summary>The most a pool of <paramref name="region"/> may hold: one short of every organ there at its full score.</summary>
     public static int MaxPool(int region) => _capacity[region].Full - 1;
 
-    /// <summary>All the pools of a people together: what raising every organ of the body from 0 to 2 costs.</summary>
-    public static int TotalPoints => 2 * PartsInAll;
+    /// <summary>
+    /// All the pools of a people together: 50, of the 93 the whole body can hold (every organ part at its full
+    /// score). It was 56, what raising every organ part from 0 to 2 costs, and a region's expected share was then
+    /// two points a part; the limbs, whose organs top out at 2 and 3, could hold 9 against an expected 8, and one
+    /// people in two had a full pool in each limb. The developer asked for less, dealt by capacity
+    /// (<see cref="DrawPools"/>): about 54% of each region's capacity, and a limb full in about one people in eight.
+    /// Before the peoples a protagonist had 25 points over a free 1 in each of the 28 parts, 53 counted from 0.
+    /// </summary>
+    public const int TotalPoints = 50;
 
     /// <summary>How many organ parts the body holds, all regions together.</summary>
     public static int PartsInAll => _capacity.Sum(c => c.Parts);
@@ -168,7 +175,9 @@ public static class Peoples
     /// <summary>
     /// Deals <see cref="TotalPoints"/> over the regions: one each first, then the rest a point at a
     /// time, each region drawn in proportion to a leaning of its own (so a people is lopsided rather
-    /// than even) times what it can still take, and never past <see cref="MaxPool"/>.
+    /// than even) times its capacity (every organ of it at its full score), and never past
+    /// <see cref="MaxPool"/>. By capacity, so each region expects the same share of what it can hold:
+    /// by its count of parts, the limbs expected nearly their cap and reached it one people in two.
     ///
     /// <para>The world's stream (<paramref name="rng"/>) gives the leanings and as many points as it
     /// gave when the pools were counted above a first point every organ had for nothing, one draw a
@@ -179,9 +188,11 @@ public static class Peoples
     /// <summary>
     /// The least a region's leaning may be, as a share of the most (before it is squared): how lopsided a people
     /// may be. At 0.15 seven peoples in ten were too short somewhere to give each organ of a region a first point;
-    /// at 0.48 about one in four is, which is what the developer asked for (<c>--portrait-art-audit</c> counts them).
+    /// at 0.48, with 56 points dealt by parts, about one in four. With 50 dealt by capacity 0.7 leaves about one in
+    /// three short, mostly in a limb (the developer's choice, after the distributions were plotted);
+    /// <c>--portrait-art-audit</c> counts them.
     /// </summary>
-    public const double LeanFloor = 0.48;
+    public const double LeanFloor = 0.7;
 
     internal static int[] DrawPools(Random rng, Random more)
     {
@@ -192,7 +203,7 @@ public static class Peoples
         {
             pools[r] = 1;
             double u = LeanFloor + (1 - LeanFloor) * rng.NextDouble();
-            lean[r] = u * u * _capacity[r].Parts;
+            lean[r] = u * u * _capacity[r].Full;
         }
         int fromWorld = PartsInAll - n;
         for (int k = 0; k < TotalPoints - n; k++)

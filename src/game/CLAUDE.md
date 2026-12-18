@@ -162,17 +162,22 @@ hold and every `is HumanSpecies` test are the same — and a `People` rides besi
   besides sex and age (skin, eye colour, hair colour, hair shape, eye shape). The pools are organ
   points, one per region of the body (`Peoples.Regions`: encephalon, visage, trunk, upper limbs,
   lower limbs), and keep three rules, which `Peoples.Fault` states and `--portrait-art-audit` checks on
-  every people of a spread of worlds: they add up to what raising every organ from 0 to 2 costs
-  (`TotalPoints`, 56), each holds at least one point, and none holds more than one short of every
+  every people of a spread of worlds: they add up to `TotalPoints` (50, of the 93 the whole body
+  can hold), each holds at least one point, and none holds more than one short of every
   organ of its region at its full score (`MaxPool`). A people is good at something by being worse at
   something else. **Every point is counted from 0, the first one too**: they used to be counted above
   a first point every organ had for nothing (28, a region at least one point over its organs), and the
-  developer asked for a pool that may be too short to give each organ of its region a first point. **About
-  one people in four is** (the audit reports 107 of 390): how lopsided a people may be is
-  `Peoples.LeanFloor`, the least a region's leaning is as a share of the most before it is squared. At
-  0.15 it was 278 of 390, which the developer found too often, and asked for a quarter. **The world's stream gives
-  the pools what it always gave** (the leanings, and 23 points, one draw a point) and the other 28
-  points come from `peoples-points` (`DrawPools`): drawing more from `peoples` would have given every
+  developer asked for a pool that may be too short to give each organ of its region a first point.
+  **The points are dealt by capacity** (`DrawPools`: a region drawn in proportion to its leaning times
+  every organ of it at its full score), so each region expects the same share of what it can hold, about
+  54%. They were 56 (2 a part) dealt by the count of parts, and the limbs, whose organs top out at 2 and
+  3, expected 8 against a cap of 9: one people in two had each limb pool full (9/9), which the developer
+  noticed, and asked for less, dealt by capacity, after plotting the distributions. A limb is now full in
+  about one people in eight. **About one people in three is short somewhere** (the audit reports 138 of
+  390, most in a limb): how lopsided a people may be is `Peoples.LeanFloor` (0.7), the least a region's
+  leaning is as a share of the most before it is squared. At 0.15 with 56 points by parts it was 278 of
+  390, at 0.48 107. **The world's stream gives the pools what it always gave** (the leanings, and 23
+  points, one draw a point) and the rest come from `peoples-points` (`DrawPools`): drawing more from `peoples` would have given every
   people after the first another look, name and accent, and every person of every place another name.
 - **Where they live is coherent the way the climate is** (`PeopleGeography.Build`): each people has a
   Perlin field of its own over the sphere, read as the mean over a region's land cells and blended
@@ -214,7 +219,7 @@ one of the people most of the country they wake in are (`WorldPeoples.MostCommon
   region's header saying what its pool has left, and a raise is refused when its region's pool is
   empty whatever the others hold (`BodyArtViewer.RegionPools`). The name is no longer chosen here.
   **The body opens with every organ at 0** (`Protagonist.OpenBody`, from the constructor and
-  `BecomeOf`) and every pool whole: the player places all 56 points (the developer's ask; a region
+  `BecomeOf`) and every pool whole: the player places all 50 points (the developer's ask; a region
   that could give each organ a first point used to open with it given). With no people (the audits'
   protagonists) it opens at 1, as it always did. A body at 0 reads as female (genitories), so
   `run_tests.sh` passes `--organs all=1` ahead of every script's flags (a second `--organs` goes over

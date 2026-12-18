@@ -135,7 +135,7 @@ A modus mentis starts at level 1 and rises with experience, up to a maximum set 
    score, rounded to the nearest whole number.
 4. A modus mentis on two organs, or on one region, can therefore reach level 7, but only if its
    sources are at their maximum scores.
-5. The 56 points used to build a protagonist cannot raise every organ to its maximum (see
+5. The 50 points used to build a protagonist cannot raise every organ to its maximum (see
    [Chapter I §9](01-anatomy.md#9-creating-a-protagonist)).
 6. A wounded source does not just stop contributing: it subtracts (see the table).
 7. A maximum level can therefore be 0 or lower.
