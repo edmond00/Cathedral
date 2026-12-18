@@ -26,6 +26,19 @@ public enum Layer
 [System.Flags]
 public enum Legibility { None = 0, Pose = 1, Halo = 2, Eyes = 4, Expose = 8, All = Pose | Halo | Eyes | Expose }
 
+/// <summary>
+/// The dark-fantasy trials (PA_TRY in tools/portrait_art), each on its own so they can be judged one at a time:
+/// <see cref="Tenebrism"/> a single hard light and a shadow side lost in the dark, <see cref="Engraving"/> the figure
+/// cut in strokes that follow the light (a scratchboard), <see cref="Garb"/> a mantle, a hood, a mail coif or a circlet,
+/// <see cref="Grim"/> no smile and no rouge, <see cref="Duotone"/> the picture posterised to four tones of one hue (a
+/// photocopied tape cover), <see cref="Nocturne"/> a moon behind the head and a black horizon under it.
+/// </summary>
+[System.Flags]
+public enum Trial { None = 0, Tenebrism = 1, Engraving = 2, Garb = 4, Grim = 8, Duotone = 16, Nocturne = 32 }
+
+/// <summary>What a sitter wears over their shoulders and head under <see cref="Trial.Garb"/>.</summary>
+public enum Garb { Mantle, Hood, Coif, Circlet }
+
 /// <summary>How the earlier sculpted bust is shaded (the flat sitter ignores it).</summary>
 public enum SculptStyle { Organic, Toon, Soft }
 
@@ -59,4 +72,8 @@ public static class Overrides
     public static float? Darkness, Vignette, Ceiling, Muted, Burn;
     /// <summary>The parts of <see cref="Legibility"/> drawn, in place of all of them; null draws all.</summary>
     public static Legibility? Legible;
+    /// <summary>The dark-fantasy trials drawn (none in the game).</summary>
+    public static Trial Try;
+    /// <summary>This garment in place of the one the seed draws, under <see cref="Trial.Garb"/>.</summary>
+    public static Garb? Garb;
 }

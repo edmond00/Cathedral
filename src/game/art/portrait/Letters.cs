@@ -5,7 +5,7 @@ using Cathedral.Game.AreaArt;
 namespace Cathedral.Game.PortraitArt;
 
 /// <summary>What a pixel of a portrait is, for the character its cell is cut in (<see cref="Letters"/>).</summary>
-public enum Part : byte { Ground, Skin, Hair, Eye }
+public enum Part : byte { Ground, Skin, Hair, Eye, Cloth, Metal }
 
 /// <summary>
 /// A figure cut in characters, not in shades. Every material of a sitter used to be drawn from a ramp of block
@@ -31,6 +31,24 @@ public static class Letters
     public static readonly string[] Hair = { " ", "'", ",", ";", "!", "il", "|", "1I", "%", "#", "@" };
     /// <summary>The eye's: the white round, the iris dark.</summary>
     public static readonly string[] Eye = { " ", ".", ":", "o", "o", "O", "0" };
+    /// <summary>Cloth (a trial, <see cref="Trial.Garb"/>): the strokes of a fold.</summary>
+    public static readonly string[] Cloth = { " ", ".", "·", ":", "¦", "|", "‖", "║" };
+    /// <summary>Mail and metal (a trial): rings.</summary>
+    public static readonly string[] Metal = { " ", ".", "·", "∘", "o", "o", "O", "0" };
+
+    /// <summary>
+    /// The engraver's ladder (a trial, <see cref="Trial.Engraving"/>), one for each way a stroke can run: dark to light,
+    /// nothing, a stipple, a thin stroke, a stroke from edge to edge of the cell (so strokes join into lines across cells),
+    /// a doubled stroke, a cross, a crossed line, a dense hatch. Light on dark, as a scratchboard is cut: the more light,
+    /// the more lines.
+    /// </summary>
+    static readonly string[][] Hatch =
+    {
+        new[] { " ", "·", "-", "─", "─", "═" },     // across
+        new[] { " ", "·", "\\", "╲", "╲", "╲" },    // falling
+        new[] { " ", "·", "¦", "│", "│", "║" },     // upright
+        new[] { " ", "·", "/", "╱", "╱", "╱" },      // rising
+    };
 
     /// <summary>The ground under a cell of the figure, as a share of its light (and how far it is spared the gloom's
     /// darkness, <see cref="Canvas.Hold"/>): the tone the characters are drawn on.</summary>
@@ -49,10 +67,59 @@ public static class Letters
         // One canvas is converted on one thread, a cell at a time: the cell's buffers are the choice's own.
         var L = new float[S * S];
         var fig = new bool[S * S];
+        bool engrave = Overrides.Try.HasFlag(Trial.Engraving);
+        // The way a stroke runs in every cell, read once for the engraver: the structure tensor of the light (the outer
+        // product of its gradient, smoothed over a few cells) gives an orientation that holds over a whole cheek where the
+        // gradient alone turned from cell to cell; where it is weak or undecided the plate's own diagonal is cut.
+        int[] dirs = null;
+        int DirAt(int x, int y)
+        {
+            if (dirs == null)
+            {
+                int Wc = c.W, Hc = c.H;
+                var cm = new float[Wc * Hc];
+                for (int j = 0; j < Hc; j++)
+                    for (int i = 0; i < Wc; i++)
+                    {
+                        float sm = 0;
+                        for (int sy = 0; sy < S; sy++) for (int sx = 0; sx < S; sx++) sm += c.Px[(j * S + sy) * PW + i * S + sx].L;
+                        cm[j * Wc + i] = sm / (S * S);
+                    }
+                float At(int i, int j) => cm[Math.Clamp(j, 0, Hc - 1) * Wc + Math.Clamp(i, 0, Wc - 1)];
+                var j11 = new float[Wc * Hc]; var j22 = new float[Wc * Hc]; var j12 = new float[Wc * Hc];
+                for (int j = 0; j < Hc; j++)
+                    for (int i = 0; i < Wc; i++)
+                    {
+                        float gx = (At(i + 1, j - 1) + 2 * At(i + 1, j) + At(i + 1, j + 1) - At(i - 1, j - 1) - 2 * At(i - 1, j) - At(i - 1, j + 1)) / 8;
+                        float gy = (At(i - 1, j + 1) + 2 * At(i, j + 1) + At(i + 1, j + 1) - At(i - 1, j - 1) - 2 * At(i, j - 1) - At(i + 1, j - 1)) / 8;
+                        int k = j * Wc + i;
+                        j11[k] = gx * gx; j22[k] = gy * gy; j12[k] = gx * gy;
+                    }
+                const int R = 3;
+                dirs = new int[Wc * Hc];
+                for (int j = 0; j < Hc; j++)
+                    for (int i = 0; i < Wc; i++)
+                    {
+                        float a = 0, b = 0, d = 0;
+                        for (int v = -R; v <= R; v++)
+                            for (int u = -R; u <= R; u++)
+                            {
+                                int k = Math.Clamp(j + v, 0, Hc - 1) * Wc + Math.Clamp(i + u, 0, Wc - 1);
+                                float w = 1f / (1 + 0.25f * (u * u + v * v));
+                                a += w * j11[k]; b += w * j22[k]; d += w * j12[k];
+                            }
+                        float tr = a + b, coh = tr > 1e-7f ? MathF.Sqrt((a - b) * (a - b) + 4 * d * d) / tr : 0;
+                        // The gradient's orientation; the stroke runs across it.
+                        float th = 0.5f * MathF.Atan2(2 * d, a - b);
+                        dirs[j * Wc + i] = tr < 2e-5f || coh < 0.25f ? 3 : Dir(-MathF.Sin(th), MathF.Cos(th));
+                    }
+            }
+            return dirs[y * c.W + x];
+        }
         return (int cx, int cy, char ramp, ref float light, ref float ground) =>
         {
             Array.Clear(fig);
-            int nFig = 0, nHair = 0, nEye = 0;
+            int nFig = 0, nHair = 0, nEye = 0, nCloth = 0, nMetal = 0;
             float sum = 0, mn = float.MaxValue, mx = float.MinValue;
             for (int j = 0; j < S; j++)
                 for (int i = 0; i < S; i++)
@@ -65,6 +132,8 @@ public static class Letters
                     fig[k] = true; nFig++;
                     if (q == Part.Hair) nHair++;
                     else if (q == Part.Eye) nEye++;
+                    else if (q == Part.Cloth) nCloth++;
+                    else if (q == Part.Metal) nMetal++;
                 }
             if (nFig < 3) return ramp;                                        // the ground's cell: its own ramp
             int n = S * S;
@@ -150,7 +219,17 @@ public static class Letters
 
             ground = Tone(mean);
 
-            string[] tone = 2 * nEye >= nFig ? Eye : 2 * nHair >= nFig ? Hair : Skin;
+            string[] tone = 2 * nEye >= nFig ? Eye : 2 * nHair >= nFig ? Hair : 2 * nMetal >= nFig ? Metal : 2 * nCloth >= nFig ? Cloth : Skin;
+            if (engrave && (tone == Skin || tone == Cloth))
+            {
+                // A stroke along the light's contour (across its gradient, read over five cells), or the plate's own
+                // diagonal where the light is even.
+                int dir = DirAt(cx, cy);
+                var ladder = Hatch[dir];
+                float lh = MathF.Pow(Math.Clamp(light, 0, 1), 0.7f) * (ladder.Length - 1) + (Converter.Bayer(cx, cy) - 0.5f) * 0.8f;
+                ground = Tone(mean) * 0.45f;
+                return ladder[Math.Clamp((int)MathF.Round(lh), 0, ladder.Length - 1)][0];
+            }
             float lv = MathF.Pow(Math.Clamp(light, 0, 1), 0.8f) * (tone.Length - 1)
                        + (Converter.Bayer(cx, cy) - 0.5f) * 0.6f + ((Noise.Hash(cx, cy, salt) & 0xFF) / 255f - 0.5f) * 0.2f;
             string lvl = tone[Math.Clamp((int)MathF.Round(lv), 0, tone.Length - 1)];
@@ -174,4 +253,13 @@ public static class Letters
         if (ax > ay * 2.2f) return cover > 0.4f && cover < 0.6f ? '|' : vx > 0 ? '(' : ')';
         return vx * vy > 0 ? '/' : '\\';
     }
+
+    /// <summary>Which of the four ways a stroke of direction (dx, dy) runs (y down): across, falling, upright, rising.</summary>
+    static int Dir(float dx, float dy)
+    {
+        float a = MathF.Atan2(dy, dx) * 180 / MathF.PI;
+        if (a < 0) a += 180;
+        return a < 22.5f || a >= 157.5f ? 0 : a < 67.5f ? 1 : a < 112.5f ? 2 : 3;
+    }
 }
+

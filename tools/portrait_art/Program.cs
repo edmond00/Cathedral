@@ -189,6 +189,10 @@ static void ReadSwitches()
     if (Env("PA_CEIL") is { } ceil) Overrides.Ceiling = F(ceil);
     if (Env("PA_MUTE") is { } mute) Overrides.Muted = F(mute);
     if (Env("PA_BURN") is { } burn) Overrides.Burn = F(burn);
+    if (Env("PA_TRY") is { } tr)
+        foreach (var part in tr.Split(',', StringSplitOptions.RemoveEmptyEntries))
+            Overrides.Try |= part == "all" ? (Trial)63 : Enum.Parse<Trial>(part, true);
+    if (Env("PA_GARB") is { } garb) Overrides.Garb = Enum.Parse<Garb>(garb, true);
     if (Env("PA_LEGIBLE") is { } leg)
     {
         Overrides.Legible = Legibility.None;

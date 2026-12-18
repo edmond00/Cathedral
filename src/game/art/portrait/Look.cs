@@ -117,7 +117,8 @@ public static class Look
 
     /// <summary>A face's three planes of light, the lit one at 1: the half-light and the shadow, deep enough
     /// that the side away from the light falls toward the dark around it.</summary>
-    public const float HalfLight = 0.64f, Shadow = 0.27f;
+    public static float HalfLight => Overrides.Try.HasFlag(Trial.Tenebrism) ? 0.5f : 0.64f;
+    public static float Shadow => Overrides.Try.HasFlag(Trial.Tenebrism) ? 0.1f : 0.27f;
 
     public static Converter.Grit Grit(Rng r) => new()
     {

@@ -18,6 +18,8 @@ public static class Backdrop
         /// <summary>The ground of an ethnographic plate (<see cref="Plate"/>): an engraver's ruled tone, a little
         /// lighter behind the head. Never drawn at random.</summary>
         Engraved,
+        /// <summary>A trial (<see cref="Trial.Nocturne"/>): a moon behind the head, stars, a black skyline. Never drawn at random.</summary>
+        Nocturne,
     }
 
     /// <summary>How often each ground is drawn, in hundredths.</summary>
@@ -308,6 +310,7 @@ public static class Backdrop
                 break;
             }
             case Kind.Landscape: Grounds.Landscape(c, r, hx, hy, hr, hue); break;
+            case Kind.Nocturne: Trials.Nocturne(c, r, hx, hy, hr, hue); break;
             case Kind.Damask: Grounds.Damask(c, r, hx, hy, hr, hue); break;
             case Kind.Diaper: Grounds.Diaper(c, r, hx, hy, hr, hue); break;
             case Kind.Glory: Grounds.Glory(c, r, hx, hy, hr, hue); break;

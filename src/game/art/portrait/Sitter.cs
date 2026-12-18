@@ -225,10 +225,12 @@ public sealed class HeadRings
 public static class Sitters
 {
     /// <summary>The neck's shadow plane: between the face's shadow and its half-light.</summary>
-    const float NeckShadow = 0.45f;
+    static float NeckShadow => Overrides.Try.HasFlag(Trial.Tenebrism) ? 0.22f : 0.45f;
     /// <summary>The eye light, legible (as a share of the skin's light): round the eye toward the light, and round the far eye.</summary>
     const float EyeLit = 0.72f, EyeFill = 0.5f;
     const byte RHairB = 1, RBody = 2, RHead = 3, RNose = 4, REye = 5, RLip = 6, RBeard = 7, RCap = 8, REar = 9, RCurtain = 10;
+    /// <summary>The trial garb's regions (<see cref="Trial.Garb"/>): cloth, metal, the dark inside a hood.</summary>
+    const byte RCloth = 11, RMetal = 12, RHoodIn = 13;
 
     /// <summary>
     /// Draws a person. With <paramref name="plate"/> they are drawn as an ethnographic plate
@@ -271,6 +273,10 @@ public static class Sitters
         var off = Overrides.Off;
         if (off.HasFlag(Layer.Strange)) g.Uncanny.Clear();
         var qk = Quirks.Of(seed, s, off.HasFlag(Layer.Quirks) ? new List<Quirk>() : Overrides.Quirks);
+        var trial = Overrides.Try;
+        if (trial.HasFlag(Trial.Grim)) Trials.Grim(g, s, qk);
+        if (trial.HasFlag(Trial.Tenebrism) && plate == null) Trials.Tenebrism(g);
+        if (trial.HasFlag(Trial.Nocturne) && plate == null) g.Back = Backdrop.Kind.Nocturne;
         var odd = new Rng(seed * 0x2C9277B5u ^ 0x77F1u);
         var frame = Frames.Pick(odd);
         // A close shot stands behind no parapet: the ledge rises to its mouth and leaves half a face.
@@ -322,6 +328,7 @@ public static class Sitters
         Backdrop.Paint(c, g.Back, c.Sub("backdrop"), ox, oy, scale * 1.25f, accent);
         // The ground's own stamps, to tell them from the figure's when a frame is drawn behind the figure.
         var groundStamps = (StampCell[])c.Stamps.Clone();
+        var groundPx = trial.HasFlag(Trial.Garb) ? (Px[])c.Px.Clone() : null;
         info.Add(g.Back.ToString().ToLower());
         info.Add(rig.Name);
 
@@ -504,7 +511,7 @@ public static class Sitters
             v = v * (rig.KeyK * 0.85f + 0.15f) + rig.Amb * 0.3f;
             // The chest falls into the dark toward the foot of the picture. Only when the foot is below the
             // shoulders: in a close shot the fade ran the other way and took the whole neck down to a third.
-            if (footY > fadeTop) v *= 0.35f + 0.65f * Look.Smooth(footY, fadeTop, Y);
+            if (footY > fadeTop) v *= (trial.HasFlag(Trial.Tenebrism) ? 0.08f : 0.35f) + (trial.HasFlag(Trial.Tenebrism) ? 0.92f : 0.65f) * Look.Smooth(footY, fadeTop, Y);
             // A column and a drum are round: their sides turn from the eye and darken before the edge.
             float across = MathF.Abs(X - (neck ? -0.15f : -0.3f) * bsn) / MathF.Max(0.05f, a0 * MathF.Abs(bc) + f0 * MathF.Abs(bsn) * 0.5f);
             float face = MathF.Sqrt(MathF.Max(0, 1 - MathF.Min(1, across) * MathF.Min(1, across)));
@@ -523,6 +530,74 @@ public static class Sitters
             for (int sd = -1; sd <= 1; sd += 2)
                 f.Stroke(new[] { B(sd * nw * 0.75f, 0.75f, 0.3f), B(sd * 0.12f, shY + 0.42f, 0.4f) }, 0.03f, 0.02f, true, i => f.Reg[i] == RBody,
                     (int i, float X, float Y, float t, float u, ref Px p) => { p.L *= 0.72f; });
+
+        // ── 2a. The trial's garb over the shoulders: a mantle, its clasp, the tunic in its opening ──
+        Garb garb = Overrides.Garb ?? Trials.PickGarb(seed);
+        bool garbOn = trial.HasFlag(Trial.Garb) && plate == null;
+        byte mCloth = 0, mMetal = 0;
+        var (clothY, clothP) = Look.T(accent == Hue.Gold ? Hue.Grey : accent, 0.3f);
+        float claspY = shY + 0.3f;
+        Vector2 clasp = B(0, claspY, 0.45f);
+        float ClothLight(float X, float Y)
+        {
+            float a0 = 1.85f * sw, f0 = 0.65f;
+            float ph = MathF.Atan2(-(key.X * bc - key.Z * bsn) / a0, (key.X * bsn + key.Z * bc) / f0);
+            if (MathF.Sin(ph) < 0) ph += MathF.PI;
+            float xt = a0 * MathF.Cos(ph) * bc + f0 * MathF.Sin(ph) * bsn + 0.1f * (nz.Fbm(Y * 2, 7.5f, 2) - 0.5f);
+            float dd = (X - xt) * lsBody;
+            float v = dd > 0.1f ? 1f : dd > -0.04f ? Look.HalfLight : Look.Shadow;
+            v = v * (rig.KeyK * 0.85f + 0.15f) + rig.Amb * 0.3f;
+            if (footY > fadeTop) v *= (trial.HasFlag(Trial.Tenebrism) ? 0.08f : 0.3f) + (trial.HasFlag(Trial.Tenebrism) ? 0.92f : 0.7f) * Look.Smooth(footY, fadeTop, Y);
+            float across = MathF.Min(1, MathF.Abs(X + 0.3f * bsn) / MathF.Max(0.05f, a0 * MathF.Abs(bc) + f0 * MathF.Abs(bsn) * 0.5f));
+            return v * (0.5f + 0.5f * Look.Smooth(0f, 0.6f, MathF.Sqrt(1 - across * across)));
+        }
+        void ClothPx(ref Px p, float X, float Y, float v, float baseL, float foldK)
+        {
+            // Folds hang from the shoulders and deepen toward the foot.
+            float fold = 0.5f + 0.5f * MathF.Sin((X - clasp.X) * 11f + 7f * nz.Fbm(X * 1.2f, Y * 0.5f + 3, 2));
+            float amt = foldK * Look.Smooth(shY - 0.2f, shY + 1.4f, Y);
+            p.M = mCloth; p.L = baseL * v * (1 - 0.55f * amt * (1 - fold)) * (0.92f + 0.08f * nz.Fbm(X * 9, Y * 9, 2)); p.Y = clothY; p.P = clothP;
+        }
+        if (garbOn)
+        {
+            mCloth = c.Mat("cloth", skinRamp, Edge.None, 4, bg: 0.85f);
+            mMetal = c.Mat("metal", skinRamp, Edge.None, 6, bg: 0.85f);
+            float jx = nw * 1.05f + 0.12f;
+            float Neckline(float X) { float u = Math.Clamp(MathF.Abs(X - clasp.X) / jx, 0, 1); return shY - 0.06f + (claspY - shY + 0.06f) * (1 - u * u); }
+            float e = 0.25f * (foot - 4.5f);
+            var mPts = new List<Vector2>
+            {
+                B(-2.45f * sw - e, foot, -0.2f), B(-2.3f * sw, shY + 1.3f, -0.25f), B(-2.0f * sw, shY + 0.68f, -0.3f), B(-1.3f * sw, shY + 0.26f, -0.35f),
+                B(-jx - 0.06f, shY - 0.12f, -0.2f), B(-jx + 0.12f, shY - 0.42f, -0.3f), B(jx - 0.12f, shY - 0.42f, -0.3f), B(jx + 0.06f, shY - 0.12f, -0.2f),
+                B(1.3f * sw, shY + 0.26f, -0.35f), B(2.0f * sw, shY + 0.68f, -0.3f), B(2.3f * sw, shY + 1.3f, -0.25f), B(2.45f * sw + e, foot, -0.2f),
+            };
+            var mPoly = Flat.Spline(mPts, false, 5);
+            mPoly.Add(B(-2.45f * sw - e, foot, -0.2f));
+            bool InNeck(float X, float Y) => MathF.Abs(X - clasp.X) < jx && Y < Neckline(X);
+            f.Fill(mPoly, i => { var v = f.View(i % PW, i / PW); return !(f.Reg[i] == RBody && InNeck(v.X, v.Y)); }, (int i, float X, float Y, ref Px p) =>
+            {
+                float v = ClothLight(X, Y);
+                float dx = X - clasp.X;
+                if (InNeck(X, Y)) { ClothPx(ref p, X, Y, v * 0.35f, 0.42f, 0); return; }          // the collar behind the neck
+                float open = Y > claspY ? 0.04f + 0.16f * (Y - claspY) : -1;
+                if (MathF.Abs(dx) < open)
+                {
+                    // The tunic in the opening: darker, ribbed across.
+                    p.M = mCloth; p.L = 0.2f * v * (0.75f + 0.25f * MathF.Sin(Y * 70)); p.Y = 0; p.P = 0.05f;
+                    return;
+                }
+                bool trim = Y - Neckline(X) < 0.07f && MathF.Abs(dx) < jx + 0.1f || open > 0 && MathF.Abs(dx) < open + 0.06f;
+                if (trim) { p.M = mMetal; p.L = 0.62f * v + 0.06f; p.Y = 0.75f; p.P = 0; return; }
+                ClothPx(ref p, X, Y, v, 0.46f, 1f);
+            }, RCloth);
+            // The clasp at the throat: a gilt ring, a dark stone in it.
+            f.Fill(Ellipse(clasp, 0.13f, 0.11f, 16), null, (int i, float X, float Y, ref Px p) =>
+            {
+                float d = Vector2.Distance(new Vector2(X, Y), clasp) / 0.12f;
+                p.M = mMetal; p.L = d < 0.45f ? 0.3f : 0.85f; p.Y = d < 0.45f ? 0 : 0.85f; p.P = d < 0.45f ? 0.9f : 0;
+            }, RMetal);
+            info.Add(garb.ToString().ToLower());
+        }
 
         // ── 2b. A second chin, under the first, on a fat sitter ──
         float jowlW = 0, fat2 = s.Fat;
@@ -1052,6 +1127,135 @@ public static class Sitters
             }
         }
 
+        // ── 12b. The trial's garb over the head: a hood or a mail coif, or a circlet over the hair ──
+        if (garbOn && garb is Garb.Hood or Garb.Coif)
+        {
+            bool coif = garb == Garb.Coif;
+            float grow = coif ? 0.13f : MathF.Max(0.34f, vol + 0.1f);
+            float yTop = s.EyeY - s.EyeH - (coif ? 0.36f : 0.46f);
+            float yPeak = hr.Crown - grow;
+            float yNeck = 0.6f * fl, yEnd = shY + (coif ? 0.6f : 1.0f), capeW = (coif ? 1.4f : 1.85f) * sw;
+            (float mid, float half) Outer(float y)
+            {
+                if (y < yNeck)
+                {
+                    // A cowl's crown is a dome over the head, grown as the hair's cap is: never a cone.
+                    float gy = grow * MathF.Sqrt(Look.Smooth(yPeak - 0.02f, hr.Crown + 0.3f, y));
+                    var (l, r) = hr.Extent(Math.Clamp(y, hr.Crown + 0.01f, hr.ChinY), gy);
+                    return ((l + r) / 2, (r - l) / 2);
+                }
+                var (l0, r0) = hr.Extent(yNeck, grow);
+                float t = Look.Smooth(yNeck, yEnd, y);
+                return (Look.Lerp((l0 + r0) / 2, 0, t), Look.Lerp((r0 - l0) / 2, capeW, t));
+            }
+            float inset = coif ? -0.1f : -0.04f, yBot = coif ? hr.ChinY + 0.03f : claspY;
+            (float mid, float half) Opening(float y, float more)
+            {
+                float yt = yTop - more;
+                if (y < yt) return (0, 0);
+                var (l, r) = hr.Extent(Math.Clamp(y, hr.Crown + 0.02f, hr.ChinY - 0.02f), inset + more);
+                float m = (l + r) / 2, hw = (r - l) / 2;
+                hw *= MathF.Sqrt(Look.Smooth(yt - 0.001f, yt + 0.3f, y));
+                if (coif) return (m, hw * MathF.Sqrt(Look.Smooth(yBot + more + 0.001f, yBot + more - 0.3f, y)));
+                if (y > 0.62f * fl)
+                {
+                    float t = Look.Smooth(0.62f * fl, shY, y);
+                    m = Look.Lerp(m, clasp.X, t);
+                    hw = MathF.Max(hw, nw * (1 - 0.1f * t) + more);
+                    hw *= Look.Smooth(yBot + more + 0.001f, shY - 0.1f, y);
+                }
+                return (m, hw);
+            }
+            List<Vector2> Poly(Func<float, (float mid, float half)> at, float y0, float y1)
+            {
+                var right = new List<Vector2>(); var left = new List<Vector2>();
+                for (int q = 0; q <= 60; q++)
+                {
+                    float y = y0 + (y1 - y0) * q / 60f;
+                    var (m, hw) = at(y);
+                    right.Add(new(m + hw, y)); left.Add(new(m - hw, y));
+                }
+                left.Reverse(); right.AddRange(left);
+                return right;
+            }
+            var outer = new bool[PW * PH]; var hole = new bool[PW * PH]; var lip = new bool[PW * PH];
+            f.Fill(Poly(Outer, yPeak, yEnd), null, (int i, float X, float Y, ref Px p) => outer[i] = true);
+            f.Fill(Poly(y => Opening(y, 0), yTop, yBot), null, (int i, float X, float Y, ref Px p) => hole[i] = true);
+            f.Fill(Poly(y => Opening(y, 0.09f), yTop - 0.09f, yBot + 0.09f), null, (int i, float X, float Y, ref Px p) => lip[i] = true);
+            var peak = new Vector2(Outer(yPeak + 0.02f).mid, yPeak);
+            float shade = fromAbove ? (coif ? 0.35f : 0.95f) : (coif ? 0.22f : 0.55f);
+            for (int i = 0; i < PW * PH; i++)
+            {
+                byte rg = f.Reg[i];
+                bool hairy = rg is RHairB or RCap or RCurtain || (rg == 0 && c.Px[i].M == mLoose);
+                if (!outer[i])
+                {
+                    // Hair the hood holds in does not show past it: the ground is given back.
+                    if (hairy) { c.Px[i] = groundPx[i]; f.Reg[i] = 0; }
+                    continue;
+                }
+                var v2 = f.View(i % PW, i / PW);
+                float X = v2.X, Y = v2.Y;
+                ref Px p = ref c.Px[i];
+                if (hole[i])
+                {
+                    if (rg == 0 || rg == RHairB || (coif && rg is RCap or RCurtain))
+                    {
+                        // The dark inside the hood, round the face.
+                        p.M = mCloth; p.L = 0.02f; p.Y = 0; p.P = 0.08f; f.Reg[i] = RHoodIn;
+                        continue;
+                    }
+                    // The brim's shadow on the face: from the top of the opening, and from its sides.
+                    var (om, oh) = Opening(Y, 0);
+                    float top = MathF.Pow(Look.Smooth(0, 1, (Y - yTop) / shade), 1.3f);
+                    float sideD = oh - MathF.Abs(X - om);
+                    float sideK = Look.Smooth(0, coif ? 0.1f : 0.2f, sideD);
+                    bool darkSide = (X - om) * lsHead < 0;
+                    p.L *= Look.Lerp(0.12f, 1, top) * Look.Lerp(darkSide ? 0.2f : 0.45f, 1, sideK);
+                    continue;
+                }
+                // The hood's cloth: lit across its round, the folds running from its peak, the brim turned back and lit.
+                var (cm2, ch) = Outer(Y);
+                float u = Math.Clamp((X - cm2) / MathF.Max(0.05f, ch), -1, 1);
+                float lu = u * lsHead;
+                float v = lu > 0.1f ? 1f : lu > -0.12f ? Look.HalfLight : Look.Shadow;
+                v = (v * (rig.KeyK * 0.85f + 0.15f) + rig.Amb * 0.3f) * (0.55f + 0.45f * MathF.Sqrt(1 - u * u));
+                if (fromAbove) v *= 1 - 0.3f * Look.Smooth(hr.ChinY, yEnd, Y);
+                if (footY > fadeTop) v *= (trial.HasFlag(Trial.Tenebrism) ? 0.08f : 0.3f) + (trial.HasFlag(Trial.Tenebrism) ? 0.92f : 0.7f) * Look.Smooth(footY, fadeTop, Y);
+                if (coif)
+                {
+                    float ring = lip[i] ? 0.45f : 0.82f + 0.18f * ((Noise.Hash(i % PW / 2, i / PW / 2, 0x3A1u) & 0xFF) / 255f);
+                    p.M = mMetal; p.L = 0.55f * v * ring; p.Y = 0.05f; p.P = 0.04f; f.Reg[i] = RMetal;
+                    continue;
+                }
+                float ang = MathF.Atan2(X - peak.X, Y - peak.Y);
+                float fold = 0.5f + 0.5f * MathF.Sin(ang * 18 + 5 * nz.Fbm(X * 1.5f, Y * 1.5f, 2));
+                float L = 0.44f * v * (1 - 0.5f * (1 - fold) * Look.Smooth(yPeak, yPeak + 0.8f, Y));
+                if (lip[i]) L = 0.44f * v * 1.45f;
+                p.M = mCloth; p.L = L; p.Y = clothY; p.P = clothP; f.Reg[i] = RCloth;
+            }
+            // The face under a hood is in its shadow: what the room gives back is all that lights it.
+            info.Add(coif ? "mail coif" : "hood");
+        }
+        if (garbOn && garb == Garb.Circlet)
+        {
+            float yC = -0.52f - 0.08f * s.CranH;
+            float ca = hr.A(yC) * 0.97f;
+            var band = new List<Vector2>();
+            for (int q = 0; q <= 24; q++) band.Add(hr.S(-ca + 2 * ca * q / 24f, yC + 0.03f * MathF.Pow((q - 12) / 12f, 2), 0.03f));
+            f.Stroke(band, 0.085f, 0.085f, false, i => f.Reg[i] is RHead or RCap or RHairB or RCurtain or RNose, (int i, float X, float Y, float t, float u, ref Px p) =>
+            {
+                bool lit = (X - hr.S(0, yC).X) * lsHead > -0.15f;
+                p.M = mMetal; p.L = (lit ? 0.85f : 0.45f) * (u > 0.6f ? 0.7f : 1f); p.Y = 0.85f; p.P = 0;
+            }, RMetal);
+            var gem = hr.S(0, yC + 0.01f, 0.04f);
+            f.Fill(Ellipse(gem, 0.06f, 0.075f, 12), null, (int i, float X, float Y, ref Px p) => { p.M = mMetal; p.L = 0.7f; p.Y = 0; p.P = 1f; }, RMetal);
+            var gc = f.Cell(gem);
+            c.Keep ??= new float[W * H];
+            c.Keep[Math.Clamp((int)gc.Y, 0, H - 1) * W + Math.Clamp((int)gc.X, 0, W - 1)] = 0.7f;
+            info.Add("circlet");
+        }
+
         // ── Grain: the skin is not paint ──
         // ── Teeth: drawn as glyphs, a tooth to a cell, since a tooth painted at this size is averaged away ──
         if (qk.TeethKind > 0 && mouthGap != null)
@@ -1118,6 +1322,19 @@ public static class Sitters
         if (fx1 <= fx0) { fx0 = W / 3; fx1 = 2 * W / 3; fy0 = H / 4; fy1 = H * 3 / 4; }
 
         Backdrop.Patina(c, c.Sub("patina"));
+        if (trial.HasFlag(Trial.Tenebrism) && plate == null)
+        {
+            // A pool of light, not a lit room: everything falls off from where the key strikes the face, the ground most.
+            var hit = hr.S(lsHead * 0.38f, -0.12f);
+            int moonMat = c.Mats.FindIndex(m => m.Name == "noc-moon");
+            for (int i = 0; i < PW * PH; i++)
+            {
+                if (c.Px[i].M == moonMat) continue;
+                var v = f.View(i % PW, i / PW);
+                float d2 = Vector2.DistanceSquared(v, hit) / 1.9f;
+                c.Px[i].L *= f.Reg[i] != 0 ? 0.45f + 0.55f * MathF.Exp(-d2) : 0.15f + 0.85f * MathF.Exp(-d2 * 0.5f);
+            }
+        }
         if (lg.HasFlag(Legibility.Expose)) Expose(c, f);
         var glitches = off.HasFlag(Layer.Glitch) ? new List<string>() : Surface.Glitch(c, c.Sub("glitch"), fx0, fx1, fy0, fy1);
         var grit = Look.Grit(c.Sub("grit"));
@@ -1129,12 +1346,16 @@ public static class Sitters
                 0 => Part.Ground,
                 RHairB or RCap or RCurtain or RBeard => Part.Hair,
                 REye => Part.Eye,
+                RCloth or RHoodIn => Part.Cloth,
+                RMetal => Part.Metal,
                 _ => Part.Skin,
             });
+        if (trial.HasFlag(Trial.Nocturne)) Trials.KeepMoon(c);
         var art = Converter.Convert(c, grit, "");
         if (g.Has("dissolving")) Humans.Dissolve(art, c.Sub("dissolve"));
         var inv = c.Sub("invert");
         if (inv.Chance(0.45f) && !off.HasFlag(Layer.Invert) && plate == null) { Surface.Invert(art, inv, fx0, fx1, fy0, fy1); glitches.Add("inverted cells"); }
+        if (trial.HasFlag(Trial.Duotone)) Trials.Duotone(art, rig.KeyHue == Hue.Gold && rig.KeyTint > 0.3f ? Hue.Gold : accent);
 
         if (frameName != "") info.Add(frameName);
         info.Add(string.Join("+", g.Uncanny));
@@ -1419,13 +1640,18 @@ public static class Sitters
             }
         float R = MathF.Max(8, 0.32f * scale * Canvas.S);
         var lightAt = new Dictionary<int, float>();
+        // A moon behind the head is its own parting: the figure stands dark against it, and it is left as it is.
+        int moonMat = Overrides.Try.HasFlag(Trial.Nocturne) ? c.Mats.FindIndex(m => m.Name == "noc-moon") : -1;
         for (int i = 0; i < n; i++)
         {
             if (src[i] < 0 || d[i] <= 0 || d[i] >= R) continue;
+            if (moonMat >= 0 && c.Px[i].M == moonMat) continue;
             if (!lightAt.TryGetValue(src[i], out float fl)) lightAt[src[i]] = fl = Blurred(src[i]);
             float w = MathF.Pow(1 - d[i] / R, 1.2f);
             ref Px p = ref c.Px[i];
-            float target = fl > 0.3f ? MathF.Min(p.L, fl * 0.18f) : MathF.Max(p.L, MathF.Min(0.46f, fl + 0.24f));
+            // Under tenebrism the dark side is let go into the dark around it (a lost edge), and only the lit side is parted.
+            float target = fl > 0.3f ? MathF.Min(p.L, fl * 0.18f)
+                : Overrides.Try.HasFlag(Trial.Tenebrism) ? MathF.Min(p.L, 0.04f) : MathF.Max(p.L, MathF.Min(0.46f, fl + 0.24f));
             p.L += (target - p.L) * w;
         }
     }
@@ -1466,11 +1692,13 @@ public static class Sitters
     /// </summary>
     internal static void Recede(Canvas c, Func<int, bool> figure, bool[] figureStamps)
     {
+        int moon = Overrides.Try.HasFlag(Trial.Nocturne) ? c.Mats.FindIndex(m => m.Name == "noc-moon") : -1;
         for (int i = 0; i < c.Px.Length; i++)
         {
             if (figure(i)) continue;
             ref Px p = ref c.Px[i];
-            p.L *= GroundDim; p.Y *= GroundMute; p.P *= GroundMute;
+            if (moon >= 0 && p.M == moon) continue;      // the trial's moon is the light behind the sitter, and does not sink
+            p.L *= GroundDim * Trials.GroundSink.dim; p.Y *= GroundMute * Trials.GroundSink.mute; p.P *= GroundMute * Trials.GroundSink.mute;
         }
         if (figureStamps == null) return;
         for (int i = 0; i < c.Stamps.Length; i++)
@@ -1478,7 +1706,7 @@ public static class Sitters
             ref StampCell st = ref c.Stamps[i];
             int cx = i % c.W, cy = i / c.W;
             if (!st.On || figureStamps[i] || figure((cy * Canvas.S + Canvas.S / 2) * c.PW + cx * Canvas.S + Canvas.S / 2)) continue;
-            st.L *= GroundDim; st.Y *= GroundMute; st.P *= GroundMute;
+            st.L *= GroundDim * Trials.GroundSink.dim; st.Y *= GroundMute * Trials.GroundSink.mute; st.P *= GroundMute * Trials.GroundSink.mute;
         }
     }
 
