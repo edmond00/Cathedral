@@ -1572,12 +1572,23 @@ height with a progress bar.
   and picture it was written under (`PreviewPart._finalizedLooks`), so a conversation's replies are
   shown each under its own mind's picture when the box reaches it, not when the model does: a
   reply by another mind starts its picture from the black then, and its text after it.
+  **The passing from one speaking mind to another is marked** (`DialogueTreeController.MindSwitchCue`):
+  the Transition game event, the swish and the dither pulse every change of screen has
+  (`UiSfxPlayer.PlayTransition`, `PostProcessRenderer`'s Transition pulse), fired when the box's
+  picture turns to another mind's. It is read off what the box shows (`PreviewSnapshot.Picture`),
+  not off what the model writes, so it falls where the player sees the switch; the first mind of a
+  box is no switch, nor is the same mind going on. A new picture from the black was the only sign
+  that another mind now spoke, and the developer asked for a neutral one, reusing an effect the game
+  already had (December 2026). `inspect picture` counts them (`mind-switches=`).
   `PreviewSnapshot.Written` is whether all that has come is shown; `Ready` needs it, and a click
   while the text is behind shows the segment being written whole (`ShowSegment`), the next one
   starting again at the pace under its own picture. `View()` advances it as the snapshot is read,
   on the clock, under the session's lock. Instant under `--cli` (not `--record`); the CLI's
   `preview=ready`, `advance` and `Busy` read `Ready`, so a `--record` waits for the typing as a
-  player does. `inspect picture` reads `written=`.
+  player does. `inspect picture` reads `written=`. **Instant still waits for each picture**
+  (`TextReveal.ShowAllAllowed`): every segment is shown at once as far as its picture allows, which
+  changes nothing where the pictures are whole at once, and under `--picture-reveal` lets a script
+  see the box go from one reply's mind to the next (it used to open on its last reply).
 - **A mind's text is said aloud, a clause at a time, and the voice is the pace**
   (`src/audio/voice/`, `src/game/narrative/voice/`). A segment a mind writes
   (`PreviewPart.Speaker`) is cut into clauses as the model streams it (`NarrationClauses`: after
@@ -1762,8 +1773,9 @@ height with a progress bar.
 
 `inspect picture` reads whichever preview box is up, a conversation's or the narration's:
 `picture box=mind|scene|plain|none title= of= mind= size= cells= caption= revealed= complete=
-written= ready= hastened=`. `cli/system/mind_picture.cli`, `mind_picture_dialogue.cli`,
-`picture_haste.cli` (`--picture-reveal`).
+written= ready= hastened=`, and in a conversation ` mind-switches=<n>`, the times its box went from
+one mind to another. `cli/system/mind_picture.cli`, `mind_picture_dialogue.cli`,
+`picture_haste.cli` (`--picture-reveal`), `dialogue_mind_switch.cli`.
 
 #### The legend: a cartouche at the map's foot
 

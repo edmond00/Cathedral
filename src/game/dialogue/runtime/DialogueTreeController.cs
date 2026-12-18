@@ -55,6 +55,11 @@ public class DialogueTreeController
     // Streams the player replies being generated into a preview box, gated by CONTINUE.
     private readonly LlmPreviewSession        _preview = new();
 
+    // The mind whose picture the box showed last frame, and how many times the box has passed from
+    // one mind to another this conversation (MindSwitchCue).
+    private string?                           _boxMind;
+    private int                               _mindSwitches;
+
     private NpcLineNode                       _currentNode;
     private readonly Random                   _rng = GameRng.Stream("dialogue-tree");
 
@@ -179,6 +184,8 @@ public class DialogueTreeController
         _state.Clear();
         _accumulatedDice = 0;
         _chosenMMs.Clear();
+        _boxMind = null;
+        _mindSwitches = 0;
         Record = new DialogueRecord(_npc);
         _pendingResolution = null;
         _optionsBlock = null;
@@ -193,12 +200,36 @@ public class DialogueTreeController
         // A glyph tick for each step of the mind's picture being drawn over the replies, and for each
         // word of a reply written under it once it is whole: the text waits for its picture, so the
         // two never tick together.
+        MindSwitchCue(preview);
         bool drawn = preview.Picture is { } picture && picture.TickDue();
         bool written = preview.Reveal is { } reveal && reveal.TickDue();
         if (drawn || written)
             _ambianceEngine?.PlaySoundEffect(Cathedral.Audio.SoundEffectType.GlyphTick);
         _ui.Render(_state, _dice, preview, _state.IsPreviewHovered);
     }
+
+    /// <summary>
+    /// The box passing from one speaking mind to another is marked as a change of screen is: the
+    /// transition's swish and its dither pulse (<see cref="Cathedral.Audio.GameEventType.Transition"/>).
+    /// The replies are written one at a time, each under the picture of the mind voicing it, and a
+    /// new mind's picture starting from the black was the only sign that another mind now spoke.
+    /// Read off what the box shows, not off what the model has reached, so it marks the switch the
+    /// player sees. The first mind of a box is not a switch: a box opening over a line said, a roll
+    /// or nothing is marked by nothing new. A mind going on under its own picture is none either.
+    /// </summary>
+    private void MindSwitchCue(PreviewSnapshot preview)
+    {
+        string? mind = preview.Active ? preview.Picture?.Mind : null;
+        if (mind != null && _boxMind != null && mind != _boxMind)
+        {
+            _mindSwitches++;
+            _ambianceEngine?.TriggerGameEvent(Cathedral.Audio.GameEventType.Transition);
+        }
+        _boxMind = mind;
+    }
+
+    /// <summary>How many times the box has passed from one speaking mind to another this conversation (<c>inspect picture</c>).</summary>
+    public int CliMindSwitches => _mindSwitches;
 
     public void OnMouseMove(int mx, int my)
     {
