@@ -22,12 +22,16 @@ travel here
 wait mode LocationInteraction 900
 wait 900
 
+# Under --record the tree grows on screen: each hold lets the new branch grow before it is clicked.
 click observe person
 advance 12 900
+hold 4
 click think "the brewer"
 advance 12 900
+hold 4
 click means
 advance 12 900
+hold 4
 click act 0
 advance 12 900
 hold 2

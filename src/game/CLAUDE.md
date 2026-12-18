@@ -1610,7 +1610,10 @@ height with a progress bar.
   not off what the model writes, so it falls where the player sees the switch; the first mind of a
   box is no switch, nor is the same mind going on. A new picture from the black was the only sign
   that another mind now spoke, and the developer asked for a neutral one, reusing an effect the game
-  already had (December 2026). `inspect picture` counts them (`mind-switches=`).
+  already had (December 2026). `inspect picture` counts them (`mind-switches=`). **The box opens on
+  the mind that writes the first reply** (`DialogueOptionGenerator`, after the replies are assigned):
+  it opened on the first mind sampled, whose picture stood over nothing while the model began, until
+  the first reply turned it to another mind, and the cue made that empty passing one more switch.
   `PreviewSnapshot.Written` is whether all that has come is shown; `Ready` needs it, and a click
   while the text is behind shows the segment being written whole (`ShowSegment`), the next one
   starting again at the pace under its own picture. `View()` advances it as the snapshot is read,

@@ -72,11 +72,6 @@ public class DialogueOptionGenerator
         var sampled = speaking.OrderBy(_ => _rng.Next()).Take(n).ToList();
         if (sampled.Count == 0) { preview?.Reset(); return results; }
 
-        // All replies accumulate in one box as "- "-prefixed lines; the title switches to each reply's
-        // modus mentis as it streams, and CONTINUE unlocks only once every reply is done. The transform
-        // restores real names (the rewrite streams the simpler placeholder names).
-        var part = preview?.BeginAccumulatingPart(sampled[0], " - ", ctx.Names.ToReal);
-
         // Each option is offered as the speech act it would be — "ask who they are" — from its intent,
         // never its neutral replica. Intents are authored as imperative speech acts ("greet them
         // warmly"), not verbatim lines, so they are told, not quoted.
@@ -101,6 +96,15 @@ public class DialogueOptionGenerator
         foreach (var (who, branch) in assignment)
             Console.WriteLine($"DialogueOptionGenerator: {scored[who].Mm.DisplayName} voices branch {branch} " +
                               $"\"{Action(node.Options[branch])}\" (score {scored[who].Scores[branch]:0.00})");
+
+        // All replies accumulate in one box as "- "-prefixed lines; the title switches to each reply's
+        // modus mentis as it streams, and CONTINUE unlocks only once every reply is done. The transform
+        // restores real names (the rewrite streams the simpler placeholder names). The box opens on the
+        // mind that writes the first reply: it opened on the first mind sampled, whose picture then
+        // stood over nothing until the first reply turned it to another, and the passing from one
+        // mind to another is marked (DialogueTreeController.MindSwitchCue).
+        var first = assignment.Count > 0 ? scored[assignment[0].Speaker].Mm : sampled[0];
+        var part = preview?.BeginAccumulatingPart(first, " - ", ctx.Names.ToReal);
 
         // 3. Each MM voices its branch, in the order the assignment was made.
         foreach (var (who, branch) in assignment)

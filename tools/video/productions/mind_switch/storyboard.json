@@ -1,0 +1,26 @@
+{
+  "title": "The reply box passing between minds",
+  "output": "build/mind_switch.mp4",
+  "size": [1920, 1080],
+  "fps": 30,
+  "voice": {"name": "en_GB-alan-medium", "speed": 0.9, "grit": 0.35},
+  "music": {"recording": "take", "level_db": -34, "duck": 0.65},
+  "clicks": {"gain": 0.5},
+  "fast_forward": {"speed": 8, "min": 1.5},
+  "recordings": {
+    "take": {
+      "script": "mind_switch.cli",
+      "dir": "build/rec_take",
+      "flags": "--skip-childhood --seed 42 --no-encounters --allow-reentry --location-type test --location-id 0 --npc-static --start-area \"Test Hall\" --period noon --observe-only brewer --goal-only meet_stranger --willingness eager --organs all=1,tongue=4,encephalon=2 --grant-mm boasting,gossip,rhetoric,wheedling",
+      "timeout": 3600
+    }
+  },
+  "segments": [
+    {
+      "type": "game",
+      "recording": "take",
+      "clip": "talk",
+      "vo": "Now then. The brewer has had his say, and the answers come from the character's own minds, four of them here, one after another, each written beneath its own picture. Mark the little rush of air, and the flicker over the screen, each time the box passes from one mind to the next. It's the very same the game makes when it turns from one screen to another."
+    }
+  ]
+}
