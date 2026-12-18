@@ -92,13 +92,13 @@ wait mode ProtagonistCreation 20
 # The protagonist is one of the species chosen, and the anatomy is spent from its five pools: every
 # point of an organ, the first one too. The body opens with every organ at 0 and every pool whole, the
 # runner's `--organs all=1` notwithstanding (choosing a species opens the body again; the flag is
-# applied once more at acceptance). Griawvyw's encephalon pool (4) cannot give each of its five organs
-# a first point.
+# applied once more at acceptance). Griawvyw's pools (5 15 18 7 5) are dealt by each region's capacity:
+# its encephalon pool gives each of its five organs a first point and no more.
 inspect creation
 expect-state creation step=anatomy
-expect-state creation pool encephalon spent=0 pool=4 left=4
-expect-state creation pool visage spent=0 pool=19 left=19
-expect-state creation pool lower_limbs spent=0 pool=7 left=7
+expect-state creation pool encephalon spent=0 pool=5 left=5
+expect-state creation pool visage spent=0 pool=15 left=15
+expect-state creation pool lower_limbs spent=0 pool=5 left=5
 expect one of the
 click creation next
 wait
