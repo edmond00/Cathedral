@@ -11,12 +11,12 @@ namespace Cathedral.Game.Dialogue.Tree.Trees;
 using static Cathedral.Game.Narrative.Fit.Aspect;
 
 /// <summary>
-/// "Propose to sell" — the player offers goods to an NPC who buys that category.
+/// "Propose to sell" — the player offers goods to an NPC who buys things made of certain materials.
 /// Success opens the sell menu after the dialogue; failure declines for now.
 ///
 /// <para>
 /// Four ways to open: offer plainly, name what you are actually carrying, flatter their need, or ask
-/// what they are short of. <c>{npc:buys}</c> gives the category they deal in and
+/// what they are short of. <c>{npc:buys}</c> gives the materials they deal in ("wood and metal") and
 /// <c>{you:goods}</c> names what is in the player's own pack that this buyer would take — so the
 /// pitch is about real inventory, not a generic "some goods".
 /// </para>

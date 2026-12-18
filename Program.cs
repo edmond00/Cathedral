@@ -194,6 +194,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("                                     A scene is a pure function of its id, so this is what makes --verb-probe's");
     Console.WriteLine("                                     reported rooms and objects actually exist in the run");
     Console.WriteLine("  --grant-item <id[,id…]>            DEBUG: put named items in the starting pack (e.g. axe, pick, shovel, fishing_rod).");
+    Console.WriteLine("  --empty-pack                       DEBUG: with --skip-childhood, take the random starting kit away (--grant-item still given), so a script knows what is carried.");
     Console.WriteLine("  --grant-coins <coin=n[,…]>         DEBUG: put coins in the purse: low|middle|high of the local coinage, or a coin's name.");
     Console.WriteLine("                                     Five verbs are tool-gated and refused outright without one, and the starting");
     Console.WriteLine("                                     kit is random — so their success test is unwritable without this");
@@ -1080,6 +1081,9 @@ for (int i = 0; i < args.Length - 1; i++)
         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     break;
 }
+
+if (args.Any(a => a == "--empty-pack"))
+    Cathedral.Game.GrantItemMode.EmptyPack = true;
 
 if (args.Any(a => a == "--weapons"))
 {

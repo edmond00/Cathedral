@@ -1,6 +1,7 @@
 using Cathedral.Game.Dialogue.Tree;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Items;
+using Cathedral.Game.Npc.Trade;
 
 namespace Cathedral.Game.Npc.Archetypes;
 
@@ -15,7 +16,7 @@ public class ReeveArchetype : PeasantArchetype
     /// <summary>The reeve is the person others are introduced <i>to</i>, and cannot present himself.</summary>
     public override IReadOnlyList<string> CanIntroduceToArchetypes => Array.Empty<string>();
     public override ItemTag? SellTag => ItemTag.Crop;
-    public override ItemTag? BuyTag  => ItemTag.Tool;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Grain, TradeMaterial.Produce };
     public override int    ModiMentisCount => 9;
     public override int    AuthorityLevel => 1;
 

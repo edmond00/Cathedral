@@ -147,6 +147,9 @@ public sealed class InventoryMenuRenderer
 
     // Drag state
     private bool             _isDragging          = false;
+
+    /// <summary>True while an item is being dragged (promoted from a pending drag).</summary>
+    public bool IsDragging => _isDragging;
     private Item?            _dragItem            = null;
     private EquipmentAnchor? _dragSourceAnchor    = null;
     private int              _dragSourceItemIdx   = -1;

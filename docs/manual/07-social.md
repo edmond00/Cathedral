@@ -10,6 +10,7 @@ conversation. Trade and hired work are opened by that check; they are not separa
 3. The pool for that check = affinity + the levels of the modi mentis behind the replies + flattering garments (up to 6) + Countenance, kept between 1 and 15.
 4. Most requests need an introduction first; trade, begging, provocation and a few others do not.
 5. Trade happens only on a trader's premises; hired work trades days for coin and experience.
+6. A trader buys anything made of the 1 to 3 materials of their trade, at a share of the price for what is only partly made of them.
 
 ## 1. Affinity
 
@@ -184,42 +185,65 @@ matter can be raised at all; affinity decides only how well it goes.
 
 ## 4. Trade
 
-A conversation can open a trader's catalogue, a list of goods to buy or sell.
+A conversation can open a trade: buying from a trader's catalogue (a list of goods), or selling them what the party carries.
 
 ### Who trades, and where
 
 **Rules**
 
 1. What a person stocks follows from their trade: a catalogue is built from the kinds of goods that trade deals in.
-2. Not everything that exists is sold by somebody.
-3. People who keep a craft, a shop, a store or a business trade.
-4. Soldiers, nobles, clergy, scholars and the street poor do not trade.
-5. A large building trades through the one of its people in charge of its stores.
-6. A trader's goods are kept on their **premises**, not carried: a workshop's or inn's counter, a farm's barn or shed, a stable's or fold's store, a woodcutter's or fisherman's shed, a large building's entrance hall.
-7. A trade can be proposed only while both the trader and the character are on those premises.
-8. The same person met elsewhere will talk but will not trade.
-9. Trade needs no introduction, since a shop deals with strangers and trade only happens on the premises.
-10. Only someone who counts the character an enemy refuses to trade.
-11. A trader who knows the character, met away from their premises, can be asked to lead the way there (an Ordinary conversation, §2).
-12. If that succeeds, the character is taken to the premises with the trader, at the first period of the day when the trader keeps them: at once if that is now, otherwise later that day, the time passing as in waiting ([Chapter V §8](05-travel.md#8-the-periods-of-the-day)).
-13. Every trader is on their premises at least once a day.
-14. A shop counter, and the store of a farm or a stock place, is kept by someone able to trade at every period from dawn to evening.
-15. A lone worker of the wild keeps their shed for one period only, and must be met there then.
+2. What a person buys also follows from their trade: 1 to 3 trade materials (see below), most often 2.
+3. Not everything that exists is sold by somebody.
+4. People who keep a craft, a shop, a store or a business trade.
+5. Soldiers, nobles, clergy, scholars and the street poor do not trade.
+6. A large building trades through the one of its people in charge of its stores.
+7. A trader's goods are kept on their **premises**, not carried: a workshop's or inn's counter, a farm's barn or shed, a stable's or fold's store, a woodcutter's or fisherman's shed, a large building's entrance hall.
+8. A trade can be proposed only while both the trader and the character are on those premises.
+9. The same person met elsewhere will talk but will not trade.
+10. Trade needs no introduction, since a shop deals with strangers and trade only happens on the premises.
+11. Only someone who counts the character an enemy refuses to trade.
+12. A trader who knows the character, met away from their premises, can be asked to lead the way there (an Ordinary conversation, §2).
+13. If that succeeds, the character is taken to the premises with the trader, at the first period of the day when the trader keeps them: at once if that is now, otherwise later that day, the time passing as in waiting ([Chapter V §8](05-travel.md#8-the-periods-of-the-day)).
+14. Every trader is on their premises at least once a day.
+15. A shop counter, and the store of a farm or a stock place, is kept by someone able to trade at every period from dawn to evening.
+16. A lone worker of the wild keeps their shed for one period only, and must be met there then.
+
+### What a trader buys
+
+A trader buys by **trade material**: what a thing is made of, not which thing it is.
+
+**Rules**
+
+1. There are 16 trade materials: the 11 crafting materials (ore, metal, wood, fibre, cloth, hide, leather, clay, fat, bone, stone; see [Chapter X §1](10-crafting.md#1-materials)) and 5 provisions (grain, produce, flesh, herbs, drink).
+2. An item made of materials counts as those materials.
+3. An item made of none (food, drink, remedies) counts as one provision, read from what it is.
+4. The provision is the first that fits, in this order. Drink: any liquid, and any drink that is not also food. Herbs: herbs, flowers, remedies and anything smoked or burnt. Flesh: meat, fish, shellfish, eggs and dairy. Grain: grain and bread. Produce: anything else.
+5. A trader buys any item that holds at least one of the materials they buy, whatever it is.
+6. An item holds the same number of units of each of its materials, set by its burden ([Chapter X §1](10-crafting.md#1-materials)); a provision is counted the same way.
+7. The **share** of an item is the units of the materials the trader buys, divided by all its units.
+8. A liquid is sold in its vessel, as one item. To a trader who buys the drink, the vessel goes with it and does not lower the share. To a trader who buys only the vessel's material, the drink counts against the share.
+9. A container that holds anything else is not offered until it is emptied.
+10. Which carried items a trader would take, and at what share, is known before selling; the price is not.
+
+**Example.** A carpenter buys wood and metal. A hammer, of metal and wood, has a share of 1. A mending kit, of metal and cloth, has a share of ½. A linen tunic, all cloth, is not bought.
 
 ### Prices
 
 **Rules**
 
-1. A trader buys two kinds of goods: what their trade takes in, and what their trade itself sells.
-2. What the trade takes in is bought at the trader's full price, as a smith buys ore.
-3. What the trade itself sells is bought back at half its reference price (rounded down, at least 1), as a smith buys ironwork.
-4. Reason for rule 3: nothing bought from a trader can be sold back to them at a profit.
-5. A trader's full price is the item's reference price changed by up to 15 % either way (at least 1 either way), then kept between 1 and 100. Prices are in value, which is never shown ([Chapter IV §10](04-items.md#10-coin)).
-6. Each catalogue, buying or selling, is a selection from its kinds of goods and differs from one trader to the next.
-7. A kind with 3 items or fewer is offered whole; otherwise 3 to 10 items are offered, most often about 5.
-8. Prices are kept hidden: a catalogue lists goods, not prices.
-9. A catalogue line can deliver more than one item, and can be named differently from what appears in the inventory: a bottle of ale arrives as a bottle and an ale.
-10. A liquid is sold in a vessel that can hold it, and the vessel's price is part of the line's price.
+1. An item's **worth** is its reference price, plus its vessel's for a drink.
+2. A trader's full price is the worth changed by up to 15 % either way (at least 1 either way), then kept between 1 and 100. Prices are in value, which is never shown ([Chapter IV §10](04-items.md#10-coin)).
+3. The change is fixed for each trader and item: the same trader always offers the same for the same thing.
+4. An item the trader sells themselves (from their own catalogue's kinds of goods) is bought at half its worth instead (rounded down, kept between 1 and 100).
+5. Reason for rule 4: nothing bought from a trader can be sold back to them at a profit.
+6. The price paid for an item is that price times its share, rounded, and at least 1.
+7. Each catalogue a trader sells from is a selection from its kinds of goods and differs from one trader to the next.
+8. A kind with 3 items or fewer is offered whole; otherwise 3 to 10 items are offered, most often about 5.
+9. Prices are kept hidden: a catalogue lists goods, not prices.
+10. A catalogue line can deliver more than one item, and can be named differently from what appears in the inventory: a bottle of ale arrives as a bottle and an ale.
+11. A liquid is sold in a vessel that can hold it, and the vessel's price is part of the line's price.
+
+**Example.** An item of metal and wood is worth 12; one carpenter's full price for it is 11, and that carpenter pays 11. An item of metal and cloth is worth 8; at a full price of 9 and a share of ½, it fetches 5 (4.5, rounded).
 
 ### Paying
 
@@ -299,7 +323,9 @@ not held; the other two are not learned.
 | Premises | The place where a trader keeps their goods and will trade |
 | Reference price | An item's base price, from which traders' prices are set |
 | Resolution | The single dice check at the end of a conversation branch |
+| Share | The part of an item made of what a trader buys, by units; the price is multiplied by it |
 | Score | An organ's or body region's number, the sum of its parts ([Chapter I](01-anatomy.md)) |
+| Trade material | What a trader buys: one of the 11 crafting materials, or a provision (grain, produce, flesh, herbs, drink) for what is made of none |
 | Speaking modus mentis | A modus mentis that supplies replies in conversation |
 | Speech Fluency | Tongue-derived value: the number of replies offered, 0 to 5 |
 | Suspicious | The affinity state after reconciliation: 0 dice, off the ladder |

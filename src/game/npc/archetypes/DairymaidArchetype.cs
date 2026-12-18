@@ -1,6 +1,7 @@
 using Cathedral.Game.Dialogue.Tree;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Items;
+using Cathedral.Game.Npc.Trade;
 
 namespace Cathedral.Game.Npc.Archetypes;
 
@@ -12,7 +13,7 @@ public class DairymaidArchetype : PeasantArchetype
     /// <summary>What asking this person about their work teaches.</summary>
     public override string TradeModusMentisId => "dairycraft";
     public override ItemTag? SellTag => ItemTag.Dairy;
-    public override ItemTag? BuyTag  => ItemTag.Cooperage;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Wood, TradeMaterial.Flesh };
     public override int    ModiMentisCount => 7;
 
     protected override NameGender? GenderBias => NameGender.Female;

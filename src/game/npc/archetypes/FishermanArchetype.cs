@@ -1,6 +1,7 @@
 using Cathedral.Game.Dialogue.Tree;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Items;
+using Cathedral.Game.Npc.Trade;
 
 namespace Cathedral.Game.Npc.Archetypes;
 
@@ -15,7 +16,7 @@ public class FishermanArchetype : WildernessNpcArchetype
     /// <summary>What asking this person about their work teaches.</summary>
     public override string TradeModusMentisId => "anglery";
     public override ItemTag? SellTag => ItemTag.Fish;
-    public override ItemTag? BuyTag  => ItemTag.FishingGear;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Fibre, TradeMaterial.Bone };
     public override int    ModiMentisCount => 8;
 
     /// <summary>

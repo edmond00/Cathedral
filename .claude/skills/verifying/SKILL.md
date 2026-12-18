@@ -62,6 +62,7 @@ from the game's (very chatty) diagnostic logging on the same stdout.
 | `--npc-static` | Pins every NPC to the area they spend most of the day in, instead of following their schedule. Where somebody stands at a given hour is drawn from the location seed across six periods, so an NPC verb's test cannot otherwise name the room — and a test that names the wrong one finds it empty. `--verb-probe` sets the same flag, so its rooms and the run's agree by construction. |
 | `--auto-dialogue` | Settles every conversation as an immediate success instead of holding one. A dozen verbs only *open* a dialogue and the tree decides what follows, so without this a **verb** test has to walk somebody else's tree to reach its own assertion — and breaks whenever that tree is re-authored. `DialogueAutoResolve` performs exactly the writes a won conversation makes, so nothing reading the world afterwards can tell. The conversation still starts on the CONTINUE of the act's result box, so assert its outcomes *after* that press. The trees themselves are covered by `cli/system/dialogue_*.cli`. |
 | `--grant-item <id[,id…]>` | Puts named items in the starting pack (`axe`, `pick`, `shovel`, `fishing_rod`, `knife`…). Seven verbs are `ToolUsage.Required` and `RequiredToolRule` refuses them outright without one; the starting kit is random, so their success test is unwritable otherwise. Note the rule accepts only `Action.CombinedItem` — **carrying** the tool is not enough, the script must reach for it: the means asked refuses the act bare-handed and the implements grow from that refusal (`click means` → `advance` → `click tool <item-id>` → `advance` → `click act <verb-id>`, the combined act, the only one waiting). Grant the verb's own **reference tool**, which serves whatever the hand (`MadeForIt`). A substitute is scored by the fit against the hand's band: under `--playground` without `--fit` a wrong or too-hard implement is taken as accepted, but the coded gates (no proficiency, not its purpose, an excluded verb, too heavy) refuse all the same. |
+| `--empty-pack` | With `--skip-childhood`: takes away the random kit the skipped childhood dealt, then hands over the `--grant-item` list again, so the pack holds exactly what the script named. A trader buys anything made of the materials of their trade, so a random kit nearly always holds something somebody buys; a script about a body that carries nothing sellable (`cli/system/will_sell_needs_goods.cli`) needs this. Coins are untouched. |
 | `--grant-coins <coin=n[,coin=n…]>` | Puts coins in the party's purse once the protagonist is accepted. A coin is `low`, `middle` or `high` — a rank in the coinage spoken where the party wakes — or a coin's name, plural or id from any coinage of the world (`inspect coinage` lists them; names are generated, so a script that must survive a content change uses the ranks). The starting purse is otherwise whatever the kit rolled, and a trade script needs to know what it can offer. |
 
 A typical invocation:
@@ -569,9 +570,12 @@ Run `help` for the authoritative list. The essentials:
   trade coin <coin> <k>     set how many of a coin are offered (buying) or asked (selling): low,
                             middle, high (the local coinage's ranks), a name or an id. Prices are
                             hidden, so assert with `inspect trade`: `trade mode= local= price= offer=
-                            word= acceptable= confirm=lit|dim`, a `trade line` per ware and a `trade
-                            coin` per slider (local|foreign, held=, offered=, max=). price= and
-                            offer= are in base coins, which nothing on screen shows
+                            word= acceptable= confirm=lit|dim` (selling, with `buys=<materials>
+                            lines= page=`), a `trade line "<name>"` per ware — selling, `share=`
+                            (all, 1/2, 1/3: the part of it made of what the trader buys) `wants=`
+                            `[own-line]` `have=` `staged= unit=` — and a `trade coin` per slider
+                            (local|foreign, held=, offered=, max=). price=, offer= and unit= are in
+                            base coins, which nothing on screen shows
   trade confirm             press CONFIRM — refused (and fails the run) while it is dim
   trade leave               close the trade menu without settling anything — enough to assert
                             where closing it leads (a routine's trade returns to the narration,

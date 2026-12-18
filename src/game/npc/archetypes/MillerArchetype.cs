@@ -1,6 +1,7 @@
 using Cathedral.Game.Dialogue.Tree;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Items;
+using Cathedral.Game.Npc.Trade;
 
 namespace Cathedral.Game.Npc.Archetypes;
 
@@ -12,7 +13,7 @@ public class MillerArchetype : CraftsmanArchetype
     /// <summary>What asking this person about their work teaches.</summary>
     public override string TradeModusMentisId => "millcraft";
     public override ItemTag? SellTag => ItemTag.Grain;
-    public override ItemTag? BuyTag  => ItemTag.Grain;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Grain, TradeMaterial.Stone };
     public override int    ModiMentisCount => 9;
     public override int    AuthorityLevel => 1;
 

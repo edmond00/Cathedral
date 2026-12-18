@@ -1919,7 +1919,9 @@ public class LocationTravelGameController : IDisposable
     {
         if (_currentMode == GameMode.ProtagonistManagement && _managementMenuRenderer != null)
         {
-            _managementMenuRenderer.OnMouseUp(x, y);
+            // The release of a dragged item clicks, as a pressed button does.
+            if (_managementMenuRenderer.OnMouseUp(x, y))
+                _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
         }
     }
     
@@ -4914,6 +4916,7 @@ public class LocationTravelGameController : IDisposable
         if (SkipChildhoodMode.IsActive && _protagonist != null)
         {
             SkipChildhoodMode.SimulateAndApply(_protagonist);
+            GrantItemMode.EmptyIfActive(_protagonist);
             SwapReminescenceForChildhoodMemory(_protagonist);
             if (FillMemoryMode.IsActive)
                 FillMemoryMode.FillEmptySlots(_protagonist);
