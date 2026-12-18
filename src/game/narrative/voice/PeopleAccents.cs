@@ -8,8 +8,8 @@ namespace Cathedral.Game.Narrative;
 
 /// <summary>
 /// The accent every person of a people speaks with (<see cref="VoiceAccent"/>): one of espeak's own
-/// English voices for the vowels, the r and the stress (<see cref="Bases"/>), and one to three sound
-/// changes over it (<see cref="Changes"/>), drawn for each people of a world from the world's seed.
+/// English voices for the vowels, the r and the stress (<see cref="Bases"/>), and sound changes over
+/// it, as many as fill the budget (<see cref="Changes"/>), drawn for each people of a world from the world's seed.
 /// Everything else of a person's voice — speaker, pitch, pace, mood — is still their own
 /// (<see cref="NpcVoices"/>): two people of one people sound like two people from one country.
 ///
@@ -20,16 +20,18 @@ namespace Cathedral.Game.Narrative;
 /// accent: every accent has a change at least, so two peoples on one base still differ. A change that
 /// would change nothing on its base is not drawn there (<see cref="Change.Redundant"/>).</para>
 ///
-/// <para><b>An accent costs words, and is held to a budget</b> (<see cref="Budget"/>): each base and
+/// <para><b>An accent costs words, and is filled to a budget</b> (<see cref="Budget"/>): each base and
 /// each change carries what it was measured to cost (<see cref="Base.Cost"/>, <see cref="Change.Cost"/>:
 /// the share of words a recogniser no longer heard, twelve people's lines read in the stranger's room,
-/// December 2026), and a change is drawn only where it fits what the base left. The costs add up:
-/// drawn accents were heard within a few hundredths of the sum. The bases cost the most (espeak's
-/// Scottish and West Midlands voices about 0.17 each, read by a model trained on American speech), so
-/// a costly base takes one cheap change and the American base up to three. Drawn with no budget, one
-/// to three changes, two worlds' accents were heard at 0.67 against 0.86 plain, the worst at 0.52. A
-/// change that drops a sound everywhere (every r) was tried in the probe and left out: it reads as a
-/// defect of speech, not an accent.</para>
+/// December 2026). Changes are drawn, the costlier likelier (they move more sounds), until the accent is
+/// within <see cref="Fill"/> of the budget or nothing more fits. The costs add up: drawn accents were
+/// heard within a few hundredths of the sum. The bases cost the most (espeak's Scottish and West
+/// Midlands voices about 0.17 each, read by a model trained on American speech), so a costly base takes
+/// fewer changes. The budget was 0.20 at first (one to three changes, 0.68 of the words heard against
+/// 0.88 plain); the developer heard 0.30 and 0.40 and asked for 0.40, which is heard at about 0.53, the
+/// worst people at 0.42: what a person says is written on the screen as it is said. A change that drops
+/// a sound everywhere (every r) was tried in the probe and left out: it reads as a defect of speech, not
+/// an accent.</para>
 ///
 /// <para>Minds have none: they speak with the model's own English, which is what a null accent is.</para>
 /// </summary>
@@ -50,9 +52,12 @@ public static class PeopleAccents
 
     /// <summary>
     /// What an accent may cost, its base and its changes together, in the share of the words a recogniser
-    /// heard plain (0.86 in the stranger's room): about 0.71 heard at the mean, 0.66 at the worst.
+    /// heard plain (0.88 in the stranger's room): about 0.53 heard at the mean, 0.42 at the worst.
     /// </summary>
-    public const double Budget = 0.20;
+    public const double Budget = 0.40;
+
+    /// <summary>How near the budget an accent is filled: changes are drawn while it costs less than <see cref="Budget"/> less this.</summary>
+    public const double Fill = 0.03;
 
     /// <summary>
     /// espeak's English voices a people's accent is built on. Not its Caribbean and New York voices:
@@ -100,8 +105,6 @@ public static class PeopleAccents
         new("l=w", "l", 0.01, new[] { "01 l w" }, "a word's last l as w"),
     };
 
-    /// <summary>How many changes a people's accent asks for, and how often: one a quarter, two most, three the rest, as the budget allows.</summary>
-    private static readonly (int Count, double Weight)[] Counts = { (1, 0.25), (2, 0.45), (3, 0.30) };
 
     private static readonly ConditionalWeakTable<People, VoiceAccent> Cache = new();
     private static readonly object Gate = new();
@@ -125,7 +128,7 @@ public static class PeopleAccents
 
     /// <summary>
     /// The accents of a world's peoples, in their order: bases dealt evenly, changes of distinct families
-    /// with one heavy at most, no two alike. A pure function of the world's seed.
+    /// filled to the budget, no two alike. A pure function of the world's seed.
     /// </summary>
     public static IReadOnlyList<VoiceAccent> Of(IReadOnlyList<People> peoples, int worldSeed)
     {
@@ -150,24 +153,22 @@ public static class PeopleAccents
     }
 
     /// <summary>
-    /// One accent on <paramref name="b"/>: its count of changes, then each from a family not yet taken
-    /// that fits what is left of the budget.
+    /// One accent on <paramref name="b"/>: changes, each from a family not yet taken that fits what is
+    /// left of the budget, the costlier likelier, until it is within <see cref="Fill"/> of the budget.
     /// </summary>
     private static VoiceAccent Draw(Base b, Random rng)
     {
-        double r = rng.NextDouble() * Counts.Sum(c => c.Weight);
-        int count = Counts[^1].Count;
-        foreach (var (c, w) in Counts) { if (r < w) { count = c; break; } r -= w; }
-
         var chosen = new List<Change>();
         double left = Budget - b.Cost;
-        for (int i = 0; i < count; i++)
+        while (chosen.Count == 0 || left > Fill + 1e-9)
         {
             var open = Changes.Where(c => c.Cost <= left + 1e-9
                                           && chosen.All(o => o.Family != c.Family)
                                           && !(c.Redundant?.Contains(b.Key) ?? false)).ToArray();
             if (open.Length == 0) break;
-            var pick = open[rng.Next(open.Length)];
+            double r = rng.NextDouble() * open.Sum(c => c.Cost);
+            var pick = open[^1];
+            foreach (var c in open) { if (r < c.Cost) { pick = c; break; } r -= c.Cost; }
             chosen.Add(pick);
             left -= pick.Cost;
         }

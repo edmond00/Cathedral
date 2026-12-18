@@ -42,7 +42,7 @@ wait
 expect-state picture box=plain
 expect-state voice line=ready who=npc:brewer started=yes finished=yes
 expect-state voice accents=on
-expect-state voice accent=south:oh=aw
+expect-state voice accent=us:a=e,ai=ah,ay=e,final,h=0,oh=oo,oo=uu,ow=oo,th=t,u=a,w=v
 click continue
 wait
 
