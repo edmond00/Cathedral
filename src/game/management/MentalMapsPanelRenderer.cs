@@ -450,9 +450,48 @@ public class MentalMapsPanelRenderer
     private IEnumerable<(string Text, Vector4 Fg)> DetailLines(Routine r, Protagonist p)
     {
         foreach (var line in PlainDetailLines(r, p)) yield return line;
-        if (r is TradeRoutine trade)
+        if (r is TradeRoutine { Mode: TradeMode.Buy } trade)
             foreach (var line in trade.Catalogue)
                 yield return (CatalogueLine(line), Config.Colors.MediumGray60);
+    }
+
+    /// <summary>
+    /// What a sell routine's trader buys: things of their materials, their own shelf at half, and then
+    /// what the protagonist carries now that they would take, with the share of it they want — the
+    /// same reading the sell menu will make, so the routine says whether it is worth walking.
+    /// </summary>
+    private static IEnumerable<(string Text, Vector4 Fg)> BuyingLines(TradeRoutine trade, Protagonist p)
+    {
+        var plain = Config.Colors.MediumGray60;
+        var faint = Config.Colors.DarkGray35;
+        if (trade.Materials.Count == 0)
+        {
+            yield return ("  · nothing", faint);
+            yield break;
+        }
+        yield return ($"  · anything of {TradeMaterials.Join(trade.Materials, "or")}", plain);
+        yield return ("  · less for what is partly of other stuff", faint);
+        if (trade.OwnLine is { } own)
+            yield return ($"  · their own {own.Label()} at half", faint);
+        yield return ("", plain);
+
+        var buying = new NpcBuying(trade.NpcId, trade.Materials, trade.OwnLine);
+        var offers = buying.OffersFor(p);
+        yield return ("FROM YOUR PACK", Config.Colors.White);
+        if (offers.Count == 0)
+        {
+            yield return ("  · nothing you carry", faint);
+            yield break;
+        }
+        foreach (var o in offers)
+        {
+            const int width = 40;
+            string share = TradeMaterials.ShareLabel(o.Share);
+            string name  = o.DisplayName;
+            int room = width - 6 - share.Length;
+            if (name.Length > room) name = name[..(room - 1)] + "…";
+            yield return ($"  · {name} — {share}", o.Share >= 1 ? plain : faint);
+        }
     }
 
     private IEnumerable<(string, Vector4)> PlainDetailLines(Routine r, Protagonist p)
@@ -466,6 +505,11 @@ public class MentalMapsPanelRenderer
                 yield return (RelationText(trade), plain);
                 yield return ("", plain);
                 yield return (trade.Mode == TradeMode.Sell ? "WHAT THEY BUY" : "WHAT THEY SELL", head);
+                if (trade.Mode == TradeMode.Sell)
+                {
+                    foreach (var line in BuyingLines(trade, p)) yield return line;
+                    break;
+                }
                 if (trade.Catalogue.Count == 0)
                     yield return ("  · nothing", Config.Colors.DarkGray35);
                 break;   // the catalogue lines follow, coloured — see DetailLines

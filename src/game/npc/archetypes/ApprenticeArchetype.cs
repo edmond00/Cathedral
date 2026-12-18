@@ -1,6 +1,7 @@
 using Cathedral.Game.Dialogue.Tree;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Items;
+using Cathedral.Game.Npc.Trade;
 
 namespace Cathedral.Game.Npc.Archetypes;
 
@@ -49,7 +50,7 @@ public class ApprenticeArchetype : CraftsmanArchetype
     // the apprentice sells the same class of goods from their own stock rather than a copy of the
     // master's — which is the right reading for a shop boy minding the counter.
     public override ItemTag? SellTag => Master?.SellTag;
-    public override ItemTag? BuyTag  => Master?.BuyTag;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials => Master?.BuysMaterials ?? base.BuysMaterials;
 
     protected override string[] ObservationHintVariants(string nodeContext) => new[]
     {

@@ -6,6 +6,7 @@ using System.Text;
 using Cathedral.Fight;
 using Cathedral.Game.Narrative.Crafting;
 using Cathedral.Game.Npc;
+using Cathedral.Game.Npc.Trade;
 
 namespace Cathedral.Game.Narrative;
 
@@ -637,9 +638,10 @@ public static class ItemAudit
     // ── Trade ─────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// An untagged item is invisible to every catalogue. A tag with fewer than three items makes
+    /// An untagged item is on no trader's shelf. A tag with fewer than three items makes
     /// <c>NpcTradeCatalog.Build</c> fall into its "take all when scarce" branch, so every NPC with
-    /// that tag offers an identical, unvarying shelf.
+    /// that tag offers an identical, unvarying shelf. Buying is by material, not by tag: every item
+    /// must be made of something some trader buys, and every material bought by somebody.
     /// </summary>
     private static List<string> CheckTrade(IReadOnlyList<Item> items, StringBuilder sb)
     {
@@ -649,7 +651,7 @@ public static class ItemAudit
         sb.AppendLine();
 
         var untagged = items.Where(i => i.Tags.Count == 0).ToList();
-        sb.AppendLine($"  untagged (never traded) : {untagged.Count}");
+        sb.AppendLine($"  untagged (never sold by a trader) : {untagged.Count}");
         if (untagged.Count > 0)
             foreach (var line in Columnise(untagged.Select(i => $"{i.ItemId}({i.PriceReference})")))
                 sb.AppendLine($"    {line}");
@@ -671,22 +673,20 @@ public static class ItemAudit
         }
         sb.AppendLine();
 
-        // Who trades from each tag, and what the tag holds: a catalogue is a draw of ~5 from the
+        // Who sells from each tag, and what the tag holds: a catalogue is a draw of ~5 from the
         // whole tag, so a tag broader than a trade puts goods on a shelf that have nothing to do with
         // the one keeping it (a cooper selling reading lenses and relics).
         var traders = Assembly.GetExecutingAssembly().GetTypes()
             .Where(t => t.IsSubclassOf(typeof(NamedNpcArchetype)) && !t.IsAbstract && t.GetConstructor(Type.EmptyTypes) != null)
             .Select(t => (NamedNpcArchetype)Activator.CreateInstance(t)!)
-            .Where(a => a.SellTag != null || a.BuyTag != null)
+            .Where(a => a.IsTrader)
             .OrderBy(a => a.ArchetypeId, StringComparer.Ordinal)
             .ToList();
-        sb.AppendLine("  tag             sold by / bought by, then its items");
+        sb.AppendLine("  tag             sold by, then its items");
         foreach (ItemTag tag in Enum.GetValues<ItemTag>())
         {
             var sellers = traders.Where(a => a.SellTag == tag).Select(a => a.ArchetypeId).ToList();
-            var buyers  = traders.Where(a => a.BuyTag == tag || a.SellTag == tag).Select(a => a.ArchetypeId).ToList();
             sb.AppendLine($"    {tag,-13} sold by {(sellers.Count == 0 ? "nobody" : string.Join(", ", sellers))}");
-            sb.AppendLine($"    {"",-13} bought by {(buyers.Count == 0 ? "nobody" : string.Join(", ", buyers))}");
             foreach (var line in Columnise(items.Where(i => i.Tags.Contains(tag)).Select(i => i.ItemId).OrderBy(s => s, StringComparer.Ordinal), perLine: 5, width: 22))
                 sb.AppendLine($"      {line}");
             if (sellers.Count == 0 && items.Any(i => i.Tags.Contains(tag)))
@@ -694,23 +694,38 @@ public static class ItemAudit
         }
         sb.AppendLine();
 
-        // Everything lasting can find a buyer: nothing a body keeps should be worth nothing anywhere.
-        // A trader takes in their BuyTag and buys back their SellTag. A catalogue is a draw from a tag, so
-        // this says "potentially", not "here".
-        var bought = traders.SelectMany(a => new[] { a.BuyTag, a.SellTag }).OfType<ItemTag>().ToHashSet();
-        var unsellable = items.Where(i => i is not ConsumableItem && !i.ItemId.StartsWith("debug_") && !i.ItemId.StartsWith("fight_")
-                                       && !i.Tags.Any(bought.Contains)).OrderBy(i => i.ItemId, StringComparer.Ordinal).ToList();
-        sb.AppendLine($"  {(unsellable.Count == 0 ? "✓" : "✗")} every non-consumable has a trader who buys its kind "
+        // What is bought is no list but a material (Npc.Trade.NpcBuying): a trader takes anything made
+        // of theirs, at the share of it that is. So who buys each material, and how much is made of it.
+        sb.AppendLine("  material        bought by, and the items made (partly) of it");
+        foreach (var m in TradeMaterials.All)
+        {
+            var buyers = traders.Where(a => a.BuysMaterials.Contains(m)).Select(a => a.ArchetypeId).ToList();
+            int made = items.Count(i => TradeMaterials.Of(i).Contains(m));
+            sb.AppendLine($"    {m,-13} {made,4} item(s), bought by {(buyers.Count == 0 ? "nobody" : string.Join(", ", buyers))}");
+            if (buyers.Count == 0 && made > 0)
+                warnings.Add($"no trader buys {m.Label()}, of which {made} item(s) are made");
+        }
+        var heavy = traders.Where(a => a.BuysMaterials.Count is 0 or > 3 && a.ArchetypeId != "apprentice").Select(a => $"{a.ArchetypeId}({a.BuysMaterials.Count})").ToList();
+        if (heavy.Count > 0) sb.AppendLine($"    buying no material or more than three: {string.Join(", ", heavy)}");
+        sb.AppendLine();
+
+        // Everything can find a buyer: nothing a body carries should be worth nothing anywhere. Read
+        // per material, so this says "some trader somewhere", not "here".
+        var bought = traders.SelectMany(a => a.BuysMaterials).ToHashSet();
+        var unsellable = items.Where(i => !i.ItemId.StartsWith("debug_") && !i.ItemId.StartsWith("fight_")
+                                       && !TradeMaterials.Of(i).Any(bought.Contains))
+                              .OrderBy(i => i.ItemId, StringComparer.Ordinal).ToList();
+        sb.AppendLine($"  {(unsellable.Count == 0 ? "✓" : "✗")} every item is made of something a trader buys "
                     + $"({unsellable.Count} without)");
         foreach (var i in unsellable)
         {
-            sb.AppendLine($"  ✗ {i.ItemId} ({i.Category}): no trader buys [{string.Join(", ", i.Tags)}]");
-            warnings.Add($"{i.ItemId} is no consumable and no trader buys it");
+            sb.AppendLine($"  ✗ {i.ItemId} ({i.Category}): nobody buys [{string.Join(", ", TradeMaterials.Of(i))}]");
+            warnings.Add($"{i.ItemId} is made of nothing any trader buys");
         }
         sb.AppendLine();
 
         if (untagged.Count > 0)
-            warnings.Add($"{untagged.Count} item(s) carry no trade tag and can never be bought or sold " +
+            warnings.Add($"{untagged.Count} item(s) carry no trade tag and are on no trader's shelf " +
                          $"(e.g. {string.Join(", ", untagged.Take(5).Select(i => i.ItemId))})");
 
         // Debug items are real registry entries: they reach shops and duplicate real items' names.

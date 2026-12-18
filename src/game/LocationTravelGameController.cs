@@ -4899,6 +4899,7 @@ public class LocationTravelGameController : IDisposable
         if (SkipChildhoodMode.IsActive && _protagonist != null)
         {
             SkipChildhoodMode.SimulateAndApply(_protagonist);
+            GrantItemMode.EmptyIfActive(_protagonist);
             SwapReminescenceForChildhoodMemory(_protagonist);
             if (FillMemoryMode.IsActive)
                 FillMemoryMode.FillEmptySlots(_protagonist);

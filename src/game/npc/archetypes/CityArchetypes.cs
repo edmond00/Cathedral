@@ -2,6 +2,7 @@ using Cathedral.Game.Dialogue.Tree;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Items;
 using Cathedral.Game.Narrative.World.Items;
+using Cathedral.Game.Npc.Trade;
 
 namespace Cathedral.Game.Npc.Archetypes;
 
@@ -19,7 +20,7 @@ public class CobblerArchetype : CraftsmanArchetype
     public override string ArchetypeId => "cobbler";
     public override string TradeModusMentisId => "cobbling";
     public override ItemTag? SellTag => ItemTag.Footwear;
-    public override ItemTag? BuyTag  => ItemTag.Pelt;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Leather, TradeMaterial.Hide };
     public override int ModiMentisCount => 8;
     public override int AuthorityLevel => 1;
     public override string RoleNoun => "cobbler";
@@ -70,7 +71,7 @@ public class TailorArchetype : CraftsmanArchetype
     public override string ArchetypeId => "tailor";
     public override string TradeModusMentisId => "tailoring";
     public override ItemTag? SellTag => ItemTag.Clothing;
-    public override ItemTag? BuyTag  => ItemTag.Cloth;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Cloth, TradeMaterial.Fibre };
     public override int ModiMentisCount => 8;
     public override int AuthorityLevel => 1;
     public override string RoleNoun => "tailor";
@@ -121,7 +122,7 @@ public class ChandlerArchetype : CraftsmanArchetype
     public override string ArchetypeId => "chandler";
     public override string TradeModusMentisId => "chandlery";
     public override ItemTag? SellTag => ItemTag.Chandlery;
-    public override ItemTag? BuyTag  => ItemTag.Foodstuff;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Fat, TradeMaterial.Fibre };
     public override int ModiMentisCount => 8;
     public override int AuthorityLevel => 1;
     public override string RoleNoun => "chandler";
@@ -172,7 +173,7 @@ public class ButcherArchetype : CraftsmanArchetype
     public override string ArchetypeId => "butcher";
     public override string TradeModusMentisId => "butchery";
     public override ItemTag? SellTag => ItemTag.Meat;
-    public override ItemTag? BuyTag  => ItemTag.Pelt;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Flesh, TradeMaterial.Hide };
     public override int ModiMentisCount => 8;
     public override int AuthorityLevel => 1;
     public override string RoleNoun => "butcher";
@@ -223,7 +224,7 @@ public class TannerArchetype : CraftsmanArchetype
     public override string ArchetypeId => "tanner";
     public override string TradeModusMentisId => "tanning";
     public override ItemTag? SellTag => ItemTag.Pelt;
-    public override ItemTag? BuyTag  => ItemTag.Pelt;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Hide, TradeMaterial.Leather };
     public override int ModiMentisCount => 8;
     public override int AuthorityLevel => 1;
     public override string RoleNoun => "tanner";
@@ -274,7 +275,7 @@ public class PotterArchetype : CraftsmanArchetype
     public override string ArchetypeId => "potter";
     public override string TradeModusMentisId => "potcraft";
     public override ItemTag? SellTag => ItemTag.Pottery;
-    public override ItemTag? BuyTag  => ItemTag.Mineral;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Clay, TradeMaterial.Stone };
     public override int ModiMentisCount => 8;
     public override int AuthorityLevel => 1;
     public override string RoleNoun => "potter";
@@ -325,7 +326,7 @@ public class ApothecaryArchetype : CraftsmanArchetype
     public override string ArchetypeId => "apothecary";
     public override string TradeModusMentisId => "physic";
     public override ItemTag? SellTag => ItemTag.Herb;
-    public override ItemTag? BuyTag  => ItemTag.Herb;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Herbs, TradeMaterial.Stone };
     public override int ModiMentisCount => 9;
     public override int AuthorityLevel => 1;
     public override string RoleNoun => "apothecary";
@@ -376,7 +377,7 @@ public class BarberArchetype : CraftsmanArchetype
     public override string ArchetypeId => "barber";
     public override string TradeModusMentisId => "tooth_drawing";
     public override ItemTag? SellTag => ItemTag.Surgery;
-    public override ItemTag? BuyTag  => ItemTag.Herb;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Herbs, TradeMaterial.Cloth };
     public override int ModiMentisCount => 8;
     public override int AuthorityLevel => 1;
     public override string RoleNoun => "barber";
@@ -482,7 +483,7 @@ public class LaundressArchetype : SettledArchetype
     public override SocialCategory? Social => SocialCategory.Urban;
     public override string RoleNoun => "laundress";
     public override ItemTag? SellTag => ItemTag.Cloth;
-    public override ItemTag? BuyTag  => ItemTag.Chandlery;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Cloth, TradeMaterial.Fat };
     public override int ModiMentisCount => 7;
     public override IReadOnlyList<string> CanIntroduceToArchetypes => new[] { "tailor", "innkeeper" };
     public override string IntroductionRelation => "a customer of mine";

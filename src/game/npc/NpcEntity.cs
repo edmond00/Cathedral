@@ -186,14 +186,11 @@ public class NpcEntity : INpcEntity
     /// <summary>Tag of the goods this NPC sells (player can buy). Null = sells nothing.</summary>
     public Narrative.ItemTag? SellTag => Archetype.SellTag;
 
-    /// <summary>Tag of what the trade takes in (player can sell), besides its own line. Null = takes nothing in.</summary>
-    public Narrative.ItemTag? BuyTag => Archetype.BuyTag;
-
-    /// <summary>The tag a proposal to sell speaks of: what the trade takes in, else its own line.</summary>
-    public Narrative.ItemTag? BoughtTag => BuyTag ?? SellTag;
+    /// <summary>What this NPC buys things made of (player can sell). Empty = buys nothing.</summary>
+    public IReadOnlyList<Trade.TradeMaterial> BuysMaterials => Archetype.BuysMaterials;
 
     /// <summary>True when this NPC trades in either direction.</summary>
-    public bool Trades => SellTag != null || BuyTag != null;
+    public bool Trades => Archetype.IsTrader;
 
     /// <summary>
     /// The areas this NPC trades in — their premises: a workshop's counter, a farm's barn, a
@@ -230,15 +227,18 @@ public class NpcEntity : INpcEntity
     public Narrative.Work.Job? JobRequest { get; set; }
 
     private Trade.NpcTradeCatalog? _buyCatalog;
-    private Trade.NpcTradeCatalog? _sellCatalog;
+    private Trade.NpcBuying? _buying;
 
     /// <summary>The catalogue of goods this NPC sells to the player (lazy, cached, seeded by id).</summary>
     public Trade.NpcTradeCatalog? BuyCatalog =>
         SellTag is { } tag ? _buyCatalog ??= Trade.NpcTradeCatalog.Build(NpcId, Trade.TradeMode.Buy, tag) : null;
 
-    /// <summary>The catalogue of goods this NPC buys from the player (lazy, cached, seeded by id).</summary>
-    public Trade.NpcTradeCatalog? SellCatalog =>
-        Trades ? _sellCatalog ??= Trade.NpcTradeCatalog.BuildBuying(NpcId, BuyTag, SellTag) : null;
+    /// <summary>
+    /// What this NPC buys from the player, by material (lazy, cached; prices seeded by id), or null
+    /// when they buy nothing.
+    /// </summary>
+    public Trade.NpcBuying? Buying =>
+        BuysMaterials.Count > 0 ? _buying ??= new Trade.NpcBuying(NpcId, BuysMaterials, SellTag) : null;
 
     // ── IsAlive ───────────────────────────────────────────────────────────────
 

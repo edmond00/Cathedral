@@ -235,16 +235,29 @@ public sealed class TradeLine
 /// <summary>
 /// Opens the trade menu with a merchant, past the conversation that would otherwise open it.
 ///
-/// <para>The catalogue is kept on the routine for the menu to show without building the scene. It
-/// cannot go stale: <see cref="NpcTradeCatalog"/> is seeded from the NPC's id and the direction.</para>
+/// <para>What they trade is kept on the routine for the menu to show without building the scene.
+/// Buying from them, it is their <see cref="Catalogue"/>, which cannot go stale:
+/// <see cref="NpcTradeCatalog"/> is seeded from the NPC's id. Selling to them, there is no catalogue —
+/// they buy by material (<see cref="NpcBuying"/>) — so it is the <see cref="Materials"/> they buy
+/// things of and their own shelf, against which the menu reads what the protagonist carries now.</para>
 /// </summary>
 public sealed class TradeRoutine : NpcRoutine
 {
     public TradeMode Mode { get; set; }
+    /// <summary>What they sell, for a Buy routine; empty for a Sell routine.</summary>
     public List<TradeLine> Catalogue { get; set; } = new();
+    /// <summary>What they buy things made of, for a Sell routine; empty for a Buy routine.</summary>
+    public List<TradeMaterial> Materials { get; set; } = new();
+    /// <summary>Their own shelf, bought back at half, for a Sell routine; null when they sell nothing.</summary>
+    public ItemTag? OwnLine { get; set; }
 
     [JsonIgnore]
     public override RoutineCategory Category => Mode == TradeMode.Sell ? RoutineCategory.Sell : RoutineCategory.Buy;
+
+    [JsonIgnore]
+    protected override string CliTarget => Mode == TradeMode.Sell
+        ? $"{base.CliTarget} buys={(Materials.Count == 0 ? "-" : string.Join(",", Materials).ToLowerInvariant())}"
+        : base.CliTarget;
 
     protected override string? TargetUnavailability(RoutineCheckContext ctx, Area area)
     {
@@ -255,7 +268,7 @@ public sealed class TradeRoutine : NpcRoutine
         if (!npc!.TradesIn(area)) return $"{NpcName} does not trade here";
         if (!TradeGate.CanTrade(npc!, ctx.Protagonist, area)) return $"{NpcName} will not trade with you";
         // BuyCatalog is what the NPC sells — what the player BUYS — as in TradeMenuRenderer.
-        if ((Mode == TradeMode.Buy ? npc!.BuyCatalog : npc!.SellCatalog) == null) return $"{NpcName} no longer trades";
+        if (Mode == TradeMode.Buy ? npc!.BuyCatalog == null : npc!.Buying == null) return $"{NpcName} no longer trades";
         if (EnemyThere(ctx, area) is { } enemy) return $"{Cathedral.Game.Npc.NpcLabelResolver.ShortLabelCapitalized(enemy)} is there";
         return null;
     }

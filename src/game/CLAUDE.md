@@ -2631,9 +2631,12 @@ made every verb and every outcome answer how it bore on a recording (35 verb fil
   clicked, and a person once observed is remembered with the place and named on its map
   (`MentalMap.KnownElements`), which is the whole of what Meet bought.
 - **Learned again, refreshed.** A routine whose `Signature` is already held is not added, but its
-  name and (for a trade) catalogue are rewritten from the new one — how a routine an older build
-  recorded wrong mends itself. The catalogue direction is the trade menu's: `TradeMode.Buy` reads
-  `NpcEntity.BuyCatalog` (what the NPC *sells*). The recorder had it inverted.
+  name and (for a trade) what is dealt in are rewritten from the new one — how a routine an older
+  build recorded wrong mends itself. The direction is the trade menu's: a Buy routine keeps
+  `NpcEntity.BuyCatalog` (what the NPC *sells*; the recorder once had it inverted), a Sell routine
+  the trader's `BuysMaterials` and own shelf (`TradeRoutine.Materials`, `OwnLine`), and its summary
+  on the Chorography tab reads what of the party's pack the trader would take, at what share, at the
+  moment it is read (`NpcBuying.OffersFor`).
 - **A gathering stay rolls nothing.** Every slot gives its item each time it fills within the stay,
   so the yield is linear in the days (`GatherYield`). Regrowth is `ResourceRegen`: 9 days wild,
   36 cultivated — the same clock hand-picking reads.
@@ -3652,8 +3655,24 @@ cannot pull the only keeper out of the store, or a trader off the only visit the
 two without locks failed both checks in a few percent of locations, in opposite directions.
 
 Most people do not trade at all — soldiers, nobles, clergy, scholars, clerks and the street poor have
-no `SellTag`/`BuyTag`. A great building trades through its keeper: the steward, a `Quartermaster`,
-a `Sacristan` or a `Cellarer`.
+no `SellTag` and no `BuysMaterials` (`NamedNpcArchetype.IsTrader` is either). A great building trades
+through its keeper: the steward, a `Quartermaster`, a `Sacristan` or a `Cellarer`.
+
+**What a trader buys is a material, not a catalogue** (`NpcBuying`, `TradeMaterial`). A fixed list
+of a few items made selling a matter of luck among five hundred; each trader now names about two
+materials of their trade (`BuysMaterials`: the carpenter wood and metal, the tanner hide and leather)
+and takes **anything** carried that is made of them. A `TradeMaterial` is one of the eleven
+`CraftMaterial`s (`ItemMaterials`, by type) or, for what has no material (only consumables), one of
+five provisions read off its kinds (grain, produce, flesh, herbs, drink: `TradeMaterials.ProvisionOf`),
+so the baker, the brewer and the innkeeper buy too. **An item partly of something else is bought at a
+share**: units of the wanted materials over all its units (`ItemMaterials` gives every material of an
+item the same units, so a thing of wood and two leathers is a third to a carpenter). The price is
+the item's reference price varied ±15% per trader and item (seeded, `NpcTradeCatalog.VaryPrice`)
+times the share, at least 1 coin; an item carrying the trader's own `SellTag` is taken at half its
+worth (times the share), so buying off a shelf and selling it back never pays. A liquid is sold in
+its vessel, as one offer, and a container holding anything else is not offered. The apprentice buys
+what the master buys. `--item-audit` lists who buys each material, warns of a material nobody buys
+or an item made of nothing any trader buys, and names a trader buying none or more than three.
 
 **What a trader sells is a draw from one tag, so the tag must be the craft's shelf.** `ItemTag` has
 two layers. The thirteen broad tags (`Tool` … `Pelt`) are on every tradeable item and are read by
@@ -3663,7 +3682,7 @@ tag, and every craftsman sells from his own: the cooper `Cooperage`, the baker `
 `Surgery`, the quartermaster `Arms`. Given the broad tag, a catalogue of about five drawn from the
 whole of it put relics and reading lenses on a cooper's shelf and pitchforks on a barber's. A new item
 takes its trade tag when one fits; a new trader takes a trade tag, or a new one with at least five
-items. `--item-audit` prints each tag's sellers, buyers and items, and marks a tag nobody sells.
+items. `--item-audit` prints each tag's sellers and items, and marks a tag nobody sells.
 
 The test location is the exception: there a person trades wherever their schedule takes them, because
 it is a fixture and the trade scripts meet the farmer in the wood. `cli/verb/propose_to_buy/on_premises.cli`

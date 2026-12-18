@@ -145,15 +145,19 @@ public class RoutineRecorder
     /// <summary>A merchant agreed to trade.</summary>
     public void OnTrade(PoV pov, NpcEntity npc, TradeMode mode)
     {
-        // BuyCatalog is what the NPC sells — what the player BUYS — as in TradeMenuRenderer. This was
-        // the other way round, so a buy routine listed what the merchant would buy.
-        var catalog = mode == TradeMode.Buy ? npc.BuyCatalog : npc.SellCatalog;
         var routine = Person(new TradeRoutine { Mode = mode }, npc,
             mode == TradeMode.Sell ? $"Sell to {npc.DisplayName}" : $"Buy from {npc.DisplayName}");
-        if (catalog != null)
+        // BuyCatalog is what the NPC sells — what the player BUYS — as in TradeMenuRenderer. Selling to
+        // them there is no catalogue: they buy by material, whatever the player happens to carry.
+        if (mode == TradeMode.Buy && npc.BuyCatalog is { } catalog)
             routine.Catalogue = catalog.Offers
                 .Select(o => new TradeLine { Name = o.DisplayName, Price = o.UnitPrice })
                 .ToList();
+        if (mode == TradeMode.Sell && npc.Buying is { } buying)
+        {
+            routine.Materials = buying.Materials.ToList();
+            routine.OwnLine   = buying.OwnLine;
+        }
         Record(routine, pov);
     }
 

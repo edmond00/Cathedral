@@ -23,7 +23,7 @@ public sealed class SaveGame
     /// also what lets <see cref="PartyState.Rebuild"/> treat an unknown content id as corruption
     /// rather than as a version difference it should tolerate.</para>
     /// </summary>
-    public const int CurrentVersion = 13;  // 13: each member is one of the world's peoples, and has a face
+    public const int CurrentVersion = 14;  // 14: a trader buys by material, and a sell routine keeps the materials
 
     public int Version { get; set; } = CurrentVersion;
 

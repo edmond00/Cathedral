@@ -38,15 +38,13 @@ internal static class TradeGate
 
     /// <summary>
     /// Whether <paramref name="npc"/> would buy anything <paramref name="actor"/> carries: the same
-    /// reading as the sell menu, by type, a container only when empty. Free proposing does not ask
-    /// this; a will does, since a will to sell has no business with a trader who wants nothing it holds.
+    /// reading as the sell menu — anything made, even in part, of their materials; a container only
+    /// when empty, a vessel with the drink in it. Free proposing does not ask this; a will does, since
+    /// a will to sell has no business with a trader who wants nothing it holds.
     /// </summary>
     public static bool BuysSomethingOf(NpcEntity npc, PartyMember actor)
-    {
-        if (npc.SellCatalog is not { } catalog) return false;
-        var held = actor.GetAllItems().Where(i => i is not IContainer { Contents.Count: > 0 }).ToList();
-        return catalog.Offers.Any(o => held.Any(i => i.GetType() == o.Prototype.GetType()));
-    }
+        => npc.Buying is { } buying
+           && Cathedral.Game.Npc.Trade.NpcBuying.Sellable(actor).Any(s => buying.Buys(s.Primary, s.Vessel));
 
     public static bool CanTrade(NpcEntity npc, PartyMember? actor, Area where)
         => npc.TradesIn(where) && !npc.AffinityTable.IsEnemy(actor?.AffinityKey ?? "Protagonist");
