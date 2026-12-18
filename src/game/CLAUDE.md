@@ -1761,16 +1761,18 @@ height with a progress bar.
   their people** (`PeopleAccents`, the developer's ask: an accent a species, everything else of the
   voice the person's own; minds have none). An accent is one of espeak's English voices for the
   vowels, the r and the stress (American, southern, received, Scottish, Lancastrian, West Midlands)
-  and one to three sound changes over it, espeak's own `replace` lines (th as t, s or f; no h; w as
+  and sound changes over it, as many as fill a budget (three to fourteen), espeak's own `replace` lines (th as t, s or f; no h; w as
   v; a word's last sound unvoiced; the vowels of cup, nine, say, go, now, sit, cat, put moved;
   -ing as -in; a last l as w). Drawn per world from its seed alone (`GameRng.ForWorld(seed,
   "peoples-voice")`, in the order of its peoples), the bases dealt evenly, no two peoples of a world
   alike, a change at least each. **Every base and change carries what it was measured to cost in
-  words heard, and an accent is held to a budget** (`Budget`, 0.20 of the words): the costs add up
-  (drawn accents heard within a few hundredths of the sum), and the bases cost most (Scottish and
-  West Midlands 0.17 each, through a model trained on American speech), so a costly base takes one
-  cheap change. Without it two worlds' accents were heard at 0.67 against 0.86 plain, the worst at
-  0.52. **No copy of the model an accent**: the model's copy names the game's espeak voice
+  words heard, and an accent is filled to a budget** (`Budget`, 0.40 of the words): changes are
+  drawn, the costlier likelier, until it is within `Fill` (0.03) of it. The costs add up (drawn
+  accents heard within a few hundredths of the sum), and the bases cost most (Scottish and West
+  Midlands 0.17 each, through a model trained on American speech), so a costly base takes fewer
+  changes and the American many. The budget was 0.20 at first (0.68 of the words heard against 0.88
+  plain); the developer heard 0.30 and 0.40 and chose 0.40 (about 0.53 heard, the worst people
+  0.42): a person's words are written on the screen as they are said. **No copy of the model an accent**: the model's copy names the game's espeak voice
   (`EspeakVoice.Name`, "en-xv", written over its `voice` metadata in place), espeak reads that
   voice's file every time sherpa-onnx asks for it (before every reading), and the game rewrites the
   file before each reading (`VoiceModel.Read`, under a lock of the process and one named across
