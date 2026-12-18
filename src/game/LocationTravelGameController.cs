@@ -1919,7 +1919,9 @@ public class LocationTravelGameController : IDisposable
     {
         if (_currentMode == GameMode.ProtagonistManagement && _managementMenuRenderer != null)
         {
-            _managementMenuRenderer.OnMouseUp(x, y);
+            // The release of a dragged item clicks, as a pressed button does.
+            if (_managementMenuRenderer.OnMouseUp(x, y))
+                _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
         }
     }
     
