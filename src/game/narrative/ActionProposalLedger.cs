@@ -10,7 +10,8 @@ namespace Cathedral.Game.Narrative;
 /// <para>An act is <b>proposed</b> from the moment a thought of it stands on the member's trees
 /// (<see cref="Propose"/>), and stays so until it is carried out, lapses with the world that allowed
 /// it, or the person it was about dies (<see cref="Withdraw"/>) — after which it may be thought of
-/// again: a failed attempt, a second fish from the same pool. A thought every means refused stays
+/// again, as a failed attempt is. One that succeeded is kept from coming back by the tree
+/// itself (<see cref="Tree.ThoughtNode.IsAccomplished"/>). A thought every means refused stays
 /// proposed: what was refused is not asked again while the place is not left.</para>
 ///
 /// <para>Keyed by <b>verb + target + variant</b>, not by instance: the scene's verb lists are

@@ -105,7 +105,7 @@ public partial class NarrativeController
             foreach (var enemy in enemies.Where(e => !e.IsAlive))
             {
                 // Each body queues itself on the scene as it is added; the trees take them in when
-                // the narration resumes (AdoptCorpses).
+                // the narration resumes (NoticeCorpses), and one is looked at for nothing.
                 foreach (var remains in enemy.GenerateCorpse())
                     _scene.AddPointOfInterestToArea(_pov.Where, remains);
                 // Out of play for good — the same door the slay verb and the two recruit routes use,

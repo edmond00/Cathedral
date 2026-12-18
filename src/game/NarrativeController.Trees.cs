@@ -320,8 +320,8 @@ public partial class NarrativeController
     ///
     /// <para>The scene is the truth and the trees are an account of it, so nothing here decides
     /// anything about the world: a person killed loses their tree, a body made in front of a member
-    /// is on their map already observed, somebody who came at a noise is noticed without being looked
-    /// for, and an act that the world no longer allows is no longer offered. A tree whose element is
+    /// and somebody who came at a noise are queued to be looked at for nothing once the screen is
+    /// free, and an act that the world no longer allows is no longer offered. A tree whose element is
     /// only out of sight is kept and not drawn (<see cref="Locate"/>): a person walks back in with
     /// everything thought about them.</para>
     /// </summary>
@@ -372,54 +372,38 @@ public partial class NarrativeController
         }
         ForgetPairings();
 
-        AdoptCorpses();
-        AdoptArrivals();
+        NoticeCorpses();
+        NoticeArrivals();
         SceneDebugManager.UpdatePoV(_pov);
     }
 
     /// <summary>
-    /// The bodies made since the trees were last reconciled are on the map already observed, for
-    /// every member standing where they fell: nobody has to look for what they have just killed. No
-    /// mind observed them, so none is counted in a roll made on them.
+    /// The bodies made since the trees were last reconciled come into their area: the first time the
+    /// screen is free, the member played who stands there looks at one of them, for nothing
+    /// (<see cref="SettleAppearance"/>). Nobody has to look for what they have just killed — and what
+    /// they killed is still looked at, by a mind, before anything is thought of it.
     /// </summary>
-    private void AdoptCorpses()
+    private void NoticeCorpses()
     {
         var corpses = _scene.PendingCorpseObservations.ToList();
         _scene.PendingCorpseObservations.Clear();
         foreach (var corpse in corpses)
-        {
-            if (_scene.AllAreas.FirstOrDefault(a => a.PointsOfInterest.Contains(corpse)) is not { } area) continue;
-            var anchor = NodeForArea(area).PossibleOutcomes.OfType<SyntheticObservationObject>()
-                             .FirstOrDefault(o => ReferenceEquals(o.PointOfInterest, corpse));
-            if (anchor == null) continue;
-            foreach (var mind in _minds.Values.Where(m => m.Pov.Where.Id == area.Id))
-                if (mind.NodeOf(corpse, area) == null)
-                    Root(mind, anchor, area, text: null, note: $"{NeutralNarration.NounPhrase(corpse.DisplayName.ToLowerInvariant())}, where it fell");
-        }
+            if (_scene.AllAreas.FirstOrDefault(a => a.PointsOfInterest.Contains(corpse)) is { } area)
+                NoteAppearance(corpse, area, Came.Fell);
     }
 
     /// <summary>
-    /// Somebody who heard an act go wrong and has walked in is noticed by every member standing
-    /// there, as a body is: they are the one thing in the room that will not wait to be looked at.
+    /// Somebody who heard an act go wrong and has walked in — or a householder who came in at night
+    /// and found a member waiting — comes into their area as a body does: they are the one thing in
+    /// the room that will not wait to be looked at.
     /// </summary>
-    private void AdoptArrivals()
+    private void NoticeArrivals()
     {
         var arrivals = _scene.PendingArrivalObservations.ToList();
         _scene.PendingArrivalObservations.Clear();
         foreach (var arrival in arrivals.Where(a => a.IsAlive))
-        {
-            if (_scene.GetAreaOf(arrival, Period) is not { } area) continue;
-            var anchor = NodeForArea(area).PossibleOutcomes.OfType<SyntheticNpcObservationObject>()
-                             .FirstOrDefault(o => ReferenceEquals(o.SceneNpc, arrival));
-            if (anchor == null) continue;
-            foreach (var mind in _minds.Values.Where(m => m.Pov.Where.Id == area.Id))
-            {
-                if (mind.NodeOf(arrival, null) != null) continue;
-                bool enemy = ElementKinds.IsHostile(arrival, mind.Member);
-                Root(mind, anchor, area, text: null,
-                     note: enemy ? NeutralNarration.ArrivalEnemyCaution() : NeutralNarration.ArrivalWitnessNotice());
-            }
-        }
+            if (_scene.GetAreaOf(arrival, Period) is { } area)
+                NoteAppearance(arrival, area, Came.ForMe);
     }
 
     /// <summary>

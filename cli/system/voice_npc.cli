@@ -3,8 +3,10 @@
 # A person's line is read as a mind's text is, a clause at a time with the box keeping pace, but in
 # their own voice (NpcVoices): a plain speaker of their sex chosen by their years, build and temper,
 # with their mood heard at 0.9 of its strength, outside the head, a few steps away (OuterVoice). The
-# line `inspect voice` reads names them `npc:<archetype>`. The replies the protagonist's minds write
-# are said in those minds' voices, as before.
+# line `inspect voice` reads names them `npc:<archetype>`. They speak with the accent of their
+# people (PeopleAccents: drawn per world from its seed, so the brewer's at seed 42 is always the same
+# one), and `accent=` names it. The replies the protagonist's minds write are said in those minds'
+# voices, as before, with no accent.
 #
 # Needs the speech model in models/voice/ (tools/linux/fetch-assets.sh --voice,
 # tools/voice/fetch_voice.ps1). The runner's --silent opens no device: the voice is timed on a
@@ -39,12 +41,15 @@ wait mode Dialogue 60
 wait
 expect-state picture box=plain
 expect-state voice line=ready who=npc:brewer started=yes finished=yes
+expect-state voice accents=on
+expect-state voice accent=south:oh=aw
 click continue
 wait
 
-# The replies: a speaking mind's picture and that mind's voice, not the brewer's.
+# The replies: a speaking mind's picture and that mind's voice, not the brewer's, and no accent.
 expect-state picture box=mind
 expect-no-state voice who=npc:
+expect-state voice accent=none
 advance 20 240
 expect-state picture box=none
 

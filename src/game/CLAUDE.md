@@ -1200,7 +1200,7 @@ anything about the world — the scene is the truth and the trees are an account
    another.
 5. Dead people lose their trees (their waiting acts withdrawn from the ledger).
 6. Waiting acts of the played member that the element no longer affords become `Lapsed`.
-7. `AdoptCorpses`, `AdoptArrivals` — below.
+7. `NoticeCorpses`, `NoticeArrivals` — below.
 
 It runs after every outcome (`CommitOutcomeResult`), every change of hour (`ApplyTimePeriod`), every
 free walk (`WalkTo`), every switch of member, and from `Update` whenever the roster changed under
@@ -1210,11 +1210,40 @@ displaced in the scene and stood on no card — a confrontation with nobody on t
 
 **What used to open a text is now what the map shows.** The corpse opener, the threat opener and
 the "came to look" arrival each wrote a block at the head of the next phase. There is no next
-phase. A body made in front of a member is rooted on their map already observed (`AdoptCorpses`,
-draining `Scene.PendingCorpseObservations`, for every member standing where it fell, with a `Note`
-in place of a text — nobody has to look for what they have just killed, and no mind is counted in
-a roll made on it). Somebody who heard an act go wrong and walked in is rooted the same way
-(`AdoptArrivals`, with `NeutralNarration.ArrivalEnemyCaution` or `ArrivalWitnessNotice`).
+phase. What comes into a place while a member stands in it is **looked at for nothing**, below.
+
+**What comes in is looked at once, free, by the mind on its symbol**
+(`NarrativeController.Appearances.cs`). Four things come in: a body that has just fallen
+(`NoticeCorpses`, draining `Scene.PendingCorpseObservations`), somebody who heard an act go wrong and
+walked in and a householder who came in at night and found a member waiting (`NoticeArrivals`,
+draining `Scene.PendingArrivalObservations` — both come through `Scene.DrawNpcTo`), and somebody the
+turn of the hour brings into an area a member stands in (`NoticeComers`, from `ApplyTimePeriod`:
+there at the new hour by `GetNpcsAt`, not at the old; never on the hour a visit opens at). Each is
+queued (`_appeared`, an `Appearance` of the element, its area and how it came). **The first tick the
+screen is free** — no text, roll, box, walk or result, no scene box about to open (it comes first),
+no phase about to be handed over (`AppearanceDue`) — `SettleAppearance` empties the queue and takes
+**one** thing from it: in the area the member played stands in, not yet observed by them, not turned
+from, with a mind paired that the body can carry; an enemy first, then whoever came for the member
+(`Came.ForMe`), then whoever the hour brought, then a body, and of the same, the first that came.
+That mind — `LookOf`, the one a click would ask — looks at it through `ObserveAsync(ask, noticed)`:
+the same text and the same commit as a look clicked (rooted, remembered, chronicled), with three
+differences — **no point is spent**, **the mind does not turn from it** (what walks in or falls in
+front of a member is seen whether a mind cares for it or not; `DecideLook` is asked only for a
+will's reason), and **why it is there** is added to the account (`WhyHere`:
+`NeutralNarration.JustFallen`, `ArrivalEnemyCaution`, `ArrivalWitnessNotice`, `ArrivalHouseholder`,
+`ArrivalHostile`, `JustCameIn`, `CameToBed`). **Everything else that came in stays where it is**: a
+symbol on the card's frame, looked at for a point like anything there — two corpses after a fight
+are one look and one tip, and what came into an area the member played does not stand in is found
+there like anything else. Companions standing there see nothing for free: the look is the played
+member's. While one is due the hand-over of an empty pool waits for it (`SettleSpent`), so the
+member it came in front of sees it before the view goes to a companion. `inspect where` carries
+`where noticed "<name>" by <mm-id> came=Fell|ForMe|WithTheHour of=<n>`, and the CLI's idle test
+waits for it (`CliAppearanceDue`). `cli/system/appearance_corpse.cli`, `appearance_hour.cli`.
+
+It replaced a root put on the trees **already observed**, with a `Note` in place of a text ("…,
+where it fell"; the arrival notes) and no mind behind it, for every member standing there. A
+player who killed a chicken found its body on the tree, open, with nothing said of it: the one
+thing they had just made was the one thing no mind had given an account of.
 
 **Whoever confronts a member is NOT rooted for them.** The enemy in the room walked into, the
 householder who sees them where they have no business, whoever stopped a walk: each is the symbol
@@ -1225,7 +1254,9 @@ would not wait. That made the confronter the one thing in the game thought about
 looked at, and the reasoning went with the lock it came from (below). A look at the confronter's
 kind in the member's area lands on the confronter first (`ObserveAsync`, `IsConfronter`): they are
 the one standing in the way, and among several people on a card nothing else says which. A script
-observes a beast that opens on it (`click observe hostile`) before thinking about it.
+observes a beast that opens on it (`click observe hostile`) before thinking about it. Somebody who
+confronts a member by **coming in** — at a noise, at nightfall, with the hour — is looked at for
+nothing like anything else that comes in: what is free is a mind's look, never a thought before one.
 
 #### An act, its result, and what it sets going
 
@@ -1265,7 +1296,7 @@ INTERRUPT closes the conversation's screen on the press, so the standing it cost
 
 **The noetic rules in one place** (the reasons are in "The economy of a visit"): every observation,
 thinking, means, implement, speech and roll costs a point, and nothing is looked at for
-free; a successful act refills the acting member's pool then and there, a failed one does not; with
+free but the scene box and what has just come in (above); a successful act refills the acting member's pool then and there, a failed one does not; with
 no point left nothing answers but the way out and another member; a fight, a conversation or
 a menu hands back a full pool to every member standing where it happened (`ResumeNarration`); the
 two opening phases cost nothing.
@@ -1723,10 +1754,36 @@ height with a progress bar.
   affinity; 0.82 to 0.88 of the words heard). **Their speakers' rows**: the 27 that are also among
   the minds' 206 are read in place; the other 115 are copied as shipped into the rows the minds
   leave free, from the end (671 written of 698 free, 27 to spare), since a mind may have written
-  over their own; `--voice-audit` fails when they would meet. What is not said: an outcome no mind
-  narrates. `inspect voice` (`pieces=` is the clause count), `wait hold`,
+  over their own; `--voice-audit` fails when they would meet. **A person speaks with the accent of
+  their people** (`PeopleAccents`, the developer's ask: an accent a species, everything else of the
+  voice the person's own; minds have none). An accent is one of espeak's English voices for the
+  vowels, the r and the stress (American, southern, received, Scottish, Lancastrian, West Midlands)
+  and one to three sound changes over it, espeak's own `replace` lines (th as t, s or f; no h; w as
+  v; a word's last sound unvoiced; the vowels of cup, nine, say, go, now, sit, cat, put moved;
+  -ing as -in; a last l as w). Drawn per world from its seed alone (`GameRng.ForWorld(seed,
+  "peoples-voice")`, in the order of its peoples), the bases dealt evenly, no two peoples of a world
+  alike, a change at least each. **Every base and change carries what it was measured to cost in
+  words heard, and an accent is held to a budget** (`Budget`, 0.20 of the words): the costs add up
+  (drawn accents heard within a few hundredths of the sum), and the bases cost most (Scottish and
+  West Midlands 0.17 each, through a model trained on American speech), so a costly base takes one
+  cheap change. Without it two worlds' accents were heard at 0.67 against 0.86 plain, the worst at
+  0.52. **No copy of the model an accent**: the model's copy names the game's espeak voice
+  (`EspeakVoice.Name`, "en-xv", written over its `voice` metadata in place), espeak reads that
+  voice's file every time sherpa-onnx asks for it (before every reading), and the game rewrites the
+  file before each reading (`VoiceModel.Read`, under a lock of the process and one named across
+  processes, so two games never read with each other's accent). For a mind the file is espeak's own
+  `en-US`, and a mind is read as with the shipped model (the same lengths, differences no larger
+  than two runs of the shipped model have). The file is in a copy of espeak's data in the cache
+  (`cache/voice/espeak-<hash>/`), and every copy of the model (the noise copies too) must be opened
+  on that one folder: espeak takes its folder once, from the first model loaded. Where it cannot be
+  made, nobody has an accent (`[voice] accents: off (…)` in the log). `--voice-audit` checks the
+  catalogue, the accents of 201 worlds (distinct, even bases, the budget, no change its base already
+  makes), every base a voice of espeak's data, and a mind's voice file espeak's `en-US` line for line. What is not said: an outcome no mind
+  narrates. `inspect voice` (`pieces=` is the clause count; `accents=on|off` on the head,
+  `accent=<base:changes|none>` on the line), `wait hold`,
   `cli/system/voice_paces_text.cli`, `voice_npc.cli`, `--voice-render-npc <dir>
-  tools/voice/npc_sample.tsv [--voice-dry]`.
+  tools/voice/npc_sample.tsv [--voice-dry] [--voice-people <world> | --voice-accents "plain;us:th=t;scot:"]`
+  (every line once in each accent of a world's peoples, or in each accent named).
 - **Nothing judges the text but a list of words.** A text a mind writes goes through
   `TextSanitizationPipeline.Sanitize`, which is `ForbiddenWordsDictionary.Apply` (Layer 1: a
   hand-written table of anachronisms and their period words) and nothing else, synchronously, a
@@ -2336,7 +2393,8 @@ pool (`MemberMind.Noetic`).
   body can act at least once in a place. The `+ 4` went up by one when the roll began to cost its
   point. A verb that cannot be done bare-handed needs a fifth for the implement, and a body at the
   floor cannot reach one in a single pool.
-- **Every observation costs a point; nothing is looked at for free**, the scene box apart.
+- **Every observation costs a point; nothing is looked at for free**, the scene box and the one
+  look at what has just come into the place apart ("What comes in is looked at once").
 - **A refusal costs what the asking cost.** The point is spent on the click (`SpendPoint`), before
   the mind answers.
 - **A successful act refills it, per act.** `CommitOutcomeResult` calls `MemberMind.Refill` for the
@@ -2377,9 +2435,21 @@ and had no means for it is spent on the element for the visit.
 what has been thought of, keyed by **verb + target + variant** and not by instance, since
 `RefreshSceneVerbs` re-expands every verb list on every reconcile. An act is `Propose`d when its
 thought is written and `Withdraw`n when the thought is closed (`CloseThought`): carried out, lapsed,
-or its person dead — so a failed `get_up` or a second fish may be thought of again. **An act every
+or its person dead — so a failed `get_up` may be thought of again. **An act every
 one of its three means refused stays proposed**: it is dead for the visit, and is not thought of
 again to be refused again.
+
+**Nor is what has succeeded.** `OffersOf` leaves out every act with a success on the element's own
+tree (`ThoughtNode.IsAccomplished`, read off the tree, so it is per member and goes with the visit).
+A thought closed used to free its act whatever came of it, and a mind's favourite came back for ever:
+a blacksmith who hired was asked to grow closer, again and again, and never for work, which ranked
+second. What is worth repeating is a routine, `fish`, `mine`, `dig` and `cut_wood` included, whose target
+is the place and not the thing taken. Three limits: **a conversation lost is not a success** (the act that opens one only meets
+somebody and always reads SUCCESS; the `Dialogue` node under it decides); **what must recur does**
+(`Recurs`: the transit verbs and the waits, `attack`, `reconcile`, `wake_up`); and **nothing counts as
+done while confronted**, or a second confrontation would find no answer. A script's goal pin goes
+past this, as it goes past the fit. `cli/system/success_not_thought_again.cli`,
+`failed_talk_thought_again.cli`.
 
 **A thought closes when its act is done with.** An `Act` is `Waiting` (the one state a click
 rolls), `Done`, `Refused` (a coded rule of the moment refused it on the roll — a witness walked in)
@@ -2907,17 +2977,19 @@ Two rules the rest of it depends on:
   `area.PointsOfInterest`. `NarrativeController.SyncSpawnedObservations` reconciles the two on
   every reconcile and before every thinking request (it runs from `RefreshSceneVerbs`). That sync is
   why a corpse is reachable at all; without it the body existed and the player was never told.
-- **A body is on the map already observed.** `PendingCorpseObservations` collects what fell and
-  `AdoptCorpses` (from `ReconcileTrees`) drains it: for every member standing where a body fell, it
-  becomes the root of a tree with no text — a `Note`, "…, where it fell" — so nobody has to spend a
-  point looking for what they have just killed, and the `?` to cut it is there at once. No mind
-  observed it, so none is counted in a roll made on it. A member standing elsewhere finds it like
-  anything else, as one more `◆` on that card. The list is drained whether or not anybody stood
-  there. This replaced the corpse *opener*, a block imposed at the head of the next phase; with no
-  phases there is nothing to open.
+- **A body is looked at for nothing.** `PendingCorpseObservations` collects what fell and
+  `NoticeCorpses` (from `ReconcileTrees`) drains it into the things that have come in: once the
+  screen is free, the member played who stands where it fell has it looked at by the mind on its
+  symbol, for no point, with "It lies where it has only just fallen" — see "What comes in is looked
+  at once". The mind that looked is counted in a roll made on it, as after any look. A member
+  standing elsewhere finds it like anything else, as one more `◆` on that card, and so does a
+  member standing there who is not played. The list is drained whether or not anybody stood there.
+  It used to become the root of a tree with no text — a `Note`, "…, where it fell" — for every
+  member standing there, which spared the point but left the body with no account of it on the
+  tree; before that, the corpse *opener*, a block imposed at the head of the next phase.
 
 Two bodies in one room are two same-named PoIs, deliberately unmerged, and they are two elements:
-two roots when both fell in front of the member, two symbols otherwise (a choice between them shows
+one looked at for nothing and the other a symbol when both fell in front of the member, two symbols otherwise (a choice between them shows
 the name once — `DeduplicateByName` — and one stands for it; the other is still there to be looked
 at next). This is the one place `Scene` does *not* follow `SceneFactory`, which merges same-named
 PoIs at build time.
@@ -3019,7 +3091,7 @@ Three rungs of one ladder, identical for witnesses and enemies except in what th
 | effective | witness | enemy |
 |---|---|---|
 | **Visual** | caught red-handed → the tree | they attack, on their initiative |
-| **Audio** | **they come to look** — `NpcDrawnInOutcome` (chip and narration line) moves them into your area through `Scene.DrawNpcTo`, and they are on the map there already observed | same |
+| **Audio** | **they come to look** — `NpcDrawnInOutcome` (chip and narration line) moves them into your area through `Scene.DrawNpcTo`, and they are looked at there for nothing once the screen is free | same |
 | **None** | nothing | nothing |
 
 **The Audio rung is an approach, not a verdict.** Nothing is confronted yet; what it costs is that
@@ -3068,8 +3140,8 @@ penalty — **not** `hide_and_wait`) brings the period to Night while the player
 resident including the apprentice; else the highest-authority resident whose night area is in the
 section; never an enemy) is `Roused` — or the room's bed would put them to sleep where they stand,
 `IsSleeping` following the displacement — recorded in `Scene.FoundWaitingBy` and drawn to the room
-with `DrawNpcTo`, so the reconcile that follows stands them on the map there, already observed
-(`AdoptArrivals`). The summons comes *after* `ApplyTimePeriod` has placed everybody for the new
+with `DrawNpcTo`, so the reconcile that follows stands them on the map there, to be looked at for
+nothing once the screen is free (`NoticeArrivals`, `NeutralNarration.ArrivalHouseholder`). The summons comes *after* `ApplyTimePeriod` has placed everybody for the new
 hour, which is why `ReconcileTrees` re-places people itself: placed only on a change of hour, the
 householder confronted the player from no card at all. Their confrontation opens `FoundWaitingTree`
 (`found_waiting`, the `Grave` ladder, Hard + 1) — unless what failed in front of them is a crime of
@@ -3101,11 +3173,12 @@ ground from outside, and `stalk` follows its quarry until the first door locked 
 says so (`QuarryBeyondOutcome`) and marks that door seen (`AreaVisits.See`), so the map names it and
 the room behind it and a click attends to that door and no other.
 
-An arrival is on the map without being looked for (`AdoptArrivals`, draining
-`Scene.PendingArrivalObservations`): for every member standing where they walked in, they are the
-root of a tree whose text is a note — `NeutralNarration.ArrivalEnemyCaution` for an enemy,
-`ArrivalWitnessNotice` for a witness — and only there: somebody who came to a room nobody is in is
-found like anybody else.
+An arrival is looked at without being looked for (`NoticeArrivals`, draining
+`Scene.PendingArrivalObservations`): once the screen is free, the member played who stands where
+they walked in has them looked at by the mind on their symbol, for no point, the account ending on
+why they came — `NeutralNarration.ArrivalEnemyCaution` for an enemy, `ArrivalWitnessNotice` for a
+witness — and only there: somebody who came to a room nobody is in is found like anybody else. See
+"What comes in is looked at once".
 
 A catch opens `CaughtRedHandedTreeFactory`'s tree, and **its failure outcome is always a fight** — the
 witness's nerve used to be a per-archetype `IsBrave` flag whose timid branch wrote the same affinity

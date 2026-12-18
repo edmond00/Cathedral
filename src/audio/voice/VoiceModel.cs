@@ -10,8 +10,8 @@ namespace Cathedral.Audio.Voice;
 /// <summary>
 /// The speech model: a Piper voice (VITS, LibriTTS-R, 904 speakers) run by sherpa-onnx, on the CPU,
 /// from <c>models/voice/</c>. Loaded once, on first use or on <see cref="Warm"/>, and asked one
-/// sentence at a time by the voice worker alone (<see cref="Voices"/>), so it needs no lock of its
-/// own beyond the one guarding the load.
+/// sentence at a time, by the voice worker in play (<see cref="Voices"/>); a reading is held under a
+/// lock all the same (<see cref="ReadGate"/>), since the accent it is sounded with is written first.
 ///
 /// <para>Optional, like the music's SoundFont: a build without <c>models/voice/</c>, or a machine
 /// the native runtime will not load on, plays every text as before, silently, and says so once in
@@ -21,6 +21,11 @@ namespace Cathedral.Audio.Voice;
 /// (<see cref="Design"/>, <see cref="SpeakerTable"/>), and the model loaded is a copy carrying them.
 /// Where that copy cannot be made or will not load, the model is loaded as shipped and each mind is
 /// read by the real speaker its own was made from (<see cref="DesignedSpeaker.Base"/>).</para>
+///
+/// <para>A voice may have an accent (<see cref="VoiceAccent"/>, a person's people's): the copy names
+/// an espeak voice of the game's own (<see cref="EspeakVoice"/>), rewritten before each reading, so an
+/// accent costs no copy of the model. Where it cannot be (no copy, no writable espeak data, a model
+/// whose voice is named otherwise), every voice is read plain (<see cref="AccentState"/>).</para>
 ///
 /// <para>A voice may ask for a noise of its own (<see cref="VoiceNoise"/>: the mood's steadiness or
 /// roughness). The model takes its noise once, as it is loaded, so each setting asked for is a copy
@@ -33,6 +38,7 @@ internal static class VoiceModel
     public const string ModelFile = "en_US-libritts_r-medium.onnx";
 
     private static readonly object Gate = new();
+    private static readonly object ReadGate = new();
     private static OfflineTts? _tts;
     private static bool _tried;
 
@@ -60,6 +66,19 @@ internal static class VoiceModel
 
     /// <summary>How the table was written for this run, for the log and <c>--voice-audit</c>: "copy", "shipped" (no design asked) or why not.</summary>
     public static string TableState { get; private set; } = "not loaded";
+
+    /// <summary>
+    /// espeak's data every reading of the process uses: the writable copy where accents can be had
+    /// (<see cref="EspeakVoice.Prepare"/>), the shipped folder otherwise. espeak takes its folder once,
+    /// from the first model loaded, so every copy of the model is opened with this one.
+    /// </summary>
+    private static string? _espeak;
+
+    /// <summary>Whether the loaded model sounds its words with the game's voice, so accents are heard.</summary>
+    public static bool Accents { get; private set; }
+
+    /// <summary>Whether accents are heard, and why not, for the log and <c>--voice-audit</c>.</summary>
+    public static string AccentState { get; private set; } = "not loaded";
 
     /// <summary>Why the model is not there, once it has been tried and is not; null otherwise.</summary>
     public static string? Problem { get; private set; }
@@ -92,8 +111,10 @@ internal static class VoiceModel
                 return false;
             }
             var sw = Stopwatch.StartNew();
+            string shippedEspeak = Path.Combine(dir, "espeak-ng-data");
+            _espeak = Design == null ? shippedEspeak : EspeakVoice.Prepare(shippedEspeak) ?? shippedEspeak;
             string? copy = Design == null ? null : DesignedCopy(model!);
-            if (copy != null && Load(copy, dir, sw, last: false)) return true;
+            if (copy != null && Load(copy, dir, sw, last: false)) { Settle(); return true; }
             if (copy != null)
             {
                 TableState = "the copy would not load: the minds are read by the speakers theirs were made from";
@@ -101,7 +122,10 @@ internal static class VoiceModel
                 try { File.Delete(copy); } catch (Exception) { }
                 _standIns = StandIns(null);
             }
-            return Load(model!, dir, sw, last: true);
+            _accentsInCopy = false;
+            bool loaded = Load(model!, dir, sw, last: true);
+            Settle();
+            return loaded;
         }
     }
 
@@ -117,7 +141,9 @@ internal static class VoiceModel
             var sw = Stopwatch.StartNew();
             var at = SpeakerTable.Find(model) ?? throw new InvalidDataException($"no {SpeakerTable.Name} table of floats");
             rows = Design!(SpeakerTable.Read(model, at));
-            string copy = SpeakerTable.WriteCopy(model, at, rows);
+            var voice = AccentVoice(model);
+            string copy = SpeakerTable.WriteCopy(model, at, rows, voice);
+            _accentsInCopy = voice != null;
             TableState = $"copy: {rows.Count} speakers written ({Path.GetFileName(copy)})";
             Console.WriteLine($"[voice] {rows.Count} minds' own speakers in the table, in {sw.ElapsedMilliseconds} ms: {copy}");
             return copy;
@@ -129,6 +155,42 @@ internal static class VoiceModel
             _standIns = StandIns(rows);
             return null;
         }
+    }
+
+    /// <summary>Whether the copy being loaded names the game's voice.</summary>
+    private static bool _accentsInCopy;
+
+    /// <summary>
+    /// The game's voice to name in the copy, over the shipped one; null, with <see cref="AccentState"/>
+    /// saying why, where accents cannot be had.
+    /// </summary>
+    private static (SpeakerTable.VoiceName, string)? AccentVoice(string model)
+    {
+        if (EspeakVoice.Folder == null) { AccentState = EspeakVoice.State; return null; }
+        try
+        {
+            if (SpeakerTable.FindVoice(model) is not { } named) { AccentState = "off (the model names no espeak voice)"; return null; }
+            if (named.Length != EspeakVoice.Name.Length)
+            {
+                AccentState = $"off (the model's voice '{named.Value}' is not as long as '{EspeakVoice.Name}')";
+                return null;
+            }
+            return (named, EspeakVoice.Name);
+        }
+        catch (Exception ex)
+        {
+            AccentState = $"off ({ex.GetType().Name}: {ex.Message})";
+            return null;
+        }
+    }
+
+    /// <summary>Says, once the model is loaded, whether accents are heard.</summary>
+    private static void Settle()
+    {
+        Accents = _tts != null && _accentsInCopy;
+        if (Accents) AccentState = "on";
+        else if (AccentState is "on" or "not loaded") AccentState = _tts == null ? "off (no model)" : "off (the model loaded is the one shipped)";
+        Console.WriteLine($"[voice] accents: {AccentState}.");
     }
 
     /// <summary>Every designed row and the real speaker read in its place; empty when even that cannot be had.</summary>
@@ -152,7 +214,7 @@ internal static class VoiceModel
         var cfg = new OfflineTtsConfig();
         cfg.Model.Vits.Model = model;
         cfg.Model.Vits.Tokens = Path.Combine(dir, "tokens.txt");
-        cfg.Model.Vits.DataDir = Path.Combine(dir, "espeak-ng-data");
+        cfg.Model.Vits.DataDir = _espeak ?? Path.Combine(dir, "espeak-ng-data");
         // The noise cannot be changed per sentence through this API (it is the model's, not the
         // request's): a voice that asks for another is read by another copy (_noisy).
         cfg.Model.Vits.NoiseScale = noise.Scale;
@@ -190,17 +252,29 @@ internal static class VoiceModel
 
     /// <summary>
     /// One phrase read by <paramref name="speaker"/> at <paramref name="speed"/> (1 is the model's
-    /// own pace), with <paramref name="noise"/> (null: the model's own), at <see cref="SampleRate"/>.
+    /// own pace), with <paramref name="noise"/> (null: the model's own), sounded with
+    /// <paramref name="accent"/> (null: plain; and plain whatever is asked where accents are off), at
+    /// <see cref="SampleRate"/>.
     /// Null when the model is not there.
     /// </summary>
-    public static float[]? Read(string text, int speaker, float speed, VoiceNoise? noise = null)
+    public static float[]? Read(string text, int speaker, float speed, VoiceNoise? noise = null, VoiceAccent? accent = null)
     {
         if (!Ensure()) return null;
         var tts = noise is { } n && n != VoiceNoise.Piper ? Noisy(n) ?? _tts! : _tts!;
         if (_standIns != null && _standIns.TryGetValue(speaker, out int standIn)) speaker = standIn;
         int sid = Math.Clamp(speaker, 0, Math.Max(0, tts.NumSpeakers - 1));
-        var audio = tts.Generate(text, speed, sid);
-        return audio.Samples;
+        if (!Accents) return tts.Generate(text, speed, sid).Samples;
+        // The voice's file is written for this reading and read by it: nobody else may write it between.
+        lock (ReadGate)
+        {
+            bool shared = EspeakVoice.Enter();
+            try
+            {
+                EspeakVoice.Use(accent);
+                return tts.Generate(text, speed, sid).Samples;
+            }
+            finally { if (shared) EspeakVoice.Exit(); }
+        }
     }
 
     /// <summary>The model read with <paramref name="noise"/>, loaded the first time; null where it would not load.</summary>

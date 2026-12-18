@@ -152,7 +152,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --mind-art-audit                   Every modus mentis has a picture, and every picture draws (sizes, hues, one per mind) and exit");
     Console.WriteLine("  --voice-audit                      Every organ a modus mentis names has a voice, the people's voices fit; list every mind's voice and exit");
     Console.WriteLine("  --voice-render <out.wav|dir> [--voice-mind id|all] [--voice-text t]  Read a text in a mind's voice to a WAV, with its timings; exit");
-    Console.WriteLine("  --voice-render-npc <dir> <sample.tsv> [--voice-dry]  Read people's lines in their voices to WAVs; exit");
+    Console.WriteLine("  --voice-render-npc <dir> <sample.tsv> [--voice-dry] [--voice-people <world> | --voice-accents <ids>]  Read people's lines in their voices to WAVs; exit");
     Console.WriteLine("  --voice / --no-voice               The minds speak (default in play) / do not (default under --cli and --record)");
     Console.WriteLine("  --voice-threads <n>                CPU threads the speech model reads with (default 2)");
     Console.WriteLine("  --voice-inner <x>                  How much of the shared inner-voice bus is kept under the words (0-3, default 1.75; 0 = as first made)");
@@ -582,8 +582,9 @@ if (args.Length >= 1 && args[0] == "--voice-audit")
 
 // --voice-render <out.wav|dir> [--voice-mind <id>|all] [--voice-text "..."]: a mind's voice, read
 // offline into a WAV (stereo, 32 kHz) with its timings; `all` writes one per mind into a folder.
-// --voice-render-npc <dir> <sample.tsv> [--voice-dry]: people's lines read in their voices, as a
-// stranger (and dry beside it); the sample's format is on VoiceTool.RenderNpcs.
+// --voice-render-npc <dir> <sample.tsv> [--voice-dry] [--voice-people <world>]: people's lines read in
+// their voices, as a stranger (and dry beside it), or in the accent of each people of a world; the
+// sample's format is on VoiceTool.RenderNpcs.
 if (args.Length >= 3 && args[0] == "--voice-render-npc")
 {
     Environment.ExitCode = Cathedral.Game.Narrative.VoiceTool.RenderNpcs(args);

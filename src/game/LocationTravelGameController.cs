@@ -945,6 +945,11 @@ public class LocationTravelGameController : IDisposable
 
     public bool CliIsIdle()
     {
+        // The companion-death notice is modal over every mode and nothing under it is ticked
+        // (Update returns before the mode's own work): what was under way waits for its button. A
+        // text a mind was writing when it came up — a body looked at as the fight handed back —
+        // cannot become ready behind it, so it is idle until pressed.
+        if (_companionDeathBox != null) return true;
         if (_currentMode == GameMode.Traveling) return false;
 
         // A moon's history being built for the viewer is work in flight: `wait` must outlast it, or
@@ -991,6 +996,8 @@ public class LocationTravelGameController : IDisposable
             if (_narrativeController.CliWalking) return false;
             // The scene box opens on the tick after the screen is freed: wait for it to be up.
             if (_narrativeController.CliScenePending) return false;
+            // So does the look at what has just come in: wait for it to be up.
+            if (_narrativeController.CliAppearanceDue) return false;
         }
         return true;
     }
@@ -4001,7 +4008,9 @@ public class LocationTravelGameController : IDisposable
         // The voice reading the text being written, in whichever preview box is up. Whether the
         // model loaded, whether the output is speaking (what ducks the music), and the line of the
         // segment shown: its state, how much of it the voice has said, how long it is and what it
-        // cost to make. Voices are off under --cli unless --voice.
+        // cost to make, and the accent it is sounded with (a person's people's; none for a mind), with
+        // whether accents are heard at all (accents=off: the model as shipped). Voices are off under
+        // --cli unless --voice.
         if (subject == "voice")
         {
             var snap = _dialogueAdapter?.Controller is { } dc && dc.CliPreviewSnapshot() is { Active: true } d ? d
@@ -4009,7 +4018,8 @@ public class LocationTravelGameController : IDisposable
             var head = $"voice enabled={(Cathedral.Audio.Voice.Voices.Enabled ? "yes" : "no")}"
                      + $" model={(Cathedral.Audio.Voice.VoiceModel.Problem == null ? (Cathedral.Audio.Voice.VoiceModel.Loaded ? "loaded" : "not-loaded") : "missing")}"
                      + $" output={(Cathedral.Audio.Voice.VoiceOut.HasOutput ? "open" : "none")}"
-                     + $" speaking={(Cathedral.Audio.Voice.VoiceOut.Speaking ? "yes" : "no")}";
+                     + $" speaking={(Cathedral.Audio.Voice.VoiceOut.Speaking ? "yes" : "no")}"
+                     + $" accents={(Cathedral.Audio.Voice.VoiceModel.Accents ? "on" : "off")}";
             // The segment is said a clause at a time, a line each: read as one line, from its first
             // clause (state, who, started) to its last (finished: every clause said and the model done).
             if (snap.Voice is not { } sv || sv.Lines.Count == 0 && sv.Closed)
@@ -4023,7 +4033,7 @@ public class LocationTravelGameController : IDisposable
             {
                 head,
                 FormattableString.Invariant($"voice line={state} who={first?.Who ?? "?"} started={(first?.Started == true ? "yes" : "no")} finished={(finished ? "yes" : "no")}")
-                + FormattableString.Invariant($" said={said}/{lines.Sum(l => l.Text.Length)} speech={lines.Sum(l => l.Clip?.SpeechEnd ?? 0):0.00}s render={lines.Sum(l => l.RenderMs)}ms pieces={lines.Count}")
+                + FormattableString.Invariant($" said={said}/{lines.Sum(l => l.Text.Length)} speech={lines.Sum(l => l.Clip?.SpeechEnd ?? 0):0.00}s render={lines.Sum(l => l.RenderMs)}ms pieces={lines.Count} accent={first?.AccentId ?? "none"}")
             };
         }
 
