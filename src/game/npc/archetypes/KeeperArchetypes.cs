@@ -2,6 +2,7 @@ using Cathedral.Game.Dialogue.Tree;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Items;
 using Cathedral.Game.Narrative.World.Items;
+using Cathedral.Game.Npc.Trade;
 
 namespace Cathedral.Game.Npc.Archetypes;
 
@@ -19,7 +20,7 @@ public class QuartermasterArchetype : SettledArchetype
     public override SocialCategory? Social => SocialCategory.Military;
     public override string RoleNoun => "quartermaster";
     public override ItemTag? SellTag => ItemTag.Arms;
-    public override ItemTag? BuyTag  => ItemTag.Foodstuff;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Metal, TradeMaterial.Leather };
     public override int AuthorityLevel => 1;
     public override IReadOnlyList<string> CanIntroduceToArchetypes => new[] { "captain" };
     public override string IntroductionRelation => "the captain";
@@ -72,7 +73,7 @@ public class SacristanArchetype : SettledArchetype
     public override SocialCategory? Social => SocialCategory.Religious;
     public override string RoleNoun => "sacristan";
     public override ItemTag? SellTag => ItemTag.Devotional;
-    public override ItemTag? BuyTag  => ItemTag.Herb;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Fat, TradeMaterial.Herbs };
     public override IReadOnlyList<string> CanIntroduceToArchetypes => new[] { "priest" };
     public override string IntroductionRelation => "the priest";
 
@@ -124,7 +125,7 @@ public class CellarerArchetype : SettledArchetype
     public override SocialCategory? Social => SocialCategory.Religious;
     public override string RoleNoun => "cellarer";
     public override ItemTag? SellTag => ItemTag.Foodstuff;
-    public override ItemTag? BuyTag  => ItemTag.Crop;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Grain, TradeMaterial.Drink };
     public override IReadOnlyList<string> CanIntroduceToArchetypes => new[] { "priest" };
     public override string IntroductionRelation => "the abbot";
 

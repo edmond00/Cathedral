@@ -1,0 +1,58 @@
+# Somebody the turn of the hour brings in is looked at for nothing, once the screen is free.
+#
+# The farmer spends the late morning and noon in the wood and comes back to the yard in the
+# afternoon (TestSceneFactory). Waiting in the yard from noon brings him in: when the wait's result
+# box is closed, the mind paired with him looks at him, for no point, and says that he has just come
+# in. Before, he was one more anonymous symbol on the card's frame, and a member who sat out the
+# hours to meet somebody had to pay a point to see that they had come.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --start-area "Test Yard" --period noon --observe-only "Test Bench"
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+
+strategy succeed
+goal sit_and_wait
+advance 12 180
+
+# Nobody is looked at for nothing on arrival: the farmer is not here yet, and whoever is was there.
+expect-no-state where noticed
+
+click observe "Test Bench" with childhood_memory
+advance 12 180
+click think "Test Bench" with ripelore
+advance 12 180
+click means
+advance 12 180
+click act 0
+# Difficulty 0: no dice, the time box asks at once. The afternoon brings the farmer back.
+wait
+click period afternoon
+wait
+click continue
+advance 12 180
+expect SUCCESS
+expect Time passes:
+expect-no-state where noticed
+
+# The result box closed, the farmer is looked at: the box is up with its text, and the pool is
+# what the success left it.
+click continue
+wait
+expect-state where period=Afternoon
+expect-state where noticed "the farmer"
+expect-state where came=WithTheHour of=1
+expect come
+advance 12 180
+
+inspect where
+inspect trees
+expect-state noetic points=6/6
+expect-state texts They have just come in.
+expect-state trees element the farmer
+quit

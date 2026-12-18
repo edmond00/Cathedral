@@ -74,6 +74,7 @@ public static class RecordSession
                 ["music"] = "music.mid",
                 ["click"] = "sfx/click.wav",
                 ["hover"] = "sfx/hover.wav",
+                ["transition"] = "sfx/transition.wav",
             },
         };
         File.WriteAllText(Path.Combine(RecordMode.OutputDir, "manifest.json"),

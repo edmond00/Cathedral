@@ -35,6 +35,9 @@ public sealed class VoiceLine
     /// <summary>Whose voice, for the log and the CLI.</summary>
     public string Who { get; }
 
+    /// <summary>The accent it is sounded with, for the CLI: its id (<see cref="VoiceAccent.Id"/>), or none.</summary>
+    public string AccentId => Profile.Accent?.Id ?? "none";
+
     /// <summary>Which clause of its text this is, from 0: how far the voice's pace has drifted (<see cref="VoiceDelivery.Drift"/>).</summary>
     public int Index { get; }
 
@@ -182,6 +185,9 @@ public static class Voices
     /// <summary>How many copies of the model are loaded: its own, and one for each noise a voice asked for.</summary>
     public static int ModelCopies => VoiceModel.Copies;
 
+    /// <summary>Whether a voice's accent is heard (<see cref="VoiceProfile.Accent"/>), and why not: for the log, the audit and <c>inspect voice</c>.</summary>
+    public static string AccentState => VoiceModel.AccentState;
+
     /// <summary>
     /// Begins reading <paramref name="text"/> in <paramref name="profile"/>'s voice, on the worker,
     /// as the clause <paramref name="index"/> of the text it is part of (from 0).
@@ -274,7 +280,7 @@ public static class Voices
         {
             var (c0, c1, pause) = phrases[k];
             pause *= d.Pause;
-            var y = VoiceModel.Read(Speakable(text[c0..c1]), reader, speed * d.PaceAt(index + k), p.Noise);
+            var y = VoiceModel.Read(Speakable(text[c0..c1]), reader, speed * d.PaceAt(index + k), p.Noise, p.Accent);
             if (y == null) return null;
             y = Trim(y, rate);
             if (y.Length == 0) continue;
@@ -311,7 +317,7 @@ public static class Voices
         for (int k = 0; k < spans.Count; k++)
         {
             var sp = spans[k];
-            var y = VoiceModel.Read(Speakable(text[sp.C0..sp.C1]), p.Possessor, speed * d.PaceAt(index + k) * 0.88f, p.Noise);
+            var y = VoiceModel.Read(Speakable(text[sp.C0..sp.C1]), p.Possessor, speed * d.PaceAt(index + k) * 0.88f, p.Noise, p.Accent);
             if (y == null) continue;
             y = Trim(y, rate);
             if (y.Length == 0) continue;

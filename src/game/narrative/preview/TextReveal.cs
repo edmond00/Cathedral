@@ -85,7 +85,7 @@ public sealed class TextReveal
                           Func<int, SpokenSegment?>? voiceOf = null, int offset = 0)
     {
         if (texts.Count == 0) return;
-        if (Instant) { ShowAll(texts); return; }
+        if (Instant) { ShowAllAllowed(texts, mayWrite); return; }
         long now = Environment.TickCount64;
         bool wrote = false;
         while (true)
@@ -193,12 +193,22 @@ public sealed class TextReveal
         Settle(texts);
     }
 
-    /// <summary>Everything that has come, shown at once: the CLI.</summary>
-    internal void ShowAll(IReadOnlyList<string> texts)
+    /// <summary>
+    /// Everything that has come, shown at once: the CLI. Every segment at once, as far as each may be written. A segment still waits
+    /// for the picture it is written under, which matters only under <c>--picture-reveal</c> (every
+    /// other picture is whole at once there): a box of replies by several minds then goes from one
+    /// mind's picture to the next as a player sees it, and a script can watch it do so. It used to
+    /// show everything at once whatever the pictures, and the box opened on its last reply.
+    /// </summary>
+    private void ShowAllAllowed(IReadOnlyList<string> texts, Func<int, bool> mayWrite)
     {
-        if (texts.Count == 0) return;
-        _seg = texts.Count - 1;
-        _char = texts[_seg].Length;
+        while (true)
+        {
+            Settle(texts);
+            if (!mayWrite(_seg)) break;
+            _char = texts[_seg].Length;
+            if (_seg + 1 >= texts.Count) break;
+        }
         _ticked = _words;
     }
 
@@ -207,7 +217,7 @@ public sealed class TextReveal
 
     /// <summary>Whether every character that has come is shown.</summary>
     internal bool AllShown(IReadOnlyList<string> texts)
-        => Instant || texts.Count == 0 || _seg == texts.Count - 1 && _char >= texts[_seg].Length;
+        => texts.Count == 0 || _seg == texts.Count - 1 && _char >= texts[_seg].Length;
 
     /// <summary>Whether a word was written since the last asked: a tick. Asked once a frame.</summary>
     public bool TickDue()
