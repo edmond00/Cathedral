@@ -51,7 +51,7 @@ public partial class NarrativeController
 
     private bool BusyNow => _error != null || _loading != null || _previewSession.IsActive || _dice.IsVisible
                          || _timeBox.IsVisible || _walk != null || _result != null || _sceneOpen != null
-                         || _shift != null || _routinePlay != null;
+                         || _shift != null || _routinePlay != null || _overlay.Swap != null;
 
     // ── Each tick ────────────────────────────────────────────────────────────
 
@@ -103,6 +103,7 @@ public partial class NarrativeController
         }
 
         AdvanceWalk();
+        AdvanceSwap();
         AdvanceShift();
         AdvanceRoutine();
         // The frame is read once, and the map painted from that reading.
@@ -130,12 +131,13 @@ public partial class NarrativeController
 
             // A walk to another area waits for the tree that stood here to go back into its base, and
             // the tree there grows once the member stands in it.
-            _overlay.HoldTree = _walk != null || _shift != null || _routinePlay != null || _pendingRoutine != null;
+            _overlay.HoldTree = _walk != null || _shift != null || _routinePlay != null || _pendingRoutine != null
+                                || _overlay.Swap != null;
             // The tree grows while the map has the screen, and waits under any box held over it — but
             // goes back in while a walk waits for it.
             _overlay.GrowthPaused = (Busy || _dice.IsVisible || _timeBox.IsVisible || _walk != null
                                      || _previewSession.IsActive || _loading != null)
-                                    && !((_walk != null || _shift is { Passing: false } || _routinePlay is { Started: false }) && _overlay.Withering);
+                                    && !((_walk != null || _overlay.Swap != null || _shift is { Passing: false } || _routinePlay is { Started: false }) && _overlay.Withering);
 
             // The map is always what is drawn; everything else is a box over it.
             if (_walk is { } walk)
@@ -195,6 +197,12 @@ public partial class NarrativeController
         if (_walk != null)
         {
             _ui.RenderStatusBar(_walk.Status);
+            return;
+        }
+
+        if (_overlay.Swap is { } swap)
+        {
+            _ui.RenderStatusBar($"Playing {swap.To.DisplayName}...");
             return;
         }
 
@@ -890,6 +898,13 @@ public partial class NarrativeController
             return;
         }
 
+        // A click while the switch of member is shown makes it at once.
+        if (_overlay.Swap != null)
+        {
+            AdvanceSwap(now: true);
+            return;
+        }
+
         // A picture still appearing, or a text still being written on screen: the press shows it whole.
         if (FinishScenePicture())
         {
@@ -969,7 +984,7 @@ public partial class NarrativeController
         switch (symbol)
         {
             case TokenSymbol token:
-                Switch(token.Member);
+                BeginSwitch(token.Member);
                 break;
 
             case ExitSymbol:

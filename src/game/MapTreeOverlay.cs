@@ -298,6 +298,7 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         _glyphOf.Clear();
         BeginGrowth();
         BeginLayout(canvas);
+        PlanSwap(canvas);
         // A way has no symbol on its line: it stands on the frame of the card it leaves, where its
         // line begins, and is reached from there.
 
@@ -320,6 +321,8 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         PaintNotes(canvas);
         // The tree that was, going back into its base, over the map but under nothing of the tree now.
         PaintWither(canvas);
+        // A switch of member shown: the glyph going between a token and the middle of a card.
+        PaintSwap(canvas);
 
         // The ink clears its own ground: no mark of the old map within a cell of a tree or its words.
         foreach (var (x, y) in _taken.Concat(_inked).ToList())
@@ -404,9 +407,13 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         var tokens = here && !HoldTree ? card.Tokens.Where(t => !ReferenceEquals(t, Frame.Active)).ToList() : card.Tokens.ToList();
         for (int i = 0; i < tokens.Count; i++)
         {
+            // The member whose glyph is on its way between the token and the middle of a card is not
+            // drawn on the row meanwhile; their place there is kept.
+            if (ReferenceEquals(tokens[i], _swapHidden)) continue;
             var symbol = new TokenSymbol(tokens[i]);
             int x = bx + canvas.CardWidth - 1 - tokens.Count + i;
-            bool active = ReferenceEquals(tokens[i], Frame.Active);
+            // While a switch is shown nobody on the row is the one played.
+            bool active = Swap == null && ReferenceEquals(tokens[i], Frame.Active);
             // Every member wears the party's face, a beast as a person does.
             Symbol(canvas, x, by + canvas.CardNameRow, Config.GlyphSphere.ProtagonistChar,
                    active ? Config.Colors.BrightYellow : Config.Colors.Ochre, symbol);

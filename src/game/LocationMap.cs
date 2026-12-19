@@ -564,19 +564,27 @@ public sealed class LocationMap
         {
             if (follow)
             {
-                _viewX = p.X - width / 2;
-                _viewY = p.Y - mapH / 2;
+                _viewX = ClampView(p.X - width / 2, _canvasW, width);
+                _viewY = ClampView(p.Y - mapH / 2, _canvasH, mapH);
             }
             _recentre = true;   // the map opened after a walk is centred on where it ended
         }
         else if (_recentre && (here ?? focus) is { } anchor && _boxAt.TryGetValue(anchor, out var hp))
         {
-            _viewX = hp.X + BoxW / 2 - width / 2;
-            _viewY = hp.Y + BoxH / 2 - mapH / 2;
+            _viewX = ClampView(hp.X + BoxW / 2 - width / 2, _canvasW, width);
+            _viewY = ClampView(hp.Y + BoxH / 2 - mapH / 2, _canvasH, mapH);
             _recentre = false;
         }
-        _viewX = ClampView(_viewX, _canvasW, width);
-        _viewY = ClampView(_viewY, _canvasH, mapH);
+        else if (_recentre)
+        {
+            // Nothing to centre on: the canvas as it always stood, centred where it is narrower.
+            _viewX = ClampView(_viewX, _canvasW, width);
+            _viewY = ClampView(_viewY, _canvasH, mapH);
+        }
+        // Panned by hand, the view may go past the canvas's edges by half the view: a card at an
+        // edge can be brought out from under the legend or the pad. Centring and a walk keep to the canvas.
+        _viewX = ClampView(_viewX, _canvasW, width, width / 2);
+        _viewY = ClampView(_viewY, _canvasH, mapH, mapH / 2);
         if (Pinned && here != null && _boxAt.ContainsKey(here))
         {
             var (mx, my) = Middle(here);
@@ -627,10 +635,13 @@ public sealed class LocationMap
 
     /// <summary>
     /// Keeps the canvas on screen: a canvas narrower than the view is centred in it, a wider one may
-    /// be panned until its edge meets the view's and no further.
+    /// be panned until its edge meets the view's and no further — or, with <paramref name="margin"/>,
+    /// that many cells further, the canvas narrower than the view moving that far off its middle.
     /// </summary>
-    private static int ClampView(int view, int canvas, int viewport)
-        => canvas <= viewport ? (canvas - viewport) / 2 : Math.Clamp(view, 0, canvas - viewport);
+    private static int ClampView(int view, int canvas, int viewport, int margin = 0)
+        => canvas <= viewport
+            ? Math.Clamp(view, (canvas - viewport) / 2 - margin, (canvas - viewport) / 2 + margin)
+            : Math.Clamp(view, -margin, canvas - viewport + margin);
 
     private (char[], Vector4[], Vector4[]) Paint(Scene.Scene scene, Area? here, TimePeriod period,
                                                  IReadOnlySet<string>? withheld,
@@ -2022,8 +2033,8 @@ public sealed class LocationMap
     // ── The way in and out ───────────────────────────────────────────────────
 
     /// <summary>
-    /// Where the location is left and entered: the glyph a fight arena's exit uses, out in the margin
-    /// past every section, with a line from the card of the area the location is entered by.
+    /// Where the location is left and entered: the glyph a fight arena's exit uses, just beside the
+    /// card of the area the location is entered by, with a short line from it.
     /// </summary>
     public const char ExitGlyph = '⎆';   // ⎆
 
@@ -2062,8 +2073,10 @@ public sealed class LocationMap
     }
 
     /// <summary>
-    /// Lays the way out: the shortest run on the grid from the middle of the entry card to the
-    /// margin round the canvas, outside every section. It crosses a section's edge straight, crosses a
+    /// Lays the way out: the shortest run on the grid from the middle of the entry card to the first
+    /// open cell beside it (level with the card or below, on no line and touching none), so the way
+    /// out is found at a glance and reached at once; to the margin round the canvas, outside every
+    /// section, only where no such cell exists. It crosses a section's edge straight, crosses a
     /// line straight over and never runs along one, and turns as little as it can — the same rules
     /// the lines keep, so it reads as one more of them. Nothing is laid when no such run exists.
     /// </summary>
@@ -2077,78 +2090,31 @@ public sealed class LocationMap
         var g = _grid;
         int w = g.W, h = g.H;
         bool OwnBox(int x, int y) => x >= box.X && x < box.X + BoxW && y >= box.Y && y < box.Y + BoxH;
-        bool Goal(int x, int y) => x == 1 || y == 1 || x == w - 2 || y == h - 2;
+        bool Margin(int x, int y) => x == 1 || y == 1 || x == w - 2 || y == h - 2;
+        // The way out stands beside the entry card, so it is found at a glance and reached at once:
+        // the first open cell off the card's ring, level with the card or below it — never above,
+        // where the tree grows — on no line and touching none.
+        bool Beside(int x, int y)
+        {
+            if (y < box.Y || OwnBoxRing(x, y)) return false;
+            if (x < 1 || y < 1 || x > w - 2 || y > h - 2) return false;
+            int c = y * w + x;
+            if (g.Kind[c] != Cell.Free || g.NetA[c] != -1) return false;
+            for (int d = 0; d < 4; d++)
+                if (g.InBounds(x + DX[d], y + DY[d]) && g.NetA[(y + DY[d]) * w + x + DX[d]] != -1) return false;
+            return true;
+        }
 
         // Dijkstra over (cell, direction entered by): turning and crossing are charged, so the state
         // has to know which way it came.
         int states = w * h * 4;
         var dist = new float[states];
         var parent = new int[states];
-        Array.Fill(dist, float.MaxValue);
-        Array.Fill(parent, -1);
-        var queue = new PriorityQueue<int, float>();
         var (mx, my) = Middle(_entryArea);
-        for (int d = 0; d < 4; d++)
-        {
-            int st = (my * w + mx) * 4 + d;
-            dist[st] = 0;
-            queue.Enqueue(st, 0);
-        }
 
-        int found = -1;
-        while (queue.TryDequeue(out int st, out float cost))
-        {
-            if (cost > dist[st]) continue;
-            int c = st / 4, dir = st % 4, x = c % w, y = c / w;
-            if (!OwnBox(x, y) && Goal(x, y)) { found = st; break; }
-            // A line crossed is crossed straight over: no turn on it.
-            bool onLine = !OwnBox(x, y) && g.NetA[c] != -1;
-            for (int d = 0; d < 4; d++)
-            {
-                if (onLine && d != dir) continue;
-                if (d == (dir + 2) % 4 && cost > 0) continue;
-                int nx = x + DX[d], ny = y + DY[d];
-                if (!g.InBounds(nx, ny)) continue;
-                int nc = ny * w + nx;
-                float step = 1f;
-                if (!OwnBox(nx, ny))
-                {
-                    bool vertical = d is N or S;
-                    switch (g.Kind[nc])
-                    {
-                        case Cell.Box:
-                        case Cell.Hard:
-                            continue;
-                        case Cell.HBorder when !vertical:
-                        case Cell.VBorder when vertical:
-                            continue;
-                        case Cell.HBorder:
-                        case Cell.VBorder:
-                            step += CrossBorderCost;
-                            break;
-                        case Cell.BesideBox:
-                            if (!OwnBoxRing(nx, ny)) step += BesideBoxCost;
-                            break;
-                    }
-                    if (g.NetA[nc] != -1)
-                    {
-                        // Only straight over a single straight line.
-                        int across = vertical ? Horizontal : Vertical;
-                        if (g.NetB[nc] != -1 || g.MaskA[nc] != across) continue;
-                        step += CrossLineCost;
-                    }
-                }
-                if (cost > 0 && d != dir) step += TurnCost;
-                int ns = nc * 4 + d;
-                float nd = cost + step;
-                if (nd < dist[ns])
-                {
-                    dist[ns] = nd;
-                    parent[ns] = st;
-                    queue.Enqueue(ns, nd);
-                }
-            }
-        }
+        int found = Search(Beside);
+        bool beside = found >= 0;
+        if (!beside) found = Search(Margin);
         if (found < 0)
         {
             Console.WriteLine($"LocationMap: no way out could be laid from '{_entryArea.DisplayName}'");
@@ -2165,6 +2131,8 @@ public sealed class LocationMap
         _exitPath.AddRange(cells);
         foreach (var (x, y) in cells)
             if (!OwnBox(x, y)) _exitCells.Add(y * w + x);
+        Console.WriteLine($"LocationMap: way out laid {(beside ? "beside" : "to the margin from")} '{_entryArea.DisplayName}' "
+                        + $"at ({cells[^1].X},{cells[^1].Y}), card at ({box.X},{box.Y}) {BoxW}x{BoxH}, {_exitCells.Count} cell(s) of line");
 
         // Laid on the grid as a net of its own, so the views routed later cross it as they cross any
         // line rather than run along it.
@@ -2187,6 +2155,75 @@ public sealed class LocationMap
         _layoutNets = _netDashed.Count;
 
         bool OwnBoxRing(int x, int y) => x >= box.X - 1 && x <= box.X + BoxW && y >= box.Y - 1 && y <= box.Y + BoxH;
+
+        int Search(Func<int, int, bool> goal)
+        {
+            Array.Fill(dist, float.MaxValue);
+            Array.Fill(parent, -1);
+            var queue = new PriorityQueue<int, float>();
+            for (int d = 0; d < 4; d++)
+            {
+                int st = (my * w + mx) * 4 + d;
+                dist[st] = 0;
+                queue.Enqueue(st, 0);
+            }
+
+            int hit = -1;
+            while (queue.TryDequeue(out int st, out float cost))
+            {
+                if (cost > dist[st]) continue;
+                int c = st / 4, dir = st % 4, x = c % w, y = c / w;
+                if (!OwnBox(x, y) && goal(x, y)) { hit = st; break; }
+                // A line crossed is crossed straight over: no turn on it.
+                bool onLine = !OwnBox(x, y) && g.NetA[c] != -1;
+                for (int d = 0; d < 4; d++)
+                {
+                    if (onLine && d != dir) continue;
+                    if (d == (dir + 2) % 4 && cost > 0) continue;
+                    int nx = x + DX[d], ny = y + DY[d];
+                    if (!g.InBounds(nx, ny)) continue;
+                    int nc = ny * w + nx;
+                    float step = 1f;
+                    if (!OwnBox(nx, ny))
+                    {
+                        bool vertical = d is N or S;
+                        switch (g.Kind[nc])
+                        {
+                            case Cell.Box:
+                            case Cell.Hard:
+                                continue;
+                            case Cell.HBorder when !vertical:
+                            case Cell.VBorder when vertical:
+                                continue;
+                            case Cell.HBorder:
+                            case Cell.VBorder:
+                                step += CrossBorderCost;
+                                break;
+                            case Cell.BesideBox:
+                                if (!OwnBoxRing(nx, ny)) step += BesideBoxCost;
+                                break;
+                        }
+                        if (g.NetA[nc] != -1)
+                        {
+                            // Only straight over a single straight line.
+                            int across = vertical ? Horizontal : Vertical;
+                            if (g.NetB[nc] != -1 || g.MaskA[nc] != across) continue;
+                            step += CrossLineCost;
+                        }
+                    }
+                    if (cost > 0 && d != dir) step += TurnCost;
+                    int ns = nc * 4 + d;
+                    float nd = cost + step;
+                    if (nd < dist[ns])
+                    {
+                        dist[ns] = nd;
+                        parent[ns] = st;
+                        queue.Enqueue(ns, nd);
+                    }
+                }
+            }
+            return hit;
+        }
     }
 
     /// <summary>The way out's line and the blinking exit glyph at its end.</summary>

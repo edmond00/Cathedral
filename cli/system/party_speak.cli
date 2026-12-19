@@ -39,6 +39,8 @@ advance 12 180
 expect-state trees speech
 expect-state noetic points=4/6
 expect [CYNEWULPH FAIRBOURNE]
+# Told once is told: the chicken is not offered to the hyena a second time.
+expect-no-state symbols click speak "the chicken" to "Brindletail"
 
 # The hyena has the chicken on its own trees now, with its own full pool.
 click member Brindletail

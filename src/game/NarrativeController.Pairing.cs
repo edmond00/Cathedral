@@ -387,7 +387,12 @@ public partial class NarrativeController
 
         if (Exploring && element.Element != null && SpeakerOf(element.Element) is { } speaker)
             foreach (var listener in WithinSpeech())
+            {
+                // Told once is told: the same element is not offered to the same listener again.
+                if (element.Children.Any(c => c.Kind == ThoughtNodeKind.Speech && ReferenceEquals(c.Listener, listener)))
+                    continue;
                 stubs.Add(new StubSymbol(element, StubKind.Speak, speaker, listener));
+            }
         return stubs;
     }
 

@@ -82,6 +82,12 @@ public sealed class ThoughtNode
     public string? Note { get; init; }
 
     /// <summary>
+    /// Who a <see cref="ThoughtNodeKind.Speech"/> node was said to. An element told to a companion
+    /// is not offered to them again (<c>StubsOf</c>).
+    /// </summary>
+    public PartyMember? Listener { get; init; }
+
+    /// <summary>
     /// The conversation, for a <see cref="ThoughtNodeKind.Dialogue"/> node: the replies chosen and
     /// what it changed. Its own screen is gone once it closes, so this is where it is read again.
     /// </summary>

@@ -747,6 +747,7 @@ its own record.
 4. The thing enters the listener's record as observed, with those words in place of an observation of its own. The listener deliberates on it from what it was told.
 5. The thing is also known to the listener from then on (§4), on later visits as on this one. Reason: a thing one member observed is otherwise unknown to every other member.
 6. Speaking does not change which member is played.
+7. A member speaks of a given thing to a given companion once per visit. Reason: the listener already holds what was said.
 
 ### Fights and changes to the party
 

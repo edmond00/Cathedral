@@ -602,7 +602,7 @@ public partial class NarrativeController
     }
 
     /// <summary>Whether somebody is walking on the map.</summary>
-    public bool CliWalking => _walk != null;
+    public bool CliWalking => _walk != null || _overlay.Swap != null;
 
     /// <summary>
     /// Whether the preview box is up, its title, its text, and whether it is complete: written by the
