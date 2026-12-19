@@ -111,7 +111,10 @@ no version resource, so nothing can catch it by reading them.
    fetches upstream's Ubuntu build, prunes it to its `ldd` closure and rewrites
    `models/llama-linux/BUILD.txt` (and the Vulkan pack's) deterministically. So set the expected
    build first, then run it, then commit what it wrote.
-7. Commit the `BUILD.txt` files (toolchains and backend packs) and `LlamaInstallCheck.cs`
+7. Point `LLAMA` in `tools/notices/make_notices.py` at the new tag, run it, and commit
+   `THIRD-PARTY-NOTICES.txt` with the rest: the shipped notices name the build whose licences
+   they reproduce, and `package.ps1` checks only NuGet packages, not the toolchains.
+8. Commit the `BUILD.txt` files (toolchains and backend packs) and `LlamaInstallCheck.cs`
    together. Every other machine then warns until its own `models/` is upgraded — which is the
    point.
 
@@ -122,7 +125,10 @@ After swapping, update the provenance table in `models/README.md` (size, SHA-256
 expectations at the top of `tools/verify_models.ps1`, and `LlamaInstallCheck.ExpectedModelName` /
 `ExpectedModelBytes` (the GGUF `general.name` and the exact byte size). All three are duplicated
 on purpose: a verifier that reads its expectations from the prose it is checking can only agree
-with itself. A swap made only to experiment needs none of this — the game warns and runs anyway.
+with itself. Then rewrite the model's (or the voice's) entry in `COMPONENTS` in
+`tools/notices/make_notices.py` — its name, licence and credit — and regenerate
+`THIRD-PARTY-NOTICES.txt`, which ships in every package. A swap made only to experiment needs none
+of this — the game warns and runs anyway.
 
 The compute probe re-runs automatically, because its cache is keyed on the model's size and
 timestamp. Note the sampling constants in `Config.LLM` were tuned on a 3B model and are not

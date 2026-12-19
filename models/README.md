@@ -146,7 +146,12 @@ by the real speaker its own was made from, and nobody has an accent. `tools/voic
 (`tools/voice/speaker_space.py`); a new model needs a new survey.
 
 **Licences to weigh before shipping it.** The voice's training data is CC BY 4.0, which asks for
-attribution (LibriTTS-R, openslr.org/141, and Piper). The model is read by sherpa-onnx, Apache-2.0
+attribution (LibriTTS-R, openslr.org/141, and Piper); `THIRD-PARTY-NOTICES.txt`, shipped in every
+package, carries it. But its `MODEL_CARD` also says it was "fine-tuned from English lessac medium":
+it starts from Piper's lessac voice, trained on the Lessac data of the Blizzard Challenge 2013,
+whose licence is for research only and names voice synthesis products among the commercial uses
+it excludes. Whether that binds weights fine-tuned from it is unsettled; it is the reason to
+replace this voice before the game is sold. The model is read by sherpa-onnx, Apache-2.0
 — but the 1.13.x NuGet package the game uses has **espeak-ng built into its native library**, and
 espeak-ng is **GPL-3.0**. `espeak-ng-data/` here is espeak-ng's own data. Whether shipping that
 library beside the game is acceptable is a decision for the developer, not something this folder
