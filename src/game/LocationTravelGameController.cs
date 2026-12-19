@@ -641,6 +641,17 @@ public class LocationTravelGameController : IDisposable
         return null;
     }
 
+    /// <summary>Hovers one place of a humor queue on the Humors tab (0 = the entry). Null on success, else why not.</summary>
+    public string? CliPointAtHumor(string organId, int index)
+    {
+        var cell = _currentMode == GameMode.ProtagonistManagement
+            ? _managementMenuRenderer?.CliHumorCell(organId, index) : null;
+        if (cell is not { } c)
+            return $"no place {index + 1} of the {organId} queue drawn on the Humors tab (open it with `manage Humors`)";
+        CliHoverCell(c.X, c.Y);
+        return null;
+    }
+
     /// <summary>Whether the player is holding the left button down: a press kept on a map's pan pad keeps it moving.</summary>
     private bool LeftButtonHeld
         => !_core.VirtualPointerOnly && _core.MouseState.IsButtonDown(OpenTK.Windowing.GraphicsLibraryFramework.MouseButton.Left);

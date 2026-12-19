@@ -239,6 +239,8 @@ Run `help` for the authoritative list. The essentials:
   point organ <part-id>     hover an organ part on the Anatomy tab's body art (right_arm,
                             left_hand…), so the panel shows that part's derived stats — the
                             player's hover, reached by id rather than by a cell
+  point humor <queue> <entry|end|n>  hover a place of a humor queue on the Humors tab
+                            (paunch, hepar, spleen, pulmones; n as the panel counts, 1-49)
   click arrow <direction>   press an arm of the compass rose (left|right|up|down) — the mouse's copy
                             of the arrow keys, drawn top-right on the world map and the selection
                             sky. Reports

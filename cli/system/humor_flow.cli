@@ -1,0 +1,42 @@
+# The flow over the Humors tab's spirals (HumorFlow): drops running along each queue from its
+# entry (the spiral's centre, place 1, where a humor is secreted) to its end (place 49, the middle
+# of the art where the four queues meet), drawn in the half cells OVER the art
+# (TerminalCell.FineOver) so the humor symbols still show under it. `dump` never sees it, so
+# `inspect overlay`'s `over=` is its account; a `snap` is how it looks. The panel names the two ends.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 45
+
+manage Humors
+wait
+inspect overlay
+# Every place of the four queues, 49 each.
+expect-state overlay fine cells=0 over=196
+
+# The hovered symbol is drawn inverted and is not covered.
+point humor paunch entry
+wait
+expect entry, newest
+expect-state overlay over=195
+
+point humor hepar end
+wait
+expect end, oldest
+expect-state overlay over=195
+
+point humor spleen 7
+wait
+expect Position 7 / 49
+expect-no-state overlay over=196
+
+# Gone with the tab.
+manage Inventory
+wait
+expect-state overlay over=0
+save roundtrip
+quit

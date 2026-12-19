@@ -171,6 +171,10 @@ public class ManagementMenuRenderer
     public (int X, int Y)? CliOrganPartCell(string organPartId)
         => _activeTab == ManagementTab.Anatomy ? _bodyViewer.CliCellOfOrganPart(organPartId) : null;
 
+    /// <summary>The screen cell of one place of a humor queue (0 = the entry); null off the Humors tab.</summary>
+    public (int X, int Y)? CliHumorCell(string organId, int index)
+        => _activeTab == ManagementTab.Humors ? _humorMenu.CliCellOf(organId, index) : null;
+
     /// <summary>Takes the Chorography tab's pointer label down (the menu is being left).</summary>
     public void HideMapLabel() => _mapsPanel.HideLabel();
 
@@ -419,6 +423,7 @@ public class ManagementMenuRenderer
     public void Update(bool buttonDown = false)
     {
         if (_activeTab == ManagementTab.Anatomy) _bodyViewer.AnimateVessels();
+        if (_activeTab == ManagementTab.Humors) _humorMenu.Animate();
 
         if (_activeTab == ManagementTab.Anatomy && _bodyViewer.UpdateBlink())
         {
