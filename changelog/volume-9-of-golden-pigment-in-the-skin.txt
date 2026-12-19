@@ -1,0 +1,42 @@
+Volume 9 - Of Golden Pigment in the Skin
+2026-12-20
+
+Every world now has its own human peoples, and everyone you meet has a face. The minds in your head and the people you talk to now speak out loud. Places now have pictures, and the story plays out on a full-screen map.
+
+Added
+  - Peoples: each world has 4 to 12 human peoples. Each has its own looks, accent, names and body strengths.
+  - Character creation: you first pick a people. Your body points then come from that people. Last, you pick a face and a name.
+  - Character creation: BACK works on every step, and RANDOM spends your remaining points for you.
+  - Portraits: people and animals now have a face that forms on screen. A conversation shows both faces.
+  - Voices: each mind reads its text out loud, in a voice of its own. Volume and on/off are in Settings (VOICE).
+  - Voices: people you talk to also speak out loud, with their people's accent.
+  - Pictures: every kind of place has a picture that changes with the time of day.
+  - Pictures: every modus mentis has its own picture, shown above everything it writes.
+  - Money: each realm now has its own coins. Your party shares one purse. Foreign coins are worth less.
+  - Trading: you now choose how many of each coin to offer, instead of seeing a fixed price.
+  - Routines (trade, work, gathering) are now started from their icon on the map.
+  - Time: click an hour you have already spent in a place to jump to it.
+  - Newcomers: when someone or a body arrives where you are, a mind describes it once, for free.
+  - Bodies: a corpse can now be examined, contemplated and smelled. Anyone can think of cutting it.
+  - History: the world's past now includes books written by its own authors.
+  - Body screens: blood now flows through the body on the Anatomy tab. The Humors tab shows where each humor flows.
+  - Music: it now sounds like an old worn tape. Turn this off with WORN in Settings.
+
+Changed
+  - Map: the story now plays on a full-screen map. Your thoughts grow as a tree from your character.
+  - Minds: the game picks the mind best suited to each thing. You are no longer asked which mind to use.
+  - Noetic points (what thinking costs): looking, thinking, choosing how to act, choosing a tool and rolling now cost 1 each.
+  - Noetic points: you now have half your encephalon plus 4, and never fewer than 4.
+  - Thinking: an action that already worked on something is not suggested again during the same visit.
+  - Tools: when a job needs a tool, you are told so first, then offered the tools you carry.
+  - Map: following someone only marks the place you end up as visited.
+  - Map: LEAVE now only walks back through places you have actually been.
+  - Wants: each want is now offered in one place only, the nearest one where you can act on it.
+  - Trading: traders buy anything made of the materials they deal in, not a fixed list.
+  - Childhood: it now plays on the same map as the rest of the game, with its own pictures.
+  - Companions: switching to a companion is now shown on the map. They are not told the same thing twice.
+  - Music: opening a menu during a run keeps the music playing, only quieter.
+  - Map: you can scroll a little past its edges. The way out now sits next to where you came in.
+  - Language model: the game now uses Gemma 4 E4B. It writes more faithfully and starts answering sooner.
+
+Internal: new tools for testing and art, new checks, test upkeep.

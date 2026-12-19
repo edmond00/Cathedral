@@ -655,8 +655,8 @@ public static class Config
             "Proscribed Palimpsest";
 #endif
 
-        public const string Chapter = "Volume 8";
-        public const string ChapterSubtitle = "About Cogitographia";
+        public const string Chapter = "Volume 9";
+        public const string ChapterSubtitle = "Of Golden Pigment in the Skin";
     }
 
     /// <summary>
