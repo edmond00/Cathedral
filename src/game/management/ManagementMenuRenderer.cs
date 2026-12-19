@@ -171,6 +171,10 @@ public class ManagementMenuRenderer
     public (int X, int Y)? CliOrganPartCell(string organPartId)
         => _activeTab == ManagementTab.Anatomy ? _bodyViewer.CliCellOfOrganPart(organPartId) : null;
 
+    /// <summary>The screen cell of one place of a humor queue (0 = the entry); null off the Humors tab.</summary>
+    public (int X, int Y)? CliHumorCell(string organId, int index)
+        => _activeTab == ManagementTab.Humors ? _humorMenu.CliCellOf(organId, index) : null;
+
     /// <summary>Takes the Chorography tab's pointer label down (the menu is being left).</summary>
     public void HideMapLabel() => _mapsPanel.HideLabel();
 
@@ -341,6 +345,9 @@ public class ManagementMenuRenderer
         _terminal.Fill(' ', Config.Colors.Black, Config.Colors.Black);
         _terminal.Visible = true;
 
+        // The blood runs on the Anatomy tab only (the inventory draws the same viewer, dimmed).
+        _bodyViewer.ShowVessels = _activeTab == ManagementTab.Anatomy;
+
         // Body art (only on Anatomy tab)
         if (_activeTab == ManagementTab.Anatomy)
         {
@@ -409,9 +416,15 @@ public class ManagementMenuRenderer
         _terminal.DrawSideRails();
     }
 
+    /// <summary>Whether the heart drawn on the Anatomy tab began a beat since the last ask (its sound is the caller's).</summary>
+    public bool TakeHeartbeat() => _activeTab == ManagementTab.Anatomy && _bodyViewer.TakeHeartbeat();
+
     /// <summary>Called every frame for animations.</summary>
     public void Update(bool buttonDown = false)
     {
+        if (_activeTab == ManagementTab.Anatomy) _bodyViewer.AnimateVessels();
+        if (_activeTab == ManagementTab.Humors) _humorMenu.Animate();
+
         if (_activeTab == ManagementTab.Anatomy && _bodyViewer.UpdateBlink())
         {
             _bodyViewer.ShowWounds = true;

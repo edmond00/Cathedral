@@ -1560,6 +1560,45 @@ memory (see "The two opening phases"), and no eye opens it again.
   `inspect overlay` counts the layer as `fine cells=<n>`. The layer rebuilds its instances when a
   half cell really changes, a mark moves, the atlas grows or the window is resized: a write that
   raised no change once left a picture drawn to the row its reveal had reached.
+- **A cell can also be drawn OVER rather than replaced** (`TerminalCell.FineOver`,
+  `TerminalHUD.MarkFineOver`): the cell's own glyph is drawn by the main pass and its four half
+  cells on top, a half cell whose ground has an alpha under 1 letting it show through, tinted. Taken
+  away by any write, as `Fine` is. `inspect overlay` reads `fine cells=<n> over=<m>`. Its two uses
+  are the humors' flow (below) and **the blood in the body art** (`src/game/creation/BodyVessels.cs`): on the creation screen's organ
+  step and the Anatomy tab (`BodyArtViewer.ShowVessels`, moved on by `AnimateVessels` every frame),
+  arteries and veins are grown from the art's body cells at run time — from the cells of the
+  subject's `HeartOrgan` (by type; the body's deepest point without one), great vessels to the local
+  maxima of the distance from the heart, twigs to a hashed grid riding the nearest vessel, veins
+  beside the arteries on a noise of their own — and drops of blood run along them on a heartbeat. No
+  `Random`: the noise is a hash, so a body bleeds the same way in every run, and a new body art
+  bleeds with no work. A vessel is a faint wash under the art (alpha 0.06–0.22), a drop of blood a
+  dot (`•` with a `·` tail), never a lit square: the first version lit each drop's square and washed
+  the vessels twice as strongly, which the developer found too loud; dots alone, with no wash, lost
+  the vessels' shape. Purple and greyish purple only. **A vessel enters a limb only at its joint**
+  (`BodyVessels.Joints`): each visual zone long enough to be a limb (its long axis at least 1.7 times its
+  width) is entered only through the fifth of its length nearest the heart, so a path no longer cuts
+  across from the chest into the elbow because that side of the zone is closer. **The heart beats**:
+  its cells flush with a bright purple ground on the lub and the dub (alpha 0.06 to 0.56), and a
+  pressure wave runs out along the arteries with each; drops alone at the heart were not seen, and
+  the sound read as disconnected from the picture.
+  **The heart is heard**: each beat the viewer draws (`BodyArtViewer.TakeHeartbeat`, polled by the
+  controller from both screens) plays `SoundEffectType.Heartbeat`, a soft lub-dub synthesised in
+  `UiSfxPlayer.HeartbeatSamples` on a waveOut voice of its own (OpenAL's rotation elsewhere); the dub's
+  delay (`HeartbeatDub`) is the drawn heart's second pulse too. `--export-sfx` writes `heartbeat.wav`. Decoration: `dump` reads the art, a hovered
+  part's cells are not marked (the highlight stays clean), the Inventory's dimmed body has none.
+  `cli/system/body_vessels.cli`.
+  **The humors flow** (`src/game/management/HumorFlow.cs`, on the Humors tab, moved on by
+  `HumorMenuRenderer.Animate`): the art never said where a queue starts or ends, so drops run along
+  each queue's places in order, from its entry (place 1, the centre of its spiral, where a humor is
+  secreted) to its end (place 49, the middle of the art, where the four meet), built from the position
+  maps alone. The entry is a well that flares gold as each wave leaves it, a wave of light runs out along
+  the channel, and the end glows as each drop reaches it. A drop is a pale dot on a glow of the humor
+  it passes over: a dot of that humor's own colour vanished into its symbol, and a steady faint wash,
+  as the vessels have, was lost under the dither, so the wave lights whole cells and only its crest is
+  drawn. **The flow ends where a humor is really spent**: at the front of the black bile stacked at
+  the back (`HumorQueue.PeekConsumable`), the stack washed dark purple and still; a queue all black bile
+  does not flow. The panel says which place is the `entry, newest` and which the `end, oldest`.
+  `point humor <queue> <entry|end|n>` hovers a place; `cli/system/humor_flow.cli`.
 - **A picture costs about 3.5 times what an 80x40 one did to generate** (median 68 ms, slowest
   165 ms in Release), on the main thread as the scene opens, and while the wait box is hovered over
   an hour not drawn yet. Each is cached for the run. `cli/system/scene_observation_fine.cli`,

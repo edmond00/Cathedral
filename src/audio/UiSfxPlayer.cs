@@ -35,6 +35,9 @@ internal sealed class UiSfxPlayer : IUiSfx
     private GCHandle _clickHandle;
     private GCHandle _transitionHandle;
     private GCHandle _glyphHandle;
+    private GCHandle _heartHandle;
+    private nint _heartPtr;
+    private readonly GlyphVoice _heartVoice = new();
     private nint _hoverPtr;
     private nint _clickPtr;
     private nint _transitionPtr;
@@ -68,6 +71,7 @@ internal sealed class UiSfxPlayer : IUiSfx
         if (_clickHandle.IsAllocated) _clickHandle.Free();
         if (_transitionHandle.IsAllocated) _transitionHandle.Free();
         if (_glyphHandle.IsAllocated) _glyphHandle.Free();
+        if (_heartHandle.IsAllocated) _heartHandle.Free();
 
         var hoverWav = BuildHoverWav(_volume);
         var clickWav = BuildClickWav(_volume);
@@ -81,6 +85,9 @@ internal sealed class UiSfxPlayer : IUiSfx
         _glyphHandle = GCHandle.Alloc(BuildWav(GlyphSamples(_volume), SfxSampleRate), GCHandleType.Pinned);
         _glyphPtr = _glyphHandle.AddrOfPinnedObject();
         _glyphVoice.SetSamples(GlyphSamples(_volume));
+        _heartHandle = GCHandle.Alloc(BuildWav(HeartbeatSamples(_volume), SfxSampleRate), GCHandleType.Pinned);
+        _heartPtr = _heartHandle.AddrOfPinnedObject();
+        _heartVoice.SetSamples(HeartbeatSamples(_volume));
     }
 
     // Both ticks go through WinMM rather than the MIDI device, so --silent (which works by opening no
@@ -126,7 +133,19 @@ internal sealed class UiSfxPlayer : IUiSfx
     }
 
     /// <summary>
-    /// Writes the UI sounds as WAV files (<c>hover.wav</c>, <c>click.wav</c>, <c>transition.wav</c>, <c>glyph.wav</c>) — <c>--export-sfx</c>, which
+    /// Play the heartbeat under the body art, on a waveOut voice of its own as the glyph tick is
+    /// (a hover over an organ must not cut it off, nor it the hover). PlaySound only when no voice
+    /// can be opened.
+    /// </summary>
+    public void PlayHeartbeat()
+    {
+        if (Cathedral.Config.Debug.Silent) return;
+        if (_heartVoice.Play()) return;
+        PlaySound(_heartPtr, nint.Zero, SND_ASYNC | SND_NODEFAULT | SND_MEMORY);
+    }
+
+    /// <summary>
+    /// Writes the UI sounds as WAV files (<c>hover.wav</c>, <c>click.wav</c>, <c>transition.wav</c>, <c>glyph.wav</c>, <c>heartbeat.wav</c>) — <c>--export-sfx</c>, which
     /// is where tools/video gets the click it lays under a recording's cursor. The very bytes the game
     /// plays, so the video's click is the game's click.
     /// </summary>
@@ -137,6 +156,7 @@ internal sealed class UiSfxPlayer : IUiSfx
         File.WriteAllBytes(Path.Combine(directory, "click.wav"), BuildClickWav());
         File.WriteAllBytes(Path.Combine(directory, "transition.wav"), BuildTransitionWav());
         File.WriteAllBytes(Path.Combine(directory, "glyph.wav"), BuildWav(GlyphSamples(), SfxSampleRate));
+        File.WriteAllBytes(Path.Combine(directory, "heartbeat.wav"), BuildWav(HeartbeatSamples(), SfxSampleRate));
     }
 
     // ── PCM generation ────────────────────────────────────────────────────────
@@ -250,6 +270,59 @@ internal sealed class UiSfxPlayer : IUiSfx
     /// </summary>
     internal static short[] GlyphSamples(float amplitude = 1f) => HoverSamples(amplitude);
 
+    /// <summary>
+    /// How long after the lub the dub comes, in seconds. The body art's heart draws its two pulses
+    /// the same distance apart (<c>BodyVessels</c>), so the sound and the picture beat together.
+    /// </summary>
+    internal const float HeartbeatDub = 0.146f;
+
+    /// <summary>
+    /// The heartbeat as 16-bit mono PCM at <see cref="SfxSampleRate"/>: a muffled lub-dub, as heard
+    /// through a chest. Two thumps, each a sine gliding down (lub 78 to 48 Hz, dub 95 to 60 Hz, the
+    /// dub shorter and softer) with two quiet harmonics so it is heard on small speakers, and a short
+    /// low-passed knock of noise at its onset; the whole through a low-pass at 900 Hz. Nothing above
+    /// a low murmur: it sounds every 0.86 s for as long as the body is looked at, so it is quieter
+    /// than the hover. Deterministic (a fixed xorshift), as the other ticks are.
+    /// </summary>
+    internal static short[] HeartbeatSamples(float amplitude = 1f)
+    {
+        const int sampleRate = SfxSampleRate;
+        const float seconds = 0.38f;
+        int n = (int)(sampleRate * seconds);
+        var mix = new float[n];
+        Thump(0f, 78f, 48f, 1.00f, 0.050f);
+        Thump(HeartbeatDub, 95f, 60f, 0.62f, 0.036f);
+
+        var samples = new short[n];
+        float lp = 0f, lpCoeff = 1f - MathF.Exp(-2f * MathF.PI * 900f / sampleRate);
+        for (int i = 0; i < n; i++)
+        {
+            lp += (mix[i] - lp) * lpCoeff;
+            float tail = i > n - 400 ? (n - i) / 400f : 1f;   // never ends on a click
+            samples[i] = (short)Math.Clamp(lp * tail * 6000f * amplitude, short.MinValue, short.MaxValue);
+        }
+        return samples;
+
+        void Thump(float start, float f0, float f1, float gain, float decay)
+        {
+            uint noise = 0x2545F491u ^ (uint)(start * 1000);
+            float phase = 0f, knock = 0f;
+            float knockCoeff = 1f - MathF.Exp(-2f * MathF.PI * 260f / sampleRate);
+            for (int i = (int)(start * sampleRate); i < n; i++)
+            {
+                float t = i / (float)sampleRate - start;
+                float freq = f0 * MathF.Pow(f1 / f0, MathF.Min(1f, t / 0.12f));
+                phase += 2f * MathF.PI * freq / sampleRate;
+                float env = (1f - MathF.Exp(-t / 0.004f)) * MathF.Exp(-t / decay);
+                float tone = MathF.Sin(phase) + 0.35f * MathF.Sin(2f * phase) + 0.15f * MathF.Sin(3f * phase);
+                noise ^= noise << 13; noise ^= noise >> 17; noise ^= noise << 5;
+                float white = (noise & 0xFFFF) / 32767.5f - 1f;
+                knock += (white - knock) * knockCoeff;
+                mix[i] += gain * (tone * env + 2.2f * knock * MathF.Exp(-t / 0.010f));
+            }
+        }
+    }
+
     private static byte[] BuildWav(short[] samples, int sampleRate)
     {
         int byteCount = samples.Length * 2;
@@ -275,6 +348,8 @@ internal sealed class UiSfxPlayer : IUiSfx
         _disposed = true;
         PlaySound(nint.Zero, nint.Zero, 0); // stop any pending async sound
         _glyphVoice.Dispose();
+        _heartVoice.Dispose();
+        if (_heartHandle.IsAllocated) _heartHandle.Free();
         if (_hoverHandle.IsAllocated) _hoverHandle.Free();
         if (_clickHandle.IsAllocated) _clickHandle.Free();
         if (_transitionHandle.IsAllocated) _transitionHandle.Free();

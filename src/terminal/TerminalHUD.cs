@@ -145,6 +145,19 @@ namespace Cathedral.Terminal
         }
 
         /// <summary>
+        /// Lets the <see cref="Fine"/> layer be drawn over main cell (x, y), the cell's own glyph
+        /// still drawn under it (<see cref="TerminalCell.FineOver"/>). Write all four half cells,
+        /// with a transparent ground wherever the cell should show through, then mark it.
+        /// </summary>
+        public void MarkFineOver(int x, int y)
+        {
+            if (_view.IsValidCoordinate(x, y)) _view[x, y].FineOver = true;
+        }
+
+        /// <summary>Whether main cell (x, y) still carries <see cref="MarkFineOver"/>'s mark.</summary>
+        public bool IsFineOver(int x, int y) => _view.IsValidCoordinate(x, y) && _view[x, y].FineOver;
+
+        /// <summary>
         /// Sets a cell with default colors
         /// </summary>
         public void SetCell(int x, int y, char character)

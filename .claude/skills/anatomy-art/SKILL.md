@@ -143,6 +143,11 @@ art: an edit to `ascii_art.txt` alone leaves the other five out of step, and the
 overwrites it. Prefer fixing the spec. If hand polish is wanted, make it the last step and say that
 the spec no longer reproduces the folder.
 
+**The blood is not the art's.** On the creation screen and the Anatomy tab a vessel network and
+the blood in it are drawn over the body, grown at run time from the body cells and the heart organ
+(`src/game/creation/BodyVessels.cs`). A new body needs nothing for it; a body with no heart is bled
+from its deepest point. The preview does not draw it — `snap` the game to see it.
+
 ## Art direction
 
 What the user asked for, in their words: **retro and glitchy, anatomical and realistic — not

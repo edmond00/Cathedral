@@ -641,6 +641,17 @@ public class LocationTravelGameController : IDisposable
         return null;
     }
 
+    /// <summary>Hovers one place of a humor queue on the Humors tab (0 = the entry). Null on success, else why not.</summary>
+    public string? CliPointAtHumor(string organId, int index)
+    {
+        var cell = _currentMode == GameMode.ProtagonistManagement
+            ? _managementMenuRenderer?.CliHumorCell(organId, index) : null;
+        if (cell is not { } c)
+            return $"no place {index + 1} of the {organId} queue drawn on the Humors tab (open it with `manage Humors`)";
+        CliHoverCell(c.X, c.Y);
+        return null;
+    }
+
     /// <summary>Whether the player is holding the left button down: a press kept on a map's pan pad keeps it moving.</summary>
     private bool LeftButtonHeld
         => !_core.VirtualPointerOnly && _core.MouseState.IsButtonDown(OpenTK.Windowing.GraphicsLibraryFramework.MouseButton.Left);
@@ -1306,12 +1317,16 @@ public class LocationTravelGameController : IDisposable
         if (_currentMode == GameMode.ProtagonistCreation && _protagonistCreationRenderer != null)
         {
             _protagonistCreationRenderer.Update();
+            if (_protagonistCreationRenderer.TakeHeartbeat())
+                _ambianceEngine?.PlaySoundEffect(Cathedral.Audio.SoundEffectType.Heartbeat);
         }
         
         // Update management menu animation
         if (_currentMode == GameMode.ProtagonistManagement && _managementMenuRenderer != null)
         {
             _managementMenuRenderer.Update(LeftButtonHeld);
+            if (_managementMenuRenderer.TakeHeartbeat())
+                _ambianceEngine?.PlaySoundEffect(Cathedral.Audio.SoundEffectType.Heartbeat);
             return; // Management mode owns the popup (e.g. inventory drag); skip UpdatePopupTerminal
         }
 
@@ -4671,17 +4686,20 @@ public class LocationTravelGameController : IDisposable
     /// </summary>
     /// <summary>
     /// How many terminal cells the half-cell layer shows through (a picture under
-    /// every picture but under <c>--area-art-coarse</c>), as <c>fine cells=&lt;n&gt;</c>. What `dump` reads there is each cell's
+    /// every picture but under <c>--area-art-coarse</c>), as <c>fine cells=&lt;n&gt;</c>, and the cells it is drawn OVER, the art showing under it (the blood in the body art), as <c>over=&lt;n&gt;</c>. What `dump` reads there is each cell's
     /// own glyph, and a snap is a picture; this is the one assertable account of the layer.
     /// </summary>
     private string CliFineReading()
     {
-        int fine = 0;
+        int fine = 0, over = 0;
         if (_core.Terminal is { } term)
             for (int y = 0; y < term.Height; y++)
                 for (int x = 0; x < term.Width; x++)
+                {
                     if (term[x, y].Fine) fine++;
-        return $"fine cells={fine}";
+                    if (term[x, y].FineOver) over++;
+                }
+        return $"fine cells={fine} over={over}";
     }
 
     private string CliSkyReading()

@@ -229,6 +229,7 @@ internal sealed class SynthMusicEngine : IMusicEngine
     {
         if (sfx == SoundEffectType.GlyphTick) { _uiSfx.PlayGlyph(); return; }
         if (sfx == SoundEffectType.HoverTick) { _uiSfx.PlayHover(); return; }
+        if (sfx == SoundEffectType.Heartbeat) { _uiSfx.PlayHeartbeat(); return; }
         if (_core == null) return;
         var sq = Instrument.SquareLead;
         const int root = 57;

@@ -97,6 +97,7 @@ public class ProtagonistCreationRenderer
             StatsStartRow = 6,
             ShowScoreEditControls = true,
             ShowClickHints = true,
+            ShowVessels = true,
             RegionPools = protagonist.People?.Pools,
         };
         _viewer.ComputeLayout();
@@ -123,6 +124,9 @@ public class ProtagonistCreationRenderer
         _terminal.DrawSideRails();
     }
 
+    /// <summary>Whether the heart drawn on the organ step began a beat since the last ask (its sound is the caller's).</summary>
+    public bool TakeHeartbeat() => Step == CreationStep.Anatomy && _viewer.TakeHeartbeat();
+
     /// <summary>Called every frame. Handles blink animation for hovered organ part.</summary>
     public void Update()
     {
@@ -133,6 +137,7 @@ public class ProtagonistCreationRenderer
             if (PortraitPictures.Show(_protagonist) is var face && !_portraitShown && face.Version != _shownVersion) Render();
             return;
         }
+        _viewer.AnimateVessels();
         if (_viewer.UpdateBlink())
         {
             // RenderBodyArt repaints (and clears) the whole left pane, so the species banner must be

@@ -530,6 +530,8 @@ public sealed class CliDriver
                                     scene's text is read at the bottom (`inspect scene` reading=yes)
           point organ <part-id>     hover an organ part on the Anatomy tab's body art (right_arm,
                                     left_hand…), so the panel shows that part's stats
+          point humor <queue> <entry|end|n>  hover a place of a humor queue on the Humors tab
+                                    (paunch, hepar, spleen, pulmones; n as the panel counts, 1-49)
           click world <confirm|cancel>  the world-selection screen's two buttons
           click arrow <direction>   press an on-screen camera arrow (left|right|up|down), the
                                     mouse's copy of the arrow keys
@@ -1564,13 +1566,27 @@ public sealed class CliDriver
             Report(_game.CliPointAtCard(name), $"pointed at the card {name}");
             return;
         }
+        if (a.Length >= 3 && a[0].Equals("humor", StringComparison.OrdinalIgnoreCase))
+        {
+            // A place of a queue as the panel counts it: entry (1), end (49), or its number.
+            int place = a[2].ToLowerInvariant() switch
+            {
+                "entry" => 1,
+                "end" => Cathedral.Game.Narrative.HumorQueue.Capacity,
+                var n => int.TryParse(n, out int v) ? v : -1,
+            };
+            if (place < 1 || place > Cathedral.Game.Narrative.HumorQueue.Capacity)
+            { CliMode.Emit($"error: point humor <paunch|hepar|spleen|pulmones> <entry|end|1-{Cathedral.Game.Narrative.HumorQueue.Capacity}>"); return; }
+            Report(_game.CliPointAtHumor(a[1], place - 1), $"pointed at place {place} of the {a[1]} queue");
+            return;
+        }
         if (a.Length >= 2 && a[0].Equals("organ", StringComparison.OrdinalIgnoreCase))
         {
             Report(_game.CliPointAtOrganPart(a[1]), $"pointed at the organ part {a[1]}");
             return;
         }
         if (a.Length < 2 || !a[0].Equals("moon", StringComparison.OrdinalIgnoreCase))
-        { CliMode.Emit("error: point moon <name|ordinal> | point card <area> | point organ <part-id> | point <observe|think|speak|act|member> <what> | point dialogue <who|last> | point exit | point scene | point hour <period> | point routine <kind|name> | point legend"); return; }
+        { CliMode.Emit("error: point moon <name|ordinal> | point card <area> | point organ <part-id> | point humor <queue> <entry|end|n> | point <observe|think|speak|act|member> <what> | point dialogue <who|last> | point exit | point scene | point hour <period> | point routine <kind|name> | point legend"); return; }
 
         int ordinal = ResolveMoon(string.Join(' ', a[1..]).Trim('"'));
         if (ordinal < 0) return;
