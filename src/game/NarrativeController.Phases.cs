@@ -56,6 +56,8 @@ public partial class NarrativeController
                 return new StartDialogueTransition(_pendingDialogueOutcome.Target, _pendingDialogueOutcome.TreeId, _pendingDialogueOutcome.Tree);
             if (_pendingCrafting != null)
                 return new StartCraftingTransition(_pendingCrafting);
+            if (_pendingRoutine != null)
+                return new StartRoutineTransition(_pendingRoutine);
             return null;
         }
     }
@@ -66,6 +68,7 @@ public partial class NarrativeController
         _pendingFightOutcome    = null;
         _pendingDialogueOutcome = null;
         _pendingCrafting        = null;
+        _pendingRoutine         = null;
     }
 
     /// <summary>
@@ -102,7 +105,7 @@ public partial class NarrativeController
             foreach (var enemy in enemies.Where(e => !e.IsAlive))
             {
                 // Each body queues itself on the scene as it is added; the trees take them in when
-                // the narration resumes (AdoptCorpses).
+                // the narration resumes (NoticeCorpses), and one is looked at for nothing.
                 foreach (var remains in enemy.GenerateCorpse())
                     _scene.AddPointOfInterestToArea(_pov.Where, remains);
                 // Out of play for good — the same door the slay verb and the two recruit routes use,
@@ -194,11 +197,40 @@ public partial class NarrativeController
     /// Plays <paramref name="member"/> from now on: their trees are the ones shown, they observe,
     /// think and act. Free, and nothing is said — which is the whole difference from speaking to them.
     /// </summary>
+    /// <summary>
+    /// A click on a member's token: the switch is shown first — the tree goes back into its base, the
+    /// glyph of the member played goes out to their token, the clicked member's comes from theirs to
+    /// the middle of their card — and made once that is over (<see cref="AdvanceSwap"/>). At once
+    /// under <c>--cli</c> unless <c>--tree-growth</c>, as a walk is.
+    /// </summary>
+    private void BeginSwitch(PartyMember member)
+    {
+        if (ReferenceEquals(member, _active) || !_minds.ContainsKey(member)) return;
+        if (InstantWalk) { Switch(member); return; }
+        _hovered = null;
+        _hoveredCard = null;
+        _overlay.Swap = new MemberSwap { From = _active, To = member };
+    }
+
+    /// <summary>The longest a switch is shown before it is made regardless.</summary>
+    private const int SwapMaxMs = 6000;
+
+    /// <summary>Makes the switch shown once its glyphs have arrived, or at once when <paramref name="now"/>.</summary>
+    private void AdvanceSwap(bool now = false)
+    {
+        if (_overlay.Swap is not { } swap) return;
+        bool lapsed = Environment.TickCount64 - swap.Created > SwapMaxMs;
+        if (!now && !_overlay.SwapDone && !lapsed && _minds.ContainsKey(swap.To)) return;
+        _overlay.Swap = null;
+        if (ReferenceEquals(_active, swap.From)) Switch(swap.To);
+    }
+
     private void Switch(PartyMember member)
     {
         if (ReferenceEquals(member, _active) || !_minds.ContainsKey(member)) return;
         _active = member;
         _hovered = null;
+        _hoveredCard = null;
         _map.Recentre();
         Console.WriteLine($"NarrativeController: now playing {member.DisplayName} in '{_pov.Where.DisplayName}'");
         // Every verb is gated for the body that would perform it.
@@ -269,7 +301,7 @@ public partial class NarrativeController
 
         _loading = Config.LoadingMessages.Remembering;
         _previewSession.Reset();
-        var part = _previewSession.BeginPart(PreviewTitles.For(actionMind));
+        var part = _previewSession.BeginPart(actionMind);
 
         string text;
         try
@@ -296,7 +328,7 @@ public partial class NarrativeController
             Chronicle(block);
             actNode.State = ActState.Done;
             actNode.Add(new ThoughtNode(ThoughtNodeKind.Success) { Block = block });
-            Mind.Proposals.Withdraw(action.PreselectedOutcome);
+            CloseThought(actNode, Mind);
             _ambianceEngine?.TriggerGameEvent(GameEventType.PositiveOutcome);
             ShowResult(succeeded: true, OutcomeNarrator.ActionDisplay(action), chips,
                        then: memory == null ? null : () => NextReminescence(memory, actNode.ElementNode));
@@ -330,18 +362,18 @@ public partial class NarrativeController
 
     /// <summary>
     /// The fragment last remembered: the fragments of the memory at hand hang from it. Null for the
-    /// first memory, whose fragments hang from "myself".
+    /// first memory, whose fragments stand on the card's frame and are rooted from its base.
     /// </summary>
     private ThoughtNode? _memoryTip;
 
     /// <summary>
-    /// What holds the fragments of the memory at hand, as a container holds its contents: "myself"
-    /// once looked at, then each fragment remembered in its turn — so the whole childhood is one
-    /// tree, grown a memory at a time. Null outside the childhood, and before "myself" is looked at.
+    /// What holds the fragments of the memory at hand, as a container holds its contents: each
+    /// fragment remembered in its turn — so the whole childhood is one tree, rooted on the first
+    /// memory's fragments and grown a branch at a time. Null outside the childhood, and for the
+    /// first memory, whose fragments are the card's own.
     /// </summary>
     private ThoughtNode? MemoryHolder
-        => _scene.Phase != NarrationPhase.ChildhoodReminescence ? null
-         : _memoryTip ?? Mind.Roots.FirstOrDefault(r => r.Element is Cathedral.Game.Scene.GetUp.SelfPointOfInterest);
+        => _scene.Phase != NarrationPhase.ChildhoodReminescence ? null : _memoryTip;
 
     /// <summary>
     /// Puts the next memory's scene in place of the one just remembered, and keeps the tree: every
@@ -359,6 +391,7 @@ public partial class NarrativeController
         var tree = Mind.Roots.ToList();
         foreach (var act in tree.SelectMany(r => r.SelfAndDescendants()).Where(n => n.IsWaitingAct))
             act.State = ActState.Lapsed;
+        SettleBygone(tree, remembered);
 
         AdoptScene(next);
         Mind.Roots.AddRange(tree);
@@ -366,6 +399,35 @@ public partial class NarrativeController
         ApplyTimePeriod(TimePeriod.Morning);
         Console.WriteLine($"NarrativeController: scene replaced with reminescence '{next.CurrentReminescenceId}', "
                         + $"hung from '{remembered.Element?.DisplayName}'");
+    }
+
+    // The nodes of closed memories that led nowhere, and every node already weighed for it.
+    private readonly HashSet<ThoughtNode> _bygone = new(), _weighed = new();
+
+    /// <summary>
+    /// Whether a node is of a closed memory and led nowhere: a fragment of it that was not the one
+    /// remembered, with all that was made of it, and under the one remembered a thought that came to
+    /// no remembering and an act that lapsed. Drawn grey and left dark under the pointer: the eye
+    /// follows the branch that grew.
+    /// </summary>
+    private bool Bygone(ThoughtNode node) => _scene.Phase == NarrationPhase.ChildhoodReminescence && _bygone.Contains(node);
+
+    /// <summary>Weighs, as a memory closes, every node of it not yet weighed (see <see cref="Bygone"/>).</summary>
+    private void SettleBygone(List<ThoughtNode> tree, ThoughtNode remembered)
+    {
+        foreach (var node in tree.SelectMany(r => r.SelfAndDescendants()))
+        {
+            if (!_weighed.Add(node) || ReferenceEquals(node, remembered)) continue;
+            bool led = node.SelfAndDescendants().Any(n => ReferenceEquals(n, remembered) || n.Kind == ThoughtNodeKind.Success);
+            bool spent = node.Kind switch
+            {
+                ThoughtNodeKind.Element  => !led,
+                ThoughtNodeKind.Thought  => !led,
+                ThoughtNodeKind.Act      => node.State == ActState.Lapsed,
+                _                        => node.Parent != null && _bygone.Contains(node.Parent),
+            };
+            if (spent) _bygone.Add(node);
+        }
     }
 
     // ── The get-up ───────────────────────────────────────────────────────────
@@ -420,14 +482,14 @@ public partial class NarrativeController
                 : new InlineNarratable("the effort", "your exhausted body refuses to rise — you slump back against the tree");
 
             _previewSession.Reset();
-            var part = _previewSession.BeginPart(PreviewTitles.For(actionMind));
+            var part = _previewSession.BeginPart(actionMind);
 
             string narration;
             try
             {
                 narration = await _actionExecutor.OutcomeNarrator.NarrateOutcomeAsync(
                     action, actionMind, forPrompt, succeeded,
-                    difficulty: CriticTrees.DifficultyLevelToScore(difficulty),
+                    difficulty: ActionExecutionController.DifficultyLevelToScore(difficulty),
                     _protagonist, CancellationToken.None, preview: part.Sink);
             }
             catch (Exception ex)
@@ -446,7 +508,7 @@ public partial class NarrativeController
                 Action              = action,
                 ActionModusMentis   = actionMind,
                 ThinkingModusMentis = action.ThinkingModusMentis ?? actionMind,
-                Difficulty          = CriticTrees.DifficultyLevelToScore(difficulty),
+                Difficulty          = ActionExecutionController.DifficultyLevelToScore(difficulty),
                 DifficultyLevel     = difficulty,
                 Succeeded           = succeeded,
                 ActualOutcome       = action.PreselectedOutcome,

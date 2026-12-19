@@ -55,14 +55,14 @@ per-device rates and the margin. It ignores the cached answer and writes nothing
 
     backends/vulkan/ggml-vulkan.dll
 
-From `llama-b11515-bin-win-vulkan-x64.zip` — the **same build number** as `../BUILD.txt`.
+From `llama-b13494-bin-win-vulkan-x64.zip` — the **same build number** as `../BUILD.txt`.
 Take only `ggml-vulkan.dll`; the rest of that zip duplicates what is already here.
 
 **`backends/vulkan/BUILD.txt` is tracked in git** and records the pack's build and the SHA-256 of
 its DLL:
 
-    llama.cpp build: b11515
-    ggml-vulkan.dll sha256: 83cde1b2…
+    llama.cpp build: b13494
+    ggml-vulkan.dll sha256: aee13042…
 
 The game's startup check (`LlamaInstallCheck`) hashes the DLL on disk against that line. The DLL
 carries no version of its own, so the hash is the only way to tell a pack from another build —
@@ -72,7 +72,7 @@ machine with the wrong DLL warns on the main menu. When you install or upgrade a
 lines (`Get-FileHash ggml-vulkan.dll -Algorithm SHA256`) and commit the file. Any other pack under
 `backends/` follows the same pattern, one `BUILD.txt` per folder.
 
-It is **59 MB** — one file, and the whole cost of GPU support. That covers NVIDIA, AMD and
+It is **8 MB** at b13494 (45 MB at b11515) — one file, and the whole cost of GPU support. That covers NVIDIA, AMD and
 Intel from a single binary, including the integrated GPUs that are most of the install base.
 
 Measured on an RTX 2080 Ti with the shipped 3B model: **~120 tok/s generation through Vulkan
@@ -91,7 +91,7 @@ representative; do not read it as an argument against GPU support. Worth re-runn
 
 Vulkan already covers NVIDIA. CUDA is faster on it, but the four files needed
 (`ggml-cuda.dll`, `cudart64_12.dll`, `cublas64_12.dll`, `cublasLt64_12.dll`, from
-`llama-b11515-bin-win-cuda-*-x64.zip` plus the matching `cudart-llama-bin-win-cuda-*.zip`) come
+`llama-b13494-bin-win-cuda-*-x64.zip` plus the matching `cudart-llama-bin-win-cuda-*.zip`) come
 to ~420 MB — a fifth of the download, for one vendor already handled, and not faster by enough
 to matter for a 3B model writing prose.
 

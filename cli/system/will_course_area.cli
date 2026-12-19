@@ -1,0 +1,68 @@
+# will_course_area — a will is offered in one area per target: where its course begins
+#
+# Walking by known ways is free, so every area the member could walk to is as near as the one they
+# stand in. A will keeps one course per target (WillPriority.CoursesOf): the shortest path to it from
+# any such area, beginning in the area nearest the target in acts, and the will is paired there and
+# nowhere else.
+#
+# Lockpicking wants the Test Door, off the Test Yard. From the Test Field, before the yard is known,
+# its course begins in the field (walk to the yard, unlock: two acts) and the will stands on the
+# yard's way (the symbol may carry another will whose course begins there too, as a symbol carries
+# one mind). Once the yard has been stood in, the course begins there (unlock: one act): back in the
+# field the will stands on nothing, and named there it refuses; in the yard it stands on the door.
+# Metalcraft has two targets, ore and iron, and a course for each (`will-course`).
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --grant-mm lockpicking,metalcraft --grant-item hairpin --location-type test --location-id 0 --start-area "Test Field" --period dawn --organs all=20
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+advance 12 180
+
+# --- the yard unknown: the course begins in the field, on the way to the yard ---
+expect-state will "will lockpicking steps=2"
+expect-state will from="Test Field" aim=1/2 purpose="pick a lock"
+
+# --- to the yard and back, looking at the way with lockpicking: its course begins on it ---
+strategy succeed
+goal move
+click observe "Test Yard" with lockpicking
+advance 12 180
+expect-state texts "Through it I could"
+expect-no-state trees refusal mind=lockpicking
+click think "Test Yard" with ripelore
+advance 12 180
+click means
+advance 12 180
+click act move
+advance 12 180
+click continue
+advance 12 180
+click continue
+wait
+goal none
+click area "Test Field"
+wait
+expect-state where area=Test Field
+
+# --- in the field: the course begins in the yard, and the will stands on nothing here ---
+expect-state will "will lockpicking steps=1"
+expect-state will from="Test Yard" aim=1/2
+expect-no-state symbols lockpicking
+expect-state will "will-course metalcraft"
+expect-no-state symbols metalcraft
+click observe "Field–Rock Track" with lockpicking
+advance 12 180
+expect-state texts "what I want is to unlock and open the test door, and that is not this"
+
+# --- in the yard: it stands on the door, and so does metalcraft on what it wants there ---
+click area "Test Yard"
+wait
+expect-state where area=Test Yard
+expect-state symbols "Test Door" in "Test Yard" (way) by lockpicking
+expect-state symbols metalcraft
+quit

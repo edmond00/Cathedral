@@ -1,0 +1,74 @@
+# A conversation's log scrolls to its last line, and the replies standing there can be clicked.
+#
+# The log stands under the two portraits, and the history buffer measured how far it scrolls against
+# the panel's whole height instead (76 rows against the log's 45): the last 26 lines of a long
+# conversation could never be scrolled into view, and the replies were among them. The buffer now
+# measures against the window it was last drawn in.
+#
+# Two conversations in one visit, since they share one history: the first meets the brewer, the
+# second (strengthen_relationship, reached by having met him) is long enough to overflow the window.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --location-type test --location-id 0 --npc-static --start-area "Test Hall" --period noon --observe-only "brewer"
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+
+# The first conversation: meeting the brewer, won.
+strategy succeed
+goal meet_stranger
+click observe "brewer" with childhood_memory
+advance 12 180
+click think "brewer" with ripelore
+advance 12 180
+click means
+advance 12 180
+click act 0
+advance 12 180
+click continue
+advance 12 180
+wait mode Dialogue 60
+advance 20 180
+click option 2
+advance 20 180
+click option 0
+advance 20 180
+click continue
+advance 20 180
+click button
+wait mode LocationInteraction 60
+
+# The second: the brewer known now, a longer tree, under the first in the same history.
+goal strengthen_relationship
+click think "brewer" with ripelore
+advance 12 180
+click means
+advance 12 180
+click act strengthen
+advance 12 180
+click continue
+advance 12 180
+wait mode Dialogue 60
+advance 20 180
+expect-state dialogue-log lines=45 window=45 offset=3 max=3 end=yes last-shown=yes replies-shown=12/12
+
+# One reply more: the history outgrows the window (52 lines in 45 rows), and the view follows it to
+# the end, where the three new replies stand. Measured against the panel's height the end was 0,
+# the window stopped at line 45 and the replies (lines 49 to 51) could not be reached.
+click option 7
+advance 20 180
+expect-state dialogue-log lines=52 window=45 offset=10 max=10 end=yes last-shown=yes replies-shown=3/3
+
+# Scrolled back (a wheel step is three lines), the last line and the replies are out of sight;
+# scrolled down again, they are back.
+scroll up 4
+wait
+expect-state dialogue-log offset=0 max=10 end=no last-shown=no replies-shown=0/3
+scroll down 4
+wait
+expect-state dialogue-log offset=10 max=10 end=yes last-shown=yes replies-shown=3/3
+quit

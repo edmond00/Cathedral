@@ -21,11 +21,11 @@ goal stalk
 advance 12 180
 regions
 
-click observe "farmer"
-choose childhood_memory
+click observe "farmer" with childhood_memory
 advance 12 180
-click think "farmer"
-choose ripelore
+click think "farmer" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 

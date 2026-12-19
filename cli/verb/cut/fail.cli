@@ -35,18 +35,17 @@ goal slay
 advance 12 180
 regions
 
-click observe "chicken"
-choose childhood_memory
+click observe "chicken" with childhood_memory
 advance 12 180
-click think "chicken"
-choose ripelore
+click think "chicken" with ripelore
 advance 12 180
-click tool 0
+click means
+advance 12 180
+click tool
 regions
-choose 0
 advance 12 180
 regions
-click act 1
+click act slay
 advance 12 180
 click continue
 advance 12 180
@@ -63,17 +62,17 @@ regions
 # `strategy` is a preset consulted at every roll, so it is switched here rather than at the top.
 strategy fail-dice
 goal cut
-click think "chicken"
-choose ripelore
+click think "chicken" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 
-click tool 0
+click tool
 regions
-choose 0
 advance 12 180
 regions
-click act 1
+click act cut
 advance 12 180
 click continue
 advance 12 180

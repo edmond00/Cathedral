@@ -15,7 +15,8 @@ def _const(name):
     return float(re.search(r"public const (?:double|int) " + name + r"\s*=\s*([\d.]+);", _config).group(1))
 SAMPLING = dict(temperature=_const("Temperature"), top_k=int(_const("TopK")), top_p=_const("TopP"))
 SERVER_ARGS = ["--repeat-penalty", str(_const("RepeatPenalty")), "--frequency-penalty", str(_const("FrequencyPenalty")),
-               "--dry-multiplier", str(_const("DryMultiplier")), "--cache-type-k", "f16", "--cache-type-v", "f16"]
+               "--dry-multiplier", str(_const("DryMultiplier")), "--cache-type-k", "f16", "--cache-type-v", "f16",
+               "--reasoning", "off"]
 
 def start_server(threads=4, ctx=4096):
     exe = os.path.join(ROOT, "models", "llama-linux" if os.name != "nt" else "llama",

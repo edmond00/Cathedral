@@ -17,16 +17,13 @@ wait mode WorldView 60
 travel here
 wait mode LocationInteraction 60
 advance 12 180
-expect [KENRYC GREYGATE]
+expect [CYNEWULPH FAIRBOURNE]
 
-click observe "Test Rack"
-choose childhood_memory
+click observe "Test Rack" with childhood_memory
 advance 12 180
-click observe "Test Bell"
-choose childhood_memory
+click observe "Test Bell" with childhood_memory
 advance 12 180
-click speak "Test Bell" to Brindletail
-choose friendship
+click speak "Test Bell" to Brindletail with friendship
 advance 12 180
 expect-state trees speech
 
@@ -42,10 +39,15 @@ advance 12 120
 travel here
 wait mode LocationInteraction 120
 advance 12 180
-expect [KENRYC GREYGATE]
+expect [CYNEWULPH FAIRBOURNE]
 inspect symbols
 expect-state symbols click observe "Test Rack" in "Test Yard"
 expect-state symbols click observe "Test Bell" in "Test Yard"
+# A known thing's label is the mind that would look at it, and no more: not "the rack · <mind>".
+point observe "Test Rack"
+wait
+expect-state pointer-label ground=yellow
+expect-no-state pointer-label ·
 
 click member Brindletail
 wait

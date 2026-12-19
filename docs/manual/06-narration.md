@@ -5,12 +5,13 @@ the main mode of play, and it is where most of the rules of the earlier chapters
 
 **In short**
 
-1. A character in a place has a budget of **noetic points** (attention points) = ⌊encephalon score ÷ 2⌋ + 3; every observation, deliberation and attempted act costs 1 point, and a successful act refills the budget (§3).
-2. Every act passes through a chain of modi mentis: one observes, one thinks, one acts (§5).
-3. The die pool is the sum of the levels of the modi mentis in the chain, plus any implement; the act succeeds when the number of sixes reaches the difficulty (§5).
-4. An act of difficulty 0 is not rolled and always succeeds; a crime is never below difficulty 1 (§5).
-5. A failed act refills nothing, may bring a witness or an enemy down on the character, and always carries a penalty: a wound, the way lost, the hour wasted, or a lost noetic point (§7, §8).
-6. A place is rebuilt identically on every visit; only affinity, enmity, depletion and the dead are remembered (§9).
+1. A character in a place has a budget of **noetic points** (attention points) = ⌊encephalon score ÷ 2⌋ + 4; every observation, deliberation, means asked, implement reached for and roll costs 1 point, refused or not (one observation of something that has just come in is free), and a successful act refills the budget (§3).
+2. Every act passes through a chain of modi mentis: one observes, one thinks, one acts. Which one answers each step is decided by its fit, not by the player and not by chance (§5).
+3. A refusal is final for the visit: a thing refused is not observed again, and a means that refused is not asked again (§4, §5).
+4. The die pool is the sum of the levels of the modi mentis in the chain, plus any implement; the act succeeds when the number of sixes reaches the difficulty (§5).
+5. An act of difficulty 0 is not rolled and always succeeds; a crime is never below difficulty 1 (§5).
+6. A failed act refills nothing, may bring a witness or an enemy down on the character, and always carries a penalty: a wound, the way lost, the hour wasted, or a lost noetic point (§7, §8).
+7. A place is rebuilt identically on every visit; only affinity, enmity, depletion and the dead are remembered (§9).
 
 ## 1. Places and the point of view
 
@@ -36,24 +37,35 @@ time of day.
 6. A path runs only through public and wild ground. It never runs through a private area and never across a gate, so it is never a way around either.
 7. Each pair of areas 2 steps apart is joined by a path with a chance of 30 in 100; each pair 3 steps apart, with a chance of 15 in 100.
 8. No area has more than 2 paths, and some locations have none.
-9. The areas a path runs past are seen in passing, not stood in. Following a path makes the path a known way (below); it does not make the open ways it ran beside known.
+9. The areas a path runs past are passed, not stood in, and stay unknown. Following a path makes the path a known way (below); it does not make the open ways it ran beside known.
 
 ### Known ways
 
 1. A way is **known** once it has been used: the open way to a neighbouring area, or a door, stair, path, climb or crossing.
-2. Standing in 2 neighbouring areas does not make the way between them known. Each may have been reached by another way.
-3. Walking by known ways is not an act. It costs no noetic point and is not rolled.
-4. A character can walk to any area that known ways join to the area it stands in.
-5. Such a walk never passes a door locked against the character, and never steps from other ground into private ground. The only private rooms it can return to are those of the private ground the character already stands in.
-6. Every area on the way is judged as if the character stood in it, including the areas a path runs past.
-7. In the first area where an enemy or a witness would confront the character (§7), the walk stops. The character stands there confronted, and what it set out to do is dropped.
-8. No roll is made at such a stop. Only running away is rolled (§7).
-9. A way not yet used is still an act, at its own difficulty.
-10. When a way never used leads to an area already stood in, the act teaches how the place joins up instead of its usual modus mentis. With an enemy in sight, by night, and on private ground each teach their own. Otherwise it teaches the retracing of known ways, or, to a beast, the following of its own trail.
+2. An area is **known** once a member of the party has stood in it, and only then. Every other area is unknown, whatever has been seen of the way to it.
+3. An act that carries the character through other areas (following, stalking or tracking somebody, being led or presented somewhere) makes only the area it ends in known. The areas it passed through and the ways it walked stay unknown.
+4. Standing in 2 neighbouring areas does not make the way between them known. Each may have been reached by another way.
+5. Walking by known ways is not an act. It costs no noetic point and is not rolled.
+6. A character can walk to any known area that known ways join to the area it stands in. Such a walk enters no area that is not known.
+7. Such a walk never passes a door locked against the character, and never steps from other ground into private ground. The only private rooms it can return to are those of the private ground the character already stands in.
+8. Every area on the way is judged as if the character stood in it, including the areas a path runs past.
+9. In the first area where an enemy or a witness would confront the character (§7), the walk stops. The character stands there confronted, and what it set out to do is dropped.
+10. No roll is made at such a stop. Only running away is rolled (§7).
+11. A way not yet used is still an act, at its own difficulty.
+12. When a way never used leads to an area already stood in, the act teaches how the place joins up instead of its usual modus mentis. With an enemy in sight, by night, and on private ground each teach their own. Otherwise it teaches the retracing of known ways, or, to a beast, the following of its own trail.
+
+### Known hours
+
+1. A period of the day is **known** in an area once a member of the party has stood in that area at that period.
+2. In the area where it stands, a character can pass the time to any period known there. This is not an act: it costs no noetic point and is not rolled.
+3. It can only be done in the area the character stands in, and not while the character is confronted (§7).
+4. It is still a wait. The time passes through each period between, the people of the place move with it, and passing from night to dawn moves the calendar on by 1 day ([Chapter V §7](05-travel.md#7-the-calendar)).
+5. A wait in someone else's house stops at night, as any wait there does ([Chapter V §8](05-travel.md#8-the-periods-of-the-day)).
+6. A period not yet known in an area is reached only by an act that waits, or by a failure that wastes time.
 
 ### The mental map
 
-1. What is known of a place (the areas stood in, the ways used, the things and people observed) is the place's **mental map**.
+1. What is known of a place (the areas stood in, the ways used, the periods known in each area, the things and people observed) is the place's **mental map**.
 2. It lasts only as long as the map is remembered (see [Chapter IX §1](09-routines.md)).
 3. A forgotten place is unknown again: none of its ways are known, and nothing in it has a name.
 4. The areas stood in and the ways used are shared by the whole party. A member can walk by a way another member used.
@@ -93,37 +105,41 @@ one moment.
 ## 3. The visit and noetic points
 
 Narration is not divided into turns. For the whole visit, what a character has observed stays
-observed and what it has decided to do waits to be done. The limit is its budget of noetic points.
+observed and an act it has taken on waits to be rolled. The limit is its budget of noetic points.
 
 **Rules**
 
-1. The budget is the character's **noetic points** = ⌊encephalon score ÷ 2⌋ + 3. The encephalon is the brain region; its score is a region score ([Chapter I §6](01-anatomy.md#6-derived-values)).
+1. The budget is the character's **noetic points** = ⌊encephalon score ÷ 2⌋ + 4. The encephalon is the brain region; its score is a region score ([Chapter I §6](01-anatomy.md#6-derived-values)).
 2. Each member of a party has its own budget (§10).
-3. A successful act refills the whole budget of the character that performed it, at once.
-4. The budget is also refilled after a fight, a conversation, a trade or a spell of work, for every party member standing in the area where it took place.
-5. A failed act refills nothing.
-6. Reason for rule 5: a miss must cost something. If the budget were handed back, the next attempt would be free.
-7. Accepting an implement for an act costs nothing. It is part of an act already deliberated on, and charging for it would put acts that need an implement out of reach of a small budget.
-8. Attempting an act costs 1 noetic point, whatever comes of it. A successful act then refills the budget (rule 3), so only an attempt that does not succeed keeps its point spent.
-9. Reaching one act from nothing therefore takes 3 points: 1 to observe, 1 to deliberate, 1 to attempt. The smallest budget is 3, so every character can reach at least one act. Walking by known ways (§1) costs nothing.
-10. A character with no noetic point left can observe nothing, deliberate on nothing and attempt nothing, including the acts it had already decided on.
-11. It can only leave the place, or run away when it is confronted (§7).
-12. In a party, a member with no noetic point left cannot be played until its budget refills. When the member being played spends its last point, play passes to a member who still has one, a member standing in the same area first (§10).
-13. Leaving is blocked only by someone with a reason to stop the character: an enemy, or a confronting witness (§7).
-14. Nothing costs a noetic point in the two opening scenes of a run: the childhood recollection, and getting up after it.
+3. Every step in which a modus mentis is asked for something costs 1 noetic point. The steps are listed below.
+4. The point is spent whether the modus mentis accepts or refuses.
+5. Rolling an act costs 1 point too. The point is spent even when a rule of action refuses the act at the roll (§6).
+6. Reaching and rolling one act from nothing takes 4 points: 1 to observe, 1 to deliberate, 1 to ask a means (an acting modus mentis, §5) and 1 to roll. The smallest budget is 4, so every character can carry out at least one act.
+7. An act that requires an implement ([Chapter IV §7](04-items.md#7-implements)) takes a 5th point, to reach for the implement. A budget of 4 cannot carry out such an act from nothing.
+8. A successful act refills the whole budget of the character that performed it, at once.
+9. The budget is also refilled after a fight, a conversation, a trade or a spell of work, for every party member standing in the area where it took place.
+10. A failed act refills nothing.
+11. Reason for rule 10: a miss must cost something. If the budget were handed back, the next attempt would be free.
+12. A character with no noetic point left can observe nothing, deliberate on nothing, ask no means, reach for no implement, roll no act and speak of nothing to a companion.
+13. An act already accepted by a means waits until the budget refills.
+14. With no point left, the character can only leave the place, or run away when it is confronted (§7).
+15. In a party, a member with no noetic point left cannot be played until its budget refills. When the member being played reaches that state, play passes to a member who can still do something, a member standing in the same area first (§10).
+16. Leaving is blocked only by someone with a reason to stop the character: an enemy, or a confronting witness (§7).
+17. Nothing costs a noetic point in the two opening scenes of a run: the childhood recollection, and getting up after it.
+18. The look at the whole place (§5) costs nothing. Walking by known ways (§1) costs nothing. The observation of something that has just come into the area (§5) costs nothing.
 
 **Each of these costs 1 noetic point:**
 
-1. An observation, including the first of a visit (§5).
-2. A deliberation, with all its second thoughts (§5).
-3. A reconsideration (§5).
-4. An attempt at an act, whether it is refused by a rule of action (§6), judged implausible, failed or successful.
-5. An implement offered for an act and refused (see [Chapter IV §7](04-items.md#7-implements)). Only the refusal is charged: the cost is for reaching for the wrong thing, not for reaching.
-6. Speaking of a thing to a companion (§10).
+1. An observation, made or refused (§5), except the observation of something that has just come in.
+2. A deliberation (§5).
+3. A means asked to carry out an act, whatever it answers (§5).
+4. An implement reached for, accepted or refused (see [Chapter IV §7](04-items.md#7-implements)).
+5. Speaking of a thing to a companion (§10).
+6. Rolling an act, whatever comes of it (§5).
 
 | Encephalon score | 0 | 1 | 2 | 3 | 4 | 5 | 23 |
 |---|---|---|---|---|---|---|---|
-| Noetic points | 3 | 3 | 4 | 4 | 5 | 5 | 14 |
+| Noetic points | 4 | 4 | 5 | 5 | 6 | 6 | 15 |
 
 ## 4. What a visit keeps
 
@@ -133,7 +149,7 @@ Everything a character observes, decides and does in a place is kept for the who
 ### The three states of a thing
 
 1. To a given character, every thing in a place is unknown, known or observed.
-2. **Unknown**: only its kind is known (a person, an enemy or a thing) and the area it stands in, or the container that holds it (§5). A view of distant ground is a thing of the area it is seen from.
+2. **Unknown**: only its kind is known (a person, an enemy or a thing) and the area it stands in, or the container that holds it (§5). Which modus mentis would observe it is known too (§5). A view of distant ground is a thing of the area it is seen from.
 3. Kind and area are known for every area of the place, including areas never entered.
 4. **Known**: this character observed it on an earlier visit, or was told of it by a companion (§10), and the place is still remembered ([Chapter IX §1](09-routines.md)). It has its name, and can be observed by name. A thing known to one party member is not known to another.
 5. **Observed**: this character has observed it during this visit.
@@ -144,140 +160,190 @@ Everything a character observes, decides and does in a place is kept for the who
 
 ### The record
 
-1. Each observation, each deliberation with its refusals and second thoughts, and each act with its outcome is recorded under the thing it concerned, in the order it happened. It can be read again at any time.
-2. An act decided on and not yet attempted **waits**. It can be attempted at any later moment of the visit, as long as the world still allows it.
+1. Each observation, each deliberation, each means asked, each implement reached for and each act with its outcome is recorded under the thing it concerned, in the order it happened. Refusals are recorded too. The record can be read again at any time.
+2. An act a means has accepted and that has not yet been rolled **waits**. It can be rolled at any later moment of the visit, as long as the world still allows it.
 3. When the world no longer allows it (the thing was taken, the person went to bed, the way has been walked), the act lapses and is withdrawn.
 4. A person who moves keeps everything recorded about them, wherever they go in the place.
-5. A person who is killed is removed from the record. Their corpse enters it already observed, for every party member standing in the area (§11).
-6. Someone who comes because of a noise also enters the record already observed (§7). Anyone else who confronts the character does not: they must be observed like anything else.
+5. A person who is killed is removed from the record. Their corpse has just come into the area, and may be observed for free (§5, §11).
+6. Someone who comes because of a noise, or a householder who comes home to find the character, has just come in too (§5, §7). Anyone who confronts the character without coming in, such as an enemy already in the area the character enters, must be observed like anything else.
 
-### What has been offered as an act
+### What has been thought of
 
-1. An offered act is recorded as the actor sees it: this manner of acting, on this thing, together with the particular form it took where there are several (which trade was asked for, which third person one asked to be introduced to).
-2. An act is recorded only when it is actually offered, and no act is offered twice while it waits.
-3. Once the act has been attempted or has lapsed, it is removed, and can be decided on again.
-4. A goal chosen in deliberation that the acting modus mentis then refused was never offered, so it stays available. Asking again with a different modus mentis is exactly the move that ought to work.
-5. It stays available to every thinking modus mentis except the one that chose it. That one would choose the same goal again and meet the same refusal, so it is not offered that act again.
-6. A companion's modus mentis of the same name is a different mind and is not bound by rule 5.
+1. An act is recorded as thought of when the deliberation that produces it is made (§5): this manner of acting, on this thing, together with the particular form it took where there are several (which trade was asked for, which third person one asked to be introduced to).
+2. An act thought of is not offered for deliberation again while its thought stands.
+3. A thought ends when its act has been rolled, whether it succeeded or failed, or when its act lapses. An act that failed or lapsed can then be thought of again.
+4. An act that succeeded on a thing is not thought of again for that thing during the visit. The modus mentis goes on to the next act it is drawn to there. What is worth repeating is repeated as a routine ([Chapter IX](09-routines.md)).
+5. An act that opens a conversation counts as succeeded only when the conversation does.
+6. These acts can be thought of again after a success: moving, opening or unlocking a way, following or tracking somebody, waiting, asking to be led, attacking, waking a sleeper, and making peace with an enemy. So can any act that answers somebody confronting the character.
+7. An act whose means have all refused stays recorded as thought of. It is not thought of again during the visit.
+8. Each party member has its own record (§10). An act lost to one member can still be thought of by another.
 
-### An act refused once
+### What a refusal closes
 
-1. Before an act refused once is offered again, it is tested against the rules of choice that refuse outright (§6).
-2. If no acting modus mentis the body holds could carry it out under those rules (for example an examination when none of them has the Observation function), it is offered to no modus mentis.
-3. If some can, the next modus mentis that chooses it is offered only those as the means.
-4. The acting modus mentis chosen then gives only a degree of assent (§5); it may not refuse.
-
-### A mind that wanted nothing
-
-1. A thinking modus mentis may judge that nothing a thing offers is worth doing, and say so.
-2. Its judgement does not vary: asked about the same thing, it would give the same answer. So it is not asked about that thing again while the judgement stands.
-3. A thing can be declined this way only once. The next thinking modus mentis asked about it may not decline, and must choose one of the goals offered.
-4. Three other answers are treated the same way, and the modus mentis that gave one is not asked the same again: a will (§6) that finds no course through the thing; a modus mentis with nothing left to try on it; and a modus mentis that, reconsidering an act (§5), rejected it or found no other modus mentis to carry it out.
-5. A will's answer depends on the place as it stood. It is forgotten as soon as anything in the place changes.
-6. The other answers last until the budget refills.
-
-### When the budget refills
-
-1. Every refusal and every declining recorded since the budget was last full is forgotten when the budget refills (§3).
-2. Every modus mentis can then be asked again as if for the first time.
-3. Waiting acts are not affected.
+1. A refusal is final for the visit. Nothing refused is asked the same thing again.
+2. A thing the character's modus mentis refused to observe is not observed again by that character (§5).
+3. A means that refused an act is not asked again for that thought (§5).
+4. An implement refused for an act is not offered for that act again ([Chapter IV §7](04-items.md#7-implements)).
+5. An act refused when rolled cannot be rolled again (§6).
+6. Reason: the modus mentis asked was already the one that fitted best (§5). Asking again could only give the same answer.
+7. Refusals to observe are forgotten when the place is left. Refilling the budget (§3) brings nothing back.
+8. Waiting acts are not affected when the budget refills.
 
 ## 5. Observing, thinking and acting
 
 Every act is produced by a chain of modi mentis (learned habits of mind; see
-[Chapter II §1](02-memory.md#1-what-a-modus-mentis-is)): one with the Observation function picks
-something to look at, one with the Thinking function picks a goal, and one with the Action function
-carries it out.
+[Chapter II §1](02-memory.md#1-what-a-modus-mentis-is)): one with the Observation function observes
+a thing, one with the Thinking function thinks of an act, and one with the Action function carries
+it out. The player chooses what to observe, what to deliberate on and which means to ask. Which
+modus mentis answers is decided by fit.
+
+### Fit
+
+1. **Fit** is how well a modus mentis suits a thing, an act or a reply.
+2. It is worked out from fixed properties: the **leanings** of the modus mentis (what it is drawn to and what it is averse to; [Chapter II §1](02-memory.md#1-what-a-modus-mentis-is)), what the thing is about, and what the act is.
+3. No chance enters it. The same modus mentis, asked the same thing in the same situation, gives the same answer.
+4. An act's fit counts both its manner and the thing it is done to. A modus mentis drawn to herbs fits gathering a herb better than gathering a stone.
+5. A plain act (walking through a gap, picking a thing up) fits any modus mentis. An act such as a theft or a blow fits only a modus mentis that leans toward it.
+6. Fit is measured on one scale for every modus mentis. So the best fit a character has for a thing can still be a poor one, and a poor fit refuses.
+7. The rules of §6 and §7 rank above fit. A modus mentis that a rule bars ranks below every one that no rule bars, whatever its fit. A modus mentis that a rule sends toward a thing ranks above both.
+8. Between equal fits, the modus mentis of higher level ranks first.
+
+### Pairing
+
+1. Every thing that can be observed is **paired** with 1 observing modus mentis of the character: the one that will observe it.
+2. Pairing is worked out for the things of one area together, and for the contents of one container together, in 3 steps.
+3. Step 1: each thing takes the modus mentis that fits it best. One modus mentis can take several things.
+4. Step 2: a modus mentis left with nothing takes a thing from a modus mentis paired with 2 or more, when it fits that thing well and no rule ranks it below the holder.
+5. Reason for step 2: variety. The fit it requires is higher than the fit needed to observe, so it never brings about a refusal.
+6. Step 3: a will (§6) with a course through the place takes the thing its course begins on, in the area where the character stands, whichever modus mentis held it.
+7. The pairing of a thing is known before the thing is observed.
+8. The player chooses which thing to observe, never which modus mentis observes it.
+9. A character with no observing modus mentis can observe nothing.
 
 ### Observation
 
-1. To observe is to ask an observing modus mentis to observe 1 thing of a given kind in a given area.
-2. The modus mentis chooses which thing, among the things of that kind in that area that the character has neither observed nor knows (§4).
-3. It describes what it finds, and that thing is then observed.
-4. A known thing is asked for by name, and no other is chosen in its place.
-5. A way is asked for by the 2 areas it joins: the open way between them, a door, a stair, a path, a climb or a crossing. The modus mentis does not choose among the ways out of an area.
-6. When 2 or more ways that the character neither knows nor has observed join the same 2 areas, the modus mentis chooses which of them to observe. A way that is known, or the only one between its 2 areas, is asked for by itself.
+1. To observe a thing is to ask its paired modus mentis to observe it. It costs 1 noetic point.
+2. The modus mentis describes what it finds, and the thing is then observed.
+3. An unknown thing shows only its kind and its area (§4). Each unknown thing is chosen separately and has its own pairing.
+4. A known thing is chosen by name.
+5. A way is chosen by the 2 areas it joins: the open way between them, a door, a stair, a path, a climb or a crossing.
+6. When 2 or more ways join the same 2 areas, each is observed separately and has its own pairing.
 7. A way is the same way from both its ends. It is observed once, from the end the character stands at.
-8. Nothing is described of the area as a whole, and nothing is observed unasked. Arriving in a place observes nothing.
-9. Observing needs presence. The character first walks to the area by known ways (§1), and cannot observe what it cannot reach that way.
+8. Nothing is observed unasked, except 1 thing that has just come into the area (below). Arriving in a place observes no thing; the area as a whole is described for free instead (below).
+9. Observing needs presence. Only a thing in the area where the character stands can be observed. A thing in any other area, visited or not, can be observed only after the character has walked there (§1).
 
-### Declining to observe
+### The look at the whole place
 
-1. A modus mentis asked to observe may answer that nothing of that kind there draws it, that nothing a container holds does, or that the named thing does not. This is **declining**.
-2. Declining costs 1 noetic point, like an observation, and is recorded (§4).
-3. The modus mentis that declined is not asked the same again.
-4. A question can be declined only once. The next modus mentis asked about the same kind in the same area, the same container's contents, the ways between the same 2 areas, or the same thing, may not decline and must observe something.
-5. Reason for rule 4: if each could decline in turn, a thing in plain view could go unobserved for a whole visit.
-6. A character with only 1 observing modus mentis cannot ask again about what that one declined until the budget refills (§4).
-7. A will turning away from what does not begin its course (§6) is part of what a will is, not this declining, and does not use it up. The will is not asked the same again until the place changes, and a modus mentis asked after it may still decline.
-8. No modus mentis declines in the two opening scenes of a run: the childhood recollection, and getting up after it.
+1. The first time the played character stands in an area at a period of the day during a visit, the area as a whole is described.
+2. This happens on arrival, on first entering another area, when the period changes, and when play passes to a member standing in an area not yet described at that period in this visit.
+3. The description is made by 1 observing modus mentis of the character, drawn at random among those it can use. A will is drawn only when the character has no other observing modus mentis.
+4. It costs no noetic point and is not an observation: no thing in the area becomes observed or known, and nothing is added to the record (§4).
+5. An area is described at most once per period of the day in one visit.
+6. In the childhood recollection nothing is described. In getting up after it, the description is of waking under the tree.
+
+### Something that comes in
+
+Something can come into the area where a character stands during a visit. One such thing is
+observed at once, for free.
+
+1. Something **comes in** when a body falls in the area, when someone comes because of a noise (§7), when a householder comes home at nightfall to find the character (§7), or when the period of the day changes and someone's day brings them into the area.
+2. Nobody comes in when a visit begins. Whoever is there at arrival was already there.
+3. Once the act or the change of period that brought it is settled, and after the look at the whole place if there is one, the played character observes 1 thing that has come in.
+4. That observation costs no noetic point.
+5. It is made by the thing's paired modus mentis (§5), the one that would observe it if chosen.
+6. That modus mentis does not refuse, whatever its fit. Reason: what walks in or falls in front of a character is seen whether a modus mentis cares for it or not.
+7. The description says why the thing is there: it has just fallen, it came looking, it came to see what the noise was, it came home, or it has just come in.
+8. Only 1 thing is observed this way. When several come in together, the order is: an enemy; then someone who came because of the character (a noise, a householder); then someone brought by the period; then a corpse. Among equals, the first to come in is observed.
+9. The others stay unknown. They are observed like anything else, for 1 noetic point.
+10. Only the played character observes it, and only in the area where it stands. Other party members observe it like anything else.
+11. A thing this character has already observed, or refused to observe, during the visit is not observed again this way. Neither is a thing whose paired modus mentis is broken (§6).
+12. It is an observation like any other: the thing becomes observed, it is recorded (§4), and its modus mentis counts in a roll made on it.
+13. When the played character has no noetic point left, the observation is still made before play passes to another member (§3).
+
+### Refusing to observe
+
+1. The paired modus mentis refuses to observe a thing when its fit for the thing is too poor.
+2. It also refuses when it is broken (§6).
+3. A refusal costs 1 noetic point, like an observation, and is recorded (§4).
+4. A thing refused is not observed again by that character for the rest of the visit, by any of its modi mentis.
+5. Refilling the budget does not change this. It ends only when the place is left.
+6. Reason for rule 4: the modus mentis asked was already the best fit the character had.
+7. Another party member has its own pairings and its own record (§10), and can still observe the thing.
+8. A way is observed by any modus mentis that is not averse to what the way is about.
+9. A modus mentis with the Speaking function never refuses to observe a person (§6).
+10. A will never refuses to observe the thing its course begins on (§6).
+11. No modus mentis refuses in the two opening scenes of a run: the childhood recollection, and getting up after it.
 
 ### Contents
 
 1. A thing that holds 2 or more different things reveals how many when it is observed, and nothing else about them: each is unknown (§4).
-2. To observe one is to ask an observing modus mentis to observe 1 thing the container holds. The modus mentis chooses which, among those the character has not observed, and each observation costs its own noetic point.
-3. Deliberation on the container is offered every act its contents allow, as well as its own.
-4. Deliberation on one of its contents is offered only that content's acts.
+2. Each thing held is paired and observed like a thing of an area, and each observation costs its own noetic point.
+3. Deliberation on the container covers every act its contents allow, as well as its own.
+4. Deliberation on one of its contents covers only that content's acts.
 
 ### Deliberation
 
-1. A thinking modus mentis is asked what to want, among the acts the observed thing allows as the world now stands.
-2. Left out of that list: acts already waiting; acts this modus mentis already chose and saw refused; acts refused once that no acting modus mentis held can carry out (§4).
-3. Deliberation needs no presence: an observed thing can be deliberated on from anywhere in the place.
-4. A thing is offered for deliberation only while it allows some act.
-5. Its moral level and whether it speaks narrow the list before it is asked (§6).
-6. Its answer is a goal, and the goal produces the act.
+1. Each act an observed thing allows, as the world now stands, goes to the thinking modus mentis that fits it best. The 3 steps of pairing apply, and in step 3 a will takes the acts that begin its shortest courses (§6).
+2. An act whose best thinking modus mentis fits it too poorly is not offered at all. A thinking modus mentis never refuses.
+3. An act already thought of is not offered while its thought stands (§4).
+4. The thing offers 1 deliberation for each thinking modus mentis that has at least 1 act this way.
+5. Which modus mentis would deliberate is known beforehand. Which act it thinks of is learned only when the deliberation is made.
+6. A deliberation costs 1 noetic point. The modus mentis thinks of 1 act: of the acts that went to it, the one it ranks first.
+7. Its other acts stay for a later deliberation.
+8. Deliberation needs no presence: an observed thing can be deliberated on from anywhere in the place.
+9. A thing offers no deliberation while no thinking modus mentis would think of any act it allows.
+10. The moral level of a thinking modus mentis, and whether it speaks, decide which acts it may think of (§6, §7).
+11. A broken thinking modus mentis thinks of nothing (§6).
+12. The thought names the act, and offers the means that may carry it out (below).
 
-### Execution
+### Means
 
-1. An act is attempted where its object is. The character first walks there by known ways, and if the walk is stopped (§1) the act is not attempted.
-2. An acting modus mentis is asked whether it is willing, and how willingly.
-3. Its answer is one of three **degrees of assent**, or a refusal. The table gives the effect.
-4. A refusal cancels the act outright.
-5. Its moral level may settle the answer before it is asked: a high one refuses a crime, a low one may not refuse a crime (§7).
-6. One that has the Speaking function may not refuse a conversation (§6).
+A **means** is an acting modus mentis asked to carry out the act of a thought.
 
-| Answer | Effect on difficulty |
+1. A thought offers the 3 acting modi mentis that rank first for its act: by the rules first, then by fit (above). A character with fewer has fewer means.
+2. For a conversation, only the acting modi mentis that speak are candidates, where any is held (§6).
+3. Asking a means costs 1 noetic point, whatever it answers.
+4. Its answer is one of three **degrees of assent**, or a refusal. The answer follows from its fit for the act, and the table gives the effect.
+5. A means is eager only when the modus mentis itself leans strongly toward the act. A plain act makes no means eager.
+6. A means that a rule bars (§6, §7) refuses when asked, and gives the rule as its reason.
+7. A means that a rule forbids to refuse (§6, §7) is reluctant at worst.
+8. An accepted act waits (§4), at the difficulty its degree of assent gives it (below). An act that requires an implement does not wait yet: see below.
+9. A means is asked once. A means that refused is not asked again for that thought.
+10. The other means of the thought can still be asked, whether or not one has accepted.
+11. If every means of a thought refuses, the act is lost for the visit: it is not offered for deliberation again (§4).
+
+| Answer | Effect |
 |---|---|
-| Eager | −1 |
-| Willing | 0 |
-| Reluctant | +1 |
-| Refuses | The act is cancelled |
+| Eager | The act waits, at difficulty −1 |
+| Willing | The act waits, at its own difficulty |
+| Reluctant | The act waits, at difficulty +1 |
+| Refuses | No act; this means is not asked again |
 
-### Second thoughts
+### Implements beside an act
 
-1. When a thinking modus mentis's proposal comes to nothing, the same modus mentis may take it up again.
-2. How many times depends on its **readiness to doubt** ([Chapter II §1](02-memory.md#1-what-a-modus-mentis-is)): never at low, once at medium, twice at high.
-3. A proposal comes to nothing when the acting modus mentis refuses it, or when it is doubted (below).
-4. Each refusal is shown, and the thinking modus mentis acknowledges it before deliberating again.
-5. A refused goal is taken up again at once if another acting modus mentis not yet tried for it is one no rule of choice forbids. For a conversation, this must be a speaking one, where any is held.
-6. The act is then carried out by one of those, which is not asked whether it would rather not (as in §4), and the thinking ends on an act.
-7. If no such acting modus mentis exists, the goal is struck off and the thinking modus mentis deliberates on another.
-8. When nothing remains, the thinking ends and says so.
-9. Only a refusal given before an act is offered leads to new deliberation. The rules of action (§6) judge the act when it is attempted; a witness in sight or an enemy in the area is a reason the attempt fails, not a reason to think again.
-10. The whole chain is one deliberation and costs 1 noetic point.
+1. Beside a waiting act stand up to 3 of the implements the character carries: those best fitted to the act ([Chapter IV §7](04-items.md#7-implements)).
+2. Reaching for one costs 1 noetic point, whether it is accepted or refused.
+3. An accepted implement gives a second waiting act, combined with the implement. The plain act still waits beside it.
+4. A refused implement is not offered for that act again.
 
-### Doubt
+### Acts that require an implement
 
-1. A thinking modus mentis of medium or high readiness to doubt may be doubted; one of low readiness never is.
-2. While a further deliberation remains, the reasoning ends on a question: hold to the proposal or not. It is answered before the acting modus mentis is asked.
-3. Not holding to it strikes off the goal itself, for every acting modus mentis at once. The doubt is about the end, not the means.
-4. The thinking modus mentis then deliberates again on another goal.
-5. Either answer is given in the thinking modus mentis's voice.
-6. Not holding to it uses up a further deliberation, as a refusal does; holding to it uses none.
-7. No doubt is offered on the last deliberation, which would otherwise end the thinking on nothing.
+1. Some acts cannot be done bare-handed, such as felling a tree, digging or opening a lock.
+2. A means that accepts such an act refuses it at once instead, and names the implement the work takes. It costs the usual 1 noetic point.
+3. No bare-handed act waits. The act is held in that refusal.
+4. Up to 3 of the implements carried stand beside the refusal, chosen as for any act (above).
+5. Reaching for one costs 1 noetic point. The same means answers.
+6. An implement that serves gives the act, combined with it, as a waiting act. It is rolled like any other.
+7. An implement that does not serve gives a second refusal, with the reason. It is not offered for that act again.
+8. A character who carries nothing fit for the work has no way to do the act.
+9. Once the act combined with an implement has been rolled, or is no longer possible, the refusal offers no more implements.
 
-### Reconsideration
+### Rolling an act
 
-1. A waiting act may be thought over again by a thinking modus mentis the player chooses, for 1 noetic point.
-2. That modus mentis may hold to the act or reject it, but proposes no other.
-3. A will holds to an act of its own course and to no other.
-4. Holding to it, it gives the act to an acting modus mentis other than the one that offered it.
-5. The new one must be one that no rule of choice forbids and no rule of action (§6) would refuse when the act is attempted. So an act that a witness in sight or an enemy in the area would forbid passes to a discreet modus mentis, where one is held.
-6. The new acting modus mentis does not decline it.
-7. The new act replaces the old. The old act stays in the record and may no longer be attempted.
-8. If the thinking modus mentis rejects the act, or no other acting modus mentis could carry it out, the act offered before stands unchanged.
-9. Reconsideration is not offered in the two opening scenes of a run, whose one act has one means.
+1. A waiting act is rolled where its object is. The character first walks there by known ways, and if the walk is stopped (§1) the act is not rolled.
+2. Rolling costs 1 noetic point (§3).
+3. The rules of action (§6) are checked again at the roll, against the situation as it then is. An act refused there cannot be rolled again.
+4. Once an act has been rolled, its thought ends, and the act can be thought of again (§4).
 
 ### The die pool
 
@@ -292,7 +358,7 @@ carries it out.
 
 1. The **difficulty** is the number of sixes required, from 0 to 10.
 2. It is the difficulty of that manner of acting on that thing, adjusted by the acting modus mentis's degree of assent (−1 eager, +1 reluctant).
-3. Acts of difficulty 0 are not rolled: they cast no dice and succeed. They never fail and never draw the consequences of failure (§8).
+3. Acts of difficulty 0 are not rolled: they cast no dice and succeed, once no rule of action refuses them (§6). They never fail and never draw the consequences of failure (§8).
 4. Some acts are difficulty 0 by nature: opening a door that is not fastened, going up or down a stair, sitting to let the hour pass, and going over to a person to speak.
 5. Going over to speak includes introducing oneself, proposing a trade, asking for work, the use of a workshop or an introduction, or simply talking. What is at stake there lies in the conversation that follows ([Chapter VII](07-social.md)).
 6. An act of difficulty 1 carried out by an eager modus mentis falls to 0 and is not rolled either.
@@ -328,31 +394,32 @@ sixes, so it cannot succeed with this chain. With an eager acting modus mentis i
 A run opens on two scenes before any place: the childhood recollection, then getting up.
 
 1. The childhood recollection begins with the character observing itself. This observation says what the character has lost, the knowledge of who it is, and reveals the fragments of the first memory, as a container reveals its contents (above).
-2. Each memory holds a few fragments. A fragment has no name until it is observed, and which fragment is observed is the observing modus mentis's choice, as for any contents.
+2. Each memory holds a few fragments. A fragment has no name until it is observed. Each is paired and observed like any contents.
 3. Remembering a fragment is an act of difficulty 0: it is not rolled and always succeeds. It ends that memory and opens the next, whose fragments are revealed by the fragment just remembered.
 4. A memory that has ended cannot be returned to. Its other fragments can no longer be observed, deliberated on or remembered, and an act still waiting on one of them is withdrawn. What was written about them can still be read.
-5. A will (§6) is not asked to observe or to deliberate in the childhood recollection. Any other observing or thinking modus mentis may be.
+5. A will (§6) neither observes nor deliberates in the childhood recollection. Any other observing or thinking modus mentis may.
 6. When getting up, the character itself is one of the things present, and is observed like any other.
-7. Observed, it reveals 3 sensations, as a container reveals its contents (above). A sensation has no name until it is observed, and the observing modus mentis chooses which.
+7. Observed, it reveals 3 sensations, as a container reveals its contents (above). A sensation has no name until it is observed.
 8. Only a sensation allows an act, and the act is getting up. The other things present can be observed and nothing more.
-9. Getting up is always difficulty 1, whatever the acting modus mentis's degree of assent. A failure has no penalty, and the act can be decided on again.
-10. Nothing in either scene costs a noetic point (§3).
+9. Getting up is always difficulty 1, whatever the acting modus mentis's degree of assent. A failure has no penalty, and the act can be thought of again.
+10. Nothing in either scene costs a noetic point (§3), and no modus mentis refuses there: every step asked is taken.
 
 ## 6. Rules of action and rules of choice
 
-Two separate sets of rules stand between a body and an act. **Rules of action** stop an act that
-was chosen; **rules of choice** keep an act from being offered in the first place.
+Two sets of rules rank above fit (§5). **Rules of action** judge an act against the situation it is
+done in; **rules of choice** judge a modus mentis against an act.
 
 ### Rules of action
 
-1. A rule of action judges an act already chosen, at the moment it is attempted.
-2. It **rejects** the act and gives the reason in the acting modus mentis's own voice. The attempt's **1 noetic point stays spent** (§3).
-3. These rules are about circumstance: someone is watching, the door needs a key, there is nowhere left to put a log.
-4. The rules are checked in the order of the table, and the first that applies gives the refusal.
-5. The broken-modus-mentis rule comes first because it alone is about the body, not the circumstance. A character told that a witness is watching will try another way; one told the arm is ruined will not. Its refusal names the failed parts and the wounds behind them.
-6. Under the missing-implement rule the act stays standing. The refusal says what was wanted, that bare hands cannot do it, and which implement is missing.
-7. That act may then be taken up again only with an implement combined, never bare-handed a second time.
-8. Only when nothing combinable is carried is it closed like any other refused act.
+1. A rule of action judges an act carried out by a given means, in the situation as it stands.
+2. These rules are about circumstance: someone is watching, the door needs a key, there is nowhere left to put a log.
+3. They are checked twice: when the means of a thought are ranked and asked (§5), and again when the act is rolled.
+4. A means that a rule of action would stop ranks below every means it would not stop. Asked all the same, it refuses, and gives the reason in its own voice. The asking costs its 1 noetic point (§3).
+5. At the roll, the rules are checked against the situation as it then is: a witness may have walked in since the means accepted.
+6. An act refused at the roll still costs the 1 noetic point of the roll, and cannot be rolled again (§4).
+7. The rules are checked in the order of the table, and the first that applies gives the refusal.
+8. The broken-modus-mentis rule comes first because it alone is about the body, not the circumstance. A character told that a witness is watching will try another way; one told the arm is ruined will not. Its refusal names the failed parts and the wounds behind them.
+9. The missing-implement rule does not make a means refuse. The act is accepted and waits, but it cannot be rolled until an implement has been accepted for it (§5).
 
 | Order | Rule | Refuses when |
 |---|---|---|
@@ -369,76 +436,78 @@ was chosen; **rules of choice** keep an act from being offered in the first plac
 
 ### Broken modi mentis
 
-1. A broken modus mentis is still offered for observing, deliberating and acting, and then refused. It is not hidden.
+1. A broken modus mentis is not hidden. As an observer or as a means it ranks below every modus mentis that is not broken, and it refuses when asked, for the 1 noetic point of the asking.
 2. Reason for rule 1: the refusal is what tells the player about the injury. Removing it silently would take modi mentis away with no account of where they went.
-3. Speech is the exception. A reply in a conversation is written as a thing said, with no room for a refusal, so a broken speaking modus mentis is passed over instead.
-4. When the last speaking modus mentis is passed over, the damaged-tongue rule answers for it. It asks two questions: whether there is a voice, and whether any modus mentis is left able to use it.
+3. A broken thinking modus mentis thinks of nothing, and offers no deliberation.
+4. Speech is another exception. A reply in a conversation is written as a thing said, with no room for a refusal, so a broken speaking modus mentis is passed over instead.
+5. When the last speaking modus mentis is passed over, the damaged-tongue rule answers for it. It asks two questions: whether there is a voice, and whether any modus mentis is left able to use it.
 
 ### Rules of choice
 
-1. A rule of choice narrows what is *offered*.
-2. It **withholds** silently and **costs nothing**, because nothing was refused.
-3. These rules are about character: "that never occurred to me".
-4. Practical difference: an act blocked by a rule of action was attempted and stopped, and the attempt is paid for; an act withheld by a rule of choice was never attempted.
+1. A rule of choice judges a modus mentis against an act. These rules are about character: "that never occurred to me".
+2. For a thinking modus mentis, a rule of choice **withholds**: the act is not one this modus mentis may think of. Nothing is refused and nothing is spent.
+3. A rule of choice can also **send** a thinking modus mentis toward certain acts. It then thinks only of those, and ranks ahead of other thinking modi mentis for them (§5).
+4. For a means, a rule of choice **bars** it or forbids it to refuse.
+5. A barred means ranks below every means that is not barred, and refuses when asked. Asking it costs 1 noetic point like any means.
+6. A means forbidden to refuse an act ranks ahead of the others for it, and is reluctant at worst.
 
 ### The senses need an observing modus mentis
 
-1. In a body of the human anatomy, a thinking modus mentis without the Observation function is never offered any of the four senses as a goal: to examine, to contemplate, to listen or to smell.
-2. A beast is not under rule 1: each of its thinking modi mentis is offered the senses, which are most of what a beast can do.
-3. On the acting side the rule is narrower and holds for every anatomy: an acting modus mentis without the Observation function, chosen to carry out an examination, refuses at once without being asked. The refusal says it would act rather than stand and observe.
-4. The other three senses are carried out by whichever acting modus mentis is chosen.
+1. In a body of the human anatomy, a thinking modus mentis without the Observation function never thinks of any of the four senses: to examine, to contemplate, to listen or to smell.
+2. A beast is not under rule 1: each of its thinking modi mentis may think of the senses, which are most of what a beast can do.
+3. On the acting side the rule is narrower and holds for every anatomy: an acting modus mentis without the Observation function is barred from an examination. Asked, it refuses, and says it would act rather than stand and observe.
+4. The other three senses are carried out by any means.
 
 ### Principle refuses a crime early
 
-1. An acting modus mentis of high moral level chosen to carry out a crime refuses at once, without being asked, while the act is still being deliberated.
-2. No act is offered, and no point is spent on an attempt.
-3. The refusal is recorded like any other (§4): the same thinking modus mentis is not offered that goal again, and another that chooses it is offered as means only those that would not refuse.
+1. An acting modus mentis of high moral level is barred from a crime (§7).
+2. It ranks below every means that is not barred. Asked all the same, it refuses, and says the act is against its principles.
+3. So a crime is normally refused when the means is asked, not at the roll.
 
 ### Speech turns toward people
 
 A modus mentis with the Speaking function puts conversation first, at every step of the chain it
 takes part in.
 
-1. Observing, it does not decline (§5) when the thing it is asked to observe is a person.
-2. Thinking, when the observed thing allows any conversation, only the conversations are offered.
+1. Observing, it ranks ahead of other modi mentis for a person, and never refuses to observe one (§5).
+2. Thinking, when the observed thing allows any conversation, it thinks only of the conversations.
 3. Exception to rule 2: a low-moral thinking modus mentis already narrowed to crimes (§7) keeps the crimes, because its moral level is applied first.
-4. When the goal is a conversation, only the acting modi mentis that speak are offered as means, if any is held.
-5. A speaking acting modus mentis cannot refuse a conversation, though it may be reluctant.
+4. When the act is a conversation, only the acting modi mentis that speak are candidates for its means, if any is held.
+5. A speaking means cannot refuse a conversation. It is reluctant at worst.
 6. A rule of action that forbids the conversation itself (a hostile listener, a tongue with nothing left to say) still applies.
 7. Where nobody can be spoken to, none of this narrows anything.
 
 ### A will follows its own course
 
 A **will** is a modus mentis that wants a few particular kinds of act (see
-[Chapter II §7](02-memory.md#7-what-the-modi-mentis-are-for)). Its **course** is the shortest series
-of acts from where the body stands to an act of a kind it wants.
+[Chapter II §7](02-memory.md#7-what-the-modi-mentis-are-for)). For each of its wants it has one
+**course**: the shortest series of acts to an act of that want, from any area the character can walk
+to by known ways (§1). Walking by known ways is not an act, so it is no step of a course.
 
-1. At every step of the chain, a will attends only to the first act of such a course. If several courses are equally short, any of their first acts will do.
-2. In what it says, a person on its course is named the way the narration names them elsewhere.
-3. Asked to observe a named thing, it does so if the thing allows that first act. Otherwise it declines, naming the act that would begin the course.
-4. Asked to observe one of a kind, it observes the first thing of that kind that allows that first act, and none where none does.
-5. Deliberating, it is less strict. Its candidates are the acts the thing allows that begin a course to what it wants of at most 3 acts, the wanted act included, or of no more acts than the shortest course the place offers, however long.
-6. It is offered only the candidate with the shortest course. Where several courses are equally short, it chooses among their first acts itself.
-7. An act already waiting is not a candidate (§4). So a second deliberation on the same thing takes the next course through it, within the same limits. With none left, the will proposes nothing and lets the thing go.
-8. On a thing that allows no candidate, it proposes nothing and says only what it wants.
-9. A will is never doubted, because its goal is set by its course.
-10. A will is of medium readiness, so it tries again once, and only with another means for an act on its way.
-11. In both observing and deliberating, it gives its course as its reason.
-12. Where no course exists within the place, it declines in both and says that only leaving offers what it wants.
-13. A will that has the Action function is its own means for the act it wants and is not asked how willingly: it is eager, and the difficulty falls by 1.
-14. An act on its way is carried out by whichever means is chosen for it, like any goal.
-15. A will cannot refuse an act that would be its candidate. A rule of action, which judges circumstance and not character, still can.
+1. Each want has one course. If several courses to the same want are equally short, only one of them is kept.
+2. A course begins in the area from which its want is fewest acts away. Between areas equally near, one is chosen once, by a fixed rule, whichever of them the character stands in.
+3. At every step of the chain, a will attends only to the first act of one of its courses, and only in the area where that course begins.
+4. So a will with one want is offered in one area of the place at most. A will with several wants may be offered in several areas, one course each.
+5. The courses are worked out again whenever the place changes: after every act, at every change of the hour, after every walk and whenever another party member is played.
+6. In what it says, a person on its course is named the way the narration names them elsewhere.
+7. Observing, a will is paired with one thing only (§5) for each of its courses that begins in the area where the character stands: the thing that allows the course's first act, if the character has neither observed nor been refused it.
+8. It observes that thing without refusing, and gives its course as its reason.
+9. Deliberating, its candidates are the first acts of its courses that begin in the area where the character stands and on the thing deliberated on. It takes them ahead of any other thinking modus mentis.
+10. An act already thought of is not a candidate (§4). A course stays the same until the place changes, so a second deliberation on the same thing offers the will nothing.
+11. When two wills want the same act, the one whose course is shorter thinks of it. Between courses equally short, the will that fits the act best thinks of it.
+12. On a thing that begins none of its courses, a will offers no deliberation.
+13. Where no course exists within the place, a will is paired with nothing and offers no deliberation. Only leaving offers what it wants.
+14. In deliberating, as in observing, it gives its course as its reason.
+15. A will that has the Action function is a means for the act it wants. It ranks ahead of other means for it and is always eager: the difficulty falls by 1.
+16. No rule of choice bars a will from an act of its own course, and it never refuses one. For an act on the way to what it wants, it is reluctant at worst.
+17. A rule of action, which judges circumstance and not character, can still stop it.
+18. The means for an act on its way are ranked like any act's, the will among the candidates.
 
-### A visit made for one want
-
-1. From the world map, a will may be sent to look for one of its wants among the places in range.
-2. The places are examined in order of the cost of the road to each, nearest first.
-3. The first place in which a course to that want exists from the place's entrance, at the hour of arrival, is proposed as the destination.
-4. A visit reached by that journey is made for that want. While it lasts, the will works out its course to that want alone, however long: the course it observes by, and the things it will observe.
-5. Deliberating, it first takes a course through the thing to that want, whatever its length.
-6. Only where the thing allows no such course are its other wants candidates, and then only by a course of at most 3 acts.
-7. Where no course to the wanted act remains in the place (the thing is done, or gone), the will works from all its wants again.
-8. Any other visit, including a later visit to the same place, follows the rules of the previous subsection.
+Example: a will to pick a lock has one want, the locked door off the yard. The character stands in the
+field and has never been to the yard. The course is to go to the yard, then to unlock the door: it
+begins in the field, and the will is paired there with the way to the yard. Once the character has
+walked to the yard and back, the way is known, the course is the one act of unlocking, and it begins
+in the yard. In the field the will is now paired with nothing.
 
 ## 7. Crime and being seen
 
@@ -496,11 +565,11 @@ both the thinking and the acting modus mentis.
 
 | | A thinking modus mentis | An acting modus mentis |
 |---|---|---|
-| **High** | Crimes are removed from its list of goals. Removing every goal is a valid result. | Refuses a crime at once, unasked, before the act is offered. |
-| **Low** | If any goal on offer is a crime, only the crimes are offered, and it may not decline them all: it chooses one. | Cannot refuse: it is not given the option to decline. |
+| **High** | It never thinks of a crime. | Barred from a crime: it ranks below every means that is not barred, and refuses when asked. |
+| **Low** | If the thing allows any crime, it thinks only of the crimes, and ranks ahead of other thinking modi mentis for them. | Never refuses a crime: it ranks ahead of other means for it, and is reluctant at worst. |
 
 1. Medium moral level changes nothing.
-2. Both columns are needed because the goal and the means are two separate choices: a principled modus mentis may still be chosen to carry out a goal another modus mentis chose.
+2. Both columns are needed because the thought and the means are two separate steps: a principled modus mentis may still stand among the means of an act another modus mentis thought of.
 
 ### Being seen: two questions
 
@@ -514,12 +583,12 @@ same building, or the same stretch of open ground; a door is a gate, not a wall)
 **May the character act at all?**
 
 1. This is judged on raw proximity by the rules of action (§6).
-2. Someone in the same area blocks a crime by a modus mentis that is not discreet.
+2. Someone in the same area blocks a crime by a modus mentis that is not discreet. Such a means ranks below a discreet one and refuses when asked (§6).
 3. A discreet modus mentis may always attempt. That permission is all that discretion buys at close range.
 4. The acts that answer a confronting witness (below) are exempt: done to the one already watching, they leave nobody else to be caught by.
-5. A discreet modus mentis may not decline an act that only its discretion permits here: a crime in sight of a witness, any act other than facing the threat while an enemy is in the area, any act other than answering a confronting witness.
-6. It may be reluctant to do such an act, but may not refuse it, unless principle refuses it first (§6).
-7. Out of everybody's sight, it declines like any other modus mentis.
+5. A discreet modus mentis never refuses an act that only its discretion permits here: a crime in sight of a witness, any act other than facing the threat while an enemy is in the area, any act other than answering a confronting witness.
+6. It ranks ahead of other means for such an act and is reluctant at worst, unless principle bars it (§6).
+7. Out of everybody's sight, it answers by its fit like any other modus mentis.
 
 **What does failing cost?**
 
@@ -535,7 +604,7 @@ same building, or the same stretch of open ground; a door is a gate, not a wall)
 
 1. The Audio level is an approach, not a verdict. Nothing is said yet. The cost is that someone now stands in the area, having come because of the character, and that is a confrontation (below).
 2. Being heard is announced as a consequence of the failed act.
-3. The one who came enters the record of every party member in that area, already observed (§4): an enemy as the one who came looking, a witness as the one who came to see what the noise was.
+3. The one who came has just come into the area (§5): the played character observes them for free, an enemy as the one who came looking, a witness as the one who came to see what the noise was. Other party members in that area observe them like anything else.
 
 ### Under threat, and confronted
 
@@ -554,20 +623,22 @@ Two kinds of presence in the area restrict the character, and they work alike on
 ### While confronted
 
 1. While an enemy or a confronting witness stands over a character, that character cannot walk away. It can observe and deliberate only on what stands in the area where it is.
-2. The one confronting it is observed like anything else, for 1 noetic point (§3), before it can be deliberated on. An observation of their kind in that area is of them first.
-3. A thinking modus mentis is offered only the acts the presence permits (above). This is a rule of choice: the other acts are withheld silently, and cost nothing. It does not apply while the character holds a discreet acting modus mentis, which alone could attempt them.
-4. A thing that affords none of the acts still offered cannot be deliberated on while the confrontation lasts. It can still be observed.
+2. The one confronting it is observed like anything else, for 1 noetic point (§3), before it can be deliberated on. One who has just come in (a noise, a householder, the period) is observed for free instead (§5).
+3. A thinking modus mentis thinks only of the acts the presence permits (above). This is a rule of choice: the other acts are withheld, and cost nothing. It does not apply while the character holds a discreet acting modus mentis, which alone could attempt them.
+4. A thing that allows none of the acts still permitted cannot be deliberated on while the confrontation lasts. It can still be observed.
 5. The character cannot speak to a companion (§10).
-6. Acts it had already decided on, in the area where it stands, still wait and can still be attempted, each for 1 noetic point (§3). They are judged by the rules above.
+6. Acts already waiting, in the area where it stands, still wait and can still be rolled, for 1 noetic point each (§3). They are judged by the rules above.
 7. Someone asleep confronts nobody and witnesses nothing.
 8. Party members standing in other areas are not confronted. They do nothing while the confrontation lasts (§10).
 
 ### Leaving
 
 1. A place is left the way it was entered: by its one entrance, which lies beyond the area the place was entered by.
-2. Leaving means walking there: from the current area, back along known ways, to that area and out.
-3. Every party member leaves, each from where it stands. Members standing together go together.
-4. The departure is a walk like any other (§1): a member who would be confronted on the way is stopped there. The party is then split between those already out and those still inside.
+2. Leaving means walking there: from the current area, back along known ways and through known areas only, to that area and out.
+3. Where no chain of known ways reaches that area, the walk takes any open way between two areas already stood in, and passes through no other area.
+4. Where even those do not join up, the member leaves at once, passing through no other area.
+5. Every party member leaves, each from where it stands. Members standing together go together.
+6. The departure is a walk like any other (§1): a member who would be confronted on the way is stopped there. The party is then split between those already out and those still inside.
 
 ### Running away
 
@@ -584,7 +655,7 @@ Two kinds of presence in the area restrict the character, and they work alike on
 
 ### Found waiting
 
-1. A householder who comes home at nightfall to find the character waiting in their house (see [Chapter V §8](05-travel.md#8-the-periods-of-the-day)) confronts the character like any witness.
+1. A householder who comes home at nightfall to find the character waiting in their house (see [Chapter V §8](05-travel.md#8-the-periods-of-the-day)) confronts the character like any witness. They have just come in, and are observed for free (§5).
 2. The same three ways open the conversation: a failed act in front of them, a failed runaway, or going up to explain oneself.
 3. This conversation is not the one a crime opens. It asks why the character is still there and whether they are to be kept for the night.
 4. Every rolled check in it uses the hardest difficulty ladder ([Chapter VII §2](07-social.md#2-the-conversation)).
@@ -615,7 +686,7 @@ A failed act costs three things, in this order.
 | A wound | Attempts that can hurt the one making them | A wound, dated with the day so that it can heal. |
 | The way lost | Acts that find a way: walking, following a path or a quarry, setting out for a distant view | The visit ends with the act; the party stands again in open country, outside the place. |
 | The hour wasted | Hard and slow acts: a climb, a swim, a crossing, a labour | The period of the day advances by 1, with everything that follows from that. |
-| The thread lost | Acts that risk nothing else: the senses, speech, waiting | 1 noetic point lost beyond the one already spent. Since a failure does not refill the budget, it stays lost until an act succeeds. |
+| The thread lost | Acts that risk nothing else: the senses, speech, waiting | 1 noetic point lost. Since a failure does not refill the budget, it stays lost until an act succeeds. |
 
 ### Penalties that cannot apply
 
@@ -671,11 +742,12 @@ its own record.
 ### Speaking to a companion
 
 1. A member with a speaking modus mentis may speak of a thing it has observed to a companion standing in the same area, or in an area joined to it by an open way or by a connector other than a view.
-2. It costs the speaker 1 noetic point.
+2. It costs the speaker 1 noetic point. Of the speaker's speaking modi mentis, the one that fits the thing best speaks (§5), one that is not broken first.
 3. What was said is recorded under the thing in the speaker's record.
 4. The thing enters the listener's record as observed, with those words in place of an observation of its own. The listener deliberates on it from what it was told.
 5. The thing is also known to the listener from then on (§4), on later visits as on this one. Reason: a thing one member observed is otherwise unknown to every other member.
 6. Speaking does not change which member is played.
+7. A member speaks of a given thing to a given companion once per visit. Reason: the listener already holds what was said.
 
 ### Fights and changes to the party
 
@@ -696,11 +768,12 @@ a place to enter.
 1. A corpse's contents are its harvestable parts, offered as the corpse's own acts. One observation of the body offers everything that can be cut from it.
 2. Identical parts form a single goal, and each cutting removes one.
 3. A body yields between 4 and 8 parts.
-4. Reason for rule 3: fewer than 4 does not repay the cost of getting them (a killing, a blade, and a noetic point for every attempt). More than 8 is more than one observation can offer and more than can be carried away.
+4. Reason for rule 3: fewer than 4 does not repay the cost of getting them (a killing, a blade, and the noetic points each cutting takes). More than 8 is more than one observation can offer and more than can be carried away.
 5. Duplicates count toward the 8 but not toward the goals. A body with 3 cuts of meat offers one cutting act that can be done 3 times.
 6. Creatures differ in which parts and how many of each, never in what the parts are called. The same flesh and bone come from every body; a bear gives 8 where a smaller beast gives 4.
 7. A creature small enough to be taken in the hand, rather than killed, yields 2 or 3 parts, all given at once when it is taken.
 8. Crushing such a creature leaves nothing.
+9. A corpse can also be examined, contemplated or smelled. These acts need no blade and take nothing from it. A corpse cannot be listened to.
 
 ### Humans and companions
 
@@ -718,9 +791,10 @@ a place to enter.
 
 ### When a corpse appears
 
-1. A corpse needs no observation. It enters the record of every party member standing in the area, already observed (§4), and can be deliberated on at once.
-2. Several bodies enter in the order they fell.
-3. No modus mentis observed it, so a roll made on it counts only the modi mentis that deliberate and act.
+1. A corpse has just come into the area (§5). Once the killing is settled, the played character standing there observes it for free, with its paired modus mentis, and can deliberate on it at once.
+2. When several bodies fall together, only 1 is observed this way: the first to fall. The others are observed like anything else.
+3. A person who comes in at the same time is observed first, and the corpse is then observed like anything else (§5).
+4. The modus mentis that observed it counts in a roll made on it, as after any observation.
 
 ## Terms
 
@@ -732,37 +806,43 @@ a place to enter.
 | Confronting witness | A witness in the area with a reason to stop the character: drawn by a heard crime, or on private ground. |
 | Connector | A door, stair, cliff, crossing, path or the like that joins areas. |
 | Consequence | The change in the world that follows an act, and its report. |
-| Course | A will's shortest series of acts to an act it wants. |
-| Degree of assent | An acting modus mentis's answer: eager (−1 difficulty), willing (0), reluctant (+1). |
+| Course | A will's shortest series of acts to an act of one of its wants, from any area reached by known ways; one per want, offered only in the area where it begins. |
+| Degree of assent | A means's answer when it accepts: eager (−1 difficulty), willing (0), reluctant (+1). |
 | Die pool | The dice rolled for an act: the sum of the chain's modus mentis levels plus any implement's level. |
 | Difficulty | The number of sixes an act needs, 0 to 10. |
 | Discreet | Said of a modus mentis that acts quietly: it may act in sight of others, and cannot be heard through a wall. |
 | Emotion modus mentis | A modus mentis with the Emotion function, which answers an act's outcome with a sentiment. |
 | Effective proximity | Proximity after discretion is applied; decides what a failure costs. |
 | Encephalon | The brain region; its score sets the noetic points. |
-| Declining | An observing modus mentis's answer that nothing asked for draws it; costs 1 noetic point, and each question can be declined once. |
+| Fit | How well a modus mentis suits a thing, an act or a reply; worked out from fixed properties, never by chance. |
+| Look at the whole place | The free description of an area, once per area and period of the day in a visit; it observes no thing. |
 | Location | A place on the world map, made of areas. |
+| Known area | An area a member of the party has stood in. Every other area is unknown. |
+| Known hour | A period of the day a member of the party has stood through in an area; the time can be passed to it there for free. |
 | Known thing | A thing a character observed on an earlier visit, or was told of, in a place still remembered; it has its name for that character only. |
-| Known way | A way already used; walking by known ways is free and is not an act. |
-| Mental map | What is known of a place: areas stood in, ways used, things and people observed. |
+| Known way | A way already used; walking by known ways, through known areas, is free and is not an act. |
+| Leanings | What a modus mentis is drawn to and averse to; fixed, and what fit is worked out from. |
+| Means | An acting modus mentis asked to carry out the act of a thought; a thought offers up to 3. |
+| Mental map | What is known of a place: areas stood in, ways used, periods known in each area, things and people observed. |
 | Moral level | Low, medium or high; decides how a modus mentis treats crimes. |
-| Noetic points | A character's attention budget in a place: ⌊encephalon score ÷ 2⌋ + 3. Observing, deliberating and attempting each cost 1; a successful act refills it. |
+| Noetic points | A character's attention budget in a place: ⌊encephalon score ÷ 2⌋ + 4. Observing, deliberating, asking a means, reaching for an implement and rolling each cost 1; a successful act refills it. |
 | Observed thing | A thing this character has observed during this visit; only an observed thing can be deliberated on. |
+| Pairing | The observing modus mentis that will observe a given thing: its best fit, known before the thing is observed. |
 | Path | A shortcut across open ground to an area 2 or 3 steps away, followed as one act of difficulty 2. |
 | Penalty | The cost every failure carries: a wound, the way lost, the hour wasted, or the thread lost. |
 | Play | An act done for its own sake, whose details come from the thing played with. |
 | Point of interest | A thing in an area that can be observed and acted on. |
 | Point of view | Where the acting body stands and the period of the day. |
-| Readiness to doubt | Low, medium or high; how often a thinking modus mentis may try again and whether it may be doubted. |
-| Record | Everything one character has observed, decided and done in a place, kept for the visit. |
-| Rule of action | A rule that rejects a chosen act when attempted; the attempt's noetic point stays spent. |
-| Rule of choice | A rule that silently withholds an act from being offered, at no cost. |
+| Record | Everything one character has observed, thought of and done in a place, kept for the visit. |
+| Rule of action | A rule that judges an act against the situation; it makes a means refuse when asked, and closes an act when rolled. |
+| Rule of choice | A rule that judges a modus mentis against an act: it withholds the act from a thinking modus mentis, or bars a means, which then refuses when asked. |
 | Runaway | Leaving while an enemy or confronting witness is present: a roll of the runaway dice, needing 1 six. |
 | Section | A building, or a stretch of open ground; the reach of hearing. |
+| Something that comes in | A body that falls, or a person who walks into the area during a visit; 1 is observed for free by the played character. |
 | Tenure | Who the ground belongs to: private, protected, public or wild. |
 | Trespass | Any act done on private ground. |
-| Waiting act | An act decided on and not yet attempted; it can be attempted later in the visit while the world allows it. |
-| Will | A modus mentis that wants a few particular kinds of act and works toward them by its course. |
+| Waiting act | An act a means has accepted and that is not yet rolled; it can be rolled later in the visit, for 1 noetic point, while the world allows it. |
+| Will | A modus mentis that wants a few particular kinds of act and works toward each by its course. |
 
 ---
 

@@ -33,7 +33,7 @@ public abstract class SceneFactory
     public Scene Build(int locationId)
     {
         var rng   = CreateSeededRandom(locationId);
-        var scene = new Scene { ArrivalPeriod = ArrivalPeriodFor(locationId) };
+        var scene = new Scene { ArrivalPeriod = ArrivalPeriodFor(locationId), Cover = Cover };
 
         // Hand the location's persistent stores to the scene before anything is built: the departed
         // list is read a few lines down, and depletion is read as items are placed.
@@ -53,9 +53,67 @@ public abstract class SceneFactory
         MergeDuplicateNamedPois(scene);
         AssignStableKeys(scene);
         AssignDepletionKeys(scene);
+        DescribeSurround(scene, locationId);
         WriteSceneToLog(scene, locationId);
 
         return scene;
+    }
+
+    // ── What the pictures are drawn against ─────────────────────────────────
+
+    /// <summary>
+    /// The country this location's pictures stand in: what their far relief is made of. By default the
+    /// world's biome at the cell; a factory that knows better says so (a forced biome, a wild factory
+    /// that is its own country).
+    /// </summary>
+    protected virtual AreaArt.Terrain ArtTerrainFor(int locationId) => TerrainOf(History.WorldSites.BiomeAt(locationId));
+
+    /// <summary>The great thing this location is built round, as its outdoor pictures show it on the skyline.</summary>
+    protected virtual AreaArt.Landmark ArtLandmark => AreaArt.Landmark.None;
+
+    /// <summary>For a ruin, what its stones were.</summary>
+    protected virtual AreaArt.Landmark ArtWas => AreaArt.Landmark.None;
+
+    /// <summary>
+    /// The sections that are the landmark, for how near it is to each area: a great building's own
+    /// section. Null: every interior section (the houses of a village, a farm's buildings). Empty: the
+    /// landmark is the whole place (a ruin, a ring of stones), in sight everywhere and near nowhere.
+    /// </summary>
+    protected virtual List<Section>? ArtLandmarkSections(Scene scene) => null;
+
+    /// <summary>A biome key of <c>BiomeDatabase</c> as the pictures read it.</summary>
+    protected static AreaArt.Terrain TerrainOf(string? biome) => biome switch
+    {
+        null => AreaArt.Terrain.Unknown,
+        "plain" => AreaArt.Terrain.Plain,
+        "forest" => AreaArt.Terrain.Forest,
+        "mountain" => AreaArt.Terrain.Mountain,
+        "peak" => AreaArt.Terrain.Peak,
+        "coast" or "sea" or "ocean" => AreaArt.Terrain.Coast,
+        Glyph.Microworld.BiomeDatabase.HotSteppe => AreaArt.Terrain.HotSteppe,
+        Glyph.Microworld.BiomeDatabase.Desert => AreaArt.Terrain.Desert,
+        Glyph.Microworld.BiomeDatabase.Jungle => AreaArt.Terrain.Jungle,
+        Glyph.Microworld.BiomeDatabase.Canyon => AreaArt.Terrain.Canyon,
+        Glyph.Microworld.BiomeDatabase.SeaIce => AreaArt.Terrain.SeaIce,
+        Glyph.Microworld.BiomeDatabase.Glacier => AreaArt.Terrain.Glacier,
+        Glyph.Microworld.BiomeDatabase.Snowfield => AreaArt.Terrain.Snowfield,
+        Glyph.Microworld.BiomeDatabase.ColdSteppe => AreaArt.Terrain.ColdSteppe,
+        _ => AreaArt.Terrain.Unknown,
+    };
+
+    /// <summary>
+    /// Fills <see cref="Scene.Surround"/> from the factory's account of itself, then
+    /// <see cref="Scene.AreaSurrounds"/> with what is particular to each area. Last but the log, so
+    /// every point of interest the factory places is already standing.
+    /// </summary>
+    private void DescribeSurround(Scene scene, int locationId)
+    {
+        var terrain = ArtTerrainFor(locationId);
+        bool sea = terrain is AreaArt.Terrain.Coast or AreaArt.Terrain.SeaIce
+                   || scene.AllAreas.Any(a => a is QuayArea or DockArea or ShipyardArea or FishmarketArea or ShoreArea
+                                                or BeachArea or ShingleArea or HeadlandArea or EstuaryArea or MudflatArea or SaltmarshArea);
+        scene.Surround = new AreaArt.Surround { Terrain = terrain, Landmark = ArtLandmark, Was = ArtWas, Sea = sea };
+        scene.AreaSurrounds = AreaArt.AreaPictures.Describe(scene, locationId, ArtLandmarkSections(scene));
     }
 
     /// <summary>
@@ -269,6 +327,14 @@ public abstract class SceneFactory
     protected virtual bool LaysPaths => true;
 
     /// <summary>
+    /// What grows over the country this factory's places stand in. The area pictures draw a pond,
+    /// a stream or a riverbank by its kind alone, and that kind is shared between the open country
+    /// and the woods; a forest or a jungle says so here, and its places' pictures are closed by
+    /// trees. Open unless a factory says otherwise.
+    /// </summary>
+    public virtual Cathedral.Game.AreaArt.Cover Cover => Cathedral.Game.AreaArt.Cover.Open;
+
+    /// <summary>
     /// The generator paths are drawn from: the location id alone, and a stream of its own. Drawing them
     /// from the build generator would shift every person and item built after the sections — and
     /// whether a location has a path would then change who lives there.
@@ -447,7 +513,7 @@ public abstract class SceneFactory
 
             // Named by the kind, never the individual: a beast is "the triceratops" to the player
             // (NpcLabelResolver), and tracks named after its generated name ("Torntread Tracks") told
-            // the player a name nobody gave and told the choice judge nothing at all. Shallow
+            // the player a name nobody gave. Shallow
             // wildlife is already named by its kind. Two of a kind in one area leave one sign.
             string kind = npc.Entity is Npc.NpcEntity named ? named.SpeciesName : npc.Entity.DisplayName;
             string species = kind.ToLowerInvariant();

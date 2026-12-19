@@ -35,7 +35,6 @@ public abstract class BodyPartItem : Item
     public override ItemSize      Size           => ItemSize.Small;
     public override WeightClass   Weight         => WeightClass.Insignificant;
     public override List<ItemTag> Tags           => new() { ItemTag.Pelt };
-    public override CoinType      PriceCoin      => CoinType.Copper;
 }
 
 /// <summary>
@@ -53,7 +52,6 @@ public abstract class OffalItem : ConsumableItem
     public override ItemSize       Size           => ItemSize.Small;
     public override WeightClass    Weight         => WeightClass.Light;
     public override List<ItemTag>  Tags           => new() { ItemTag.Foodstuff };
-    public override CoinType       PriceCoin      => CoinType.Copper;
     public override ConsumableType ConsumableType => ConsumableType.Food;
     public override bool           IsHard         => true;
 }
@@ -331,7 +329,6 @@ public sealed class Grub : ConsumableItem
     public override int UsageLevel => 1;
     public override ItemSize Size => ItemSize.Small;
     public override WeightClass Weight => WeightClass.Insignificant;
-    public override CoinType PriceCoin => CoinType.Copper;
     public override ConsumableType ConsumableType => ConsumableType.Food;
     protected override HumorRichness Richness => HumorRichness.Modest;
     protected override HumorRecipe Recipe => new HumorRecipe()

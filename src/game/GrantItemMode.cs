@@ -27,6 +27,15 @@ public static class GrantItemMode
     public static IReadOnlyList<string> ItemIds { get; set; } = Array.Empty<string>();
 
     /// <summary>
+    /// <c>--empty-pack</c>: take every item of the random starting kit away (see
+    /// <see cref="EmptyIfActive"/>), so a
+    /// script knows exactly what the body carries. What a test of "carries nothing a trader buys"
+    /// needs: a trader buys anything of the materials of their trade, and a random kit nearly always
+    /// holds something one of them takes. Inert unless passed.
+    /// </summary>
+    public static bool EmptyPack { get; set; }
+
+    /// <summary>
     /// Grants the requested items to <paramref name="protagonist"/>. Call immediately after creating
     /// one, beside <see cref="WeaponsMode.ApplyIfActive"/>.
     /// </summary>
@@ -60,6 +69,20 @@ public static class GrantItemMode
         Console.ForegroundColor = ConsoleColor.Yellow;
         Console.WriteLine($"*** --grant-item: protagonist starts with {string.Join(", ", granted)} ***");
         Console.ResetColor();
+    }
+
+    /// <summary>
+    /// <c>--empty-pack</c>, applied once <c>--skip-childhood</c> has dealt its random kit: everything
+    /// carried is taken away and the <c>--grant-item</c> list handed over again, so the pack holds
+    /// exactly what the script named.
+    /// </summary>
+    public static void EmptyIfActive(Protagonist protagonist)
+    {
+        if (!EmptyPack) return;
+        foreach (var item in protagonist.GetAllItems().ToList())
+            protagonist.RemoveItem(item);
+        Console.WriteLine("*** --empty-pack: the starting kit was taken away ***");
+        ApplyIfActive(protagonist);
     }
 
     /// <summary>

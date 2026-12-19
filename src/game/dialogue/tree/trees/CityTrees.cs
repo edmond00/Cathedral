@@ -6,6 +6,7 @@ using Cathedral.Game.Npc;
 using Cathedral.Game.Npc.Archetypes;
 
 namespace Cathedral.Game.Dialogue.Tree.Trees;
+using static Cathedral.Game.Narrative.Fit.Aspect;
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  The conversations of a dense city's trades and streets: ordering something made of a craftsman,
@@ -62,7 +63,7 @@ public class CommissionWorkTree : DialogueTree
                     "I take the order and promise them something unique in an eleven-day.",
                     "Everyone says that until they see the price. Come back with the money first.",
                     "I tell them to come back with the money first.",
-                    typeof(AppraisalModusMentis), typeof(LargesseModusMentis))),
+                    typeof(AppraisalModusMentis), typeof(LargesseModusMentis))).As((Wealth, 3), (Trade, 2), (Pride, 1)),
 
             new PlayerOption("fine_praise", "praise their work instead of answering",
                 "I have seen your work. Nobody else in this town comes close.",
@@ -72,7 +73,7 @@ public class CommissionWorkTree : DialogueTree
                     "I agree, and take the order at a fair price for someone with an eye.",
                     "Flattery does not buy leather. Or cloth. Or anything else.",
                     "I tell them flattery buys nothing.",
-                    typeof(FlatteryModusMentis), typeof(HallmarkModusMentis))));
+                    typeof(FlatteryModusMentis), typeof(HallmarkModusMentis))).As((Charm, 3), (Craft, 2)));
 
     private static readonly NpcLineNode ForCheap = new(
         nodeId:          "cheap_pressed",
@@ -88,7 +89,7 @@ public class CommissionWorkTree : DialogueTree
                     "I promise it for tomorrow, though it will not last.",
                     "I do not make rubbish, even for travellers. Try the market.",
                     "I tell them I do not make rubbish and to try the market.",
-                    typeof(ImpatienceModusMentis), typeof(WayfaringModusMentis))),
+                    typeof(ImpatienceModusMentis), typeof(WayfaringModusMentis))).As((Passage, 3), (Trade, 2)),
 
             new PlayerOption("cheap_good", "say good, I will wait",
                 "Good. I can wait.",
@@ -98,7 +99,7 @@ public class CommissionWorkTree : DialogueTree
                     "I take the order and promise it right, whenever it is ready.",
                     "Patience does not pay my rent. It will cost more than you think.",
                     "I tell them patience does not pay the rent.",
-                    typeof(PatienceModusMentis), typeof(ThriftModusMentis))));
+                    typeof(PatienceModusMentis), typeof(ThriftModusMentis))).As((Stillness, 3), (Craft, 2)));
 
     private static readonly NpcLineNode ForMend = new(
         nodeId:          "mend_pressed",
@@ -114,7 +115,7 @@ public class CommissionWorkTree : DialogueTree
                     "I agree it is honest wear and promise to mend it better than new.",
                     "The road did not do this. Someone took a knife to it. Take it elsewhere.",
                     "I tell them a knife did that, not the road, and send them elsewhere.",
-                    typeof(WearReadingModusMentis), typeof(WayfaringModusMentis))),
+                    typeof(WearReadingModusMentis), typeof(WayfaringModusMentis))).As((Passage, 3), (Past, 1)),
 
             new PlayerOption("mend_self", "admit I tried to mend it myself",
                 "I did. I tried to fix it myself.",
@@ -124,7 +125,7 @@ public class CommissionWorkTree : DialogueTree
                     "I take it, and tell them to watch how it is done.",
                     "Then you have ruined it. There is nothing left to mend.",
                     "I tell them they have ruined it past mending.",
-                    typeof(HumilityModusMentis), typeof(JourneymanEyeModusMentis))));
+                    typeof(HumilityModusMentis), typeof(JourneymanEyeModusMentis))).As((Candor, 3), (Craft, 2)));
 
     private static readonly NpcLineNode Approach = new(
         nodeId:          "approach",
@@ -135,17 +136,17 @@ public class CommissionWorkTree : DialogueTree
         new PlayerOption("for_fine", "ask for their very best work",
             "I want the best thing you can make.",
             "I ask them for the best thing they can make.",
-            ForFine),
+            ForFine).As((Craft, 3), (Beauty, 2)),
 
         new PlayerOption("for_cheap", "ask for something plain and cheap",
             "Something plain. Cheap. It only has to serve.",
             "I ask them for something plain and cheap that only has to serve.",
-            ForCheap),
+            ForCheap).As((Trade, 3), (Craft, 2)),
 
         new PlayerOption("for_mend", "hold out something worn for mending",
             "Can you mend this?",
             "I hold out something worn and ask whether they can mend it.",
-            ForMend));
+            ForMend).As((Inquiry, 3), (Craft, 2)));
 
     public override NpcLineNode EntryNode => Approach;
 
@@ -201,7 +202,7 @@ public class AskRemedyTree : DialogueTree
                     "I tell them it is nothing broken and give them a salve.",
                     "If you will not tell me where it hurts, I cannot help you.",
                     "I tell them I cannot help if they will not say where it hurts.",
-                    typeof(ClenchedGritModusMentis), typeof(BonesettingModusMentis))),
+                    typeof(ClenchedGritModusMentis), typeof(BonesettingModusMentis))).As((Body, 3), (Stillness, 2), (Pride, 1)),
 
             new PlayerOption("pain_describe", "describe the pain exactly",
                 "Sharp, here, when I lift. Dull the rest of the time.",
@@ -211,7 +212,7 @@ public class AskRemedyTree : DialogueTree
                     "I tell them it is the sinew and what to do for it.",
                     "That could be a dozen things. Come back when it is worse.",
                     "I tell them it could be anything and to come back when it is worse.",
-                    typeof(DiagnosisModusMentis), typeof(AnatomyLoreModusMentis))));
+                    typeof(DiagnosisModusMentis), typeof(AnatomyLoreModusMentis))).As((Candor, 3), (Body, 2), (Remedy, 1)));
 
     private static readonly NpcLineNode ForFever = new(
         nodeId:          "fever_pressed",
@@ -227,7 +228,7 @@ public class AskRemedyTree : DialogueTree
                     "I name the bad well and give them a powder.",
                     "Then I do not know what it is. Pray, and keep warm.",
                     "I tell them I do not know, and to pray and keep warm.",
-                    typeof(TaintSenseModusMentis), typeof(PhysicModusMentis))),
+                    typeof(TaintSenseModusMentis), typeof(PhysicModusMentis))).As((Water, 3), (Candor, 2)),
 
             new PlayerOption("fever_ale", "admit to a great deal of ale",
                 "Ale. A lot of ale.",
@@ -237,7 +238,7 @@ public class AskRemedyTree : DialogueTree
                     "I tell them to drink less and give them something for the bile.",
                     "I do not treat drunkards. Sleep it off.",
                     "I tell them I do not treat drunkards.",
-                    typeof(ContinenceModusMentis), typeof(ApothecaryNoseModusMentis))));
+                    typeof(ContinenceModusMentis), typeof(ApothecaryNoseModusMentis))).As((Candor, 3), (Drink, 2)));
 
     private static readonly NpcLineNode ForTooth = new(
         nodeId:          "tooth_pressed",
@@ -253,7 +254,7 @@ public class AskRemedyTree : DialogueTree
                     "I pull the tooth in one go.",
                     "You are shaking too much. Come back tomorrow, sober and brave.",
                     "I tell them they are shaking too much and to come back tomorrow.",
-                    typeof(IronNervesModusMentis), typeof(ToothDrawingModusMentis))),
+                    typeof(IronNervesModusMentis), typeof(ToothDrawingModusMentis))).As((Body, 3), (Remedy, 2), (Danger, 1)),
 
             new PlayerOption("tooth_salve", "ask for something to dull it instead",
                 "Is there not something to dull it instead?",
@@ -263,7 +264,7 @@ public class AskRemedyTree : DialogueTree
                     "I give them clove oil and tell them they will be back.",
                     "Nothing dulls a tooth like that. It comes out or you suffer.",
                     "I tell them nothing will dull it.",
-                    typeof(HerbloreModusMentis), typeof(SelfPreservationModusMentis))));
+                    typeof(HerbloreModusMentis), typeof(SelfPreservationModusMentis))).As((Plea, 3), (Remedy, 2)));
 
     private static readonly NpcLineNode Approach = new(
         nodeId:          "approach",
@@ -274,17 +275,17 @@ public class AskRemedyTree : DialogueTree
         new PlayerOption("for_pain", "complain of an ache that will not go",
             "It hurts. Here. It will not go away.",
             "I tell them of an ache that will not go away.",
-            ForPain),
+            ForPain).As((Body, 3), (Candor, 2)),
 
         new PlayerOption("for_fever", "complain of fever and sweats",
             "Fever. I sweat at night and shiver all day.",
             "I tell them of fever and night sweats.",
-            ForFever),
+            ForFever).As((Body, 3), (Remedy, 2)),
 
         new PlayerOption("for_tooth", "point at a throbbing tooth",
             "This tooth. It is killing me.",
             "I point at a throbbing tooth.",
-            ForTooth));
+            ForTooth).As((Body, 3), (Rot, 2)));
 
     public override NpcLineNode EntryNode => Approach;
 
@@ -339,7 +340,7 @@ public class GiveAlmsTree : DialogueTree
                     "I tell them a little of how I came to this.",
                     "That is my business, friend. The coin is enough.",
                     "I tell them how I came to this is my business.",
-                    typeof(EmpathyModusMentis), typeof(CondolenceModusMentis))),
+                    typeof(EmpathyModusMentis), typeof(CondolenceModusMentis))).As((Inquiry, 3), (Past, 2), (Outcast, 1)),
 
             new PlayerOption("pity_pray", "ask them to pray for me in return",
                 "Pray for me, then. I need it.",
@@ -349,7 +350,7 @@ public class GiveAlmsTree : DialogueTree
                     "I promise to pray for them every night.",
                     "The gods do not listen to beggars. Spend your coin on a priest.",
                     "I tell them the gods do not listen to beggars.",
-                    typeof(PietyModusMentis), typeof(HumilityModusMentis))));
+                    typeof(PietyModusMentis), typeof(HumilityModusMentis))).As((Plea, 3), (Sacred, 2)));
 
     private static readonly NpcLineNode ForNews = new(
         nodeId:          "news_pressed",
@@ -365,7 +366,7 @@ public class GiveAlmsTree : DialogueTree
                     "I tell them about three riders at dawn and the watch looking away.",
                     "I see nothing. A beggar sees nothing. Good day.",
                     "I tell them a beggar sees nothing.",
-                    typeof(StreetwiseModusMentis), typeof(VigilanceModusMentis))),
+                    typeof(StreetwiseModusMentis), typeof(VigilanceModusMentis))).As((Inquiry, 3), (Passage, 2)),
 
             new PlayerOption("news_house", "ask what goes on in the great houses",
                 "What goes on in the merchants' houses?",
@@ -375,7 +376,7 @@ public class GiveAlmsTree : DialogueTree
                     "I tell them the counting house has sent away its clerks.",
                     "For one coin? Come back with five.",
                     "I tell them to come back with more money.",
-                    typeof(EavesdroppingModusMentis), typeof(IntrigueModusMentis))));
+                    typeof(EavesdroppingModusMentis), typeof(IntrigueModusMentis))).As((Inquiry, 3), (Secret, 2), (Trade, 1)));
 
     private static readonly NpcLineNode ForBread = new(
         nodeId:          "bread_pressed",
@@ -391,7 +392,7 @@ public class GiveAlmsTree : DialogueTree
                     "I thank them for sitting with me, the first in a round.",
                     "People are looking at you. Go on, before they think you are one of us.",
                     "I tell them to go before people think they are one of us.",
-                    typeof(FellowFeelingModusMentis), typeof(TrenchermanModusMentis))),
+                    typeof(FellowFeelingModusMentis), typeof(TrenchermanModusMentis))).As((Comfort, 3), (Food, 2), (Outcast, 1)),
 
             new PlayerOption("bread_advice", "tell them where they could find work",
                 "The porters are hiring at the gate. You could carry.",
@@ -401,7 +402,7 @@ public class GiveAlmsTree : DialogueTree
                     "I thank them for thinking I could still work.",
                     "With this back? Look at me. Keep your advice.",
                     "I tell them to keep their advice.",
-                    typeof(EnterpriseModusMentis), typeof(HardLaborModusMentis))));
+                    typeof(EnterpriseModusMentis), typeof(HardLaborModusMentis))).As((Candor, 3), (Might, 2)));
 
     private static readonly NpcLineNode Approach = new(
         nodeId:          "approach",
@@ -412,17 +413,17 @@ public class GiveAlmsTree : DialogueTree
         new PlayerOption("for_pity", "drop a coin in the bowl",
             "Here.",
             "I drop a coin in their bowl.",
-            ForPity),
+            ForPity).As((Comfort, 3), (Wealth, 2)),
 
         new PlayerOption("for_news", "give a coin and look for something in return",
             "Here. And perhaps you could help me in turn.",
             "I give them a coin and look for something in return.",
-            ForNews),
+            ForNews).As((Trade, 3), (Inquiry, 2), (Wealth, 1)),
 
         new PlayerOption("for_bread", "give them bread instead of coin",
             "Not coin. Bread. Eat it.",
             "I give them bread instead of coin.",
-            ForBread));
+            ForBread).As((Food, 3), (Care, 2)));
 
     public override NpcLineNode EntryNode => Approach;
 
@@ -476,7 +477,7 @@ public class HearGossipTree : DialogueTree
                     "I tell them about the captain's wife and the tailor.",
                     "You have a face that repeats things. I have said nothing.",
                     "I tell them they have a face that repeats things.",
-                    typeof(OathmakingModusMentis), typeof(GossipModusMentis))),
+                    typeof(OathmakingModusMentis), typeof(GossipModusMentis))).As((Candor, 3), (Secret, 2)),
 
             new PlayerOption("scandal_trade", "offer a piece of gossip in exchange",
                 "I will trade you. I heard something on the road too.",
@@ -486,7 +487,7 @@ public class HearGossipTree : DialogueTree
                     "We trade gossip, theirs first.",
                     "Road gossip. Everyone has road gossip. Mine is worth more.",
                     "I tell them road gossip is worth less than mine.",
-                    typeof(BanterModusMentis), typeof(BrokerageModusMentis))));
+                    typeof(BanterModusMentis), typeof(BrokerageModusMentis))).As((Trade, 3), (Secret, 2), (Mirth, 1)));
 
     private static readonly NpcLineNode ForDanger = new(
         nodeId:          "danger_pressed",
@@ -502,7 +503,7 @@ public class HearGossipTree : DialogueTree
                     "I tell them which places to keep away from.",
                     "Everyone says that. Keep out of my way and you will keep out of trouble.",
                     "I tell them to keep out of my way.",
-                    typeof(CautionModusMentis), typeof(StreetwiseModusMentis))),
+                    typeof(CautionModusMentis), typeof(StreetwiseModusMentis))).As((Candor, 3), (Danger, 2)),
 
             new PlayerOption("danger_coin", "slip them a coin",
                 "Perhaps this helps you remember.",
@@ -512,7 +513,7 @@ public class HearGossipTree : DialogueTree
                     "I tell them the east side's watch is paid off.",
                     "I am not a spy for hire. Keep your money.",
                     "I refuse the coin.",
-                    typeof(BriberyModusMentis), typeof(IntrigueModusMentis))));
+                    typeof(BriberyModusMentis), typeof(IntrigueModusMentis))).As((Wealth, 3), (Secret, 2)));
 
     private static readonly NpcLineNode ForWork = new(
         nodeId:          "work_pressed",
@@ -528,7 +529,7 @@ public class HearGossipTree : DialogueTree
                     "I send them to the merchants who want porters.",
                     "So can every lout in town. That is not work, that is waiting.",
                     "I tell them every lout can carry.",
-                    typeof(HaulageModusMentis), typeof(EnterpriseModusMentis))),
+                    typeof(HaulageModusMentis), typeof(EnterpriseModusMentis))).As((Might, 3), (Candor, 2)),
 
             new PlayerOption("work_hands", "say I am good with my hands",
                 "I am good with my hands. I can learn a trade.",
@@ -538,7 +539,7 @@ public class HearGossipTree : DialogueTree
                     "I tell them the potter needs an apprentice.",
                     "The guilds take nobody without a name. You have no name here.",
                     "I tell them the guilds take nobody without a name.",
-                    typeof(DiligenceModusMentis), typeof(JourneymanEyeModusMentis))));
+                    typeof(DiligenceModusMentis), typeof(JourneymanEyeModusMentis))).As((Deftness, 3), (Craft, 2), (Candor, 1)));
 
     private static readonly NpcLineNode Approach = new(
         nodeId:          "approach",
@@ -549,17 +550,17 @@ public class HearGossipTree : DialogueTree
         new PlayerOption("for_scandal", "ask who is doing what with whom",
             "Who is doing what with whom?",
             "I ask them who is doing what with whom.",
-            ForScandal),
+            ForScandal).As((Inquiry, 3), (Secret, 2), (Folk, 1)),
 
         new PlayerOption("for_danger", "ask where the trouble in town is",
             "Where is the trouble in this town?",
             "I ask them where the trouble in this town is.",
-            ForDanger),
+            ForDanger).As((Inquiry, 3), (Danger, 2), (Outcast, 1)),
 
         new PlayerOption("for_work", "ask who is hiring",
             "Who is hiring?",
             "I ask them who is hiring.",
-            ForWork));
+            ForWork).As((Inquiry, 3), (Craft, 2)));
 
     public override NpcLineNode EntryNode => Approach;
 

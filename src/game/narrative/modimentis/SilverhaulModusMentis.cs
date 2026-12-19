@@ -8,7 +8,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class SilverhaulModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "silverhaul";
-    public override string DisplayName      => "Silverhaul";
+    public override string DisplayName      => "Netcraft";
     public override string MenuDescription =>
         "Makes, mends and sets nets: the knot, the mesh for the quarry, where to shoot and when to lift. Most of it is repair, done badly-lit and by feel, and a net is only as good as its worst mend.";
     public override string SkillMeans       => "the knotting, mending and setting of nets";

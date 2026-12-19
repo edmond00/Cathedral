@@ -1,0 +1,14 @@
+# People's lines for --voice-render-npc: key, archetype (id or class), m/f/-, traits wanted, least age,
+# most age, the line. A key seen again (smith#2) is the same person.
+smith	BlacksmithArchetype	m	quick_tempered,cruel_streak,proud	28	50	You want it sharpened, you wait your turn. I have three ploughshares before yours, and the fire will not wait for anybody.
+innkeeper	InnkeeperArchetype	f	talkative,open_hearted,generous	30	55	Sit, sit, there is broth on the fire, and the bread is yesterday's but still good. You will be wanting a bed, I would wager.
+hermit	HermitArchetype	m	taciturn,unflappable	55	90	Few come this far up. Fewer go back down the way they came. What is it you are looking for?
+beggar	BeggarArchetype	f	gloomy,lost_a_child,widowed	40	75	A crust, only a crust. I have not eaten since the bells rang for the feast, and nobody here will look at me.
+reeve	ReeveArchetype	m	proud,suspicious,greedy	35	55	The lord's fields are reaped first, then yours. That is the custom, and I do not make the custom, I keep it.
+priest	PriestArchetype	m	devout,slow_to_anger,unflappable	45	75	Kneel if you wish. The saint hears anybody who asks, though I cannot promise that she answers.
+guard	GuardArchetype	m	suspicious,quick_tempered	20	40	Stop there. State your business, and keep your hands where I can see them.
+lord	LordArchetype	m	proud,greedy	30	60	You stand in my hall uninvited, and you expect me to listen. Be quick about it.
+dairymaid	DairymaidArchetype	f	irrepressible,talkative	14	25	Mind the pails, they are full to the brim! If you are after milk, the cows are done for the morning.
+apprentice	ApprenticeArchetype	m	nervous,self_effacing	12	20	My master is out at the mill. I am not to sell anything while he is gone, he said so twice.
+laundress	LaundressArchetype	f	gloomy,widowed	30	55	My husband drowned at the ford two winters back. I wash for the reeve now. It pays in bread.
+merchant	MerchantArchetype	f	unflappable,shrewd,greedy	30	50	Good cloth from the coast. Feel the weave. You will not find finer this side of the river, not at any price.

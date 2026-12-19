@@ -122,8 +122,9 @@ public sealed class NoticeOutcome : Outcome
 
 /// <summary>
 /// A notice of where somebody followed went on to without the follower: through a door locked
-/// behind them. The door is seen (<see cref="AreaVisits.See(Scene, Area, ConnectorPointOfInterest)"/>),
-/// so the map names it and the room behind it, and a click attends to that door and no other.
+/// behind them. The door is seen (<see cref="AreaVisits.See(Scene, ConnectorPointOfInterest)"/>),
+/// so the map names it, and a click attends to that door and no other. The room behind it stays
+/// unknown until it is stood in.
 /// </summary>
 public sealed class QuarryBeyondOutcome : Outcome
 {
@@ -134,7 +135,7 @@ public sealed class QuarryBeyondOutcome : Outcome
 
     protected override void Apply(OutcomeContext ctx)
     {
-        if (ctx.Scene != null && ctx.PoV != null) AreaVisits.See(ctx.Scene, ctx.PoV.Where, _way);
+        if (ctx.Scene != null && ctx.PoV != null) AreaVisits.See(ctx.Scene, _way);
     }
 }
 

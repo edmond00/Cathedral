@@ -7,7 +7,7 @@ description: The game's procedural soundtrack — the hierarchical composer, the
 
 The music is **generated**: it never loops and never plays a file. It is retro dungeon synth
 (Fief, Erang, Old Tower, early Mortiis): modal, slow, layered, repetitive in the way folk tunes
-are, drenched in reverb, through a cassette. Every instrument is synthesised in `src/audio/music/`:
+are, drenched in reverb, through a cassette, and then worn like the screen's dither (`Wear`). Every instrument is synthesised in `src/audio/music/`:
 no samples, no SoundFont, nothing to licence. Nobody working on it by machine can hear it, so every
 judgement goes through **tools/music/**, and a change to the music is not done until the harness
 has measured it. The developer listens on the published page and in `--music` mode.
@@ -27,7 +27,7 @@ AmbianceEngine (src/audio/AmbianceEngine.cs)     the game's only door: SetMood, 
  │       ├─ Composer         piece → form → sections → chords → lines → notes, bar by bar
  │       │   Theory.cs (modes, keys, chords, progressions) · Melody.cs (motifs, rhythms, periods)
  │       │   Orchestra.cs (poles → instruments, tempo, metre, part levels, trims, hall and tape)
- │       └─ Synth            voices → part buses → chorus + FDN hall → tape → limiter
+ │       └─ Synth            voices → part buses → chorus + FDN hall → tape → wear → limiter
  │           Voices.cs (33 instruments, levelled) · Effects.cs · Dsp.cs
  │   └─ PcmStream            waveOut on Windows, OpenAL elsewhere (adaptive queue, underrun report)
  └─ LegacyAmbianceEngine     --music-engine legacy: the first engine, kept for comparison
@@ -190,6 +190,20 @@ dotnet build
 # live-path tests: xvfb-run, pulseaudio -D --exit-idle-time=-1, parec -d auto_null.monitor --format=s16le
 ```
 
+## The voice beside the music
+
+The minds' voices (`src/audio/voice/`, see "the text on screen" in `src/game/CLAUDE.md`) play on a
+stream of their own (`PcmStreams.Open(…, role: "voice")`, 32 kHz, `[audio] voice stream:` on
+shutdown) and are not part of the composer. Their only hold on the music is the duck:
+`VoiceOut.SpeakingChanged` makes `AmbianceEngine` play the music at `Config.Voice.MusicDuck` of the
+volume asked while a voice speaks, released `Config.Voice.DuckHoldSeconds` after its last sample.
+`AmbianceEngine` keeps the asked volume and applies the duck on top, so the Settings slider and the
+pause menu never see it; `inspect music` ends `voice-duck=yes|no`. A text is said a clause at a
+time, and the duck holds across the pauses between clauses (they are shorter than the hold). The
+voice's own level is `Config.Voice.BaseGain` times the Settings VOICE slider, with a switch beside it
+(`UserSettings.VoiceVolume`, `VoiceEnabled`); it never touches the music's. A live check is
+`--cli … --voice` without `--silent`, under a pulseaudio null sink recorded with `parec`.
+
 ## Rules and pitfalls
 
 - **Never `new Random()`**: `GameRng` per piece, `Noise` in the synth.
@@ -206,8 +220,28 @@ dotnet build
 - **Levels**: `levels.py --apply` twice after changing a voice; its targets are measured after
   `Synth.PreGain` (change one, move `SUSTAINED_DB`/`STRUCK_DB` with it, or every voice is
   silently re-levelled: it once pushed the mix up 2.7 dB).
-- **The pause menu borrows the music** and `ResumeFromMenu` gives it back; a mode resumed rather
-  than entered sets nothing itself.
+- **A menu over a run lowers the music and changes nothing else**: the pause menu, Settings and
+  the protagonist's tabs (S, A, I…) all keep the phase's piece playing at `Config.Voice.MenuDuck`
+  of the asked volume (`AmbianceEngine.SetMenuDucked`, set in `SetMode`; `inspect music`'s
+  `menu-duck=yes|no`). The pause menu used to stop it (no tracks) while the tabs kept it. Only the
+  menu of a process with no run plays its own (`SetMenuMusic`). `ResumeFromMenu` still hands back
+  what the menu took; a mode resumed rather than entered sets nothing itself.
+- **Wear** (`Effects.cs`, after the tape) is the soundtrack as a worn copy, to match the visuals:
+  a third of the sample rate and 7 bits always, a converter filter at 8 kHz, and one short fault
+  of the tape every 10–30 s (warble, skip, drag, ghost), starting and ending smoothly so none
+  clicks. The ghost needed two echoes, from the other side, about 4 dB under, to be heard at all:
+  at 10 dB under it vanished into the hall. Faults are of the tape's motion, never of the sound's level or resolution: a dropout and a
+  crunch were tried and read as a bug. The rate is
+  what is heard: the mix sits far below full scale, so the bits only bite in quiet tails (9 and 8
+  bits measured the same). A first, subtler setting (half rate, 11 bits, faults every 20–60 s) was
+  too faint to notice. It is on in the game and in every render, so the harness measures it; the
+  Settings screen's WORN row (`UserSettings.MusicWear`, `AmbianceEngine.SetMusicWear`, applied at
+  once) and `--music-clean` (wins for one run) turn it off; `inspect music` ends `wear=on|off`.
+  Tune the grain by ear with `--render-music … --wear-bits n --wear-hold n`. It is not composition: never
+  put a fault in the composer, and judge a musical change on renders with or without it, not one
+  of each. Each fault is a mark in the score (`"marks"`: `wear:drag 0.80s` at the moment it is
+  heard); the synth's seed decides them, so two moods rendered on one seed share their faults. Check a new fault for clicks: the largest sample step around it
+  against the render's 99.9th percentile.
 - **The live stream reports itself** on shutdown (`[audio] music stream: … n underrun(s)`).
 - **Don't rebuild under a running matrix** (it mixes binaries), and don't `pkill -f` a pattern
   that also matches your own shell's command line.

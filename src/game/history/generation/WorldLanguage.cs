@@ -45,6 +45,36 @@ public sealed class WorldLanguage
     private readonly Random _rng;
     private readonly HashSet<string> _used = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>For a fork: the language it was forked from, whose names it also avoids.</summary>
+    private readonly WorldLanguage? _parent;
+
+    /// <summary>
+    /// The same language (sounds, endings) drawing its names from another stream. A fork avoids every
+    /// name its parent has given; the parent never sees the fork's, so drawing from a fork leaves every
+    /// name the parent will ever draw exactly as it would have been. Used for the world's library
+    /// (authors, expeditioners), so that adding books renames nothing.
+    /// </summary>
+    public WorldLanguage Fork(Random rng) => new(this, rng);
+
+    private WorldLanguage(WorldLanguage parent, Random rng)
+    {
+        _parent = parent;
+        _rng = rng;
+        _onsets = parent._onsets;
+        _vowels = parent._vowels;
+        _codas = parent._codas;
+        _clusters = parent._clusters;
+        _maxSyllables = parent._maxSyllables;
+        _codaChance = parent._codaChance;
+        _clusterChance = parent._clusterChance;
+        _vowelStartChance = parent._vowelStartChance;
+        _placeEndings = parent._placeEndings;
+        _femaleEnding = parent._femaleEnding;
+        _maleEnding = parent._maleEnding;
+    }
+
+    private bool Take(string name) => !(_parent?._used.Contains(name) ?? false) && _used.Add(name);
+
     public WorldLanguage(Random rng)
     {
         _rng = rng;
@@ -94,10 +124,10 @@ public sealed class WorldLanguage
         for (int i = 0; i < 60; i++)
         {
             string name = Capitalise(make());
-            if (name.Length >= 3 && name.Length <= maxLength && _used.Add(name)) return name;
+            if (name.Length >= 3 && name.Length <= maxLength && Take(name)) return name;
         }
         string longer = Capitalise(make());
-        while (!_used.Add(longer)) longer += Syllable(closed: false);
+        while (!Take(longer)) longer += Syllable(closed: false);
         return longer;
     }
 

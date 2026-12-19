@@ -1,6 +1,6 @@
-llama.cpp build: b11515
-ggml-vulkan.dll sha256: 83cde1b2754c83dc10979e262f9d21712e0c524b4dccd974b10dbc24070afbe9
-from:            llama-b11515-bin-win-vulkan-x64.zip (ggml-vulkan.dll only)
+llama.cpp build: b13494
+ggml-vulkan.dll sha256: aee130429c3d97855142bd8b7ac48736b97bacd12a282340a0cb550e4194439a
+from:            llama-b13494-bin-win-vulkan-x64.zip (ggml-vulkan.dll only)
 
 Tracked in git and read by LlamaInstallCheck (src/LLM): the build must match
 LlamaInstallCheck.ExpectedBuild and ../../BUILD.txt, and the DLL beside this file must hash to

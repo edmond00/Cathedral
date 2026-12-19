@@ -40,6 +40,8 @@ namespace Cathedral.Game.Scene.Farm;
 /// </summary>
 public class FarmSceneFactory : SceneFactory
 {
+    protected override AreaArt.Landmark ArtLandmark => AreaArt.Landmark.Farm;
+
     public FarmSceneFactory(string? sessionPath = null) : base(sessionPath) { }
 
     private BuildingResult? _longhouse, _barracks;

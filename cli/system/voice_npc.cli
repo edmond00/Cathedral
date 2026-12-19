@@ -1,0 +1,67 @@
+# voice of a person — what somebody of a place says in a conversation is said aloud in their voice
+#
+# A person's line is read as a mind's text is, a clause at a time with the box keeping pace, but in
+# their own voice (NpcVoices): a plain speaker of their sex chosen by their years, build and temper,
+# with their mood heard at 0.9 of its strength, outside the head, a few steps away (OuterVoice). The
+# line `inspect voice` reads names them `npc:<archetype>`. They speak with the accent of their
+# people (PeopleAccents: drawn per world from its seed, so the brewer's at seed 42 is always the same
+# one), and `accent=` names it. The replies the protagonist's minds write are said in those minds'
+# voices, as before, with no accent.
+#
+# Needs the speech model in models/voice/ (tools/linux/fetch-assets.sh --voice,
+# tools/voice/fetch_voice.ps1). The runner's --silent opens no device: the voice is timed on a
+# clock of its own.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --location-type test --location-id 0 --npc-static --start-area "Test Hall" --period noon --observe-only "brewer" --voice
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+
+strategy succeed
+goal meet_stranger
+click observe "brewer" with childhood_memory
+advance 12 180
+click think "brewer" with ripelore
+advance 12 180
+click means
+advance 12 180
+click act 0
+advance 12 180
+expect SUCCESS
+click continue    # the result box: the conversation opens on its press
+wait mode Dialogue 60
+
+# What the brewer says: the plain box, said in the brewer's own voice. `wait` (and `wait mode`)
+# settles once the voice has said its last word, as in the narration.
+wait
+expect-state picture box=plain
+expect-state voice line=ready who=npc:brewer started=yes finished=yes
+expect-state voice accents=on
+expect-state voice accent=us:a=e,ai=ah,ay=e,final,h=0,oh=oo,oo=uu,ow=oo,th=t,u=a,w=v
+click continue
+wait
+
+# The replies: a speaking mind's picture and that mind's voice, not the brewer's, and no accent.
+expect-state picture box=mind
+expect-no-state voice who=npc:
+expect-state voice accent=none
+advance 20 240
+expect-state picture box=none
+
+# The line the conversation ends on is the brewer's too, in the same voice (the dialogue_success.cli
+# route: two replies to the resolution, the roll settled).
+click option 2
+advance 20 240
+click option 0
+advance 20 240
+click continue    # the resolution roll
+wait
+expect-state voice line=ready who=npc:brewer started=yes finished=yes
+expect Courteous, and you know when to stop
+advance 20 240
+quit

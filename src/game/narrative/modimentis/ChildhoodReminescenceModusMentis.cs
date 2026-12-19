@@ -8,6 +8,14 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 /// Covers Observation, Thinking and VerbAction so it can drive the entire CoT pipeline during
 /// the childhood reminescence phase. Every question filler is phrased as a character
 /// drifting through half-surfaced childhood images rather than exploring a real location.
+///
+/// <para>The first of two versions of one modus mentis. Its rules hold during the childhood alone
+/// (the only mind held, it observes, thinks and acts, exempt from the thinking/action rule), so once the
+/// childhood is over it is replaced by its second version, <see cref="ChildhoodMemoryModusMentis"/>, at
+/// the level it reached. To the player they are one mind: the second has this one's name, and wears
+/// this one's picture and voice (its <see cref="ModusMentis.Likeness"/> is this mind) — this one's
+/// sigil in <c>tools/mind_art/sigils.tsv</c> and its worn-tape voice in
+/// <c>MindVoiceDesign.RareMinds</c> are the childhood's mind's, whichever version is held.</para>
 /// </summary>
 public class ChildhoodReminescenceModusMentis : ModusMentis
 {
@@ -23,7 +31,6 @@ public class ChildhoodReminescenceModusMentis : ModusMentis
         ModusMentisFunction.Thinking,
         ModusMentisFunction.Action,
     };
-    public override DoubtLevel? Doubt => DoubtLevel.Low;
     public override string[] Organs         => new[] { "anamnesis", "hippocampus" };
 
     /// <summary>Stands on letters, number or institutions.</summary>

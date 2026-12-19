@@ -5,6 +5,7 @@ using Cathedral.Game.Npc;
 using Cathedral.Game.Narrative;
 
 namespace Cathedral.Game.Dialogue.Tree.Trees;
+using static Cathedral.Game.Narrative.Fit.Aspect;
 
 /// <summary>
 /// "Ask for an Introduction" — the first tree in the game about somebody who is not in the room.
@@ -79,7 +80,7 @@ public class IntroduceMeTree : DialogueTree
                 "It is worth carrying. Come, I will walk you over.",
                 "I tell them it is worth carrying, and offer to walk them over.",
                 "It is not. Ask someone else.",
-                "I tell them it is not worth carrying, and to ask someone else.")),
+                "I tell them it is not worth carrying, and to ask someone else.")).As((Candor, 3), (Folk, 2), (Rule, 1)),
 
         new PlayerOption($"{prefix}_ask_small", "ask only that they say my name, nothing more",
             "Say my name and that I am not a fool. That is all I ask.",
@@ -88,7 +89,7 @@ public class IntroduceMeTree : DialogueTree
                 "That much I can do. Come with me.",
                 "I tell them that much I can do, and to come with me.",
                 "Even that is more than I will spend on a stranger.",
-                "I tell them even that is more than I will spend on a stranger.")));
+                "I tell them even that is more than I will spend on a stranger.")).As((Plea, 3), (Folk, 2)));
 
     private static readonly NpcLineNode Opening = new(
         nodeId:          "intro_opening",
@@ -99,17 +100,17 @@ public class IntroduceMeTree : DialogueTree
         new PlayerOption("ask_direct", "ask them outright to take me to {third:role}",
             "Take me to {third:name}. I would speak with them.",
             "I ask them to take me to {third:name}, as I would speak with them.",
-            Weighing("direct")),
+            Weighing("direct")).As((Candor, 3), (Folk, 2), (Passage, 1)),
 
         new PlayerOption("ask_about_craft", "show that I know something of {third:craft} first",
             "I know a little of {third:craft}. Enough to want to know more.",
             "I tell them I know a little of {third:craft}, enough to want to know more.",
-            Weighing("craft")),
+            Weighing("craft")).As((Inquiry, 3), (Craft, 3)),
 
         new PlayerOption("ask_favour", "ask it plainly as a favour",
             "It is a favour, and I know it. I am asking anyway.",
             "I tell them it is a favour, that I know it, and that I am asking anyway.",
-            Weighing("favour")));
+            Weighing("favour")).As((Plea, 3), (Folk, 3)));
 
     public override NpcLineNode EntryNode => Opening;
 

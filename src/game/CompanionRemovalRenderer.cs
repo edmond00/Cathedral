@@ -160,7 +160,8 @@ public class CompanionRemovalRenderer
         // Redraw affected elements only.
         RedrawElement(old);
         RedrawElement(newHover);
-        return newHover != -1;
+        // A CONFIRM still waiting for its selection is drawn dim and does nothing: no tick.
+        return newHover != -1 && (newHover < _companions.Count || CanConfirm);
     }
 
     /// <summary>Handles a click. Toggles a companion or, on the confirm button, reports

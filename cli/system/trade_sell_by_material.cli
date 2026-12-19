@@ -1,0 +1,90 @@
+# selling by material — a trader buys anything made of their materials, at the share of it that is
+#
+# The farmer buys things of wood and metal. Of what this body carries, the hammer is metal and wood (all
+# of it wanted), the mending kit metal and fibre (half of it wanted), and the linen tunic (cloth) and the
+# apple (produce) nothing the farmer buys — so the sell menu lists the first two, the whole before the
+# half, and the other two not at all (the kit's wooden clogs are listed too). What is asserted is read off `inspect trade`: share= is the part of a thing made
+# of what the trader buys, and its worth is that share of the thing's.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --npc-affinity CloseFriend --location-type test --location-id 0 --npc-static --start-area "Test Yard" --period afternoon --observe-only "farmer" --grant-item hammer,mending_kit,linen_tunic,apple
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+
+strategy succeed
+goal propose_to_sell
+click observe "farmer" with childhood_memory
+advance 12 180
+click think "farmer" with ripelore
+advance 12 180
+click means
+advance 12 180
+click act 0
+advance 12 180
+click continue
+advance 12 180
+
+# The conversation is played, not settled: --auto-dialogue records the agreement but opens no menu.
+wait mode Dialogue 60
+advance 20 180
+when Dialogue click option 0
+advance 20 180
+when Dialogue click option 0
+advance 20 180
+when Dialogue click option 0
+advance 20 180
+when Dialogue click continue
+advance 20 180
+when Dialogue click button
+wait mode Trading 30
+
+# --- the menu: what is carried and bought, the most wanted first ---
+inspect trade
+expect-state trade trade mode=sell
+expect-state trade buys=wood,metal
+expect-state trade line "Hammer" share=all wants=wood,metal have=1 staged=0
+expect-state trade line "Mending Kit" share=1/2 wants=metal have=1 staged=0
+expect-no-state trade Linen Tunic
+expect-no-state trade Apple
+expect Selling to
+expect buys anything of wood or metal
+expect Worth
+expect 1/2
+expect YOUR ASKING
+
+# --- the mending kit, asked for at one small coin: under its worth, so the trader takes it ---
+trade stage "Mending Kit" 1
+trade coin low 1
+inspect trade
+expect-state trade acceptable=yes confirm=lit
+trade confirm
+wait mode LocationInteraction 30
+
+# Sold: the kit is gone, the hammer and the rest stay, and the coin is in the purse.
+inspect items
+expect-no-state items mending
+expect-state items item hammer
+inspect coins
+expect-state coins kinds=1
+
+# The agreement taught a routine, and it remembers what the farmer buys, not a list of goods.
+inspect routines
+expect-state routines category=sell
+expect-state routines buys=wood,metal
+
+# The routine's summary on the Chorography tab says what they buy, and reads the pack against it now.
+manage Chorography sell
+wait
+expect WHAT THEY BUY
+expect anything of wood or metal
+expect FROM YOUR PACK
+expect Hammer — all
+expect-not Mending Kit
+manage
+save roundtrip
+quit

@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Cathedral.Audio;
 using Cathedral.Game.Narrative;
+using Cathedral.Game.Narrative.Fit;
 using Cathedral.Game.Narrative.Preview;
 using Cathedral.Game.Narrative.Rules;
 using Cathedral.Game.Narrative.Tree;
@@ -144,17 +145,6 @@ public partial class NarrativeController
     }
 
     /// <summary>
-    /// The action rules asked ahead of the click, for Reconsider: the refusal the click would give, or
-    /// null when the act would pass. The rules that read a combined item are not asked
-    /// (<c>ActionRulesChecker.Probe</c>).
-    /// </summary>
-    private string? ProbeActionRules(ParsedNarrativeAction action, Area where)
-    {
-        var result = ActionRulesChecker.Probe(BuildActionRuleContext(action, where));
-        return result.Passed ? null : (result.ErrorMessage ?? "");
-    }
-
-    /// <summary>
     /// A coded refusal shown without re-voicing — no modus mentis to voice it, or the rewrite came
     /// back empty. A missing tool keeps its longer sentence, which is the part worth reading.
     /// </summary>
@@ -196,16 +186,9 @@ public partial class NarrativeController
                 return;
             }
 
-            // Carrying an act out costs a point, whatever comes of it: refused by a rule, judged
-            // impossible, rolled and failed. A success hands the whole pool back. With none left
-            // there is nothing to attempt it with (the symbol is not lit; this is the backstop).
-            if (!HasPoint)
-            {
-                Console.WriteLine("NarrativeController: no noetic point left — the act is not attempted");
-                return;
-            }
+            // The roll costs a point, as every click does that sets a mind to work: here the means
+            // that carries the act out. Spent on the click, before the rules can refuse it.
             SpendPoint();
-
             if (DebugMode.IsActive)
                 DebugMode.PromptActionStrategy(action.ActionText,
                     $"{action.PreselectedOutcome.GetType().Name} → {action.PreselectedOutcome.DisplayName}");
@@ -216,23 +199,28 @@ public partial class NarrativeController
             if (!ruleResult.Passed)
             {
                 Console.WriteLine($"NarrativeController: coded rule blocked the act — {ruleResult.ErrorMessage}");
-                // A refused act stays lit: Reconsider may still give it to a means the rule lets
-                // through (a discreet one past a witness), and a missing tool leaves Use Tool as the
-                // way on.
+                // Refused for good. A missing implement — an act that reached the roll bare-handed,
+                // which taking it on no longer lets happen — waits in the refusal for one, as when a
+                // means takes it on: the implements carried grow from it. Anything else — the moment
+                // has changed since the means took it on: a witness walked in, somebody stands in
+                // the way — is the end of it.
+                actNode.State = ActState.Refused;
                 if (ruleResult.NeededTool != null) action.NeedsTool = true;
 
                 // Voiced by the acting modus mentis when one is resolvable; the raw rule otherwise.
                 var refusalMind = _active.ModiMentis.FirstOrDefault(m => m.ModusMentisId == action.ActionModusMentisId)
                                   ?? action.ActionModusMentis;
                 _previewSession.Reset();
-                var part = refusalMind != null ? _previewSession.BeginPart(PreviewTitles.For(refusalMind)) : null;
+                var part = refusalMind != null ? _previewSession.BeginPart(refusalMind) : null;
                 string text = refusalMind == null ? "" : await _actionExecutor.OutcomeNarrator.NarrateRefusalAsync(
                     action, refusalMind, ruleResult.ErrorMessage ?? "", _active, CancellationToken.None,
                     preview: part?.Sink, neededTool: ruleResult.NeededTool);
                 if (string.IsNullOrWhiteSpace(text)) text = RawRefusal(action, ruleResult);
 
-                Refuse(actNode, part, new NarrationBlock(NarrationBlockType.Outcome, refusalMind ?? action.ThinkingModusMentis, text, Actions: null)
-                    { Attempt = new ActionAttempt(OutcomeNarrator.ActionDisplay(action), Succeeded: false) });
+                Refuse(actNode, part, new NarrationBlock(NarrationBlockType.Outcome, refusalMind ?? action.ThinkingModusMentis, text,
+                        Actions: null, ChainOrigin: action.ChainOrigin)
+                    { Attempt = new ActionAttempt(OutcomeNarrator.ActionDisplay(action), Succeeded: false) },
+                    awaitingTool: ruleResult.NeededTool != null && refusalMind != null ? action : null);
                 return;
             }
 
@@ -247,7 +235,7 @@ public partial class NarrativeController
             {
                 Console.WriteLine("NarrativeController: the act failed the plausibility check");
                 _previewSession.Reset();
-                var part = eval.ActionModusMentis != null ? _previewSession.BeginPart(PreviewTitles.For(eval.ActionModusMentis)) : null;
+                var part = eval.ActionModusMentis != null ? _previewSession.BeginPart(eval.ActionModusMentis) : null;
                 var implausible = await _actionExecutor.GeneratePlausibilityFailureNarrationAsync(
                     eval, CancellationToken.None, preview: part?.Sink);
                 Refuse(actNode, part, new NarrationBlock(NarrationBlockType.Outcome,
@@ -326,15 +314,16 @@ public partial class NarrativeController
 
     /// <summary>
     /// An act refused before any roll — by a coded rule, or as implausible: the refusal hangs under
-    /// the act, which stays where it was. The attempt has cost its point already (<see cref="ActAsync"/>).
+    /// the act. It costs what the roll cost, the point spent on the click: a refusal costs what the
+    /// asking cost, here as everywhere.
     /// </summary>
-    private void Refuse(ThoughtNode actNode, PreviewPart? part, NarrationBlock refusal)
+    private void Refuse(ThoughtNode actNode, PreviewPart? part, NarrationBlock refusal, ParsedNarrativeAction? awaitingTool = null)
     {
         _loading = null;
         CommitOnContinue(part, () =>
         {
             Chronicle(refusal);
-            actNode.Add(new ThoughtNode(ThoughtNodeKind.Refusal) { Block = refusal });
+            actNode.Add(new ThoughtNode(ThoughtNodeKind.Refusal) { Block = refusal, Action = awaitingTool });
         });
     }
 
@@ -444,6 +433,7 @@ public partial class NarrativeController
             return;
         }
         _timeBox.OnChosen = WaitChosen;
+        _timeBox.PictureOf = TimeBoxPicture();
         _timeBox.ShowChoice(from, Enumerable.Range(1, 5).Select(i => from.Advance(i)));
 
         void WaitChosen(TimePeriod chosen)
@@ -477,16 +467,32 @@ public partial class NarrativeController
         return (chosen, null);
     }
 
-    /// <summary>Plays a passage of the hours; <paramref name="then"/> runs when its Continue is pressed.</summary>
-    private void ShowTimePassage(TimePeriod from, TimePeriod to, string? note = null, Action? then = null)
+    /// <summary>
+    /// Plays a passage of the hours; <paramref name="then"/> runs when its Continue is pressed — or,
+    /// with <paramref name="auto"/>, when it closes by itself once the hours have passed (at once
+    /// under a script).
+    /// </summary>
+    private void ShowTimePassage(TimePeriod from, TimePeriod to, string? note = null, Action? then = null, bool auto = false)
     {
-        _timeBox.ShowPassage(from, to, note);
+        _timeBox.PictureOf = TimeBoxPicture();
+        _timeBox.ShowPassage(from, to, note, autoClose: auto, instant: auto && InstantWalk);
         _afterTimeBox = then;
+    }
+
+    /// <summary>
+    /// The time box's picture: the played member's area at each hour, as the scene box draws it. None
+    /// in the opening phases, which have no hours to wait through.
+    /// </summary>
+    private Func<TimePeriod, Cathedral.Game.AreaArt.Art?>? TimeBoxPicture()
+    {
+        if (_scene.Phase is not NarrationPhase.Exploration) return null;
+        var area = _pov.Where;
+        return period => Cathedral.Game.AreaArt.AreaPictures.For(area, _locationId, period, null, _scene);
     }
 
     private void OnTimePassageContinue()
     {
-        PlayClickSound();
+        if (!_timeBox.AutoClose) PlayClickSound();
         _timeBox.Hide();
         var then = _afterTimeBox;
         _afterTimeBox = null;
@@ -514,7 +520,7 @@ public partial class NarrativeController
         try
         {
             _previewSession.Reset();
-            var part = _previewSession.BeginPart(eval.ActionModusMentis != null ? PreviewTitles.For(eval.ActionModusMentis) : "OUTCOME");
+            var part = eval.ActionModusMentis is { } outcomeMind ? _previewSession.BeginPart(outcomeMind) : _previewSession.BeginPart("OUTCOME");
             // The verb's reports are gathered up front so their verbatims can be woven into the
             // narration; the same instances are applied at commit.
             var verbReports = GatherVerbReports(eval.Action.PreselectedOutcome, succeeded, eval.Action.CombinedItem);
@@ -566,7 +572,7 @@ public partial class NarrativeController
         try
         {
             _loading = Config.LoadingMessages.NarratingOutcome;
-            var part = _previewSession.BeginPart(PreviewTitles.For(emotion.ModusMentis));
+            var part = _previewSession.BeginPart(emotion.ModusMentis);
             string text = await _actionExecutor.OutcomeNarrator.NarrateEmotionAsync(emotion, CancellationToken.None, part.Sink);
             _loading = null;
 
@@ -689,6 +695,16 @@ public partial class NarrativeController
             TurnTheDayIfWrapped(periodBefore, now);
             if (!_passagePlayed) ShowTimePassage(periodBefore, now);
             ApplyTimePeriod(now);
+            // The passage just watched turned the place into its new hour, and a scene told after it
+            // dissolved the same picture a second time. An hour an act lost or spent (a failure that
+            // wastes it) is known by the passage alone, as the hour shortcut's (EndShift); a wait is
+            // still looked at, over the picture the passage ended on, whole.
+            if (Exploring && areaBefore.Id == _pov.Where.Id)
+            {
+                _scene.SeenPeriods[_pov.Where.StableKey] = now;
+                if (_passagePlayed) _passedTo = (_pov.Where.Id, now);
+                else _scenesAsked.Add((_pov.Where.Id, now));
+            }
 
             // Night came round on somebody waiting where they had no business to: the householder
             // comes to bed and finds them. Sitting out the hours and an hour wasted both bring it on;
@@ -701,10 +717,9 @@ public partial class NarrativeController
         _scene.WaitUntil = null;
 
         // An act that moved the member: the area is on the map from now on, with the way it was
-        // reached, and is a place the protagonist may come back to.
+        // reached, and is a place the party may walk back to.
         if (areaBefore.Id != _pov.Where.Id && Exploring)
         {
-            _recorder?.OnAreaEntered(_pov);
             MoveOnMap(areaBefore, _pov.Where, action?.PreselectedOutcome?.Target);
         }
 
@@ -720,7 +735,7 @@ public partial class NarrativeController
         Chronicle(outcomeBlock);
         actNode.State = ActState.Done;
         var outcomeNode = actNode.Add(new ThoughtNode(result.Succeeded ? ThoughtNodeKind.Success : ThoughtNodeKind.Failure) { Block = outcomeBlock });
-        if (action != null) owner.Proposals.Withdraw(action.PreselectedOutcome);
+        CloseThought(actNode, owner);
         _ambianceEngine?.TriggerGameEvent(result.Succeeded ? GameEventType.PositiveOutcome : GameEventType.NegativeOutcome);
         NarrationDiceClear();
         _ambianceEngine?.SetFilter(MusicFilter.None);
@@ -848,23 +863,51 @@ public partial class NarrativeController
         => _active.GetAllItems().Where(ToolCombinationRules.IsCombinable).ToList();
 
     /// <summary>
-    /// Combines <paramref name="item"/> with the act of <paramref name="actNode"/>: the gates decide
-    /// whether it may serve (three of the four with no request made at all); accepted, the acting
-    /// modus mentis reasons how and rewords the act, and both hang under the old act — the reasoning,
-    /// and the new act with the implement as its last link; refused, the refusal hangs there and
-    /// costs a point. An accepted implement costs nothing: it is part of an act already thought of.
+    /// Reaches for <paramref name="item"/> to do the act of <paramref name="actNode"/> with: whether
+    /// it serves these hands is read off what the thing can do and what the act needs
+    /// (<see cref="ToolVerdict"/>). Accepted, the acting modus mentis reasons how and rewords the
+    /// act, and both hang under the old act — the reasoning, and the new act with the implement as
+    /// its last link; refused, the refusal hangs there. A point either way: reaching for a thing is
+    /// a thought. A thing is reached for once.
+    ///
+    /// <para>Reached for from the refusal of an act that cannot be done bare-handed
+    /// (<see cref="ThoughtNode.IsAwaitingTool"/>), the same means answers in one text: the act,
+    /// reworded with the thing, under that refusal — the refusal is the link of the acting mind in
+    /// its chain, as the reasoning is otherwise — or a new refusal saying why the thing will not
+    /// serve.</para>
     /// </summary>
+    /// <summary>
+    /// <paramref name="action"/> done with <paramref name="item"/>, worded <paramref name="worded"/>.
+    /// The chain's last link is the implement: a synthetic modus mentis carrying its name and its
+    /// usage level, whole. The hands had their say already, and it was a harder one — the
+    /// proficiency band decided whether this combination could happen at all.
+    /// </summary>
+    private static ParsedNarrativeAction CombinedAct(ParsedNarrativeAction action, Item item, string worded) => new()
+    {
+        ActionText                = worded,
+        DisplayText               = worded,
+        // A neutral phrasing for the outcome template, so it does not re-embed the styled one.
+        NeutralActionText         = string.IsNullOrWhiteSpace(action.NeutralActionText)
+                                        ? string.Empty : $"{action.NeutralActionText} using {item.WithArticle()}",
+        ActionModusMentisId       = action.ActionModusMentisId,
+        ActionModusMentis         = action.ActionModusMentis,
+        CombinedActionModusMentis = new SyntheticItemModusMentis(item.ItemId, item.DisplayName, item.UsageLevel),
+        ThinkingModusMentis       = action.ThinkingModusMentis,
+        PreselectedOutcome        = action.PreselectedOutcome!,
+        CombinedItem              = item,
+        DifficultyLevel           = action.DifficultyLevel,
+    };
+
     private async Task CombineItemAsync(ThoughtNode actNode, Item item)
     {
         var action = actNode.Action!;
-        // Nothing is attempted yet — the critic is deciding whether the item helps at all.
         _loading = Config.LoadingMessages.CombiningItem;
 
         try
         {
             var actionMind = action.ActionModusMentis
                 ?? _active.ModiMentis.FirstOrDefault(m => m.ModusMentisId == action.ActionModusMentisId);
-            if (actionMind == null)
+            if (actionMind == null || action.PreselectedOutcome is not { } goal)
             {
                 Console.Error.WriteLine("NarrativeController: cannot combine an item — the acting modus mentis is not resolved.");
                 return;
@@ -872,78 +915,22 @@ public partial class NarrativeController
             var where = LocateAct(actNode)?.Where ?? _pov.Where;
             var node = NodeForArea(where);
 
-            // Lower-cased with an article, never the bare display name, which reads to the critic as a
-            // proper name ("Hairpin").
-            string itemContext = $"{item.WithArticle()} ({item.Description})";
-            var gatedVerb   = action.PreselectedOutcome?.Verb;
-            var proficiency = ToolUsageProficiencyStat.Of(_active);
-            var gate        = ToolCombinationRules.Resolve(gatedVerb, item, proficiency,
-                                  wieldable: _active.CanWieldInSomeHand(item), view: action.PreselectedOutcome);
-            Console.WriteLine($"NarrativeController: tool gate — '{action.DisplayText}' with '{itemContext}': proficiency={proficiency}, "
-                            + $"verb={gatedVerb?.VerbId ?? "none"} ({gatedVerb?.ToolUse.ToString() ?? "n/a"}), gate={gate}");
-
-            // How the refusal is worded is decided alongside the gate, because the failures are
-            // different pieces of news and a single "it did not work" makes the acting modus mentis
-            // invent which one it was.
-            bool accepted;
-            var failure = ToolFailureKind.None;
-            string criticReason = "";
-
-            if (gate == ToolCombinationGate.AskTheCritic)
-            {
-                var goal = action.PreselectedOutcome?.ToNaturalLanguageString() ?? "";
-                var context = new CriticContext(node, _worldContext, _locationId, goal)
-                {
-                    CombinedItemContext = itemContext,
-                    TargetDescription   = CriticTarget.Describe(_scene, action.PreselectedOutcome?.Target),
-                };
-                // A required verb asks a different question: not "does this beat bare hands" (bare
-                // hands are not an option there) but "can this do the work of the tool this needs".
-                var tree = gatedVerb is { RequiresTool: true }
-                    ? CriticTrees.BuildToolSubstitutionTree(goal,
-                          CriticTrees.ToolPhrase(gatedVerb.ReferenceToolIdsFor(action.PreselectedOutcome)),
-                          NeutralNarration.ItemPhrase(item.DisplayName), context)
-                    : CriticTrees.BuildItemAppropriatenessTree(goal, NeutralNarration.ItemPhrase(item.DisplayName), context);
-                var verdictResult = await _actionExecutor.ItemUseCritic.EvaluateTreeAsync(tree);
-
-                // The critic judges the implement; the body judges itself. A verdict that passes may
-                // still be out of this body's reach, and that is a different refusal from "wrong
-                // tool" — and the one the player can do something about by taking a level.
-                string verdict = verdictResult.Trace.LastOrDefault()?.ChosenId ?? "";
-                bool itemAcceptable = verdictResult.OverallSuccess;
-                accepted = itemAcceptable && ToolCombinationRules.VerdictClears(verdict, proficiency);
-                if (!accepted)
-                {
-                    failure      = itemAcceptable ? ToolFailureKind.BeyondSkill : ToolFailureKind.WrongTool;
-                    criticReason = verdictResult.CombinedFailureReason;
-                }
-                Console.WriteLine($"NarrativeController: item verdict '{verdict}' at {proficiency} → {(accepted ? "cleared" : failure.ToString())}");
-            }
-            else
-            {
-                accepted = gate == ToolCombinationGate.MadeForIt;
-                failure = gate switch
-                {
-                    ToolCombinationGate.NoProficiency => ToolFailureKind.NoProficiency,
-                    ToolCombinationGate.NotItsPurpose => ToolFailureKind.NotItsPurpose,
-                    ToolCombinationGate.ExcludedVerb  => ToolFailureKind.Senseless,
-                    ToolCombinationGate.NotAWeapon    => ToolFailureKind.NotAWeapon,
-                    ToolCombinationGate.TooHeavy      => ToolFailureKind.TooHeavy,
-                    _                                 => ToolFailureKind.None,
-                };
-                Console.WriteLine($"NarrativeController: settled without a critic call — {gate}.");
-            }
+            var (accepted, failure) = ToolVerdict(goal.Verb, goal, item);
+            // Under --playground nothing is refused for its fit: only the gates that need no judgement stand.
+            if (!accepted && !FitDecides && failure is ToolFailureKind.WrongTool or ToolFailureKind.BeyondSkill)
+                (accepted, failure) = (true, ToolFailureKind.None);
+            Console.WriteLine($"NarrativeController: tool — '{action.DisplayText}' with {item.WithArticle()}: "
+                            + $"hands={ToolUsageProficiencyStat.Of(_active)}, fit={ToolFit.Score(goal.Verb, item):0.00} ({ToolFit.Degree(goal.Verb, item)}) → "
+                            + (accepted ? "serves" : failure.ToString()));
+            actNode.ToolsTried.Add(item);
+            SpendPoint();
 
             _previewSession.Reset();
             if (!accepted)
             {
-                // A refused combination costs a noetic point; an accepted one is free. Charging for
-                // the accepted case made every tool-gated verb impossible once the pool was cut.
-                // Choosing an implement that can serve is the player's side of that bargain.
-                SpendPoint();
-                var failPart = _previewSession.BeginPart(PreviewTitles.For(actionMind));
+                var failPart = _previewSession.BeginPart(actionMind);
                 string failText = await _actionExecutor.OutcomeNarrator.NarrateItemCombinationFailureAsync(
-                    action, item, actionMind, criticReason, failure, preview: failPart.Sink);
+                    action, item, actionMind, failure, preview: failPart.Sink);
                 var failBlock = new NarrationBlock(NarrationBlockType.Outcome, actionMind, failText, Actions: null, ChainOrigin: action.ChainOrigin);
                 CommitOnContinue(failPart, () =>
                 {
@@ -953,8 +940,27 @@ public partial class NarrativeController
                 return;
             }
 
+            // Asked from the refusal that wanted an implement: the act, reworded with it, and nothing more.
+            if (actNode.IsAwaitingTool)
+            {
+                var actPart = _previewSession.BeginAccumulatingPart(actionMind);
+                string worded = await _thinkingExecutor.ExecuteItemReformulationAsync(
+                    action, item, node, _protagonist, _worldContext, preview: actPart.NextSegment())
+                    ?? "";
+                if (string.IsNullOrWhiteSpace(worded)) worded = $"{action.DisplayText} with {item.WithArticle()}";
+                var withTool = CombinedAct(action, item, worded);
+                // Chain: the combined act (item) → the refusal (acting mind) → thinking → observation.
+                withTool.ChainOrigin = actNode.Block;
+                CommitOnContinue(actPart, () =>
+                {
+                    actNode.Add(new ThoughtNode(ThoughtNodeKind.Act) { Action = withTool });
+                    _ambianceEngine?.PlaySoundEffect(SoundEffectType.NarrativeReveal);
+                });
+                return;
+            }
+
             // Both the reasoning and the reworded act stream into one preview box.
-            var part = _previewSession.BeginAccumulatingPart(PreviewTitles.For(actionMind));
+            var part = _previewSession.BeginAccumulatingPart(actionMind);
             string reasoning = await _thinkingExecutor.ExecuteItemReasoningAsync(
                 action, item, node, _protagonist, _worldContext, preview: part.NextSegment())
                 ?? "";
@@ -964,24 +970,7 @@ public partial class NarrativeController
                 ?? "";
             if (string.IsNullOrWhiteSpace(reworded)) reworded = action.DisplayText;
 
-            // The chain's last link is the implement: a synthetic modus mentis carrying its name and
-            // its usage level, whole. The hands had their say already, and it was a harder one — the
-            // proficiency band decided whether this combination could happen at all.
-            var combined = new ParsedNarrativeAction
-            {
-                ActionText                = reworded,
-                DisplayText               = reworded,
-                // A neutral phrasing for the outcome template, so it does not re-embed the styled one.
-                NeutralActionText         = string.IsNullOrWhiteSpace(action.NeutralActionText)
-                                                ? string.Empty : $"{action.NeutralActionText} using {item.WithArticle()}",
-                ActionModusMentisId       = action.ActionModusMentisId,
-                ActionModusMentis         = action.ActionModusMentis,
-                CombinedActionModusMentis = new SyntheticItemModusMentis(item.ItemId, item.DisplayName, item.UsageLevel),
-                ThinkingModusMentis       = action.ThinkingModusMentis,
-                PreselectedOutcome        = action.PreselectedOutcome!,
-                CombinedItem              = item,
-                DifficultyLevel           = action.DifficultyLevel,
-            };
+            var combined = CombinedAct(action, item, reworded);
             // Chain: the combined act (item) → reasoning (acting mind) → thinking → observation.
             var reasoningBlock = new NarrationBlock(NarrationBlockType.Thinking, actionMind, reasoning,
                 Actions: new List<ParsedNarrativeAction> { combined }, ChainOrigin: action.ChainOrigin);

@@ -10,11 +10,12 @@ using Cathedral.Fight.Generators;
 namespace Cathedral.Game.Scene.Reminescence;
 
 /// <summary>
-/// Builds a single-area Scene representing one childhood reminescence, on the ground it is
-/// remembered from: the <see cref="RestingPlace"/> the protagonist will get up from, holding only
-/// the protagonist (<see cref="SelfPointOfInterest"/>) and nothing of what stands around the body.
-/// Each fragment in the reminescence becomes a <see cref="FragmentPointOfInterest"/>
-/// in that area; the only verb available is <see cref="RememberVerb"/>.
+/// Builds a single-area Scene representing one childhood reminescence: one card, <see cref="AreaName"/>,
+/// whose picture is the memory's own figure (<see cref="MemoryArea"/>, keyed by the memory so each
+/// has its own), holding the memory's fragments (<see cref="FragmentPointOfInterest"/>) and a
+/// "myself" (<see cref="SelfPointOfInterest"/>) that is never shown: it is where the remembering is
+/// done, and what the fragment last remembered holds the next memory's fragments through.
+/// The only verb available is <see cref="RememberVerb"/>.
 /// The scene's <see cref="Scene.Phase"/> is set to
 /// <see cref="NarrationPhase.ChildhoodReminescence"/> so the rest of the pipeline opts
 /// into the reminescence-specific behaviour (no critic, no noetic cost, ○ glyph,
@@ -22,6 +23,18 @@ namespace Cathedral.Game.Scene.Reminescence;
 /// </summary>
 public sealed class ReminescenceSceneFactory : SceneFactory
 {
+    /// <summary>The card every memory stands on. Not the get-up's: the childhood is no place.</summary>
+    public const string AreaName = "A Memory";
+
+    /// <summary>The panel that holds it.</summary>
+    public const string SectionName = "Childhood";
+
+    /// <summary>
+    /// The key of every memory's area: one for the whole childhood, so its picture, seeded from the
+    /// key, is one picture, on which every memory grows the tree further.
+    /// </summary>
+    public const string MemoryKey = "memory";
+
     private readonly ReminescenceData _data;
 
     public ReminescenceSceneFactory(ReminescenceData data, string? sessionPath = null)
@@ -32,29 +45,31 @@ public sealed class ReminescenceSceneFactory : SceneFactory
 
     protected override void BuildSections(Random rng, int locationId, Scene scene)
     {
-        // Where the remembering is done, which is where the get-up will be: the same name on the
-        // card and the same things around it. The area is a memory all the same — what is said of
-        // it to the narrator is the memory's own lines.
+        // A memory, not a place: what is said of it to the narrator is the memory's own lines, and
+        // its picture is the childhood's one figure, drawn from its key and not from the get-up's
+        // tree — the same for every memory, which only grows the tree on it.
         var area = new MemoryArea(
-            displayName:           RestingPlace.AreaName,
+            displayName:           AreaName,
             contextDescription:    "remembering fragments of your childhood",
             transitionDescription: "drift back into the memory",
             descriptions:          new List<string>(_data.ContentLines),
-            moods:                 new[] { "fuzzy", "fading", "half-remembered", "shimmering", "veiled", "hazy" });
+            moods:                 new[] { "fuzzy", "fading", "half-remembered", "shimmering", "veiled", "hazy" })
+        {
+            StableKey = MemoryKey,
+        };
 
         // Wire the fragments as PoIs, in an order drawn from the world's seed: the catalogue order
         // put the same fragment first in every run. The `rng` handed in is seeded from the location
-        // id alone, so it would shuffle every world the same way.
-        area.PointsOfInterest.Add(new SelfPointOfInterest("Myself, and what I was, coming back to me in pieces.", holding: "a memory")
-        {
-            Awakening = NeutralNarration.Awakening,
-        });
+        // id alone, so it would shuffle every world the same way. "Myself" is not shown: the first
+        // memory's fragments stand on the card, and each later memory's hang from the fragment
+        // remembered before it, located through this one.
+        area.PointsOfInterest.Add(new SelfPointOfInterest("Myself, and what I was, coming back to me in pieces.", holding: "a memory"));
 
         var order = GameRng.For($"reminescence-order:{_data.Id}");
         foreach (var fragment in _data.Fragments.OrderBy(_ => order.Next()))
             area.PointsOfInterest.Add(new FragmentPointOfInterest(fragment));
 
-        var section = new Section(RestingPlace.SectionName, new List<string> { "the threshold of memory" },
+        var section = new Section(SectionName, new List<string> { "the threshold of memory" },
             seed => new ArenaGenerator { Seed = seed });
         section.Areas.Add(area);
         scene.Sections.Add(section);

@@ -27,11 +27,11 @@ goal reconcile
 advance 12 180
 regions
 
-click observe "brewer"
-choose childhood_memory
+click observe "brewer" with childhood_memory
 advance 12 180
-click think "brewer"
-choose ripelore
+click think "brewer" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 

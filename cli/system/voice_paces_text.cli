@@ -1,0 +1,54 @@
+# voice paces text — a mind's text is said aloud, and the box writes it at the voice's pace
+#
+# With the voice on (in play by default; under --cli only with --voice), a text a mind writes is
+# said a clause at a time: each clause, cut at its comma or full stop as the model streams it, is
+# read in the mind's voice in the background, and the box writes it word by word as the voice says
+# it, the next clause's voice made while this one plays. Under --playground the text comes whole,
+# and is cut into its clauses at once. CONTINUE waits for the last word. A part no mind writes is
+# not said. CONTINUE stops nothing a voice has finished saying.
+#
+# Needs the speech model in models/voice/ (tools/linux/fetch-assets.sh --voice,
+# tools/voice/fetch_voice.ps1). The runner's --silent opens no device: the voice is timed on a
+# clock of its own, and the music has nothing to duck.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --location-type test --location-id 0 --start-area "Test Field" --period dawn --voice
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+wait
+
+expect-state voice enabled=yes
+expect-state voice line=none
+
+# A look: the text is finished at once (--playground), but it is not written faster than the
+# voice says it. A fifth of a second in, the voice has barely begun.
+strategy succeed
+goal gather
+click observe "Test Ford" with childhood_memory
+wait hold 0.2
+expect-state picture box=mind
+expect-state picture complete=yes written=no ready=no
+expect-state voice who=childhood_memory
+expect-state voice finished=no
+
+# `wait` settles only once the box is ready, which is once the voice has said its last word: the
+# text is written whole at that moment, not before. It was said in several clauses, not one.
+wait
+expect-state voice line=ready who=childhood_memory started=yes finished=yes
+expect-no-state voice pieces=1
+expect-state picture written=yes ready=yes
+advance 12 180
+expect-state voice line=none
+
+# The next text, by another mind, is said in that mind's voice.
+click think "Test Ford" with ripelore
+wait
+expect-state voice line=ready who=ripelore started=yes finished=yes
+advance 12 180
+
+quit

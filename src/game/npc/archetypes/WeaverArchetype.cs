@@ -1,6 +1,7 @@
 using Cathedral.Game.Dialogue.Tree;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Items;
+using Cathedral.Game.Npc.Trade;
 
 namespace Cathedral.Game.Npc.Archetypes;
 
@@ -12,7 +13,7 @@ public class WeaverArchetype : CraftsmanArchetype
     /// <summary>What asking this person about their work teaches.</summary>
     public override string TradeModusMentisId => "threadwork";
     public override ItemTag? SellTag => ItemTag.Cloth;
-    public override ItemTag? BuyTag  => ItemTag.Textile;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Fibre, TradeMaterial.Cloth };
     public override int    ModiMentisCount => 8;
     public override int    AuthorityLevel => 1;
 

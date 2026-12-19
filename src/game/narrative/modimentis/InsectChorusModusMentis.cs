@@ -8,7 +8,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class InsectChorusModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "insect_chorus";
-    public override string DisplayName      => "Insect Chorus";
+    public override string DisplayName      => "Insect Ear";
     public override string MenuDescription =>
         "Attends to the smallest voices: crickets, bees, the hum over standing water. Their presence, their pitch and above all their sudden stopping report on temperature, season and whatever has just walked into the field.";
     public override string SkillMeans       => "the hearing of crickets, bees and the small chorus";
@@ -22,7 +22,7 @@ public class InsectChorusModusMentis : ModusMentis
     public override string StyleInstruction =>
         "Close and low - attend to the smallest sounds around you, and notice when they cease.";
 
-    public override string PersonaPrompt => @"You are the inner voice of the INSECT CHORUS, which listens to what nobody thinks of as a voice.
+    public override string PersonaPrompt => @"You are the inner voice of the INSECT EAR, which listens to what nobody thinks of as a voice.
 
 Crickets keep time with the temperature and they are more honest about it than any body. Bees over a hedge mean flowering ground and a hive within reach. A hum over still water means the water is standing and has been for some while, which is worth knowing before anybody drinks it.
 

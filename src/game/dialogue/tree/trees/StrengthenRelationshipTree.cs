@@ -5,6 +5,7 @@ using Cathedral.Game.Npc;
 using Cathedral.Game.Narrative;
 
 namespace Cathedral.Game.Dialogue.Tree.Trees;
+using static Cathedral.Game.Narrative.Fit.Aspect;
 
 /// <summary>
 /// "Strengthen Relationship" — available once the party member is no longer a Stranger.
@@ -111,64 +112,64 @@ public partial class StrengthenRelationshipTree : DialogueTree
         new PlayerOption("talk_weather", "turn the talk to the weather",
             "The weather has been fine, has it not?",
             "I tell {npc:name} the weather has been fine.",
-            WeatherTopic()),
+            WeatherTopic()).As((Charm, 3), (Sky, 3)),
 
         new PlayerOption("talk_seasons", "remark on how far the round has turned",
             "The round is getting on.",
             "I tell {npc:name} the round is getting on.",
-            SeasonsTopic()),
+            SeasonsTopic()).As((Candor, 3), (Sky, 2), (Farming, 1)),
 
         new PlayerOption("talk_harvest", "ask how the crop is standing",
             "How is the crop looking this round?",
             "I ask {npc:name} how the crop is looking this round.",
-            HarvestTopic()),
+            HarvestTopic()).As((Inquiry, 3), (Farming, 3)),
 
         new PlayerOption("talk_water", "mention the river and the rain",
             "The water has been strange this season.",
             "I tell {npc:name} the water has been strange this season.",
-            WaterTopic()),
+            WaterTopic()).As((Candor, 3), (Water, 3)),
 
         // ── the household (.Hearth) ─────────────────────────────────────────
         new PlayerOption("talk_food", "turn the talk to food and drink",
             "What have you been eating lately?",
             "I ask {npc:name} what they have been eating lately.",
-            FoodTopic()),
+            FoodTopic()).As((Inquiry, 3), (Food, 2), (Drink, 1)),
 
         new PlayerOption("talk_kin", "ask after their household",
             "And your household? Is everyone well?",
             "I ask {npc:name} whether everyone in their household is well.",
-            KinTopic()),
+            KinTopic()).As((Charm, 3), (Home, 3)),
 
         new PlayerOption("talk_rest", "ask what they do when the work is done",
             "What do you do when the day's work is done?",
             "I ask {npc:name} what they do when the day's work is done.",
-            RestTopic()),
+            RestTopic()).As((Inquiry, 3), (Stillness, 3)),
 
         new PlayerOption("talk_health", "ask how they have been keeping",
             "How have you been keeping, {npc:name}?",
             "I ask {npc:name} how they have been keeping.",
-            HealthTopic()),
+            HealthTopic()).As((Comfort, 3), (Body, 2)),
 
         // ── work, beasts and neighbours (.Folk) ─────────────────────────────
         new PlayerOption("talk_work", "ask about their work",
             "How has the work been going?",
             "I ask {npc:name} how the work has been going.",
-            WorkTopic()),
+            WorkTopic()).As((Inquiry, 3), (Craft, 3)),
 
         new PlayerOption("talk_beasts", "turn the talk to animals",
             "How are the animals here?",
             "I ask {npc:name} how the animals here are.",
-            BeastsTopic()),
+            BeastsTopic()).As((Inquiry, 3), (Livestock, 2), (Beasts, 1)),
 
         new PlayerOption("talk_wilds", "ask about the country beyond the fields",
             "What is the country like past the last field?",
             "I ask {npc:name} what the country is like past the last field.",
-            WildsTopic()),
+            WildsTopic()).As((Inquiry, 3), (Waste, 3)),
 
         new PlayerOption("talk_neighbours", "ask what the folk hereabouts have been up to",
             "And the people here? Is anything happening?",
             "I ask {npc:name} whether anything is happening among the people here.",
-            NeighboursTopic()));
+            NeighboursTopic()).As((Inquiry, 3), (Folk, 3)));
 
     public override NpcLineNode EntryNode => Greeting;
 

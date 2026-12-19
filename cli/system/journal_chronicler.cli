@@ -16,8 +16,7 @@ wait mode LocationInteraction 60
 advance 12 180
 
 # Something read, for the journal to hold: arriving writes no text of its own.
-click observe thing
-choose childhood_memory
+click observe thing with childhood_memory
 advance 12 180
 expect-state journal kind=Narration state=Raw
 

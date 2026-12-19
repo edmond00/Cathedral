@@ -1,0 +1,52 @@
+# the Semblance tab — the selected member's face and the general figures beside it.
+#
+# It is the first tab and the one the screen opens on: the face (a portrait drawn off the main
+# thread in the half cells, framed), and beside it the name, species, sex, age, health, weight,
+# vital heat, black bile, beauty and minds. A beast companion has one too. The face is drawn last,
+# so `inspect overlay` counts its half cells once it is shown.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --fill-party
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+
+# S opens the tab from the world map, as every tab's letter does.
+key s
+wait mode ProtagonistManagement 20
+wait
+expect S E M B L A N C E
+expect Species
+expect Vital heat
+expect Black bile
+inspect semblance
+expect-state semblance face=shown
+expect-state semblance semblance sex=
+expect-state semblance semblance health=
+expect-state semblance semblance weight=
+expect-state semblance semblance vital-heat=
+expect-state semblance semblance black-bile=
+expect-state overlay fine cells=1600
+expect one of the
+
+# The companion (the beast --fill-party gives a heart of 1) has a face of its own, and no sex line.
+manage member 1
+wait
+inspect semblance
+expect-state semblance face=shown
+expect-no-state semblance semblance sex=
+expect-state semblance semblance anatomy=
+
+# Another tab, and back by its letter.
+manage Anatomy
+wait
+expect-state overlay fine cells=0
+key s
+wait
+expect S E M B L A N C E
+save roundtrip
+manage
+wait mode WorldView 20
+quit

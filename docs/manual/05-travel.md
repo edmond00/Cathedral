@@ -29,8 +29,9 @@ Every world is generated from a single number, and the world is chosen by pickin
 8. A run begins by picking a moon; until then no world exists.
 9. Picking a moon fixes the number, and the world is generated before the protagonist is made ([Chapter I §9](01-anatomy.md#9-creating-a-protagonist)).
 10. Looking costs nothing, and a pick can be undone at no cost, since nothing has been made yet.
-11. The moon of the world the character stands on is missing from that world's sky, so 382 moons are visible.
-12. The same holds when returning to a world that was set aside: its moon is missing from its own sky while it is played.
+11. After a moon is picked, one of that world's human peoples is chosen for the protagonist ([Chapter I §4](01-anatomy.md#4-species)). The peoples are known before the world is generated, so changing one's mind about the moon still costs nothing.
+12. The moon of the world the character stands on is missing from that world's sky, so 382 moons are visible.
+13. The same holds when returning to a world that was set aside: its moon is missing from its own sky while it is played.
 
 ## 2. The kind of world
 
@@ -292,14 +293,14 @@ comes dawn again.
 
 1. Each place has its own **hour of arrival**, fixed once and for all; it is always one of the 5 daylight periods, never night.
 2. Every visit to a place opens at its hour of arrival.
-3. A routine is the exception: it opens at the period it was learned in ([Chapter IX](09-routines.md)).
-4. After arrival, the period moves only through acts that wait and through failures that waste time ([Chapter VI](06-narration.md)).
+3. A routine played during a visit passes the time to the period it was learned in, as a wait does ([Chapter IX §2](09-routines.md#2-the-five-kinds-of-routine)).
+4. After arrival, the period moves only through acts that wait, through failures that waste time, through a routine played, and by passing the time to a period already known in the area ([Chapter VI §1](06-narration.md#1-places-and-the-point-of-view)).
 5. A successful wait (sitting out an interval) lasts until whichever of the other 5 periods the character chooses.
 6. When a will (a modus mentis that desires particular things; see [Chapter II §1](02-memory.md#1-what-a-modus-mentis-is)) proposed the wait as a step of its course, the wait lasts until the period the will needs, and nothing is chosen.
 7. An act that waits for something to happen moves the period forward one at a time, until the thing happens or the day runs out.
 8. A failure that wastes time moves the period forward by 1.
 9. Whatever moves it, passing from night to dawn moves the calendar on by 1 day (§7).
-10. A place's other periods can be reached only by waiting in it, or by a routine.
+10. A place's other periods can be reached only by waiting in it, or by a routine. Once a period has been stood through in an area, the time can be passed to it there for free, as often as wanted.
 
 ### Seats and hiding
 
@@ -345,7 +346,7 @@ The number of companions is limited by the heart.
 1. The party holds at most 1 companion per point of heart score; this is the **Max Companions** value derived from the heart ([Chapter I §6](01-anatomy.md#6-derived-values)).
 2. The limit is checked before a destination can be chosen.
 3. A party over the limit must dismiss companions before it can travel.
-4. A protagonist accepted straight from character creation has a heart score of 1, and so can keep 1 companion.
+4. The heart begins at 0 in character creation, like every organ part ([Chapter I §9](01-anatomy.md#9-creating-a-protagonist)). A protagonist given no point in it can keep no companion.
 5. A companion dies the same three ways a protagonist does, listed in the table.
 6. Death is checked at every moment from the state of the body, so a companion who dies leaves the party at once, not on the next return to the map.
 7. A fight is the one exception: it holds the whole party until it ends, and a companion who falls in it leaves the party when it ends ([Chapter VIII §9](08-fighting.md#9-the-end-of-a-fight)).

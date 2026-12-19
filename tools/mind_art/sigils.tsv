@@ -1,0 +1,547 @@
+# The sigil of each mind: its id, a tab, one Sym name, and optionally ground=, main=, accent=, frame= and
+# look= to settle what tools/mind_art/draft_table.py would otherwise draft from the mind's affinities.
+# Two Sym names cross two long things, a craft's sign (swordsmithing Sword Hammer); never in Shards.
+# A concrete frame (plinth, vessel, hands, chains, fangs, lightning, flower, web, door, leaves, roots,
+# sea, anvil) is only ever named here, for a mind whose one symbol needs what holds it to say the mind.
+# A later version of a mind (a class overriding ModusMentis.Likeness: childhood_memory, the childhood
+# reminescence once the childhood is over) has no line: it is drawn as the version it wears.
+absolution	Kneeler
+abstinence	Bread	frame=chains	look=0
+acrobatics	Leaper
+aesthetic	Eye	frame=flower
+alchemy	Flask
+almanac	Moon	facing=Wheat	look=3
+almsgiving	Bread	frame=hands	look=0
+ambition	Stairs
+ambuscade	Dagger	frame=leaves
+anatomy_lore	Heart
+anglery	Hook	frame=sea	look=2
+anointing	Drop
+anonymity	Crowd
+apothecary_nose	Herb	frame=vessel	look=1
+appraisal	Gem
+apron_making	Shears
+archeology	Rune	frame=roots
+architecture	Dividers	facing=Arch
+aristocracy	Crown	frame=plinth
+arithmetic_logic	Abacus	facing=Quill
+armoured_wrath	Tail
+armoury	Helm	frame=anvil
+armoury_lore	Helm
+arms_care	Mail
+arms_joinery	Bow	Saw
+arson_fire	House	frame=pyre
+assessment	Eye
+asylum	Halo	frame=door	look=0
+athletics	Runner
+avarice	Chest	frame=chains	look=3
+backtrail	Footprint
+bagmaking	Sack
+balance	Rope
+banter	Lips
+bargaining	Coin
+barrack_wit	Lips
+basketry	Basket
+bastion_eye	Tower
+battlecraft	Shield
+beachcombing	Shell	frame=sea	look=3
+bearing	Figure	frame=plinth
+beast_call	Pipe
+beast_sense	Ox
+beggary	Bowl	frame=hands	look=1
+bell_ringing	Bell
+berrying	Grapes	frame=leaves
+billeting	Fist	frame=door
+blacksmithing	Hammer	frame=anvil
+bladesmithing	Sword	frame=pyre
+blanching	Sprout	frame=vessel	look=2
+bloodlines	Horse	frame=roots
+boasting	Bugle
+bone_carving	Bone	Knife
+bonesetting	Bone	frame=hands
+bookbinding	Book
+bookkeeping	Coins	facing=Scales	look=2
+bouquet	Nose
+bowyery	Bow	Knife
+branding	Brand
+brawling	Fist
+brewcraft	Barrel
+bribery	Coin	frame=hands	look=1
+brine_sense	Nose	frame=sea
+brokerage	Scales
+brute_force	Fist
+burrowing	Claw	frame=roots
+bushcraft	Tent
+butchery	Knife
+byre_sense	Ox
+calligraphy	Quill	facing=Initial
+candlemaking	Candle	frame=hands
+canecraft	Reed
+card_sharping	Cards
+carousal	Tankard
+carrion_sense	Skull
+carting	Wheel
+cartography	Map	facing=Dividers
+caution	Lantern
+cellarcraft	Barrel	frame=door
+chandlery	Candle
+chant	Sound
+chasing	Hound
+childhood_reminescence	Babe	facing=Top	# both versions of it: childhood_memory wears this picture
+civic_pride	Banner
+clairvoyance	Eye
+clambering	Claw	frame=leaves
+clenched_grit	Fist
+clerkship	Seal	facing=Quill
+clogmaking	Boot
+cloister_silence	Arch
+clothiery	Shears
+cobbling	Boot
+coin_eye	Coin	frame=fangs	look=2
+cold_blood	Dagger
+comeliness	Mirror
+comradeship	Crowd
+condolence	Heart	frame=hands
+confession	Key	facing=Ear	look=3
+continence	Heart	frame=chains
+contrition	Kneeler
+cookery	Ladle	frame=vessel	look=3
+cooperage	Barrel
+coppicing	Sprout	frame=roots
+copying	Quill
+cosseting	Hound	frame=hands	look=1
+counterweight	Scales
+courtesy	Flower	frame=hands
+covetousness	Gem
+creature_lore	Bird
+crowd_murmur	Crowd
+cruelty	Trap
+curiosity	Eye	frame=door	look=3	ground=rays
+cutlery	Knife	frame=anvil
+cutpurse	Purse
+daggersmithing	Dagger	frame=anvil
+dairycraft	Jug
+dance	Pair
+deadeye	Target	facing=Arrow
+death_shake	Rat	frame=fangs	look=0
+decipher	Rune	facing=Lens	look=2
+deference	Kneeler
+delving	Pick
+devotion	Praying
+diagnosis	Lens
+digging	Spade	facing=Chest	look=3
+diligence	Bee
+diplomacy	Pair
+dirty_labor	Fork
+discipline	Hourglass
+disdain	Nose
+disputation	Lips	facing=Sword
+doughcraft	Bread
+dowsing	Well
+drainage	Spade	frame=roots
+dramaturgy	Puppet
+dreamlore	Pillow
+drill	Drum
+droving	Crook
+ducks_and_drakes	Rock	frame=sea	look=0
+dunging	Muck
+eavesdropping	Ear	frame=door	look=4
+edge_toolmaking	Chisel	frame=anvil
+elegy	Lute
+embalming	Flask
+encipherment	Scroll	frame=chains
+endurance	Runner
+enterprise	Ship	facing=Coins	look=3
+exorcism	Censer
+exploration	Peak
+extortion	Purse	frame=hands	look=1
+exultation	Sun
+fables_and_tales	Hearth
+falconry	Bird	frame=hands	look=1
+farriery	Horseshoe
+felling	Axe
+fellow_feeling	Heart
+fencraft	Reed
+ferocity	Claw	frame=fangs	look=0
+fieldcraft	Plough
+fine_tailoring	Needle
+finesse	Needle	frame=hands	look=1
+firecraft	Flame
+flattery	Lips	frame=flower
+fletching	Arrow
+floodwatch	Wave
+forage_lore	Basket	frame=leaves
+forcing	Lock
+fording	Boot	frame=sea
+foresight	Road	facing=Lantern
+forge_ear	Ear	frame=anvil
+forgery	Scroll	facing=Mask	look=2
+fortification	Wall
+foul_play	Dice	frame=shadow
+founding	Bell
+fowling	Bird	frame=web
+friendship	Pair
+gambling	Dice
+gatekeeping	Gate
+geometric_scheme	Dividers
+gleaning	Wheat	frame=hands
+glissade	Ice
+glovemaking	Glove
+gnawing	Rat
+gold_fever	Pick
+goldsmithing	Crown	frame=anvil
+goring	Horn
+gossip	Lips
+gourmandise	Apple
+grafting	Tree
+grave_robbing	Grave
+gravesight	Skull
+gravework	Skull	frame=roots
+greed	Coins	frame=fangs	look=2
+gregariousness	Tankard
+grimacery	Mask
+grooming	Comb
+grudgekeeping	Knot	facing=Flame
+gut_feeling	Heart	frame=lightning
+hagiography	Halo
+hallmark	Seal
+halloo	Sound
+hand_building	Jug	frame=hands
+hard_labor	Spade	Pick
+harness_making	Saddle
+harvest_joy	Wheat
+harvestry	Sickle
+haulage	Sack
+hawking	Sound
+hearkening	Ear
+hearthlonging	Window
+hedgecraft	Thorn
+henwifery	Hen
+heraldry	Banner
+herblore	Mortar
+herd_eye	Ram
+heresy	Scroll	frame=pyre
+hidecuring	Scroll
+high_society_manners	Cup
+hollow_ear	Ear
+homesickness	House
+homily	Altar
+homing	Bird
+honey_hunting	Hive
+hop_lore	Tankard	frame=leaves
+hopscotch	Leaper
+horn_hook	Horn
+hornwork	Horn
+horse_sense	Horse
+horsemanship	Saddle
+hospitality	Bread	frame=door	look=0
+houseways	House
+howling	Moon
+humility	Kneeler
+hunt	Paw
+husbandry	Crook
+icecraft	Ice
+iconography	Window
+illumination	Initial	facing=Brush
+impatience	Hourglass	frame=lightning
+incensing	Censer
+incisiveness	Dagger
+inquiry	Key
+insect_chorus	Bee	frame=flower
+insolence	Lips
+instinct	Paw	frame=lightning
+instrument_making	Gear
+intercession	Praying
+interrogation	Lips	frame=chains
+intrigue	Mask	frame=web
+introspection	Mirror
+invective	Lips
+iron_fist	Fist
+iron_nerves	Shield
+iron_stomach	Bowl
+jailcraft	Key	frame=chains	look=3
+joinery	Saw	Chisel
+journeyman_eye	Saw
+jurisprudence	Scales	facing=Seal
+keen_ear	Ear	frame=leaves
+keen_nose	Nose
+keywise	Key
+knack	Gear	frame=hands
+knotwork	Knot
+lambing	Ram	frame=hands	look=0
+largesse	Coins
+laundering	Bucket
+leather_goods	Saddle
+lineage_lore	Crown	frame=roots
+linguistic	Rune
+liturgy	Bell
+looting	Helm
+lope	Hound
+low_blow	Snake
+loyalty	Ring
+lullaby	Moon
+lute_playing	Lute
+macesmithing	Mace	Hammer
+manhunt	Figure
+marchstone	Map
+marksman	Bow	Arrow
+masquerade	Mask
+meditation	Spiral
+mercy	Sword	frame=flower
+metalcraft	Tongs	Hammer
+midwifery	Babe	frame=hands	look=0
+millcraft	Windmill
+mimicry	Bird
+misanthropy	Thorn
+moonwater	Moon	frame=sea	look=0
+mortification	Thorns
+mourning	Grave
+mudlarking	Footprint
+murmur	Lips
+musk_marking	Scent
+musk_reading	Nose
+muster	Spear	Banner	facing=Drum
+mysticism	Spiral
+mythomania	Mask
+natation	Swimmer	frame=sea	look=1
+nautical_jargon	Anchor
+navigation	Star	facing=Ship	look=3
+needlework	Needle	Shears
+nerve	Footprint
+netting	Net
+night_ear	Ear
+nutting	Acorn	frame=leaves
+oathmaking	Sword	frame=hands	look=2
+obduracy	Rock
+obedience	Yoke
+obsequies	Grave
+oil_pressing	Millstone
+open_mindedness	Door	facing=Wind
+pack_sense	Hound
+paddling	Footprint	frame=sea
+paddycraft	Rain
+pageantry	Banner
+panting	Wind
+parley	Banner
+patience	Hourglass
+patrol	Spear
+peasantry	Ox
+pedagogy	Book	facing=Sprout
+perfumery	Flask	frame=flower
+petitioning	Scroll
+petrichor	Nose
+petty_thief	Glove
+philosophy	Owl	facing=Lantern
+physic	Flask	facing=Herb
+physiognomy	Mask
+pidgin	Pair
+piety	Praying
+pilgrimage	Staff
+pilotage	Ship	frame=sea	look=1
+pinmaking	Needle	frame=anvil
+plain_dealing	Scales	frame=hands
+plain_sewing	Needle
+plane_work	Chisel
+plantership	Sprout	facing=Abacus	look=3
+playfulness	Ball
+plunge	Ice	frame=sea	look=2
+poetry	Quill
+poisoning	Flask
+polearm_making	Spear	Knife
+pomology	Apple	frame=leaves
+potcraft	Pot
+potholing	Cave
+pounce	Cat
+precedence	Throne
+predator	Fang
+pride	Crown
+prosaic_grammar	Quill
+provenance	Gem	frame=roots
+provisioning	Sack	facing=Bread	look=3
+prowl	Cat
+pruning	Shears	frame=leaves
+pugilitas	Fist
+puppet_theather	Puppet
+pursemaking	Purse	facing=Needle
+quickening	Egg
+quilting	Pillow
+rage	Fist
+rank	Helm
+ratcatcher	Trap
+receiving	Sack
+recklessness	Leaper
+recollection	House
+relic_lore	Bone	frame=vessel	look=2
+relish	Grapes
+rending_grip	Bone	frame=fangs	look=0
+resolve	Peak
+retracing	Road
+rhetoric	Lips
+rigging	Rope
+ripelore	Apple
+rival_reading	Fang
+robemaking	Needle
+rooftops	Cat
+roping	Rope
+rote	Book
+rough_carpentry	Axe	Saw
+ruin_sense	Column	facing=Rock
+ruination	Hammer
+rustling	Ox
+sacrilege	Altar
+saddlery	Saddle
+sailmaking	Ship
+salvage	Chest	frame=sea	look=2
+sand_castles	Tower
+sandcraft	Dune
+sangfroid	Snowflake
+scaling	Wall
+scent_draw	Nose	facing=Wind
+scenting	Scent
+scholarship	Book
+scientific_research	Lens	facing=Flask	look=2
+scrivening	Quill
+scrutiny	Lens
+sea_legs	Anchor	frame=sea	look=1
+seamanship	Ship
+second_wind	Runner
+seduction	Lips
+seed_lore	Sprout	frame=hands
+self_command	Figure	frame=chains
+self_preservation	Shell
+sense_of_humor	Mask
+severity	Pillory	facing=Scales
+sextonry	Grave
+shanty	Sound	frame=sea	look=0
+sharp_practice	Scales
+shearing	Ram
+shieldmaking	Shield	frame=anvil
+shipwrighting	Ship
+shoemaking	Boot
+shying	Ball
+siegecraft	Tower	facing=Dividers
+signalling	Flame
+silverhaul	Fish	frame=sea	look=2
+simony	Coins
+simpling	Herb
+sky_reading	Sun
+sloth	Pillow
+sluicecraft	Sluice
+smelting	Rock
+smockmaking	Needle
+smoke_reading	Smoke
+smuggling	Barrel
+snarling	Hound
+snatch	Fish
+sneak_art	Boot
+snowcraft	Snowflake
+social_interaction	Pair
+soft_mouth	Feather	frame=fangs	look=0
+soldiery	Helm
+solfege	Pipe
+spadework	Spade
+speleology	Cave
+spiked_guard	Tail
+spinning	Spindle
+spite	Snake
+spoor_eye	Paw
+spoor_reading	Footprint	frame=leaves
+stable_ironwork	Horseshoe	frame=anvil
+stalking	Cat	frame=leaves
+statecraft	Crown	facing=Scales
+steady_hand	Flask	frame=hands	look=1
+stealth	Moon
+stevedoring	Sack
+stewardry	Abacus
+stillness	Owl	frame=leaves
+stonecutting	Rock
+stoneface	Mask	facing=Rock
+stonework	Wall
+streetwise	Rat
+summit_fever	Banner
+superstition	Horseshoe
+surefoot	Footprint
+surgery	Knife	frame=hands	look=1
+survivalism	Knife
+swarm_sense	Hive
+swine_lore	Pig
+swinging	Rope
+swordsmanship	Sword	Sword
+swordsmithing	Sword	Hammer
+tactics	Map
+tail_lashing	Tail	frame=lightning
+tailoring	Shears	facing=Needle
+taint_sense	Nose
+tallycraft	Abacus
+tanning	Barrel
+tapstering	Tankard
+tea_lore	Cup	frame=leaves
+temerity	Footprint	frame=door
+terracing	Stairs
+territoriality	Paw
+theology	Halo	facing=Candle
+thermodynamics	Flame	facing=Gear	look=3
+threadwork	Spindle	Needle
+threat_display	Horn
+threshery	Flail
+thrift	Purse
+throng	Crowd
+tidewatching	Wave	facing=Moon	look=2
+tillage	Plough
+timber_ear	Ear
+tinsmithing	Jug	frame=anvil
+tithing	Altar	facing=Wheat
+toolforging	Tongs	frame=anvil
+toolsmithing	Axe	frame=anvil
+tooth_drawing	Tooth
+topographia	Peak
+trailcraft	Road
+transhumance	Ram
+treasure_hunting	Chest	facing=Map	look=2
+trencherman	Bread
+truffling	Mushroom	frame=roots
+tumbling	Leaper
+turfcutting	Spade
+tusk_hunting	Horn
+uppercut	Fist
+usury	Coins	frame=chains	look=2
+vagabondage	Bridge
+valor	Sword
+vanitas	Gem
+vantage	Peak
+vaulting	Leaper
+veinsight	Gem	facing=Pick	look=2
+vibrissae	Cat	facing=Cave
+vigil	Candle
+vigilance	Eye
+vigor	Fist	facing=Sun	look=2
+viniculture	Grapes
+voyage	Ship
+wanderlust	Signpost
+war_weariness	Grave
+watchkeeping	Lantern
+water_bearing	Well
+water_voice	Ear	frame=sea
+waterline	Eye	frame=sea
+wayfaring	Signpost	facing=Road
+weaponsmithing	Spear	frame=anvil
+wear_reading	Boot	facing=Eye
+weather_ear	Ear	frame=lightning
+weave_reading	Shuttle
+weaving	Shuttle
+weeping	Eye
+wheedling	Kneeler
+wheel_throwing	Jug
+whirligig	Top	frame=emblem
+whistling	Pipe
+whittlecraft	Knife
+wind_reading	Wind
+winnowing	Wheat
+withdrawal	Shield
+woodcarving	Chisel
+woodcraft	Tree	facing=Saw
+woodturning	Wheel
+worldliness	Map
+worry_the_bone	Bone
+yard_ironwork	Sickle	frame=anvil
+zeal	Flame

@@ -4,9 +4,9 @@ using Cathedral;
 namespace Cathedral.Game.Narrative;
 
 /// <summary>
-/// Shared situational context for the thinking pipeline's choice prompts (goal, skill, persona-fit,
-/// observation focus). The choices themselves run through <see cref="PersonaChoiceSelector"/> and the
-/// neutral <see cref="ChoiceJudge"/>, so all a prompt needs from here is <see cref="SituationLine"/>.
+/// Shared situational context for the thinking pipeline's prompts. The choices themselves (what is
+/// looked at, the goal, the means) are computed by the fit (<c>Cathedral.Game.Narrative.Fit</c>)
+/// and no prompt asks for one, so all a prompt needs from here is <see cref="SituationLine"/>.
 /// </summary>
 public class ThinkingPromptConstructor
 {

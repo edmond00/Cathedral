@@ -31,6 +31,8 @@ public class ForestSceneFactory : WildSceneFactory
 {
     public ForestSceneFactory(string? sessionPath = null) : base(sessionPath) { }
 
+    public override Cathedral.Game.AreaArt.Cover Cover => Cathedral.Game.AreaArt.Cover.Wooded;
+
     private enum ForestType { Deciduous, Coniferous, Mixed }
     private enum Character { Wildwood, Worked, Wet }
     private enum Patch { Deep, WetWood, Ravine, Coppice }

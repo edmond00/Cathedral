@@ -36,8 +36,9 @@ namespace Cathedral.Game.Dialogue.Runtime;
 ///     own view, falling back to a neutral villager's answer
 ///   </description></item>
 ///   <item><term>what they trade</term><description>
-///     <c>{npc:sells}</c>, <c>{npc:buys}</c>, <c>{npc:wares}</c> (named examples from their own
-///     catalogue), <c>{you:goods}</c> (what the player is actually carrying that they buy)
+///     <c>{npc:sells}</c>, <c>{npc:buys}</c> (the materials they buy things of), <c>{npc:wares}</c>
+///     (named examples from their own catalogue), <c>{you:goods}</c> (what the player is actually
+///     carrying that they buy)
 ///   </description></item>
 ///   <item><term>what work is on offer</term><description>
 ///     <c>{npc:job_title}</c>, <c>{npc:job_offer}</c> (with article), <c>{npc:job_pay}</c> —
@@ -76,7 +77,7 @@ public static class DialogueTemplate
 
             // ── Trade ─────────────────────────────────────────────────────────
             ["npc:sells"]        = c => c.Npc.SellTag?.Label() ?? "what little I have",
-            ["npc:buys"]         = c => c.Npc.BoughtTag?.Label()  ?? "little enough",
+            ["npc:buys"]         = c => c.Npc.BuysMaterials.Count > 0 ? Npc.Trade.TradeMaterials.Join(c.Npc.BuysMaterials) : "little enough",
             ["npc:wares"]        = c => Wares(c),
             ["you:goods"]        = c => CarriedGoods(c),
 
@@ -253,39 +254,33 @@ public static class DialogueTemplate
 
     /// <summary>
     /// What the player is carrying that this NPC would actually buy — named, so the offer is
-    /// concrete instead of "some goods". Falls back to the NPC's buy-tag label when the player has
-    /// nothing of interest (the tree still reads correctly; the trade menu will simply be empty).
+    /// concrete instead of "some goods": the three they want most of (made most of their materials),
+    /// read as the sell menu reads them. Falls back to the materials they buy when the player carries
+    /// nothing of them (the tree still reads correctly; the sell menu will simply be empty).
     /// </summary>
     private static string CarriedGoods(DialogueContext c)
     {
-        if (c.Npc.BoughtTag is not { } tag) return "what I'm carrying";
+        if (c.Npc.Buying is not { } buying) return "what I'm carrying";
 
-        // GetAllItems(), not Inventory: TryAcquireItem never writes to the overflow list, so
-        // reading Inventory here made this token always fall back to the bare tag label.
-        var names = c.Pc.GetAllItems()
-            .Where(i => i.Tags.Contains(tag) || (c.Npc.SellTag is { } own && i.Tags.Contains(own)))
-            .Select(i => i.WithArticle())
-            .Distinct()
+        var names = buying.OffersFor(c.Pc)
             .Take(3)
+            .Select(o => o.WithArticle())
             .ToList();
 
-        return names.Count > 0 ? JoinNaturally(names) : tag.Label();
+        return names.Count > 0 ? JoinNaturally(names) : $"things of {Npc.Trade.TradeMaterials.Join(buying.Materials)}";
     }
 
     /// <summary>
-    /// The offered job's pay, phrased the way a villager would state it: "a copper a day", "a
-    /// copper for every twelve days of it". Reads <see cref="Job.DaysPerCoin"/> straight — the same
-    /// number the work menu will pay out on. The denomination is read from the job rather than
-    /// assumed, though every wage is copper today, as every price is.
+    /// The offered job's pay, phrased the way a villager would state it: "a pellet a day", "a
+    /// salt cake for every twelve days of it". The coin is the local coinage's (<see cref="Job.PayIn"/>),
+    /// the same the work menu will pay out in, and the days the same it will count.
     /// </summary>
     private static string JobPay(DialogueContext c)
     {
         var job = c.Npc.PendingJobOffer;
         if (job == null) return "whatever the work is worth";
 
-        string coin = job.PayCoin.ToString().ToLowerInvariant();
-        int days = Math.Max(1, (int)Math.Round(job.DaysPerCoin));
-        return days == 1 ? $"a {coin} a day" : $"a {coin} for every {days} days of it";
+        return job.PayPhrase(Cathedral.Game.Economy.Money.LocalSystem);
     }
 
     /// <summary>"a, b and c" — the Oxford-free list join these lines want.</summary>

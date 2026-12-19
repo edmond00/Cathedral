@@ -24,7 +24,9 @@ public class LowMoralityPrefersCrimeRule : IGoalChoiceRule
         var crimes = offered.Where(o => CrimeGoals.IsCrime(o, ctx)).ToList();
         if (crimes.Count == 0 || crimes.Count == offered.Count) return offered;
 
-        Console.WriteLine($"ChoiceRules: [{ctx.ModusMentis.DisplayName}] is unscrupulous — offering only "
+        if (!ctx.Probe)
+
+            Console.WriteLine($"ChoiceRules: [{ctx.ModusMentis.DisplayName}] is unscrupulous — offering only "
                           + $"the {crimes.Count} illegal goal(s) of {offered.Count}.");
         return crimes;
     }

@@ -8,14 +8,15 @@ using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.ModiMentis;
 
 namespace Cathedral.Game.Dialogue.Tree.Trees;
+using static Cathedral.Game.Narrative.Fit.Aspect;
 
 /// <summary>
-/// "Propose to sell" — the player offers goods to an NPC who buys that category.
+/// "Propose to sell" — the player offers goods to an NPC who buys things made of certain materials.
 /// Success opens the sell menu after the dialogue; failure declines for now.
 ///
 /// <para>
 /// Four ways to open: offer plainly, name what you are actually carrying, flatter their need, or ask
-/// what they are short of. <c>{npc:buys}</c> gives the category they deal in and
+/// what they are short of. <c>{npc:buys}</c> gives the materials they deal in ("wood and metal") and
 /// <c>{you:goods}</c> names what is in the player's own pack that this buyer would take — so the
 /// pitch is about real inventory, not a generic "some goods".
 /// </para>
@@ -89,17 +90,17 @@ public class ProposeToSellTree : DialogueTree
                 "I ask {you:name} to let me see it, since I will not turn away a fair deal.",
                 "I am not buying today. Keep your goods.",
                 "I tell {you:name} I am not buying today.",
-                typeof(BargainingModusMentis))),
+                typeof(BargainingModusMentis))).As((Candor, 3), (Stores, 2), (Trade, 1)),
 
         new PlayerOption("offer_say_condition", "speak to the condition of it before the price",
             "It is sound. You will see the state of it for yourself.",
             "I tell {npc:name} it is sound and they will see the state of it themselves.",
-            OfferCondition()),
+            OfferCondition()).As((Pride, 3), (Trade, 2), (Sight, 1)),
 
         new PlayerOption("offer_ask_terms", "ask what terms they buy on",
             "What terms do you buy on? I would rather know before I unpack.",
             "I ask {npc:name} what terms they buy on.",
-            OfferTerms()));
+            OfferTerms()).As((Inquiry, 3), (Trade, 2), (Wealth, 1)));
 
     private static NpcLineNode OfferCondition() => new(
         nodeId:          "offer_condition",
@@ -115,7 +116,7 @@ public class ProposeToSellTree : DialogueTree
                 "I tell {you:name} pointing it out themselves is worth more than the fault costs them.",
                 "So there is something, and you would have let me find it. No sale.",
                 "I tell {you:name} they would have let me find it, and refuse the sale.",
-                typeof(PlainDealingModusMentis))),
+                typeof(PlainDealingModusMentis))).As((Candor, 3), (Trade, 2), (Measure, 1)),
 
         new PlayerOption("condition_stand_by", "say honestly there is nothing wrong with it",
             "Nothing. Look it over as long as you like.",
@@ -125,7 +126,7 @@ public class ProposeToSellTree : DialogueTree
                 "I tell {you:name} a man who invites inspection is usually telling the truth, and to set it out.",
                 "They all say that. I have been at this too long to take confidence for proof.",
                 "I tell {you:name} I have been at this too long to take confidence for proof.",
-                typeof(StonefaceModusMentis))));
+                typeof(StonefaceModusMentis))).As((Pride, 3), (Sight, 2), (Trade, 1)));
 
     private static NpcLineNode OfferTerms() => new(
         nodeId:          "offer_terms",
@@ -141,12 +142,12 @@ public class ProposeToSellTree : DialogueTree
                 "I ask {you:name} to set it out so I can see what they brought.",
                 "It suits you. It does not suit me to buy today. Good day.",
                 "I tell {you:name} it does not suit me to buy today.",
-                typeof(CourtesyModusMentis))),
+                typeof(CourtesyModusMentis))).As((Charm, 3), (Wealth, 2), (Trade, 1)),
 
         new PlayerOption("terms_push_back", "push back on being the one who takes the risk",
             "Your price and no promises. So the risk is mine and the choosing is yours.",
             "I tell {npc:name} that on those terms the risk is mine and the choosing theirs.",
-            TermsPushBack()));
+            TermsPushBack()).As((Candor, 3), (Trade, 3)));
 
     private static NpcLineNode TermsPushBack() => new(
         nodeId:          "terms_push_back",
@@ -162,7 +163,7 @@ public class ProposeToSellTree : DialogueTree
                 "I ask {you:name} to set it out, and promise to look harder than usual in their favour.",
                 "Wanting it said has cost you the deal. Good day.",
                 "I tell {you:name} wanting it said has cost them the deal.",
-                typeof(HumilityModusMentis))),
+                typeof(HumilityModusMentis))).As((Plea, 3), (Trade, 2)),
 
         new PlayerOption("push_ask_fair", "ask what would make it fairer",
             "Then what would make it even? I would rather find that than argue.",
@@ -172,7 +173,7 @@ public class ProposeToSellTree : DialogueTree
                 "I tell {you:name} to name the price they would walk away at, and that I will not cross it.",
                 "Trade is not even and never was. If you want fair, farm.",
                 "I tell {you:name} that trade is not even and never was.",
-                typeof(ThriftModusMentis))));
+                typeof(ThriftModusMentis))).As((Inquiry, 3), (Trade, 2), (Measure, 1)));
 
     // ══════════════════════════════════════════════════════════════════════════
     //  B — appeal to what they need (rich)
@@ -192,17 +193,17 @@ public class ProposeToSellTree : DialogueTree
                 "I tell {you:name} that earns them a look, and ask to be shown.",
                 "Save the sweet talk. I have no need of your goods.",
                 "I tell {you:name} to save the sweet talk.",
-                typeof(SharpPracticeModusMentis))),
+                typeof(SharpPracticeModusMentis))).As((Charm, 3), (Trade, 3)),
 
         new PlayerOption("flatter_drop_it", "drop the pitch and speak straight",
             "Then I will drop it. I have {you:goods} and I would like it sold.",
             "I drop the pitch and tell {npc:name} I have {you:goods} to sell.",
-            FlatterStraight()),
+            FlatterStraight()).As((Candor, 3), (Trade, 2), (Stores, 1)),
 
         new PlayerOption("flatter_ask_need", "ask what they actually run short of",
             "Then tell me what you actually run short of, and I will bring that next time.",
             "I ask {npc:name} what they actually run short of, and offer to bring it next time.",
-            FlatterNeed()));
+            FlatterNeed()).As((Inquiry, 3), (Trade, 3)));
 
     private static NpcLineNode FlatterStraight() => new(
         nodeId:          "flatter_straight",
@@ -218,7 +219,7 @@ public class ProposeToSellTree : DialogueTree
                 "I tell {you:name} to set it down for an honest number, high or low.",
                 "I will tell you straight now: nothing, to me, today.",
                 "I tell {you:name} straight that it is worth nothing to me today.",
-                typeof(PhysiognomyModusMentis))),
+                typeof(PhysiognomyModusMentis))).As((Candor, 3), (Sight, 2), (Wealth, 1)),
 
         new PlayerOption("straight_apologise", "apologise for opening with the patter",
             "Sorry for the patter. It is a habit from busier markets.",
@@ -228,7 +229,7 @@ public class ProposeToSellTree : DialogueTree
                 "I tell {you:name} there is no harm, and ask to see it.",
                 "Habits like that are why I distrust travelling sellers. Move on.",
                 "I tell {you:name} habits like that are why I distrust travelling sellers.",
-                typeof(EmpathyModusMentis))));
+                typeof(EmpathyModusMentis))).As((Plea, 3), (Trade, 2)));
 
     private static NpcLineNode FlatterNeed() => new(
         nodeId:          "flatter_need",
@@ -244,7 +245,7 @@ public class ProposeToSellTree : DialogueTree
                 "I tell {you:name} they are worth knowing, and offer the list while I look at what they brought.",
                 "And have you buy them up and sell them back to me dear? No.",
                 "I ask {you:name} whether they mean to buy them up and sell them back to me dear.",
-                typeof(InquiryModusMentis))),
+                typeof(InquiryModusMentis))).As((Inquiry, 3), (Trade, 2), (Passage, 1)),
 
         new PlayerOption("need_offer_watch", "offer to keep an eye out on your travels",
             "Then I will watch for them. No promises, and no charge for looking.",
@@ -254,7 +255,7 @@ public class ProposeToSellTree : DialogueTree
                 "I accept, and ask {you:name} to set out their goods as well.",
                 "I have heard that from a dozen travellers. None of them came back.",
                 "I tell {you:name} a dozen travellers have said that and none came back.",
-                typeof(ScrutinyModusMentis))));
+                typeof(ScrutinyModusMentis))).As((Charm, 3), (Sight, 2), (Passage, 1)));
 
     // ══════════════════════════════════════════════════════════════════════════
     //  C — name your goods first (short)
@@ -274,12 +275,12 @@ public class ProposeToSellTree : DialogueTree
                 "I ask {you:name} to set it out and I will give them a number.",
                 "I will name nothing. Bring me a price or bring me nothing.",
                 "I tell {you:name} to bring me a price or bring me nothing.",
-                typeof(BoastingModusMentis))),
+                typeof(BoastingModusMentis))).As((Plea, 3), (Trade, 2), (Wealth, 1)),
 
         new PlayerOption("named_state_price", "state your price and stand by it",
             "I have a figure in mind and I will not go far under it. But I will hear you.",
             "I tell {npc:name} I have a figure and will not go far under it.",
-            NamedPrice()),
+            NamedPrice()).As((Pride, 3), (Trade, 2), (Measure, 1)),
 
         new PlayerOption("named_say_urgent", "admit you need it gone today",
             "The truth is I need it gone today. That is worth something to you.",
@@ -289,7 +290,7 @@ public class ProposeToSellTree : DialogueTree
                 "I tell {you:name} that telling me costs them, but that I will deal.",
                 "If you need it gone you will take any offer. It will not be mine.",
                 "I tell {you:name} that if they need it gone they will take any offer.",
-                typeof(WheedlingModusMentis))));
+                typeof(WheedlingModusMentis))).As((Candor, 3), (Trade, 3)));
 
     private static NpcLineNode NamedPrice() => new(
         nodeId:          "named_price",
@@ -305,7 +306,7 @@ public class ProposeToSellTree : DialogueTree
                 "I tell {you:name} a seller who will walk away is rare, and ask them to set it out.",
                 "Then we part. Good day.",
                 "I tell {you:name} that then we part.",
-                typeof(PrideModusMentis))),
+                typeof(PrideModusMentis))).As((Pride, 3), (Trade, 2), (Measure, 1)),
 
         new PlayerOption("price_invite_counter", "invite them to counter",
             "Then tell me how far off. I would rather meet you than argue.",
@@ -315,7 +316,7 @@ public class ProposeToSellTree : DialogueTree
                 "I tell {you:name} that is how a bargain should go, and propose we find the middle.",
                 "I would rather not meet you at all today. Try the next stall.",
                 "I tell {you:name} to try the next stall.",
-                typeof(DisputationModusMentis))));
+                typeof(DisputationModusMentis))).As((Charm, 3), (Trade, 2), (Measure, 1)));
 
     // ══════════════════════════════════════════════════════════════════════════
     //  D — ask what they are short of (short)
@@ -335,12 +336,12 @@ public class ProposeToSellTree : DialogueTree
                 "I tell {you:name} to set it down so we can settle it.",
                 "With you now, and mine by evening. I am not buying.",
                 "I tell {you:name} I am not buying.",
-                typeof(StreetwiseModusMentis))),
+                typeof(StreetwiseModusMentis))).As((Charm, 3), (Trade, 2), (Stores, 1)),
 
         new PlayerOption("needs_ask_when", "ask when they are usually short",
             "When are you usually short? I would sooner come at the right time.",
             "I ask {npc:name} when they are usually short, so I can come at the right time.",
-            NeedsWhen()),
+            NeedsWhen()).As((Inquiry, 3), (Trade, 2), (Stores, 1)),
 
         new PlayerOption("needs_ask_who", "ask who else supplies them",
             "Who brings it to you now, when it does come?",
@@ -350,7 +351,7 @@ public class ProposeToSellTree : DialogueTree
                 "I tell {you:name} it is one household and unreliable, which is why I am listening.",
                 "My suppliers are my business. Are you selling or surveying?",
                 "I tell {you:name} my suppliers are my business.",
-                typeof(GossipModusMentis))));
+                typeof(GossipModusMentis))).As((Inquiry, 3), (Folk, 2), (Trade, 1)));
 
     private static NpcLineNode NeedsWhen() => new(
         nodeId:          "needs_when",
@@ -366,7 +367,7 @@ public class ProposeToSellTree : DialogueTree
                 "I tell {you:name} they plan further ahead than this afternoon, and ask to see today's goods too.",
                 "Come then, and I will deal with whoever is standing there. It may not be you.",
                 "I tell {you:name} I will deal with whoever is standing there, who may not be them.",
-                typeof(OathmakingModusMentis))),
+                typeof(OathmakingModusMentis))).As((Charm, 3), (Passage, 2), (Trade, 1)),
 
         new PlayerOption("when_sell_now", "point out you are here now, which is worth something",
             "I am here now, though. That is worth more than a promise about autumn.",
@@ -376,7 +377,7 @@ public class ProposeToSellTree : DialogueTree
                 "I agree that goods in hand beat a promise, and ask {you:name} to set them out.",
                 "Here now and gone tomorrow. That is the trouble with travelling sellers.",
                 "I tell {you:name} they are here now and gone tomorrow.",
-                typeof(EnterpriseModusMentis))));
+                typeof(EnterpriseModusMentis))).As((Candor, 3), (Trade, 3)));
 
     // ══════════════════════════════════════════════════════════════════════════
     //  Entry
@@ -391,22 +392,22 @@ public class ProposeToSellTree : DialogueTree
         new PlayerOption("offer_goods", "plainly offer what you have to sell",
             "I have goods you might want to buy, {npc:name}.",
             "I tell {npc:name} I have goods they might want to buy.",
-            OfferGoods()),
+            OfferGoods()).As((Candor, 3), (Trade, 3)),
 
         new PlayerOption("flatter", "appeal to their needs to warm them to a purchase",
             "You look like someone who could use goods like these.",
             "I tell {npc:name} they look like someone who could use goods like these.",
-            Flatter()),
+            Flatter()).As((Charm, 3), (Trade, 2)),
 
         new PlayerOption("name_goods", "name your goods straight away",
             "{you:goods}. That is what I am carrying, and I would sell it.",
             "I tell {npc:name} I am carrying {you:goods} and would sell it.",
-            NameGoods()),
+            NameGoods()).As((Candor, 3), (Stores, 2), (Trade, 1)),
 
         new PlayerOption("ask_needs", "ask what they are short of before offering anything",
             "Before I open my pack, what are you short of?",
             "I ask {npc:name} what they are short of, before I open my pack.",
-            AskNeeds()));
+            AskNeeds()).As((Inquiry, 3), (Trade, 2)));
 
     public override NpcLineNode EntryNode => Opening;
 

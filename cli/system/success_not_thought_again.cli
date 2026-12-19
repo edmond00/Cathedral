@@ -1,0 +1,65 @@
+# success_not_thought_again — an act that succeeded on somebody is not thought of again this visit
+#
+# Reported from a real run: a blacksmith who hires, and no mind that ever thought of asking for work.
+# The one mind drawn to it was drawn more to growing closer, and once that was done with it was
+# thought of afresh — so the same favourite came back for ever and whatever ranked second was never
+# seen. Now what has succeeded is left, and the mind goes on to the next thing it would do here.
+#
+# The half that fails is a conversation refused: cli/system/failed_talk_thought_again.cli.
+#
+# FLAGS: --playground --fit --willingness willing --skip-childhood --debug --seed 7 --no-encounters --auto-dialogue --npc-affinity DistantAcquaintance --grant-mm physiognomy --organs encephalon=12 --location-type test --location-id 0 --npc-static --start-area "Test Forge" --period noon --observe-only "blacksmith"
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+
+strategy succeed
+goal strengthen_relationship
+advance 12 180
+click observe "blacksmith" with childhood_memory
+advance 12 180
+click think "blacksmith" with physiognomy
+advance 12 180
+click means
+advance 12 180
+click act strengthen_relationship
+advance 12 180
+expect SUCCESS
+expect-verb strengthen_relationship
+click continue
+advance 12 180
+
+# Its favourite is done: left to itself the same mind goes on to something else.
+goal none
+click think "blacksmith" with physiognomy
+advance 12 180
+expect-state symbols click means
+expect-no-state symbols for talk with him to grow closer
+click means
+advance 12 180
+click act 0
+advance 12 180
+click continue
+advance 12 180
+click continue
+advance 12 180
+
+# And on, each success leaving the next: asking for work, which used never to be reached.
+click think "blacksmith" with physiognomy
+advance 12 180
+click means
+advance 12 180
+click act 0
+advance 12 180
+click continue
+advance 12 180
+click continue
+advance 12 180
+click think "blacksmith" with physiognomy
+advance 12 180
+expect-state symbols to request to work as
+quit

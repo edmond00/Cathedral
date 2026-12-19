@@ -158,10 +158,15 @@ public abstract class NamedNpcArchetype : NpcArchetype
     public virtual Narrative.ItemTag? SellTag => null;
 
     /// <summary>
-    /// Tag of the goods this NPC <b>buys</b> (the player can sell these to them).
-    /// Null means the NPC buys nothing.
+    /// What this NPC <b>buys</b>: anything made of these materials (the player can sell it to them),
+    /// at a share of its worth when only part of it is (<see cref="Trade.NpcBuying"/>). A few, chosen
+    /// for the trade — a carpenter wood and metal, a tanner hide and leather, an innkeeper drink and
+    /// flesh. Empty means the NPC buys nothing.
     /// </summary>
-    public virtual Narrative.ItemTag? BuyTag => null;
+    public virtual IReadOnlyList<Trade.TradeMaterial> BuysMaterials => Array.Empty<Trade.TradeMaterial>();
+
+    /// <summary>Whether this NPC trades in either direction.</summary>
+    public bool IsTrader => SellTag != null || BuysMaterials.Count > 0;
 
     /// <summary>
     /// The social stratum this NPC measures others against. Garments appealing to it grant bonus
@@ -172,6 +177,23 @@ public abstract class NamedNpcArchetype : NpcArchetype
     /// other non-speakers leave it null, since nothing ever consults it for them.
     /// </summary>
     public virtual SocialCategory? Social => null;
+
+    /// <summary>
+    /// The <see cref="Social"/> standing of the archetype <paramref name="archetypeId"/> names, or null for an id no
+    /// archetype has (a companion of an older save, the protagonist's empty one) or an archetype with none. What a
+    /// person's portrait wears and holds is drawn from it, and a combatant keeps only its archetype's id.
+    /// </summary>
+    public static SocialCategory? SocialOf(string archetypeId)
+        => !string.IsNullOrEmpty(archetypeId) && _socialById.Value.TryGetValue(archetypeId, out var s) ? s : null;
+
+    // Every concrete archetype, by reflection as FillPartyMode finds them, read once.
+    private static readonly Lazy<System.Collections.Generic.Dictionary<string, SocialCategory?>> _socialById = new(() =>
+        System.Linq.Enumerable.ToDictionary(
+            System.Linq.Enumerable.Select(
+                System.Linq.Enumerable.Where(typeof(NamedNpcArchetype).Assembly.GetTypes(),
+                    t => t.IsSubclassOf(typeof(NamedNpcArchetype)) && !t.IsAbstract && t.GetConstructor(Type.EmptyTypes) != null),
+                t => (NamedNpcArchetype)Activator.CreateInstance(t)!),
+            a => a.ArchetypeId, a => a.Social, StringComparer.Ordinal));
 
     /// <summary>
     /// The ways of speaking this person's lines are rewritten into, a share of the time
@@ -206,7 +228,8 @@ public abstract class NamedNpcArchetype : NpcArchetype
         // Seed a dedicated name RNG from the (deterministic, per-location) scene stream so a given
         // NPC's name is stable across visits and reproducible under --seed, independent of later
         // draw order. See the naming plan / SceneFactory.CreateSeededRandom.
-        var nameRng = new Random(rng.Next());
+        int nameSeed = rng.Next();
+        var nameRng = new Random(nameSeed);
 
         var combatant = new EnemyCombatant("", Species);
 
@@ -214,11 +237,18 @@ public abstract class NamedNpcArchetype : NpcArchetype
         // Beasts have no genitories and no gender — they use the descriptive beast generator.
         bool isHuman = Species.AnatomyType == AnatomyType.Human;
         if (isHuman)
+        {
             combatant.BiologicalSexMale = GenderFor(nameRng);
+            // Which of the world's peoples, drawn from the shares of the region the party stands in
+            // (a scene is built where the avatar is). Before the name, which is in that people's way,
+            // and off a generator of its own derived from the name's seed, so the scene's stream
+            // gives every later draw exactly as before.
+            combatant.People = WorldPeoples.SampleHere(new Random(unchecked(nameSeed ^ 0x2F6EA1C3)));
+        }
 
         // Read gender back through GenderStat so it is the single source of truth for the name.
         string name = isHuman
-            ? Naming.NameGenerator.GenerateHuman(NpcLabelResolver.GenderIsMale(combatant), nameRng)
+            ? Naming.NameGenerator.GenerateHuman(NpcLabelResolver.GenderIsMale(combatant), nameRng, combatant.People)
             : Species.AnatomyType == AnatomyType.Reptile
                 ? Naming.NameGenerator.GenerateReptile(nameRng)
                 : Naming.NameGenerator.GenerateBeast(nameRng);
@@ -229,6 +259,11 @@ public abstract class NamedNpcArchetype : NpcArchetype
         // and as the npcId for persistent NPCs.
         var stableId = $"{ArchetypeId}_{name.ToLowerInvariant().Replace(' ', '_')}";
         var npcId = DefaultPersistent ? stableId : $"{ArchetypeId}_{rng.Next(100000)}";
+
+        // One face for this individual, every visit: keyed to the stable id, as the body is.
+        combatant.PortraitSeed = unchecked((uint)GameRng.DerivedSeed($"portrait|{stableId}"));
+        // Who they were made as: what their portrait wears and holds follows it (SocialOf).
+        combatant.ArchetypeId = ArchetypeId;
 
         // Body, skills, belongings and personality traits — all rolled off the stable id, so this
         // individual is the same person every visit and under every replay of the same --seed.

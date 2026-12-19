@@ -17,7 +17,12 @@ namespace Cathedral.Game;
 /// </summary>
 public class NarrativeUI : TerminalPanelUI
 {
-    public NarrativeUI(TerminalHUD terminal) : base(terminal) { }
+    /// <summary>
+    /// The narration fills the terminal: no padding, and neither the world nor the sky is drawn
+    /// round it (<c>LocationTravelGameController.RunModeEnter</c>). The menus opened from it keep
+    /// their paddings and are windows over this map (<see cref="MapBackdrop"/>).
+    /// </summary>
+    public NarrativeUI(TerminalHUD terminal) : base(terminal, 0, 0, 0, 0) { }
 
     /// <summary>
     /// Render the header: the member played (left), whose ground they stand on (centre) and their
@@ -33,7 +38,7 @@ public class NarrativeUI : TerminalPanelUI
         if (Blackout) return;
         int headerY = _layout.TOP_PADDING;
         _terminal.Text(_layout.CONTENT_START_X, headerY, $"[{memberName.ToUpper()}]",
-                       Config.NarrativeUI.HeaderColor, Config.NarrativeUI.BackgroundColor);
+                       Config.NarrativeUI.HeaderColor, Ground);
 
         // Centre: the ground. Shown in both states rather than only as a warning, so its absence is
         // never mistaken for safety — the one fact that turns every act here into a crime.
@@ -43,7 +48,7 @@ public class NarrativeUI : TerminalPanelUI
             var fg = trespass ? Config.Colors.BrightPurple : Config.NarrativeUI.HistoryColor;
             int groundX = _layout.CONTENT_START_X
                         + (_layout.CONTENT_END_X - _layout.CONTENT_START_X - ground.Length) / 2;
-            _terminal.Text(groundX, headerY, ground, fg, Config.NarrativeUI.BackgroundColor);
+            _terminal.Text(groundX, headerY, ground, fg, Ground);
         }
 
         // Right: the noetic points, named. The markers alone were a row of unexplained circles — the
@@ -53,13 +58,13 @@ public class NarrativeUI : TerminalPanelUI
             const string label = "NOETIC ";
             int labelX  = _layout.CONTENT_END_X - (label.Length + 1 + maxNoeticPoints + 1);
             int markerX = labelX + label.Length + 1;
-            _terminal.Text(labelX, headerY, label, Config.NarrativeUI.HeaderColor, Config.NarrativeUI.BackgroundColor);
-            _terminal.Text(markerX - 1, headerY, "[", Config.NarrativeUI.StatusBarColor, Config.NarrativeUI.BackgroundColor);
+            _terminal.Text(labelX, headerY, label, Config.NarrativeUI.HeaderColor, Ground);
+            _terminal.Text(markerX - 1, headerY, "[", Config.NarrativeUI.StatusBarColor, Ground);
             for (int i = 0; i < maxNoeticPoints; i++)
                 _terminal.Text(markerX + i, headerY, Config.Symbols.NoeticPointMarker.ToString(),
                     i < noeticPoints ? Config.NarrativeUI.LoadingColor : Config.NarrativeUI.HistoryColor,
-                    Config.NarrativeUI.BackgroundColor);
-            _terminal.Text(markerX + maxNoeticPoints, headerY, "]", Config.NarrativeUI.StatusBarColor, Config.NarrativeUI.BackgroundColor);
+                    Ground);
+            _terminal.Text(markerX + maxNoeticPoints, headerY, "]", Config.NarrativeUI.StatusBarColor, Ground);
         }
 
         DrawHorizontalLine(_layout.TOP_PADDING + 1);
@@ -78,6 +83,23 @@ public class NarrativeUI : TerminalPanelUI
         int width = _layout.TERMINAL_WIDTH - _layout.RIGHT_PADDING - 1 - left;
         map.Render(_terminal, scene, here, period, left, _layout.CONTENT_START_Y, width, _layout.NARRATIVE_HEIGHT,
                    walker, follow: true, withheld, overlay: overlay);
+        DrawSideRails();
+    }
+
+    /// <summary>The map's legend, the cartouche in its corner (<see cref="NarrationLegend"/>); not
+    /// while a box is <paramref name="covered"/> over the map.</summary>
+    public void RenderLegend(bool covered)
+    {
+        if (Blackout || covered) { NarrationLegend.Forget(); return; }
+        NarrationLegend.Draw(_terminal, _layout.CONTENT_START_X, _layout.CONTENT_END_Y);
+    }
+
+    /// <summary>The middle cell of the legend's cartouche, for a script to point at; null in the blackout.</summary>
+    public (int X, int Y)? LegendCell()
+    {
+        if (Blackout) return null;
+        var (x, y, w, h) = NarrationLegend.Rect(_layout.CONTENT_START_X, _layout.CONTENT_END_Y);
+        return (x + w / 2, y + h / 2);
     }
 
     // The map is drawn in grounds as much as in glyphs, so it is darkened in place — hue kept —
@@ -87,14 +109,22 @@ public class NarrativeUI : TerminalPanelUI
 
     /// <summary>
     /// The whole terminal is black and nothing of the panel's own is drawn: no border, no header,
-    /// no status row, and not the sky behind the padding either — every cell is opaque. The
-    /// childhood is played so: a memory coming back in the dark, with the world, the sky and the
-    /// ordinary screen first seen when it is time to get up. The boxes a text is read in are drawn
-    /// as everywhere, and the line that says a mind is at work stays, alone on its row.
+    /// no status row, no legend, and not the sky behind the padding either — every cell is opaque.
+    /// The childhood is played so: the memory's picture alone in the dark, its tree growing round
+    /// the one remembering, with the world, the sky and the ordinary screen first seen when it is
+    /// time to get up. The boxes a text is read in are drawn as everywhere, and the line that says
+    /// a mind is at work stays, alone on its row.
     /// </summary>
     public bool Blackout { get; set; }
 
     protected override bool Chromeless => Blackout;
+
+    // The sky is drawn behind the narration (LocationTravelGameController.RunModeEnter): an empty
+    // cell lets it show through a lighter veil than a panel's. In the blackout every cell is black.
+    protected override Vector4 Ground => Blackout ? Config.Colors.Black : Config.NarrativeUI.SkyVeil;
+
+    // The map runs to the terminal's edges, so the screen is closed by a rail down each side.
+    protected override bool SideRails => !Blackout;
 
     public override void Clear()
     {
@@ -255,7 +285,7 @@ public class NarrativeUI : TerminalPanelUI
     /// </summary>
     public void RenderStatusBar(string message = "")
     {
-        // In the dark there is no status row: where the body is and what hour it is are not yet known.
+        // In the dark there is no status row: a memory has no place and no hour.
         if (!Blackout) DrawStatusBar(message);
     }
 }

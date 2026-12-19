@@ -34,8 +34,8 @@ public enum ActState
     Waiting,
     /// <summary>Carried out, whatever came of it.</summary>
     Done,
-    /// <summary>Reconsidered: another act, by another means, took its place.</summary>
-    Superseded,
+    /// <summary>Refused on the click by a rule of the moment: it is not tried again.</summary>
+    Refused,
     /// <summary>No longer possible as the world now stands.</summary>
     Lapsed,
 }
@@ -57,7 +57,12 @@ public sealed class ThoughtNode
     /// <summary>The text of this node and the mind that wrote it. Null for an element nobody observed (a corpse just made).</summary>
     public NarrationBlock? Block { get; init; }
 
-    /// <summary>The act, for an <see cref="ThoughtNodeKind.Act"/> node.</summary>
+    /// <summary>
+    /// The act, for an <see cref="ThoughtNodeKind.Act"/> node — and for a
+    /// <see cref="ThoughtNodeKind.Refusal"/> that refused it for want of an implement
+    /// (<see cref="IsAwaitingTool"/>): the act the means took on and cannot do bare-handed, held
+    /// there until a thing carried is reached for with it.
+    /// </summary>
     public ParsedNarrativeAction? Action { get; init; }
 
     /// <summary>The element observed, for an <see cref="ThoughtNodeKind.Element"/> node.</summary>
@@ -77,10 +82,39 @@ public sealed class ThoughtNode
     public string? Note { get; init; }
 
     /// <summary>
+    /// Who a <see cref="ThoughtNodeKind.Speech"/> node was said to. An element told to a companion
+    /// is not offered to them again (<c>StubsOf</c>).
+    /// </summary>
+    public PartyMember? Listener { get; init; }
+
+    /// <summary>
     /// The conversation, for a <see cref="ThoughtNodeKind.Dialogue"/> node: the replies chosen and
     /// what it changed. Its own screen is gone once it closes, so this is where it is read again.
     /// </summary>
     public Cathedral.Game.Dialogue.Runtime.DialogueRecord? Dialogue { get; init; }
+
+    /// <summary>
+    /// For a <see cref="ThoughtNodeKind.Thought"/> that is the thought of an act: the act thought
+    /// of, as the scene offered it then. It is found again among what the element offers now by
+    /// what it is (<see cref="ActionProposalLedger.Same"/>), since the scene makes its acts afresh.
+    /// </summary>
+    public Cathedral.Game.Scene.VerbAction? About { get; init; }
+
+    /// <summary>
+    /// For such a thought: the minds that may carry it out, best fit first, as they stood when it
+    /// was written, and those of them already asked — each is asked once.
+    /// </summary>
+    public List<ModusMentis> Means { get; } = new();
+    public HashSet<ModusMentis> MeansAsked { get; } = new();
+
+    /// <summary>
+    /// For such a thought: its act was carried out, or the world no longer allows it. No means is
+    /// asked about it any more, and it may be thought of afresh.
+    /// </summary>
+    public bool Closed { get; set; }
+
+    /// <summary>For an act, or a refusal awaiting an implement: the things carried that were already reached for with it — each once.</summary>
+    public HashSet<Item> ToolsTried { get; } = new();
 
     public ActState State { get; set; } = ActState.Waiting;
 
@@ -128,18 +162,50 @@ public sealed class ThoughtNode
     /// <summary>Whether this is an act a click may still carry out.</summary>
     public bool IsWaitingAct => Kind == ThoughtNodeKind.Act && State == ActState.Waiting;
 
+    /// <summary>
+    /// Whether this is the refusal a means voices on taking on an act that cannot be done
+    /// bare-handed, still open: the implements carried grow from it, and one that serves leads to
+    /// the act. It closes (<see cref="State"/> no longer <see cref="ActState.Waiting"/>) when the
+    /// thought it came of is done with.
+    /// </summary>
+    public bool IsAwaitingTool => Kind == ThoughtNodeKind.Refusal && Action != null && State == ActState.Waiting;
+
+    /// <summary>
+    /// Whether this is an act carried out with success. An act that opens a conversation
+    /// only meets somebody, which cannot fail: what succeeds or not is the conversation hung under
+    /// it, so one refused, walked away from or never begun leaves the act undone.
+    /// </summary>
+    public bool IsAccomplished
+        => Kind == ThoughtNodeKind.Act && State == ActState.Done
+           && Children.FirstOrDefault(c => c.Kind == ThoughtNodeKind.Success) is { } success
+           && (Action?.PreselectedOutcome is not { Verb: Cathedral.Game.Scene.Verbs.DialogueVerb }
+               || success.Children.Any(c => c.Dialogue is { Ending: Cathedral.Game.Dialogue.Runtime.DialogueEnding.Success }));
+
+    /// <summary>Whether the implements carried stand beside this node: a waiting act, or a refusal awaiting an implement.</summary>
+    public bool OffersTools => IsWaitingAct || IsAwaitingTool;
+
     /// <summary>This node and everything under it, parents first.</summary>
+    /// <remarks>
+    /// Walked with a stack of its own: nested iterators cost a step through every level above a
+    /// node for each node, and the map walks the trees many times a frame.
+    /// </remarks>
     public IEnumerable<ThoughtNode> SelfAndDescendants()
     {
-        yield return this;
-        foreach (var child in _children)
-            foreach (var n in child.SelfAndDescendants())
-                yield return n;
+        var pending = new Stack<ThoughtNode>();
+        pending.Push(this);
+        while (pending.Count > 0)
+        {
+            var node = pending.Pop();
+            yield return node;
+            for (int i = node._children.Count - 1; i >= 0; i--) pending.Push(node._children[i]);
+        }
     }
 
     /// <summary>
-    /// Whether anything under this node is still to be done: an act waiting. A branch with nothing
-    /// left is drawn dimmed, and stays as the record of what was thought.
+    /// Whether anything under this node is still to be done: an act waiting, or a thought with a
+    /// means still to ask. A branch with nothing left is drawn dimmed, and stays as the record of
+    /// what was thought.
     /// </summary>
-    public bool IsLive => SelfAndDescendants().Any(n => n.IsWaitingAct);
+    public bool IsLive => SelfAndDescendants().Any(n => n.IsWaitingAct || n.IsAwaitingTool
+        || (n.Kind == ThoughtNodeKind.Thought && n.About != null && !n.Closed && n.Means.Any(m => !n.MeansAsked.Contains(m))));
 }

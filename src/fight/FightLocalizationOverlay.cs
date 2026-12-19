@@ -188,9 +188,10 @@ public class FightLocalizationOverlay
         if (newCancel != _cancelHovered || hoverChanged)
         {
             // Hover tick: only when entering a NEW valid tile (not while sweeping inside one,
-            // and not when sliding off into invalid background). Matches the rest of the fight
+            // and not when sliding off into invalid background), and on coming onto CANCEL,
+            // which highlighted without a sound. Matches the rest of the fight
             // UI, which uses SmallInteraction for hover transitions.
-            if (hoverChanged && newHoverX >= 0)
+            if ((hoverChanged && newHoverX >= 0) || (newCancel && !_cancelHovered))
                 _sfx?.Invoke(GameEventType.SmallInteraction);
 
             _cancelHovered = newCancel;

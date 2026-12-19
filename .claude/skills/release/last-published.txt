@@ -14,4 +14,4 @@
 # Nothing in the working tree can confirm that and dist/ cannot be used to try - see
 # "Hotfixes" in SKILL.md.
 
-17ee4ae22a877679ddc8ef22ea636fe35407ebfd 2026-11-07 Volume 7 - Cuir Bouilli and Pattern Welding
+e2a89e977b997dd5acb9c431ef84b415da18986e 2026-11-22 Volume 8 - About Cogitographia

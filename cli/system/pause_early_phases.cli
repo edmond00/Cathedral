@@ -48,12 +48,8 @@ wait mode MainMenu 20
 click menu Continue
 wait mode ChildhoodReminescence 30
 
-# The ☰ here too.
+# No ☰ here: the childhood's screen is the memory alone, and Escape is its pause.
 wait
-expect-state buttons menu=shown
-click menu-button
-wait mode MainMenu 20
-click menu Continue
-wait mode ChildhoodReminescence 30
+expect-state buttons menu=hidden
 
 quit

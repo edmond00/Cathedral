@@ -6,6 +6,7 @@ using Cathedral.Terminal;
 using Cathedral.Terminal.Utils;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Memory;
+using Cathedral.Game.AreaArt;
 
 namespace Cathedral.Game.Management;
 
@@ -92,42 +93,6 @@ public class MemoryPanelRenderer
     private string?                           _hoveredButton = null;
 
     public bool IsHovering => _hoveredSlot.HasValue || _hoveredButton != null;
-
-    /// <summary>
-    /// Whether a will's "Wants" rows may be clicked to seek that target across the world map. Only
-    /// while the screen is open over the world map with nothing else running: the search ends by
-    /// planning a journey, which no other phase could take.
-    /// </summary>
-    public bool CanSeekWillTargets { get; set; }
-
-    /// <summary>A "Wants" row pressed: whose modus mentis, its id, and which of its targets.</summary>
-    private (PartyMember Member, string ModusMentisId, int Target)? _seekRequest;
-
-    /// <summary>The "Wants" row last pressed, consumed by the caller (which then leaves the screen).</summary>
-    public (PartyMember Member, string ModusMentisId, int Target)? TakeSeekRequest()
-    {
-        var r = _seekRequest;
-        _seekRequest = null;
-        return r;
-    }
-
-    /// <summary>
-    /// The cell of the selected modus mentis's <paramref name="target"/>-th "Wants" row, as it was last
-    /// drawn, for <c>--cli</c>'s <c>click want</c>. Null when no such row is clickable.
-    /// </summary>
-    public (int X, int Y)? CliWantCell(int target)
-    {
-        foreach (var b in _buttonHits)
-            if (b.Id == $"{WantPrefix}{target}" && b.Enabled) return (b.X0, b.Y0);
-        return null;
-    }
-
-    /// <summary>The clickable "Wants" rows last drawn, by target index.</summary>
-    public IReadOnlyList<int> CliWantRows =>
-        _buttonHits.Where(b => b.Enabled && b.Id.StartsWith(WantPrefix))
-                   .Select(b => int.Parse(b.Id[WantPrefix.Length..])).ToList();
-
-    private const string WantPrefix = "want:";
 
     // ── Constructor ──────────────────────────────────────────────
     /// <param name="popup">Ignored — detail is shown inline. Kept for API compat.</param>
@@ -597,10 +562,6 @@ public class MemoryPanelRenderer
         // A will wants one to five things; list them as the functions are listed, one per row, in the
         // words each is voiced with ("pick a lock"), the label on the first row only. One line joining
         // them would not fit the column past the second.
-        // Over the world map each row is also a button: pressing it seeks that target in every place
-        // within reach (LocationTravelGameController's will search). The row index of each is kept so
-        // its hit area can be registered once the block's rows are known.
-        var wantRows = new List<(int MetaIndex, int Target)>();
         if (modusMentis.Will is { } will)
         {
             const string TargetLabel = "Wants";
@@ -610,28 +571,16 @@ public class MemoryPanelRenderer
             {
                 string purpose = will[t].Purpose;
                 if (purpose.Length > room && room > 1) purpose = purpose[..(room - 1)] + "…";
-                if (CanSeekWillTargets) wantRows.Add((metaLines.Count, t));
                 metaLines.Add((firstTarget ? TargetLabel : new string(' ', TargetLabel.Length),
-                               $"{(CanSeekWillTargets ? "▸" : "•")} {purpose}", Config.Colors.BrightYellow));
+                               $"• {purpose}", Config.Colors.BrightYellow));
                 firstTarget = false;
             }
         }
 
-        // Each office's own property, shown only where it is read: discretion off the mind that carries an
-        // act out, doubt off the mind that thinks one up. A will is not shown a doubt: it keeps one more
-        // try of a step on its way (Medium, by the base class) but is never doubted, its goal set by its
-        // course.
+        // Discretion is shown where it is read: off the mind that carries an act out.
         if (modusMentis.Functions.Contains(ModusMentisFunction.Action))
             metaLines.Add(("Discreet",     modusMentis.ActsDiscretely ? "Yes — acts unnoticed" : "No",
                  modusMentis.ActsDiscretely ? Config.Colors.BrightYellow : Config.Colors.LightGray75));
-        if (modusMentis.Functions.Contains(ModusMentisFunction.Thinking) && modusMentis.Doubt is { } doubt)
-            metaLines.Add(("Doubt",     doubt switch
-                {
-                    DoubtLevel.High   => "High — 2 more tries",
-                    DoubtLevel.Medium => "Medium — 1 more try",
-                    _                 => "Low — no second try",
-                },
-                doubt > DoubtLevel.Low ? Config.Colors.BrightYellow : Config.Colors.LightGray75));
         metaLines.Add(("Morality",      modusMentis.MoralLevel.ToString(),                    Config.Colors.LightGray75));
         metaLines.Add((anatomyLabel,    anatomyValue,
              anatomy.Any(a => a.Contribution < 0) ? Config.Colors.BrightPurple : Config.Colors.LightGray75));
@@ -645,18 +594,6 @@ public class MemoryPanelRenderer
             _terminal.Text(StartX + 2, metaRow, lbl, Config.Colors.DarkGray40, DetailBg);
             _terminal.Text(StartX + 2 + lbl.Length + 1, metaRow, val, vc, DetailBg);
             metaRow++;
-        }
-
-        foreach (var (metaIndex, target) in wantRows)
-        {
-            int y = row + metaIndex;
-            if (y >= DetailPanelRow + panelH - 1) break;
-            var (lbl, val, _) = metaLines[metaIndex];
-            int x0 = StartX + 2 + lbl.Length + 1;
-            string id = $"{WantPrefix}{target}";
-            if (_hoveredButton == id)
-                _terminal.Text(x0, y, val, Config.Colors.White, BtnHovBg);
-            _buttonHits.Add(new ButtonHit(id, x0, y, x0 + val.Length - 1, y, true));
         }
 
         // XP progress bar (left column, in the gap row below the meta block)
@@ -673,28 +610,33 @@ public class MemoryPanelRenderer
                     i < filled ? fillCol : Config.Colors.DarkGray35, DetailBg);
         }
 
-        // Vertical divider
+        // Vertical divider, joined to the rule under the title
         for (int y = row; y < DetailPanelRow + panelH - 1; y++)
             _terminal.SetCell(StartX + leftW, y, '│', Config.Colors.DarkGray35, DetailBg);
+        _terminal.SetCell(StartX + leftW, row - 1, '┬', Config.Colors.DarkGray35, DetailBg);
 
-        // Right column: description word-wrap
+        // Right column: the mind's vignette in its corner, the description round it.
+        var (besideX, besideW, besideUntil) = RenderVignette(modusMentis, row, rightX, rightW);
+
+        // Right column: description word-wrap, beside the vignette and then under it
         string desc  = modusMentis.MenuDescription ?? "(no description)";
         var    words = desc.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         string dline = "";
         int descRow  = row;
+        (int X, int W) Span(int r) => r < besideUntil ? (besideX, besideW) : (rightX, rightW);
         foreach (var word in words)
         {
-            if (dline.Length + word.Length + (dline.Length > 0 ? 1 : 0) > rightW)
+            if (dline.Length + word.Length + (dline.Length > 0 ? 1 : 0) > Span(descRow).W)
             {
                 if (descRow < DetailPanelRow + panelH - 1)
-                    _terminal.Text(rightX, descRow++, dline, Config.Colors.LightGray75, DetailBg);
+                    _terminal.Text(Span(descRow).X, descRow++, dline, Config.Colors.LightGray75, DetailBg);
                 dline = word;
             }
             else
                 dline = dline.Length == 0 ? word : dline + " " + word;
         }
         if (dline.Length > 0 && descRow < DetailPanelRow + panelH - 1)
-            _terminal.Text(rightX, descRow, dline, Config.Colors.LightGray75, DetailBg);
+            _terminal.Text(Span(descRow).X, descRow, dline, Config.Colors.LightGray75, DetailBg);
 
         // VerbAction button (left column, after meta + XP bar + 1 empty line)
         int btnRow = row + metaLines.Count + 2;
@@ -740,6 +682,49 @@ public class MemoryPanelRenderer
         }
     }
 
+    /// <summary>
+    /// The mind's picture in the top-left corner of the detail box's right column, brought down as
+    /// a card's picture is on the narration's map (<see cref="MindPictures.Vignette"/>, braille dots
+    /// in the half cells): the whole of it, 16x12 cells, in a corner of the box's own rules — the
+    /// rule under the title over it, the column divider on its left, a rail on its right rising into
+    /// that rule, and a short rule under it joined to the divider. The description runs on its right
+    /// and then under it, the width of the column, as text round a figure. Returns where it runs
+    /// beside the picture: its first column, its width, and the row from which it has the whole
+    /// column again. The longest description takes 17 of the column's 20 rows round it.
+    /// </summary>
+    private (int X, int W, int Until) RenderVignette(ModusMentis mind, int row, int rightX, int rightW)
+    {
+        var art = MindPictures.Vignette(mind);
+        if (art == null) return (rightX, rightW, row);
+        const int w = MindPictures.VignetteCellsW, h = MindPictures.VignetteCellsH;
+        int divider = rightX - 2, edge = rightX + rightW - 1;
+        int x = divider + 1, rail = x + w;
+        PictureCells.DrawHalves(_terminal, art, x, row, VignetteTone);
+
+        var rule = Config.Colors.DarkGray35;
+        _terminal.SetCell(rail, row - 1, '┬', rule, DetailBg);
+        for (int y = row; y < row + h; y++)
+            _terminal.SetCell(rail, y, '│', rule, DetailBg);
+        int under = row + h;
+        _terminal.SetCell(divider, under, '├', rule, DetailBg);
+        for (int cx = x; cx < rail; cx++)
+            _terminal.SetCell(cx, under, '─', rule, DetailBg);
+        _terminal.SetCell(rail, under, '┘', rule, DetailBg);
+
+        // A cell of air between the rail and the text; beside it until the rule under the picture,
+        // which leaves the text's columns free, so the text has the row of the rule as well.
+        return (rail + 2, edge - rail - 1, under + 1);
+    }
+
+    /// <summary>The vignette's colours a little greyed, as a card's picture where the party stands.</summary>
+    private static Vector4 VignetteTone(Vector4 c)
+    {
+        const float grey = 0.10f, light = 1.0f;
+        float l = 0.299f * c.X + 0.587f * c.Y + 0.114f * c.Z;
+        return new Vector4((c.X + (l - c.X) * grey) * light, (c.Y + (l - c.Y) * grey) * light,
+                           (c.Z + (l - c.Z) * grey) * light, 1f);
+    }
+
     // ═══════════════════════════════════════════════════════════════
     // Click handling & actions
     // ═══════════════════════════════════════════════════════════════
@@ -766,10 +751,6 @@ public class MemoryPanelRenderer
                     case "archive":     ExecuteArchive();     break;
                     case "reject":        ExecuteReject(forever: false); break;
                     case "always-reject": ExecuteReject(forever: true);  break;
-                    default:
-                        if (btn.Id.StartsWith(WantPrefix) && _member != null && SelectedModusMentis() is { } mm)
-                            _seekRequest = (_member, mm.ModusMentisId, int.Parse(btn.Id[WantPrefix.Length..]));
-                        break;
                 }
                 return true;
             }

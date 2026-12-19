@@ -37,6 +37,7 @@ namespace Cathedral.Terminal
             _view = new TerminalView(width, height);
             _atlas = new GlyphAtlas(cellSize, fontPixelSize);
             _renderer = new TerminalRenderer(_view, _atlas);
+            _fine = new FineLayer(_view, _atlas);
             _inputHandler = new TerminalInputHandler(_view, _renderer);
             
             // Wire up events
@@ -124,6 +125,37 @@ namespace Cathedral.Terminal
         {
             _view.SetCell(x, y, character, textColor, backgroundColor);
         }
+
+        private readonly FineLayer _fine;
+
+        /// <summary>
+        /// The half-cell grid drawn over this one, through the cells marked with
+        /// <see cref="MarkFine"/>. See <see cref="FineLayer"/>.
+        /// </summary>
+        public FineLayer Fine => _fine;
+
+        /// <summary>
+        /// Lets the <see cref="Fine"/> layer show through main cell (x, y): its four half cells are
+        /// drawn over it until anything is written to the cell. Write the cell's own glyph first
+        /// (what <c>dump</c> reads there), then mark it.
+        /// </summary>
+        public void MarkFine(int x, int y)
+        {
+            if (_view.IsValidCoordinate(x, y)) _view[x, y].Fine = true;
+        }
+
+        /// <summary>
+        /// Lets the <see cref="Fine"/> layer be drawn over main cell (x, y), the cell's own glyph
+        /// still drawn under it (<see cref="TerminalCell.FineOver"/>). Write all four half cells,
+        /// with a transparent ground wherever the cell should show through, then mark it.
+        /// </summary>
+        public void MarkFineOver(int x, int y)
+        {
+            if (_view.IsValidCoordinate(x, y)) _view[x, y].FineOver = true;
+        }
+
+        /// <summary>Whether main cell (x, y) still carries <see cref="MarkFineOver"/>'s mark.</summary>
+        public bool IsFineOver(int x, int y) => _view.IsValidCoordinate(x, y) && _view[x, y].FineOver;
 
         /// <summary>
         /// Sets a cell with default colors
@@ -421,6 +453,7 @@ namespace Cathedral.Terminal
             Matrix4 projection = Matrix4.CreateOrthographicOffCenter(0, windowSize.X, windowSize.Y, 0, -1.0f, 1.0f);
             
             _renderer.Render(projection, windowSize);
+            _fine.Render(windowSize);
         }
 
         /// <summary>
@@ -616,6 +649,7 @@ namespace Cathedral.Terminal
                 
                 // Dispose components
                 _renderer?.Dispose();
+                _fine?.Dispose();
                 _atlas?.Dispose();
                 
                 _disposed = true;

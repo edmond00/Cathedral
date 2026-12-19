@@ -34,6 +34,22 @@ public static class UserSettings
     /// <summary>SFX volume as a 0..1 scale for the audio engine.</summary>
     public static float SfxVolume01 => Math.Clamp(SfxVolume, 0, 100) / 100f;
 
+    /// <summary>
+    /// Whether the minds say their texts aloud. Applies at once: turned off, the voice speaking is
+    /// faded out and the text is written at the reading pace. <c>--voice</c> overrides it for one
+    /// run, <c>--no-voice</c> turns the voices off whatever it says.
+    /// </summary>
+    public static bool VoiceEnabled { get; set; } = true;
+
+    /// <summary>
+    /// The minds' voices' volume, 0–100, over <c>Config.Voice.BaseGain</c>: at 100 a voice sits at the
+    /// level the game sets it at, under its own clip's.
+    /// </summary>
+    public static int VoiceVolume { get; set; } = 100;
+
+    /// <summary><see cref="VoiceVolume"/> as a gain, 0..1.</summary>
+    public static float VoiceVolume01 => Math.Clamp(VoiceVolume, 0, 100) / 100f;
+
     // ── Video ────────────────────────────────────────────────────────────────
 
     /// <summary>
@@ -56,6 +72,12 @@ public static class UserSettings
     /// strength is tuning, kept in <c>Config.PostProcess</c>.
     /// </summary>
     public static bool GlowEnabled { get; set; } = true;
+
+    /// <summary>
+    /// Whether the music plays as a worn copy (reduced rate and bits, rare tape faults), to match
+    /// the dither. Applies at once. <c>--music-clean</c> wins over it for one run.
+    /// </summary>
+    public static bool MusicWear { get; set; } = true;
 
     /// <summary>
     /// Whether the game window opens borderless-fullscreen. Applied once the window exists (see
@@ -176,9 +198,12 @@ public static class UserSettings
 
             MusicVolume = Math.Clamp(dto.MusicVolume, 0, 100);
             SfxVolume   = Math.Clamp(dto.SfxVolume, 0, 100);
+            VoiceVolume = Math.Clamp(dto.VoiceVolume, 0, 100);
+            VoiceEnabled = dto.VoiceEnabled;
 
             DitherEnabled = dto.DitherEnabled;
             GlowEnabled   = dto.GlowEnabled;
+            MusicWear     = dto.MusicWear;
             Fullscreen    = dto.Fullscreen;
 
             // Clamped to exactly the range the Settings screen offers, because this file is
@@ -224,9 +249,12 @@ public static class UserSettings
             {
                 MusicVolume = MusicVolume,
                 SfxVolume   = SfxVolume,
+                VoiceVolume = VoiceVolume,
+                VoiceEnabled = VoiceEnabled,
 
                 DitherEnabled = DitherEnabled,
                 GlowEnabled   = GlowEnabled,
+                MusicWear     = MusicWear,
                 Fullscreen    = Fullscreen,
                 GlyphWeight   = GlyphWeight,
                 GlyphScale    = GlyphScale,
@@ -256,8 +284,11 @@ public static class UserSettings
     {
         public int MusicVolume { get; set; } = 100;
         public int SfxVolume { get; set; } = 100;
+        public int VoiceVolume { get; set; } = 100;
+        public bool VoiceEnabled { get; set; } = true;
         public bool DitherEnabled { get; set; } = true;
         public bool GlowEnabled { get; set; } = true;
+        public bool MusicWear { get; set; } = true;
         public bool Fullscreen { get; set; } = false;
         public int GlyphWeight { get; set; } = Config.Terminal.GlyphWeightDefaultStep;
         public float GlyphScale { get; set; } = Config.Terminal.GlyphScaleDefault;

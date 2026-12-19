@@ -14,6 +14,12 @@ namespace Cathedral.Game.History.Engine;
 /// is skipped. A seed that sprouts changes the world, records events at the current round, and may sow
 /// further seeds in the future, never in the past.</para>
 /// </summary>
+/// <summary>
+/// A seed of the world's library (books, expeditions, their people): it sprouts on the library's own
+/// random stream, so it never shifts what the world's other seeds draw.
+/// </summary>
+public interface ILibrarySeed { }
+
 public abstract class HistorySeed
 {
     protected HistorySeed(int due) => Due = due;
@@ -43,15 +49,54 @@ public sealed class HistorySimulation
     private readonly PriorityQueue<HistorySeed, (int Due, int Priority, long Seq)> _queue = new();
     private long _seq;
 
-    public HistorySimulation(WorldHistory history, Random rng)
+    public HistorySimulation(WorldHistory history, Random rng, Random? libraryRng = null, WorldLanguage? libraryNames = null)
     {
         History = history;
-        Rng = rng;
+        _mainRng = rng;
+        _libraryRng = libraryRng ?? rng;
+        _libraryNames = libraryNames ?? history.Language;
     }
 
     public WorldHistory History { get; }
-    public Random Rng { get; }
-    public WorldLanguage Names => History.Language;
+
+    // ── Two streams: the world's, and its library's ─────────────────────────────
+    //
+    // Books, expeditions, their authors and crews draw from a stream of their own (and name people
+    // from a fork of the world's language), so that adding them changed nothing else: every realm,
+    // war, place and name of a world is drawn exactly as before the library existed, and so is the
+    // terrain sprawled from those places. A library seed (ILibrarySeed) sprouts inside Library();
+    // a library figure's death does too. Nothing the library does may be read by the world's own
+    // seeds as a reason to draw differently.
+
+    private readonly Random _mainRng;
+    private readonly Random _libraryRng;
+    private readonly WorldLanguage _libraryNames;
+    private int _libraryDepth;
+    private readonly HashSet<HistoricFigure> _libraryFigures = new();
+
+    public Random Rng => _libraryDepth > 0 ? _libraryRng : _mainRng;
+    public WorldLanguage Names => _libraryDepth > 0 ? _libraryNames : History.Language;
+
+    /// <summary>Draws from the library's stream until disposed.</summary>
+    public IDisposable Library()
+    {
+        _libraryDepth++;
+        return new LibraryScope(this);
+    }
+
+    private sealed class LibraryScope : IDisposable
+    {
+        private HistorySimulation? _sim;
+        public LibraryScope(HistorySimulation sim) => _sim = sim;
+        public void Dispose()
+        {
+            if (_sim != null) _sim._libraryDepth--;
+            _sim = null;
+        }
+    }
+
+    private bool IsLibrary(HistorySeed seed)
+        => seed is ILibrarySeed || (seed is Seeds.FigureDeathSeed d && _libraryFigures.Contains(d.Figure));
     public Lore.EmpireLore Empire => History.Empire;
 
     /// <summary>The round the simulation stands at.</summary>
@@ -78,6 +123,7 @@ public sealed class HistorySimulation
         {
             if (key.Due > HistoryCalendar.PresentRound) break;
             History.Chronology.Advance(key.Due);
+            using var scope = IsLibrary(seed) ? Library() : null;
             if (seed.CanSprout(this))
             {
                 seed.Sprout(this);
@@ -98,7 +144,16 @@ public sealed class HistorySimulation
         History.SeedStats[key] = (s.Item1 + sown, s.Item2 + sprouted, s.Item3 + skipped);
     }
 
-    public void Record(HistoricEvent e) => History.Chronology.Record(e);
+    /// <summary>
+    /// Records a world event, stamping where it happened (<see cref="WhereRules"/>) from the world as it
+    /// stands now, the one moment that knows it, and indexing it for the authors who will cite it.
+    /// </summary>
+    public void Record(HistoricEvent e)
+    {
+        if (e.Scope == HistoryScope.World) e.Where = WhereRules.For(e, History);
+        History.Chronology.Record(e);
+        History.Index.Add(e);
+    }
 
     public void Chronicle(string title, string text, params HistoricInfo[] involved)
         => Record(new ChronicleEvent(Today, HistoryScope.World, title, text, involved));
@@ -189,6 +244,7 @@ public sealed class HistorySimulation
             Description = why,
         };
         History.Figures.Add(f);
+        if (_libraryDepth > 0) _libraryFigures.Add(f);
         Sow(new Seeds.FigureDeathSeed(Later(minYearsLeft, maxYearsLeft), f));
         return f;
     }
@@ -579,6 +635,35 @@ public sealed class HistorySimulation
         for (int r = 0; r < Regions.Count; r++)
             if (CanHost(kind, r)) return r;
         return -1;
+    }
+
+    // ── Residences and books ────────────────────────────────────────────────────
+
+    /// <summary>
+    /// <paramref name="who"/> settles at <paramref name="place"/> (or only in <paramref name="region"/>).
+    /// Every book they wrote or carry comes with them and is now held there too. Never for an empire
+    /// figure: their life is the lore's.
+    /// </summary>
+    public void Settle(HistoricFigure who, Place? place, int region = -1)
+    {
+        if (who.Scope != HistoryScope.World) return;
+        if (place != null) region = place.Region;
+        var last = who.Residences.Count > 0 ? who.Residences[^1] : null;
+        if (last != null && last.Place == place && last.Region == region) return;
+        who.Residences.Add(new Residence(place, region, region >= 0 ? History.OwnerOf(region) : null, Now));
+        Record(new ResidenceEvent(Today, HistoryScope.World, who, place, region, last?.Place));
+        var carried = History.Expeditions.Where(x => x.Members.Contains(who)).SelectMany(x => x.Cargo);
+        var own = History.Books.Where(b => b.Author == who);
+        foreach (var book in own.Concat(carried).Distinct().ToList())
+            Hold(book, place, region, who);
+    }
+
+    /// <summary>A book is held at a place (or in a region) from now on. Nothing when it is already.</summary>
+    public void Hold(Book book, Place? place, int region, HistoricInfo? via)
+    {
+        if (place != null) region = place.Region;
+        if (History.Holdings.Any(h => h.Book == book && h.Place == place && h.Region == region)) return;
+        History.Holdings.Add(new BookHolding(book, place, region, Now, via));
     }
 
     public void Ruin(Place place, string how)

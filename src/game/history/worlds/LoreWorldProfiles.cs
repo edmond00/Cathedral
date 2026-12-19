@@ -96,6 +96,28 @@ public abstract class LoreWorldProfile : WorldProfile
                 s.ChangeOrganisation(org, OrganisationChange.Imported, $"{counterpart.Name} opens {org.Name}.", counterpart);
         });
 
+    /// <summary>A lore expedition: it lands at <paramref name="round"/> with the books named.</summary>
+    protected static void Voyage(HistorySimulation sim, int round, ExpeditionKind kind, string name, HistoricFigure? leader,
+                                 params Book[] cargo)
+        => sim.Sow(new ExpeditionSeed(round, kind, leader, cargo, name));
+
+    /// <summary>
+    /// A book of the lore written on this world: held, from <paramref name="round"/>, where
+    /// <paramref name="where"/> says (the place it was written at, or the region of a landing).
+    /// </summary>
+    protected static void WrittenHere(HistorySimulation sim, int round, Book book, Func<HistorySimulation, (Place? Place, int Region)> where)
+        => At(sim, round, s =>
+        {
+            var (place, region) = where(s);
+            s.Hold(book, place, region, book.Author);
+        });
+
+    /// <summary>Where the <paramref name="n"/>th expedition to this world landed.</summary>
+    protected static (Place? Place, int Region) Landing(HistorySimulation sim, int n)
+        => sim.History.Expeditions.Count > n
+            ? (sim.History.Expeditions[n].Landing, sim.History.Expeditions[n].Region)
+            : (null, MostHabitable(sim));
+
     /// <summary>The standard lore conquest: contact, then the conquest over a span.</summary>
     protected static void Conquest(HistorySimulation sim, int contact, int start, int end, HistoricInfo? conqueror,
                                    string? contactText = null, string? provinceName = null, HistoricFigure? ruler = null,
@@ -133,11 +155,14 @@ public sealed class BeluneProfile : LoreWorldProfile
 
     public override bool MayHoldOpenly(Religion faith) => faith == L.Medusosianism || base.MayHoldOpenly(faith);
 
+    public override bool HandwrittenExpeditions => true;
+
     protected override void SowImperial(HistorySimulation sim)
     {
+        Place? gullet = null;
         At(sim, -900, s =>
         {
-            s.NewPlace(PlaceKind.Sanctuary, MostMountainous(s), null, "the Gullet");
+            gullet = s.NewPlace(PlaceKind.Sanctuary, MostMountainous(s), null, "the Gullet");
             s.Chronicle("The Descended", "Nemeth Oraun goes down the Gullet to the dwarfs of Oggerund and comes back with their faith: the dead sink into the god being born below.", L.NemethOraun, L.Medusosianism);
             foreach (var realm in s.History.LivingRealms.ToList())
                 if (s.Chance(0.7)) s.Adopt(realm, L.Medusosianism, "taught by Nemeth Oraun");
@@ -146,6 +171,18 @@ public sealed class BeluneProfile : LoreWorldProfile
 
         sim.Sow(new ImperialContactSeed(806, L.JosuExculato,
             "Josu Exculato's submarine comes down the vortex of Belune, and cannot climb out again."));
+
+        // The ships, and what they carried (lore/11_texts_and_sources.md, section 6).
+        Voyage(sim, 806, ExpeditionKind.Contact, "Josu Exculato's submarine", L.JosuExculato, L.OnGoingUnder, L.OutThroughTheThroat);
+        WrittenHere(sim, 810, L.JosuJournal, s => Landing(s, 0));
+        Voyage(sim, 833, ExpeditionKind.Exploration, "Barnoix Barnutum's round trip", L.BarnoixBarnutum);
+        Voyage(sim, 851, ExpeditionKind.Mission, "the first mission", null, L.TenChapters, L.EleventhChapter, L.Acts);
+        WrittenHere(sim, 900, L.TheDescent, s => gullet != null ? (gullet, gullet.Region) : (null, MostMountainous(s)));
+        Voyage(sim, 1065, ExpeditionKind.Settlement, "the ships of the springs", null, L.DeedsOfTheLameEmperor, L.LitanyOfTheIsland);
+        Voyage(sim, 1212, ExpeditionKind.Settlement, "the Sanatorium ship", L.Jelebanne, L.OnTheSoleHand, L.MindOfQoth, L.PlainQuestions);
+        Voyage(sim, 1705, ExpeditionKind.Garrison, "Bemakor's escort", null, L.AnnalsOfTheSaltPalace);
+        Voyage(sim, 2541, ExpeditionKind.Inquisition, "the grey ships", null, L.ManualOfSowing);
+        sim.Sow(new ExpeditionPulseSeed(2560));
         Beat(sim, 833, "The round trip", "Barnoix Barnutum reaches Belune and leaves again, with Josu's journal from his cairn.", L.BarnoixBarnutum, L.JosuExculato);
         sim.Sow(new MissionarySeed(851));
         At(sim, 1065, s =>
@@ -366,9 +403,15 @@ public sealed class NewVaramProfile : LoreWorldProfile
 
     public override Government? NativeGovernment(HistorySimulation sim, int round) => round < 1815 ? Government.Tribe : null;
 
+    public override bool HandwrittenExpeditions => true;
+
     protected override void SowImperial(HistorySimulation sim)
     {
         Conquest(sim, 1811, 1815, 1829, L.GerestonBolish, "Gereston Bolish comes down the vortex of a bright, icy world, and names it New Varam.");
+        Voyage(sim, 1811, ExpeditionKind.Contact, "Gereston Bolish's submarine", L.GerestonBolish, L.FourKnightsOfBan, L.AnnalsOfTheSaltPalace);
+        WrittenHere(sim, 1830, L.NorthernLetters, s => Landing(s, 0));
+        Voyage(sim, 1850, ExpeditionKind.Settlement, "the refugee ships of the Wells", null, L.HoursOfTheVeiledEmpress, L.PrincessAndTheSeagull);
+        sim.Sow(new ExpeditionPulseSeed(1870));
         Beat(sim, 1840, "The ice-song", "The ice-cantors' throat-song is heard at the imperial court for the first time.");
         At(sim, 1850, s =>
         {

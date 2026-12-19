@@ -54,7 +54,11 @@ public class DialogueTreeController
 
     // Streams the player replies being generated into a preview box, gated by CONTINUE.
     private readonly LlmPreviewSession        _preview = new();
-    private string                            _lastPreviewText = ""; // last rendered preview text, to tick on change
+
+    // The mind whose picture the box showed last frame, and how many times the box has passed from
+    // one mind to another this conversation (MindSwitchCue).
+    private string?                           _boxMind;
+    private int                               _mindSwitches;
 
     private NpcLineNode                       _currentNode;
     private readonly Random                   _rng = GameRng.Stream("dialogue-tree");
@@ -180,6 +184,8 @@ public class DialogueTreeController
         _state.Clear();
         _accumulatedDice = 0;
         _chosenMMs.Clear();
+        _boxMind = null;
+        _mindSwitches = 0;
         Record = new DialogueRecord(_npc);
         _pendingResolution = null;
         _optionsBlock = null;
@@ -191,18 +197,39 @@ public class DialogueTreeController
     {
         if (_state.IsDiceRollActive) _dice.Advance();
         var preview = _preview.Snapshot();
-        // Play the hover tick whenever new preview text streams in (typewriter feedback).
-        if (preview.Active && preview.DisplayText != _lastPreviewText)
-        {
-            _ambianceEngine?.TriggerGameEvent(Cathedral.Audio.GameEventType.SmallInteraction);
-            _lastPreviewText = preview.DisplayText;
-        }
-        else if (!preview.Active)
-        {
-            _lastPreviewText = "";
-        }
+        // A glyph tick for each step of the mind's picture being drawn over the replies, and for each
+        // word of a reply written under it once it is whole: the text waits for its picture, so the
+        // two never tick together.
+        MindSwitchCue(preview);
+        bool drawn = preview.Picture is { } picture && picture.TickDue();
+        bool written = preview.Reveal is { } reveal && reveal.TickDue();
+        if (drawn || written)
+            _ambianceEngine?.PlaySoundEffect(Cathedral.Audio.SoundEffectType.GlyphTick);
         _ui.Render(_state, _dice, preview, _state.IsPreviewHovered);
     }
+
+    /// <summary>
+    /// The box passing from one speaking mind to another is marked as a change of screen is: the
+    /// transition's swish and its dither pulse (<see cref="Cathedral.Audio.GameEventType.Transition"/>).
+    /// The replies are written one at a time, each under the picture of the mind voicing it, and a
+    /// new mind's picture starting from the black was the only sign that another mind now spoke.
+    /// Read off what the box shows, not off what the model has reached, so it marks the switch the
+    /// player sees. The first mind of a box is not a switch: a box opening over a line said, a roll
+    /// or nothing is marked by nothing new. A mind going on under its own picture is none either.
+    /// </summary>
+    private void MindSwitchCue(PreviewSnapshot preview)
+    {
+        string? mind = preview.Active ? preview.Picture?.Mind : null;
+        if (mind != null && _boxMind != null && mind != _boxMind)
+        {
+            _mindSwitches++;
+            _ambianceEngine?.TriggerGameEvent(Cathedral.Audio.GameEventType.Transition);
+        }
+        _boxMind = mind;
+    }
+
+    /// <summary>How many times the box has passed from one speaking mind to another this conversation (<c>inspect picture</c>).</summary>
+    public int CliMindSwitches => _mindSwitches;
 
     public void OnMouseMove(int mx, int my)
     {
@@ -247,6 +274,14 @@ public class DialogueTreeController
     public void OnMouseClick(int mx, int my)
     {
         if (_state.RequestedExit) return;
+
+        // A mind's picture still appearing over the replies, or a reply still being written under
+        // it: the press shows it whole.
+        if (_preview.FinishShowing())
+        {
+            _ambianceEngine?.TriggerGameEvent(Cathedral.Audio.GameEventType.StrongInteraction);
+            return;
+        }
 
         // Footer exit button: LEAVE (normal exit after the tree ends, or on error)
         // or INTERRUPT (early exit mid-conversation, with consequences).
@@ -425,18 +460,33 @@ public class DialogueTreeController
         return null;
     }
 
-    /// <summary>Whether the reply-generation preview box is up, its title, text and completeness.</summary>
+    /// <summary>
+    /// Whether the reply-generation preview box is up, its title, text and completeness: written and
+    /// shown whole, CONTINUE offered (<see cref="PreviewSnapshot.Ready"/>).
+    /// </summary>
     public (bool Active, string Title, string Text, bool Complete) CliPreview()
     {
         var s = _preview.Snapshot();
-        return (s.Active, s.Title, s.DisplayText, s.Complete);
+        return (s.Active, s.Title, s.DisplayText, s.Ready);
     }
+
+    /// <summary>The log as last drawn: its window, its scroll and the replies in sight (<c>inspect dialogue-log</c>).</summary>
+    public string CliLog => _ui.CliLog(_state.Options.Count);
+
+    /// <summary>The faces over the conversation: who is in the light (<c>inspect portraits</c>).</summary>
+    public string CliPortraits => _ui.CliPortraits;
+
+    /// <summary>Whether a face over the conversation is still being drawn: `wait` outlasts it.</summary>
+    public bool CliFacesPending => _ui.CliFacesPending;
+
+    /// <summary>The preview box as the renderer reads it: its picture among the rest (<c>inspect picture</c>).</summary>
+    public PreviewSnapshot CliPreviewSnapshot() => _preview.Snapshot();
 
     /// <summary>Press the preview box [ CONTINUE ] (commits the replies). Returns an error, or null.</summary>
     public string? CliPreviewContinue()
     {
         if (!_preview.IsActive)          return "no preview is active";
-        if (!_preview.Snapshot().Complete) return "replies are still generating";
+        if (!_preview.Snapshot().Ready) return "replies are still generating";
         // Through the click handler at the button's own cell, not straight to the preview: calling
         // TryContinue here once skipped a guard the mouse path applied, and a CONTINUE that did
         // nothing for a player passed in every script.
@@ -502,13 +552,20 @@ public class DialogueTreeController
         _ = Task.Run(NpcSpeakAsync);
     }
 
+    /// <summary>
+    /// The voice the person spoken to says their lines in (<see cref="NpcVoices"/>): theirs for the
+    /// rest of the process, heard outside the head, a few steps away.
+    /// </summary>
+    private SpokenVoice NpcVoice => _npcVoice ??= new SpokenVoice(NpcVoices.For(_npc), NpcVoices.WhoOf(_npc));
+    private SpokenVoice? _npcVoice;
+
     private async Task NpcSpeakAsync()
     {
         _preview.Reset();
         // The NPC's line streams into a preview box titled with the NPC name; on CONTINUE it is added
         // to the log and the player-reply generation begins (which shows its own preview box). The
         // transform restores real names (the rewrite streams the simpler placeholder names).
-        var part = _preview.BeginPart(_npc.DisplayName.ToUpper(), _context.Names.ToReal);
+        var part = _preview.BeginPart(_npc.DisplayName.ToUpper(), NpcVoice, _context.Names.ToReal);
         try
         {
             string text = await _replicaWriter.WriteAsync(
@@ -737,7 +794,7 @@ public class DialogueTreeController
             _preview.Reset();
             // The NPC's closing line streams into a preview box titled with the NPC name, just like its
             // opening lines; XP, outcomes and the conversation end commit on the preview CONTINUE.
-            var part = _preview.BeginPart(_npc.DisplayName.ToUpper(), _context.Names.ToReal);
+            var part = _preview.BeginPart(_npc.DisplayName.ToUpper(), NpcVoice, _context.Names.ToReal);
 
             // The NPC's closing line — one of the node's two authored replicas.
             string neutral = succeeded ? resolution.SuccessReplica : resolution.FailureReplica;
@@ -890,7 +947,7 @@ public class DialogueTreeController
 
         try
         {
-            var part = _preview.BeginPart(PreviewTitles.For(emotion.ModusMentis));
+            var part = _preview.BeginPart(emotion.ModusMentis);
             string text = await _outcomeNarrator.NarrateEmotionAsync(
                 emotion, System.Threading.CancellationToken.None, part.Sink);
 

@@ -141,7 +141,7 @@ from the game's (very chatty) diagnostic logging on the same stdout.
 **Invoke the `verifying` skill before writing or running any `.cli` script.** It carries the
 reproducibility flags, the full command vocabulary, `--debug`'s forced outcomes, the test-suite
 layout, `--verb-probe`, and what `--cli` cannot check. **Invoke `audits` after touching content**
-— it carries the seventeen headless audits and says which one covers which change.
+— it carries the twenty-four headless audits and says which one covers which change.
 
 **The full suite is the release gate, not the check for a change.** `./run_tests.sh` launches the game
 once per script, two hundred times, a dozen at once, and takes about a quarter of an hour. Run it only when preparing a
@@ -155,6 +155,22 @@ which reaches the code path (grep `cli/` for the feature, the flag or the expect
 ```
 
 Say which scripts you ran, and that the full suite was not.
+
+**Ask the user before any long run.** Before starting anything expected to keep the session busy for
+more than a few minutes (the full suite, several `cli/` folders at once, a slow audit), stop and ask
+with a multiple-choice question (`AskUserQuestion`) that names the run and roughly how long it takes.
+Offer these choices:
+
+- **Push, then test** (list it first, as the recommended one): commit, push to the session's branch,
+  tell the user what changed and how to try it, then start the run in the background. The user can
+  pull, play or read the work while the run goes on.
+- **Test, then push**: run first, and commit and push only once it passes.
+- **Push, don't test yet**: commit, push and present the work, then start no run until the user says.
+- **Skip the run**: commit and push, run nothing, and say the run was not made.
+
+Once the user has answered for a kind of run in this session, don't ask again for the same kind. If
+the run finds a problem, fix it in a new commit; never amend or force-push a commit that is already
+pushed, because the user may have pulled it.
 
 When the user wants to *play* the change rather than read `[cli]` output — anything visual, anything
 about feel, "let me try it" — **invoke `playtest`**. It carries the baseline launch command, the flags
@@ -170,19 +186,21 @@ every line that left is the same text, moved.
 
 | | loads | what is in it |
 |---|---|---|
-| `src/game/CLAUDE.md` | when working with files under `src/game/` | saving and the save contract; `HandleEscape` and the phases it must answer; fights, the first blow, victory, death, companion death; wounds and healing and the modi mentis a wound takes away; **narration played on the location map** (elements, symbols, thought trees, the reconciler, free walking, confrontation, the independent party, the two opening phases); verbs/actions/outcomes; the noetic economy; tools and the four gates; emotions; corpses; crime; landscapes; recruiting; what survives a visit; what a body can do; the senses; the affinity ladder; circumstance and dialogue lessons |
+| `src/game/CLAUDE.md` | when working with files under `src/game/` | saving and the save contract; `HandleEscape` and the phases it must answer; fights, the first blow, victory, death, companion death; wounds and healing and the modi mentis a wound takes away; **narration played on the location map** (elements, symbols, thought trees, the reconciler, free walking, confrontation, the independent party, the two opening phases); verbs/actions/outcomes; the fit that pairs each mind with what it attends to; the noetic economy; tools and the four gates; emotions; corpses; crime; landscapes; recruiting; what survives a visit; what a body can do; the senses; the affinity ladder; circumstance and dialogue lessons; the human peoples, the species box and creation's two steps; a conversation's two faces |
 | `src/game/history/CLAUDE.md` | when working with files under `src/game/history/` | the world history generator: the empire's lore as data, sow and sprout, the rules that keep a generated past coherent, lore moons and their profiles, realms over regions, why history is regenerated and not saved |
 | `verifying` skill | on invocation | `--cli`, the reproducibility flags, the command vocabulary, forcing outcomes, the test suite and `cli/` layout, `--verb-probe`, extending the CLI, adding a debug flag, what `--cli` cannot check |
 | `playtest` skill | on invocation | launching the game for the user to play by hand: the baseline command, which debug flags reach which feature, the CPU/GPU rule, when `--playground` belongs on |
-| `audits` skill | on invocation | `--outcome-audit`, `--play-audit`, `--crime-audit`, `--dialogue-audit`, `--npc-audit`, `--mm-audit`, `--will-audit`, `--will-lesson-audit`, `--item-audit`, `--verb-audit`, `--world-variant-audit`, `--history-audit`, `--mm-grant-csv`, `--mm-reach-csv`, `--llm-probe-audit`, `--building-audit`, `--biome-audit` |
+| `audits` skill | on invocation | `--outcome-audit`, `--play-audit`, `--crime-audit`, `--dialogue-audit`, `--npc-audit`, `--mm-audit`, `--fit-audit`, `--fit-sample`, `--will-audit`, `--will-lesson-audit`, `--item-audit`, `--verb-audit`, `--world-variant-audit`, `--history-audit`, `--mm-grant-csv`, `--mm-reach-csv`, `--llm-probe-audit`, `--building-audit`, `--biome-audit`, `--forbidden-words-audit`, `--area-art-audit`, `--mind-art-audit`, `--portrait-art-audit`, `--voice-audit` |
 | `runtime` skill | on invocation | `models/model.gguf` and the llama.cpp backends, `-ngl`, the first-run probe, the connection-pool and streaming contracts, server-start fallback, `log.txt` and the `logs/` tree, the crash report, the Settings screen |
 | `release` skill | on invocation | the ten release steps, and now the packaging, publishing, naming and shipped-build-verification reference behind them; the demo build (`-Demo`, its channel, the run limit and its limits as protection) |
 | `manual` skill | on invocation | the player manual's style guide, chapter map and procedure |
 | `models` skill | on invocation | maintaining the `models/` folder across machines; **upgrading llama.cpp or swapping the model**, including the expected versions in `src/LLM/LlamaInstallCheck.cs` that must move in the same commit |
 | `video` skill | on invocation | narrated videos about the game: `--record` (the CLI with a camera, player commands only), storyboards, manim in the game's identity, Piper voice-over, the game's own music; `tools/video/` |
 | `mm-grants` skill | on invocation | writing the modus mentis grant audit by hand |
-| `choice-judge` skill | on invocation | how a modus mentis's bounded decisions are judged; the rules for writing a modus mentis's description, manner and means, and a judge's prompt; `tools/judge/`, the benchmark and audit that measure them against the shipped model |
-| `music` skill | on invocation | the procedural soundtrack: the composer, the synthesiser, the seven mood gauges and the idioms they lead to (dances, chant, far music, fights, night), the live streams and the legacy engine (`--music-engine legacy`); recipes for each kind of change and how to verify it; the evaluation harness in `tools/music/` (`--render-music`, `--music-census`, metrics, sheets, reading the score) and the rules for changing the music |
+| `fit-data` skill | on invocation | writing and reviewing the fit tables that decide every pairing in place of a language model: what each modus mentis is drawn to (`MindAffinities`), what each kind of point of interest, area, archetype and item is about (`ElementAspects`), what each verb is and needs (`VerbProfiles`), what each implement can do (`ItemAffordances`), what each dialogue reply is (`PlayerOption.As`); what `--fit-audit` holds them to; the rules for a modus mentis's voice and the persona lint and probe in `tools/prompts/` |
+| `music` skill | on invocation | the procedural soundtrack: the composer, the synthesiser, the seven mood gauges and the idioms they lead to (dances, chant, far music, fights, night), the live streams and the legacy engine (`--music-engine legacy`); the duck under the minds' voices; recipes for each kind of change and how to verify it; the evaluation harness in `tools/music/` (`--render-music`, `--music-census`, metrics, sheets, reading the score) and the rules for changing the music |
+| `area-art` skill | on invocation | the procedural pictures of each kind of area at each hour, shown in the scene box: the kits and recipes, the registry by area type, the one-seed-one-place rule, `tools/area_art/` and the PNG loop, `--area-art-audit` |
+| `mind-art` skill | on invocation | the fixed picture of every modus mentis, heading every text a mind writes in a box sized to it: the frames, the hand-drawn minds, the sigils (symbols, grounds, hues) and the table drafted from `tools/mind_art/sigils.tsv`, the one-mind-one-picture rule, `tools/mind_art/` and the PNG loop, `--mind-art-audit` |
 | `anatomy-art` skill | on invocation | generating body ASCII art (`assets/art/body/<name>/`) from labelled shapes with `tools/art/`, sharing proposals as PNGs, and the art direction: anatomical, retro/glitchy, the organ glyph vocabulary |
 
 **When a change alters a rule a player is subject to, invoke the `manual` skill** — that has not moved

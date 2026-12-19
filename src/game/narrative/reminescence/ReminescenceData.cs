@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 
 namespace Cathedral.Game.Narrative.Reminescence;
@@ -15,7 +16,8 @@ public sealed class ReminescenceData
     /// Bullet-style paragraphs describing the reminescence. The first line is used as
     /// the area's neutral description; the rest are folded into the location context.
     /// </summary>
-    public IReadOnlyList<string> ContentLines { get; }
+    public IReadOnlyList<string> ContentLines => _contentLines.Select(Economy.CoinWords.Resolve).ToList();
+    private readonly IReadOnlyList<string> _contentLines;
 
     /// <summary>The fragments the player can REMEMBER from this reminescence.</summary>
     public IReadOnlyList<FragmentData> Fragments { get; }
@@ -23,7 +25,7 @@ public sealed class ReminescenceData
     public ReminescenceData(string id, IReadOnlyList<string> contentLines, IReadOnlyList<FragmentData> fragments)
     {
         Id           = id;
-        ContentLines = contentLines;
+        _contentLines = contentLines;
         Fragments    = fragments;
     }
 }

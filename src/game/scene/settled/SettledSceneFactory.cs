@@ -26,6 +26,9 @@ namespace Cathedral.Game.Scene.Settled;
 /// </summary>
 public abstract class SettledSceneFactory : SceneFactory
 {
+    /// <summary>A settled place's pictures stand in the biome it was built for.</summary>
+    protected override AreaArt.Terrain ArtTerrainFor(int locationId) => TerrainOf(Biome);
+
     private readonly string? _forcedBiome;
 
     protected SettledSceneFactory(string? biome = null, string? sessionPath = null) : base(sessionPath)
@@ -185,7 +188,7 @@ public abstract class SettledSceneFactory : SceneFactory
     }
 
     /// <summary>Whether people of this kind trade at all — the roster is drawn before anyone is spawned.</summary>
-    protected static bool IsTrader(NamedNpcArchetype who) => who.SellTag != null || who.BuyTag != null;
+    protected static bool IsTrader(NamedNpcArchetype who) => who.IsTrader;
 
     // ── Queued crews ──────────────────────────────────────────────────────────
 

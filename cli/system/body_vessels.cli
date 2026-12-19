@@ -1,0 +1,41 @@
+# The blood over the body art: a vessel network grown from the art at run time (BodyVessels), its
+# blood moving, drawn in the half cells OVER the art (TerminalCell.FineOver) so the art's glyphs
+# still show under it. On the creation screen's organ step and the Anatomy tab; not on the
+# Inventory, which draws the same viewer dimmed. `dump` never sees it (each cell keeps the art's
+# glyph), so `inspect overlay`'s `over=` is the one account of it; a `snap` is how it looks.
+# A beast's body is grown its own network: --fill-party gives a plain protagonist one beast.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --fill-party
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+wait
+inspect overlay
+expect-state overlay fine cells=0 over=
+expect-no-state overlay over=0
+
+click continue
+wait mode WorldView 45
+manage Anatomy
+wait
+expect-no-state overlay over=0
+expect-state overlay fine cells=0
+
+manage Inventory
+wait
+expect-state overlay over=0
+
+manage Anatomy
+wait
+manage member 1
+wait
+expect Beast
+expect-no-state overlay over=0
+
+# The Semblance tab takes the half cells for the face and leaves none over anything.
+key s
+wait
+expect-state overlay over=0
+save roundtrip
+quit

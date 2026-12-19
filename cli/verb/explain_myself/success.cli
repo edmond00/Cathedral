@@ -19,21 +19,20 @@ strategy fail-dice
 goal slay
 advance 12 180
 
-click observe "goat"
-choose childhood_memory
+click observe "goat" with childhood_memory
 advance 12 180
-click think "goat"
-choose ripelore
+click think "goat" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 
-click tool 0
+click tool
 regions
-choose 0
 advance 12 180
 
 regions
-click act 1
+click act slay
 advance 12 180
 click continue
 advance 12 180
@@ -47,8 +46,9 @@ click continue
 advance 12 180
 strategy succeed
 goal explain_myself
-click think "brewer"
-choose ripelore
+click think "brewer" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 click act explain_myself

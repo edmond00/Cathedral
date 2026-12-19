@@ -4,13 +4,14 @@
 # pass --skip-childhood: that flag skips the phase entirely and fills the starting kit as if it had
 # run. Every other script in the suite passes it, which is why this verb had no test.
 #
-# The childhood is the first screen of a run and is played in the dark: no sky, no world, no card,
-# no header, no status row. It opens on ONE symbol, whoever is remembering. Looking at it says what
-# has been lost — who they are — and discloses the fragments of the first memory, unnamed until one
-# is looked at ("observe · a memory"). A fragment is looked at, thought about, and reached for; the
-# next memory's fragments then hang from the fragment just remembered, so the whole childhood grows
-# as one tree. What is behind is a record: its texts can be read, nothing of it answers a click.
-# No will is asked to look or to think here.
+# The childhood is the first screen of a run and is played on the narration's own map, kept to the
+# memory alone: one card, which is all picture (no name band, no section round it), standing on the
+# middle of a black screen with no header, no status row, no legend, no pad and no ☰. The one
+# remembering stands at its middle, and the fragments of the first memory stand all round its frame,
+# unnamed until one is looked at: under the pointer only the mind that remembers, as in a visit. A fragment is looked at, thought about and
+# reached for; the next memory's fragments then hang from the fragment just remembered, so the whole
+# childhood grows as one tree. What is behind is a record: its texts can be read, nothing of it
+# answers a click. No will is asked to look or to think here.
 #
 # The phase auto-succeeds by design — no plausibility check, no noetic cost, difficulty 0, so no
 # dice. There is no `strategy` here and no meaningful failure case; `cli/remember/` has one script,
@@ -27,43 +28,35 @@ click continue
 wait mode ChildhoodReminescence 60
 advance 12 180
 
-# --- one symbol in the dark, and nothing else on the screen ---
+# --- one card, all picture, alone on a black screen ---
 expect-not ???
 expect-not NOETIC
-expect-not Under the Tree
+expect-not A Memory
+expect-not Childhood
+expect-state buttons menu=hidden
+expect-state map legend=hidden
 expect-no-state trees element
-expect-state symbols click observe person in "Under the Tree" x1
-expect-no-state symbols click observe thing
-point observe person
-wait
-expect-state pointer-label ground=yellow text=observe · myself
-
-# --- looking at it: what has been lost, and the first memory's fragments ---
-click observe person
-choose childhood_reminescence
-advance 12 180
-expect-state trees element "Myself"
-expect-state texts I have forgotten who I am
+# The first memory's fragments, on the card's frame; nothing else is offered.
+expect-state symbols click observe thing in "A Memory" x6
 expect-no-state symbols click observe person
-expect-state symbols click observe "a scream" in "Myself"
 point observe "a scream"
 wait
-expect-state pointer-label ground=yellow text=observe · a memory
+expect-state pointer-label ground=yellow text=Childhood Reminescence
 
 # --- a second fragment looked at and thought about, which will not be the one remembered ---
-click observe "a whisper"
-choose childhood_reminescence
+click observe "a whisper" with childhood_reminescence
 advance 12 180
-click think "a whisper"
-choose childhood_reminescence
+click think "a whisper" with childhood_reminescence
+advance 12 180
+click means
 advance 12 180
 expect-state trees act state=waiting verb=remember
 
-click observe "a scream"
-choose childhood_reminescence
+click observe "a scream" with childhood_reminescence
 advance 12 180
-click think "a scream"
-choose childhood_reminescence
+click think "a scream" with childhood_reminescence
+advance 12 180
+click means
 advance 12 180
 
 click act scream
@@ -77,23 +70,32 @@ expect-verb remember
 # fragment just remembered.
 click continue
 advance 12 180
-expect-state trees element "Myself"
 expect-state trees element "a scream"
 expect-state trees element "a whisper"
 expect-state symbols click observe "manure smelt" in "a scream"
-# ...unnamed like the first ones, until one is looked at.
+# ...unnamed like the first ones: the label names only the mind.
 point observe "manure smelt"
 wait
-expect-state pointer-label ground=yellow text=observe · a memory
+expect-state pointer-label ground=yellow text=Childhood Reminescence
 
 # --- what is behind is a record: no fragment of the first memory is offered, the act that was
 # --- waiting on the other one has lapsed, and nothing is thought about either ---
-expect-no-state symbols in "Myself"
+expect-no-state symbols click observe thing in "A Memory"
 expect-no-state symbols click think
 expect-no-state symbols click act
 expect-state trees act state=lapsed verb=remember
+# ...and what led nowhere is bygone: grey, and the pointer lights nothing of it. What was
+# remembered still lights its branch.
+expect-state trees element a whisper kind=thing area=- observer=childhood_reminescence bygone=yes
+expect-no-state trees element a scream kind=thing area=A Memory observer=childhood_reminescence bygone
+point node "a whisper"
+wait
+expect-state map map lit spots=0
+point node "a scream"
+wait
+expect-no-state map map lit spots=0
 expect-no-state trees act state=waiting
 
 # --- and its texts are still there to be read ---
-expect-state texts I have forgotten who I am
+expect-state texts thought mind=childhood_reminescence
 quit

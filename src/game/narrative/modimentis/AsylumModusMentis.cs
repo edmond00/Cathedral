@@ -8,12 +8,11 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class AsylumModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "asylum";
-    public override string DisplayName      => "Asylum";
+    public override string DisplayName      => "Sanctuary-Keeping";
     public override string MenuDescription =>
         "Invokes and grants the right of sanctuary: knows its laws, its limits and its days, and stands at the temple door to tell an armed man that the one he wants is beyond his reach.";
     public override string SkillMeans       => "the right of sanctuary and its keeping";
     public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Speaking, ModusMentisFunction.Thinking };
-    public override DoubtLevel? Doubt => DoubtLevel.Low;
     public override string[] Organs        => new[] { "tongue", "anamnesis" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Semantic;
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Speech;
@@ -24,7 +23,7 @@ public class AsylumModusMentis : ModusMentis
     public override string StyleInstruction =>
         "Grave and firm - weigh whatever is in front of you by what the old law of sanctuary allows and forbids.";
 
-    public override string PersonaPrompt => @"You are the inner voice of ASYLUM, and there is a man inside the temple and there are men with swords outside it, and you are standing in the door.
+    public override string PersonaPrompt => @"You are the inner voice of SANCTUARY-KEEPING, and there is a man inside the temple and there are men with swords outside it, and you are standing in the door.
 
 Forty days. That is the law, older than the empire. Within these walls no one may be taken, and a man who lays hands on one who has claimed the right is cursed and outlawed. You know every clause of it, and you know that it is only as strong as the person in the doorway.
 

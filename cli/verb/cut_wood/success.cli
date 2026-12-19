@@ -21,22 +21,21 @@ strategy succeed
 goal cut_wood
 advance 12 180
 
-click observe "Test Timber Tree"
-choose childhood_memory
+click observe "Test Timber Tree" with childhood_memory
 advance 12 180
-click think "Test Timber Tree"
-choose ripelore
+click think "Test Timber Tree" with ripelore
+advance 12 180
+click means
 advance 12 180
 
-click tool 0
+click tool
 regions
-choose 0
 advance 12 180
 
 # Combining does not execute: it rewrites the action to include the tool and offers THAT as a new
 # act. Executing the reformulated one is what puts CombinedItem on the action.
 regions
-click act 1
+click act cut_wood
 
 # Settle, confirm the dice, settle again — twice, because which of the two overlays (the dice
 # confirm and the outcome preview) is up first is not fixed: `mine` reaches the dice button on the

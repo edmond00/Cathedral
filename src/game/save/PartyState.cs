@@ -58,9 +58,12 @@ public sealed class PartyState
     /// Plain data with public setters, so stored as-is — but copied, not shared.
     /// </summary>
     public Journal Journal { get; set; } = new();
-    public int Gold { get; set; }
-    public int Silver { get; set; }
-    public int Copper { get; set; }
+    /// <summary>
+    /// The purse: a count per coin id (<c>Coin.Id</c>). Coins are the world's, regenerated with its
+    /// history, so a save names them and the world it is continued in — checked by
+    /// <c>HistoryHash</c> — strikes the same ones.
+    /// </summary>
+    public Dictionary<string, int> Coins { get; set; } = new();
     public ChildhoodDto Childhood { get; set; } = new();
 
     /// <summary>
@@ -85,9 +88,7 @@ public sealed class PartyState
             CharacterName     = protagonist.CharacterName,
             CurrentLocationId = protagonist.CurrentLocationId,
             Journal           = protagonist.Journal.Clone(),
-            Gold              = protagonist.Party.Gold,
-            Silver            = protagonist.Party.Silver,
-            Copper            = protagonist.Party.Copper,
+            Coins             = new Dictionary<string, int>(protagonist.Party.Counts),
             Childhood         = CaptureChildhood(protagonist.ChildhoodHistory),
             MentalMaps        = new List<MentalMap>(protagonist.MentalMaps),
         };
@@ -101,6 +102,8 @@ public sealed class PartyState
             DisplayName       = m.DisplayName,
             BiologicalSexMale = m.BiologicalSexMale,
             BirthTimeDays     = m.BirthTimeDays,
+            PeopleIndex       = m.People?.Index,
+            PortraitSeed      = m.PortraitSeed,
             ArchetypeId       = (m as EnemyCombatant)?.ArchetypeId ?? "",
             PersistentId      = (m as EnemyCombatant)?.PersistentId ?? "",
         };
@@ -213,9 +216,8 @@ public sealed class PartyState
         protagonist.Journal = Journal.Clone();
 
         // Party is get-only and starts at zero on a fresh protagonist, so crediting is a restore.
-        if (Gold   > 0) protagonist.Party.Add(CoinType.Gold,   Gold);
-        if (Silver > 0) protagonist.Party.Add(CoinType.Silver, Silver);
-        if (Copper > 0) protagonist.Party.Add(CoinType.Copper, Copper);
+        foreach (var (coinId, count) in Coins)
+            if (count > 0) protagonist.Party.Add(coinId, count);
 
         RestoreChildhood(protagonist.ChildhoodHistory, Childhood);
 
@@ -259,6 +261,22 @@ public sealed class PartyState
         // 2. Identity and age.
         m.BiologicalSexMale = dto.BiologicalSexMale;
         m.RestoreBirthTime(dto.BirthTimeDays);
+        m.PortraitSeed = dto.PortraitSeed;
+
+        // The people, by its index in the world's list. The party is rebuilt before the world is, but
+        // the peoples are a function of the seed alone (and the same objects the world will publish);
+        // an index this world has no people for is corruption.
+        if (dto.PeopleIndex is int people)
+        {
+            var all = Peoples.Of(GameRng.MasterSeed);
+            m.People = people >= 0 && people < all.Count ? all[people] : null;
+            if (m.People == null)
+            {
+                Console.Error.WriteLine($"PartyState: no people #{people} in this world for '{dto.DisplayName}'.");
+                return false;
+            }
+        }
+        else m.People = null;
 
         // 3. Memory modules, sized from the scores just restored.
         m.InitializeMemory();
@@ -497,6 +515,12 @@ public sealed class PartyState
         public string DisplayName { get; set; } = "";
         public bool? BiologicalSexMale { get; set; }
         public double BirthTimeDays { get; set; }
+
+        /// <summary>Which of the world's peoples (<see cref="WorldPeoples"/>), by index; null for a beast.</summary>
+        public int? PeopleIndex { get; set; }
+
+        /// <summary>The seed of the member's face.</summary>
+        public uint PortraitSeed { get; set; }
 
         /// <summary>Empty for the protagonist; set for a recruited companion.</summary>
         public string ArchetypeId { get; set; } = "";

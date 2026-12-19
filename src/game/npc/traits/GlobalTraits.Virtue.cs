@@ -17,6 +17,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "generous",
             DisplayName = "Generous",
+            Voice       = new(VoiceMood.Gladness, 0.5f),
             ModiMentis  = new[] { "hospitality", "friendship" },
             Items       = new Func<Item>[] { () => new Bread() },
             Appearance  = "carries more food than one person needs, and offers it early",
@@ -32,6 +33,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "steadfast",
             DisplayName = "Steadfast",
+            Voice       = new(VoiceMood.Hardening, 0.4f),
             ModiMentis  = new[] { "discipline", "endurance" },
             Organs      = new[] { ("backbone", 1) },
             Appearance  = "the look of someone who has done the same hard thing every day for twenty rounds",
@@ -57,6 +59,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "curious",
             DisplayName = "Curious",
+            Voice       = new(VoiceMood.Gladness, 0.3f),
             ModiMentis  = new[] { "open_mindedness", "scholarship" },
             Organs      = new[] { ("cerebrum", 1) },
             Appearance  = "already asking you something before you have finished arriving",
@@ -72,6 +75,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "peacemaker",
             DisplayName = "Peacemaker",
+            Voice       = new(VoiceMood.Calm, 0.6f),
             ModiMentis  = new[] { "empathy", "social_interaction" },
             Organs      = new[] { ("tongue", 1) },
             Appearance  = "positioned, somehow, between the two people least happy with each other",
@@ -83,6 +87,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "devout",
             DisplayName = "Devout",
+            Voice       = new(VoiceMood.Calm, 0.6f),
             ModiMentis  = new[] { "meditation", "introspection" },
             Items       = new Func<Item>[] { () => new PrayerBeads() },
             Appearance  = "a knotted cord of worn wooden beads is wound twice about the wrist",
@@ -128,6 +133,7 @@ public sealed partial class PersonalityTraitRegistry
         {
             TraitId     = "brave",
             DisplayName = "Brave",
+            Voice       = new(VoiceMood.Hardening, 0.3f),
             // A global trait is dealt to every anatomy, so what it grants has to be reachable by
             // every anatomy: ferocity is fangs, and a brave human was quietly getting one skill
             // instead of two. Clenched grit (teeths + backbone) is the human form of standing fast.

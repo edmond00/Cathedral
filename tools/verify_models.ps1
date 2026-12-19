@@ -18,7 +18,7 @@
 
 .PARAMETER Fix
     Print the exact commands that would repair each problem, rather than only naming it. Nothing
-    is downloaded or modified either way — a 2 GB fetch is not something a verifier should decide
+    is downloaded or modified either way — a 5 GB fetch is not something a verifier should decide
     to do on your behalf.
 
 .EXAMPLE
@@ -50,9 +50,9 @@ function Head($t)  { Write-Host "`n== $t" -ForegroundColor Cyan }
 # purpose, and the duplication is the check.
 $Expected = @(
     @{ Path = "model.gguf"
-       Bytes = 2104932768
-       Sha   = "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d"
-       Url   = "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf" }
+       Bytes = 4977171584
+       Sha   = "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87"
+       Url   = "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/bfc15c382204943c3a8fff0c750b94ae2364d7a3/gemma-4-E4B-it-Q4_K_M.gguf" }
 
     @{ Path = "embeddings/glove.6B.100d.txt"
        Bytes = 347116733
@@ -62,6 +62,16 @@ $Expected = @(
        # functionally identical — nothing looks <unk> up. Reported, never failed.
        AltBytes = 347117594
        AltNote  = "the 400,001-line variant with an appended <unk> vector; inert, nothing reads it" }
+
+    # The minds' voice. Optional: without it the game runs and the minds stay silent, so missing
+    # is a warning. The sherpa-onnx release tarball's copy of the same export holds the same weights.
+    @{ Path = "voice/en_US-libritts_r-medium.onnx"
+       Bytes = 78581047
+       Sha   = "acd9425049d887a4d04681010c3b2ed143898b824e5bc1f2ef6ddaee4b11ad0e"
+       Url   = "./tools/voice/fetch_voice.ps1"
+       Optional = $true
+       AltBytes = 78529840
+       AltNote  = "the sherpa-onnx release tarball's copy (vits-piper-en_US-libritts_r-medium.tar.bz2); same weights, works" }
 )
 
 # Toolchains: folder, the architecture its llama-server.exe must be, and whether it needs the
@@ -79,6 +89,10 @@ Head "Payload files"
 
 foreach ($e in $Expected) {
     $path = Join-Path $models $e.Path
+    if (-not (Test-Path $path) -and $e.Optional) {
+        Warn "$($e.Path) is missing (optional) — fetch it with $($e.Url)"
+        continue
+    }
     if (-not (Test-Path $path)) {
         Bad "$($e.Path) is missing"
         $fixes += "# fetch $($e.Path):`n#   $($e.Url)"
@@ -87,7 +101,7 @@ foreach ($e in $Expected) {
 
     $len = (Get-Item $path).Length
 
-    # Size first: it is instant, and hashing 2 GB to discover a truncated download is a waste of
+    # Size first: it is instant, and hashing 5 GB to discover a truncated download is a waste of
     # thirty seconds when the length already said so.
     if ($len -ne $e.Bytes) {
         if ($e.AltBytes -and $len -eq $e.AltBytes) {
@@ -151,7 +165,7 @@ foreach ($t in $Toolchains) {
     }
 
     # llama-server prints "version: 8746 (0893f50f2)" — or, from about b11000, the semver form
-    # "version: 0.6.0-dev (build 11515, commit 3d65c90d0)" — and exits on STDERR, which is why this
+    # "version: 1.2.0-dev (build 13494, commit 22089e2be)" — and exits on STDERR, which is why this
     # goes through ProcessStartInfo rather than `& $server --version 2>&1`. In Windows PowerShell
     # 5.1 that redirection wraps every stderr line in a NativeCommandError, which under
     # ErrorActionPreference=Stop throws even though the exe exited 0. Reading the streams directly

@@ -6,10 +6,22 @@ using Cathedral.Game.Narrative.Memory;
 namespace Cathedral.Game.Narrative.ModiMentis;
 
 /// <summary>
-/// Post-childhood counterpart of <see cref="ChildhoodReminescenceModusMentis"/>. Once the childhood
-/// reminescence phase ends, the "recollect a fuzzy memory" persona no longer fits ordinary
-/// exploration, so the protagonist's reminescence MM is replaced by this one (same
-/// <see cref="DisplayName"/>, distinct <see cref="ModusMentisId"/> so it gets a fresh LLM slot).
+/// The second version of <see cref="ChildhoodReminescenceModusMentis"/>: the same modus mentis, as it
+/// stands once the childhood is over. To the player they are one mind — the same name, the same picture,
+/// the same voice, and the level reached during the childhood kept — and two classes only because the
+/// first has rules that hold during the childhood reminescence phase alone (it is the only mind held
+/// then, so it observes, thinks and acts, and is exempt from the thinking/action rule), and its
+/// "recollect a fuzzy memory" persona no longer fits ordinary exploration.
+///
+/// <para>The swap is <c>LocationTravelGameController.SwapReminescenceForChildhoodMemory</c>, on both the
+/// normal end of the childhood and <c>--skip-childhood</c>: it builds this version with the level and
+/// the progress toward the next one, and puts it in place of the first. What differs is the rules: an
+/// observer only, a row of affinities of its own (<c>MindAffinities</c>), and a persona that carries
+/// the childhood forward. What a player sees and hears does not: <see cref="Likeness"/> is the first
+/// version, so <c>MindPictures</c> draws it and <c>MindVoices</c> reads it as that one, and it has no
+/// line in <c>tools/mind_art/sigils.tsv</c> and no speaker of its own. Its
+/// <see cref="ModusMentisId"/> is distinct so that it gets a fresh LLM slot and is saved as itself
+/// (<c>PartyState</c>).</para>
 ///
 /// Unlike every other modus mentis, its <see cref="PersonaPrompt"/> is built dynamically from the
 /// protagonist's <see cref="ChildhoodHistory"/>: it carries the childhood life-experiences forward
@@ -30,7 +42,20 @@ public class ChildhoodMemoryModusMentis : ModusMentis
     }
 
     public override string ModusMentisId    => "childhood_memory";
+    /// <summary>The first version's name: one mind to the player.</summary>
     public override string DisplayName      => "Childhood Reminescence";
+
+    /// <summary>
+    /// The first version, the registry's: drawn and heard as it (<see cref="ModusMentis.Likeness"/>).
+    /// Looked up by type, once, on first use (the registry is built by reflection and must not be
+    /// touched by a static initializer).
+    /// </summary>
+    public override ModusMentis Likeness => FirstVersion.Value;
+
+    private static readonly Lazy<ModusMentis> FirstVersion = new(() =>
+        ModusMentisRegistry.Instance.GetModusMentis(typeof(ChildhoodReminescenceModusMentis))
+        ?? throw new InvalidOperationException("ChildhoodMemoryModusMentis: ChildhoodReminescenceModusMentis is not registered."));
+
     public override IReadOnlyList<Sanitizer.Register> Registers => new[] { Sanitizer.Register.Childish };
     public override string MenuDescription  => BuildMenuDescription();
     public override string SkillMeans       => "the reuse of hard-won childhood experience";

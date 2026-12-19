@@ -19,7 +19,6 @@ public class TopographiaModusMentis : ModusMentis
     /// An ordinary mind, not a will. As a will it wanted to examine landscapes; reading terrain by its form is a way of looking at any ground, like the senses and appraisal, so no list of targets could make it a desire.
     /// </summary>
     public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
-    public override DoubtLevel? Doubt => DoubtLevel.Medium;
     public override string[] Organs => new[] { "eyes", "feet" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
     

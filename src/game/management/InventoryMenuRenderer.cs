@@ -133,7 +133,13 @@ public sealed class InventoryMenuRenderer
     // The right panel's buttons count too: the management screen ticks only while this is true, and
     // CONSUME, THROW, MOVE and the move destinations used to light up without a sound.
     public bool IsHovering => _hoveredAnchor.HasValue || _hoveredContent >= 0
-        || _consumeButtonHovered || _throwButtonHovered || _moveButtonHovered || _hoveredMoveDest >= 0;
+        || _consumeButtonHovered || _throwButtonHovered || _moveButtonHovered || _hoveredMoveDest >= 0
+        || _backHovered;
+
+    // The "← item" row that climbs back out of a container's content: the row it was drawn on
+    // (-1 when not drawn) — the drag banner pushes the panel down, so InfoStartRow is not it.
+    private int  _backRow = -1;
+    private bool _backHovered;
     private EquipmentAnchor? _selectedAnchor = null;
     private int              _selectedItemIdx = -1; // -1 = anchor header selected
     private int              _hoveredContent  = -1;
@@ -141,6 +147,9 @@ public sealed class InventoryMenuRenderer
 
     // Drag state
     private bool             _isDragging          = false;
+
+    /// <summary>True while an item is being dragged (promoted from a pending drag).</summary>
+    public bool IsDragging => _isDragging;
     private Item?            _dragItem            = null;
     private EquipmentAnchor? _dragSourceAnchor    = null;
     private int              _dragSourceItemIdx   = -1;
@@ -219,11 +228,6 @@ public sealed class InventoryMenuRenderer
     /// </summary>
     public Action? OnItemConsumed { get; set; }
 
-    /// <summary>
-    /// The party's shared coin wallet. When set, a compact "X⎊ Y◉ Z⊚" box is drawn in the
-    /// top-right corner of the body-art panel. Null hides it.
-    /// </summary>
-    public Party? Wallet { get; set; }
 
     // ── Constructor ───────────────────────────────────────────────
     public InventoryMenuRenderer(TerminalHUD terminal, BodyArtViewer bodyViewer, GearAnchorData gearData,
@@ -263,7 +267,6 @@ public sealed class InventoryMenuRenderer
             RenderAnchor(member, anchor);
 
         RenderWeightBar(member);
-        RenderWallet();
         RenderRightPanel(member);
     }
 
@@ -302,46 +305,6 @@ public sealed class InventoryMenuRenderer
                 i < filled ? fill : Config.Colors.DarkGray35, BgColor);
     }
 
-    /// <summary>
-    /// Draws a compact coin box ("X⎊ Y◉ Z⊚") in the <b>bottom</b>-right corner of the body-art
-    /// panel, just left of the separator — the top-left is now the weight readout, and the purse is
-    /// the thing you consult deliberately rather than monitor. Each count is in its denomination color.
-    /// </summary>
-    private void RenderWallet()
-    {
-        if (Wallet == null) return;
-
-        // Build the three "<count><symbol>" segments and lay them out right-aligned so the
-        // box hugs the separator at RightPanelX-1.
-        (string text, Vector4 color)[] segments =
-        {
-            ($"{Wallet.Gold}{Config.Symbols.GoldCoinSymbol}",   Config.Colors.CoinGold),
-            ($"{Wallet.Silver}{Config.Symbols.SilverCoinSymbol}", Config.Colors.CoinSilver),
-            ($"{Wallet.Copper}{Config.Symbols.CopperCoinSymbol}", Config.Colors.CoinCopper),
-        };
-
-        const int gap = 1;
-        int contentLen = segments.Sum(s => s.text.Length) + gap * (segments.Length - 1);
-        int boxW = contentLen + 2;                 // 1 cell padding each side
-        int boxRight = RightPanelX - 1;            // column of the separator
-        int x0 = Math.Max(ArtOffsetX, boxRight - boxW);
-        int y0 = Math.Max(0, _terminal.Height - 4);
-
-        // Background strip + single-line border.
-        for (int dy = 0; dy < 3; dy++)
-            for (int x = x0; x < x0 + boxW; x++)
-                _terminal.SetCell(x, y0 + dy, ' ', NormalTextColor, NormalBoxBg);
-        _terminal.DrawBox(x0, y0, boxW, 3, BoxStyle.Single, NormalBoxBorder, NormalBoxBg);
-
-        int cx = x0 + 1;
-        int cy = y0 + 1;
-        for (int i = 0; i < segments.Length; i++)
-        {
-            _terminal.Text(cx, cy, segments[i].text, segments[i].color, NormalBoxBg);
-            cx += segments[i].text.Length + gap;
-        }
-    }
-
     /// <summary>Process a mouse hover. Returns true when displayed state changed.</summary>
     public bool ProcessHover(int x, int y)
     {
@@ -369,6 +332,9 @@ public sealed class InventoryMenuRenderer
         _hoveredItemIdx     = newIdx;
         _hoveredContent     = newContent;
         _hoveringRightPanel = onRight;
+
+        bool newBackHovered = _backRow >= 0 && x >= RightContentX && y == _backRow;
+        if (newBackHovered != _backHovered) { _backHovered = newBackHovered; changed = true; }
 
         bool newConsumeHovered = _consumeButtonRow >= 0 && x >= RightContentX && y == _consumeButtonRow;
         if (newConsumeHovered != _consumeButtonHovered) { _consumeButtonHovered = newConsumeHovered; changed = true; }
@@ -590,7 +556,7 @@ public sealed class InventoryMenuRenderer
         if (!_isDragging)
         {
             // Click on the "← item" row → go back one level.
-            if (_selectedContentPath.Count > 0 && x >= RightContentX && y == InfoStartRow)
+            if (_selectedContentPath.Count > 0 && _backRow >= 0 && x >= RightContentX && y == _backRow)
             {
                 GoBackContent();
                 return true;
@@ -1144,6 +1110,8 @@ public sealed class InventoryMenuRenderer
         _throwButtonHovered   = false;
         _moveButtonRow        = -1;
         _moveButtonHovered    = false;
+        _backRow              = -1;
+        _backHovered          = false;
         _moveButtonEnabled    = false;
         CloseMoveMenu();
     }
@@ -1204,9 +1172,13 @@ public sealed class InventoryMenuRenderer
                            && !(_member?.CanPlace(anchor, _dragItem) ?? anchor.CanAccept(_dragItem))
                            && anchor != _dragSourceAnchor;
 
+        // The anchor itself under the pointer (its header or an empty box: a click selects it). It
+        // ticked and did not light; it now lights as an item box does.
+        bool anchorHovered = !_isDragging && _hoveredAnchor == anchor && _hoveredItemIdx < 0;
+
         // ── Header row ────────────────────────────────────────────
-        Vector4 hdrBg = isGrayedOut ? GrayHeaderBg : isDropTarget ? DropTargetHeaderBg : HeaderBg;
-        Vector4 hdrFg = isGrayedOut ? GrayHeaderFg : isDropTarget ? DropTargetHeaderFg : HeaderFg;
+        Vector4 hdrBg = isGrayedOut ? GrayHeaderBg : isDropTarget || anchorHovered ? DropTargetHeaderBg : HeaderBg;
+        Vector4 hdrFg = isGrayedOut ? GrayHeaderFg : isDropTarget || anchorHovered ? DropTargetHeaderFg : HeaderFg;
 
         for (int dx = 0; dx < ItemBoxW; dx++)
             _terminal.SetCell(termX + dx, headerY, ' ', hdrFg, hdrBg);
@@ -1313,7 +1285,7 @@ public sealed class InventoryMenuRenderer
         {
             if (itemY + PlaceholderH > 100) break;
 
-            Vector4 phBorder = isGrayedOut ? GrayBoxBorder : EmptyBoxBorder;
+            Vector4 phBorder = isGrayedOut ? GrayBoxBorder : anchorHovered ? DropTargetHeaderFg : EmptyBoxBorder;
             Vector4 phBg     = isGrayedOut ? GrayBoxBg     : EmptyBoxBg;
             Vector4 phText   = isGrayedOut ? GrayTextColor : EmptyTextColor;
 
@@ -1359,6 +1331,7 @@ public sealed class InventoryMenuRenderer
 
     private void RenderRightPanel(PartyMember member)
     {
+        _backRow = -1;
         if (!_selectedAnchor.HasValue)
         {
             DrawInfoHint();
@@ -1601,9 +1574,14 @@ public sealed class InventoryMenuRenderer
     {
         int y = startRow;
 
+        _backRow = showBack ? y : -1;
         if (showBack)
         {
-            _terminal.Text(RightContentX, y, "\u2190 item", InfoLabelColor, RightPanelBg);
+            // Lit under the pointer as every other row of the panel is: it is a click.
+            if (_backHovered)
+                _terminal.Text(RightContentX, y, "\u2190 item", Config.TravelUI.ClearButtonHoverTextColor, Config.TravelUI.ClearButtonHoverBackgroundColor);
+            else
+                _terminal.Text(RightContentX, y, "\u2190 item", InfoLabelColor, RightPanelBg);
             y++;
         }
 
@@ -1625,10 +1603,8 @@ public sealed class InventoryMenuRenderer
         DrawKV("Made of", materials.Count == 0 ? "nothing to work"
             : string.Join(", ", materials.Select(m => $"{Cathedral.Game.Narrative.Crafting.ItemMaterials.Units(item)} {m.ToString().ToLowerInvariant()}")), ref y);
 
-        // What the thing is worth, before the small per-merchant variation a catalogue applies.
-        // Shown for everything, including items no NPC currently stocks: an item without a trade
-        // tag is one nobody happens to deal in, not one without a value.
-        DrawKV("Price", $"{item.PriceReference}{CoinSymbol(item.PriceCoin)}", ref y);
+        // No price: an item's worth is reckoned in base coins, which are never shown. What a thing
+        // fetches is read off the trade menu's offer scale.
         y++;
 
         // Flavour, not fact: dimmer than the values above so the eye can skip it when scanning
@@ -1964,14 +1940,6 @@ public sealed class InventoryMenuRenderer
     /// nine characters and did exactly that at the previous width.
     /// </summary>
     private const int KvLabelW = 10;
-
-    /// <summary>The coin glyph for a denomination, matching the wallet box.</summary>
-    private static string CoinSymbol(CoinType coin) => coin switch
-    {
-        CoinType.Gold   => Config.Symbols.GoldCoinSymbol.ToString(),
-        CoinType.Silver => Config.Symbols.SilverCoinSymbol.ToString(),
-        _               => Config.Symbols.CopperCoinSymbol.ToString(),
-    };
 
     private void DrawKV(string label, string value, ref int y)
     {

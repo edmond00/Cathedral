@@ -34,6 +34,9 @@ public sealed partial class EmpireLore
     public List<Place> Places { get; } = new();
     public List<War> Wars { get; } = new();
 
+    /// <summary>The empire's library: the lore's named texts (lore/11_texts_and_sources.md), in order of writing.</summary>
+    public List<Book> Books { get; } = new();
+
     private EmpireLore()
     {
         BuildFactions();
@@ -43,6 +46,7 @@ public sealed partial class EmpireLore
         BuildFigures();
         BuildEvents();
         BuildLifeEvents();
+        BuildBooks();
     }
 
     private const HistoryScope E = HistoryScope.Empire;

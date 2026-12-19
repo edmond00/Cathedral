@@ -14,8 +14,10 @@ namespace Cathedral.Game.Management;
 /// </summary>
 public enum ManagementTab
 {
+    Semblance,
     Anatomy,
     Inventory,
+    Purse,
     Journal,
     Memory,
     Humors,
@@ -45,6 +47,8 @@ public class ManagementMenuRenderer
     private readonly MentalMapsPanelRenderer _mapsPanel;
     private readonly BellicMenuRenderer _bellicMenu;
     private readonly JournalMenuRenderer _journalMenu;
+    private readonly PurseMenuRenderer _purseMenu;
+    private readonly SemblanceMenuRenderer _semblanceMenu;
 
     // ── Cached art data per anatomy type ─────────────────────────
     private readonly BodyArtData _humanArtData;
@@ -55,7 +59,7 @@ public class ManagementMenuRenderer
     private readonly Dictionary<string, GearAnchorData> _creatureGearData = new();
 
     // ── Tab state ────────────────────────────────────────────────
-    private ManagementTab _activeTab = ManagementTab.Anatomy;
+    private ManagementTab _activeTab = ManagementTab.Semblance;
     private int _selectedCharacterIndex = 0; // 0 = protagonist, 1+ = companions
 
     // ── Tab definitions ──────────────────────────────────────────
@@ -64,8 +68,10 @@ public class ManagementMenuRenderer
     // "Chorography" and not "Maps", beside "Memory".
     private static readonly TabDefinition[] AllTabs = CheckShortcuts(new[]
     {
+        new TabDefinition("Semblance",   ManagementTab.Semblance,   AllCharacters: true),  // the face and the general figures
         new TabDefinition("Anatomy",     ManagementTab.Anatomy,     AllCharacters: true),
         new TabDefinition("Inventory",   ManagementTab.Inventory,   AllCharacters: true),
+        new TabDefinition("Purse",       ManagementTab.Purse,       AllCharacters: true),  // the party's, whoever is selected
         new TabDefinition("Journal",     ManagementTab.Journal,     AllCharacters: false), // protagonist only
         new TabDefinition("Memory",      ManagementTab.Memory,      AllCharacters: true),
         new TabDefinition("Humors",      ManagementTab.Humors,      AllCharacters: true),
@@ -147,26 +153,6 @@ public class ManagementMenuRenderer
     public Action? OnMapsPortholeClosed { get; set; }
 
     /// <summary>
-    /// A will's "Wants" row pressed on the Memory tab: the member, the modus mentis id and the target
-    /// index. Set only when the screen is open over the world map — the rows are buttons only then.
-    /// The handler leaves the screen, so nothing is drawn after it.
-    /// </summary>
-    public Action<PartyMember, string, int>? OnSeekWillTarget
-    {
-        get => _onSeekWillTarget;
-        set { _onSeekWillTarget = value; _memoryPanel.CanSeekWillTargets = value != null; }
-    }
-    private Action<PartyMember, string, int>? _onSeekWillTarget;
-
-    /// <summary>The cell of the selected modus mentis's n-th "Wants" row, while it is a button.</summary>
-    public (int X, int Y)? CliWantCell(int target)
-        => _activeTab == ManagementTab.Memory ? _memoryPanel.CliWantCell(target) : null;
-
-    /// <summary>The "Wants" rows that are buttons right now, by target index.</summary>
-    public IReadOnlyList<int> CliWantRows
-        => _activeTab == ManagementTab.Memory ? _memoryPanel.CliWantRows : Array.Empty<int>();
-
-    /// <summary>
     /// The screen cell of a card on the Chorography tab's map, by its area's name, panned into view first;
     /// null off the Chorography tab or when no card has that name.
     /// </summary>
@@ -184,6 +170,10 @@ public class ManagementMenuRenderer
     /// </summary>
     public (int X, int Y)? CliOrganPartCell(string organPartId)
         => _activeTab == ManagementTab.Anatomy ? _bodyViewer.CliCellOfOrganPart(organPartId) : null;
+
+    /// <summary>The screen cell of one place of a humor queue (0 = the entry); null off the Humors tab.</summary>
+    public (int X, int Y)? CliHumorCell(string organId, int index)
+        => _activeTab == ManagementTab.Humors ? _humorMenu.CliCellOf(organId, index) : null;
 
     /// <summary>Takes the Chorography tab's pointer label down (the menu is being left).</summary>
     public void HideMapLabel() => _mapsPanel.HideLabel();
@@ -268,7 +258,6 @@ public class ManagementMenuRenderer
 
         _inventoryMenu = new InventoryMenuRenderer(terminal, _bodyViewer, _humanGearData, popup);
         _inventoryMenu.OnItemConsumed = () => { Render(); OnItemConsumed?.Invoke(); };
-        _inventoryMenu.Wallet = _protagonist.Party;   // shared (global) coin wallet
 
         var humorArtData = HumorArtData.Load("assets/art/humors");
         var heparMap     = HumorQueuePositionMap.Load("assets/art/humors/hepar.txt",    "hepar");
@@ -278,6 +267,8 @@ public class ManagementMenuRenderer
         _humorMenu = new HumorMenuRenderer(terminal, humorArtData, heparMap, paunchMap, pulmonesMap, spleenMap);
         _bellicMenu = new BellicMenuRenderer(terminal);
         _journalMenu = new JournalMenuRenderer(terminal);
+        _purseMenu = new PurseMenuRenderer(terminal);
+        _semblanceMenu = new SemblanceMenuRenderer(terminal);
     }
 
     /// <summary>
@@ -286,7 +277,7 @@ public class ManagementMenuRenderer
     /// </summary>
     private static bool OwnsWholeScreen(ManagementTab tab) =>
         tab is ManagementTab.Memory or ManagementTab.Humors or ManagementTab.Chorography or ManagementTab.Bellic
-            or ManagementTab.Journal;
+            or ManagementTab.Journal or ManagementTab.Purse or ManagementTab.Semblance;
 
     // ── Art/gear data helpers ─────────────────────────────────────
 
@@ -354,6 +345,9 @@ public class ManagementMenuRenderer
         _terminal.Fill(' ', Config.Colors.Black, Config.Colors.Black);
         _terminal.Visible = true;
 
+        // The blood runs on the Anatomy tab only (the inventory draws the same viewer, dimmed).
+        _bodyViewer.ShowVessels = _activeTab == ManagementTab.Anatomy;
+
         // Body art (only on Anatomy tab)
         if (_activeTab == ManagementTab.Anatomy)
         {
@@ -392,6 +386,9 @@ public class ManagementMenuRenderer
             case ManagementTab.Journal:
                 _journalMenu.Render(_protagonist);
                 break;
+            case ManagementTab.Purse:
+                _purseMenu.Render(_protagonist.Party);
+                break;
             case ManagementTab.Memory:
                 _memoryPanel.Render(GetPartyMember(_selectedCharacterIndex));
                 break;
@@ -403,6 +400,9 @@ public class ManagementMenuRenderer
                 break;
             case ManagementTab.Bellic:
                 _bellicMenu.Render(GetPartyMember(_selectedCharacterIndex));
+                break;
+            case ManagementTab.Semblance:
+                _semblanceMenu.Render(GetPartyMember(_selectedCharacterIndex));
                 break;
         }
 
@@ -416,9 +416,15 @@ public class ManagementMenuRenderer
         _terminal.DrawSideRails();
     }
 
+    /// <summary>Whether the heart drawn on the Anatomy tab began a beat since the last ask (its sound is the caller's).</summary>
+    public bool TakeHeartbeat() => _activeTab == ManagementTab.Anatomy && _bodyViewer.TakeHeartbeat();
+
     /// <summary>Called every frame for animations.</summary>
     public void Update(bool buttonDown = false)
     {
+        if (_activeTab == ManagementTab.Anatomy) _bodyViewer.AnimateVessels();
+        if (_activeTab == ManagementTab.Humors) _humorMenu.Animate();
+
         if (_activeTab == ManagementTab.Anatomy && _bodyViewer.UpdateBlink())
         {
             _bodyViewer.ShowWounds = true;
@@ -435,6 +441,14 @@ public class ManagementMenuRenderer
         }
 
         if (_activeTab == ManagementTab.Inventory && _inventoryMenu.Update())
+            Render();
+
+        // The face is drawn off the main thread; the tab is drawn again on each frame of its making and once it is done.
+        // It is asked for every frame the tab is open, done or not: a face no screen asks for is forgotten, and drawn
+        // afresh the next time the tab is opened.
+        if (_activeTab == ManagementTab.Semblance
+            && Cathedral.Game.AreaArt.PortraitPictures.Show(GetPartyMember(_selectedCharacterIndex)) is var face
+            && !_semblanceMenu.PortraitShown && face.Version != _semblanceMenu.ShownVersion)
             Render();
 
         // The map's selected icon blinks, and a press kept on its pan pad keeps it moving.
@@ -457,7 +471,8 @@ public class ManagementMenuRenderer
         {
             _hoveredTabIndex = newTabHover;
             changed = true;
-            if (newTabHover >= 0) tick = true;
+            // A greyed tab cannot be opened: it does not tick either.
+            if (newTabHover >= 0 && newTabHover < AllTabs.Length && AllTabs[newTabHover].Enabled) tick = true;
         }
 
         // Check character rows in sidebar
@@ -633,6 +648,13 @@ public class ManagementMenuRenderer
         return true;
     }
 
+    /// <summary>Whether the Semblance tab is up with the face still being drawn: `wait` outlasts it.</summary>
+    public bool CliFacePending => _activeTab == ManagementTab.Semblance && !_semblanceMenu.PortraitShown;
+
+    /// <summary>What <c>inspect semblance</c> reads: the Semblance tab's lines, or null off that tab.</summary>
+    public IEnumerable<string>? CliSemblanceLines() =>
+        _activeTab == ManagementTab.Semblance ? _semblanceMenu.CliLines(GetPartyMember(_selectedCharacterIndex)) : null;
+
     /// <summary>The tab labels a <c>--cli</c> script may pass to <see cref="CliSelectTab"/>.</summary>
     public IReadOnlyList<string> CliTabNames =>
         AllTabs.Where(t => t.Enabled).Select(t => t.Label).ToList();
@@ -731,11 +753,6 @@ public class ManagementMenuRenderer
         // press, which is exactly the answer this method owes its caller.
         if (_activeTab == ManagementTab.Memory && _memoryPanel.ProcessClick(x, y))
         {
-            if (_memoryPanel.TakeSeekRequest() is { } seek && _onSeekWillTarget != null)
-            {
-                _onSeekWillTarget(seek.Member, seek.ModusMentisId, seek.Target);
-                return true;
-            }
             Render();
             return true;
         }
@@ -756,7 +773,8 @@ public class ManagementMenuRenderer
         // Chorography tab: a lock, a map, an icon or the pad
         if (_activeTab == ManagementTab.Chorography && _mapsPanel.ProcessClick(x, y, _protagonist))
         {
-            OnItemConsumed?.Invoke(); // reuse the click-SFX callback
+            // No sound of its own: returning true is what plays the click (the controller), and this
+            // played a second one on top of it.
             Render();
             return true;
         }
@@ -794,14 +812,17 @@ public class ManagementMenuRenderer
         // Read-only mode — no score modification
     }
 
-    /// <summary>Handle mouse-up (completes drag operations in the Inventory tab).</summary>
-    public void OnMouseUp(int x, int y)
+    /// <summary>
+    /// Handle mouse-up (completes drag operations in the Inventory tab).
+    /// Returns true when the release dropped a dragged item, so the caller can sound it.
+    /// </summary>
+    public bool OnMouseUp(int x, int y)
     {
-        if (_activeTab == ManagementTab.Inventory)
-        {
-            if (_inventoryMenu.ProcessMouseUp(x, y))
-                Render();
-        }
+        if (_activeTab != ManagementTab.Inventory) return false;
+        bool dropped = _inventoryMenu.IsDragging;
+        if (_inventoryMenu.ProcessMouseUp(x, y))
+            Render();
+        return dropped;
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -1011,7 +1032,7 @@ public class ManagementMenuRenderer
         }
 
         Line(ContentStartRow,     "Anatomy", member.AnatomyType.ToString());
-        Line(ContentStartRow + 1, "Species", member.Species.DisplayName);
+        Line(ContentStartRow + 1, "Species", member.People?.Name ?? member.Species.DisplayName);
     }
 
     /// <summary>Column, relative to the panel's content edge, the identity values line up on.</summary>

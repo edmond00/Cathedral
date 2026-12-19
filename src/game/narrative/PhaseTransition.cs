@@ -55,3 +55,13 @@ public sealed class StartCraftingTransition : PhaseTransition
     public Crafting.CraftingRequest Request { get; }
     public StartCraftingTransition(Crafting.CraftingRequest request) => Request = request;
 }
+
+/// <summary>
+/// A routine played from the map has reached its area at its hour: open its menu over the map — the
+/// trade, the work, the bench or the gathering stay. Closing it hands the narration back there.
+/// </summary>
+public sealed class StartRoutineTransition : PhaseTransition
+{
+    public Routines.Routine Routine { get; }
+    public StartRoutineTransition(Routines.Routine routine) => Routine = routine;
+}

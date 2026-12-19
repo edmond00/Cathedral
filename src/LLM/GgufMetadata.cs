@@ -33,8 +33,8 @@ public static class GgufMetadata
     private const ulong MaxStringLength = 1 << 20;
 
     /// <summary>What could be recovered from a GGUF header. Any field may be null.</summary>
-    /// <param name="Name"><c>general.name</c> — e.g. "qwen2.5-3b-instruct".</param>
-    /// <param name="Architecture"><c>general.architecture</c> — e.g. "qwen2".</param>
+    /// <param name="Name"><c>general.name</c> — e.g. "Gemma-4-E4B-It".</param>
+    /// <param name="Architecture"><c>general.architecture</c> — e.g. "gemma4".</param>
     public sealed record Info(string? Name, string? Architecture)
     {
         /// <summary>

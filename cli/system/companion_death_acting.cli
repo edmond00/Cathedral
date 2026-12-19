@@ -22,7 +22,7 @@ wait mode WorldView 60
 travel here
 wait mode LocationInteraction 60
 advance 12 180
-expect [KENRYC GREYGATE]
+expect [CYNEWULPH FAIRBOURNE]
 
 # Play the hyena.
 click member Brindletail
@@ -33,11 +33,11 @@ expect [BRINDLETAIL]
 # the playground's draw over the goals moves whenever an earlier draw does.
 strategy succeed
 goal smell
-click observe "chicken"
-choose birdsong
+click observe "chicken" with birdsong
 advance 12 180
-click think "chicken"
-choose birdsong
+click think "chicken" with birdsong
+advance 12 180
+click means
 advance 12 180
 click act 0
 advance 12 180
@@ -66,9 +66,8 @@ inspect pois
 expect-state pois Brindletail's Remains
 
 # The session survives them: the protagonist is the one played, and the map answers.
-expect [KENRYC GREYGATE]
-click observe way
-choose childhood_memory
+expect [CYNEWULPH FAIRBOURNE]
+click observe way with childhood_memory
 advance 12 180
 expect-state trees element
 quit
