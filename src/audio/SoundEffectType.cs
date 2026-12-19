@@ -36,4 +36,10 @@ public enum SoundEffectType
     /// of a portrait being made, which comes every 150 ms or so while the face is seen forming.
     /// </summary>
     HoverTick,
+
+    /// <summary>
+    /// A soft lub-dub, on each beat of the heart drawn in the body art (<c>BodyVessels</c>): the
+    /// creation screen's organ step and the Anatomy tab. PCM, outside the music, like the ticks.
+    /// </summary>
+    Heartbeat,
 }

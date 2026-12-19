@@ -1306,12 +1306,16 @@ public class LocationTravelGameController : IDisposable
         if (_currentMode == GameMode.ProtagonistCreation && _protagonistCreationRenderer != null)
         {
             _protagonistCreationRenderer.Update();
+            if (_protagonistCreationRenderer.TakeHeartbeat())
+                _ambianceEngine?.PlaySoundEffect(Cathedral.Audio.SoundEffectType.Heartbeat);
         }
         
         // Update management menu animation
         if (_currentMode == GameMode.ProtagonistManagement && _managementMenuRenderer != null)
         {
             _managementMenuRenderer.Update(LeftButtonHeld);
+            if (_managementMenuRenderer.TakeHeartbeat())
+                _ambianceEngine?.PlaySoundEffect(Cathedral.Audio.SoundEffectType.Heartbeat);
             return; // Management mode owns the popup (e.g. inventory drag); skip UpdatePopupTerminal
         }
 

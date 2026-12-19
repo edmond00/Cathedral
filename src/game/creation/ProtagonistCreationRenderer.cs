@@ -124,6 +124,9 @@ public class ProtagonistCreationRenderer
         _terminal.DrawSideRails();
     }
 
+    /// <summary>Whether the heart drawn on the organ step began a beat since the last ask (its sound is the caller's).</summary>
+    public bool TakeHeartbeat() => Step == CreationStep.Anatomy && _viewer.TakeHeartbeat();
+
     /// <summary>Called every frame. Handles blink animation for hovered organ part.</summary>
     public void Update()
     {

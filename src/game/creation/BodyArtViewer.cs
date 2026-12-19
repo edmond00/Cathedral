@@ -564,6 +564,19 @@ public class BodyArtViewer
     private static readonly Stopwatch VesselClock = Stopwatch.StartNew();
     private double _lastVesselPaint = double.NegativeInfinity;
     private float _vesselBrightness = 1f;
+    private long _lastBeat = -1;
+    private bool _beatDue;
+
+    /// <summary>
+    /// Whether the heart drawn has begun a beat since the last ask, once: the caller plays the
+    /// heartbeat (<c>SoundEffectType.Heartbeat</c>). Only while the blood is shown and moving.
+    /// </summary>
+    public bool TakeHeartbeat()
+    {
+        bool due = _beatDue && ShowVessels;
+        _beatDue = false;
+        return due;
+    }
     private const double VesselFrame = 1.0 / 30.0;
 
     /// <summary>The art's network, grown from the subject's heart (found by type) on first ask.</summary>
@@ -599,6 +612,12 @@ public class BodyArtViewer
             }
         }
         _lastVesselPaint = VesselClock.Elapsed.TotalSeconds;
+        long beat = (long)Math.Floor(_lastVesselPaint / BodyVessels.BeatSeconds);
+        if (beat != _lastBeat)
+        {
+            if (_lastBeat >= 0) _beatDue = true;   // not on the first paint: a beat is not an opening sound
+            _lastBeat = beat;
+        }
         vessels.Paint(_terminal, ArtOffsetX, ArtOffsetY, _lastVesselPaint, _vesselBrightness,
             (ax, ay) => _terminal.IsFineOver(ArtOffsetX + ax, ArtOffsetY + ay));
     }

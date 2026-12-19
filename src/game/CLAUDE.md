@@ -1571,7 +1571,13 @@ memory (see "The two opening phases"), and no eye opens it again.
   maxima of the distance from the heart, twigs to a hashed grid riding the nearest vessel, veins
   beside the arteries on a noise of their own — and drops of blood run along them on a heartbeat. No
   `Random`: the noise is a hash, so a body bleeds the same way in every run, and a new body art
-  bleeds with no work. Purple and greyish purple only. Decoration: `dump` reads the art, a hovered
+  bleeds with no work. Dots only, never a tinted ground (a first version washed the vessels in
+  translucent purple squares, and the developer asked for something more discreet): a dark `·` per
+  half cell of vessel, a brighter `•` for a drop. Purple and greyish purple only.
+  **The heart is heard**: each beat the viewer draws (`BodyArtViewer.TakeHeartbeat`, polled by the
+  controller from both screens) plays `SoundEffectType.Heartbeat`, a soft lub-dub synthesised in
+  `UiSfxPlayer.HeartbeatSamples` on a waveOut voice of its own (OpenAL's rotation elsewhere); the dub's
+  delay (`HeartbeatDub`) is the drawn heart's second pulse too. `--export-sfx` writes `heartbeat.wav`. Decoration: `dump` reads the art, a hovered
   part's cells are not marked (the highlight stays clean), the Inventory's dimmed body has none.
   `cli/system/body_vessels.cli`.
 - **A picture costs about 3.5 times what an 80x40 one did to generate** (median 68 ms, slowest

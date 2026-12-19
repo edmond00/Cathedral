@@ -412,6 +412,9 @@ public class ManagementMenuRenderer
         _terminal.DrawSideRails();
     }
 
+    /// <summary>Whether the heart drawn on the Anatomy tab began a beat since the last ask (its sound is the caller's).</summary>
+    public bool TakeHeartbeat() => _activeTab == ManagementTab.Anatomy && _bodyViewer.TakeHeartbeat();
+
     /// <summary>Called every frame for animations.</summary>
     public void Update(bool buttonDown = false)
     {

@@ -10,7 +10,7 @@ namespace Cathedral.Game.Creation;
 /// The blood in a body's art: a network of arteries and veins grown inside the silhouette of any
 /// <see cref="BodyArtData"/>, and the blood carried along it, drawn in the half cells of
 /// <see cref="TerminalHUD.Fine"/> OVER the art (<see cref="TerminalHUD.MarkFineOver"/>), so the art's
-/// own glyphs show through, tinted, under every vessel. Decoration only: it decides nothing, and
+/// own glyphs still drawn under every dot. Decoration only: it decides nothing, and
 /// <c>dump</c> reads the art as before.
 ///
 /// <para><b>Generated, never drawn.</b> Nothing is authored per body: the network is grown from the
@@ -31,8 +31,10 @@ namespace Cathedral.Game.Creation;
 /// never a <c>Random</c>: the same body bleeds the same way in every run, and nothing touches
 /// <c>GameRng</c>. Built once per art (<see cref="For"/>), some milliseconds.</para>
 ///
-/// <para><b>The three hues.</b> Arteries are purple, veins a greyish purple, the blood in them a
-/// lighter shade of each, the heart beating purple: blood is never red here.</para>
+/// <para><b>Discreet, and in the three hues.</b> Dots only, never a block of colour: a vessel is a
+/// trail of dark <c>·</c> (arteries purple, veins a greyish purple), a drop of blood a brighter
+/// <c>•</c> with a fading tail, the heart's cells dots that brighten on each beat. Blood is never red
+/// here.</para>
 /// </summary>
 public sealed class BodyVessels
 {
@@ -48,17 +50,23 @@ public sealed class BodyVessels
     private const float ParticleSpacing = 11f;    // half cells between two drops on a segment
     private const float ArterySpeed = 10f;        // half cells a second, on average
     private const float VeinSpeed = 5.5f;
-    private const float BeatPeriod = 0.86f;       // seconds: seventy beats a minute
+    private const float BeatPeriod = BeatSeconds;
+
+    /// <summary>Seconds between two beats of the heart: seventy a minute. Each beat starts on a multiple of it.</summary>
+    public const float BeatSeconds = 0.86f;
+
+    // The dub after the lub, as the heartbeat's sound has it (Audio.UiSfxPlayer.HeartbeatDub).
+    private const float DubPhase = Cathedral.Audio.UiSfxPlayer.HeartbeatDub / BeatSeconds;
     private const float WaveSpeed = 60f;          // half cells a second: the pulse wave down the arteries
 
     // ── colours (purple: r and b above g) ──────────────────────────────────────────────────────
-    private static readonly Vector3 ArteryTint = new(0.55f, 0.04f, 0.78f);
-    private static readonly Vector3 VeinTint = new(0.40f, 0.30f, 0.52f);
-    private static readonly Vector3 ArteryDrop = new(0.88f, 0.58f, 1.00f);
-    private static readonly Vector3 ArteryDropDim = new(0.60f, 0.10f, 0.85f);
-    private static readonly Vector3 VeinDrop = new(0.72f, 0.64f, 0.82f);
-    private static readonly Vector3 VeinDropDim = new(0.45f, 0.36f, 0.56f);
-    private static readonly Vector3 HeartTint = new(0.72f, 0.05f, 1.00f);
+    private static readonly Vector3 ArteryDot = new(0.42f, 0.04f, 0.62f);
+    private static readonly Vector3 VeinDot = new(0.32f, 0.24f, 0.42f);
+    private static readonly Vector3 ArteryDrop = new(0.76f, 0.36f, 1.00f);
+    private static readonly Vector3 ArteryDropDim = new(0.52f, 0.06f, 0.74f);
+    private static readonly Vector3 VeinDrop = new(0.60f, 0.52f, 0.72f);
+    private static readonly Vector3 VeinDropDim = new(0.42f, 0.34f, 0.52f);
+    private static readonly Vector3 HeartDot = new(0.72f, 0.14f, 1.00f);
 
     private static readonly ConditionalWeakTable<BodyArtData, BodyVessels> Cache = new();
 
@@ -540,7 +548,7 @@ public sealed class BodyVessels
         double cycles = seconds / BeatPeriod;
         double whole = Math.Floor(cycles);
         float f = (float)(cycles - whole);
-        float beat = MathF.Exp(-MathF.Pow(f / 0.05f, 2)) + 0.6f * MathF.Exp(-MathF.Pow((f - 0.17f) / 0.05f, 2));
+        float beat = MathF.Exp(-MathF.Pow(f / 0.05f, 2)) + 0.6f * MathF.Exp(-MathF.Pow((f - DubPhase) / 0.05f, 2));
         if (f > 0.9f) beat += MathF.Exp(-MathF.Pow((f - 1f) / 0.05f, 2));
         float wave = f * BeatPeriod * WaveSpeed;   // where the pulse wave stands on the arteries
 
@@ -573,38 +581,36 @@ public sealed class BodyVessels
             {
                 int hx = ax * 2 + q % 2, hy = ay * 2 + q / 2;
                 int i = hy * _w + hx;
+                // Dots only, on a transparent ground: the art is never covered by a block of colour.
                 char g = ' ';
-                Vector4 fg = clear, bg = clear;
+                Vector3 ink = Vector3.Zero;
                 if (_kind[i] != 0)
                 {
                     bool vein = _kind[i] == 2;
                     float w = _weight[i];
-                    float a = vein ? 0.07f + 0.10f * w : 0.10f + 0.16f * w;
+                    float lift = 0.55f + 0.45f * w;
                     if (!vein)
                     {
                         float dw = (_arc[i] - wave) / 7f;
-                        a += 0.16f * MathF.Exp(-dw * dw) * MathF.Max(0f, 1f - _arc[i] / 180f);
+                        lift += 0.45f * MathF.Exp(-dw * dw) * MathF.Max(0f, 1f - _arc[i] / 180f);
                     }
-                    var tint = vein ? VeinTint : ArteryTint;
+                    g = '·';
+                    ink = (vein ? VeinDot : ArteryDot) * lift;
                     float d = _drop[i];
                     if (d > 0f)
                     {
                         bool dv = _dropKind[i] == 2;
-                        var lo = dv ? VeinDropDim : ArteryDropDim;
-                        var hi = dv ? VeinDrop : ArteryDrop;
-                        // A drop is a bead of light in the vessel: its ground lit, a dot at the head.
-                        var c = Vector3.Lerp(lo, hi, d);
-                        if (d > 0.7f) { g = '·'; fg = new Vector4(Vector3.Lerp(hi, Vector3.One, 0.5f) * brightness, 1f); }
-                        tint = Vector3.Lerp(tint, c, d);
-                        a += 0.38f * d;
+                        ink = Vector3.Lerp(dv ? VeinDropDim : ArteryDropDim, dv ? VeinDrop : ArteryDrop, d);
+                        if (d > 0.7f) g = '•';
                     }
-                    bg = new Vector4(tint, Math.Clamp(a * brightness, 0f, 1f));
                 }
                 if (_heart[i])
                 {
-                    float a = (0.08f + 0.32f * MathF.Min(1f, beat)) * brightness;
-                    if (a > bg.W) bg = new Vector4(HeartTint, a);
+                    var h = HeartDot * (0.35f + 0.65f * MathF.Min(1f, beat));
+                    if (h.X > ink.X) { ink = h; if (g == ' ') g = '·'; }
                 }
+                Vector4 fg = g == ' ' ? clear : new Vector4(ink * brightness, 1f);
+                Vector4 bg = clear;
                 fine.SetCell(tx * 2 + q % 2, ty * 2 + q / 2, g, fg, bg);
             }
         }
