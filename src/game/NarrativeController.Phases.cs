@@ -197,6 +197,34 @@ public partial class NarrativeController
     /// Plays <paramref name="member"/> from now on: their trees are the ones shown, they observe,
     /// think and act. Free, and nothing is said — which is the whole difference from speaking to them.
     /// </summary>
+    /// <summary>
+    /// A click on a member's token: the switch is shown first — the tree goes back into its base, the
+    /// glyph of the member played goes out to their token, the clicked member's comes from theirs to
+    /// the middle of their card — and made once that is over (<see cref="AdvanceSwap"/>). At once
+    /// under <c>--cli</c> unless <c>--tree-growth</c>, as a walk is.
+    /// </summary>
+    private void BeginSwitch(PartyMember member)
+    {
+        if (ReferenceEquals(member, _active) || !_minds.ContainsKey(member)) return;
+        if (InstantWalk) { Switch(member); return; }
+        _hovered = null;
+        _hoveredCard = null;
+        _overlay.Swap = new MemberSwap { From = _active, To = member };
+    }
+
+    /// <summary>The longest a switch is shown before it is made regardless.</summary>
+    private const int SwapMaxMs = 6000;
+
+    /// <summary>Makes the switch shown once its glyphs have arrived, or at once when <paramref name="now"/>.</summary>
+    private void AdvanceSwap(bool now = false)
+    {
+        if (_overlay.Swap is not { } swap) return;
+        bool lapsed = Environment.TickCount64 - swap.Created > SwapMaxMs;
+        if (!now && !_overlay.SwapDone && !lapsed && _minds.ContainsKey(swap.To)) return;
+        _overlay.Swap = null;
+        if (ReferenceEquals(_active, swap.From)) Switch(swap.To);
+    }
+
     private void Switch(PartyMember member)
     {
         if (ReferenceEquals(member, _active) || !_minds.ContainsKey(member)) return;

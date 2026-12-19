@@ -1431,7 +1431,13 @@ would stop them (see "Crime").
 - **Each member has an area, a token and trees of their own.** A move moves the member who made it.
   All of them enter at the place's entry area. The token on a card is the protagonist glyph for every
   member, a beast as a person (which member it is, the pointer says); clicking one plays that member (`Switch`), for nothing, and re-expands every verb for
-  the body that would now perform it.
+  the body that would now perform it. **The switch a click makes is shown first** (`BeginSwitch`,
+  `MapTreeOverlay.Swap.cs`, a `MemberSwap` on `_overlay.Swap`): the tree goes back into its base
+  (`HoldTree`), the played member's glyph walks from the base out to their token on the name row,
+  then the clicked member's from their token to the middle of their card, and only then is
+  `Switch` called (`AdvanceSwap`, on `SwapDone`) and the tree there grows. Busy meanwhile; a click
+  makes it at once; at once under `--cli` unless `--tree-growth`, and `CliWalking` covers it. The
+  switches made for the player (a spent pool, a confrontation, a stopped walk) stay instant.
 - **Trees are private, and so is what is known.** What one member observed is on their map only,
   and on a later visit it is named for that member only: an entry of `Scene.KnownElements` is the
   member's key and the element's (`ElementMemory.EntryOf`, "Protagonist>poi|…", "Brindletail>npc|…";
@@ -1447,7 +1453,9 @@ would stop them (see "Crime").
   pointer. It costs the speaker a point, hangs what
   was said under the speaker's element, and plants that element on the listener's trees with the
   words as its root — **and makes it known to the listener** (`ElementMemory.Learn(…, companion)`),
-  named on their own map of every later visit. The view stays on the speaker: speaking is not switching. This is what Speak
+  named on their own map of every later visit. The view stays on the speaker: speaking is not switching.
+  **Told once is told**: the speech node carries its `Listener`, and `StubsOf` offers no `❝` to a
+  listener the element was already told to (`cli/system/party_speak.cli`). This is what Speak
   About became — it used to hand the whole narration to the companion.
 - **A fight takes the members standing where it breaks out** (`MembersAt`, the one played first),
   and whoever is fought counts those members enemies. See "Death, and where it is reckoned" for a

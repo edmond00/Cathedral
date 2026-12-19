@@ -436,7 +436,7 @@ public partial class NarrativeController
             void Commit(NarrationBlock spoken)
             {
                 Chronicle(spoken);
-                element.Add(new ThoughtNode(ThoughtNodeKind.Speech) { Block = spoken, Note = $"to {companion.DisplayName}" });
+                element.Add(new ThoughtNode(ThoughtNodeKind.Speech) { Block = spoken, Note = $"to {companion.DisplayName}", Listener = companion });
                 // A way on a line is one tree from either end.
                 bool told = WayKeyOf(element) is { } way ? WayRoot(listener, way) != null
                                                          : listener.NodeOf(element.Element!, element.SeenFrom) != null;
