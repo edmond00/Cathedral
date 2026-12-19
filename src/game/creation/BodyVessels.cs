@@ -33,8 +33,9 @@ namespace Cathedral.Game.Creation;
 ///
 /// <para><b>Discreet, and in the three hues.</b> A vessel is a faint wash under the art, its
 /// shape (arteries purple, veins a greyish purple); a drop of blood is a dot, a <c>•</c> with a
-/// fading <c>·</c> tail, never a lit square; the heart's cells dots that brighten on each beat. Blood is never red
-/// here.</para>
+/// fading <c>·</c> tail, never a lit square; the heart's cells flush purple on
+/// each beat, with the heartbeat's sound, and a pulse wave runs down the arteries. Blood is never
+/// red here.</para>
 /// </summary>
 public sealed class BodyVessels
 {
@@ -57,6 +58,8 @@ public sealed class BodyVessels
 
     // The dub after the lub, as the heartbeat's sound has it (Audio.UiSfxPlayer.HeartbeatDub).
     private const float DubPhase = Cathedral.Audio.UiSfxPlayer.HeartbeatDub / BeatSeconds;
+    private const float JointShare = 0.2f;        // of a limb's length, from the end nearest the heart
+    private const float MinElongation = 1.7f;     // a zone longer than wide by this has joints
     private const float WaveSpeed = 60f;          // half cells a second: the pulse wave down the arteries
 
     // ── colours (purple: r and b above g) ──────────────────────────────────────────────────────
@@ -66,7 +69,7 @@ public sealed class BodyVessels
     private static readonly Vector3 ArteryDropDim = new(0.52f, 0.06f, 0.74f);
     private static readonly Vector3 VeinDrop = new(0.60f, 0.52f, 0.72f);
     private static readonly Vector3 VeinDropDim = new(0.42f, 0.34f, 0.52f);
-    private static readonly Vector3 HeartDot = new(0.72f, 0.14f, 1.00f);
+    private static readonly Vector3 HeartWash = new(0.72f, 0.08f, 1.00f);
 
     private static readonly ConditionalWeakTable<BodyArtData, BodyVessels> Cache = new();
 
@@ -90,6 +93,9 @@ public sealed class BodyVessels
     private readonly float[] _weight;              // 0..1, the share of the flow through a cell
     private readonly float[] _arc;                 // half cells along the arteries from the heart
     private readonly bool[] _heart;
+    private readonly int[] _zone;                  // the art's zone of each half cell, -1 outside
+    private readonly bool[] _proximal;             // a zone may be entered through this cell
+    private float[] _zoneReach = Array.Empty<float>(); // each zone's middle, how far from the heart
     private readonly List<Segment> _segments = new();
     private readonly List<(int ax, int ay)> _cells = new();   // art cells holding anything
 
@@ -119,6 +125,8 @@ public sealed class BodyVessels
         _weight = new float[n];
         _arc = new float[n];
         _heart = new bool[n];
+        _zone = new int[n];
+        _proximal = new bool[n];
         _drop = new float[n];
         _dropKind = new byte[n];
 
@@ -144,6 +152,8 @@ public sealed class BodyVessels
                 }
         if (!Array.Exists(_heart, b => b))
             MarkDisc(_heart, root, 3, inside);
+
+        Joints(art, inside, root);
 
         // ── arteries: the great vessels, then the twigs ────────────────────────────────────────
         var flow = new int[n];
@@ -246,6 +256,85 @@ public sealed class BodyVessels
         return d;
     }
 
+    /// <summary>
+    /// Where one part of the body may be entered from another. The parts are the art's zones (a
+    /// trunk, an arm, a leg, a head); two of them may touch along a long seam (an arm hanging against
+    /// the trunk), and a vessel let through anywhere on it ran from the chest straight into the
+    /// elbow. So each zone is measured along its long axis, and a vessel crosses between two zones
+    /// only through the cells of the OUTER one (its middle further from the heart) that lie in the
+    /// first <see cref="JointShare"/> of its length from the end nearest the heart: the shoulder, the
+    /// hip, the neck, a tail's root. A zone hardly longer than wide (a head, a trunk) is open all over.
+    /// </summary>
+    private void Joints(BodyArtData art, bool[] inside, int root)
+    {
+        int n = _w * _h;
+        int zones = 0;
+        for (int i = 0; i < n; i++)
+        {
+            int z = inside[i] ? art.PartsGrid[(i % _w) / 2, (i / _w) / 2] : -1;
+            _zone[i] = z;
+            zones = Math.Max(zones, z + 1);
+        }
+        _zoneReach = new float[Math.Max(1, zones)];
+        var sx = new double[zones]; var sy = new double[zones]; var cnt = new int[zones];
+        for (int i = 0; i < n; i++)
+            if (_zone[i] >= 0) { int z = _zone[i]; sx[z] += i % _w; sy[z] += i / _w; cnt[z]++; }
+        float rx = root % _w, ry = root / _w;
+        var cx = new float[zones]; var cy = new float[zones];
+        var ux = new float[zones]; var uy = new float[zones];
+        var near = new float[zones]; var span = new float[zones]; var open = new bool[zones];
+        var cxx = new double[zones]; var cyy = new double[zones]; var cxy = new double[zones];
+        for (int z = 0; z < zones; z++)
+        {
+            if (cnt[z] == 0) { open[z] = true; continue; }
+            cx[z] = (float)(sx[z] / cnt[z]); cy[z] = (float)(sy[z] / cnt[z]);
+            _zoneReach[z] = MathF.Sqrt((cx[z] - rx) * (cx[z] - rx) + (cy[z] - ry) * (cy[z] - ry));
+        }
+        for (int i = 0; i < n; i++)
+        {
+            int z = _zone[i]; if (z < 0) continue;
+            double dx = i % _w - cx[z], dy = i / _w - cy[z];
+            cxx[z] += dx * dx; cyy[z] += dy * dy; cxy[z] += dx * dy;
+        }
+        for (int z = 0; z < zones; z++)
+        {
+            if (cnt[z] == 0) continue;
+            double a = cxx[z] / cnt[z], b = cxy[z] / cnt[z], c = cyy[z] / cnt[z];
+            double tr = a + c, det = a * c - b * b, disc = Math.Sqrt(Math.Max(0, tr * tr / 4 - det));
+            double l1 = tr / 2 + disc, l2 = Math.Max(1e-6, tr / 2 - disc);
+            double ex = b, ey = l1 - a;
+            if (Math.Abs(ex) + Math.Abs(ey) < 1e-9) { ex = a >= c ? 1 : 0; ey = a >= c ? 0 : 1; }
+            double norm = Math.Sqrt(ex * ex + ey * ey);
+            ux[z] = (float)(ex / norm); uy[z] = (float)(ey / norm);
+            open[z] = Math.Sqrt(l1 / l2) < MinElongation || _zone[root] == z;
+        }
+        var pmin = new float[zones]; var pmax = new float[zones];
+        Array.Fill(pmin, float.MaxValue); Array.Fill(pmax, float.MinValue);
+        for (int i = 0; i < n; i++)
+        {
+            int z = _zone[i]; if (z < 0) continue;
+            float p = (i % _w - cx[z]) * ux[z] + (i / _w - cy[z]) * uy[z];
+            pmin[z] = MathF.Min(pmin[z], p); pmax[z] = MathF.Max(pmax[z], p);
+        }
+        for (int z = 0; z < zones; z++)
+        {
+            if (cnt[z] == 0) continue;
+            float dMin = Dist2(cx[z] + ux[z] * pmin[z], cy[z] + uy[z] * pmin[z]);
+            float dMax = Dist2(cx[z] + ux[z] * pmax[z], cy[z] + uy[z] * pmax[z]);
+            near[z] = dMin <= dMax ? pmin[z] : pmax[z];
+            span[z] = dMin <= dMax ? pmax[z] - pmin[z] : pmin[z] - pmax[z];
+        }
+        for (int i = 0; i < n; i++)
+        {
+            int z = _zone[i]; if (z < 0) continue;
+            if (open[z] || MathF.Abs(span[z]) < 1f) { _proximal[i] = true; continue; }
+            float p = (i % _w - cx[z]) * ux[z] + (i / _w - cy[z]) * uy[z];
+            _proximal[i] = (p - near[z]) / span[z] <= JointShare;
+        }
+
+        float Dist2(float x, float y) => (x - rx) * (x - rx) + (y - ry) * (y - ry);
+    }
+
     /// <summary>The heart's middle, on the body; else the deepest cell, nearest the body's middle.</summary>
     private int Root(bool[] inside, int[] depth, IReadOnlyCollection<(int x, int y)>? heart)
     {
@@ -304,9 +393,17 @@ public sealed class BodyVessels
                 int j = ny * _w + nx;
                 float cj = cost[j];
                 if (float.IsInfinity(cj)) continue;
+                float cross = 0f;
+                if (_zone[i] != _zone[j])
+                {
+                    // Into another part of the body only through its joint (see Joints).
+                    int outer = _zoneReach[_zone[i]] >= _zoneReach[_zone[j]] ? i : j;
+                    if (!_proximal[outer]) continue;
+                    cross = 2f;
+                }
                 if (cheap != null && cheap[j] != 0) cj *= cheapFactor;
                 float step = dx != 0 && dy != 0 ? 1.4142f : 1f;
-                float nd = di + step * cj;
+                float nd = di + step * cj + cross;
                 if (nd < dist[j])
                 {
                     dist[j] = nd;
@@ -593,7 +690,7 @@ public sealed class BodyVessels
                     if (!vein)
                     {
                         float dw = (_arc[i] - wave) / 7f;
-                        alpha += 0.10f * MathF.Exp(-dw * dw) * MathF.Max(0f, 1f - _arc[i] / 180f);
+                        alpha += 0.20f * MathF.Exp(-dw * dw) * MathF.Max(0f, 1f - _arc[i] / 200f);
                     }
                     bg = new Vector4(vein ? VeinWash : ArteryWash, Math.Clamp(alpha * brightness, 0f, 1f));
                     float d = _drop[i];
@@ -606,8 +703,11 @@ public sealed class BodyVessels
                 }
                 if (_heart[i])
                 {
-                    var h = HeartDot * (0.35f + 0.65f * MathF.Min(1f, beat));
-                    if (h.X > ink.X) { ink = h; if (g == ' ') g = '·'; }
+                    // The heart flushes on each beat, the lub strongest, the dub after it: what the
+                    // heartbeat's sound is heard with.
+                    float hb = MathF.Min(1f, beat);
+                    float ha = 0.06f + 0.50f * hb;
+                    if (ha > bg.W) bg = new Vector4(HeartWash, Math.Clamp(ha * brightness, 0f, 1f));
                 }
                 Vector4 fg = g == ' ' ? clear : new Vector4(ink * brightness, 1f);
                 fine.SetCell(tx * 2 + q % 2, ty * 2 + q / 2, g, fg, bg);

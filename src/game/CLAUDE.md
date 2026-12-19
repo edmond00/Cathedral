@@ -1574,7 +1574,13 @@ memory (see "The two opening phases"), and no eye opens it again.
   bleeds with no work. A vessel is a faint wash under the art (alpha 0.06–0.22), a drop of blood a
   dot (`•` with a `·` tail), never a lit square: the first version lit each drop's square and washed
   the vessels twice as strongly, which the developer found too loud; dots alone, with no wash, lost
-  the vessels' shape. Purple and greyish purple only.
+  the vessels' shape. Purple and greyish purple only. **A vessel enters a limb only at its joint**
+  (`BodyVessels.Joints`): each visual zone long enough to be a limb (its long axis at least 1.7 times its
+  width) is entered only through the fifth of its length nearest the heart, so a path no longer cuts
+  across from the chest into the elbow because that side of the zone is closer. **The heart beats**:
+  its cells flush with a bright purple ground on the lub and the dub (alpha 0.06 to 0.56), and a
+  pressure wave runs out along the arteries with each; drops alone at the heart were not seen, and
+  the sound read as disconnected from the picture.
   **The heart is heard**: each beat the viewer draws (`BodyArtViewer.TakeHeartbeat`, polled by the
   controller from both screens) plays `SoundEffectType.Heartbeat`, a soft lub-dub synthesised in
   `UiSfxPlayer.HeartbeatSamples` on a waveOut voice of its own (OpenAL's rotation elsewhere); the dub's
