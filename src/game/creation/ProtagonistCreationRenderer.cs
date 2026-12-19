@@ -76,6 +76,7 @@ public class ProtagonistCreationRenderer
             StatsStartRow = 6,
             ShowScoreEditControls = true,
             ShowClickHints = true,
+            ShowVessels = true,
             RegionPools = protagonist.People?.Pools,
         };
         _viewer.ComputeLayout();
@@ -111,6 +112,7 @@ public class ProtagonistCreationRenderer
             if (!_portraitShown && PortraitPictures.Ready(_protagonist) != null) Render();
             return;
         }
+        _viewer.AnimateVessels();
         if (_viewer.UpdateBlink())
         {
             // RenderBodyArt repaints (and clears) the whole left pane, so the species banner must be

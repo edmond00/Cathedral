@@ -1477,6 +1477,20 @@ memory (see "The two opening phases"), and no eye opens it again.
   `inspect overlay` counts the layer as `fine cells=<n>`. The layer rebuilds its instances when a
   half cell really changes, a mark moves, the atlas grows or the window is resized: a write that
   raised no change once left a picture drawn to the row its reveal had reached.
+- **A cell can also be drawn OVER rather than replaced** (`TerminalCell.FineOver`,
+  `TerminalHUD.MarkFineOver`): the cell's own glyph is drawn by the main pass and its four half
+  cells on top, a half cell whose ground has an alpha under 1 letting it show through, tinted. Taken
+  away by any write, as `Fine` is. `inspect overlay` reads `fine cells=<n> over=<m>`. Its one use is
+  **the blood in the body art** (`src/game/creation/BodyVessels.cs`): on the creation screen's organ
+  step and the Anatomy tab (`BodyArtViewer.ShowVessels`, moved on by `AnimateVessels` every frame),
+  arteries and veins are grown from the art's body cells at run time — from the cells of the
+  subject's `HeartOrgan` (by type; the body's deepest point without one), great vessels to the local
+  maxima of the distance from the heart, twigs to a hashed grid riding the nearest vessel, veins
+  beside the arteries on a noise of their own — and drops of blood run along them on a heartbeat. No
+  `Random`: the noise is a hash, so a body bleeds the same way in every run, and a new body art
+  bleeds with no work. Purple and greyish purple only. Decoration: `dump` reads the art, a hovered
+  part's cells are not marked (the highlight stays clean), the Inventory's dimmed body has none.
+  `cli/system/body_vessels.cli`.
 - **A picture costs about 3.5 times what an 80x40 one did to generate** (median 68 ms, slowest
   165 ms in Release), on the main thread as the scene opens, and while the wait box is hovered over
   an hour not drawn yet. Each is cached for the run. `cli/system/scene_observation_fine.cli`,

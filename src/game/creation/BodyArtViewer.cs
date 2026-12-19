@@ -62,6 +62,13 @@ public class BodyArtViewer
     /// <summary>When true, the age / remaining-lifetime readout is rendered (body submenu only).</summary>
     public bool ShowAge { get; set; } = false;
 
+    /// <summary>
+    /// When true, the blood is drawn over the art: a vessel network grown from the art at run time
+    /// and the blood moving in it, in the half cells over the art (<see cref="BodyVessels"/>).
+    /// Decoration only; call <see cref="AnimateVessels"/> every frame to keep it moving.
+    /// </summary>
+    public bool ShowVessels { get; set; } = false;
+
     /// <summary>When true, ◄/► arrows are rendered next to each score for editing.</summary>
     public bool ShowScoreEditControls { get; set; } = false;
 
@@ -472,6 +479,11 @@ public class BodyArtViewer
             }
         }
 
+        // The blood, over the art as it now stands. Whatever is drawn on a cell after this (the
+        // hover box, a wound, the HP bar, the arrows) takes its mark away and hides it there.
+        _vesselBrightness = brightness;
+        if (ShowVessels) PaintVessels(mark: true);
+
         // Draw body part bounding box if hovering
         if (hoveredBounds != null && _hoveredBodyPartId != null)
         {
@@ -540,6 +552,63 @@ public class BodyArtViewer
 
         // Connector arrows
         RenderArrows();
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // The blood
+    // ═══════════════════════════════════════════════════════════════
+
+    private static readonly Stopwatch VesselClock = Stopwatch.StartNew();
+    private double _lastVesselPaint = double.NegativeInfinity;
+    private float _vesselBrightness = 1f;
+    private const double VesselFrame = 1.0 / 30.0;
+
+    /// <summary>The art's network, grown from the subject's heart (found by type) on first ask.</summary>
+    private BodyVessels Vessels()
+    {
+        var heart = new List<(int x, int y)>();
+        foreach (var bp in _protagonist.BodyParts)
+            foreach (var organ in bp.Organs)
+                if (organ is HeartOrgan)
+                    foreach (var part in organ.Parts)
+                        if (_organPartNameToChar.TryGetValue(part.Id, out char c))
+                            heart.AddRange(_artData.GetOrganPartCells(c));
+        return BodyVessels.For(_artData, heart);
+    }
+
+    /// <summary>
+    /// Draws the blood. With <paramref name="mark"/> the art cells it runs over are marked first,
+    /// each only while it still holds the art's own glyph on the plain ground (not lit by the
+    /// hover), so a highlight or anything drawn there is never covered.
+    /// </summary>
+    private void PaintVessels(bool mark)
+    {
+        var vessels = Vessels();
+        if (mark)
+        {
+            foreach (var (ax, ay) in vessels.Cells)
+            {
+                int tx = ArtOffsetX + ax, ty = ArtOffsetY + ay;
+                if (tx < 0 || ty < 0 || tx >= PanelX - 1 || ty >= _terminal.Height) continue;
+                var cell = _terminal.View[tx, ty];
+                if (cell.Character == _artData.ArtGrid[ax, ay] && cell.BackgroundColor == Config.Colors.Black)
+                    _terminal.MarkFineOver(tx, ty);
+            }
+        }
+        _lastVesselPaint = VesselClock.Elapsed.TotalSeconds;
+        vessels.Paint(_terminal, ArtOffsetX, ArtOffsetY, _lastVesselPaint, _vesselBrightness,
+            (ax, ay) => _terminal.IsFineOver(ArtOffsetX + ax, ArtOffsetY + ay));
+    }
+
+    /// <summary>
+    /// Moves the blood on, at most thirty times a second, over the cells still marked since the
+    /// last <see cref="RenderBodyArt"/>. Writes only the half cells, never the art. Call every frame.
+    /// </summary>
+    public void AnimateVessels()
+    {
+        if (!ShowVessels) return;
+        if (VesselClock.Elapsed.TotalSeconds - _lastVesselPaint < VesselFrame) return;
+        PaintVessels(mark: false);
     }
 
     /// <summary>

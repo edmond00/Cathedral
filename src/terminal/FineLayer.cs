@@ -17,6 +17,10 @@ namespace Cathedral.Terminal
     /// box, a menu or a pause screen drawn over a picture hides it, with nobody having to tell this
     /// layer it is no longer wanted, exactly as it would hide a picture drawn in the main cells.</para>
     ///
+    /// <para>A cell marked <see cref="TerminalCell.FineOver"/> instead keeps its own glyph, drawn by the
+    /// main pass, and its half cells are drawn over it: one whose ground has an alpha under 1 lets
+    /// the glyph show through, tinted. The same rule of authority holds for both marks.</para>
+    ///
     /// <para>Coordinates are in half cells: (2x, 2y) is the top-left quarter of main cell (x, y).
     /// It shares the main terminal's atlas and shaders; one extra instanced draw a frame, of the
     /// half cells under marked main cells only.</para>
@@ -137,7 +141,7 @@ namespace Cathedral.Terminal
             _holes.Clear();
             for (int y = 0; y < _main.Height; y++)
             for (int x = 0; x < _main.Width; x++)
-                if (_main[x, y].Fine) _holes.Add(y * _main.Width + x);
+                if (_main[x, y].Fine || _main[x, y].FineOver) _holes.Add(y * _main.Width + x);
             if (_holes.Count == 0) { _lastHoles.Clear(); return; }
 
             bool sameHoles = _holes.Count == _lastHoles.Count;

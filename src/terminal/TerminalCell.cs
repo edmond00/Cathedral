@@ -13,6 +13,7 @@ namespace Cathedral.Terminal
         private Vector4 _backgroundColor;
         private bool _isDirty;
         private bool _fine;
+        private bool _fineOver;
 
         // Previous values for change detection
         private char _lastCharacter;
@@ -39,7 +40,7 @@ namespace Cathedral.Terminal
             get => _character;
             set
             {
-                _fine = false;
+                _fine = false; _fineOver = false;
                 if (_character != value)
                 {
                     _character = value;
@@ -56,7 +57,7 @@ namespace Cathedral.Terminal
             get => _textColor;
             set
             {
-                _fine = false;
+                _fine = false; _fineOver = false;
                 if (_textColor != value)
                 {
                     _textColor = value;
@@ -73,7 +74,7 @@ namespace Cathedral.Terminal
             get => _backgroundColor;
             set
             {
-                _fine = false;
+                _fine = false; _fineOver = false;
                 if (_backgroundColor != value)
                 {
                     _backgroundColor = value;
@@ -94,6 +95,18 @@ namespace Cathedral.Terminal
         }
 
         /// <summary>
+        /// Whether the <see cref="FineLayer"/> is drawn OVER this cell rather than in its place: the
+        /// cell's own glyph is drawn as ever, and its four half cells on top of it, a half cell with
+        /// a transparent ground leaving it to show. What a picture laid over another is made of (the
+        /// blood in the body art). Taken away by any write to the cell, as <see cref="Fine"/> is.
+        /// </summary>
+        public bool FineOver
+        {
+            get => _fineOver;
+            set => _fineOver = value;
+        }
+
+        /// <summary>
         /// Whether this cell has changed since the last render
         /// </summary>
         public bool IsDirty
@@ -107,7 +120,7 @@ namespace Cathedral.Terminal
         /// </summary>
         public void Set(char character, Vector4 textColor, Vector4 backgroundColor)
         {
-            _fine = false;
+            _fine = false; _fineOver = false;
             bool changed = false;
             
             if (_character != character)
@@ -147,7 +160,7 @@ namespace Cathedral.Terminal
         /// </summary>
         public void SetColors(Vector4 textColor, Vector4 backgroundColor)
         {
-            _fine = false;
+            _fine = false; _fineOver = false;
             bool changed = false;
             
             if (_textColor != textColor)

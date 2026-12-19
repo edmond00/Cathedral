@@ -341,6 +341,9 @@ public class ManagementMenuRenderer
         _terminal.Fill(' ', Config.Colors.Black, Config.Colors.Black);
         _terminal.Visible = true;
 
+        // The blood runs on the Anatomy tab only (the inventory draws the same viewer, dimmed).
+        _bodyViewer.ShowVessels = _activeTab == ManagementTab.Anatomy;
+
         // Body art (only on Anatomy tab)
         if (_activeTab == ManagementTab.Anatomy)
         {
@@ -412,6 +415,8 @@ public class ManagementMenuRenderer
     /// <summary>Called every frame for animations.</summary>
     public void Update(bool buttonDown = false)
     {
+        if (_activeTab == ManagementTab.Anatomy) _bodyViewer.AnimateVessels();
+
         if (_activeTab == ManagementTab.Anatomy && _bodyViewer.UpdateBlink())
         {
             _bodyViewer.ShowWounds = true;
