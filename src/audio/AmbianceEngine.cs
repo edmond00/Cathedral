@@ -222,7 +222,42 @@ public sealed class AmbianceEngine : IDisposable
     }
 
     /// <summary>Sets the master sound-effects volume (0..1): the stings and the UI ticks.</summary>
-    public void SetMasterSfxVolume(float v01) => _engine.SetMasterSfxVolume(v01);
+    public void SetMasterSfxVolume(float v01)
+    {
+        _sfxVolume = Math.Clamp(v01, 0f, 1f);
+        _engine.SetMasterSfxVolume(v01);
+        lock (_washLock) { _wash?.Dispose(); _wash = null; _washOn = false; }      // made again at the new volume
+    }
+
+    // The wash under a portrait being made: the brown noise a model call is heard under, a stream of its own
+    // beside the filter's, since a face forms over screens whose filter is somebody else's to set (a
+    // conversation's, the narration's). Silent while the filter's own wash plays, so the two never double.
+    private readonly object _washLock = new();
+    private INoiseStream? _wash;
+    private bool _washOn;
+    private float _sfxVolume = 1f;
+
+    /// <summary>
+    /// Whether a face on screen is still being made (<c>PortraitPictures.Pulse</c>): asked every tick, acted on
+    /// when it changes. The same wash as a model call's, at the same level.
+    /// </summary>
+    public void SetPortraitWash(bool forming)
+    {
+        bool on = forming && !Config.Debug.Silent && _engine.IsDeviceOpen
+                  && ActiveFilter is not (MusicFilter.Loading or MusicFilter.DiceRoll or MusicFilter.Traveling);
+        lock (_washLock)
+        {
+            if (on == _washOn) return;
+            _washOn = on;
+            _wash?.Dispose(); _wash = null;
+            if (!on) return;
+            try { _wash = AudioOutput.CreateNoise(amplitude: 0.22f * _sfxVolume); _wash.Start(); }
+            catch (Exception ex) { Console.Error.WriteLine($"[audio] portrait wash: {ex.Message}"); _wash = null; }
+        }
+    }
+
+    /// <summary>Whether the portrait wash plays now: <c>inspect music</c>'s <c>portrait-wash=</c>.</summary>
+    public bool PortraitWash { get { lock (_washLock) return _washOn; } }
 
     /// <summary>
     /// The music as a worn copy (reduced rate and bits, rare tape faults: <see cref="Music.Wear"/>)
@@ -237,6 +272,7 @@ public sealed class AmbianceEngine : IDisposable
     {
         Voice.VoiceOut.SpeakingChanged -= OnVoiceSpeaking;
         Voice.VoiceOut.Shutdown();
+        lock (_washLock) { _wash?.Dispose(); _wash = null; }
         _engine.Dispose();
     }
 }

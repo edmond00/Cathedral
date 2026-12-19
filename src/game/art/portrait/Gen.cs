@@ -244,6 +244,12 @@ static class Gen
         b.LipU = u.F(0.034f, 0.048f) * (1.2f - 0.2f * m) * (1 - 0.25f * b.Age);
         b.LipL = b.LipU * u.F(1.15f, 1.35f);
         if (Variety >= 2) Face2b(b, vf);
+        if (!b.Male)
+        {
+            // and finer features: a smaller, straighter nose, a fuller mouth, a smaller ear
+            b.NoseProj *= 0.86f; b.NoseW *= 0.86f; b.NoseHook *= 0.55f; b.NoseDev *= 0.5f;
+            b.LipU *= 1.15f; b.LipL *= 1.12f; b.MouthW *= 0.94f; b.EarH *= 0.9f;
+        }
         var garb0 = b.Garb;
         var vg = new U(Stream(seed, 23));
         if (Variety >= 3) Garb3(b, vg);
@@ -318,7 +324,8 @@ static class Gen
     static void Face2a(Bust b, U v)
     {
         float m = b.Male ? 1 : 0;
-        b.Build = v.Pick(new[] { "plain", "gaunt", "heavy", "broad", "fine", "craggy" }, new[] { 0.25, 0.17, 0.14, 0.15, 0.14, 0.15 });
+        b.Build = v.Pick(new[] { "plain", "gaunt", "heavy", "broad", "fine", "craggy" },
+                         b.Male ? new[] { 0.25, 0.17, 0.14, 0.15, 0.14, 0.15 } : new[] { 0.28, 0.12, 0.12, 0.06, 0.36, 0.06 });
         switch (b.Build)
         {
             case "gaunt":
@@ -343,7 +350,8 @@ static class Gen
                 b.Socket = v.F(0.12f, 0.16f) + 0.03f * b.Age; b.Brow = v.F(0.11f, 0.15f) + 0.03f * m; break;
         }
         // the nose: its own kind
-        b.Nose = v.Pick(new[] { "straight", "small", "hooked", "broad", "long", "broken" }, new[] { 0.3, 0.15, 0.17, 0.13, 0.13, 0.12 });
+        b.Nose = v.Pick(new[] { "straight", "small", "hooked", "broad", "long", "broken" },
+                        b.Male ? new[] { 0.3, 0.15, 0.17, 0.13, 0.13, 0.12 } : new[] { 0.38, 0.3, 0.1, 0.08, 0.08, 0.06 });
         (b.NoseHook, b.NoseW) = b.Nose switch
         {
             "small" => (v.F(-0.06f, 0.0f), v.F(0.06f, 0.08f)),
@@ -354,6 +362,12 @@ static class Gen
         };
         if (b.Build == "craggy" && b.Nose == "small") b.Nose = "hooked";
         b.Wrink = b.Age * b.Age * (b.Build == "gaunt" || b.Build == "craggy" ? 1.3f : 1);
+        if (!b.Male)
+        {
+            // a woman's face whatever its kind: the jaw narrower, the chin and the brow's ridge smaller, the face shorter,
+            // the sockets shallower, so that she does not read as a man at eighty characters
+            b.Jaw *= 0.86f; b.Chin *= 0.68f; b.Brow *= 0.5f; b.FaceLen *= 0.95f; b.Socket *= 0.85f;
+        }
     }
 
     static void Face2b(Bust b, U v)
@@ -397,9 +411,10 @@ static class Gen
         float bareDraw = w.F(0, 1);
         if (Given.Bare) b.Garb = bareDraw < 0.6f ? Headgear.Bare : bareDraw < 0.85f ? Headgear.Circlet : Headgear.Crown;
         if (Given.Garb is Headgear gg) b.Garb = gg;
+        if (Given.Plate > 0) b.Garb = Headgear.Bare;      // a plate: nothing on the head, not even a circlet
         b.Hair = b.Male
             ? w.Pick(new[] { "none", "short", "long", "tonsure", "bowl", "wild" }, new[] { 0.12, 0.25, 0.25, 0.12, 0.12, 0.14 })
-            : w.Pick(new[] { "short", "long", "braids", "wild", "bowl", "bun", "crespine" }, new[] { 0.08, 0.34, 0.2, 0.1, 0.06, 0.11, 0.11 });
+            : w.Pick(new[] { "short", "long", "braids", "wild", "bowl", "bun", "crespine" }, new[] { 0.02, 0.48, 0.22, 0.1, 0.01, 0.05, 0.12 });      // the hair is what says a woman at eighty characters
         if (Given.Bare && b.Hair == "none") b.Hair = "short";
         if (Given.Style != null) b.Hair = Given.Style;
         if (b.Hair == "crespine" && !(b.Garb is Headgear.Bare or Headgear.Circlet or Headgear.Crown or Headgear.Barbette or Headgear.Thorns)) b.Hair = "bun";

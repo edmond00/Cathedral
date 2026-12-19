@@ -75,7 +75,10 @@ sealed class BeastRender
             }
         }
 
-        // ---- the march, each ray asking only the blobs its line passes near
+        // ---- the march, each ray from where its block of rays found nothing in the way (asked of every blob, so safe
+        // for the few each ray asks), then asking only the blobs its line passes near
+        float relax = BK.Old ? 0.8f : 0.6f;
+        var t0 = Renderer.StartDepths(q => b.Dist(q, ReadOnlySpan<int>.Empty), px, cx, cy, half, step, Z0, TMAX, relax, po);
         Rows(0, row =>
         {
             Span<int> buf = stackalloc int[512];
@@ -86,21 +89,19 @@ sealed class BeastRender
                 int nc = b.Cand(Beast.ToView(ro), new Vector3(0, 0, -1), TMAX, buf);
                 if (nc == 0) continue;
                 var cand = buf[..nc];
-                float t = 0;
+                float t = t0[i];
                 for (int k = 0; k < 260; k++)
                 {
                     float d = b.Dist(ro + t * rd, cand);
                     if (d < 0.0015f) { hit[i] = true; break; }
-                    t += d * (BK.Old ? 0.8f : 0.6f);
+                    t += d * relax;
                     if (t > TMAX) break;
                 }
                 if (!hit[i]) continue;
                 var p = ro + t * rd; Pw[i] = p;
                 // the normal and the part, over every blob (the gradient may step off the ray's own)
                 float e = 0.003f;
-                float Df(Vector3 q) => b.Dist(q, ReadOnlySpan<int>.Empty);
-                var g = new Vector3(Df(p + V(e, 0, 0)) - Df(p - V(e, 0, 0)), Df(p + V(0, e, 0)) - Df(p - V(0, e, 0)), Df(p + V(0, 0, e)) - Df(p - V(0, 0, e)));
-                N[i] = g / MathF.Max(g.Length(), 1e-6f);
+                N[i] = Renderer.Normal(q => b.Dist(q, ReadOnlySpan<int>.Empty), p, e);
                 b.Eval(p, ReadOnlySpan<int>.Empty, out part[i], out int gg); grp[i] = (sbyte)gg;
             }
         });

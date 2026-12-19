@@ -1170,6 +1170,28 @@ public class LocationTravelGameController : IDisposable
         UpdatePhase(deltaTime);
         UpdateMenuButton();
         _chronicler.Pump();
+        UpdatePortraitSound();
+    }
+
+    /// <summary>
+    /// A face being made is heard: the wash a model call is heard under, while any face on screen is still
+    /// forming, and the hover's tick for each new frame of its making (<see cref="PortraitPictures.Pulse"/>).
+    /// </summary>
+    private bool _portraitForming;
+    private int _portraitTicks;
+
+    private void UpdatePortraitSound()
+    {
+        var (forming, frame) = Cathedral.Game.AreaArt.PortraitPictures.Pulse();
+        if (frame) _portraitTicks++;
+        if (forming != _portraitForming)
+        {
+            Console.WriteLine(forming ? "[portrait-art] a face forms: wash on" : $"[portrait-art] faces formed: wash off, {_portraitTicks} frame ticks");
+            _portraitForming = forming; _portraitTicks = 0;
+        }
+        if (_ambianceEngine == null) return;
+        _ambianceEngine.SetPortraitWash(forming);
+        if (frame) _ambianceEngine.PlaySoundEffect(Cathedral.Audio.SoundEffectType.HoverTick);      // the hover's tick, no pulse
     }
 
     /// <summary>
@@ -4170,7 +4192,7 @@ public class LocationTravelGameController : IDisposable
             string mood = (r.Mood is { } day ? AmbianceEngine.Variant(day, r) : r.Mood) is { } m
                 ? FormattableString.Invariant($"cold={m.Coldness:0.00} fear={m.Fear:0.00} mystery={m.Mystery:0.00} intensity={m.Intensity:0.00} festivity={m.Festivity:0.00}")
                 : "mood=none";
-            return new List<string> { $"music tracks={r.Tracks} filter={r.Filter} {mood} night={(r.Night ? "yes" : "no")} sacred={(r.Mood is { } sm ? sm.Sacred : 0f):0.00} far={(r.Mood is { } fm ? fm.Far : 0f):0.00} confronted={(r.Confronted ? "yes" : "no")} wear={(_ambianceEngine.MusicWear ? "on" : "off")} voice-duck={(_ambianceEngine.VoiceDucked ? "yes" : "no")}" };
+            return new List<string> { $"music tracks={r.Tracks} filter={r.Filter} {mood} night={(r.Night ? "yes" : "no")} sacred={(r.Mood is { } sm ? sm.Sacred : 0f):0.00} far={(r.Mood is { } fm ? fm.Far : 0f):0.00} confronted={(r.Confronted ? "yes" : "no")} wear={(_ambianceEngine.MusicWear ? "on" : "off")} voice-duck={(_ambianceEngine.VoiceDucked ? "yes" : "no")} portrait-wash={(_ambianceEngine.PortraitWash ? "yes" : "no")}" };
         }
 
         if (_protagonist == null) return null;

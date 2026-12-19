@@ -24,20 +24,29 @@ public static class Sitters
     /// The portrait of a person (80x80): <paramref name="seed"/> is who they are (their face, build, pose and what they
     /// wear), <paramref name="a"/> what the game says of them. A <paramref name="plate"/> draws them as the species
     /// screen's ethnographic plate. <paramref name="onFrame"/>, when given, is handed the frames of the portrait's making
-    /// on the drawing thread, the last some way before the portrait itself is returned.
+    /// on the drawing thread, the last some way before the portrait itself is returned; while <paramref name="filming"/>
+    /// says no, no frame is made (a face drawn ahead of being looked at, filmed from the moment it is).
     /// </summary>
-    public static Art Draw(HumanArgs a, uint seed, Plate plate = null, Action<Art> onFrame = null)
+    public static Art Draw(HumanArgs a, uint seed, Plate plate = null, Action<Art> onFrame = null, Func<bool> filming = null)
+        => Draw(a, seed, plate, onFrame, filming, new Timings());
+
+    /// <summary>The same, with what each stage cost added to <paramref name="tm"/> (the tool's profile).</summary>
+    internal static Art Draw(HumanArgs a, uint seed, Plate plate, Action<Art> onFrame, Func<bool> filming, Timings tm)
     {
         Gen.Given = LookOf(a, plate);
         try
         {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             var b = Gen.Make(unchecked((int)seed));
+            tm.Add("bust", sw.Elapsed.TotalMilliseconds);
             var po = Kit640.Options();
             var film = (ulong)(uint)b.Seed * 1_000_003UL + 23UL * 1009UL + 420UL;
-            var rec = onFrame == null ? null : new Recorder(Kit640.Px, film, po, onFrame);
+            var rec = onFrame == null ? null : new Recorder(Kit640.Px, film, po, onFrame) { Filming = filming };
             rec?.Start();
-            var r = Renderer.Run(b, Kit640.Px, po, new Timings(), rec);
-            return Hollow.Make(b, r, Glyphs.Default, new Rng(film), po, Cut.Resize);
+            var r = Renderer.Run(b, Kit640.Px, po, tm, rec);
+            var art = Hollow.Make(b, r, Glyphs.Default, new Rng(film), po, Cut.Resize, tm);
+            rec?.Finish();
+            return art;
         }
         finally { Gen.Given = null; }
     }
@@ -58,6 +67,7 @@ public static class Sitters
             Greying = a.Greying,
             Role = plate == null ? a.Role : null,
             Plate = plate?.Number ?? 0, People = plate?.Caption,
+            Garb = plate != null ? Headgear.Bare : null, Bare = plate != null,      // a plate is bare-headed
         };
     }
 }
@@ -66,13 +76,20 @@ public static class Beasts
 {
     /// <summary>The portrait of a beast or a reptile of <paramref name="kind"/> (80x80), the seed choosing the animal
     /// and how it is shown; <paramref name="onFrame"/> as for <see cref="Sitters.Draw"/>.</summary>
-    public static Art Draw(Kind kind, uint seed, Action<Art> onFrame = null)
+    public static Art Draw(Kind kind, uint seed, Action<Art> onFrame = null, Func<bool> filming = null)
+        => Draw(kind, seed, onFrame, filming, new Timings());
+
+    internal static Art Draw(Kind kind, uint seed, Action<Art> onFrame, Func<bool> filming, Timings tm)
     {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
         var b = BK.Make(kind, unchecked((int)seed));
+        tm.Add("bust", sw.Elapsed.TotalMilliseconds);
         var po = Kit640.Options();
-        var rec = onFrame == null ? null : new Recorder(Kit640.Px, (ulong)seed * 0x2545F4914F6CDD1DUL + 7, po, onFrame);
+        var rec = onFrame == null ? null : new Recorder(Kit640.Px, (ulong)seed * 0x2545F4914F6CDD1DUL + 7, po, onFrame) { Filming = filming };
         rec?.Start();
-        var r = BeastRender.Run(b, Kit640.Px, po, new Timings(), rec);
-        return BeastHollow.Make(b, r, Glyphs.Default, po, new Timings());
+        var r = BeastRender.Run(b, Kit640.Px, po, tm, rec);
+        var art = BeastHollow.Make(b, r, Glyphs.Default, po, tm);
+        rec?.Finish();
+        return art;
     }
 }

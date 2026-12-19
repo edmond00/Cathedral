@@ -17,9 +17,11 @@ sealed class Snap
 }
 
 /// <summary>
-/// Turns the render's pictures into frames as it goes, at most one every <see cref="MinGapMs"/> of render time (its
-/// clock stops while a frame is made, so a slow frame does not crowd out the render). A frame costs some tens of
-/// milliseconds (the film's noise made once for them all, <see cref="Stock"/>); nothing records when nobody watches.
+/// Turns the render's pictures into frames as it goes, at most one every <see cref="MinGapMs"/> of render time. Only
+/// the picture is taken on the render's time (its clock stops for it); the frame is exposed, filmed and cut on a thread
+/// of its own while the render goes on, one at a time, a picture taken while one is being made waiting for the next
+/// chance. A frame costs some tens of milliseconds (the film's noise made once for them all, <see cref="Stock"/>);
+/// nothing records when nobody watches (<see cref="Filming"/>).
 /// </summary>
 sealed class Recorder
 {
@@ -29,17 +31,36 @@ sealed class Recorder
     readonly int px; readonly ulong seed; readonly ParallelOptions po; readonly Action<Art> onFrame;
     readonly Stock stock = new();
     ulong count;
+    Task inFlight = Task.CompletedTask;
+    /// <summary>Whether frames are wanted now; null: always. Asked before each, so filming may start and stop midway.</summary>
+    public Func<bool> Filming;
 
-    public Recorder(int px, ulong seed, ParallelOptions po, Action<Art> onFrame) { this.px = px; this.seed = seed; this.po = po; this.onFrame = onFrame; }
+    public Recorder(int px, ulong seed, ParallelOptions po, Action<Art> onFrame)
+    {
+        this.px = px; this.seed = seed; this.onFrame = onFrame;
+        this.po = new ParallelOptions { MaxDegreeOfParallelism = 1 };      // a frame's cut runs beside the render, not across it
+    }
     public void Start() => clock.Start();
 
     public void Checkpoint(Func<Snap> make, bool force = false)
     {
+        if (Filming != null && !Filming()) return;
+        if (!inFlight.IsCompleted) return;
         double now = clock.Elapsed.TotalMilliseconds;
         if (now - last < (force ? MinGapMs * 0.4 : MinGapMs)) return;
         clock.Stop();
-        try { onFrame(Loading.Frame(make(), px, seed, ++count, po, stock)); }
+        try
+        {
+            var sn = make(); ulong grain = ++count;
+            inFlight = Task.Run(() => onFrame(Loading.Frame(sn, px, seed, grain, po, stock)));
+        }
         finally { last = now; clock.Start(); }
+    }
+
+    /// <summary>Waits for the frame being made, so that none is handed over after the portrait.</summary>
+    public void Finish()
+    {
+        try { inFlight.Wait(); } catch (AggregateException) { }
     }
 }
 

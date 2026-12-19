@@ -59,6 +59,9 @@ public static class PortraitPictures
         public int Version;
         int _started;
         public Job(Func<Job, Art?> draw) => Final = new Lazy<Art?>(() => draw(this), LazyThreadSafetyMode.ExecutionAndPublication);
+        public bool Started => Volatile.Read(ref _started) != 0;
+        public long SeenAt;        // when a screen last asked for it (Environment.TickCount64), 0: never
+        public int Heard = -1;     // the version last ticked for (Pulse)
         public void Publish(Art frame) { Frame = frame; Interlocked.Increment(ref Version); }
         public Face Face => Final.IsValueCreated ? new(Final.Value, true, Version + 1) : new(Frame, false, Version);
         /// <summary>Sets it drawing on a thread of its own, once.</summary>
@@ -66,24 +69,55 @@ public static class PortraitPictures
         {
             if (Interlocked.Exchange(ref _started, 1) == 0) Task.Run(() => Final.Value);
         }
-        /// <summary>Queues it behind the other faces nobody is looking at yet, one at a time.</summary>
-        public void Queue()
+        /// <summary>Draws it on the calling thread, unless it was set drawing already.</summary>
+        public void RunHere()
         {
-            if (Volatile.Read(ref _started) != 0) return;
-            Task.Run(async () =>
-            {
-                await _background.WaitAsync();
-                try { if (Interlocked.Exchange(ref _started, 1) == 0) _ = Final.Value; }
-                finally { _background.Release(); }
-            });
+            if (Interlocked.Exchange(ref _started, 1) == 0) _ = Final.Value;
         }
     }
 
     private static readonly ConcurrentDictionary<string, Job> _cache = new();
-    private static readonly SemaphoreSlim _background = new(1);
 
-    private static Job JobOf(string key, Func<Action<Art>?, Art?> draw)
-        => _cache.GetOrAdd(key, _ => new Job(j => draw(j.Record ? j.Publish : null)));
+    // A frame is asked for only while somebody watches the face (Record), so a face drawn ahead of being shown is
+    // filmed from the moment it is, and no longer once it is not. Under --cli nothing is filmed.
+    private static Job JobOf(string key, Func<Action<Art>?, Func<bool>?, Art?> draw)
+        => _cache.GetOrAdd(key, _ => new Job(j => Films ? draw(j.Publish, () => j.Record) : draw(null, null)));
+
+    // The species screen's samples are drawn one at a time, never two at once: they are never shown together. The one
+    // looked at goes first (Urgent); the others wait their turn in the order they were asked for.
+    private static readonly object _lane = new();
+    private static readonly List<Job> _waiting = new();
+    private static Job? _urgent, _watched;
+    private static bool _laneRunning;
+
+    private static void Enqueue(Job job, bool urgent)
+    {
+        lock (_lane)
+        {
+            if (job.Started) return;
+            if (urgent) _urgent = job;
+            else if (!_waiting.Contains(job)) _waiting.Add(job);
+            if (_laneRunning) return;
+            _laneRunning = true;
+        }
+        Task.Run(Lane);
+    }
+
+    private static void Lane()
+    {
+        while (true)
+        {
+            Job? next;
+            lock (_lane)
+            {
+                next = _urgent is { Started: false } u ? u : _waiting.FirstOrDefault(j => !j.Started);
+                if (next == _urgent) _urgent = null;
+                _waiting.RemoveAll(j => j == next || j.Started);
+                if (next == null) { _laneRunning = false; return; }
+            }
+            next.RunHere();
+        }
+    }
 
     /// <summary>The portrait of <paramref name="member"/> as they are today, drawn now if it is not yet.</summary>
     public static Art? For(PartyMember member) => JobOf(Recipe(member)).Final.Value;
@@ -101,7 +135,7 @@ public static class PortraitPictures
     /// faces about to be shown together (a conversation's two).</summary>
     public static void Warm(IEnumerable<PartyMember> members)
     {
-        foreach (var m in members) Show(m);
+        foreach (var m in members) { var job = JobOf(Recipe(m)); job.Record = Films; job.Start(); }      // not yet on screen
     }
 
     /// <summary>Whether a face shown is filmed: always in play, under <c>--cli</c> only with <c>--portrait-frames</c>
@@ -112,10 +146,44 @@ public static class PortraitPictures
     {
         job.Record = Films;
         job.Start();
+        Seen(job);
         return job.Face;
     }
 
-    private static Job JobOf((string Key, Func<Action<Art>?, Art?> Draw) r) => JobOf(r.Key, r.Draw);
+    // ---- what is heard while a face forms: the wash under it, a tick for each frame
+    private static readonly ConcurrentDictionary<Job, byte> _onScreen = new();
+    private const long OnScreenMs = 300;      // a screen asks every frame it draws; one that stopped asking is gone
+
+    private static void Seen(Job job)
+    {
+        Volatile.Write(ref job.SeenAt, Environment.TickCount64);
+        _onScreen.TryAdd(job, 0);
+    }
+
+    /// <summary>
+    /// Asked every tick by the game: whether a face a screen shows is still being made (the noise of a model
+    /// call is heard under it), and whether one of them was handed a new frame since the last ask (the hover's
+    /// tick is heard for it, the finished picture's coming counted as one). Only filmed faces count: one drawn
+    /// whole at once (under <c>--cli</c>) makes no sound.
+    /// </summary>
+    public static (bool Forming, bool NewFrame) Pulse()
+    {
+        bool forming = false, frame = false;
+        long now = Environment.TickCount64;
+        foreach (var job in _onScreen.Keys)
+        {
+            var f = job.Face;
+            bool shown = now - Volatile.Read(ref job.SeenAt) < OnScreenMs;
+            if (!shown || f.Done) _onScreen.TryRemove(job, out _);
+            if (!shown || !job.Record) continue;
+            if (job.Heard >= 0 && f.Version != job.Heard) frame = true;
+            job.Heard = f.Version;
+            if (!f.Done) forming = true;
+        }
+        return (forming, frame);
+    }
+
+    private static Job JobOf((string Key, Func<Action<Art>?, Func<bool>?, Art?> Draw) r) => JobOf(r.Key, r.Draw);
 
     /// <summary>
     /// A face of <paramref name="people"/>, by seed, sex and age, drawn as an ethnographic plate
@@ -126,36 +194,48 @@ public static class PortraitPictures
     public static Art? Sample(People people, bool male, float age01, uint seed)
         => JobOf(SampleRecipe(people, male, age01, seed)).Final.Value;
 
-    /// <summary>A sample of <paramref name="people"/> as a screen should draw it now, set drawing with its frames.</summary>
+    /// <summary>A sample of <paramref name="people"/> as a screen should draw it now, filmed: the next drawn on the
+    /// samples' lane, after the one being drawn, if any. The sample looked at before is no longer filmed.</summary>
     public static Face ShowSample(People people, bool male, float age01, uint seed)
-        => Watch(JobOf(SampleRecipe(people, male, age01, seed)));
+    {
+        var job = JobOf(SampleRecipe(people, male, age01, seed));
+        lock (_lane)
+        {
+            if (_watched != job && _watched != null) _watched.Record = false;
+            _watched = job;
+        }
+        job.Record = Films;
+        Enqueue(job, urgent: true);
+        Seen(job);
+        return job.Face;
+    }
 
-    /// <summary>A sample nobody looks at yet: drawn behind the others, one at a time, with no frames, so the one
-    /// looked at is not slowed by a dozen drawn beside it.</summary>
+    /// <summary>A sample nobody looks at yet: drawn on the samples' lane behind the one looked at, one at a time,
+    /// filmed only if it is looked at before it is done.</summary>
     public static void QueueSample(People people, bool male, float age01, uint seed)
-        => JobOf(SampleRecipe(people, male, age01, seed)).Queue();
+        => Enqueue(JobOf(SampleRecipe(people, male, age01, seed)), urgent: false);
 
-    private static (string Key, Func<Action<Art>?, Art?> Draw) SampleRecipe(People people, bool male, float age01, uint seed)
+    private static (string Key, Func<Action<Art>?, Func<bool>?, Art?> Draw) SampleRecipe(People people, bool male, float age01, uint seed)
     {
         var a = ArgsOf(people, male, age01, seed, null);
         var plate = new Plate { Number = people.Index + 1, Caption = people.Name };
-        return ($"plate|{plate.Number}|{plate.Caption}|" + KeyOf(a, seed), f => DrawHuman(a, seed, plate, f));
+        return ($"plate|{plate.Number}|{plate.Caption}|" + KeyOf(a, seed), (f, g) => DrawHuman(a, seed, plate, f, g));
     }
 
-    public static Art? Human(HumanArgs a, uint seed) => JobOf(KeyOf(a, seed), f => DrawHuman(a, seed, null, f)).Final.Value;
+    public static Art? Human(HumanArgs a, uint seed) => JobOf(KeyOf(a, seed), (f, g) => DrawHuman(a, seed, null, f, g)).Final.Value;
 
-    public static Art? Beast(Kind kind, uint seed) => JobOf($"beast|{kind}|{seed}", f => DrawBeast(kind, seed, f)).Final.Value;
+    public static Art? Beast(Kind kind, uint seed) => JobOf($"beast|{kind}|{seed}", (f, g) => DrawBeast(kind, seed, f, g)).Final.Value;
 
-    private static (string Key, Func<Action<Art>?, Art?> Draw) Recipe(PartyMember m)
+    private static (string Key, Func<Action<Art>?, Func<bool>?, Art?> Draw) Recipe(PartyMember m)
     {
         uint seed = m.PortraitSeed;
         if (m.Species is HumanSpecies)
         {
             var a = ArgsOf(m);
-            return (KeyOf(a, seed), f => DrawHuman(a, seed, null, f));
+            return (KeyOf(a, seed), (f, g) => DrawHuman(a, seed, null, f, g));
         }
         var kind = KindOf(m.Species) ?? Kind.Wolf;
-        return ($"beast|{kind}|{seed}", f => DrawBeast(kind, seed, f));
+        return ($"beast|{kind}|{seed}", (f, g) => DrawBeast(kind, seed, f, g));
     }
 
     // A year of age is a new face; a day is not.
@@ -205,12 +285,12 @@ public static class PortraitPictures
 
     private static AgeBand BandOf(float age01) => age01 < 0.3f ? AgeBand.Young : age01 < 0.7f ? AgeBand.Adult : AgeBand.Old;
 
-    private static Art? DrawHuman(HumanArgs a, uint seed, Plate? plate, Action<Art>? onFrame)
+    private static Art? DrawHuman(HumanArgs a, uint seed, Plate? plate, Action<Art>? onFrame, Func<bool>? filming)
     {
         try
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            var art = Sitters.Draw(a, seed, plate, onFrame);
+            var art = Sitters.Draw(a, seed, plate, onFrame, filming);
             Console.WriteLine($"[portrait-art] {(plate != null ? "plate" : a.Role?.ToString() ?? "person")} seed {seed}: {sw.ElapsedMilliseconds} ms{(onFrame != null ? ", filmed" : "")}");
             return art;
         }
@@ -221,12 +301,12 @@ public static class PortraitPictures
         }
     }
 
-    private static Art? DrawBeast(Kind kind, uint seed, Action<Art>? onFrame)
+    private static Art? DrawBeast(Kind kind, uint seed, Action<Art>? onFrame, Func<bool>? filming)
     {
         try
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            var art = Beasts.Draw(kind, seed, onFrame);
+            var art = Beasts.Draw(kind, seed, onFrame, filming);
             Console.WriteLine($"[portrait-art] {kind} seed {seed}: {sw.ElapsedMilliseconds} ms{(onFrame != null ? ", filmed" : "")}");
             return art;
         }

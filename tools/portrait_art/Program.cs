@@ -15,6 +15,8 @@ using Cathedral.Game.PortraitArt.Bestiary;
 // dotnet run -c Release -- beast <out.json> <kind|all> [seeds=1-4]
 // dotnet run -c Release -- frames <out.json> <spec|kind> [seed=1]
 //   The loading frames of one portrait, in order, then the final picture.
+// dotnet run -c Release -- profile - <spec|kind> [seeds=1-8]
+//   What each stage of the draw costs, averaged over the seeds (`plate` in the spec draws plates).
 
 string mode = args.Length > 0 ? args[0] : "human";
 string outPath = args.Length > 1 ? args[1] : "portraits.json";
@@ -71,8 +73,24 @@ switch (mode)
         Add("final", $"{end:F0} ms", fin, end);
         break;
     }
+    case "profile":
+    {
+        // what each stage costs, summed over the seeds: <spec> as for human, or a beast's kind
+        var tm = new Timings();
+        var sw = Stopwatch.StartNew();
+        bool beast = Enum.TryParse<Kind>(spec, true, out var bk);
+        foreach (int s in seeds)
+        {
+            if (beast) Beasts.Draw(bk, (uint)s, null, null, tm);
+            else Sitters.Draw(ArgsOf(spec, s, 0), (uint)s, spec.Contains("plate") ? new Plate { Number = 1, Caption = "P" } : null, null, null, tm);
+        }
+        double wall = sw.Elapsed.TotalMilliseconds / seeds.Length;
+        foreach (var (k, ms) in tm.Ms.OrderByDescending(kv => kv.Value)) Console.WriteLine($"  {k,-20} {ms / seeds.Length,8:F0} ms");
+        Console.WriteLine($"  {"(wall)",-20} {wall,8:F0} ms a portrait");
+        return 0;
+    }
     default:
-        Console.Error.WriteLine("modes: human, plate, beast, frames");
+        Console.Error.WriteLine("modes: human, plate, beast, frames, profile");
         return 1;
 }
 

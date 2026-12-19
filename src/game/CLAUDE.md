@@ -200,8 +200,12 @@ hold and every `is HumanSpecies` test are the same — and a `People` rides besi
 
 **The species is chosen over the sky.** CONFIRM on a moon no longer starts the run: it opens a box
 of that world's peoples over the sky (`SpeciesSelectionRenderer`), each with its name, its look, its
-five pools and a sample face (`PortraitPictures.ShowSample`, drawn off the main thread: the chosen
-people's with its loading frames, the others queued one at a time behind it, `QueueSample`). **Every
+five pools and a sample face (`PortraitPictures.ShowSample`, drawn off the main thread). **The samples are
+drawn one at a time**, never two at once, since they are never shown together: one lane (`Enqueue`, `Lane`),
+the people looked at first, the others in turn behind it (`QueueSample`). A sample is filmed only while it is
+looked at (`Job.Record`, asked before each frame through the recorder's `Filming`), so one queued and then
+chosen starts showing its frames midway, and one left stops. A conversation's faces are not on the lane:
+they are drawn side by side (`Show`, `Warm`). **Every
 sample is drawn as an ethnographic plate** (`Plate`, `Sitters.Draw(…, plate)`): the one composition
 for every people, so the box reads as the pages of one atlas and only the faces differ — further
 back, more of the torso, bare-headed and plainly dressed, nothing in the hands, square to the
@@ -243,7 +247,12 @@ one of the people most of the country they wake in are (`WorldPeoples.MostCommon
     passes (`HumanArgs`: sex, age, skin, eyes, hair colour and shape, eye shape) model the head as well
     as tint it: a slanted, almond or round eye is a different lid, a curly head of hair a different
     volume. `Gen.Given` is the look the bust is asked for, `[ThreadStatic]` because two faces are
-    drawn at once, and kept on the `Bust` (`Given`) for the later stages.
+    drawn at once, and kept on the `Bust` (`Given`) for the later stages. **A woman is drawn as one at
+    eighty characters**: her build and nose are drawn from weights of her own (more fine and plain faces,
+    small and straight noses), her jaw, chin, brow ridge and face are smaller (`Face2a`), her nose finer and
+    her mouth fuller (after `Face2b`), her neck slimmer, and her hair mostly long, braided or netted
+    (`Garb3`): a bun or a crop seen from the front read as a man's. A plate is bare-headed whatever the seed
+    (`Garb3` forces `Headgear.Bare` for it, `Draw.LookOf` asks for it).
   - **The render** (`Renderer.Run`, `BeastRender.Run`): ray-marched at 640x640 over
     `ProcessorCount - 1` threads (`Kit640.Options`), with a segmentation map (skin, hair, eye, pupil,
     lip, teeth, cloth, metal, ground: `Seg`) and the face's features located (eyes, pupils, mouth, nose).
@@ -272,14 +281,33 @@ one of the people most of the country they wake in are (`WorldPeoples.MostCommon
 - **A face is seen being made** (`Loading.cs`). The render can hand out its intermediate state
   (`Recorder`, `Snap`): the clay as it is marched band by band, then the shadow pass, then the paint, each
   put through the same film and cut (`Loading.Frame`, a scan line at the band being worked) and published
-  no oftener than every 110 ms of render time (the clock stops while a frame is made, so a slow frame
-  does not crowd out the next). The recorded render is the same arithmetic as the plain one and **the
+  no oftener than every 150 ms of render time. Only the picture is taken on the render's time (its clock
+  stops for it); the frame is filmed and cut on a thread of its own while the render goes on, one at a
+  time, a chance that comes while one is being made passing (`Recorder.Finish` waits for the last, so no
+  frame comes after the portrait). The recorded render is the same arithmetic as the plain one and **the
   final picture is the same either way**; `--portrait-art-audit` films a soldier and a wolf and checks
   it. `tools/portrait_art -- frames` writes them.
-- **A face costs about four seconds on four cores** (640x640 on three threads; a plate or a beast about the same),
-  which is why it is never drawn on the main thread and why it is filmed. Filming adds about half again: a
-  frame is some 70 ms (the film's seven noise fields are made once for the whole animation, `Stock`, and the
-  grain's are turned each frame), one frame per 150 ms of render. **Under `--cli` a face is not filmed**
+- **A face being made is heard** (`PortraitPictures.Pulse`, asked every tick by
+  `LocationTravelGameController.UpdatePortraitSound`): while a face a screen shows is still forming, the
+  brown-noise wash a model call is heard under plays (`AmbianceEngine.SetPortraitWash`, a stream of its own
+  beside the filter's, since a face forms over screens whose filter is somebody else's, and silent while the
+  filter's own wash plays), and each new frame ticks with the hover's sound (`SoundEffectType.HoverTick`:
+  the sound without the hover's dither pulse, which every 150 ms would keep the screen pulsing). On screen is
+  asked of the screens themselves: a face counts while one asks for it every frame (`Show`, `ShowSample`;
+  `Warm` sets faces drawing without showing them). A face drawn whole at once makes no sound, so nothing is
+  heard under `--cli` without `--portrait-frames`. The log says `[portrait-art] a face forms: wash on` and
+  `faces formed: wash off, <n> frame ticks`; `inspect music` ends on `portrait-wash=yes|no`.
+- **A face costs about a second and a half on four cores** (640x640 on three threads; a beast about 1.2 s),
+  filmed about 2.2 s, which is why it is never drawn on the main thread and why it is filmed. It took 3.7 s
+  (5.5 s filmed) before three economies, each leaving the picture as it was but for a few glyphs in a
+  hundred: **the march starts where blocks of rays found nothing** (`Renderer.StartDepths`: blocks of 16, 4
+  and 2 pixels marched along their middle by the distance less the block's half diagonal, safe for every ray
+  in the block because the camera is orthographic; a pixel then takes a few steps, not eighteen; the beasts
+  too); **the shadow and the occlusion are made at every other pixel** (`Renderer.Sparse`, the pixels between
+  filled from four neighbours that agree and lie on the same surface, made exactly where not); and **a
+  normal is four samples, not six** (`Renderer.Normal`). `tools/portrait_art -- profile <spec|kind>` prints
+  what each stage costs. A frame is some 70 ms (the film's seven noise fields are made once for the whole
+  animation, `Stock`, and the grain's are turned each frame). **Under `--cli` a face is not filmed**
   (`PortraitPictures.Films`), as every picture there is shown whole; `--portrait-frames` films it.
 - **The kits are always optimised** (`lib/ArtKit/ArtKit.csproj`): `src/game/art/area/` and
   `src/game/art/portrait/` are built as a library of their own with `Optimize` on, and the game references it

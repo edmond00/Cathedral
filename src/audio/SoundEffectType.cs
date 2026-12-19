@@ -30,4 +30,10 @@ public enum SoundEffectType
     /// it comes dozens of times a second and the picture itself is what is seen.
     /// </summary>
     GlyphTick,
+
+    /// <summary>
+    /// The hover's tick (<see cref="GameEventType.SmallInteraction"/>'s sound) with no visual pulse: a new frame
+    /// of a portrait being made, which comes every 150 ms or so while the face is seen forming.
+    /// </summary>
+    HoverTick,
 }

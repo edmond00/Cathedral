@@ -795,7 +795,7 @@ else every time a conversation opens — nothing else notices either. So this fa
   sharing a name or looking alike in all five, or a name that is not ASCII.
 
 It prints each role's wardrobe, the peoples of the first moon's world, the pool sizes and the five
-slowest draws. **About two minutes on four cores**: a face is a 640x640 render, and it draws some sixty of them,
+slowest draws. **About a minute on four cores**: a face is a 640x640 render, and it draws some sixty of them,
 two at a time.
 Run it after touching the kit, `People`/`Peoples` or `PortraitPictures.KindOf` — and after
 adding a species a member can be. Where each people lives (`PeopleGeography`) is not audited: read it

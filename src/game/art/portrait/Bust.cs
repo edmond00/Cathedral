@@ -469,7 +469,7 @@ sealed class Bust
     public (float neck, float cloth) Body(Vector3 q)
     {
         float x = q.X, y = q.Y;
-        float neck = ConeCapsule(q, V(0, -0.5f, -0.32f), V(0, -1.85f, -0.22f), 0.44f + 0.06f * Fat - 0.03f * Age, 0.55f);
+        float neck = ConeCapsule(q, V(0, -0.5f, -0.32f), V(0, -1.85f, -0.22f), (Male ? 0.44f : 0.39f) + 0.06f * Fat - 0.03f * Age, Male ? 0.55f : 0.5f);
         for (int sx = -1; sx <= 1; sx += 2)
             neck = Smin(neck, Capsule(q, V(sx * 0.5f, -0.45f, -0.25f), V(sx * 0.08f, -1.7f, 0.2f), 0.07f + 0.01f * Age), 0.12f - 0.05f * Age);
         if (Male) neck = Smin(neck, Ellipsoid(q, V(0, -1.3f, 0.24f), V(0.07f, 0.09f, 0.07f)), 0.07f);
