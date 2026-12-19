@@ -897,9 +897,9 @@ public class LocationTravelGameController : IDisposable
     public Cathedral.Game.Creation.CreationStep? CliCreationStep()
         => _currentMode == GameMode.ProtagonistCreation ? _protagonistCreationRenderer?.Step : null;
 
-    /// <summary>The portrait step's NEW NAME (<c>name</c>) or NEW PORTRAIT (<c>portrait</c>) cell.</summary>
+    /// <summary>A creation button's cell: <c>back</c>, <c>random</c> (anatomy), <c>name</c>, <c>portrait</c> (portrait).</summary>
     public (int X, int Y)? CliCreationButton(string which)
-        => _currentMode == GameMode.ProtagonistCreation ? _protagonistCreationRenderer?.CliPortraitButton(which) : null;
+        => _currentMode == GameMode.ProtagonistCreation ? _protagonistCreationRenderer?.CliButton(which) : null;
 
     /// <summary>What the creation screen holds, for <c>inspect creation</c>.</summary>
     private List<string> CliCreationLines()
@@ -917,8 +917,7 @@ public class LocationTravelGameController : IDisposable
         {
             int i = Cathedral.Game.Narrative.Peoples.RegionIndex(bp);
             if (i < 0 || p.People == null) continue;
-            var parts = bp.Organs.SelectMany(o => o.Parts).ToList();
-            int spent = parts.Sum(x => x.Score) - parts.Count;
+            int spent = bp.Organs.SelectMany(o => o.Parts).Sum(x => x.Score);
             lines.Add($"creation pool {bp.Id} spent={spent} pool={p.People.Pools[i]} left={p.People.Pools[i] - spent}");
         }
         return lines;
@@ -946,6 +945,11 @@ public class LocationTravelGameController : IDisposable
 
     public bool CliIsIdle()
     {
+        // The companion-death notice is modal over every mode and nothing under it is ticked
+        // (Update returns before the mode's own work): what was under way waits for its button. A
+        // text a mind was writing when it came up — a body looked at as the fight handed back —
+        // cannot become ready behind it, so it is idle until pressed.
+        if (_companionDeathBox != null) return true;
         if (_currentMode == GameMode.Traveling) return false;
 
         // A moon's history being built for the viewer is work in flight: `wait` must outlast it, or
@@ -992,6 +996,8 @@ public class LocationTravelGameController : IDisposable
             if (_narrativeController.CliWalking) return false;
             // The scene box opens on the tick after the screen is freed: wait for it to be up.
             if (_narrativeController.CliScenePending) return false;
+            // So does the look at what has just come in: wait for it to be up.
+            if (_narrativeController.CliAppearanceDue) return false;
         }
         return true;
     }
@@ -1164,6 +1170,28 @@ public class LocationTravelGameController : IDisposable
         UpdatePhase(deltaTime);
         UpdateMenuButton();
         _chronicler.Pump();
+        UpdatePortraitSound();
+    }
+
+    /// <summary>
+    /// A face being made is heard: the wash a model call is heard under, while any face on screen is still
+    /// forming, and the hover's tick for each new frame of its making (<see cref="PortraitPictures.Pulse"/>).
+    /// </summary>
+    private bool _portraitForming;
+    private int _portraitTicks;
+
+    private void UpdatePortraitSound()
+    {
+        var (forming, frame) = Cathedral.Game.AreaArt.PortraitPictures.Pulse();
+        if (frame) _portraitTicks++;
+        if (forming != _portraitForming)
+        {
+            Console.WriteLine(forming ? "[portrait-art] a face forms: wash on" : $"[portrait-art] faces formed: wash off, {_portraitTicks} frame ticks");
+            _portraitForming = forming; _portraitTicks = 0;
+        }
+        if (_ambianceEngine == null) return;
+        _ambianceEngine.SetPortraitWash(forming);
+        if (frame) _ambianceEngine.PlaySoundEffect(Cathedral.Audio.SoundEffectType.HoverTick);      // the hover's tick, no pulse
     }
 
     /// <summary>
@@ -1913,7 +1941,9 @@ public class LocationTravelGameController : IDisposable
     {
         if (_currentMode == GameMode.ProtagonistManagement && _managementMenuRenderer != null)
         {
-            _managementMenuRenderer.OnMouseUp(x, y);
+            // The release of a dragged item clicks, as a pressed button does.
+            if (_managementMenuRenderer.OnMouseUp(x, y))
+                _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
         }
     }
     
@@ -3286,6 +3316,9 @@ public class LocationTravelGameController : IDisposable
         int seed = box.WorldSeed;
         var people = box.SelectedPeople;
         Console.WriteLine($"WorldSelection: species {people.Name} (#{people.Index}) of {Cathedral.Glyph.SkyMoons.Name(box.Ordinal)}");
+        // Kept for creation's BACK, which reopens this very box on this moon with this people chosen.
+        _creationMoon = box.Ordinal;
+        _creationPeople = box.Selected;
 
         _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
         _speciesSelection = null;
@@ -3300,6 +3333,40 @@ public class LocationTravelGameController : IDisposable
         // The world just built published these very peoples (Peoples.Of keeps one list a seed).
         _protagonist.BecomeOf(Cathedral.Game.Narrative.WorldPeoples.ById(people.Index) ?? people);
         SetMode(GameMode.ProtagonistCreation);
+    }
+
+    // The moon and the people creation was entered with, for its BACK; -1 when --seed skipped both.
+    private int _creationMoon = -1;
+    private int _creationPeople;
+
+    // A run started and left at creation by its BACK, never played. The next StartNewRun takes its
+    // place rather than spending another of a demo's runs: going back a screen must not cost one.
+    private bool _unplayedRun;
+
+    /// <summary>
+    /// Creation's BACK, from the anatomy step: the run just started is let go unplayed and the player
+    /// is back in the peoples box of the same moon, the same people chosen — or, under --seed, which
+    /// skipped both screens, on the main menu. The save was already erased by StartNewRun; nothing is
+    /// left to continue, so Continue greys out until a run is started again.
+    /// </summary>
+    private void BackFromCreation()
+    {
+        Console.WriteLine("LocationTravelGameController: protagonist creation abandoned (BACK)");
+        _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
+        _protagonistCreationRenderer = null;
+        _hasGameStarted = false;
+        _unplayedRun = true;
+
+        int moon = _creationMoon;
+        if (moon < 0 || Config.Rng.SeedPinned)
+        {
+            SetMode(GameMode.MainMenu);
+            return;
+        }
+        _selectedMoon = moon;
+        SetMode(GameMode.WorldSelection);
+        ConfirmWorldSelection();
+        _speciesSelection?.Select(_creationPeople);
     }
 
     /// <summary>Closes the species box and goes back to the moons, the moon still chosen.</summary>
@@ -3627,6 +3694,7 @@ public class LocationTravelGameController : IDisposable
             
             // Create the renderer
             _protagonistCreationRenderer = new ProtagonistCreationRenderer(_core.Terminal, protagonist, _bodyArtData);
+            _protagonistCreationRenderer.OnBack = BackFromCreation;
             _protagonistCreationRenderer.OnContinue = () =>
             {
                 Console.WriteLine("LocationTravelGameController: Protagonist creation complete, entering ChildhoodReminescence");
@@ -3983,8 +4051,11 @@ public class LocationTravelGameController : IDisposable
         {
             var snap = _dialogueAdapter?.Controller is { } dc && dc.CliPreviewSnapshot() is { Active: true } d ? d
                      : _narrativeController?.CliPreviewSnapshot() ?? Cathedral.Game.Narrative.Preview.PreviewSnapshot.Inactive;
-            if (!snap.Active) return new List<string> { "picture box=none" };
-            if (snap.Picture is not { } pic) return new List<string> { $"picture box=plain title=\"{snap.Title}\"" };
+            // In a conversation, how often its box passed from one speaking mind to another: each
+            // time is marked by the transition's swish and pulse.
+            string switches = _dialogueAdapter?.Controller is { } conv ? $" mind-switches={conv.CliMindSwitches}" : "";
+            if (!snap.Active) return new List<string> { "picture box=none" + switches };
+            if (snap.Picture is not { } pic) return new List<string> { $"picture box=plain title=\"{snap.Title}\"" + switches };
             int cw = Cathedral.Game.AreaArt.PictureCells.CellsW(pic.Art), ch = Cathedral.Game.AreaArt.PictureCells.CellsH(pic.Art);
             return new List<string>
             {
@@ -3992,14 +4063,16 @@ public class LocationTravelGameController : IDisposable
                 + (pic.IsMind ? $" mind={pic.Mind}" : "")
                 + $" size={pic.Art.W}x{pic.Art.H} cells={cw}x{ch} caption=\"{pic.Art.Caption}\" revealed={pic.Shown}/{pic.Total}"
                 + $" complete={(snap.Complete ? "yes" : "no")} written={(snap.Written ? "yes" : "no")} ready={(snap.Ready ? "yes" : "no")}"
-                + $" hastened={(pic.Hastened ? "yes" : "no")}"
+                + $" hastened={(pic.Hastened ? "yes" : "no")}" + switches
             };
         }
 
         // The voice reading the text being written, in whichever preview box is up. Whether the
         // model loaded, whether the output is speaking (what ducks the music), and the line of the
         // segment shown: its state, how much of it the voice has said, how long it is and what it
-        // cost to make. Voices are off under --cli unless --voice.
+        // cost to make, and the accent it is sounded with (a person's people's; none for a mind), with
+        // whether accents are heard at all (accents=off: the model as shipped). Voices are off under
+        // --cli unless --voice.
         if (subject == "voice")
         {
             var snap = _dialogueAdapter?.Controller is { } dc && dc.CliPreviewSnapshot() is { Active: true } d ? d
@@ -4007,7 +4080,8 @@ public class LocationTravelGameController : IDisposable
             var head = $"voice enabled={(Cathedral.Audio.Voice.Voices.Enabled ? "yes" : "no")}"
                      + $" model={(Cathedral.Audio.Voice.VoiceModel.Problem == null ? (Cathedral.Audio.Voice.VoiceModel.Loaded ? "loaded" : "not-loaded") : "missing")}"
                      + $" output={(Cathedral.Audio.Voice.VoiceOut.HasOutput ? "open" : "none")}"
-                     + $" speaking={(Cathedral.Audio.Voice.VoiceOut.Speaking ? "yes" : "no")}";
+                     + $" speaking={(Cathedral.Audio.Voice.VoiceOut.Speaking ? "yes" : "no")}"
+                     + $" accents={(Cathedral.Audio.Voice.VoiceModel.Accents ? "on" : "off")}";
             // The segment is said a clause at a time, a line each: read as one line, from its first
             // clause (state, who, started) to its last (finished: every clause said and the model done).
             if (snap.Voice is not { } sv || sv.Lines.Count == 0 && sv.Closed)
@@ -4021,7 +4095,7 @@ public class LocationTravelGameController : IDisposable
             {
                 head,
                 FormattableString.Invariant($"voice line={state} who={first?.Who ?? "?"} started={(first?.Started == true ? "yes" : "no")} finished={(finished ? "yes" : "no")}")
-                + FormattableString.Invariant($" said={said}/{lines.Sum(l => l.Text.Length)} speech={lines.Sum(l => l.Clip?.SpeechEnd ?? 0):0.00}s render={lines.Sum(l => l.RenderMs)}ms pieces={lines.Count}")
+                + FormattableString.Invariant($" said={said}/{lines.Sum(l => l.Text.Length)} speech={lines.Sum(l => l.Clip?.SpeechEnd ?? 0):0.00}s render={lines.Sum(l => l.RenderMs)}ms pieces={lines.Count} accent={first?.AccentId ?? "none"}")
             };
         }
 
@@ -4058,6 +4132,9 @@ public class LocationTravelGameController : IDisposable
         // The faces over a conversation, and who of the two is in the light.
         if (subject == "portraits")
             return new List<string> { _dialogueAdapter?.Controller?.CliPortraits ?? "portraits dialogue=none" };
+        // The conversation's log: the window it is shown in, its scroll, the replies a click reaches.
+        if (subject == "dialogue-log")
+            return new List<string> { _dialogueAdapter?.Controller?.CliLog ?? "dialogue-log dialogue=none" };
 
         // The Semblance tab: the selected member's face and the figures beside it.
         if (subject == "semblance")
@@ -4153,7 +4230,7 @@ public class LocationTravelGameController : IDisposable
             string mood = (r.Mood is { } day ? AmbianceEngine.Variant(day, r) : r.Mood) is { } m
                 ? FormattableString.Invariant($"cold={m.Coldness:0.00} fear={m.Fear:0.00} mystery={m.Mystery:0.00} intensity={m.Intensity:0.00} festivity={m.Festivity:0.00}")
                 : "mood=none";
-            return new List<string> { $"music tracks={r.Tracks} filter={r.Filter} {mood} night={(r.Night ? "yes" : "no")} sacred={(r.Mood is { } sm ? sm.Sacred : 0f):0.00} far={(r.Mood is { } fm ? fm.Far : 0f):0.00} confronted={(r.Confronted ? "yes" : "no")} wear={(_ambianceEngine.MusicWear ? "on" : "off")} voice-duck={(_ambianceEngine.VoiceDucked ? "yes" : "no")}" };
+            return new List<string> { $"music tracks={r.Tracks} filter={r.Filter} {mood} night={(r.Night ? "yes" : "no")} sacred={(r.Mood is { } sm ? sm.Sacred : 0f):0.00} far={(r.Mood is { } fm ? fm.Far : 0f):0.00} confronted={(r.Confronted ? "yes" : "no")} wear={(_ambianceEngine.MusicWear ? "on" : "off")} voice-duck={(_ambianceEngine.VoiceDucked ? "yes" : "no")} portrait-wash={(_ambianceEngine.PortraitWash ? "yes" : "no")}" };
         }
 
         if (_protagonist == null) return null;
@@ -4902,6 +4979,7 @@ public class LocationTravelGameController : IDisposable
         if (SkipChildhoodMode.IsActive && _protagonist != null)
         {
             SkipChildhoodMode.SimulateAndApply(_protagonist);
+            GrantItemMode.EmptyIfActive(_protagonist);
             SwapReminescenceForChildhoodMemory(_protagonist);
             if (FillMemoryMode.IsActive)
                 FillMemoryMode.FillEmptySlots(_protagonist);
@@ -5682,13 +5760,18 @@ public class LocationTravelGameController : IDisposable
         // A demo's run is spent before anything else, the save included: persisted first, so that no
         // crash, kill or restored save between here and the first step of the run can refund it. A
         // refusal builds nothing and leaves the save where it was.
-        if (!DemoLimit.TryConsumeRun(out var demo))
+        if (_unplayedRun)
+        {
+            _unplayedRun = false;
+            if (DemoLimit.IsActive) Console.WriteLine("Demo: run restarted after BACK at creation; no run spent");
+        }
+        else if (!DemoLimit.TryConsumeRun(out var demo))
         {
             Console.WriteLine($"Demo: new run refused — {demo.State}, {demo.RunsUsed}/{demo.MaxRuns} used"
                             + (demo.Detail.Length > 0 ? $" ({demo.Detail})" : ""));
             return false;
         }
-        if (DemoLimit.IsActive) Console.WriteLine($"Demo: run {demo.RunsUsed} of {demo.MaxRuns} started");
+        else if (DemoLimit.IsActive) Console.WriteLine($"Demo: run {demo.RunsUsed} of {demo.MaxRuns} started");
 
         // Erased FIRST: a crash part-way through setup must not leave a save pointing at a world that
         // no longer exists.
@@ -5778,6 +5861,8 @@ public class LocationTravelGameController : IDisposable
         // No starter modus mentis, no starter items, no companions: the run starts in the
         // childhood reminescence phase, and the player acquires their first MM and items
         // via REMEMBER.
+        // --organs is applied inside (Protagonist's constructor) as well as at acceptance: what is handed
+        // out before creation (--weapons, --grant-item) is placed by the body, which opens at 0.
         _protagonist = new Protagonist();
         _protagonist.InitializeMemory();
         WeaponsMode.ApplyIfActive(_protagonist);

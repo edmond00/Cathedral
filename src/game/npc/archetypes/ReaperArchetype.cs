@@ -1,6 +1,7 @@
 using Cathedral.Game.Dialogue.Tree;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Items;
+using Cathedral.Game.Npc.Trade;
 
 namespace Cathedral.Game.Npc.Archetypes;
 
@@ -12,7 +13,7 @@ public class ReaperArchetype : PeasantArchetype
     /// <summary>What asking this person about their work teaches.</summary>
     public override string TradeModusMentisId => "harvestry";
     public override ItemTag? SellTag => ItemTag.Grain;
-    public override ItemTag? BuyTag  => ItemTag.Tool;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Metal, TradeMaterial.Wood };
     public override int    ModiMentisCount => 7;
 
     public override string RoleNoun => "reaper";

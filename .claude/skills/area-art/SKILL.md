@@ -25,7 +25,7 @@ palette or the dials changes them as well, so render a sheet of both.
 
 | | |
 |---|---|
-| `src/game/art/area/` | the generators and their kits. Namespace `Cathedral.Game.AreaArt`, `#nullable disable`. Compiled by the game **and** by `tools/area_art`, so nothing in it may reference a game type |
+| `src/game/art/area/` | the generators and their kits. Namespace `Cathedral.Game.AreaArt`, `#nullable disable`. Compiled by `lib/ArtKit` (an always-optimised library the game references) **and** by `tools/area_art`, so nothing in it may reference a game type |
 | `src/game/art/area/AreaArtGenerator.cs` | `Tod`, `Light` (one light per hour for every place), and the base class `AreaArtGenerator` |
 | `Core.cs` | `Rng`, `Noise`, `Material`, `Canvas` (the paint), `Art` (the glyphs), `Palette`, `Converter` |
 | `Surround.cs`, `Landmarks.cs` | what a picture knows of its place (see "The place around an area") and the far silhouettes of the places' great buildings |

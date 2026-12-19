@@ -1,148 +1,96 @@
 #nullable disable
-using System.Numerics;
-using Cathedral.Game.AreaArt;
-
+// What the game says of a person (its HumanArgs): sex, age, skin, eyes, hair colour, hair shape, eye shape. Each is
+// either given (--look "sex=F,skin=dark,...") or drawn from the seed's stream 26, so an unparametred run still varies.
+// The values are the game's own (src/game/art/portrait/Human.cs), and so are the tone tables below.
 namespace Cathedral.Game.PortraitArt;
 
-/// <summary>The three hues a portrait may use (the root CLAUDE.md's rule).</summary>
-public enum Hue { Grey, Gold, Purple }
-
-/// <summary>
-/// What a portrait has to say once its shape is known: the tints, the light, the backdrop and the grit,
-/// shared by the human and the beast generators.
-/// </summary>
-public static class Look
+sealed class Look
 {
-    public static (float y, float p) T(Hue h, float k) => h switch { Hue.Gold => (k, 0), Hue.Purple => (0, k), _ => (0, 0) };
+    public static readonly string[] Sexes = { "M", "F" }, Ages = { "young", "adult", "old" },
+        Skins = { "white", "bronze", "dark", "pink", "pale" }, EyeColors = { "black", "mauve", "golden", "yellow", "purple" },
+        HairColors = { "bronze", "white", "grey", "black", "blond" }, HairShapes = { "curly", "wavy", "straight" },
+        EyeShapes = { "slanted", "round", "almond" };
 
-    public static float Smooth(float a, float b, float x) { float t = Math.Clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
-    public static float Lerp(float a, float b, float t) => a + (b - a) * t;
+    public string Sex, Age, Skin, Eyes, Hair, HairShape, EyeShape;
+    public float? Age01;
+    public bool Greying = true;      // hair turns toward grey with the years, as in play
+    public bool Bare;                // only headgear that leaves the hair, the ears and the brow seen (a people's plate)
+    public Headgear? Garb;            // force a headgear (a test)
+    public string Style;             // force a hairstyle (a test)
+    public string Frame;             // "near": head and shoulders, to read a face (a test, a plate)
+    public int Plate;                // > 0: an ethnographic plate, numbered; the composition is fixed, the person is not
+    public string People;            // the name written under a plate
+    public Role? Role;               // a walk of life: what it wears and holds is drawn from its outfit alone
 
-    /// <summary>A bell-shaped draw in -1..1 (the mean of two uniforms), for the proportions of a face.</summary>
-    public static float Z(Rng r) => r.F() + r.F() - 1;
-
-    /// <summary>Distance from a point to a polyline.</summary>
-    public static float DistPoly(float x, float y, (float x, float y)[] pts)
+    public static Look Parse(string spec)
     {
-        float best = float.MaxValue;
-        for (int i = 1; i < pts.Length; i++) best = MathF.Min(best, Seg(x, y, pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y));
-        return best;
-    }
-
-    public static float Seg(float px, float py, float ax, float ay, float bx, float by)
-    {
-        float dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy + 1e-9f;
-        float t = Math.Clamp(((px - ax) * dx + (py - ay) * dy) / len2, 0, 1);
-        float ex = ax + dx * t - px, ey = ay + dy * t - py;
-        return MathF.Sqrt(ex * ex + ey * ey);
-    }
-
-    /// <summary>Points of a quadratic curve.</summary>
-    public static (float x, float y)[] Quad((float x, float y) a, (float x, float y) c, (float x, float y) b, int n = 10)
-    {
-        var p = new (float, float)[n + 1];
-        for (int i = 0; i <= n; i++) { float t = i / (float)n, s = 1 - t; p[i] = (s * s * a.x + 2 * s * t * c.x + t * t * b.x, s * s * a.y + 2 * s * t * c.y + t * t * b.y); }
-        return p;
-    }
-
-    /// <summary>A lighting rig: a key, a rim from behind and what fills the shadows.</summary>
-    public sealed class Rig
-    {
-        public Vector3 Key;
-        public float FillK = 0.3f; public Vector3 Fill;
-        public float KeyK = 1, Amb = 0.22f, Wrap = 0.25f, RimK = 0.6f, SpecK = 0.35f;
-        public Hue KeyHue = Hue.Grey, RimHue = Hue.Purple;
-        public float KeyTint = 0.0f, RimTint = 0.8f;
-        public string Name;
-
-        public static Rig Pick(Rng r, out string name)
+        var l = new Look();
+        if (string.IsNullOrWhiteSpace(spec)) return l;
+        foreach (var kv in spec.Split(',', StringSplitOptions.RemoveEmptyEntries))
         {
-            int k = r.I(0, 100);
-            var g = new Rig();
-            float side = r.Chance(0.5f) ? 1 : -1;
-            if (k < 38) { name = "rembrandt"; g.Key = Vector3.Normalize(new(side * 0.7f, -0.55f, 0.6f)); g.Amb = 0.16f; }
-            else if (k < 54) { name = "split"; g.Key = Vector3.Normalize(new(side * 1.0f, -0.15f, 0.25f)); g.Amb = 0.1f; g.Wrap = 0.1f; }
-            else if (k < 60) { name = "icon"; g.Key = Vector3.Normalize(new(side * 0.15f, -0.3f, 1f)); g.Amb = 0.3f; g.RimK = 0.35f; }
-            else if (k < 68) { name = "under"; g.Key = Vector3.Normalize(new(side * 0.35f, 0.85f, 0.55f)); g.Amb = 0.12f; }
-            else if (k < 79) { name = "butterfly"; g.Key = Vector3.Normalize(new(side * 0.1f, -0.85f, 0.6f)); g.Amb = 0.18f; }
-            else if (k < 92) { name = "candle"; g.Key = Vector3.Normalize(new(side * 0.85f, 0.12f, 0.5f)); g.Amb = 0.07f; g.Wrap = 0.15f; }
-            else { name = "eclipse"; g.Key = Vector3.Normalize(new(side * 0.75f, -0.4f, 0.15f)); g.Amb = 0.14f; g.RimK = 1.1f; g.KeyK = 0.75f; }
-            g.Fill = Vector3.Normalize(new(-g.Key.X, 0.1f, 0.9f));
-            g.FillK = name switch { "split" => 0.2f, "eclipse" => 0.15f, "icon" => 0.15f, "candle" => 0.1f, _ => 0.3f };
-            g.Amb += 0.08f;
-            g.KeyHue = name == "candle" || r.Chance(0.55f) ? Hue.Gold : Hue.Grey;
-            g.KeyTint = name == "candle" ? r.R(0.4f, 0.6f) : g.KeyHue == Hue.Gold ? r.R(0.1f, 0.3f) : 0;
-            g.RimHue = r.Chance(0.7f) ? Hue.Purple : Hue.Gold;
-            g.Name = name;
-            return g;
-        }
-
-        /// <summary>The light of an ethnographic plate (<see cref="Plate"/>): the same for every sitter, from high on
-        /// the side the head turns to, grey, with a soft purple rim.</summary>
-        public static Rig Plate()
-        {
-            var g = new Rig
+            var p = kv.Split('=', 2); string k = p[0].Trim().ToLowerInvariant(), v = p.Length > 1 ? p[1].Trim() : "1";
+            string Of(string[] set) => set.FirstOrDefault(s => s.Equals(v, StringComparison.OrdinalIgnoreCase))
+                                       ?? throw new ArgumentException($"look: {k}={v} is not one of {string.Join("|", set)}");
+            switch (k)
             {
-                Key = Vector3.Normalize(new(-0.7f, -0.5f, 0.6f)), Amb = 0.22f, FillK = 0.25f,
-                KeyHue = Hue.Grey, KeyTint = 0, RimHue = Hue.Purple, RimTint = 0.5f, RimK = 0.5f, Name = "plate",
-            };
-            g.Fill = Vector3.Normalize(new(-g.Key.X, 0.1f, 0.9f));
-            return g;
+                case "sex": l.Sex = Of(Sexes); break;
+                case "age": if (float.TryParse(v, System.Globalization.CultureInfo.InvariantCulture, out var a)) l.Age01 = Math.Clamp(a, 0, 1); else l.Age = Of(Ages); break;
+                case "skin": l.Skin = Of(Skins); break;
+                case "eyes": l.Eyes = Of(EyeColors); break;
+                case "hair": l.Hair = Of(HairColors); break;
+                case "hairshape": l.HairShape = Of(HairShapes); break;
+                case "eyeshape": l.EyeShape = Of(EyeShapes); break;
+                case "greying": l.Greying = v != "0"; break;
+                case "bare": l.Bare = v != "0"; break;
+                case "garb": l.Garb = Enum.Parse<Headgear>(v, true); break;
+                case "frame": l.Frame = v; break;
+                case "role": l.Role = Enum.Parse<Role>(v, true); break;
+                case "style": l.Style = v; break;
+                case "plate": l.Plate = int.TryParse(v, out var pn) ? Math.Max(1, pn) : 1; l.Garb ??= Headgear.Bare; l.Bare = true; break;
+                case "people": l.People = v; break;
+                default: throw new ArgumentException($"look: unknown key {k}");
+            }
         }
-
-        /// <summary>Light on a surface of normal n: diffuse, specular, rim.</summary>
-        public (float diff, float spec, float rim) At(Vector3 n, float shine)
-        {
-            float d = Vector3.Dot(n, Key);
-            float diff = MathF.Max(0, (d + Wrap) / (1 + Wrap)) * KeyK + MathF.Max(0, Vector3.Dot(n, Fill)) * FillK;
-            var h = Vector3.Normalize(Key + new Vector3(0, 0, 1));
-            float spec = MathF.Pow(MathF.Max(0, Vector3.Dot(n, h)), shine) * SpecK;
-            float rim = MathF.Pow(Math.Clamp(1 - n.Z, 0, 1), 2.6f) * RimK;
-            return (diff, spec, rim);
-        }
+        return l;
     }
 
-    /// <summary>
-    /// How gloomy a portrait is, past every picture's own darkness: the mid tones sunk further, the corners
-    /// gone into the dark, no light drawn at full strength, and the gold and the purple a little muted.
-    /// A face is seen in a dim room, not under a lamp. The ceiling sits well under white because the game's
-    /// glow and dither lift a face's whites on screen past what the art holds. Burn is the share of the
-    /// picture let go to white before the rest is stretched: the 3 to 7% the area pictures allow is the whole
-    /// lit side of a face, which then came out one flat value and lost its modelling.
-    /// </summary>
-    public static class Gloom
-    {
-        public const float Darkness = 1f, Vignette = 0.9f, Ceiling = 0.64f, Muted = 0.3f, Burn = 0.01f;
-    }
+    /// <summary>Age on the game's scale (0 about sixteen, 1 past seventy): given, the band's anchor, or the draw.</summary>
+    public float AgeOf(float drawn) => Age01 ?? Age switch { "young" => 0.12f, "adult" => 0.45f, "old" => 0.9f, _ => drawn };
 
-    /// <summary>A face's three planes of light, the lit one at 1: the half-light and the shadow, deep enough
-    /// that the side away from the light falls toward the dark around it.</summary>
-    public const float HalfLight = 0.64f, Shadow = 0.27f;
-
-    public static Converter.Grit Grit(Rng r) => new()
+    // ---- the game's tone tables (Human.SkinTone, HairTone, Sitter.IrisTone): light, gold, purple
+    /// <summary>The skin's light, its hue lit (y, p) and its hue in shadow (sy, sp).</summary>
+    public static (float L, float y, float p, float sy, float sp) SkinTone(string s) => s switch
     {
-        GlitchBands = r.I(0, 3), Corrupt = 0.005f, Scan = 0.9f, Tear = 0.3f, Dropout = 0.012f, BgLevel = 0.32f, Sharpen = Overrides.Sharpen,
-        Darkness = Overrides.Darkness ?? Gloom.Darkness, Vignette = Overrides.Vignette ?? Gloom.Vignette,
-        Ceiling = Overrides.Ceiling ?? Gloom.Ceiling, Muted = Overrides.Muted ?? Gloom.Muted,
-        Burn = Overrides.Burn ?? Gloom.Burn,
+        "white" => (0.78f, 0.22f, 0.0f, 0.0f, 0.28f),
+        "bronze" => (0.6f, 0.78f, 0.0f, 0.62f, 0.12f),
+        "dark" => (0.34f, 0.55f, 0.0f, 0.4f, 0.22f),
+        "pink" => (0.74f, 0.0f, 0.42f, 0.0f, 0.6f),
+        _ => (0.9f, 0.02f, 0.08f, 0.0f, 0.34f),
     };
 
-    // ── Glyph ramps, dark to light. Every glyph is in DejaVu Sans Mono. ──
-    public static readonly string[] Skin = { " ", ".", "·", ":", "-", "=", "+", "*", "%", "#", "@" };
-    public static readonly string[] SkinSoft = { " ", ".", "·", ":", ";", "=", "o", "O", "0", "@" };
-    public static readonly string[] Sclera = { " ", ".", ":", "o", "O", "0" };
-    public static readonly string[] Iris = { " ", ".", "o", "ø", "0", "@", "●" };
-    public static readonly string[] Pupil = { " ", " ", ".", "•" };
-    public static readonly string[] Lip = { " ", ".", ":", "=", "≡", "▒", "▓" };
-    public static readonly string[] Line = { "." };
-    public static readonly string[] Script = { " ", " ", ".", "rnvcx", "aeosuzw", "bdhklft", "ABDEHKMR" };
-    public static readonly string[] Dust = { " ", " ", " ", ".", "·", ":", "∴" };
-    public static readonly string[] Rings = { " ", "·", ":", "∘", "○", "◎", "◉" };
-    public static readonly string[] Rays = { " ", ".", "'", ":", "¦", "|", "‖" };
-    public static readonly string[] Shade = { " ", " ", "░", "▒", "▓", "█" };
-    public static readonly string[] Drape = { " ", ".", ":", "|", "‖", "║" };
-    public static readonly string[] Fur = { " ", ".", ",", "'", "\"", "w", "W", "M" };
-    public static readonly string[] Scale = { " ", ".", "∘", "o", "◦", "°", "O", "◎" };
-    public static readonly string[] Plate = { " ", ".", ":", "▪", "■", "▓", "█" };
-    public static readonly string[] Horn = { " ", ".", ":", "=", "≡", "▒", "▓", "█" };
+    public static (float L, float y, float p) HairTone(string h, float grey)
+    {
+        var (L, y, p) = h switch
+        {
+            "black" => (0.1f, 0.0f, 0.22f),
+            "bronze" => (0.45f, 0.9f, 0.0f),
+            "blond" => (0.76f, 0.62f, 0.0f),
+            "white" => (0.9f, 0.0f, 0.06f),
+            _ => (0.52f, 0.0f, 0.0f),
+        };
+        if (grey > 0) { L += (0.62f + 0.25f * grey - L) * grey; y *= 1 - grey; p *= 1 - grey * 0.7f; }
+        return (L, y, p);
+    }
+
+    public static (float L, float y, float p) IrisTone(string e) => e switch
+    {
+        "black" => (0.1f, 0f, 0.12f),
+        "mauve" => (0.55f, 0f, 0.5f),
+        "golden" => (0.6f, 0.95f, 0f),
+        "yellow" => (0.85f, 0.75f, 0f),
+        _ => (0.5f, 0f, 1f),
+    };
+
+    /// <summary>A hue's family: what a robe must not share with the hair and the skin to keep them apart.</summary>
+    public static int Family(float y, float p) => y > 0.3f ? 1 : p > 0.15f ? 2 : 0;     // gold, purple, grey
 }

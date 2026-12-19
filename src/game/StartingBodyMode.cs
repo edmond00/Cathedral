@@ -14,12 +14,16 @@ namespace Cathedral.Game;
 /// <para>Applied when creation is accepted, in two halves around the derivations that read the
 /// scores: <see cref="ApplyOrgans"/> before memory and humor queues are rebuilt from them, and
 /// <see cref="ApplyHumors"/> after, since rebuilding the queues would overwrite whatever was put in
-/// them. Both inert when their flag was not passed.</para>
+/// them. Both inert when their flag was not passed. The organs are also set the moment the
+/// protagonist is built (in its constructor, before the name is drawn, so the name is for the sex the
+/// flag sets), before anything is handed out (<c>--weapons</c>, <c>--grant-item</c> place what they
+/// give by the arms), since the body the creation screen opens on stands at 0
+/// (<see cref="Protagonist.OpenBody"/>). A species chosen over the sky opens the body again, bare.</para>
 /// </summary>
 public static class StartingBodyMode
 {
     /// <summary>Sets organ part scores: by part id, organ id or body part id (every part under it), or "all".</summary>
-    public static void ApplyOrgans(PartyMember member)
+    public static void ApplyOrgans(PartyMember member, bool announce = true)
     {
         var spec = Config.Debug.Organs;
         if (spec == null) return;
@@ -39,6 +43,7 @@ public static class StartingBodyMode
             foreach (var p in parts) p.Score = Math.Clamp(score, 0, p.MaxScore);
         }
 
+        if (!announce) return;
         Console.WriteLine($"*** --organs: {string.Join(", ", spec.Select(s => $"{s.Target}={s.Score}"))} ***");
         if (unknown.Count > 0)
             Console.Error.WriteLine($"*** --organs: no organ or organ part named {string.Join(", ", unknown)}. "

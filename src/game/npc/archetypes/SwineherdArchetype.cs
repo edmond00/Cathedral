@@ -1,6 +1,7 @@
 using Cathedral.Game.Dialogue.Tree;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Items;
+using Cathedral.Game.Npc.Trade;
 
 namespace Cathedral.Game.Npc.Archetypes;
 
@@ -12,7 +13,7 @@ public class SwineherdArchetype : PeasantArchetype
     /// <summary>What asking this person about their work teaches.</summary>
     public override string TradeModusMentisId => "husbandry";
     public override ItemTag? SellTag => ItemTag.Meat;
-    public override ItemTag? BuyTag  => ItemTag.Crop;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Produce, TradeMaterial.Grain };
     public override int    ModiMentisCount => 6;
 
     /// <summary>A swineherd answers to the reeve in a village and to the farmer on a farm.</summary>

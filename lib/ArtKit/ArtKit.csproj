@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The picture kits — the area pictures (src/game/art/area) and the portraits (src/game/art/portrait) —
+    compiled as a library of their own so they are ALWAYS optimised, Debug or not.
+
+    A portrait is a 640x640 ray-marched bust put through a film and a glyph fit: about four seconds
+    optimised on four cores, and four times that unoptimised. A Debug build of the game (`dotnet run`,
+    every test script) drew a face in twenty-five seconds; the scene pictures paid the same factor.
+    Nothing in either kit needs a debugger, and both are self-contained (tools/area_art and
+    tools/portrait_art compile them with nothing else), so they are built here with Optimize on and
+    the game references the result. The game's own code that uses them (AreaPictures, PortraitPictures,
+    the audits) stays in the game; InternalsVisibleTo lets it reach the kits' internal types as before.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Optimize>true</Optimize>
+    <RootNamespace>Cathedral.Game.AreaArt</RootNamespace>
+    <AssemblyName>Cathedral.ArtKit</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/game/art/area/**/*.cs" />
+    <Compile Include="../../src/game/art/portrait/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Cathedral" />
+    <InternalsVisibleTo Include="ProscribedPalimpsest" />
+  </ItemGroup>
+</Project>

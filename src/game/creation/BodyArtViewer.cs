@@ -36,13 +36,16 @@ public class BodyArtViewer
     private const int HealBarWidth = 10;
 
     // ── Creation point budget ─────────────────────────────────────
-    /// <summary>The one budget of a protagonist of no people (no world published): the whole body's.</summary>
-    public const int PointBudget = 25;
+    /// <summary>
+    /// The one budget of a protagonist of no people (no world published): the whole body's, counted
+    /// from 0 as a people's pools are (<see cref="Peoples.TotalPoints"/>).
+    /// </summary>
+    public static int PointBudget => Peoples.TotalPoints;
 
     /// <summary>
     /// The pools the creation screen spends, one per region of the body (<see cref="People.Pools"/>):
-    /// a point raised in a region comes out of that region's pool, and a point lowered goes back to
-    /// it. Null: one budget for the whole body (<see cref="PointBudget"/>).
+    /// every point of every organ there comes out of that region's pool, the first one too, and a point
+    /// lowered goes back to it. Null: one budget for the whole body (<see cref="PointBudget"/>).
     /// </summary>
     public IReadOnlyList<int>? RegionPools { get; set; }
 
@@ -1622,6 +1625,21 @@ public class BodyArtViewer
             organPart.Score++;             // spend one point
     }
 
+    /// <summary>
+    /// Deals every point still left, one at a time, each to an organ part drawn uniformly among those
+    /// below their full score whose pool has a point left. Points already placed stay where they are.
+    /// </summary>
+    public void FillRandomly(Random rng)
+    {
+        var parts = _protagonist.BodyParts.SelectMany(bp => bp.Organs).SelectMany(o => o.Parts).ToList();
+        while (true)
+        {
+            var open = parts.Where(p => p.Score < p.MaxScore && RemainingFor(p) > 0).ToList();
+            if (open.Count == 0) return;
+            open[rng.Next(open.Count)].Score++;
+        }
+    }
+
     // ═══════════════════════════════════════════════════════════════
     // Utility
     // ═══════════════════════════════════════════════════════════════
@@ -1636,27 +1654,22 @@ public class BodyArtViewer
     }
 
     /// <summary>
-    /// Points remaining in the creation budget (each organ starts at 1; budget covers extras): with
-    /// region pools, what every region has left together.
+    /// Points remaining in the creation budget, every point of every organ counted from 0: with region
+    /// pools, what every region has left together.
     /// </summary>
     public int GetRemainingPoints()
     {
         if (RegionPools != null)
             return _protagonist.BodyParts.Where(bp => Peoples.RegionIndex(bp) >= 0).Sum(GetRemainingPoints);
-        int organCount = _protagonist.BodyParts
-            .SelectMany(bp => bp.Organs)
-            .SelectMany(o => o.Parts)
-            .Count();
-        return PointBudget - (GetTotalScore() - organCount);
+        return PointBudget - GetTotalScore();
     }
 
-    /// <summary>What region <paramref name="bp"/>'s pool has left: its pool less what its organs hold above 1.</summary>
+    /// <summary>What region <paramref name="bp"/>'s pool has left: its pool less what its organs hold.</summary>
     public int GetRemainingPoints(BodyPart bp)
     {
         int r = Peoples.RegionIndex(bp);
         if (RegionPools == null || r < 0) return GetRemainingPoints();
-        var parts = bp.Organs.SelectMany(o => o.Parts).ToList();
-        return RegionPools[r] - (parts.Sum(p => p.Score) - parts.Count);
+        return RegionPools[r] - bp.Organs.SelectMany(o => o.Parts).Sum(p => p.Score);
     }
 
     // What the pool a raise of this part would come out of has left.

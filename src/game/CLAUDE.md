@@ -162,10 +162,23 @@ hold and every `is HumanSpecies` test are the same — and a `People` rides besi
   besides sex and age (skin, eye colour, hair colour, hair shape, eye shape). The pools are organ
   points, one per region of the body (`Peoples.Regions`: encephalon, visage, trunk, upper limbs,
   lower limbs), and keep three rules, which `Peoples.Fault` states and `--portrait-art-audit` checks on
-  every people of a spread of worlds: they add up to what raising every organ from 1 to 2 costs
-  (`TotalPoints`), each holds at least one point, and none holds more than one short of raising every
-  organ of its region to its full score (`MaxPool`). A people is good at something by being worse at
-  something else.
+  every people of a spread of worlds: they add up to `TotalPoints` (50, of the 93 the whole body
+  can hold), each holds at least one point, and none holds more than one short of every
+  organ of its region at its full score (`MaxPool`). A people is good at something by being worse at
+  something else. **Every point is counted from 0, the first one too**: they used to be counted above
+  a first point every organ had for nothing (28, a region at least one point over its organs), and the
+  developer asked for a pool that may be too short to give each organ of its region a first point.
+  **The points are dealt by capacity** (`DrawPools`: a region drawn in proportion to its leaning times
+  every organ of it at its full score), so each region expects the same share of what it can hold, about
+  54%. They were 56 (2 a part) dealt by the count of parts, and the limbs, whose organs top out at 2 and
+  3, expected 8 against a cap of 9: one people in two had each limb pool full (9/9), which the developer
+  noticed, and asked for less, dealt by capacity, after plotting the distributions. A limb is now full in
+  about one people in eight. **About one people in three is short somewhere** (the audit reports 138 of
+  390, most in a limb): how lopsided a people may be is `Peoples.LeanFloor` (0.7), the least a region's
+  leaning is as a share of the most before it is squared. At 0.15 with 56 points by parts it was 278 of
+  390, at 0.48 107. **The world's stream gives the pools what it always gave** (the leanings, and 23
+  points, one draw a point) and the rest come from `peoples-points` (`DrawPools`): drawing more from `peoples` would have given every
+  people after the first another look, name and accent, and every person of every place another name.
 - **Where they live is coherent the way the climate is** (`PeopleGeography.Build`): each people has a
   Perlin field of its own over the sphere, read as the mean over a region's land cells and blended
   three times, half and half, with the neighbouring regions' (`SmoothingPasses`); a region is peopled
@@ -187,14 +200,24 @@ hold and every `is HumanSpecies` test are the same — and a `People` rides besi
 
 **The species is chosen over the sky.** CONFIRM on a moon no longer starts the run: it opens a box
 of that world's peoples over the sky (`SpeciesSelectionRenderer`), each with its name, its look, its
-five pools and a sample face (`PortraitPictures.SampleReady`, drawn off the main thread). **Every
-sample is drawn as an ethnographic plate** (`src/game/art/portrait/Plate.cs`, `Sitters.Draw(…, plate)`):
-the one composition for every people, so the box reads as the pages of one atlas and only the faces
-differ — head and shoulders square in a ruled window on an engraved ground (`Backdrop.Kind.Engraved`,
-never drawn at random), turned the same way under the same light (`Look.Rig.Plate`), `PL. <n>` over
-the window and the people's name under it. The seed's own frame, ground, light, shot, lean, strange
-touches and inverted cells are put aside; the person (cast, build, hair, small wrongnesses) stays.
-`PA_PLATE=<name>` draws plates in `tools/portrait_art`. CANCEL and
+five pools and a sample face (`PortraitPictures.ShowSample`, drawn off the main thread). **The samples are
+drawn one at a time**, never two at once, since they are never shown together: one lane (`Enqueue`, `Lane`),
+and only the people looked at is drawn, after the one being drawn if any: none is drawn ahead, since a face
+is drawn each time it is shown. A sample is filmed only while it is looked at (`Job.Record`, asked before
+each frame through the recorder's `Filming`), so one left stops. A conversation's faces are not on the lane:
+they are drawn side by side (`Show`, `Warm`). **Every
+sample is drawn as an ethnographic plate** (`Plate`, `Sitters.Draw(…, plate)`): the one composition
+for every people, so the box reads as the pages of one atlas and only the faces differ — further
+back, more of the torso, bare-headed and plainly dressed, nothing in the hands, square to the
+camera under the same light, `PL. <n>` and the people's name on it, and **measured** as an
+anthropometric plate is (`Hollow.PlateMeasures`, the developer's ask): discreet white marks on the ground,
+never on the figure — a ruler down the left side, a bracket beside the head from the crown to the chin with
+dotted leaders, and callipers closing on the face at the eyes and on the shoulders at their breadth, read off
+the figure as it was cut, so what is measured is each people's own proportions. Each mark has its figure beside
+it, in centimetres at a made-up 0.82 a cell (the ruler every sixteen rows, the head's height, the two breadths),
+written whole where it fits on the ground or not at all. The seed's garb, pose and
+jewels are put aside; the person (face, build, hair) stays. `tools/portrait_art -- plate` draws
+plates. CANCEL and
 Escape close the box and leave the moon chosen; CONFIRM there is what calls `StartNewRun` and then
 `Protagonist.BecomeOf(people)`. **`--seed` skips both screens**, as before: the protagonist is then
 one of the people most of the country they wake in are (`WorldPeoples.MostCommonAt`, set in the
@@ -205,97 +228,114 @@ one of the people most of the country they wake in are (`WorldPeoples.MostCommon
 - **Anatomy**: the organs, with **no global pool** — the points are the people's five pools, a
   region's header saying what its pool has left, and a raise is refused when its region's pool is
   empty whatever the others hold (`BodyArtViewer.RegionPools`). The name is no longer chosen here.
+  **The body opens with every organ at 0** (`Protagonist.OpenBody`, from the constructor and
+  `BecomeOf`) and every pool whole: the player places all 50 points (the developer's ask; a region
+  that could give each organ a first point used to open with it given). With no people (the audits'
+  protagonists) it opens at 1, as it always did. A body at 0 reads as female (genitories), so
+  `run_tests.sh` passes `--organs all=1` ahead of every script's flags (a second `--organs` goes over
+  the first), and **the constructor applies `--organs` between opening the body and drawing the name**:
+  the name is drawn for the sex the flag sets, which kept seed 42's "Cynewulph Fairbourne" that seven
+  scripts name, and `--weapons` and `--grant-item`, which hand things out before creation, are placed
+  by arms that have a score. It is applied again at acceptance. `BecomeOf` opens the body again, bare,
+  so a species chosen over the sky shows the creation screen as a player sees it.
+  **RANDOM** (the footer, over BACK and CONTINUE) deals every point still left, one at a time, to an
+  organ part drawn uniformly among those under their full score whose pool has a point left
+  (`BodyArtViewer.FillRandomly`, the `creation-random` stream); with nothing left it opens the body
+  again and deals it all anew. **BACK** lets the run go unplayed (`BackFromCreation`): the peoples box
+  of the same moon reopens with the same people chosen, or the main menu under `--seed`. The save was
+  already erased by `StartNewRun`, so Continue greys out; and the next `StartNewRun` spends no demo
+  run (`_unplayedRun`), since going back a screen must not cost one.
 - **Portrait**: the face and the name, and two buttons only, NEW NAME and NEW PORTRAIT. The name is
   drawn in the people's way and for the sex the genitories set on the step before. The face is
-  `PortraitPictures.For(member)`: the kit in `src/game/art/portrait/` (moved in from
-  `tools/portrait_art/`, which still builds the gallery from it), seeded from
+  `PortraitPictures.Show(member)`: the kit in `src/game/art/portrait/` (`tools/portrait_art/`
+  builds the gallery from it), seeded from
   `PartyMember.PortraitSeed`, 80x80 in the half cells of a 40x40 room. NEW PORTRAIT draws a new seed
-  from the `protagonist-portrait` stream. CONTINUE stands under the two buttons on this step (in the
-  footer on the anatomy step), the three one group under the face.
-- **Every face is gloomy** (`Look.Gloom`, read into the portrait's `Converter.Grit`): darker than the
-  area pictures (`Grit.Darkness` 1 against the shared 0.5), its corners further into the dark
-  (`Vignette`), no light above `Ceiling` (0.64 — the game's glow and dither lift a face's whites well
-  past what the art holds, so the art is drawn under it), the gold and the purple muted a third, and the
-  face's shadow plane deeper (`Look.HalfLight`, `Look.Shadow`). Beasts too. `PA_DARK`, `PA_VIG`,
-  `PA_CEIL`, `PA_MUTE`, `PA_BURN` try another level in `tools/portrait_art`.
-- **A face is modelled, not only cut into planes** (`Sitter`'s `Relief`): the three planes alone read
-  as a flat drawing, and a frontal light left one plane and nothing else. Within each plane the head
-  still turns — what faces the key (in the shadow, the fill) keeps its value, what turns from it and
-  from the eye sinks, the normal taken off the head's rings — and the hollows hold a little dark under
-  any light: the temples, under the cheekbone, the corners of the mouth, beside the chin. The neck and
-  the chest darken toward their sides, the throat under the jaw, the brow under the hair and the cheek
-  beside a curtain of it, for every light and more from above. **The relief needed the converter's
-  white point moved**: its auto-levels let the top 3–7% of a picture burn to white, which in a portrait
-  is the whole lit side of the face, so all of it came out one value; a portrait lets 1% burn
-  (`Look.Gloom.Burn`, `Converter.Grit.Burn`; the area pictures keep theirs).
-- **No shot cuts the head down to a feature.** `Shot.Extreme` (1.7–1.95 times) is never drawn from a
-  seed — a face cut to an eye and a mouth was not read as a face — and `Close` is 1.1–1.22 times; the
-  draws that made an extreme close-up make a close shot, so no other seed's face moved. A close shot
-  stands behind no parapet (it takes a vine border): the ledge rose to its mouth. `tools/portrait_art`
-  can still force either.
-- **A face must read at a glance** (`Legibility`, `Overrides.Legible`; every part on by default, and
-  `PA_LEGIBLE=pose,halo,eyes,expose|none` in `tools/portrait_art` draws without some). Four parts, each
-  answering one way a seed made a confusing picture:
-  - **Pose**: no near profile and no speck of a figure. The yaw drawn (0.18–0.62) is pressed into
-    0.1–0.4, the body turns at most 0.3, the lean is halved, and a distant or half figure is drawn
-    larger (`ShotK` 0.68–0.76 and 0.82–0.90). Not on a plate, which has its own pose.
-  - **Halo**: the ground is parted from the figure: darkened behind its lit side, lifted behind its
-    dark side, within a reach of its edge (`Sitters.Halo`, a counterchange).
-  - **Eyes**: brighter whites, a darker rim to the iris, brighter teeth, and the glints, the eyes and
-    the teeth spared the gloom's darkness and ceiling (`Canvas.Keep`, read by `Converter.Convert`;
-    null for every area picture).
-  - **Expose**: the face is exposed for itself (its 85th percentile of light brought to 0.8, a gain of
-    1 to 2.6), the ground taking a third of the gain, the lights rolled off.
-- **No head floats.** The neck is lit as the face is: its lit side is taken in the body's own frame
-  (`lsBody`), the head's in the head's (`lsHead`) — a near-frontal light and a turned body or head
-  otherwise put the whole neck, or the whole face, in its shadow plane. The chest's fade toward the
-  foot of the picture applies only when the foot is below the shoulders (in a close shot it ran
-  backwards and took the neck down to a third), the neck's shadow plane is shallower than a face's
-  (`NeckShadow`), and the jaw's shadow takes only the top of the throat.
-- **No jaw much wider than the head over it.** The rows under the cheekbone are capped at 1.05 times the
-  wider of the skull and the cheekbones, and grow past it at a quarter (`HeadRings`): a pear on a stout
-  sitter had a jaw half as wide again as its skull. A fat face takes its fat on the cheeks as much as on
-  the jaw, and its second chin is never wider than the jaw over it.
-- **No face drawn out to a point.** A head is at most `Shape.MaxLength` (1.55) times as long, crown to chin,
-  as its skull is wide, and grows past it at three tenths; only the face is shortened, never the skull. The
-  long, narrow, heart, diamond and wedge casts were toned down beside it (a narrow face at the end of its
-  spread was more than twice as long as wide), and under the mouth a face keeps 0.44 of the jaw's width,
-  0.28 at the chin (`HeadRings`), so a heart or a diamond no longer narrows to a V.
-- **Every face has a nose.** Under a side light the nose took the face's planes and was lost in the cheeks.
-  It now has two sides of its own: the one toward the light is lit wherever the face's shadow falls, the
-  other is darker than before, a soft edge parts the lit side from the cheek, its underside is shaded under
-  any light not from below, and its nostrils are larger and darker.
-- **Every eye has its contour.** An eye is a few cells wide and two or three high, and the brow, the crease
-  and the lid lie within three rows of each other in the socket's shadow: a lid line under a cell wide was
-  averaged into it, and an eye read as a dark smudge with a speck of white. Legible (`Legibility.Eyes`), an
-  eye light round the open eye gives back the light the socket took (`EyeLit`, 0.72 of the skin's light), and
-  round the eye on the side in shadow brings the skin up to half its light and out of the shadow's purple
-  (`EyeFill`, 0.5: at 0.36 the far eye was still lost, at 0.62 it glowed). The upper lid is then a cell wide,
-  heavier at the outer corner and run on a little past it, for both eyes (the right eye had its heavy end at
-  the inner corner); the lower lid runs nearly corner to corner and lighter; the crease is fainter.
-- **The frame is always behind the sitter, and the ground recedes.** A frame used to be painted over the
-  figure, and an arch, a legend or a parapet cut into the head or the face. It is now drawn and then given
-  back wherever the figure stands (`Frames.Behind`: the figure's pixels restored, and its glyphs, where the
-  cell is half figure or held a figure's stamp before the frame was drawn), and what is left of it is a little
-  darker and its gold and purple muted (`Frames.Dim` 0.88, `Mute` 0.7, `GlyphDim` 0.88). The ground then sinks
-  under the figure (`Sitters.Recede`: `GroundDim` 0.9 of its light, `GroundMute` 0.85 of its tint; not on a
-  plate), and so does a beast's. Both come after the halo, which once erased the frame beside the head; at
-  `Dim` 0.68 the gloom's gamma doubled the dimming and the frames were lost.
-- **A face is cut in characters, not in squares** (`Letters`, `Canvas.Letter`). The shared converter picks a
-  glyph by its light alone, and on a face that is the block ramp: a portrait read as pixel art, a face of
-  coloured squares. Each cell of the figure is read off its 4x4 subpixels and its part (skin, hair, eye;
-  `Part`) and drawn as what it is: on the silhouette an edge (`_ - ‾ ( ) | / \`, by where the figure lies in
-  the cell and how much of it), across a band a line (`- | / \`), across a step in the light the edge of the
-  step, and otherwise a tone from the part's own ramp (skin `. · : ; = + * x o e %`, hair `' , ; ! i l | 1 I % # @`,
-  eyes `. : o O 0`). A line or a step is taken only when it is coherent (the band's sign on both middle rows,
-  the lit and dark halves apart), or the grain scattered strokes through the face. A character covers a third
-  of its cell at most, so the face was drawn dark; the cell is given a ground of its own light under the
-  character (`Letters.Ground` 0.4, curved by 1.3), and the gloom spares that ground in proportion to the
-  figure in the cell (`Canvas.Hold`, read by `Converter.Darken`). Beasts too, by their materials. The ground,
-  the frame and every area and mind picture keep the converter's own choice (`Letter` is null for them), and so
-  does a cell a stamp takes (a strand of hair, a tooth): it took the letter's light ground under its own glyph
-  and the hair came out in grey squares.
-  `PA_OFF=letters` draws the blocks in `tools/portrait_art`.
+  from the `protagonist-portrait` stream. BACK and CONTINUE stand under the two buttons on this step
+  (in the footer on the anatomy step), the four one group under the face; BACK returns to the anatomy
+  step with the organs as they were left.
+- **A face is a sculpture, filmed and cut in characters** (`src/game/art/portrait/`, namespace
+  `Cathedral.Game.PortraitArt`, beasts in `.Bestiary`). Three stages, the same for a person and a beast:
+  - **The bust** (`Gen.Make`, `Bust`, `Kit`, `Sdf`; beasts `BK.Make`, `BeastAnat`): a signed distance
+    field of a head, a neck, a torso, arms and hands in a pose taken from medieval painting, with its
+    garb, collar, jewel and what the hands hold, all drawn from the seed. The argument values the game
+    passes (`HumanArgs`: sex, age, skin, eyes, hair colour and shape, eye shape) model the head as well
+    as tint it: a slanted, almond or round eye is a different lid, a curly head of hair a different
+    volume. `Gen.Given` is the look the bust is asked for, `[ThreadStatic]` because two faces are
+    drawn at once, and kept on the `Bust` (`Given`) for the later stages. **A woman is drawn as one at
+    eighty characters**: her build and nose are drawn from weights of her own (more fine and plain faces,
+    small and straight noses), her jaw, chin, brow ridge and face are smaller (`Face2a`), her nose finer and
+    her mouth fuller (after `Face2b`), her neck slimmer, and her hair mostly long, braided or netted
+    (`Garb3`): a bun or a crop seen from the front read as a man's. **Long hair falls in front of her
+    shoulders** (`Bust.FrontLocks`: two locks from the temples, past the ears, onto the breast, kept off the
+    cheek), where a man's falls behind him: the hair framing the face to the shoulders is what says a woman.
+    **What she wears on her head leans her way** (`Wardrobe.Lean`, over her role's weights): less often what
+    hides the hair and reads as a man's (a helm, a kettle hat, a skullcap, a cap, a brim, a coif, a hood),
+    more often a veil, a wimple, a barbette, a hennin, a kerchief, a circlet, a **chaplet** (`Headgear.Chaplet`,
+    `Kit.Chaplet`: a wreath of leaves on the hair let down, a woman's only, in every role but the soldier's)
+    or nothing. `tools/portrait_art`'s `garb=` asks for one headgear. A plate is bare-headed whatever the seed
+    (`Garb3` forces `Headgear.Bare` for it, `Draw.LookOf` asks for it).
+  - **The render** (`Renderer.Run`, `BeastRender.Run`): ray-marched at 640x640 over
+    `ProcessorCount - 1` threads (`Kit640.Options`), with a segmentation map (skin, hair, eye, pupil,
+    lip, teeth, cloth, metal, ground: `Seg`) and the face's features located (eyes, pupils, mouth, nose).
+  - **The film** (`Film.Expose`, `Film.Push3`) and **the hollow cut** (`Hollow.Make`, `BeastHollow.Make`,
+    `Cut`): exposed as film pushed three stops (grain, halation, crushed blacks), then cut into 80x80
+    half cells by glyph shape (`Cut.Fit` against `GlyphMasks`, the masks of the game's own atlas, baked in),
+    and coloured by the segmentation: skin, hair and eyes take their argument's colour within the three
+    hues, a hair's glyphs follow its shape, the pupils and teeth are lit past the gloom, and a woman's lips
+    and hair are lifted as a jewel is. `Cut.ToArt` makes the `Art` every screen draws.
+- **What a person wears and holds fits their walk of life** (`Wardrobe`, `Role`). A named NPC's
+  portrait is drawn for their `SocialCategory` (`NamedNpcArchetype.SocialOf(ArchetypeId)`, read by
+  reflection over the archetypes; `PortraitPictures.RoleOf`): each of the eight roles (`Role` keeps
+  the order of `SocialCategory`) has an `Outfit` — weights over headgear (`Headgear`), pose
+  (`Gesture`), collar (`Neckline`) and jewel (`Trinket`), a chance of a tonsure and of an eye patch —
+  and the seed draws inside it (`Wardrobe.Mask`): a soldier under a kettle hat or a helm with a spear or
+  a sword and a gorget, a priest tonsured or mitred, praying, blessing or holding a candle, a cross at
+  the throat or on the staff, a peasant in a hood or a kerchief with a hammer or a bowl, a pauper hooded
+  or bareheaded holding out a bowl. What is
+  absent from a role is never drawn for it. A few are by sex (`Wardrobe.Fits`: a veil, a hennin, a wimple, a chaplet
+  or a barbette only on a woman, a mitre only on a man). The protagonist, a companion recruited from no
+  archetype, and the plates have no role and draw from everything. `--portrait-art-audit` counts each
+  role's wardrobe and fails one under `MinHeadgear` 6, `MinPoses` 9, `MinCollars` 3 or `MinTrinkets` 3, or a
+  `SocialCategory` with no `Role`: **a new category needs an outfit**.
+  `NamedNpcArchetype.Spawn` sets `EnemyCombatant.ArchetypeId`, which it never used to; it is saved with a
+  recruited companion as before.
+- **A face is seen being made** (`Loading.cs`). The render can hand out its intermediate state
+  (`Recorder`, `Snap`): the clay as it is marched band by band, then the shadow pass, then the paint, each
+  put through the same film and cut (`Loading.Frame`, a scan line at the band being worked) and published
+  no oftener than every 150 ms of render time. Only the picture is taken on the render's time (its clock
+  stops for it); the frame is filmed and cut on a thread of its own while the render goes on, one at a
+  time, a chance that comes while one is being made passing (`Recorder.Finish` waits for the last, so no
+  frame comes after the portrait). The recorded render is the same arithmetic as the plain one and **the
+  final picture is the same either way**; `--portrait-art-audit` films a soldier and a wolf and checks
+  it. `tools/portrait_art -- frames` writes them.
+- **A face being made is heard** (`PortraitPictures.Pulse`, asked every tick by
+  `LocationTravelGameController.UpdatePortraitSound`): while a face a screen shows is still forming, the
+  brown-noise wash a model call is heard under plays (`AmbianceEngine.SetPortraitWash`, a stream of its own
+  beside the filter's, since a face forms over screens whose filter is somebody else's, and silent while the
+  filter's own wash plays), and each new frame ticks with the hover's sound (`SoundEffectType.HoverTick`:
+  the sound without the hover's dither pulse, which every 150 ms would keep the screen pulsing). On screen is
+  asked of the screens themselves: a face counts while one asks for it every frame (`Show`, `ShowSample`;
+  `Warm` sets faces drawing without showing them). A face drawn whole at once makes no sound, so nothing is
+  heard under `--cli` without `--portrait-frames`. The log says `[portrait-art] a face forms: wash on` and
+  `faces formed: wash off, <n> frame ticks`; `inspect music` ends on `portrait-wash=yes|no`.
+- **A face costs about a second and a half on four cores** (640x640 on three threads; a beast about 1.2 s),
+  filmed about 2.2 s, which is why it is never drawn on the main thread and why it is filmed. It took 3.7 s
+  (5.5 s filmed) before three economies, each leaving the picture as it was but for a few glyphs in a
+  hundred: **the march starts where blocks of rays found nothing** (`Renderer.StartDepths`: blocks of 16, 4
+  and 2 pixels marched along their middle by the distance less the block's half diagonal, safe for every ray
+  in the block because the camera is orthographic; a pixel then takes a few steps, not eighteen; the beasts
+  too); **the shadow and the occlusion are made at every other pixel** (`Renderer.Sparse`, the pixels between
+  filled from four neighbours that agree and lie on the same surface, made exactly where not); and **a
+  normal is four samples, not six** (`Renderer.Normal`). `tools/portrait_art -- profile <spec|kind>` prints
+  what each stage costs. A frame is some 70 ms (the film's seven noise fields are made once for the whole
+  animation, `Stock`, and the grain's are turned each frame). **Under `--cli` a face is not filmed**
+  (`PortraitPictures.Films`), as every picture there is shown whole; `--portrait-frames` films it.
+- **The kits are always optimised** (`lib/ArtKit/ArtKit.csproj`): `src/game/art/area/` and
+  `src/game/art/portrait/` are built as a library of their own with `Optimize` on, and the game references it
+  (its csproj removes both folders from its own compile). Unoptimised, a face took twenty-five seconds in a
+  Debug build. Both kits must stay self-contained — nothing in them may use a game type, or the library will
+  not build; the game's own code that uses them (`AreaPictures`, `PortraitPictures`, the audits) stays in the
+  game and reaches their internal types through `InternalsVisibleTo`.
 
 **The save keeps the people's index and the portrait seed** (`MemberDto.PeopleIndex`,
 `PortraitSeed`; `SaveGame.CurrentVersion` 13). The people itself is never saved: `RestoreMember`
@@ -304,17 +344,29 @@ does not have is corruption, refused like any other.
 
 **The Semblance tab** (`SemblanceMenuRenderer`, first of the protagonist screen's tabs and the one it
 opens on; S from any phase the menu opens over but a fight) shows the selected member's face in a
-double frame and the general figures beside it: people and anatomy, sex (humans only), age and years
-left, health and wounds, weight, vital heat, black bile, beauty, noetic points, minds and organs, and
+double frame and the general figures beside it: people and anatomy, sex (humans only), age and days
+left (in days: the lore has no year, and its round is not the same length on every world; a human's
+species is their people's name alone), health and wounds, weight, vital heat, black bile, beauty, noetic points, minds and organs, and
 under the face the people's look. A beast's face is `Beasts.Draw` of its kind. `inspect semblance`
 reads `semblance member= face=shown|pending portrait= people=`, then one `semblance <figure>=` line
 each; `cli/system/semblance.cli`.
 
 **A face is drawn off the main thread, and every screen that shows one asks without waiting**
-(`PortraitPictures.Ready`, null until done, the work started on the first ask; `Warm` for a list).
-The screen draws "a face forms…" in its place and redraws when it is ready, and the CLI's `wait`
-holds until every face on screen is drawn (`CliIsIdle`: the species box, the portrait step, the
-Semblance tab, the conversation's two faces).
+(`PortraitPictures.Show`, the work started on the first ask). It answers a `Face`: the latest
+loading frame, or the finished picture (`Done`), and a `Version` that moves with each frame, so a
+screen that does not repaint every frame (the Semblance tab, the portrait step) redraws when it
+changes. **Faces shown together are drawn together**: each is a task of its own, each render spread
+over the cores, so a conversation's two faces both form at once rather than one after the other
+(`Warm` starts a list). `Ready` is the finished picture or null; `For` draws and waits, with no
+frames, for what cannot wait. **A face is drawn each time it is shown, never kept** (the developer's ask):
+a screen asks for it every frame it is open, done or not, and a finished face no screen has asked for in a
+second (`ForgetMs`; one set drawing by `Warm` and never shown, in twenty) is forgotten by `Sweep`, which
+`Pulse` runs every tick, so the next screen to show it draws it again from the start, its making seen and
+heard: the Semblance tab opened again, another conversation, another people looked at and back. While it
+is open the same drawing is kept, by the look, seed and role. Each drawing's `Version` starts apart from
+every other's, so a screen never takes a new face for the old one. Before the first frame the screen draws "a face forms…". The CLI's `wait` holds until every face
+on screen is finished (`CliIsIdle`: the species box, the portrait step, the Semblance tab, the
+conversation's two faces).
 
 ### Testing it
 
@@ -1167,7 +1219,7 @@ anything about the world — the scene is the truth and the trees are an account
    another.
 5. Dead people lose their trees (their waiting acts withdrawn from the ledger).
 6. Waiting acts of the played member that the element no longer affords become `Lapsed`.
-7. `AdoptCorpses`, `AdoptArrivals` — below.
+7. `NoticeCorpses`, `NoticeArrivals` — below.
 
 It runs after every outcome (`CommitOutcomeResult`), every change of hour (`ApplyTimePeriod`), every
 free walk (`WalkTo`), every switch of member, and from `Update` whenever the roster changed under
@@ -1177,11 +1229,40 @@ displaced in the scene and stood on no card — a confrontation with nobody on t
 
 **What used to open a text is now what the map shows.** The corpse opener, the threat opener and
 the "came to look" arrival each wrote a block at the head of the next phase. There is no next
-phase. A body made in front of a member is rooted on their map already observed (`AdoptCorpses`,
-draining `Scene.PendingCorpseObservations`, for every member standing where it fell, with a `Note`
-in place of a text — nobody has to look for what they have just killed, and no mind is counted in
-a roll made on it). Somebody who heard an act go wrong and walked in is rooted the same way
-(`AdoptArrivals`, with `NeutralNarration.ArrivalEnemyCaution` or `ArrivalWitnessNotice`).
+phase. What comes into a place while a member stands in it is **looked at for nothing**, below.
+
+**What comes in is looked at once, free, by the mind on its symbol**
+(`NarrativeController.Appearances.cs`). Four things come in: a body that has just fallen
+(`NoticeCorpses`, draining `Scene.PendingCorpseObservations`), somebody who heard an act go wrong and
+walked in and a householder who came in at night and found a member waiting (`NoticeArrivals`,
+draining `Scene.PendingArrivalObservations` — both come through `Scene.DrawNpcTo`), and somebody the
+turn of the hour brings into an area a member stands in (`NoticeComers`, from `ApplyTimePeriod`:
+there at the new hour by `GetNpcsAt`, not at the old; never on the hour a visit opens at). Each is
+queued (`_appeared`, an `Appearance` of the element, its area and how it came). **The first tick the
+screen is free** — no text, roll, box, walk or result, no scene box about to open (it comes first),
+no phase about to be handed over (`AppearanceDue`) — `SettleAppearance` empties the queue and takes
+**one** thing from it: in the area the member played stands in, not yet observed by them, not turned
+from, with a mind paired that the body can carry; an enemy first, then whoever came for the member
+(`Came.ForMe`), then whoever the hour brought, then a body, and of the same, the first that came.
+That mind — `LookOf`, the one a click would ask — looks at it through `ObserveAsync(ask, noticed)`:
+the same text and the same commit as a look clicked (rooted, remembered, chronicled), with three
+differences — **no point is spent**, **the mind does not turn from it** (what walks in or falls in
+front of a member is seen whether a mind cares for it or not; `DecideLook` is asked only for a
+will's reason), and **why it is there** is added to the account (`WhyHere`:
+`NeutralNarration.JustFallen`, `ArrivalEnemyCaution`, `ArrivalWitnessNotice`, `ArrivalHouseholder`,
+`ArrivalHostile`, `JustCameIn`, `CameToBed`). **Everything else that came in stays where it is**: a
+symbol on the card's frame, looked at for a point like anything there — two corpses after a fight
+are one look and one tip, and what came into an area the member played does not stand in is found
+there like anything else. Companions standing there see nothing for free: the look is the played
+member's. While one is due the hand-over of an empty pool waits for it (`SettleSpent`), so the
+member it came in front of sees it before the view goes to a companion. `inspect where` carries
+`where noticed "<name>" by <mm-id> came=Fell|ForMe|WithTheHour of=<n>`, and the CLI's idle test
+waits for it (`CliAppearanceDue`). `cli/system/appearance_corpse.cli`, `appearance_hour.cli`.
+
+It replaced a root put on the trees **already observed**, with a `Note` in place of a text ("…,
+where it fell"; the arrival notes) and no mind behind it, for every member standing there. A
+player who killed a chicken found its body on the tree, open, with nothing said of it: the one
+thing they had just made was the one thing no mind had given an account of.
 
 **Whoever confronts a member is NOT rooted for them.** The enemy in the room walked into, the
 householder who sees them where they have no business, whoever stopped a walk: each is the symbol
@@ -1192,7 +1273,9 @@ would not wait. That made the confronter the one thing in the game thought about
 looked at, and the reasoning went with the lock it came from (below). A look at the confronter's
 kind in the member's area lands on the confronter first (`ObserveAsync`, `IsConfronter`): they are
 the one standing in the way, and among several people on a card nothing else says which. A script
-observes a beast that opens on it (`click observe hostile`) before thinking about it.
+observes a beast that opens on it (`click observe hostile`) before thinking about it. Somebody who
+confronts a member by **coming in** — at a noise, at nightfall, with the hour — is looked at for
+nothing like anything else that comes in: what is free is a mind's look, never a thought before one.
 
 #### An act, its result, and what it sets going
 
@@ -1232,7 +1315,7 @@ INTERRUPT closes the conversation's screen on the press, so the standing it cost
 
 **The noetic rules in one place** (the reasons are in "The economy of a visit"): every observation,
 thinking, means, implement, speech and roll costs a point, and nothing is looked at for
-free; a successful act refills the acting member's pool then and there, a failed one does not; with
+free but the scene box and what has just come in (above); a successful act refills the acting member's pool then and there, a failed one does not; with
 no point left nothing answers but the way out and another member; a fight, a conversation or
 a menu hands back a full pool to every member standing where it happened (`ResumeNarration`); the
 two opening phases cost nothing.
@@ -1553,12 +1636,26 @@ height with a progress bar.
   and picture it was written under (`PreviewPart._finalizedLooks`), so a conversation's replies are
   shown each under its own mind's picture when the box reaches it, not when the model does: a
   reply by another mind starts its picture from the black then, and its text after it.
+  **The passing from one speaking mind to another is marked** (`DialogueTreeController.MindSwitchCue`):
+  the Transition game event, the swish and the dither pulse every change of screen has
+  (`UiSfxPlayer.PlayTransition`, `PostProcessRenderer`'s Transition pulse), fired when the box's
+  picture turns to another mind's. It is read off what the box shows (`PreviewSnapshot.Picture`),
+  not off what the model writes, so it falls where the player sees the switch; the first mind of a
+  box is no switch, nor is the same mind going on. A new picture from the black was the only sign
+  that another mind now spoke, and the developer asked for a neutral one, reusing an effect the game
+  already had (December 2026). `inspect picture` counts them (`mind-switches=`). **The box opens on
+  the mind that writes the first reply** (`DialogueOptionGenerator`, after the replies are assigned):
+  it opened on the first mind sampled, whose picture stood over nothing while the model began, until
+  the first reply turned it to another mind, and the cue made that empty passing one more switch.
   `PreviewSnapshot.Written` is whether all that has come is shown; `Ready` needs it, and a click
   while the text is behind shows the segment being written whole (`ShowSegment`), the next one
   starting again at the pace under its own picture. `View()` advances it as the snapshot is read,
   on the clock, under the session's lock. Instant under `--cli` (not `--record`); the CLI's
   `preview=ready`, `advance` and `Busy` read `Ready`, so a `--record` waits for the typing as a
-  player does. `inspect picture` reads `written=`.
+  player does. `inspect picture` reads `written=`. **Instant still waits for each picture**
+  (`TextReveal.ShowAllAllowed`): every segment is shown at once as far as its picture allows, which
+  changes nothing where the pictures are whole at once, and under `--picture-reveal` lets a script
+  see the box go from one reply's mind to the next (it used to open on its last reply).
 - **A mind's text is said aloud, a clause at a time, and the voice is the pace**
   (`src/audio/voice/`, `src/game/narrative/voice/`). A segment a mind writes
   (`PreviewPart.Speaker`) is cut into clauses as the model streams it (`NarrationClauses`: after
@@ -1693,10 +1790,38 @@ height with a progress bar.
   affinity; 0.82 to 0.88 of the words heard). **Their speakers' rows**: the 27 that are also among
   the minds' 206 are read in place; the other 115 are copied as shipped into the rows the minds
   leave free, from the end (671 written of 698 free, 27 to spare), since a mind may have written
-  over their own; `--voice-audit` fails when they would meet. What is not said: an outcome no mind
-  narrates. `inspect voice` (`pieces=` is the clause count), `wait hold`,
+  over their own; `--voice-audit` fails when they would meet. **A person speaks with the accent of
+  their people** (`PeopleAccents`, the developer's ask: an accent a species, everything else of the
+  voice the person's own; minds have none). An accent is one of espeak's English voices for the
+  vowels, the r and the stress (American, southern, received, Scottish, Lancastrian, West Midlands)
+  and sound changes over it, as many as fill a budget (three to fourteen), espeak's own `replace` lines (th as t, s or f; no h; w as
+  v; a word's last sound unvoiced; the vowels of cup, nine, say, go, now, sit, cat, put moved;
+  -ing as -in; a last l as w). Drawn per world from its seed alone (`GameRng.ForWorld(seed,
+  "peoples-voice")`, in the order of its peoples), the bases dealt evenly, no two peoples of a world
+  alike, a change at least each. **Every base and change carries what it was measured to cost in
+  words heard, and an accent is filled to a budget** (`Budget`, 0.40 of the words): changes are
+  drawn, the costlier likelier, until it is within `Fill` (0.03) of it. The costs add up (drawn
+  accents heard within a few hundredths of the sum), and the bases cost most (Scottish and West
+  Midlands 0.17 each, through a model trained on American speech), so a costly base takes fewer
+  changes and the American many. The budget was 0.20 at first (0.68 of the words heard against 0.88
+  plain); the developer heard 0.30 and 0.40 and chose 0.40 (about 0.53 heard, the worst people
+  0.42): a person's words are written on the screen as they are said. **No copy of the model an accent**: the model's copy names the game's espeak voice
+  (`EspeakVoice.Name`, "en-xv", written over its `voice` metadata in place), espeak reads that
+  voice's file every time sherpa-onnx asks for it (before every reading), and the game rewrites the
+  file before each reading (`VoiceModel.Read`, under a lock of the process and one named across
+  processes, so two games never read with each other's accent). For a mind the file is espeak's own
+  `en-US`, and a mind is read as with the shipped model (the same lengths, differences no larger
+  than two runs of the shipped model have). The file is in a copy of espeak's data in the cache
+  (`cache/voice/espeak-<hash>/`), and every copy of the model (the noise copies too) must be opened
+  on that one folder: espeak takes its folder once, from the first model loaded. Where it cannot be
+  made, nobody has an accent (`[voice] accents: off (…)` in the log). `--voice-audit` checks the
+  catalogue, the accents of 201 worlds (distinct, even bases, the budget, no change its base already
+  makes), every base a voice of espeak's data, and a mind's voice file espeak's `en-US` line for line. What is not said: an outcome no mind
+  narrates. `inspect voice` (`pieces=` is the clause count; `accents=on|off` on the head,
+  `accent=<base:changes|none>` on the line), `wait hold`,
   `cli/system/voice_paces_text.cli`, `voice_npc.cli`, `--voice-render-npc <dir>
-  tools/voice/npc_sample.tsv [--voice-dry]`.
+  tools/voice/npc_sample.tsv [--voice-dry] [--voice-people <world> | --voice-accents "plain;us:th=t;scot:"]`
+  (every line once in each accent of a world's peoples, or in each accent named).
 - **Nothing judges the text but a list of words.** A text a mind writes goes through
   `TextSanitizationPipeline.Sanitize`, which is `ForbiddenWordsDictionary.Apply` (Layer 1: a
   hand-written table of anachronisms and their period words) and nothing else, synchronously, a
@@ -1743,8 +1868,9 @@ height with a progress bar.
 
 `inspect picture` reads whichever preview box is up, a conversation's or the narration's:
 `picture box=mind|scene|plain|none title= of= mind= size= cells= caption= revealed= complete=
-written= ready= hastened=`. `cli/system/mind_picture.cli`, `mind_picture_dialogue.cli`,
-`picture_haste.cli` (`--picture-reveal`).
+written= ready= hastened=`, and in a conversation ` mind-switches=<n>`, the times its box went from
+one mind to another. `cli/system/mind_picture.cli`, `mind_picture_dialogue.cli`,
+`picture_haste.cli` (`--picture-reveal`), `dialogue_mind_switch.cli`.
 
 #### The legend: a cartouche at the map's foot
 
@@ -2305,7 +2431,8 @@ pool (`MemberMind.Noetic`).
   body can act at least once in a place. The `+ 4` went up by one when the roll began to cost its
   point. A verb that cannot be done bare-handed needs a fifth for the implement, and a body at the
   floor cannot reach one in a single pool.
-- **Every observation costs a point; nothing is looked at for free**, the scene box apart.
+- **Every observation costs a point; nothing is looked at for free**, the scene box and the one
+  look at what has just come into the place apart ("What comes in is looked at once").
 - **A refusal costs what the asking cost.** The point is spent on the click (`SpendPoint`), before
   the mind answers.
 - **A successful act refills it, per act.** `CommitOutcomeResult` calls `MemberMind.Refill` for the
@@ -2346,9 +2473,21 @@ and had no means for it is spent on the element for the visit.
 what has been thought of, keyed by **verb + target + variant** and not by instance, since
 `RefreshSceneVerbs` re-expands every verb list on every reconcile. An act is `Propose`d when its
 thought is written and `Withdraw`n when the thought is closed (`CloseThought`): carried out, lapsed,
-or its person dead — so a failed `get_up` or a second fish may be thought of again. **An act every
+or its person dead — so a failed `get_up` may be thought of again. **An act every
 one of its three means refused stays proposed**: it is dead for the visit, and is not thought of
 again to be refused again.
+
+**Nor is what has succeeded.** `OffersOf` leaves out every act with a success on the element's own
+tree (`ThoughtNode.IsAccomplished`, read off the tree, so it is per member and goes with the visit).
+A thought closed used to free its act whatever came of it, and a mind's favourite came back for ever:
+a blacksmith who hired was asked to grow closer, again and again, and never for work, which ranked
+second. What is worth repeating is a routine, `fish`, `mine`, `dig` and `cut_wood` included, whose target
+is the place and not the thing taken. Three limits: **a conversation lost is not a success** (the act that opens one only meets
+somebody and always reads SUCCESS; the `Dialogue` node under it decides); **what must recur does**
+(`Recurs`: the transit verbs and the waits, `attack`, `reconcile`, `wake_up`); and **nothing counts as
+done while confronted**, or a second confrontation would find no answer. A script's goal pin goes
+past this, as it goes past the fit. `cli/system/success_not_thought_again.cli`,
+`failed_talk_thought_again.cli`.
 
 **A thought closes when its act is done with.** An `Act` is `Waiting` (the one state a click
 rolls), `Done`, `Refused` (a coded rule of the moment refused it on the roll — a witness walked in)
@@ -2645,9 +2784,12 @@ made every verb and every outcome answer how it bore on a recording (35 verb fil
   clicked, and a person once observed is remembered with the place and named on its map
   (`MentalMap.KnownElements`), which is the whole of what Meet bought.
 - **Learned again, refreshed.** A routine whose `Signature` is already held is not added, but its
-  name and (for a trade) catalogue are rewritten from the new one — how a routine an older build
-  recorded wrong mends itself. The catalogue direction is the trade menu's: `TradeMode.Buy` reads
-  `NpcEntity.BuyCatalog` (what the NPC *sells*). The recorder had it inverted.
+  name and (for a trade) what is dealt in are rewritten from the new one — how a routine an older
+  build recorded wrong mends itself. The direction is the trade menu's: a Buy routine keeps
+  `NpcEntity.BuyCatalog` (what the NPC *sells*; the recorder once had it inverted), a Sell routine
+  the trader's `BuysMaterials` and own shelf (`TradeRoutine.Materials`, `OwnLine`), and its summary
+  on the Chorography tab reads what of the party's pack the trader would take, at what share, at the
+  moment it is read (`NpcBuying.OffersFor`).
 - **A gathering stay rolls nothing.** Every slot gives its item each time it fills within the stay,
   so the yield is linear in the days (`GatherYield`). Regrowth is `ResourceRegen`: 9 days wild,
   36 cultivated — the same clock hand-picking reads.
@@ -2876,17 +3018,19 @@ Two rules the rest of it depends on:
   `area.PointsOfInterest`. `NarrativeController.SyncSpawnedObservations` reconciles the two on
   every reconcile and before every thinking request (it runs from `RefreshSceneVerbs`). That sync is
   why a corpse is reachable at all; without it the body existed and the player was never told.
-- **A body is on the map already observed.** `PendingCorpseObservations` collects what fell and
-  `AdoptCorpses` (from `ReconcileTrees`) drains it: for every member standing where a body fell, it
-  becomes the root of a tree with no text — a `Note`, "…, where it fell" — so nobody has to spend a
-  point looking for what they have just killed, and the `?` to cut it is there at once. No mind
-  observed it, so none is counted in a roll made on it. A member standing elsewhere finds it like
-  anything else, as one more `◆` on that card. The list is drained whether or not anybody stood
-  there. This replaced the corpse *opener*, a block imposed at the head of the next phase; with no
-  phases there is nothing to open.
+- **A body is looked at for nothing.** `PendingCorpseObservations` collects what fell and
+  `NoticeCorpses` (from `ReconcileTrees`) drains it into the things that have come in: once the
+  screen is free, the member played who stands where it fell has it looked at by the mind on its
+  symbol, for no point, with "It lies where it has only just fallen" — see "What comes in is looked
+  at once". The mind that looked is counted in a roll made on it, as after any look. A member
+  standing elsewhere finds it like anything else, as one more `◆` on that card, and so does a
+  member standing there who is not played. The list is drained whether or not anybody stood there.
+  It used to become the root of a tree with no text — a `Note`, "…, where it fell" — for every
+  member standing there, which spared the point but left the body with no account of it on the
+  tree; before that, the corpse *opener*, a block imposed at the head of the next phase.
 
 Two bodies in one room are two same-named PoIs, deliberately unmerged, and they are two elements:
-two roots when both fell in front of the member, two symbols otherwise (a choice between them shows
+one looked at for nothing and the other a symbol when both fell in front of the member, two symbols otherwise (a choice between them shows
 the name once — `DeduplicateByName` — and one stands for it; the other is still there to be looked
 at next). This is the one place `Scene` does *not* follow `SceneFactory`, which merges same-named
 PoIs at build time.
@@ -2988,7 +3132,7 @@ Three rungs of one ladder, identical for witnesses and enemies except in what th
 | effective | witness | enemy |
 |---|---|---|
 | **Visual** | caught red-handed → the tree | they attack, on their initiative |
-| **Audio** | **they come to look** — `NpcDrawnInOutcome` (chip and narration line) moves them into your area through `Scene.DrawNpcTo`, and they are on the map there already observed | same |
+| **Audio** | **they come to look** — `NpcDrawnInOutcome` (chip and narration line) moves them into your area through `Scene.DrawNpcTo`, and they are looked at there for nothing once the screen is free | same |
 | **None** | nothing | nothing |
 
 **The Audio rung is an approach, not a verdict.** Nothing is confronted yet; what it costs is that
@@ -3037,8 +3181,8 @@ penalty — **not** `hide_and_wait`) brings the period to Night while the player
 resident including the apprentice; else the highest-authority resident whose night area is in the
 section; never an enemy) is `Roused` — or the room's bed would put them to sleep where they stand,
 `IsSleeping` following the displacement — recorded in `Scene.FoundWaitingBy` and drawn to the room
-with `DrawNpcTo`, so the reconcile that follows stands them on the map there, already observed
-(`AdoptArrivals`). The summons comes *after* `ApplyTimePeriod` has placed everybody for the new
+with `DrawNpcTo`, so the reconcile that follows stands them on the map there, to be looked at for
+nothing once the screen is free (`NoticeArrivals`, `NeutralNarration.ArrivalHouseholder`). The summons comes *after* `ApplyTimePeriod` has placed everybody for the new
 hour, which is why `ReconcileTrees` re-places people itself: placed only on a change of hour, the
 householder confronted the player from no card at all. Their confrontation opens `FoundWaitingTree`
 (`found_waiting`, the `Grave` ladder, Hard + 1) — unless what failed in front of them is a crime of
@@ -3070,11 +3214,12 @@ ground from outside, and `stalk` follows its quarry until the first door locked 
 says so (`QuarryBeyondOutcome`) and marks that door seen (`AreaVisits.See`), so the map names it and
 the room behind it and a click attends to that door and no other.
 
-An arrival is on the map without being looked for (`AdoptArrivals`, draining
-`Scene.PendingArrivalObservations`): for every member standing where they walked in, they are the
-root of a tree whose text is a note — `NeutralNarration.ArrivalEnemyCaution` for an enemy,
-`ArrivalWitnessNotice` for a witness — and only there: somebody who came to a room nobody is in is
-found like anybody else.
+An arrival is looked at without being looked for (`NoticeArrivals`, draining
+`Scene.PendingArrivalObservations`): once the screen is free, the member played who stands where
+they walked in has them looked at by the mind on their symbol, for no point, the account ending on
+why they came — `NeutralNarration.ArrivalEnemyCaution` for an enemy, `ArrivalWitnessNotice` for a
+witness — and only there: somebody who came to a room nobody is in is found like anybody else. See
+"What comes in is looked at once".
 
 A catch opens `CaughtRedHandedTreeFactory`'s tree, and **its failure outcome is always a fight** — the
 witness's nerve used to be a per-archetype `IsBrave` flag whose timid branch wrote the same affinity
@@ -3480,6 +3625,18 @@ starts from the black with no text under it. The narration's boxes keep every se
 `inspect portraits` reads `portraits pc=lit|dark npc=lit|dark faces=shown|pending
 npc-line=inline|none`; `cli/system/mind_picture_dialogue.cli` asserts the three moments.
 
+**The log scrolls in the window it is drawn in, not the panel's** (`NarrationScrollBuffer`'s
+`_windowRows`, set by `GetVisibleLines`). The buffer is built by `NarrativeController` on the
+narration's layout, and it measured how far it scrolls against that layout's height: 76 rows, where
+the log under the faces has 45 (and fewer while the person's line is written under it). The last 26
+lines of a long conversation, the replies among them, could not be scrolled into view. It now keeps
+`BottomMargin` (3) empty rows under the last line of the window it was last drawn in, follows the end
+while the view is at the end (`_atEnd`, so a window that shrinks under the person's line keeps the
+last lines in sight), and the scrollbar takes its window and range from it (`WindowRows`,
+`MaxScroll`). `inspect dialogue-log` reads `dialogue-log lines= window= offset= max= end=yes|no
+last-shown=yes|no replies-shown=<n>/<n>`, the replies counted on rows a click reaches;
+`cli/system/dialogue_scroll.cli` holds two conversations in one visit to overflow it.
+
 ### The affinity ladder, and what gates a conversation
 
 `AffinityLevel` is an ordinary 0–5 ladder (Stranger → Close Friend) whose value is the bonus dice a
@@ -3666,8 +3823,24 @@ cannot pull the only keeper out of the store, or a trader off the only visit the
 two without locks failed both checks in a few percent of locations, in opposite directions.
 
 Most people do not trade at all — soldiers, nobles, clergy, scholars, clerks and the street poor have
-no `SellTag`/`BuyTag`. A great building trades through its keeper: the steward, a `Quartermaster`,
-a `Sacristan` or a `Cellarer`.
+no `SellTag` and no `BuysMaterials` (`NamedNpcArchetype.IsTrader` is either). A great building trades
+through its keeper: the steward, a `Quartermaster`, a `Sacristan` or a `Cellarer`.
+
+**What a trader buys is a material, not a catalogue** (`NpcBuying`, `TradeMaterial`). A fixed list
+of a few items made selling a matter of luck among five hundred; each trader now names about two
+materials of their trade (`BuysMaterials`: the carpenter wood and metal, the tanner hide and leather)
+and takes **anything** carried that is made of them. A `TradeMaterial` is one of the eleven
+`CraftMaterial`s (`ItemMaterials`, by type) or, for what has no material (only consumables), one of
+five provisions read off its kinds (grain, produce, flesh, herbs, drink: `TradeMaterials.ProvisionOf`),
+so the baker, the brewer and the innkeeper buy too. **An item partly of something else is bought at a
+share**: units of the wanted materials over all its units (`ItemMaterials` gives every material of an
+item the same units, so a thing of wood and two leathers is a third to a carpenter). The price is
+the item's reference price varied ±15% per trader and item (seeded, `NpcTradeCatalog.VaryPrice`)
+times the share, at least 1 coin; an item carrying the trader's own `SellTag` is taken at half its
+worth (times the share), so buying off a shelf and selling it back never pays. A liquid is sold in
+its vessel, as one offer, and a container holding anything else is not offered. The apprentice buys
+what the master buys. `--item-audit` lists who buys each material, warns of a material nobody buys
+or an item made of nothing any trader buys, and names a trader buying none or more than three.
 
 **What a trader sells is a draw from one tag, so the tag must be the craft's shelf.** `ItemTag` has
 two layers. The thirteen broad tags (`Tool` … `Pelt`) are on every tradeable item and are read by
@@ -3677,7 +3850,7 @@ tag, and every craftsman sells from his own: the cooper `Cooperage`, the baker `
 `Surgery`, the quartermaster `Arms`. Given the broad tag, a catalogue of about five drawn from the
 whole of it put relics and reading lenses on a cooper's shelf and pitchforks on a barber's. A new item
 takes its trade tag when one fits; a new trader takes a trade tag, or a new one with at least five
-items. `--item-audit` prints each tag's sellers, buyers and items, and marks a tag nobody sells.
+items. `--item-audit` prints each tag's sellers and items, and marks a tag nobody sells.
 
 The test location is the exception: there a person trades wherever their schedule takes them, because
 it is a fixture and the trade scripts meet the farmer in the wood. `cli/verb/propose_to_buy/on_premises.cli`

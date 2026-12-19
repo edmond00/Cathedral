@@ -394,6 +394,7 @@ internal sealed class LegacyAmbianceEngine : IMusicEngine
     public void PlaySoundEffect(SoundEffectType sfx)
     {
         if (sfx == SoundEffectType.GlyphTick) { _uiSfx.PlayGlyph(); return; }
+        if (sfx == SoundEffectType.HoverTick) { _uiSfx.PlayHover(); return; }
         if (!CanSend) return;
         _ = Task.Run(() => PlaySfxInternal(sfx));
     }

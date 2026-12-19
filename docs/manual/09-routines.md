@@ -46,7 +46,7 @@ A routine records where the character ended up, when, and why: an **area**, a **
 1. Each routine belongs to one location, one area and the period of the day it was learned in.
 2. The same thing learned twice in the same place at the same period is kept once.
 3. The same thing learned at another period is a separate routine. Reason: who is present and what is possible change with the time of day.
-4. A routine learned again keeps its place in the list, but what it records is updated, such as a merchant's current catalogue.
+4. A routine learned again keeps its place in the list, but what it records is updated, such as what a merchant now sells, or the materials they now buy.
 5. Walking teaches no routine. A way once used is walked again for nothing ([Chapter VI §1](06-narration.md#1-places-and-the-point-of-view)), so there is nothing for a routine to save.
 6. A routine also records **where its period was waited for**: the area in which the period last changed during the visit, when the routine was learned at that period. A routine learned at the period its visit opened at records none.
 

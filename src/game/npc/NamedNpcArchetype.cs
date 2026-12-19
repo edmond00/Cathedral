@@ -158,10 +158,15 @@ public abstract class NamedNpcArchetype : NpcArchetype
     public virtual Narrative.ItemTag? SellTag => null;
 
     /// <summary>
-    /// Tag of the goods this NPC <b>buys</b> (the player can sell these to them).
-    /// Null means the NPC buys nothing.
+    /// What this NPC <b>buys</b>: anything made of these materials (the player can sell it to them),
+    /// at a share of its worth when only part of it is (<see cref="Trade.NpcBuying"/>). A few, chosen
+    /// for the trade — a carpenter wood and metal, a tanner hide and leather, an innkeeper drink and
+    /// flesh. Empty means the NPC buys nothing.
     /// </summary>
-    public virtual Narrative.ItemTag? BuyTag => null;
+    public virtual IReadOnlyList<Trade.TradeMaterial> BuysMaterials => Array.Empty<Trade.TradeMaterial>();
+
+    /// <summary>Whether this NPC trades in either direction.</summary>
+    public bool IsTrader => SellTag != null || BuysMaterials.Count > 0;
 
     /// <summary>
     /// The social stratum this NPC measures others against. Garments appealing to it grant bonus
@@ -172,6 +177,23 @@ public abstract class NamedNpcArchetype : NpcArchetype
     /// other non-speakers leave it null, since nothing ever consults it for them.
     /// </summary>
     public virtual SocialCategory? Social => null;
+
+    /// <summary>
+    /// The <see cref="Social"/> standing of the archetype <paramref name="archetypeId"/> names, or null for an id no
+    /// archetype has (a companion of an older save, the protagonist's empty one) or an archetype with none. What a
+    /// person's portrait wears and holds is drawn from it, and a combatant keeps only its archetype's id.
+    /// </summary>
+    public static SocialCategory? SocialOf(string archetypeId)
+        => !string.IsNullOrEmpty(archetypeId) && _socialById.Value.TryGetValue(archetypeId, out var s) ? s : null;
+
+    // Every concrete archetype, by reflection as FillPartyMode finds them, read once.
+    private static readonly Lazy<System.Collections.Generic.Dictionary<string, SocialCategory?>> _socialById = new(() =>
+        System.Linq.Enumerable.ToDictionary(
+            System.Linq.Enumerable.Select(
+                System.Linq.Enumerable.Where(typeof(NamedNpcArchetype).Assembly.GetTypes(),
+                    t => t.IsSubclassOf(typeof(NamedNpcArchetype)) && !t.IsAbstract && t.GetConstructor(Type.EmptyTypes) != null),
+                t => (NamedNpcArchetype)Activator.CreateInstance(t)!),
+            a => a.ArchetypeId, a => a.Social, StringComparer.Ordinal));
 
     /// <summary>
     /// The ways of speaking this person's lines are rewritten into, a share of the time
@@ -240,6 +262,8 @@ public abstract class NamedNpcArchetype : NpcArchetype
 
         // One face for this individual, every visit: keyed to the stable id, as the body is.
         combatant.PortraitSeed = unchecked((uint)GameRng.DerivedSeed($"portrait|{stableId}"));
+        // Who they were made as: what their portrait wears and holds follows it (SocialOf).
+        combatant.ArchetypeId = ArchetypeId;
 
         // Body, skills, belongings and personality traits — all rolled off the stable id, so this
         // individual is the same person every visit and under every replay of the same --seed.

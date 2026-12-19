@@ -1,16 +1,141 @@
 #nullable disable
+// The beasts and reptiles, sculpted as the sitters are: the game's species (Beasts.cs: the presets, the jitter, the
+// ellipsoids of the head, the mane and the body, the coats and their patterns), turned from a depth-buffer sculpt into a
+// distance field the bench's camera can march, light, shadow and occlude; then cut by the hollow look's rules.
+// The only inputs are the kind and the seed; with no kind the seed draws one.
 using System.Numerics;
-using Cathedral.Game.AreaArt;
+using static Cathedral.Game.PortraitArt.Sdf;
 
-namespace Cathedral.Game.PortraitArt;
+namespace Cathedral.Game.PortraitArt.Bestiary;
 
-/// <summary>The species a party member can be besides a person: the tameable beasts and reptiles.</summary>
-public enum Kind
+public readonly struct M3
 {
-    Wolf, Fox, Cat, Dog, Bear, Boar, Lion, Tiger, Jaguar, Puma, SnowLeopard, Hyena, Warthog,
-    Crocodile, GiantMonitor, HornedLizard, CaveLizard, Carnotaurus, Stegosaurus, Triceratops, Ankylosaurus,
+    public readonly float A, B, C, D, E, F, G, H, I;
+    public M3(float a, float b, float c, float d, float e, float f, float g, float h, float i)
+    { A = a; B = b; C = c; D = d; E = e; F = f; G = g; H = h; I = i; }
+    public static readonly M3 Id = new(1, 0, 0, 0, 1, 0, 0, 0, 1);
+    public static M3 RotX(float t) { float c = MathF.Cos(t), s = MathF.Sin(t); return new(1, 0, 0, 0, c, -s, 0, s, c); }
+    public static M3 RotY(float t) { float c = MathF.Cos(t), s = MathF.Sin(t); return new(c, 0, s, 0, 1, 0, -s, 0, c); }
+    public static M3 RotZ(float t) { float c = MathF.Cos(t), s = MathF.Sin(t); return new(c, -s, 0, s, c, 0, 0, 0, 1); }
+    public static M3 operator *(M3 m, M3 n) => new(
+        m.A * n.A + m.B * n.D + m.C * n.G, m.A * n.B + m.B * n.E + m.C * n.H, m.A * n.C + m.B * n.F + m.C * n.I,
+        m.D * n.A + m.E * n.D + m.F * n.G, m.D * n.B + m.E * n.E + m.F * n.H, m.D * n.C + m.E * n.F + m.F * n.I,
+        m.G * n.A + m.H * n.D + m.I * n.G, m.G * n.B + m.H * n.E + m.I * n.H, m.G * n.C + m.H * n.F + m.I * n.I);
+    public static Vector3 operator *(M3 m, Vector3 v) => new(m.A * v.X + m.B * v.Y + m.C * v.Z, m.D * v.X + m.E * v.Y + m.F * v.Z, m.G * v.X + m.H * v.Y + m.I * v.Z);
+    public M3 T => new(A, D, G, B, E, H, C, F, I);
 }
 
+/// <summary>An ellipsoid in its group's frame (the game's: x right as seen, y down, z out along the muzzle).</summary>
+public sealed class Blob
+{
+    public Vector3 C, R; public M3 Own = M3.Id; public byte Part; public bool Hard, Sub; public float Cut = float.NaN, CutDir = 1;
+    public Blob(byte part, float cx, float cy, float cz, float rx, float ry, float rz) { Part = part; C = new(cx, cy, cz); R = new(rx, ry, rz); }
+    public Blob Tilt(float x, float y = 0, float z = 0) { Own = M3.RotY(y) * M3.RotX(x) * M3.RotZ(z); return this; }
+    /// <summary>The bench's second shape: a capsule from A (radius Ra) to B (radius Rb), tapering. Bone is bars, not balls.</summary>
+    public bool Cone; public Vector3 A, B; public float Ra, Rb;
+    public static Blob Bar(byte part, Vector3 a, Vector3 b, float ra, float rb)
+        => new(part, (a.X + b.X) / 2, (a.Y + b.Y) / 2, (a.Z + b.Z) / 2, 1, 1, 1) { Cone = true, A = a, B = b, Ra = ra, Rb = rb };
+}
+
+public sealed class Group
+{
+    public readonly List<Blob> Blobs = new();
+    public M3 Rot = M3.Id; public float K = 0.07f;
+    public Blob Add(Blob b) { Blobs.Add(b); return b; }
+    public Vector3 ToView(Vector3 p) => Rot * p;
+    public Vector3 ToLocal(Vector3 v) => Rot.T * v;
+}
+
+/// <summary>The game's 2D value, cellular and ridged noise (AreaArt.Noise), for the coats.</summary>
+public sealed class GNoise
+{
+    readonly uint _seed;
+    public GNoise(uint seed) { _seed = seed; }
+    public static uint Hash(int x, int y, uint s)
+    {
+        uint h = (uint)x * 374761393u + (uint)y * 668265263u + s * 2246822519u;
+        h = (h ^ (h >> 13)) * 1274126177u;
+        return h ^ (h >> 16);
+    }
+    public float H(int x, int y) => (Hash(x, y, _seed) & 0xFFFFFF) / 16777215f;
+    public float Value(float x, float y)
+    {
+        int xi = (int)MathF.Floor(x), yi = (int)MathF.Floor(y);
+        float fx = x - xi, fy = y - yi;
+        fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+        float a = H(xi, yi), b = H(xi + 1, yi), c = H(xi, yi + 1), d = H(xi + 1, yi + 1);
+        return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+    }
+    public float Fbm(float x, float y, int oct = 4, float gain = 0.5f)
+    {
+        float sum = 0, amp = 1, norm = 0, f = 1;
+        for (int i = 0; i < oct; i++) { sum += Value(x * f + i * 17.3f, y * f - i * 9.1f) * amp; norm += amp; amp *= gain; f *= 2.03f; }
+        return sum / norm;
+    }
+    public (float d1, float d2, uint id) Voronoi(float x, float y)
+    {
+        int xi = (int)MathF.Floor(x), yi = (int)MathF.Floor(y);
+        float d1 = 9, d2 = 9; uint id = 0;
+        for (int j = -1; j <= 1; j++)
+            for (int i = -1; i <= 1; i++)
+            {
+                uint h = Hash(xi + i, yi + j, _seed ^ 0x51u);
+                float px = xi + i + (h & 0xFFFF) / 65535f * 0.9f + 0.05f, py = yi + j + (h >> 16) / 65535f * 0.9f + 0.05f;
+                float d = MathF.Sqrt((px - x) * (px - x) + (py - y) * (py - y));
+                if (d < d1) { d2 = d1; d1 = d; id = h; } else if (d < d2) d2 = d;
+            }
+        return (d1, d2, id);
+    }
+    public float Ridged(float x, float y, int oct = 4)
+    {
+        float sum = 0, amp = 1, norm = 0, f = 1;
+        for (int i = 0; i < oct; i++) { float v = 1 - MathF.Abs(Value(x * f + i * 31.7f, y * f + i * 7.7f) * 2 - 1); sum += v * v * amp; norm += amp; amp *= 0.5f; f *= 2.1f; }
+        return sum / norm;
+    }
+}
+
+/// <summary>A draw from the bench's seeded generator, with the game's helpers' names.</summary>
+public sealed class BR
+{
+    readonly Rng r;
+    public BR(ulong seed) { r = new Rng(seed); }
+    public float F() => (float)r.Random();
+    public float R(float a, float b) => a + (b - a) * F();
+    public int I(int a, int bExclusive) => r.Integers(a, bExclusive);
+    public bool Chance(float p) => F() < p;
+    public T Pick<T>(params T[] xs) => xs[I(0, xs.Length)];
+}
+
+static class BL
+{
+    public static float Smooth(float a, float b, float x) { float t = Math.Clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+    public static float Lerp(float a, float b, float t) => a + (b - a) * t;
+    public static float Z(BR r) => r.F() + r.F() - 1;
+    public static (float x, float y)[] Quad((float x, float y) a, (float x, float y) b, (float x, float y) c, int n)
+    {
+        var o = new (float, float)[n + 1];
+        for (int i = 0; i <= n; i++) { float t = (float)i / n, u = 1 - t; o[i] = (u * u * a.x + 2 * u * t * b.x + t * t * c.x, u * u * a.y + 2 * u * t * b.y + t * t * c.y); }
+        return o;
+    }
+    public static float DistPoly(float x, float y, (float x, float y)[] pts)
+    {
+        float best = float.MaxValue;
+        for (int i = 0; i + 1 < pts.Length; i++)
+        {
+            var (ax, ay) = pts[i]; var (bx, by) = pts[i + 1];
+            float dx = bx - ax, dy = by - ay, t = Math.Clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy + 1e-9f), 0, 1);
+            float ex = x - ax - t * dx, ey = y - ay - t * dy; best = MathF.Min(best, ex * ex + ey * ey);
+        }
+        return MathF.Sqrt(best);
+    }
+}
+
+static partial class BK
+{
+    public const byte CoatP = 1, JawP = 2, EarP = 3, NoseP = 4, Ball = 5, BodyP = 6, ManeP = 7, HornP = 8, ToothP = 9, MawP = 10,
+        TongueP = 11, FrillP = 12, PlateP = 13, BeakP = 14;
+}
+/// <summary>The species a party member can be besides a person: the tameable beasts and reptiles.</summary>
 public enum Pelt { Fur, Bristle, Hide, Scale }
 public enum Pat { None, Stripes, Rosettes, Spots, Tabby, Patches, Saddle, Speckle, Bands, Brindle, Mask }
 public enum PupilK { Round, Slit, Pin }
@@ -45,365 +170,9 @@ public sealed class Sp
     public Sp Clone() => (Sp)MemberwiseClone();
 }
 
-/// <summary>
-/// Beast and reptile portraits: the same sculpt as a person's — ellipsoids melted together, lit, then
-/// handed to the area pictures' converter — built on a muzzle instead of a face. A species is a preset of
-/// proportions and parts; the seed jitters them and draws the coat, the eye, the pose, the mood, the
-/// marks of a life (a scar, a clouded eye, a grizzled muzzle), the light and the ground.
-/// </summary>
-public static class Beasts
+// ---- from the game's Beasts.cs
+static partial class BK
 {
-    const byte CoatP = 1, JawP = 2, EarP = 3, NoseP = 4, Ball = 5, BodyP = 6, ManeP = 7, HornP = 8, ToothP = 9, MawP = 10,
-        TongueP = 11, FrillP = 12, PlateP = 13, BeakP = 14;
-
-    static readonly string[] Block = { " ", "░", "░", "▒", "▒", "▓", "▓", "▓", "█", "█" };
-
-    public static Art Draw(Kind kind, uint seed, int W, int H, out string notes)
-    {
-        var c = new Canvas(W, H, seed * 0x9E3779B1u ^ ((uint)kind + 1) * 0x85EBCA6Bu);
-        var nz = c.N;
-        var id = c.Sub("identity");
-        var pose = c.Sub("pose");
-        var show = c.Sub("show");
-        float k = W / 80f;
-        var info = new List<string>();
-
-        // ── Who: the species, jittered, and this one's coat, eye and marks ──
-        var sp = Of(kind).Clone();
-        Jitter(sp, id, kind);
-        var coat = sp.Coats[id.I(0, sp.Coats.Length)];
-        var iris = sp.Irises[id.I(0, sp.Irises.Length)];
-        info.Add(coat.Name);
-        float mane = sp.Mane;
-        (float L, float Y, float P) maneCol = (coat.L * 0.8f, coat.Y, coat.P);
-        if (kind == Kind.Lion)
-        {
-            if (id.Chance(0.25f)) { mane = 0; info.Add("maneless"); }
-            else
-            {
-                mane = id.R(0.8f, 1.25f);
-                maneCol = id.Pick((0.72f, 0.55f, 0f), (0.48f, 0.8f, 0f), (0.16f, 0f, 0.16f), (0.6f, 0.3f, 0.02f));
-                info.Add(maneCol.L < 0.3f ? "black mane" : "mane");
-            }
-        }
-        bool grizzled = !sp.Reptile && id.Chance(0.22f);
-        bool scar = id.Chance(0.25f);
-        int milky = !sp.Eyeless && id.Chance(0.12f) ? (id.Chance(0.5f) ? -1 : 1) : 0;
-        bool eyeless = sp.Eyeless && id.Chance(0.5f);
-        if (kind == Kind.CaveLizard) milky = 2; // both: a cave's eyes are clouded
-        if (grizzled) info.Add("grizzled");
-        if (scar) info.Add("scarred");
-        if (milky is -1 or 1) info.Add("clouded eye");
-        if (eyeless) info.Add("sealed eyes");
-        if (kind == Kind.Dog) info.Add(sp.Ears.ToString().ToLower() + " ears");
-
-        // ── The mood ──
-        float open = 0; bool bared = false, tongue = false;
-        int e = show.I(0, 100);
-        if (!sp.Reptile)
-        {
-            if (e < 22) { open = id.R(0.05f, 0.12f); bared = true; info.Add("snarling"); }
-            else if (sp.Pant && e < 40) { open = 0.1f; tongue = true; info.Add("panting"); }
-        }
-        else
-        {
-            if (e < 25 && (sp.TeethRow || kind is Kind.GiantMonitor or Kind.CaveLizard)) { open = id.R(0.1f, 0.2f); info.Add("gaping"); }
-            else if (sp.Tongue && e < 50) { tongue = true; info.Add("tasting the air"); }
-        }
-
-        // ── The pose ──
-        float u = pose.F();
-        float yawM = u < sp.Front ? pose.R(0, 0.16f) : u < sp.Front + sp.Three ? pose.R(0.42f, 0.85f) : pose.R(1.1f, 1.4f);
-        float yaw = yawM * (pose.Chance(0.5f) ? 1 : -1);
-        float pitch = pose.R(-0.3f, 0.2f), roll = pose.R(-0.1f, 0.1f);
-        info.Add(yawM < 0.25f ? "facing" : yawM < 1 ? "three-quarter" : "profile");
-        var headRot = M3.RotY(yaw) * M3.RotX(pitch);
-        var bodyRot = M3.RotY(yaw * 0.7f) * M3.RotX(pitch * 0.25f);
-
-        // ── The light and the ground ──
-        var lightR = c.Sub("light");
-        var rig = Look.Rig.Pick(lightR, out string rigName);
-        while (rigName == "under" && lightR.Chance(0.7f)) rig = Look.Rig.Pick(lightR, out rigName);
-        rig.Amb += 0.06f;
-        Hue accent = show.Chance(0.55f) ? Hue.Purple : show.Chance(0.6f) ? Hue.Gold : Hue.Grey;
-        var back = Backdrop.Pick(show);
-        bool castShadow = show.Chance(0.3f);
-        var uncanny = new List<string>();
-        if (show.Chance(0.45f))
-            uncanny.Add(show.Pick("glowing eyes", "echo", "dissolving", "weeping glitch", "stillness", "staring"));
-
-        // ── The sculpt, built before it is placed, so the frame can be fitted round it ──
-        var head = new Group { Rot = headRot, K = 0.07f };
-        BuildHead(head, sp, open, bared, tongue, eyeless, id);
-        Group maneG = null;
-        if (mane > 0 || sp.Ruff > 0)
-        {
-            maneG = new Group { Rot = headRot, K = 0.16f };
-            BuildMane(maneG, sp, mane, sp.Ruff);
-        }
-        var (x0, x1, y0, y1) = Extent(head, maneG);
-        float bw = x1 - x0, bh = y1 - y0;
-        float scale = MathF.Min(W * 0.8f / bw, H * 0.62f / bh) * pose.R(0.9f, 1.02f);
-        scale = Math.Clamp(scale, W * 0.12f, W * 0.34f);
-        float ox = W / 2f - (x0 + x1) / 2 * scale + pose.R(-1.5f, 1.5f) * k;
-        float oy = H * 0.42f - (y0 + y1) / 2 * scale;
-        var sc = new Sculpt(c, ox, oy, scale, roll);
-        var body = sc.NewGroup(bodyRot, Vector3.Zero, 0.14f);
-        BuildBody(body, sp);
-        if (maneG != null) { var mg = sc.NewGroup(headRot, Vector3.Zero, maneG.K); mg.Blobs.AddRange(maneG.Blobs); maneG = mg; }
-        var h = sc.NewGroup(headRot, Vector3.Zero, head.K); h.Blobs.AddRange(head.Blobs); head = h;
-
-        Backdrop.Paint(c, back, c.Sub("backdrop"), W / 2f, oy, bw * scale * 0.55f, accent);
-        info.Add(back.ToString().ToLower());
-        info.Add(rigName);
-
-        sc.Render(body, disp: p => BodyDisp(p, sp, nz));
-        if (maneG != null) sc.Render(maneG, disp: p => 0.1f * (nz.Fbm(p.X * 3 + 9, p.Y * 3, 3) - 0.5f));
-        sc.Render(head, disp: p => HeadDisp(p, sp, nz));
-        sc.Normals();
-        var cav = sc.Cavity(10, 0.4f, maneG?.Id ?? 0);
-        if (castShadow)
-        {
-            float dx = -rig.Key.X * 9 * k, dy = MathF.Max(-rig.Key.Y, 0.1f) * 5 * k + 2 * k;
-            Backdrop.Shadow(c, sc, dx, dy, 0.35f);
-            info.Add("cast shadow");
-        }
-
-        // ── Materials: all in ramps of shade, no drawn outline, so the form is light alone ──
-        byte mCoat = c.Mat("coat", Block, Edge.None, 3, bg: 0.85f);
-        byte mBody = c.Mat("body", Block, Edge.None, 2, bg: 0.85f);
-        byte mFur = c.Mat("fur", Look.Shade, Edge.None, 1, bg: 0.6f);
-        byte mMane = c.Mat("mane", Block, Edge.None, 4, bg: 0.8f);
-        byte mHorn = c.Mat("horn", Block, Edge.None, 7, bg: 0.85f);
-        byte mDark = c.Mat("dark", Block, Edge.None, 6, bg: 0.5f);
-        byte mEye = c.Mat("eye", Block, Edge.None, 9, bg: 0.8f);
-        var stamps = new HairStamps(c);
-        var (keyY, keyP) = Look.T(rig.KeyHue, rig.KeyTint);
-        var (rimY, rimP) = Look.T(rig.RimHue, rig.RimTint);
-        int PW = c.PW, PH = c.PH;
-        var furLen = new float[PW * PH];
-        var viewer = headRot.T * new Vector3(0, 0, 1);
-        float z0 = sp.Cran.Z * 0.45f, zt = z0 + sp.MuzLen;
-        var headC = head.ToView(Vector3.Zero);
-        var scarSeg = scar ? ScarPath(id, sp) : null;
-        bool flatLight = !Overrides.Sculpt;
-
-        for (int i = 0; i < PW * PH; i++)
-        {
-            byte g = sc.Grp[i];
-            if (g == 0) continue;
-            var grp = g == head.Id ? head : g == body.Id ? body : maneG;
-            var p = sc.Local(i);
-            var n = sc.N[i];
-            var nl = grp.Rot.T * n;
-            byte part = sc.Part[i];
-            if (g == body.Id) part = BodyP;
-            if (maneG != null && g == maneG.Id) part = ManeP;
-            var (diff, spec, rim) = rig.At(n, 14);
-            float ao = 1 - 0.85f * cav[i];
-            float shine = 0.25f;
-            byte mat = g == body.Id ? mBody : mCoat;
-            float L, Y, P;
-            ref Px px = ref c.Px[i];
-
-            switch (part)
-            {
-                case Ball:
-                {
-                    int sd = p.X >= 0 ? 1 : -1;
-                    EyePx(ref px, p, sd, sp, iris, viewer, diff, milky == 2 || milky == sd, uncanny.Contains("staring"), uncanny.Contains("glowing eyes"), nz, mEye, mDark);
-                    continue;
-                }
-                case NoseP:
-                {
-                    (L, Y, P) = NoseColour(sp, coat);
-                    shine = 1.1f; mat = mDark;
-                    if (sp.Nose is NoseK.Dog or NoseK.Disc)
-                        for (int sd = -1; sd <= 1; sd += 2)
-                        {
-                            float nx = (p.X - sd * sp.NoseW * 0.42f) / (sp.NoseW * 0.22f), ny = (p.Y - (sp.MuzDrop - sp.MuzH * (sp.Nose == NoseK.Disc ? 0 : 0.3f))) / (sp.NoseW * 0.18f);
-                            if (nx * nx + ny * ny < 1) L *= 0.2f;
-                        }
-                    break;
-                }
-                case HornP: case ToothP: case BeakP:
-                {
-                    float bone = part == BeakP ? 0.32f : part == ToothP ? 0.86f : 0.72f;
-                    L = bone * (0.85f + 0.3f * (nz.Fbm(p.X * 9, p.Y * 9 + p.Z * 5, 2) - 0.5f)); Y = part == BeakP ? 0.1f : 0.3f; P = 0.03f;
-                    shine = 0.8f; mat = mHorn;
-                    break;
-                }
-                case MawP: L = 0.07f; Y = 0; P = 0.55f; mat = mDark; break;
-                case TongueP: L = 0.5f; Y = 0; P = 0.6f; shine = 1.2f; mat = mDark; break;
-                case PlateP:
-                {
-                    float edge = Look.Smooth(0.15f, 0.6f, MathF.Abs(nl.X));
-                    L = 0.5f + 0.25f * edge; Y = coat.KY > coat.KP ? 0.6f : 0.05f; P = coat.KY > coat.KP ? 0.05f : 0.55f;
-                    mat = mHorn; break;
-                }
-                case ManeP:
-                {
-                    // Long hair streaming away from the face: streaks along the radius, locks across it.
-                    float ang = MathF.Atan2(p.Y - 0.2f, p.X), rad = MathF.Sqrt(p.X * p.X + (p.Y - 0.2f) * (p.Y - 0.2f));
-                    float streak = nz.Fbm(ang * 9 + 3, rad * 1.5f, 3), lock_ = nz.Fbm(ang * 3, rad * 3 + 5, 2);
-                    L = maneCol.L * (0.55f + 0.7f * streak) * (0.8f + 0.4f * lock_); Y = maneCol.Y; P = maneCol.P;
-                    mat = mMane;
-                    break;
-                }
-                default:
-                    (L, Y, P) = CoatAt(p, nl, part, g == body.Id, sp, coat, nz, z0, zt, grizzled);
-                    break;
-            }
-
-            // Texture of the pelt.
-            if (part is CoatP or JawP or EarP or BodyP or FrillP)
-            {
-                if (sp.Pelt == Pelt.Scale)
-                {
-                    float f = sp.ScaleF * (part == BodyP ? 0.8f : 1) * (nl.Y < -0.45f ? 0.6f : 1);
-                    float edge = Tri(p, nl, (a, b) => { var (d1, d2, _) = nz.Voronoi(a * f + 31, b * f - 7); return Look.Smooth(0, 0.16f, d2 - d1); });
-                    L *= 0.55f + 0.45f * edge;
-                    shine = 0.55f;
-                }
-                else if (sp.Pelt == Pelt.Hide)
-                    L *= 0.82f + 0.2f * nz.Ridged(p.X * 6 + p.Z * 3, p.Y * 6, 3);
-                else
-                {
-                    // Fur: fine streaks along the lie of the hair.
-                    float streak = nz.Fbm((p.X + p.Z) * 22, p.Y * 4, 2);
-                    L *= (sp.Pelt == Pelt.Bristle ? 0.7f : 0.82f) + (sp.Pelt == Pelt.Bristle ? 0.55f : 0.34f) * streak;
-                    furLen[i] = sp.FurLen;
-                }
-                if (sp.Veins)
-                {
-                    float v = nz.Ridged(p.X * 3 + p.Z * 2 + 5, p.Y * 3 - p.Z, 3);
-                    if (v > 0.78f) { L *= 0.75f; P = MathF.Min(1, P + 0.5f); Y *= 0.3f; }
-                }
-            }
-            if (part == ManeP) furLen[i] = sp.FurLen * 2.4f;
-
-            float lit, outL, sh;
-            if (flatLight)
-            {
-                // Light blocked in planes as a painter lays it: lit, half, shadow, the terminator wandering,
-                // the deep folds dark, the shadow's far edge catching light thrown back. No gradient.
-                float d = diff * (1 - 0.5f * cav[i]) + 0.16f * (nz.Fbm(p.X * 3 + 7, p.Y * 3 + p.Z * 2, 2) - 0.5f);
-                float v = d > 0.5f ? 1f : d > 0.2f ? 0.7f : 0.36f;
-                if (cav[i] > 0.5f) v = MathF.Min(v, 0.24f);
-                if (v < 0.5f && rim > 0.25f) v = 0.46f;
-                lit = v * (rig.KeyK * 0.85f + 0.15f) + rig.Amb * 0.3f;
-                outL = L * lit + (spec > 0.55f ? shine * 0.3f * MathF.Max(0.3f, L) : 0);
-                sh = Look.Smooth(0.7f, 0.36f, v);
-                P = MathF.Min(1, P + 0.25f * sh * (1 - Y));
-                Y *= 1 - 0.35f * sh;
-                Y += (keyY - Y) * (1 - sh) * 0.35f; P += (keyP - P) * (1 - sh) * 0.35f;
-                if (rim > 0.35f) { outL += 0.22f; Y += (rimY - Y) * 0.8f; P += (rimP - P) * 0.8f; }
-            }
-            else
-            {
-                // Light: soft, with a floor; the shadow's edge turns cold.
-                lit = Humans.Tone((rig.Amb + diff) * ao);
-                outL = L * lit + spec * shine * MathF.Max(0.3f, L);
-                sh = Look.Smooth(0.45f, 0.05f, diff * ao);
-                P = MathF.Min(1, P + 0.25f * sh * (1 - Y));
-                Y *= 1 - 0.35f * sh;
-                Y += (keyY - Y) * diff * 0.35f; P += (keyP - P) * diff * 0.35f;
-                if (rim > 0.05f) { outL += rim * 0.5f; Y += (rimY - Y) * MathF.Min(1, rim); P += (rimP - P) * MathF.Min(1, rim); }
-            }
-            px.M = mat; px.L = outL; px.Y = Y; px.P = P;
-
-            if (g != head.Id) continue;
-
-            // The mouth: where the jaw meets the muzzle above it.
-            if (open == 0 && part is CoatP or JawP)
-            {
-                // The line of the mouth, from under the nose back to its corner, which turns up in a reptile.
-                float zc = z0 + sp.MuzLen * (sp.Reptile ? -0.12f : 0.12f);
-                if (p.Z > zc && p.Z < zt + 0.15f)
-                {
-                    float t = (p.Z - zc) / (zt - zc);
-                    float my = sp.MuzDrop + sp.MuzH * 0.76f + (sp.Reptile ? -0.12f * (1 - t) * (1 - t) : 0.04f * (1 - t));
-                    float w = (sp.Reptile ? 0.03f : 0.02f) * (0.6f + 0.4f * t);
-                    if (MathF.Abs(p.Y - my) < w && MathF.Abs(nl.Y) < 0.8f) { px.M = mDark; px.L *= 0.22f; }
-                }
-            }
-            // The dark rim round each eye, and the socket's shade.
-            if (!eyeless && part is CoatP)
-                for (int sd = -1; sd <= 1; sd += 2)
-                {
-                    var q = p - new Vector3(sd * sp.EyeX, sp.EyeY, sp.EyeZ);
-                    float d = q.Length() / sp.EyeR;
-                    if (d < 1.28f) { px.M = mDark; px.L *= 0.3f; }
-                    else if (d < 2.1f) px.L *= 0.7f + 0.3f * (d - 1.28f) / 0.82f;
-                }
-            // The line from the nose down to the mouth.
-            if (!sp.Reptile && part == CoatP && MathF.Abs(p.X) < 0.018f && p.Z > zt - 0.3f && p.Y > sp.MuzDrop - sp.MuzH * 0.1f && p.Y < sp.MuzDrop + sp.MuzH * 0.85f)
-            { px.M = mDark; px.L *= 0.35f; }
-            // Nostrils on a reptile's snout.
-            if (sp.Nose is NoseK.Nostrils or NoseK.Beak)
-                for (int sd = -1; sd <= 1; sd += 2)
-                {
-                    float nx = (p.X - sd * 0.09f) / 0.045f, nzv = (p.Z - (zt - 0.06f)) / 0.05f;
-                    if (nx * nx + nzv * nzv < 1 && p.Y < sp.MuzDrop) { px.M = mDark; px.L *= 0.2f; }
-                }
-            // A snarl wrinkles the top of the muzzle.
-            if (bared && part == CoatP && p.Y < sp.MuzDrop - sp.MuzH * 0.6f && p.Z > z0 + 0.1f && p.Z < zt - 0.15f)
-            {
-                float w = MathF.Abs(MathF.Sin((p.Z - z0) * 26 + 3 * nz.Fbm(p.X * 4, p.Z * 4, 2)));
-                if (w > 0.85f) px.L *= 0.55f;
-            }
-            // An old wound across the face.
-            if (scarSeg != null && part == CoatP && nl.Z > 0.1f)
-            {
-                float d = Look.DistPoly(p.X, p.Y, scarSeg);
-                if (d < 0.022f) { px.L *= 0.45f; px.P = MathF.Min(1, px.P + 0.3f); }
-                else if (d < 0.045f) { px.L *= 1.25f; px.Y *= 0.5f; px.P = MathF.Min(1, px.P + 0.2f); furLen[i] = 0; }
-            }
-        }
-
-        // ── Fur past the silhouette: the outline is hair, not a line ──
-        Fringe.Grow(c, furLen, i => sc.Grp[i] == 0, stamps, mFur, k, nz, Strands.Straight, false);
-        stamps.Apply(false);
-
-        // ── Whiskers, glints, the strange ──
-        if (sp.Whiskers) Whiskers(c, sc, head, sp, zt, show);
-        if (!uncanny.Contains("stillness") && !eyeless) Glints(c, sc, head, sp, rig, milky);
-        if (uncanny.Contains("glowing eyes") && !eyeless)
-            for (int sd = -1; sd <= 1; sd += 2)
-            {
-                var v = head.ToView(new Vector3(sd * sp.EyeX, sp.EyeY, sp.EyeZ));
-                var (cx, cy) = sc.Cell(v);
-                c.Glow(cx, cy, sp.EyeR * scale * 2.2f, 0.3f, iris.Y > iris.P ? 1 : 0, iris.P >= iris.Y ? 1 : 0);
-            }
-        if (uncanny.Contains("weeping glitch") && !eyeless)
-        {
-            int sd = show.Chance(0.5f) ? 1 : -1;
-            var v = head.ToView(new Vector3(sd * sp.EyeX, sp.EyeY + sp.EyeR, sp.EyeZ));
-            var (cx, cy) = sc.Cell(v);
-            for (int y = (int)cy + 1; y < Math.Min(H, cy + H * 0.35f); y++)
-                if (show.Chance(0.8f)) c.Stamp((int)cx + (show.Chance(0.15f) ? show.I(-1, 2) : 0), y, show.Pick('¦', '|', '│', ':', '╎'), 0.75f - 0.4f * (y - cy) / H, 0, 0.9f);
-        }
-        if (uncanny.Contains("echo"))
-            Humans.Echo(c, sc, head.Id, (yaw > 0 ? -1 : 1) * 2.5f * k, -0.8f * k, accent);
-
-        // The ground sinks behind the beast, as behind a sitter; then the beast is cut in characters, as a sitter is.
-        Sitters.Recede(c, i => c.Px[i].M >= mCoat && c.Px[i].M <= mEye, null);
-        Backdrop.Patina(c, c.Sub("patina"));
-        var grit = Look.Grit(c.Sub("grit"));
-        if (uncanny.Contains("dissolving")) { grit.Dropout = 0.06f; grit.GlitchBands = 4; }
-        if (!Overrides.Off.HasFlag(Layer.Letters))
-            c.Letter = Letters.For(c, i =>
-            {
-                byte m = c.Px[i].M;
-                return m < mCoat || m > mEye ? Part.Ground : m == mEye ? Part.Eye : m == mFur || m == mMane ? Part.Hair : Part.Skin;
-            });
-        var art = Converter.Convert(c, grit, "");
-        if (uncanny.Contains("dissolving")) Humans.Dissolve(art, c.Sub("dissolve"));
-        if (uncanny.Count > 0) info.Add(string.Join("+", uncanny));
-        notes = string.Join(" · ", info);
-        art.Caption = notes;
-        return art;
-    }
 
     // ───────────────────────────── the species ─────────────────────────────
 
@@ -601,9 +370,9 @@ public static class Beasts
         },
     };
 
-    static void Jitter(Sp s, Rng r, Kind kind)
+    static void Jitter(Sp s, BR r, Kind kind)
     {
-        float J(float a) => 1 + a * Look.Z(r);
+        float J(float a) => 1 + a * BL.Z(r);
         s.Cran = new(s.Cran.X * J(0.06f), s.Cran.Y * J(0.06f), s.Cran.Z * J(0.05f));
         s.MuzLen *= J(0.12f); s.MuzW *= J(0.08f); s.MuzH *= J(0.08f); s.MuzDrop *= J(0.1f);
         s.Cheek *= J(0.1f); s.EyeR *= J(0.12f); s.EyeX *= J(0.05f); s.EarS *= J(0.12f); s.NoseW *= J(0.1f);
@@ -617,9 +386,6 @@ public static class Beasts
             s.Cran = new(s.Cran.X * r.R(0.9f, 1.1f), s.Cran.Y, s.Cran.Z);
         }
     }
-
-    // ───────────────────────────── the sculpt ─────────────────────────────
-
     /// <summary>An ellipsoid laid along a direction from its base: a horn's segment, a tooth, a tusk, a tongue.</summary>
     static Blob Along(byte part, Vector3 b, Vector3 dir, float len, float rx, float rz = -1, bool hard = true)
     {
@@ -647,7 +413,7 @@ public static class Beasts
         }
     }
 
-    static void BuildHead(Group h, Sp s, float open, bool bared, bool tongue, bool eyeless, Rng id)
+    static void BuildHead(Group h, Sp s, float open, bool bared, bool tongue, bool eyeless, BR id)
     {
         var cr = s.Cran;
         float z0 = cr.Z * 0.45f, zt = z0 + s.MuzLen;
@@ -720,7 +486,7 @@ public static class Beasts
             for (int sd = -1; sd <= 1; sd += 2)
                 for (float z = z0 + 0.15f; z < zt - 0.04f; z += 0.15f + 0.04f * id.F())
                 {
-                    float t = (z - z0) / s.MuzLen, hw = s.MuzW * Look.Lerp(1.02f, s.Taper, t) * 0.95f;
+                    float t = (z - z0) / s.MuzLen, hw = s.MuzW * BL.Lerp(1.02f, s.Taper, t) * 0.95f;
                     float ey = s.MuzDrop + s.MuzH * 0.7f;
                     h.Add(Along(ToothP, new Vector3(sd * hw, ey - 0.03f, z), new Vector3(0, 1, 0.1f), 0.1f + 0.06f * id.F(), 0.025f));
                     h.Add(Along(ToothP, new Vector3(sd * hw * 0.92f, ey + open * 0.9f + 0.06f, z + 0.07f), new Vector3(0, -1, 0.1f), 0.08f + 0.05f * id.F(), 0.022f));
@@ -834,18 +600,21 @@ public static class Beasts
         }
     }
 
-    static float HeadDisp(Vector3 p, Sp s, Noise nz)
+    static float HeadDisp(Vector3 p, Sp s, GNoise nz)
     {
         float d = 0;
-        if (s.Osteo && p.Y < 0.05f)
+        // (the bench fades the armour out over a band; the game's hard edge shows as a seam across the reshaped skull)
+        float oF = Old ? (p.Y < 0.05f ? 1 : 0) : BL.Smooth(0.12f, -0.12f, p.Y);
+        if (s.Osteo && oF > 0)
         {
             var (d1, _, _) = nz.Voronoi(p.X * 5 + 3, p.Z * 5 - 2);
-            d += 0.045f * Look.Smooth(0.45f, 0.08f, d1);
+            d += 0.045f * oF * BL.Smooth(0.45f, 0.08f, d1);
         }
-        if (s.Scutes && p.Y < s.MuzDrop)
+        float sF = Old ? (p.Y < s.MuzDrop ? 1 : 0) : BL.Smooth(s.MuzDrop + 0.08f, s.MuzDrop - 0.08f, p.Y);
+        if (s.Scutes && sF > 0)
         {
             var (d1, _, _) = nz.Voronoi(p.X * 9, p.Z * 9);
-            d += 0.018f * Look.Smooth(0.4f, 0.08f, d1);
+            d += 0.018f * sF * BL.Smooth(0.4f, 0.08f, d1);
         }
         if (!s.Reptile)
             for (int sd = -1; sd <= 1; sd += 2)
@@ -856,34 +625,12 @@ public static class Beasts
         return d;
     }
 
-    static float BodyDisp(Vector3 p, Sp s, Noise nz)
+    static float BodyDisp(Vector3 p, Sp s, GNoise nz)
     {
         if (!s.Reptile || !(s.Scutes || s.Osteo) || p.Y > 0.2f) return 0;
         var (d1, _, _) = nz.Voronoi(p.X * 3.2f + 7, p.Z * 3.2f);
-        return 0.07f * Look.Smooth(0.42f, 0.1f, d1);
+        return 0.07f * BL.Smooth(0.42f, 0.1f, d1);
     }
-
-    static (float x0, float x1, float y0, float y1) Extent(params Group[] groups)
-    {
-        float x0 = float.MaxValue, x1 = float.MinValue, y0 = float.MaxValue, y1 = float.MinValue;
-        foreach (var g in groups)
-        {
-            if (g == null) continue;
-            foreach (var b in g.Blobs)
-            {
-                if (b.Part is MawP or ToothP) continue;
-                var G = g.Rot * b.Own;
-                var cv = g.ToView(b.C);
-                float rx2 = b.R.X * b.R.X, ry2 = b.R.Y * b.R.Y, rz2 = b.R.Z * b.R.Z;
-                float ex = MathF.Sqrt(G.A * G.A * rx2 + G.B * G.B * ry2 + G.C * G.C * rz2);
-                float ey = MathF.Sqrt(G.D * G.D * rx2 + G.E * G.E * ry2 + G.F * G.F * rz2);
-                x0 = MathF.Min(x0, cv.X - ex); x1 = MathF.Max(x1, cv.X + ex);
-                y0 = MathF.Min(y0, cv.Y - ey); y1 = MathF.Max(y1, cv.Y + ey);
-            }
-        }
-        return (x0, x1, y0, y1);
-    }
-
     // ───────────────────────────── the paint ─────────────────────────────
 
     /// <summary>Triplanar: a 2D field sampled on the three planes of the frame, weighted by how the surface faces each.</summary>
@@ -893,18 +640,19 @@ public static class Beasts
         return (f(p.Z, p.Y) * wx + f(p.X, p.Z + 11) * wy + f(p.X + 5, p.Y) * wz) / sum;
     }
 
-    static (float L, float Y, float P) CoatAt(Vector3 p, Vector3 nl, byte part, bool isBody, Sp sp, Coat c, Noise nz, float z0, float zt, bool grizzled)
+    [ThreadStatic] public static float LastInk;
+    static (float L, float Y, float P) CoatAt(Vector3 p, Vector3 nl, byte part, bool isBody, Sp sp, Coat c, GNoise nz, float z0, float zt, bool grizzled)
     {
         float L = c.L, Y = c.Y, P = c.P;
         // The pale underside: the jaw, the lower muzzle, the throat.
         float belly;
-        if (isBody) belly = Look.Smooth(-0.5f, 0.15f, p.Z + 0.4f) * Look.Smooth(0.1f, 0.7f, p.Y) * 0.85f;
+        if (isBody) belly = BL.Smooth(-0.5f, 0.15f, p.Z + 0.4f) * BL.Smooth(0.1f, 0.7f, p.Y) * 0.85f;
         else if (part == JawP) belly = 1;
         else
         {
-            belly = Look.Smooth(sp.MuzDrop + sp.MuzH * 0.15f, sp.MuzDrop + sp.MuzH * 0.6f, p.Y) * Look.Smooth(-0.2f, 0.3f, p.Z);
+            belly = BL.Smooth(sp.MuzDrop + sp.MuzH * 0.15f, sp.MuzDrop + sp.MuzH * 0.6f, p.Y) * BL.Smooth(-0.2f, 0.3f, p.Z);
             if (c.Pat == Pat.Mask || c.Pat == Pat.Saddle)
-                belly = MathF.Max(belly, Look.Smooth(0.02f, 0.3f, p.Y) * Look.Smooth(0.25f, 0.55f, MathF.Abs(p.X)) * Look.Smooth(-0.3f, 0.25f, p.Z));
+                belly = MathF.Max(belly, BL.Smooth(0.02f, 0.3f, p.Y) * BL.Smooth(0.25f, 0.55f, MathF.Abs(p.X)) * BL.Smooth(-0.3f, 0.25f, p.Z));
             if (c.Pat == Pat.Saddle)
                 for (int sd = -1; sd <= 1; sd += 2)
                 {
@@ -915,7 +663,7 @@ public static class Beasts
         if (sp.Reptile && part == FrillP) belly = 0;
         L += (c.BL - L) * belly; Y += (c.BY - Y) * belly; P += (c.BP - P) * belly;
 
-        float ink = 0;
+        float ink = 0, spotInk = -1;
         switch (c.Pat)
         {
             case Pat.Stripes: case Pat.Tabby: case Pat.Brindle:
@@ -927,10 +675,10 @@ public static class Beasts
                     float t = a * fq + 2.2f * nz.Fbm(a * 1.2f + 7, b * 1.2f, 3);
                     float s = MathF.Abs(MathF.Sin(t * MathF.PI));
                     float th = th0 + 0.08f * nz.Fbm(b * 2 + 1, a * 2, 2);
-                    return Look.Smooth(th, th + 0.05f, s) * Look.Smooth(0.28f, 0.5f, nz.Fbm(b * 1.7f + 3, a * 1.7f, 2));
+                    return BL.Smooth(th, th + 0.05f, s) * BL.Smooth(0.28f, 0.5f, nz.Fbm(b * 1.7f + 3, a * 1.7f, 2));
                 }
                 float wx = MathF.Abs(nl.X), wy = MathF.Abs(nl.Y), wz = MathF.Abs(nl.Z), sum = wx + wy + wz + 1e-5f;
-                float front = isBody ? Stripe(p.X, p.Y) : Stripe(p.Y, p.X) * Look.Smooth(sp.EyeY + 0.02f, sp.EyeY - 0.2f, p.Y);
+                float front = isBody ? Stripe(p.X, p.Y) : Stripe(p.Y, p.X) * BL.Smooth(sp.EyeY + 0.02f, sp.EyeY - 0.2f, p.Y);
                 ink = (Stripe(p.Z, p.Y) * wx + Stripe(p.X, p.Z) * wy + front * wz) / sum;
                 if (!isBody && p.Z > z0 && MathF.Abs(p.X) < sp.MuzW * 1.1f) ink *= 0.2f;
                 if (c.Pat == Pat.Brindle) ink *= 0.6f;
@@ -943,9 +691,9 @@ public static class Beasts
                 ink = Tri(p, nl, (a, b) =>
                 {
                     var (d1, _, id) = nz.Voronoi(a * f + 17, b * f - 4);
-                    if (face) return Look.Smooth(0.28f, 0.16f, d1 + 0.1f * nz.Fbm(a * 9, b * 9, 2));
-                    float ring = Look.Smooth(0.2f, 0.28f, d1) * Look.Smooth(0.48f, 0.4f, d1) * Look.Smooth(0.3f, 0.5f, nz.Fbm(a * 7, b * 7, 2));
-                    float dot = (id & 3) == 0 ? Look.Smooth(0.13f, 0.07f, d1) : 0;
+                    if (face) return BL.Smooth(0.28f, 0.16f, d1 + 0.1f * nz.Fbm(a * 9, b * 9, 2));
+                    float ring = BL.Smooth(0.2f, 0.28f, d1) * BL.Smooth(0.48f, 0.4f, d1) * BL.Smooth(0.3f, 0.5f, nz.Fbm(a * 7, b * 7, 2));
+                    float dot = (id & 3) == 0 ? BL.Smooth(0.13f, 0.07f, d1) : 0;
                     return MathF.Max(ring, dot);
                 });
                 if (!isBody && p.Z > z0 + 0.1f && MathF.Abs(p.X) < sp.MuzW) ink *= 0.15f;
@@ -954,63 +702,64 @@ public static class Beasts
             case Pat.Spots:
             {
                 float f = isBody ? 3.2f : 4.5f;
-                ink = Tri(p, nl, (a, b) => { var (d1, _, _) = nz.Voronoi(a * f + 3, b * f + 9); return Look.Smooth(0.32f, 0.2f, d1 + 0.12f * nz.Fbm(a * 8, b * 8, 2)); });
+                ink = Tri(p, nl, (a, b) => { var (d1, _, _) = nz.Voronoi(a * f + 3, b * f + 9); return BL.Smooth(0.32f, 0.2f, d1 + 0.12f * nz.Fbm(a * 8, b * 8, 2)); });
+                spotInk = ink;
                 if (!sp.Reptile && !isBody && p.Z > z0 + sp.MuzLen * 0.45f) ink = MathF.Max(ink, 0.75f); // a hyena's dark muzzle
                 break;
             }
             case Pat.Speckle:
-                ink = Tri(p, nl, (a, b) => { var (d1, _, id) = nz.Voronoi(a * 9 + 1, b * 9 + 2); return (id & 1) == 0 ? Look.Smooth(0.22f, 0.1f, d1) : 0; });
+                ink = Tri(p, nl, (a, b) => { var (d1, _, id) = nz.Voronoi(a * 9 + 1, b * 9 + 2); return (id & 1) == 0 ? BL.Smooth(0.22f, 0.1f, d1) : 0; });
                 break;
             case Pat.Bands:
                 if (part == FrillP)
                 {
                     float r = MathF.Sqrt(p.X * p.X + (p.Y + 1) * (p.Y + 1));
-                    ink = Look.Smooth(0.6f, 0.75f, MathF.Abs(MathF.Sin(r * 5 + nz.Fbm(p.X * 2, p.Y * 2, 2) * 3)));
+                    ink = BL.Smooth(0.6f, 0.75f, MathF.Abs(MathF.Sin(r * 5 + nz.Fbm(p.X * 2, p.Y * 2, 2) * 3)));
                 }
                 else
                 {
                     float t = (p.Z * 2.2f + 1.5f * nz.Fbm(p.X * 1.5f, p.Z * 1.5f, 3));
-                    ink = Look.Smooth(0.55f, 0.8f, MathF.Sin(t * MathF.PI)) * Look.Smooth(sp.MuzDrop, -0.2f, p.Y) * 0.85f;
+                    ink = BL.Smooth(0.55f, 0.8f, MathF.Sin(t * MathF.PI)) * BL.Smooth(sp.MuzDrop, -0.2f, p.Y) * 0.85f;
                 }
                 break;
             case Pat.Patches:
             {
                 float f1 = nz.Fbm(p.X * 1.4f + 40, p.Y * 1.4f + p.Z * 0.9f, 3);
-                ink = Look.Smooth(0.52f, 0.58f, f1);
+                ink = BL.Smooth(0.52f, 0.58f, f1);
                 if (c.L2 >= 0)
                 {
                     float f2 = nz.Fbm(p.X * 1.6f - 20, p.Y * 1.6f - p.Z, 3);
-                    float m2 = Look.Smooth(0.55f, 0.6f, f2) * (1 - ink);
+                    float m2 = BL.Smooth(0.55f, 0.6f, f2) * (1 - ink);
                     L += (c.L2 - L) * m2; Y += (c.Y2 - Y) * m2; P += (c.P2 - P) * m2;
                 }
                 break;
             }
             case Pat.Saddle:
-                ink = Look.Smooth(-0.1f, -0.55f, p.Y) * (1 - Look.Smooth(z0, zt, p.Z) * 0.6f) * 0.75f;
+                ink = BL.Smooth(-0.1f, -0.55f, p.Y) * (1 - BL.Smooth(z0, zt, p.Z) * 0.6f) * 0.75f;
                 if (part == EarP) ink = 0.8f;
                 break;
             case Pat.Mask:
-                if (part == EarP) ink = Look.Smooth(-0.2f, 0.4f, -nl.Z) * 0.9f + Look.Smooth(sp.EarY - 0.3f, sp.EarY - 0.55f, p.Y) * 0.6f;
+                if (part == EarP) ink = BL.Smooth(-0.2f, 0.4f, -nl.Z) * 0.9f + BL.Smooth(sp.EarY - 0.3f, sp.EarY - 0.55f, p.Y) * 0.6f;
                 if (!isBody && part == CoatP)
                 {
                     // Dark at the root of the whiskers.
                     float wx = (MathF.Abs(p.X) - sp.MuzW * 0.55f) / 0.12f, wy = (p.Y - sp.MuzDrop) / 0.1f;
-                    ink = MathF.Max(ink, MathF.Exp(-(wx * wx + wy * wy)) * Look.Smooth(z0, zt, p.Z) * 0.8f);
+                    ink = MathF.Max(ink, MathF.Exp(-(wx * wx + wy * wy)) * BL.Smooth(z0, zt, p.Z) * 0.8f);
                 }
                 break;
         }
-        ink = Math.Clamp(ink, 0, 1);
+        ink = Math.Clamp(ink, 0, 1); LastInk = spotInk >= 0 ? spotInk : ink;
         L += (c.KL - L) * ink; Y += (c.KY - Y) * ink; P += (c.KP - P) * ink;
 
         // The inside of an ear.
         if (part == EarP && nl.Z > 0.2f && sp.Ears != EarK.Flop)
         {
-            float k = Look.Smooth(0.2f, 0.6f, nl.Z) * 0.7f;
+            float k = BL.Smooth(0.2f, 0.6f, nl.Z) * 0.7f;
             L += (0.55f - L) * k; P += (0.45f - P) * k; Y *= 1 - k;
         }
         if (grizzled && !isBody && p.Z > z0 - 0.1f)
         {
-            float k = Look.Smooth(z0 - 0.1f, zt - 0.2f, p.Z) * 0.65f * Look.Smooth(0.3f, 0.6f, nz.Fbm(p.X * 12, p.Y * 12, 2));
+            float k = BL.Smooth(z0 - 0.1f, zt - 0.2f, p.Z) * 0.65f * BL.Smooth(0.3f, 0.6f, nz.Fbm(p.X * 12, p.Y * 12, 2));
             L += (0.8f - L) * k; Y *= 1 - k; P *= 1 - k;
         }
         return (L, Y, P);
@@ -1023,108 +772,11 @@ public static class Beasts
         NoseK.Disc => (0.42f, 0.05f, 0.35f),
         _ => (0.09f, 0, 0.12f),
     };
-
-    static void EyePx(ref Px px, Vector3 p, int sd, Sp sp, Iris iris, Vector3 viewer, float diff, bool milky, bool staring, bool glowing, Noise nz, byte mEye, byte mDark)
-    {
-        var E = new Vector3(sd * sp.EyeX, sp.EyeY, sp.EyeZ);
-        var D = Vector3.Normalize(new Vector3(sd * (1 - sp.EyeFwd) * 1.2f, -0.05f, sp.EyeFwd));
-        var q = p - E;
-        var u = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, D));
-        var v = Vector3.Cross(D, u); if (v.Y < 0) v = -v;
-        float R = sp.EyeR;
-        float a = Vector3.Dot(q, u) / R, b = Vector3.Dot(q, v) / R, f = Vector3.Dot(q, D) / R;
-        // The pupil turns a little toward whoever looks at it.
-        float ga = Vector3.Dot(viewer, u) * (staring ? 0.45f : 0.22f), gb = Vector3.Dot(viewer, v) * 0.22f;
-        float ar = a - ga, br = b - gb, rr = MathF.Sqrt(ar * ar + br * br);
-        float wet = 0.6f + 0.4f * diff;
-        if (f < 0.25f || rr > 0.9f)
-        {
-            px.M = mDark; px.L = 0.05f; px.Y = 0; px.P = 0.12f;
-            return;
-        }
-        if (milky)
-        {
-            px.M = mEye; px.L = (0.62f + 0.2f * nz.Fbm(a * 4, b * 4, 2)) * wet; px.Y = 0; px.P = 0.15f;
-            return;
-        }
-        bool pupil = sp.Pupil switch
-        {
-            PupilK.Slit => MathF.Abs(ar) < 0.13f * MathF.Sqrt(MathF.Max(0, 1 - br * br / 0.7f)),
-            PupilK.Pin => MathF.Abs(ar) < 0.07f * MathF.Sqrt(MathF.Max(0, 1 - br * br / 0.75f)),
-            _ => rr < (staring ? 0.18f : 0.4f),
-        };
-        if (pupil && !glowing) { px.M = mDark; px.L = 0.03f; px.Y = 0; px.P = 0.1f; return; }
-        float ang = MathF.Atan2(br, ar);
-        float fiber = 0.75f + 0.25f * (0.5f + 0.5f * MathF.Sin(ang * 11 + 4 * nz.Fbm(ang * 2, rr * 3, 2)));
-        float L = iris.L * fiber * (0.55f + 0.45f * Look.Smooth(0.9f, 0.45f, rr)) * wet;
-        if (glowing) L = MathF.Min(1, L * 1.4f + 0.2f);
-        px.M = mEye; px.L = L; px.Y = iris.Y; px.P = iris.P;
-    }
-
-
-    static (float x, float y)[] ScarPath(Rng r, Sp sp)
+    static (float x, float y)[] ScarPath(BR r, Sp sp)
     {
         int sd = r.Chance(0.5f) ? 1 : -1;
         float x0 = sd * r.R(0.05f, 0.25f), y0 = sp.EyeY - r.R(0.25f, 0.45f);
         float x1 = sd * r.R(0.45f, 0.8f), y1 = sp.EyeY + r.R(0.15f, 0.45f);
-        return Look.Quad((x0, y0), ((x0 + x1) / 2 + sd * 0.05f, (y0 + y1) / 2), (x1, y1), 8);
-    }
-
-    static void AddFlow(HairStamps st, Sculpt sc, int i, Vector3 headC, byte mat, float l, Sp sp, bool wavy)
-    {
-        int px = i % sc.PW, py = i / sc.PW;
-        var (vx, vy) = sc.View(px, py);
-        var d = new Vector2(vx - headC.X, vy - headC.Y);
-        if (d.LengthSquared() < 1e-6f) return;
-        st.Add(px, py, mat, Vector2.Normalize(d), l, 0.5f + 0.5f * MathF.Sin(d.Length() * 9), wavy ? Strands.Wavy : Strands.Straight);
-    }
-
-    /// <summary>
-    /// The fur past the silhouette: every background sub-pixel near a furred one takes its colour, fading,
-    /// as far as a ragged length; its cell gets a stroke pointing away from the body.
-    /// </summary>
-    static void Whiskers(Canvas c, Sculpt sc, Group head, Sp sp, float zt, Rng r)
-    {
-        var tipV = head.ToView(new Vector3(0, sp.MuzDrop, zt));
-        for (int sd = -1; sd <= 1; sd += 2)
-        {
-            var pad = new Vector3(sd * sp.MuzW * 0.7f * sp.Taper, sp.MuzDrop + sp.MuzH * 0.15f, zt - 0.15f);
-            var v = head.ToView(pad);
-            var (cx, cy) = sc.Cell(v);
-            int spx = Math.Clamp((int)(cx * Canvas.S), 0, sc.PW - 1), spy = Math.Clamp((int)(cy * Canvas.S), 0, sc.PH - 1);
-            if (MathF.Abs(sc.Z[spy * sc.PW + spx] - v.Z) > 0.12f) continue; // this side of the muzzle is turned away
-            float dir = MathF.Abs(v.X - tipV.X) < 0.05f ? sd : MathF.Sign(v.X - tipV.X);
-            int count = r.I(3, 6);
-            for (int w = 0; w < count; w++)
-            {
-                float ang = -0.35f + 0.6f * w / MathF.Max(1, count - 1) + r.R(-0.08f, 0.08f);
-                float len = r.R(7, 12) * c.W / 80f;
-                for (float t = 1; t < len; t += 0.7f)
-                {
-                    float droop = 0.012f * t * t;
-                    float x = cx + dir * MathF.Cos(ang) * t, y = cy + MathF.Sin(ang) * t + droop;
-                    float slope = (MathF.Sin(ang) + 0.024f * t) / MathF.Cos(ang) * dir;
-                    char ch = MathF.Abs(slope) < 0.35f ? '-' : slope > 0 ? '\\' : '/';
-                    if (t > len - 1.2f) ch = '·';
-                    c.Stamp((int)x, (int)y, ch, 0.62f - 0.3f * t / len, 0, 0.05f);
-                }
-            }
-        }
-    }
-
-    static void Glints(Canvas c, Sculpt sc, Group head, Sp sp, Look.Rig rig, int milky)
-    {
-        for (int sd = -1; sd <= 1; sd += 2)
-        {
-            if (milky == 2 || milky == sd) continue;
-            var D = Vector3.Normalize(new Vector3(sd * (1 - sp.EyeFwd) * 1.2f, -0.05f, sp.EyeFwd));
-            var pt = new Vector3(sd * sp.EyeX, sp.EyeY, sp.EyeZ) + D * sp.EyeR * 0.9f + new Vector3(rig.Key.X, rig.Key.Y, 0) * sp.EyeR * 0.35f;
-            var v = head.ToView(pt);
-            var (cx, cy) = sc.Cell(v);
-            int spx = Math.Clamp((int)(cx * Canvas.S), 0, sc.PW - 1), spy = Math.Clamp((int)(cy * Canvas.S), 0, sc.PH - 1);
-            int i = spy * sc.PW + spx;
-            if (sc.Grp[i] != head.Id || sc.Part[i] != Ball) continue;
-            c.Stamp((int)cx, (int)cy, sp.EyeR * sc.Scale > 2.2f ? '•' : '·', 1f, 0, 0.05f);
-        }
+        return BL.Quad((x0, y0), ((x0 + x1) / 2 + sd * 0.05f, (y0 + y1) / 2), (x1, y1), 8);
     }
 }

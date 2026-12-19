@@ -585,6 +585,13 @@ public static class Config
         public static bool PictureRevealForced { get; set; } = false;
 
         /// <summary>
+        /// <c>--portrait-frames</c>: film a face being made under <c>--cli</c> too, its loading frames shown as a
+        /// player sees them. Under <c>--cli</c> a face is otherwise drawn without them (a third less work), and
+        /// only the finished picture is ever shown: a script waits for it in any case.
+        /// </summary>
+        public static bool PortraitFramesForced { get; set; } = false;
+
+        /// <summary>
         /// How many means asked to carry an act out still answer "unwilling", counted down as they are
         /// asked (only those a refusal is left to). Set by <c>--refuse-means &lt;n&gt;</c>.
         /// Zero (the default) leaves the answer to the fit, or to "willing" where the fit does not decide.

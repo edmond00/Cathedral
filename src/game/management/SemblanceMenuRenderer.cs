@@ -12,7 +12,7 @@ namespace Cathedral.Game.Management;
 /// <summary>
 /// Renders the Semblance management tab: what the selected member looks like and what they are, at
 /// a glance — their face (<see cref="PortraitPictures"/>), and beside it the general figures every
-/// other tab has one of: name, species, sex, age and the years left, health, the weight carried,
+/// other tab has one of: name, species, sex, age and the days left, health, the weight carried,
 /// vital heat and black bile, beauty and noetic points.
 ///
 /// Layout (cols 17-98): the title rows 1-2, the face framed at the left from row 5, the figures to its
@@ -36,6 +36,8 @@ public sealed class SemblanceMenuRenderer
 
     /// <summary>Whether the face was on screen at the last render; false while it is being drawn.</summary>
     public bool PortraitShown { get; private set; }
+    /// <summary>Which picture of the face was drawn last (<see cref="PortraitPictures.Face.Version"/>).</summary>
+    public int ShownVersion { get; private set; } = -1;
 
     public SemblanceMenuRenderer(TerminalHUD terminal) => _terminal = terminal;
 
@@ -73,9 +75,11 @@ public sealed class SemblanceMenuRenderer
         }
 
         // The face last: the half cells show only through cells nothing has written since.
-        var art = PortraitPictures.Ready(m);
-        PortraitShown = art != null;
-        if (art != null) PictureCells.DrawHalves(_terminal, art, PicX, PicY, c => c);
+        // Until it is done, the latest frame of its making (ManagementMenuRenderer redraws on each new one).
+        var face = PortraitPictures.Show(m);
+        PortraitShown = face.Done;
+        ShownVersion = face.Version;
+        if (face.Art != null) PictureCells.DrawHalves(_terminal, face.Art, PicX, PicY, c => c);
         else _terminal.Text(PicX + 12, PicY + 19, "a face forms...", Config.Colors.DarkGray40, Ground);
     }
 
@@ -84,15 +88,18 @@ public sealed class SemblanceMenuRenderer
     /// <summary>The figures beside the face, label and value; an empty label is a gap.</summary>
     public static IEnumerable<(string Label, string Value)> Figures(PartyMember m)
     {
-        string species = m.People != null ? $"{m.People.Name} ({m.Species.DisplayName.ToLowerInvariant()})" : m.Species.DisplayName;
+        // A human is named by their people alone; the anatomy row already says what body it is.
+        string species = m.People?.Name ?? m.Species.DisplayName;
         yield return ("Species", species);
         yield return ("Anatomy", m.AnatomyType.ToString());
         if (m.AnatomyType == AnatomyType.Human)
             yield return ("Sex", Cathedral.Game.Npc.NpcLabelResolver.GenderIsMale(m) ? "male" : "female");
-        int years = (int)(m.GetAgeDays() / LifetimeStat.DaysPerYear);
-        int left = (int)(m.GetRemainingLifeDays() / LifetimeStat.DaysPerYear);
-        yield return ("Age", $"{years} years");
-        yield return ("Years left", $"about {left}");
+        // In days: the year is no measure of the lore, and its round is not the same length on
+        // every world.
+        int days = (int)m.GetAgeDays();
+        int left = (int)m.GetRemainingLifeDays();
+        yield return ("Age", $"{days} days");
+        yield return ("Days left", $"about {left}");
         yield return ("", "");
         yield return ("Health", $"{m.CurrentHp} / {m.MaxHp}");
         yield return ("Wounds", m.Wounds.Count == 0 ? "none" : m.Wounds.Count.ToString());

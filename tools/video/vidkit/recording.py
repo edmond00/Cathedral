@@ -37,6 +37,10 @@ class Recording:
         return self.path / self.manifest["files"].get("hover", "sfx/hover.wav")
 
     @property
+    def transition_wav(self) -> Path:
+        return self.path / self.manifest["files"].get("transition", "sfx/transition.wav")
+
+    @property
     def music(self) -> Path:
         return self.path / self.manifest["files"].get("music", "music.mid")
 
@@ -89,6 +93,12 @@ class Recording:
     def hovers(self, start: float = 0.0, end: float | None = None) -> list[float]:
         end = self.duration if end is None else end
         return [e["t"] for e in self.of_type("sfx") if e.get("event") == "SmallInteraction" and start <= e["t"] < end]
+
+    def transitions(self, start: float = 0.0, end: float | None = None) -> list[float]:
+        """The game's transition cue (`GameEventType.Transition`): a change of screen, and the reply box
+        passing from one speaking mind to another. The game debounces it, so each is one sound."""
+        end = self.duration if end is None else end
+        return [e["t"] for e in self.of_type("sfx") if e.get("event") == "Transition" and start <= e["t"] < end]
 
     def busy_spans(self, start: float = 0.0, end: float | None = None, min_length: float = 1.5) -> list[tuple[float, float]]:
         """Spans spent waiting on the language model (timeline `model-busy` .. `model-idle`), clipped to

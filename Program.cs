@@ -152,7 +152,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --mind-art-audit                   Every modus mentis has a picture, and every picture draws (sizes, hues, one per mind) and exit");
     Console.WriteLine("  --voice-audit                      Every organ a modus mentis names has a voice, the people's voices fit; list every mind's voice and exit");
     Console.WriteLine("  --voice-render <out.wav|dir> [--voice-mind id|all] [--voice-text t]  Read a text in a mind's voice to a WAV, with its timings; exit");
-    Console.WriteLine("  --voice-render-npc <dir> <sample.tsv> [--voice-dry]  Read people's lines in their voices to WAVs; exit");
+    Console.WriteLine("  --voice-render-npc <dir> <sample.tsv> [--voice-dry] [--voice-people <world> | --voice-accents <ids>]  Read people's lines in their voices to WAVs; exit");
     Console.WriteLine("  --voice / --no-voice               The minds speak (default in play) / do not (default under --cli and --record)");
     Console.WriteLine("  --voice-threads <n>                CPU threads the speech model reads with (default 2)");
     Console.WriteLine("  --voice-inner <x>                  How much of the shared inner-voice bus is kept under the words (0-3, default 1.75; 0 = as first made)");
@@ -194,6 +194,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("                                     A scene is a pure function of its id, so this is what makes --verb-probe's");
     Console.WriteLine("                                     reported rooms and objects actually exist in the run");
     Console.WriteLine("  --grant-item <id[,id…]>            DEBUG: put named items in the starting pack (e.g. axe, pick, shovel, fishing_rod).");
+    Console.WriteLine("  --empty-pack                       DEBUG: with --skip-childhood, take the random starting kit away (--grant-item still given), so a script knows what is carried.");
     Console.WriteLine("  --grant-coins <coin=n[,…]>         DEBUG: put coins in the purse: low|middle|high of the local coinage, or a coin's name.");
     Console.WriteLine("                                     Five verbs are tool-gated and refused outright without one, and the starting");
     Console.WriteLine("                                     kit is random — so their success test is unwritable without this");
@@ -263,6 +264,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("                                     instead of whole at once (`wait for` between snaps to catch it growing)");
     Console.WriteLine("  --picture-reveal                   DEBUG: under --cli, draw a box's picture (a place's, a mind's) step by step as a");
     Console.WriteLine("                                     player sees it, instead of whole at once");
+    Console.WriteLine("  --portrait-frames                  DEBUG: under --cli, film a face being made (its loading frames), as in play");
     Console.WriteLine("  --area-art-size <WxH>              DEBUG: give the area pictures this room on screen instead of 80x40 cells (e.g. 60x30)");
     Console.WriteLine("  --area-art-coarse                  DEBUG: draw the area pictures in the terminal's own cells (80x40) instead of half cells (160x80)");
     Console.WriteLine("  --fit                              DEBUG: under --playground, let the fit decide as in play: a mind may turn from");
@@ -290,7 +292,8 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --grant-mm <id[:lvl][,id[:lvl]…]>  DEBUG: grant modi mentis, each at its own level (default 1), into free memory slots.");
     Console.WriteLine("                                     The older 'a,b:3' still means every id at level 3");
     Console.WriteLine("  --organs <part|organ|all>=<n>[,…] DEBUG: set organ part scores on accepting the protagonist (ignores the point budget),");
-    Console.WriteLine("                                     e.g. all=3,encephalon=5,viscera=5. Memory, noetic points and humors follow from them");
+    Console.WriteLine("                                     e.g. all=3,encephalon=5,viscera=5. Memory, noetic points and humors follow from them.");
+    Console.WriteLine("                                     Given twice, the second is applied after the first");
     Console.WriteLine("  --humors <humor>[,…] | <queue>=<humor>[,…]  DEBUG: fill humor queues (paunch, hepar, spleen, pulmones, or all)");
     Console.WriteLine("                                     with these humors, e.g. voluptas or hepar=juvenescence,spleen=laetitia");
     Console.WriteLine("  --craft-audit [out.json]           Print the crafting audit (materials, trades, stations, supply) and exit");
@@ -581,8 +584,9 @@ if (args.Length >= 1 && args[0] == "--voice-audit")
 
 // --voice-render <out.wav|dir> [--voice-mind <id>|all] [--voice-text "..."]: a mind's voice, read
 // offline into a WAV (stereo, 32 kHz) with its timings; `all` writes one per mind into a folder.
-// --voice-render-npc <dir> <sample.tsv> [--voice-dry]: people's lines read in their voices, as a
-// stranger (and dry beside it); the sample's format is on VoiceTool.RenderNpcs.
+// --voice-render-npc <dir> <sample.tsv> [--voice-dry] [--voice-people <world>]: people's lines read in
+// their voices, as a stranger (and dry beside it), or in the accent of each people of a world; the
+// sample's format is on VoiceTool.RenderNpcs.
 if (args.Length >= 3 && args[0] == "--voice-render-npc")
 {
     Environment.ExitCode = Cathedral.Game.Narrative.VoiceTool.RenderNpcs(args);
@@ -1079,6 +1083,9 @@ for (int i = 0; i < args.Length - 1; i++)
     break;
 }
 
+if (args.Any(a => a == "--empty-pack"))
+    Cathedral.Game.GrantItemMode.EmptyPack = true;
+
 if (args.Any(a => a == "--weapons"))
 {
     Cathedral.Game.WeaponsMode.IsActive = true;
@@ -1206,6 +1213,9 @@ for (int i = 0; i < args.Length; i++)
     if (args[i] == "--picture-reveal")
         Cathedral.Config.Debug.PictureRevealForced = true;
 
+    if (args[i] == "--portrait-frames")
+        Cathedral.Config.Debug.PortraitFramesForced = true;
+
     if (args[i] == "--area-art-coarse")
         Cathedral.Game.AreaArt.AreaPictures.Scale = 1;
 
@@ -1271,12 +1281,15 @@ for (int i = 0; i < args.Length; i++)
             Cathedral.Config.Debug.GrantModiMentis = tokens.Select(t => (t.Id, t.Level ?? shared)).ToArray();
     }
 
-    // --organs <part|organ|all>=<n>[,…]
+    // --organs <part|organ|all>=<n>[,…]. Given twice, the second is applied after the first: the
+    // test runner puts every script on a body of every organ at 1, and a script's own scores go
+    // over it.
     if (args[i] == "--organs" && i + 1 < args.Length)
     {
-        Cathedral.Config.Debug.Organs = args[i + 1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        var organs = args[i + 1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(t => t.Split('=')).Where(p => p.Length == 2 && int.TryParse(p[1], out _))
-            .Select(p => (p[0].ToLowerInvariant(), int.Parse(p[1]))).ToArray();
+            .Select(p => (p[0].ToLowerInvariant(), int.Parse(p[1])));
+        Cathedral.Config.Debug.Organs = (Cathedral.Config.Debug.Organs ?? Array.Empty<(string, int)>()).Concat(organs).ToArray();
     }
 
     // --humors <humor>[,…] | <queue>=<humor>[,…]

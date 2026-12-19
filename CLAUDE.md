@@ -156,6 +156,22 @@ which reaches the code path (grep `cli/` for the feature, the flag or the expect
 
 Say which scripts you ran, and that the full suite was not.
 
+**Ask the user before any long run.** Before starting anything expected to keep the session busy for
+more than a few minutes (the full suite, several `cli/` folders at once, a slow audit), stop and ask
+with a multiple-choice question (`AskUserQuestion`) that names the run and roughly how long it takes.
+Offer these choices:
+
+- **Push, then test** (list it first, as the recommended one): commit, push to the session's branch,
+  tell the user what changed and how to try it, then start the run in the background. The user can
+  pull, play or read the work while the run goes on.
+- **Test, then push**: run first, and commit and push only once it passes.
+- **Push, don't test yet**: commit, push and present the work, then start no run until the user says.
+- **Skip the run**: commit and push, run nothing, and say the run was not made.
+
+Once the user has answered for a kind of run in this session, don't ask again for the same kind. If
+the run finds a problem, fix it in a new commit; never amend or force-push a commit that is already
+pushed, because the user may have pulled it.
+
 When the user wants to *play* the change rather than read `[cli]` output — anything visual, anything
 about feel, "let me try it" — **invoke `playtest`**. It carries the baseline launch command, the flags
 that put them in front of a given feature, and the standing rule that a run is `--cpu` unless the GPU

@@ -1,6 +1,7 @@
 using Cathedral.Game.Dialogue.Tree;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Items;
+using Cathedral.Game.Npc.Trade;
 
 namespace Cathedral.Game.Npc.Archetypes;
 
@@ -16,7 +17,7 @@ public class HermitArchetype : NamedNpcArchetype
     /// <summary>What asking this person about their work teaches.</summary>
     public override string TradeModusMentisId => "survivalism";
     public override ItemTag? SellTag => ItemTag.Forage;
-    public override ItemTag? BuyTag  => ItemTag.Foodstuff;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Produce, TradeMaterial.Grain };
     public override Species Species => SpeciesRegistry.Human;
     public override bool DefaultPersistent => true;
     public override int ModiMentisCount => 12;

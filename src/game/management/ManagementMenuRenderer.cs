@@ -435,9 +435,12 @@ public class ManagementMenuRenderer
         if (_activeTab == ManagementTab.Inventory && _inventoryMenu.Update())
             Render();
 
-        // The face is drawn off the main thread; the tab is drawn again once it is ready.
-        if (_activeTab == ManagementTab.Semblance && !_semblanceMenu.PortraitShown
-            && Cathedral.Game.AreaArt.PortraitPictures.Ready(GetPartyMember(_selectedCharacterIndex)) != null)
+        // The face is drawn off the main thread; the tab is drawn again on each frame of its making and once it is done.
+        // It is asked for every frame the tab is open, done or not: a face no screen asks for is forgotten, and drawn
+        // afresh the next time the tab is opened.
+        if (_activeTab == ManagementTab.Semblance
+            && Cathedral.Game.AreaArt.PortraitPictures.Show(GetPartyMember(_selectedCharacterIndex)) is var face
+            && !_semblanceMenu.PortraitShown && face.Version != _semblanceMenu.ShownVersion)
             Render();
 
         // The map's selected icon blinks, and a press kept on its pan pad keeps it moving.
@@ -801,14 +804,17 @@ public class ManagementMenuRenderer
         // Read-only mode — no score modification
     }
 
-    /// <summary>Handle mouse-up (completes drag operations in the Inventory tab).</summary>
-    public void OnMouseUp(int x, int y)
+    /// <summary>
+    /// Handle mouse-up (completes drag operations in the Inventory tab).
+    /// Returns true when the release dropped a dragged item, so the caller can sound it.
+    /// </summary>
+    public bool OnMouseUp(int x, int y)
     {
-        if (_activeTab == ManagementTab.Inventory)
-        {
-            if (_inventoryMenu.ProcessMouseUp(x, y))
-                Render();
-        }
+        if (_activeTab != ManagementTab.Inventory) return false;
+        bool dropped = _inventoryMenu.IsDragging;
+        if (_inventoryMenu.ProcessMouseUp(x, y))
+            Render();
+        return dropped;
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -1018,9 +1024,7 @@ public class ManagementMenuRenderer
         }
 
         Line(ContentStartRow,     "Anatomy", member.AnatomyType.ToString());
-        Line(ContentStartRow + 1, "Species", member.People is { } people
-            ? $"{people.Name} ({member.Species.DisplayName.ToLowerInvariant()})"
-            : member.Species.DisplayName);
+        Line(ContentStartRow + 1, "Species", member.People?.Name ?? member.Species.DisplayName);
     }
 
     /// <summary>Column, relative to the panel's content edge, the identity values line up on.</summary>
