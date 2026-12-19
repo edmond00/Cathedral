@@ -3273,9 +3273,15 @@ then watched you stroll off.
 
 **A location is left by its way in, and a RUNAWAY is checked the whole way there.** The location map
 lays a way in for every real place (`LocationMap.LayExit`, `NarrationPhase.Exploration` only — the
-opening phases have no way out): the fight arena's exit glyph `⎆` out in
-the canvas margin, joined by a line to the card of the area the location is entered by
-(`SceneSyntheticGraphFactory.ResolveEntryArea`, so `--start-area` moves it). The line is a net of its
+opening phases have no way out): the fight arena's exit glyph `⎆` **just beside**
+the card of the area the location is entered by, joined to it by a short line
+(`SceneSyntheticGraphFactory.ResolveEntryArea`, so `--start-area` moves it). It stands on the first
+open cell off the card's ring, level with the card or below it (never above, where the tree grows),
+on no line and touching none (`LayExit`'s `Beside`); the canvas margin is only the fallback. It used
+to run out to the margin past every section, and the developer found it could be a screen away
+from the entry card. **The map pans past its edges by half the view** when moved by hand
+(`ClampView`'s margin), so a card under the legend or the pad can be brought out; centring and a
+walk keep to the canvas. The line is a net of its
 own on the routing grid, so views routed later cross it rather than run along it. Three walks use it,
 and every walk on the map **ends by itself** after a short dwell, with no Continue (`WalkDwellMs`;
 instant under `--cli`, and `CliIsIdle` counts them busy until they have):
