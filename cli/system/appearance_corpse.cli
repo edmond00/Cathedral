@@ -1,0 +1,63 @@
+# A body that has just fallen is looked at for nothing, by the mind on its symbol.
+#
+# Killing the chicken leaves its body in the yard. Nobody has to look for what they have just
+# killed — but it used to go on the tree as an element no mind had looked at, a bare note where an
+# observation's text stands, so the one thing the member had just made had no account of it. Now the
+# first time the screen is free after the kill (the result box closed), the mind paired with the body
+# looks at it: a text like any observation's, with why it is there ("It lies where it has only just
+# fallen"), rooted on the tree, and no noetic point spent.
+#
+# The slay succeeds, so the pool is refilled: the look after it leaves it full.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --grant-item knife --location-type test --location-id 0 --npc-static --start-area "Test Yard" --period noon --observe-only "chicken"
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+
+strategy succeed
+goal slay
+advance 12 180
+
+click observe "chicken" with childhood_memory
+advance 12 180
+click think "chicken" with ripelore
+advance 12 180
+click means
+advance 12 180
+click tool
+advance 12 180
+click act slay
+advance 12 180
+click continue
+advance 12 180
+expect SUCCESS
+expect Slain:
+expect-state noetic points=6/6
+
+# The result box closed, the body is looked at: the box is up with its text before anything is
+# pressed, and nothing else is.
+click continue
+wait
+expect-state where noticed
+expect-state where came=Fell of=1
+expect fallen
+advance 12 180
+
+# On the tree, with a mind's text — not a note — and the pool untouched by it.
+inspect where
+inspect trees
+expect-state noetic points=6/6
+expect-state texts It lies where it has only just fallen
+expect-state trees element Dead Chicken kind=thing area=Test Yard observer=butchery
+
+# And thought of at once, as before: the body is observed.
+goal cut
+click think "chicken" with ripelore
+advance 12 180
+expect-state trees thought
+quit

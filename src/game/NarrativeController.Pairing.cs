@@ -218,8 +218,21 @@ public partial class NarrativeController
            && offer.Act.Verb.Settle(offer.Act, until) is { } settled ? settled : offer.Act;
 
     /// <summary>
+    /// Whether an act that succeeded may be thought of again in the same visit. Going somewhere and
+    /// letting the hours pass are never done for good, and a place could be left with no way on
+    /// without them. Of the rest, these are afforded again only because what they settled has come
+    /// undone: somebody fought and still standing, an enemy made anew, a sleeper asleep again.
+    /// </summary>
+    private static bool Recurs(Verb verb)
+        => ActionPathPlanner.IsTransit(verb)
+           || verb is VoyageTowardVerb or AttackVerb or ReconcileVerb or WakeUpVerb;
+
+    /// <summary>
     /// The acts <paramref name="element"/> affords now that somebody would think of, the best
-    /// pairing first. An act already thought of is not offered again; one no thinking mind is
+    /// pairing first. An act already thought of is not offered again, nor is one that has already
+    /// succeeded on this element (<see cref="ThoughtNode.IsAccomplished"/>): its mind goes on to the
+    /// next thing it is drawn to, where it used to come back to its favourite for ever and
+    /// whatever ranked second was never seen. What is worth repeating is a routine. One no thinking mind is
     /// drawn to is not offered at all — a mind does not think of what it does not want to do.
     /// </summary>
     private IReadOnlyList<ThinkOffer> OffersOf(ThoughtNode element)
@@ -235,8 +248,13 @@ public partial class NarrativeController
         // Confronted, only what answers the confronter is thought of — unless a discreet means is held.
         var confrontation = ConfrontationOf(Mind);
         bool anyAct = confrontation == null || means.Any(m => m.ActsDiscretely);
+        // Confronted, nothing counts as done: a second confrontation must find its answers again.
+        var accomplished = confrontation != null ? new List<VerbAction>()
+            : element.SelfAndDescendants().Where(n => n.IsAccomplished)
+                     .Select(n => n.Action!.PreselectedOutcome).Where(a => !Recurs(a.Verb)).ToList();
         var acts = GoalsOf(at.Anchor)
             .Where(g => g.Verb is not IgnoreVerb && !Mind.Proposals.WasProposed(g)
+                     && !accomplished.Any(a => ActionProposalLedger.Same(a, g))
                      && (anyAct || ConfrontedOffersOnlyAnswersRule.Answers(g.Verb, confrontation!)))
             .ToList();
         if (acts.Count == 0) return offers;

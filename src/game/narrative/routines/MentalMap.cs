@@ -85,7 +85,8 @@ public sealed class MentalMap
     /// <summary>
     /// Learns a routine, unless an identical one is already held (same kind, place, hour and target).
     /// Learned again, the one held keeps its place but takes the new name and, for a trade, the
-    /// catalogue — so one recorded wrong by an older build mends itself. Returns whether it was new.
+    /// catalogue or the materials bought — so one recorded wrong by an older build mends itself.
+    /// Returns whether it was new.
     /// </summary>
     public bool Learn(Routine routine)
     {
@@ -93,7 +94,11 @@ public sealed class MentalMap
         {
             known.Name = routine.Name;
             if (known is TradeRoutine knownTrade && routine is TradeRoutine trade)
+            {
                 knownTrade.Catalogue = trade.Catalogue;
+                knownTrade.Materials = trade.Materials;
+                knownTrade.OwnLine   = trade.OwnLine;
+            }
             return false;
         }
         Routines.Add(routine);

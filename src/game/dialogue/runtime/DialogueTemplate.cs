@@ -36,8 +36,9 @@ namespace Cathedral.Game.Dialogue.Runtime;
 ///     own view, falling back to a neutral villager's answer
 ///   </description></item>
 ///   <item><term>what they trade</term><description>
-///     <c>{npc:sells}</c>, <c>{npc:buys}</c>, <c>{npc:wares}</c> (named examples from their own
-///     catalogue), <c>{you:goods}</c> (what the player is actually carrying that they buy)
+///     <c>{npc:sells}</c>, <c>{npc:buys}</c> (the materials they buy things of), <c>{npc:wares}</c>
+///     (named examples from their own catalogue), <c>{you:goods}</c> (what the player is actually
+///     carrying that they buy)
 ///   </description></item>
 ///   <item><term>what work is on offer</term><description>
 ///     <c>{npc:job_title}</c>, <c>{npc:job_offer}</c> (with article), <c>{npc:job_pay}</c> —
@@ -76,7 +77,7 @@ public static class DialogueTemplate
 
             // ── Trade ─────────────────────────────────────────────────────────
             ["npc:sells"]        = c => c.Npc.SellTag?.Label() ?? "what little I have",
-            ["npc:buys"]         = c => c.Npc.BoughtTag?.Label()  ?? "little enough",
+            ["npc:buys"]         = c => c.Npc.BuysMaterials.Count > 0 ? Npc.Trade.TradeMaterials.Join(c.Npc.BuysMaterials) : "little enough",
             ["npc:wares"]        = c => Wares(c),
             ["you:goods"]        = c => CarriedGoods(c),
 
@@ -253,23 +254,20 @@ public static class DialogueTemplate
 
     /// <summary>
     /// What the player is carrying that this NPC would actually buy — named, so the offer is
-    /// concrete instead of "some goods". Falls back to the NPC's buy-tag label when the player has
-    /// nothing of interest (the tree still reads correctly; the trade menu will simply be empty).
+    /// concrete instead of "some goods": the three they want most of (made most of their materials),
+    /// read as the sell menu reads them. Falls back to the materials they buy when the player carries
+    /// nothing of them (the tree still reads correctly; the sell menu will simply be empty).
     /// </summary>
     private static string CarriedGoods(DialogueContext c)
     {
-        if (c.Npc.BoughtTag is not { } tag) return "what I'm carrying";
+        if (c.Npc.Buying is not { } buying) return "what I'm carrying";
 
-        // GetAllItems(), not Inventory: TryAcquireItem never writes to the overflow list, so
-        // reading Inventory here made this token always fall back to the bare tag label.
-        var names = c.Pc.GetAllItems()
-            .Where(i => i.Tags.Contains(tag) || (c.Npc.SellTag is { } own && i.Tags.Contains(own)))
-            .Select(i => i.WithArticle())
-            .Distinct()
+        var names = buying.OffersFor(c.Pc)
             .Take(3)
+            .Select(o => o.WithArticle())
             .ToList();
 
-        return names.Count > 0 ? JoinNaturally(names) : tag.Label();
+        return names.Count > 0 ? JoinNaturally(names) : $"things of {Npc.Trade.TradeMaterials.Join(buying.Materials)}";
     }
 
     /// <summary>

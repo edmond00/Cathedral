@@ -346,7 +346,7 @@ The number of companions is limited by the heart.
 1. The party holds at most 1 companion per point of heart score; this is the **Max Companions** value derived from the heart ([Chapter I §6](01-anatomy.md#6-derived-values)).
 2. The limit is checked before a destination can be chosen.
 3. A party over the limit must dismiss companions before it can travel.
-4. A protagonist accepted straight from character creation has a heart score of 1, and so can keep 1 companion.
+4. The heart begins at 0 in character creation, like every organ part ([Chapter I §9](01-anatomy.md#9-creating-a-protagonist)). A protagonist given no point in it can keep no companion.
 5. A companion dies the same three ways a protagonist does, listed in the table.
 6. Death is checked at every moment from the state of the body, so a companion who dies leaves the party at once, not on the next return to the map.
 7. A fight is the one exception: it holds the whole party until it ends, and a companion who falls in it leaves the party when it ends ([Chapter VIII §9](08-fighting.md#9-the-end-of-a-fight)).

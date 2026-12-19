@@ -19,10 +19,11 @@ namespace Cathedral.Game.Narrative;
 ///
 /// <para>What one is: a name in the world's language, a look (the five things a portrait is drawn
 /// from besides sex and age), and five pools of organ points, one per region of the body, which are
-/// what a protagonist of it spends at creation. The pools always add up to what raising every organ
-/// from 1 to 2 costs (<see cref="Peoples.TotalPoints"/>), each holds at least one point and at most one
-/// short of raising its region's every organ to its full score: a people is good at something by being
-/// worse at something else.</para>
+/// what a protagonist of it spends at creation, every point of every organ, the first one too. The pools
+/// always add up to <see cref="Peoples.TotalPoints"/> (50, a little over half of what the whole body can hold), each
+/// holds at least one point and at most one short of every organ of its region at its full score: a
+/// people is good at something by being worse at something else, and a pool may be too short to give
+/// each organ of its region a first point.</para>
 /// </summary>
 public sealed class People
 {
@@ -47,11 +48,14 @@ public sealed class People
     /// <summary>The spelling twists its names favour: indices into <c>NameModifiers.All</c>.</summary>
     public IReadOnlyList<int> Accent { get; }
 
+    /// <summary>The seed of the world it is one of (<see cref="Peoples.Of"/>): what finds its neighbours.</summary>
+    public int WorldSeed { get; }
+
     internal People(int index, string name, SkinColor skin, EyeColor eyes, HairColor hair, HairShape hairShape,
-                    EyeShape eyeShape, int[] pools, int seed, int[] accent)
+                    EyeShape eyeShape, int[] pools, int seed, int[] accent, int worldSeed)
     {
         Index = index; Name = name; Skin = skin; Eyes = eyes; Hair = hair; HairShape = hairShape;
-        EyeShape = eyeShape; Pools = pools; Seed = seed; Accent = accent;
+        EyeShape = eyeShape; Pools = pools; Seed = seed; Accent = accent; WorldSeed = worldSeed;
     }
 
     /// <summary>The pool of the region <paramref name="part"/> is, or 0 for a part of no human region.</summary>
@@ -80,7 +84,7 @@ public static class Peoples
     /// <summary>The region <paramref name="part"/> is, as an index into <see cref="Regions"/>; -1 for none.</summary>
     public static int RegionIndex(BodyPart part) => Array.IndexOf(Regions, part.GetType());
 
-    // Per region: its name, its organ parts, and what raising every one of them from 1 to its full score costs.
+    // Per region: its name, its organ parts, and what raising every one of them from 0 to its full score costs.
     private static readonly (string Name, int Parts, int Full)[] _capacity = MeasureRegions();
 
     private static (string, int, int)[] MeasureRegions()
@@ -93,7 +97,7 @@ public static class Peoples
             int i = RegionIndex(bp);
             if (i < 0) continue;
             var all = bp.Organs.SelectMany(o => o.Parts).ToList();
-            int full = all.Sum(p => (max.TryGetValue(p.Id, out var m) ? m : p.DefaultMaxScore) - 1);
+            int full = all.Sum(p => max.TryGetValue(p.Id, out var m) ? m : p.DefaultMaxScore);
             result[i] = (bp.DisplayName, all.Count, full);
         }
         return result;
@@ -108,8 +112,18 @@ public static class Peoples
     /// <summary>The most a pool of <paramref name="region"/> may hold: one short of every organ there at its full score.</summary>
     public static int MaxPool(int region) => _capacity[region].Full - 1;
 
-    /// <summary>All the pools of a people together: what raising every organ of the body from 1 to 2 costs.</summary>
-    public static int TotalPoints => _capacity.Sum(c => c.Parts);
+    /// <summary>
+    /// All the pools of a people together: 50, of the 93 the whole body can hold (every organ part at its full
+    /// score). It was 56, what raising every organ part from 0 to 2 costs, and a region's expected share was then
+    /// two points a part; the limbs, whose organs top out at 2 and 3, could hold 9 against an expected 8, and one
+    /// people in two had a full pool in each limb. The developer asked for less, dealt by capacity
+    /// (<see cref="DrawPools"/>): about 54% of each region's capacity, and a limb full in about one people in eight.
+    /// Before the peoples a protagonist had 25 points over a free 1 in each of the 28 parts, 53 counted from 0.
+    /// </summary>
+    public const int TotalPoints = 50;
+
+    /// <summary>How many organ parts the body holds, all regions together.</summary>
+    public static int PartsInAll => _capacity.Sum(c => c.Parts);
 
     /// <summary>
     /// The peoples of the world <paramref name="worldSeed"/> names: four to twelve, a pure function of
@@ -127,6 +141,7 @@ public static class Peoples
     private static IReadOnlyList<People> Draw(int worldSeed)
     {
         var rng = GameRng.ForWorld(worldSeed, "peoples");
+        var pointsRng = GameRng.ForWorld(worldSeed, "peoples-points");
         // The world's own sounds, forked so that the peoples' names are words of the language its
         // places are named in, but never one of those names.
         var language = new Cathedral.Game.History.Generation.WorldLanguage(GameRng.ForWorld(worldSeed, "history-language"))
@@ -142,11 +157,11 @@ public static class Peoples
             do look = (Pick<SkinColor>(rng), Pick<EyeColor>(rng), Pick<HairColor>(rng), Pick<HairShape>(rng), Pick<EyeShape>(rng));
             while (!looks.Add(look));
 
-            int[] pools = DrawPools(rng);
+            int[] pools = DrawPools(rng, pointsRng);
             int seed = rng.Next();
             int[] accent = DrawAccent(rng);
             list.Add(new People(i, language.Word(), look.Item1, look.Item2, look.Item3, look.Item4, look.Item5,
-                                pools, seed, accent));
+                                pools, seed, accent, worldSeed));
         }
         return list;
     }
@@ -160,9 +175,26 @@ public static class Peoples
     /// <summary>
     /// Deals <see cref="TotalPoints"/> over the regions: one each first, then the rest a point at a
     /// time, each region drawn in proportion to a leaning of its own (so a people is lopsided rather
-    /// than even) times what it can still take, and never past <see cref="MaxPool"/>.
+    /// than even) times its capacity (every organ of it at its full score), and never past
+    /// <see cref="MaxPool"/>. By capacity, so each region expects the same share of what it can hold:
+    /// by its count of parts, the limbs expected nearly their cap and reached it one people in two.
+    ///
+    /// <para>The world's stream (<paramref name="rng"/>) gives the leanings and as many points as it
+    /// gave when the pools were counted above a first point every organ had for nothing, one draw a
+    /// point; the rest are drawn from <paramref name="more"/>. Drawing more from the world's stream
+    /// would have given every people after the first another look, name and accent, and every person
+    /// of every place another name.</para>
     /// </summary>
-    internal static int[] DrawPools(Random rng)
+    /// <summary>
+    /// The least a region's leaning may be, as a share of the most (before it is squared): how lopsided a people
+    /// may be. At 0.15 seven peoples in ten were too short somewhere to give each organ of a region a first point;
+    /// at 0.48, with 56 points dealt by parts, about one in four. With 50 dealt by capacity 0.7 leaves about one in
+    /// three short, mostly in a limb (the developer's choice, after the distributions were plotted);
+    /// <c>--portrait-art-audit</c> counts them.
+    /// </summary>
+    public const double LeanFloor = 0.7;
+
+    internal static int[] DrawPools(Random rng, Random more)
     {
         int n = Regions.Length;
         var pools = new int[n];
@@ -170,15 +202,16 @@ public static class Peoples
         for (int r = 0; r < n; r++)
         {
             pools[r] = 1;
-            double u = 0.15 + 0.85 * rng.NextDouble();
-            lean[r] = u * u * _capacity[r].Parts;
+            double u = LeanFloor + (1 - LeanFloor) * rng.NextDouble();
+            lean[r] = u * u * _capacity[r].Full;
         }
-        for (int left = TotalPoints - n; left > 0; left--)
+        int fromWorld = PartsInAll - n;
+        for (int k = 0; k < TotalPoints - n; k++)
         {
             double total = 0;
             for (int r = 0; r < n; r++) if (pools[r] < MaxPool(r)) total += lean[r];
             if (total <= 0) break;
-            double x = rng.NextDouble() * total;
+            double x = (k < fromWorld ? rng : more).NextDouble() * total;
             for (int r = 0; r < n; r++)
             {
                 if (pools[r] >= MaxPool(r)) continue;

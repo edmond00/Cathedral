@@ -153,7 +153,8 @@ public static class PortraitArtAudit
         // The human species of fifty worlds: four to twelve each, pools by the three rules, names and
         // looks their own, and the same drawn twice (the species screen asks before the world is built,
         // the save after; both must get the very same peoples).
-        int worlds = 50, total = 0;
+        int worlds = 50, total = 0, shortPeoples = 0;
+        var shortRegions = new int[Peoples.Regions.Length];
         for (int moon = 0; moon < worlds; moon++)
         {
             int seed = Cathedral.Glyph.SkyMoons.WorldSeed(moon);
@@ -162,7 +163,13 @@ public static class PortraitArtAudit
             if (list.Count < Peoples.MinCount || list.Count > Peoples.MaxCount)
                 Fail($"world of moon {moon}: {list.Count} human species, not {Peoples.MinCount} to {Peoples.MaxCount}");
             foreach (var p in list)
+            {
                 if (Peoples.Fault(p.Pools) is string fault) Fail($"world of moon {moon}: {p.Name}: {fault}");
+                bool isShort = false;
+                for (int r = 0; r < Peoples.Regions.Length; r++)
+                    if (p.Pools[r] < Peoples.PartsIn(r)) { shortRegions[r]++; isShort = true; }
+                if (isShort) shortPeoples++;
+            }
             if (list.Select(p => p.Name).Distinct().Count() != list.Count) Fail($"world of moon {moon}: two species share a name");
             if (list.Select(p => (p.Skin, p.Eyes, p.Hair, p.HairShape, p.EyeShape)).Distinct().Count() != list.Count)
                 Fail($"world of moon {moon}: two species look alike in all five");
@@ -170,6 +177,10 @@ public static class PortraitArtAudit
         }
         sb.AppendLine($"human species: {total} over {worlds} worlds, pools of {Peoples.TotalPoints} points "
                     + $"(at most {string.Join("/", Enumerable.Range(0, Peoples.Regions.Length).Select(Peoples.MaxPool))})");
+        // A pool may be too short to give each organ of its region a first point: say how often.
+        sb.AppendLine($"short of a first point for every organ: {shortPeoples} of {total} species ("
+                    + string.Join(", ", Enumerable.Range(0, Peoples.Regions.Length)
+                        .Select(r => $"{Peoples.RegionName(r)} {shortRegions[r]}")) + ")");
         var first = Peoples.Of(Cathedral.Glyph.SkyMoons.WorldSeed(0));
         foreach (var p in first)
             sb.AppendLine($"  {p.Name,-12} {p.Skin,-6} skin, {p.Eyes,-6} {p.EyeShape,-7} eyes, {p.Hair,-6} {p.HairShape,-8} hair, pools {string.Join(" ", p.Pools)}");

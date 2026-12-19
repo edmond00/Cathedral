@@ -11,7 +11,7 @@ public enum TradeMode
     None,
     /// <summary>The NPC sells to the player (uses the NPC's sell tag).</summary>
     Buy,
-    /// <summary>The NPC buys from the player (uses the NPC's buy tag).</summary>
+    /// <summary>The NPC buys from the player: anything made of their materials (<see cref="NpcBuying"/>).</summary>
     Sell,
 }
 
@@ -38,7 +38,12 @@ public sealed class TradeOffer
     /// <summary>Unit price in hidden base coins, after catalogue variation. Never shown to the player.</summary>
     public int UnitPrice { get; }
 
-    
+    /// <summary>
+    /// For a line a trader buys: the share of the thing made of what they want (1 when all of it is),
+    /// already counted in <see cref="UnitPrice"/>. Always 1 for a line they sell.
+    /// </summary>
+    public double Share { get; }
+
     /// <summary>True when this line delivers two items rather than one.</summary>
     public bool IsBundle => VesselPrototype is not null;
 
@@ -56,17 +61,19 @@ public sealed class TradeOffer
         ? Prototype.WithArticle()
         : $"{VesselPrototype.Article} {DisplayName.ToLowerInvariant()}";
 
-    public TradeOffer(Item prototype, int unitPrice, Item? vesselPrototype = null)
+    public TradeOffer(Item prototype, int unitPrice, Item? vesselPrototype = null, double share = 1)
     {
         Prototype       = prototype;
         UnitPrice       = unitPrice;
         VesselPrototype = vesselPrototype;
+        Share           = share;
     }
 }
 
 /// <summary>
-/// The fixed set of goods an NPC will trade in one direction, sampled from the items carrying
-/// the NPC's relevant tag. Both the item selection and the per-item prices are seeded from the
+/// The fixed set of goods an NPC sells, sampled from the items carrying the NPC's
+/// <see cref="NamedNpcArchetype.SellTag"/>. What they buy is no catalogue at all but a reading of
+/// what the player carries by material — see <see cref="NpcBuying"/>. Both the item selection and the per-item prices are seeded from the
 /// NPC id (and the trade direction), so the same NPC always presents the same catalogue.
 ///
 /// Sampling: ~5 items on average, at most 10, and at least 3 when the tag has 3+ items
@@ -91,20 +98,6 @@ public sealed class NpcTradeCatalog
     /// </summary>
     public static NpcTradeCatalog Build(string npcId, TradeMode mode, ItemTag tag)
         => new(mode, tag, Draw(npcId, mode, tag, salt: 0, usedHalf: false, except: Array.Empty<TradeOffer>()));
-
-    /// <summary>
-    /// What a trader buys: <paramref name="wanted"/>, what the trade takes in, at the full price; and
-    /// <paramref name="ownLine"/>, what the trade itself sells, at half. Half keeps the two directions
-    /// apart: the lowest a line is ever sold for is above what it is bought back at, so nothing can be
-    /// bought from a trader and sold back at a profit. Either may be null, not both.
-    /// </summary>
-    public static NpcTradeCatalog BuildBuying(string npcId, ItemTag? wanted, ItemTag? ownLine)
-    {
-        var offers = new List<TradeOffer>();
-        if (wanted is { } w) offers.AddRange(Draw(npcId, TradeMode.Sell, w, salt: 0, usedHalf: false, except: offers));
-        if (ownLine is { } l && ownLine != wanted) offers.AddRange(Draw(npcId, TradeMode.Sell, l, salt: 1, usedHalf: true, except: offers));
-        return new NpcTradeCatalog(TradeMode.Sell, (wanted ?? ownLine)!.Value, offers);
-    }
 
     private static List<TradeOffer> Draw(string npcId, TradeMode mode, ItemTag tag, int salt, bool usedHalf, IReadOnlyList<TradeOffer> except)
     {
@@ -147,7 +140,7 @@ public sealed class NpcTradeCatalog
         return offers;
     }
 
-    /// <summary>What a trader pays for their own line: half, at least 1, clamped as any price is.</summary>
+    /// <summary>Half, at least 1, clamped as any price is.</summary>
     private static int Halved(int reference) => Math.Clamp(reference / 2, 1, 100);
 
     /// <summary>
@@ -165,7 +158,7 @@ public sealed class NpcTradeCatalog
     }
 
     /// <summary>Applies a small price variation around the reference, clamped to [1, 100].</summary>
-    private static int VaryPrice(int reference, Random rng)
+    internal static int VaryPrice(int reference, Random rng)
     {
         int variation = Math.Max(1, (int)Math.Round(reference * 0.15)); // ~±15%, at least ±1
         int delta = rng.Next(-variation, variation + 1);

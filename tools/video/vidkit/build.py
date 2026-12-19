@@ -64,6 +64,8 @@ class Segment:
     hovers: list[float] = field(default_factory=list)
     click_wav: Path | None = None
     hover_wav: Path | None = None
+    transitions: list[float] = field(default_factory=list)
+    transition_wav: Path | None = None
 
 
 class Build:
@@ -239,6 +241,9 @@ class Build:
         dropped = lambda t: any(sp <= 0 and a_ <= t < b_ for a_, b_, sp in pieces)  # noqa: E731
         seg.clicks = [remap(t) for t in rec.clicks(t0, t1) if not dropped(t)]
         seg.hovers = [remap(t) for t in rec.hovers(t0, t1)] if s.get("hover_ticks", True) else []
+        seg.transition_wav = rec.transition_wav
+        seg.transitions = [remap(t) for t in rec.transitions(t0, t1) if not dropped(t)] \
+            if s.get("transitions", True) else []
 
         sw, sh = rec.manifest["width"], rec.manifest["height"]
         pre = []
@@ -372,6 +377,15 @@ class Build:
                 hv = hv / (np.max(np.abs(hv)) + 1e-9)
                 for t in seg.hovers:
                     audio.place(fx, hv, seg.start + t, gain=click_gain * 0.25)
+            if seg.transitions and seg.transition_wav and seg.transition_wav.exists() \
+                    and seg.click_wav and seg.click_wav.exists():
+                # at the game's own level beside the click: the click is normalised above, so the
+                # transition keeps the ratio of the two peaks the game plays them at
+                tr, c = tts.read_wav(seg.transition_wav), tts.read_wav(seg.click_wav)
+                ratio = float(np.max(np.abs(tr))) / (float(np.max(np.abs(c))) + 1e-9)
+                tr = tr / (np.max(np.abs(tr)) + 1e-9)
+                for t in seg.transitions:
+                    audio.place(fx, tr, seg.start + t, gain=click_gain * ratio)
 
         mix = voice + fx
         bed = self.music_bed(total)

@@ -63,6 +63,7 @@ public partial class NarrativeController
         if (SyncRoster()) ReconcileTrees();
         SettleSpent();
         SettleScene();
+        SettleAppearance();
         // A press kept on the pan pad keeps the map moving.
         _map.Hold(!Busy && !OutOfPoints && !_core.VirtualPointerOnly
                   && _core.MouseState.IsButtonDown(OpenTK.Windowing.GraphicsLibraryFramework.MouseButton.Left));

@@ -16,8 +16,9 @@ public enum CreationStep { Anatomy, Portrait }
 /// <para><b>Anatomy</b>: body art on the left with interactive organ-part highlighting, stats panel on
 /// the right with score bars. Left-click art cells to raise an organ part, the arrows to raise or
 /// lower it. The points come from the species' five pools (<see cref="People.Pools"/>), one per
-/// region of the body: a region's header says what its pool has left, and a raise is refused when
-/// it has nothing left, whatever the others hold. The species is named at the top.</para>
+/// region of the body, every point of every organ, the first one too: a region's header says what its
+/// pool has left, and a raise is refused when it has nothing left, whatever the others hold. The body
+/// opens on <see cref="Protagonist.OpenBody"/>. The species is named at the top.</para>
 ///
 /// <para><b>Portrait</b>: the face (<see cref="PortraitPictures"/>) and the name, and only two
 /// buttons, NEW NAME and NEW PORTRAIT. The name is drawn in the species' way and for the sex the

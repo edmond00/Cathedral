@@ -11,9 +11,10 @@ namespace Cathedral.Game.Narrative;
 /// <summary>
 /// The voices offline: <c>--voice-audit</c> (every organ a mind names has a voice, every mind has a
 /// row of the table, and the rows written are sound; every mind's voice listed; the people's pool,
-/// rows and moods), <c>--voice-render</c> (a text read in a mind's voice to a WAV, a clause at a time
-/// as play says it, with its timings) and <c>--voice-render-npc</c> (people's lines in their voices). Both headless; the render needs <c>models/voice/</c>, and so does the audit's
-/// check of the rows (it says when it is skipped).
+/// rows and moods, the peoples' accents), <c>--voice-render</c> (a text read in a mind's voice to a WAV,
+/// a clause at a time as play says it, with its timings) and <c>--voice-render-npc</c> (people's lines
+/// in their voices, or in each accent of a world). Both headless; the render needs <c>models/voice/</c>,
+/// and so does the audit's check of the rows and of espeak's voices (it says when it is skipped).
 /// </summary>
 public static class VoiceTool
 {
@@ -100,6 +101,7 @@ public static class VoiceTool
                 Console.WriteLine($"voice {version.ModusMentisId} as {face.ModusMentisId} row={MindVoices.For(version).Speaker} rare={MindVoiceDesign.Of(version).Rare.ToString().ToLowerInvariant()}");
         }
         problems.AddRange(AuditPeople());
+        problems.AddRange(AuditAccents(minds));
         problems.AddRange(AuditRows());
         foreach (var p in problems) Console.WriteLine($"FAIL {p}");
         Console.WriteLine(problems.Count == 0 ? "PASS voice audit" : $"FAILED voice audit: {problems.Count} problem(s)");
@@ -167,6 +169,45 @@ public static class VoiceTool
         }
         NpcVoices.Forget();
         return problems.Distinct().ToList();
+    }
+
+    /// <summary>
+    /// The peoples' accents: drawn for two hundred worlds and held to their rules
+    /// (<see cref="PeopleAccents.Audit"/>), counted (a census, to read), three worlds listed; no mind
+    /// with one; and the plain voice the game writes for a mind exactly espeak's American English.
+    /// </summary>
+    private static List<string> AuditAccents(IReadOnlyCollection<ModusMentis> minds)
+    {
+        string? dir = VoiceModel.Directory;
+        string? espeak = dir != null && System.IO.Directory.Exists(Path.Combine(dir, "espeak-ng-data")) ? Path.Combine(dir, "espeak-ng-data") : null;
+        var seeds = Enumerable.Range(0, 200).Concat(new[] { 42, 7, 1234 }).Distinct().ToList();
+        var problems = PeopleAccents.Audit(seeds, espeak);
+        foreach (var m in minds)
+            if (MindVoices.For(m).Accent != null) problems.Add($"{m.ModusMentisId}: a mind with an accent");
+        var all = seeds.SelectMany(s => PeopleAccents.Of(Peoples.Of(s), s)).ToList();
+        var changes = all.SelectMany(a => a.Id.Split(':')[1].Split(',')).GroupBy(k => k).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal);
+        Console.WriteLine($"accents: {all.Count} peoples of {seeds.Count} worlds; bases " +
+                          string.Join(", ", PeopleAccents.Bases.Select(b => $"{b.Key} {all.Count(a => a.Base == b.File)}")) +
+                          $"; cost mean {all.Average(PeopleAccents.CostOf):F3}, most {all.Max(PeopleAccents.CostOf):F3} of {PeopleAccents.Budget}" +
+                          "; changes " + string.Join(", ", all.GroupBy(a => a.Id.Split(':')[1].Split(',').Length).OrderBy(g => g.Key).Select(g => $"{g.Key}:{g.Count()}")) +
+                          "; " + string.Join(", ", changes.Select(g => $"{g.Key} {g.Count()}")));
+        foreach (int seed in new[] { 42, 7, 1234 })
+        {
+            var peoples = Peoples.Of(seed);
+            var accents = PeopleAccents.Of(peoples, seed);
+            Console.WriteLine($"accents of world {seed}: " + string.Join("  ", peoples.Select((p, i) => $"{p.Name}={accents[i].Id}")));
+        }
+        if (espeak == null) Console.WriteLine("accents: espeak's voices not checked (no models/voice/)");
+        else
+        {
+            // What a mind is read with must be espeak's own American English, setting for setting.
+            var own = File.ReadAllLines(Path.Combine(espeak, "lang", VoiceAccent.PlainBase)).Select(l => l.Trim())
+                .Where(l => l.Length > 0 && l.Split(' ', 2)[0] is not ("name" or "language" or "maintainer" or "status")).ToList();
+            var ours = EspeakVoice.ComposeFrom(espeak, null).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0)
+                .Where(l => l.Split(' ', 2)[0] is not ("name" or "language")).ToList();
+            if (!own.SequenceEqual(ours)) problems.Add("the voice a mind is read with is not espeak's own American English");
+        }
+        return problems;
     }
 
     /// <summary>
@@ -265,17 +306,33 @@ public static class VoiceTool
     }
 
     /// <summary>
-    /// <c>--voice-render-npc &lt;dir&gt; &lt;sample.tsv&gt; [--voice-dry]</c>: people's lines read in their
-    /// voices. Each line of the sample is a key, an archetype (its id or its class), m/f/-, traits
-    /// wanted (comma-separated, or -), the least and the most age, and the line said: the first person
-    /// of that archetype to fit (of a few thousand spawned) says it, as a stranger (and dry, beside
-    /// it, with <c>--voice-dry</c>). A key seen before (<c>smith#2</c> after <c>smith</c>) is the same
-    /// person again. The people of the sample are given voices as one place: none shares a speaker.
+    /// <c>--voice-render-npc &lt;dir&gt; &lt;sample.tsv&gt; [--voice-dry] [--voice-people &lt;world&gt; | --voice-accents &lt;ids&gt;]</c>:
+    /// people's lines read in their voices. Each line of the sample is a key, an archetype (its id or its
+    /// class), m/f/-, traits wanted (comma-separated, or -), the least and the most age, and the line
+    /// said: the first person of that archetype to fit (of a few thousand spawned) says it, as a stranger
+    /// (and dry, beside it, with <c>--voice-dry</c>). A key seen before (<c>smith#2</c> after
+    /// <c>smith</c>) is the same person again. The people of the sample are given voices as one place:
+    /// none shares a speaker. Spawned with no world, they have no people and no accent; with
+    /// <c>--voice-people</c>, every line is said once in the accent of each people of that world
+    /// (<c>&lt;key&gt;_p&lt;index&gt;.wav</c>), the rest of the voice the person's own; with
+    /// <c>--voice-accents</c>, in each accent named (<c>"plain;us:;rp:h=0"</c>, see
+    /// <see cref="PeopleAccents.Parse"/>), to weigh what a base or a change costs.
     /// </summary>
     public static int RenderNpcs(string[] args)
     {
         string dir = args[1];
         bool dry = args.Contains("--voice-dry");
+        int? world = Arg(args, "--voice-people") is { } w ? int.Parse(w, System.Globalization.CultureInfo.InvariantCulture) : null;
+        // Accents named outright (ids joined by ';', "plain" for none): to weigh a base or a change alone.
+        var named = new List<(string Tag, VoiceAccent? Accent)>();
+        if (Arg(args, "--voice-accents") is { } ids)
+            foreach (var id in ids.Split(';', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (id == "plain") { named.Add(("plain", null)); continue; }
+                var a = PeopleAccents.Parse(id);
+                if (a == null) { Console.Error.WriteLine($"[voice] no accent '{id}'"); return 2; }
+                named.Add(("a" + new string(id.Select(ch => char.IsLetterOrDigit(ch) ? ch : '-').ToArray()), a));
+            }
         var lines = File.ReadAllLines(args[2]).Where(l => l.Trim().Length > 0 && !l.StartsWith('#')).ToList();
         MindVoices.Install();
         if (!VoiceModel.Ensure()) { Console.Error.WriteLine($"[voice] {VoiceModel.Problem}"); return 2; }
@@ -311,11 +368,29 @@ public static class VoiceTool
             said.Add((key.Replace('#', '_'), people[who], text));
         }
         NpcVoices.Assign(people.Values);
+        if (world is { } ws)
+        {
+            var peoples = Peoples.Of(ws);
+            var accents = PeopleAccents.Of(peoples, ws);
+            for (int i = 0; i < peoples.Count; i++)
+                Console.WriteLine($"npc-people {i} \"{peoples[i].Name}\" accent={accents[i].Id} rules={string.Join(";", accents[i].Rules)}");
+        }
         foreach (var (key, npc, text) in said)
         {
-            var d = NpcVoices.DesignFor(npc);
-            foreach (var (tag, space) in dry ? new[] { ("stranger", (VoiceSpace?)NpcVoices.Stranger(npc.PersistentId)), ("dry", null) }
-                                             : new[] { ("stranger", (VoiceSpace?)NpcVoices.Stranger(npc.PersistentId)) })
+            var own = NpcVoices.DesignFor(npc);
+            var takes = new List<(string Tag, VoiceSpace? Space, NpcVoices.Design D)>();
+            if (world is { } wseed)
+                foreach (var p in Peoples.Of(wseed))
+                    takes.Add(($"p{p.Index}", NpcVoices.Stranger(npc.PersistentId), own with { Accent = PeopleAccents.For(p) }));
+            else if (named.Count > 0)
+                foreach (var (tag, accent) in named)
+                    takes.Add((tag, NpcVoices.Stranger(npc.PersistentId), own with { Accent = accent }));
+            else
+            {
+                takes.Add(("stranger", NpcVoices.Stranger(npc.PersistentId), own));
+                if (dry) takes.Add(("dry", null, own));
+            }
+            foreach (var (tag, space, d) in takes)
             {
                 var profile = NpcVoices.For(d, space);
                 var sw = Stopwatch.StartNew();
@@ -328,10 +403,10 @@ public static class VoiceTool
                                   $"traits={string.Join(",", npc.Text.TraitIds)} mood={d.Mood.ToString().ToLowerInvariant()}:{d.Strength:F2} " +
                                   $"speaker={d.Speaker} row={profile.Speaker} semitones={profile.Semitones:+0.00;-0.00} pace={profile.Delivery!.Pace:F3} " +
                                   $"noise={(profile.Noise is { } nz ? $"{nz.Scale:0.##}/{nz.Width:0.##}" : "own")} colours={string.Join(",", profile.Colours.Select(c => c.Kind))} " +
-                                  $"speech={clip.SpeechEnd:F2}s made_in={ms}ms out={path}");
+                                  $"accent={d.Accent?.Id ?? "none"} speech={clip.SpeechEnd:F2}s made_in={ms}ms out={path}");
             }
         }
-        Console.WriteLine($"table: {Voices.SpeakerTableState}");
+        Console.WriteLine($"table: {Voices.SpeakerTableState}; accents: {Voices.AccentState}");
         return 0;
     }
 

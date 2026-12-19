@@ -188,7 +188,7 @@ public abstract class SettledSceneFactory : SceneFactory
     }
 
     /// <summary>Whether people of this kind trade at all — the roster is drawn before anyone is spawned.</summary>
-    protected static bool IsTrader(NamedNpcArchetype who) => who.SellTag != null || who.BuyTag != null;
+    protected static bool IsTrader(NamedNpcArchetype who) => who.IsTrader;
 
     // ── Queued crews ──────────────────────────────────────────────────────────
 

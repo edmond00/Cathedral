@@ -762,6 +762,9 @@ public partial class NarrativeController
                    + $"day={(int)Cathedral.Game.Narrative.GameClock.Days} trespass={(IsTrespassing ? "yes" : "no")} "
                    + $"confronted={(confrontation == null ? "none" : $"{confrontation.Kind}:{confrontation.Npc.Archetype.ArchetypeId}")}"
                    + (Exploring ? $" exit={ExitLabel} out_of_points={(OutOfPoints ? "yes" : "no")}" : ""));
+            // The last thing that came in and was looked at for nothing: what, by which mind, how it
+            // came, and out of how many that came in with it.
+            if (_lastNoticed != null) outp.Add($"where {_lastNoticed}");
         }
 
         // What the location map knows: every area stood in, every way gone by (AreaVisits). Read from

@@ -847,6 +847,21 @@ with a weight outside 0..1.5, a mood without a weight or a weight without a mood
 deviations, or nothing at all. A mood count that moves when no trait's voice did means a mind's mood
 moved under an archetype's trait.
 
+**The peoples' accents** (`PeopleAccents`, a person's people's accent) are checked in the same run.
+It fails the catalogue (a base or a change twice, a change that is not an espeak `replace` of flags
+and two phonemes, a change's cost outside 0.01 to `Budget`, a base's outside 0 to under it, a base
+no change fits beside, a change redundant on a base that is not one), and, drawn for the worlds 0 to
+199, 42, 7 and 1234: two peoples of a world on one accent, bases dealt unevenly (more than one
+apart), an accent on no base or with no change or an unknown one, one sound changed twice, an accent
+over the budget, a change its base already makes (no h on the West Midlands, -in on the Lancastrian);
+a mind with an accent; and, with `models/voice/`, a base that is not a voice of espeak's data, or a
+mind's voice file that is not espeak's `en-US` line for line (a mind must read exactly as with the
+shipped model). It prints a census (`accents: n peoples of 201 worlds; bases …; cost mean …, most …;
+changes …`) and the accents of worlds 42, 7 and 1234 (`accents of world 42: Zhae=north:ai=oi,…`).
+A cost is what a base or a change was measured to take from the words a recogniser heard: re-measure
+with `--voice-render-npc <dir> tools/voice/npc_sample.tsv --voice-accents "plain;us:;…;us:th=t;…"`
+(one line of the sample per accent named) and the recogniser, before moving one.
+
 `SpeakerSpace.cs` is generated: `python tools/voice/speaker_space.py fit` then `emit` (needs
 `pip install numpy onnx`; `survey` re-measures every speaker, which also needs `piper-tts pyworld`,
 and takes about forty minutes on four cores). Only a new voice model calls for it.

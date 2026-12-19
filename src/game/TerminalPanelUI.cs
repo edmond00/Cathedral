@@ -179,7 +179,8 @@ public abstract class TerminalPanelUI
     /// Draw a proportional scrollbar track + thumb.
     /// Returns the thumb's (StartY, Height) for subsequent hit-testing.
     /// </summary>
-    protected (int StartY, int Height) RenderScrollbar(int totalLines, int scrollOffset, bool isThumbHovered)
+    protected (int StartY, int Height) RenderScrollbar(int totalLines, int scrollOffset, bool isThumbHovered,
+        int? windowRows = null, int? maxScrollOffset = null)
     {
         int trackStartY = _layout.CONTENT_START_Y;
         int trackHeight = _layout.SCROLLBAR_TRACK_HEIGHT;
@@ -188,7 +189,10 @@ public abstract class TerminalPanelUI
             _terminal.SetCell(_scrollbarX, y, '╏',
                 Config.NarrativeUI.ScrollbarTrackColor, Config.NarrativeUI.BackgroundColor);
 
-        int visibleLines = _layout.NARRATIVE_HEIGHT;
+        // The window and the range are the scrolled text's own where it says them (a conversation's
+        // log is shorter than the panel's content area): measured against the panel's, the thumb sat
+        // short of the track's end with the text at its end.
+        int visibleLines = windowRows ?? _layout.NARRATIVE_HEIGHT;
         if (totalLines <= visibleLines && scrollOffset == 0) return (0, 0);
 
         // Both ratios are measured against `totalLines` — the same number the buffer's own
@@ -204,7 +208,7 @@ public abstract class TerminalPanelUI
         float visibleRatio = Math.Clamp((float)visibleLines / totalLines, 0f, 1f);
         int   thumbHeight  = Math.Clamp((int)(trackHeight * visibleRatio), 2, trackHeight);
 
-        int   maxScrollOff = _layout.CalculateMaxScrollOffset(totalLines);
+        int   maxScrollOff = maxScrollOffset ?? _layout.CalculateMaxScrollOffset(totalLines);
         float scrollRatio  = maxScrollOff > 0 ? Math.Clamp((float)scrollOffset / maxScrollOff, 0f, 1f) : 0f;
         int   thumbY       = trackStartY + (int)Math.Round((trackHeight - thumbHeight) * scrollRatio);
 

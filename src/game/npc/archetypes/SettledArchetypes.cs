@@ -2,6 +2,7 @@ using Cathedral.Game.Dialogue.Tree;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Items;
 using Cathedral.Game.Narrative.World.Items;
+using Cathedral.Game.Npc.Trade;
 
 namespace Cathedral.Game.Npc.Archetypes;
 
@@ -27,7 +28,7 @@ public class OrchardistArchetype : SettledArchetype
     public override SocialCategory? Social => SocialCategory.Peasant;
     public override string RoleNoun => "orchardist";
     public override ItemTag? SellTag => ItemTag.Fruit;
-    public override ItemTag? BuyTag  => ItemTag.Tool;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Produce, TradeMaterial.Wood };
     public override int ModiMentisCount => 7;
     public override IReadOnlyList<string> CanIntroduceToArchetypes => new[] { "planter" };
     public override string IntroductionRelation => "the master of the place";
@@ -82,7 +83,7 @@ public class VintnerArchetype : SettledArchetype
     public override SocialCategory? Social => SocialCategory.Bourgeois;
     public override string RoleNoun => "vintner";
     public override ItemTag? SellTag => ItemTag.Wine;
-    public override ItemTag? BuyTag  => ItemTag.Cooperage;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Wood, TradeMaterial.Produce };
     public override int ModiMentisCount => 9;
     public override int AuthorityLevel => 1;
 
@@ -136,7 +137,7 @@ public class PlanterArchetype : SettledArchetype
     public override SocialCategory? Social => SocialCategory.Bourgeois;
     public override string RoleNoun => "planter";
     public override ItemTag? SellTag => ItemTag.CashCrop;
-    public override ItemTag? BuyTag  => ItemTag.Tool;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Produce, TradeMaterial.Herbs };
     public override int ModiMentisCount => 9;
     public override int AuthorityLevel => 1;
 
@@ -190,7 +191,7 @@ public class PickerArchetype : SettledArchetype
     public override SocialCategory? Social => SocialCategory.Peasant;
     public override string RoleNoun => "picker";
     public override ItemTag? SellTag => ItemTag.Fruit;
-    public override ItemTag? BuyTag  => ItemTag.Foodstuff;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Produce, TradeMaterial.Grain };
     public override int ModiMentisCount => 6;
     public override IReadOnlyList<string> CanIntroduceToArchetypes => new[] { "planter", "orchardist", "vintner", "farmer" };
     public override string IntroductionRelation => "the master here";
@@ -246,7 +247,7 @@ public class GroomArchetype : SettledArchetype
     public override string IntroductionRelation => "the master here";
     public override SocialCategory? Social => SocialCategory.Peasant;
     public override string RoleNoun => "groom";
-    public override ItemTag? BuyTag  => ItemTag.Fodder;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Fibre, TradeMaterial.Grain };
     public override int ModiMentisCount => 7;
 
     protected override string[] ObservationHintVariants(string nodeContext) => new[]
@@ -298,7 +299,7 @@ public class DroverArchetype : SettledArchetype
     public override SocialCategory? Social => SocialCategory.Peasant;
     public override string RoleNoun => "drover";
     public override ItemTag? SellTag => ItemTag.Meat;
-    public override ItemTag? BuyTag  => ItemTag.Tool;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Hide, TradeMaterial.Leather };
     public override int ModiMentisCount => 7;
 
     protected override string[] ObservationHintVariants(string nodeContext) => new[]
@@ -664,7 +665,7 @@ public class StewardArchetype : SettledArchetype
     public override SocialCategory? Social => SocialCategory.Bourgeois;
     public override string RoleNoun => "steward";
     public override ItemTag? SellTag => ItemTag.Writing;
-    public override ItemTag? BuyTag  => ItemTag.Foodstuff;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Leather, TradeMaterial.Cloth };
     public override int ModiMentisCount => 9;
     public override int AuthorityLevel => 1;
     public override IReadOnlyList<string> CanIntroduceToArchetypes => new[] { "lord" };
@@ -770,7 +771,7 @@ public class MerchantArchetype : SettledArchetype
     public override SocialCategory? Social => SocialCategory.Urban;
     public override string RoleNoun => "merchant";
     public override ItemTag? SellTag => ItemTag.Craftware;
-    public override ItemTag? BuyTag  => ItemTag.Crop;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Metal, TradeMaterial.Cloth, TradeMaterial.Clay };
     public override int ModiMentisCount => 9;
     public override int AuthorityLevel => 1;
 
@@ -877,7 +878,7 @@ public class InnkeeperArchetype : SettledArchetype
     public override SocialCategory? Social => SocialCategory.Urban;
     public override string RoleNoun => "innkeeper";
     public override ItemTag? SellTag => ItemTag.Foodstuff;
-    public override ItemTag? BuyTag  => ItemTag.Crop;
+    public override IReadOnlyList<TradeMaterial> BuysMaterials { get; } = new[] { TradeMaterial.Drink, TradeMaterial.Flesh };
     public override int ModiMentisCount => 8;
     public override int AuthorityLevel => 1;
 

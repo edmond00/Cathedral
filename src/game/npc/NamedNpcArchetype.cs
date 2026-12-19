@@ -158,10 +158,15 @@ public abstract class NamedNpcArchetype : NpcArchetype
     public virtual Narrative.ItemTag? SellTag => null;
 
     /// <summary>
-    /// Tag of the goods this NPC <b>buys</b> (the player can sell these to them).
-    /// Null means the NPC buys nothing.
+    /// What this NPC <b>buys</b>: anything made of these materials (the player can sell it to them),
+    /// at a share of its worth when only part of it is (<see cref="Trade.NpcBuying"/>). A few, chosen
+    /// for the trade — a carpenter wood and metal, a tanner hide and leather, an innkeeper drink and
+    /// flesh. Empty means the NPC buys nothing.
     /// </summary>
-    public virtual Narrative.ItemTag? BuyTag => null;
+    public virtual IReadOnlyList<Trade.TradeMaterial> BuysMaterials => Array.Empty<Trade.TradeMaterial>();
+
+    /// <summary>Whether this NPC trades in either direction.</summary>
+    public bool IsTrader => SellTag != null || BuysMaterials.Count > 0;
 
     /// <summary>
     /// The social stratum this NPC measures others against. Garments appealing to it grant bonus

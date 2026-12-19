@@ -796,14 +796,17 @@ public class ManagementMenuRenderer
         // Read-only mode — no score modification
     }
 
-    /// <summary>Handle mouse-up (completes drag operations in the Inventory tab).</summary>
-    public void OnMouseUp(int x, int y)
+    /// <summary>
+    /// Handle mouse-up (completes drag operations in the Inventory tab).
+    /// Returns true when the release dropped a dragged item, so the caller can sound it.
+    /// </summary>
+    public bool OnMouseUp(int x, int y)
     {
-        if (_activeTab == ManagementTab.Inventory)
-        {
-            if (_inventoryMenu.ProcessMouseUp(x, y))
-                Render();
-        }
+        if (_activeTab != ManagementTab.Inventory) return false;
+        bool dropped = _inventoryMenu.IsDragging;
+        if (_inventoryMenu.ProcessMouseUp(x, y))
+            Render();
+        return dropped;
     }
 
     // ═══════════════════════════════════════════════════════════════
