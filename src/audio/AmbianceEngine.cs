@@ -67,7 +67,11 @@ public sealed class AmbianceEngine : IDisposable
     private float _musicVolume = 1f;
     private volatile bool _voiceDucked;
 
-    private float EffectiveMusicVolume => _musicVolume * (_voiceDucked ? Config.Voice.MusicDuck : 1f);
+    private volatile bool _menuDucked;
+
+    private float EffectiveMusicVolume => _musicVolume
+        * (_voiceDucked ? Config.Voice.MusicDuck : 1f)
+        * (_menuDucked ? Config.Voice.MenuDuck : 1f);
 
     private void OnVoiceSpeaking(bool speaking)
     {
@@ -77,6 +81,19 @@ public sealed class AmbianceEngine : IDisposable
 
     /// <summary>Whether the music is lowered for a voice now: <c>inspect music</c>'s <c>voice-duck=</c>.</summary>
     public bool VoiceDucked => _voiceDucked;
+
+    /// <summary>
+    /// Lowers the music, without changing it, while a menu is open over a run: the pause menu and
+    /// the protagonist's tabs alike. <c>inspect music</c>'s <c>menu-duck=</c>.
+    /// </summary>
+    public void SetMenuDucked(bool ducked)
+    {
+        if (_menuDucked == ducked) return;
+        _menuDucked = ducked;
+        _engine.SetMasterMusicVolume(EffectiveMusicVolume);
+    }
+
+    public bool MenuDucked => _menuDucked;
 
     /// <summary>
     /// Raised by every <see cref="TriggerGameEvent"/> call, before any audio work and

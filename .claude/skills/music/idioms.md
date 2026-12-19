@@ -98,7 +98,7 @@ A visit's period reaches the music in `NarrativeController.ApplyTimePeriod` (the
 writer of the period): at Night, in exploration, `AmbianceEngine.SetNight(true)` plays the
 place's `MusicMoodState.AtNight()` (colder, stranger, a little uneasy, festivity 0, Intensity
 x0.82 so the ostinato and percussion thin first). Each place keeps its own character, shifted.
-Any new `SetMood` is day again; the pause menu hands the night back. Other periods have no
+Any new `SetMood` is day again; the pause menu keeps the night playing, lowered. Other periods have no
 variant. The harness renders one as `tavern:12@night`.
 
 ## A standoff

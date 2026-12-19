@@ -1736,6 +1736,13 @@ public static class Config
         public const double DuckHoldSeconds = 0.8;
 
         /// <summary>
+        /// The music's volume while the menu is open over a run (the pause menu, Settings, the
+        /// protagonist's tabs), against what the player set it to: the piece goes on, quieter, and
+        /// comes back up as the phase resumes.
+        /// </summary>
+        public const float MenuDuck = 0.4f;
+
+        /// <summary>
         /// How much of a person's mood is heard when what they say is read aloud (<c>NpcVoices</c>), 0
         /// to 1: the pace, pauses, pitch and throat of the mood their traits stand them in, times its
         /// strength. Tried at 0.3, 0.6 and 0.9 on a proposals page; the developer chose 0.9, which cost

@@ -2354,6 +2354,11 @@ public class LocationTravelGameController : IDisposable
         _core.WorldRenderEnabled = _interface.IsWorldGenerated && newMode != GameMode.WorldSelection && !dark && !overMap;
         if (newMode is not (GameMode.MainMenu or GameMode.Settings or GameMode.ProtagonistManagement))
             _musicUnderMenu = null;
+        // Over a run, every menu keeps the phase's music playing and lowers it: the pause menu
+        // (Escape) and the protagonist's tabs (S, A, I…) sound the same. Before a run there is
+        // nothing to keep, and the menu sets its own music (OnEnterMainMenu).
+        _ambianceEngine?.SetMenuDucked(_hasGameStarted
+            && newMode is GameMode.MainMenu or GameMode.Settings or GameMode.ProtagonistManagement);
 
         // Handle mode-specific setup
         switch (newMode)
@@ -2998,14 +3003,22 @@ public class LocationTravelGameController : IDisposable
         _llamaServer?.NotifyLoadingScreenVisible();
     }
 
+    /// <summary>The main menu's own music: no tracks, no filter, a neutral mood.</summary>
+    private void SetMenuMusic()
+    {
+        _ambianceEngine?.SetFilter(MusicFilter.None);
+        _ambianceEngine?.SetMood(MusicMoodState.Neutral);
+        _ambianceEngine?.SetActiveTrackCount(0);
+    }
+
     private void OnEnterMainMenu()
     {
         if (_hasGameStarted && _musicUnderMenu == null && _ambianceEngine != null)
             _musicUnderMenu = _ambianceEngine.Requested;
         Console.WriteLine("LocationTravelGameController: Entered MainMenu mode");
-        _ambianceEngine?.SetFilter(MusicFilter.None);
-        _ambianceEngine?.SetMood(MusicMoodState.Neutral);
-        _ambianceEngine?.SetActiveTrackCount(0);
+        // Over a run the phase's music goes on, lowered (SetMode's menu duck); only the menu of a
+        // process with no run yet asks for music of its own.
+        if (!_hasGameStarted) SetMenuMusic();
         // Darken the sphere (visible but dim behind menu)
         _core.SetNarrationMode(true);
         // Disable world vertex interactions
@@ -3049,6 +3062,7 @@ public class LocationTravelGameController : IDisposable
                     if (Config.Rng.SeedPinned && Config.Rng.Seed.HasValue)
                     {
                         if (!StartNewRun(Config.Rng.Seed.Value)) { OnEnterMainMenu(); return; }   // still on the menu: redraw it
+                        SetMenuMusic();   // the run left behind keeps no music into creation
                         SetMode(GameMode.ProtagonistCreation);
                         return;
                     }
@@ -4245,7 +4259,7 @@ public class LocationTravelGameController : IDisposable
             string mood = (r.Mood is { } day ? AmbianceEngine.Variant(day, r) : r.Mood) is { } m
                 ? FormattableString.Invariant($"cold={m.Coldness:0.00} fear={m.Fear:0.00} mystery={m.Mystery:0.00} intensity={m.Intensity:0.00} festivity={m.Festivity:0.00}")
                 : "mood=none";
-            return new List<string> { $"music tracks={r.Tracks} filter={r.Filter} {mood} night={(r.Night ? "yes" : "no")} sacred={(r.Mood is { } sm ? sm.Sacred : 0f):0.00} far={(r.Mood is { } fm ? fm.Far : 0f):0.00} confronted={(r.Confronted ? "yes" : "no")} wear={(_ambianceEngine.MusicWear ? "on" : "off")} voice-duck={(_ambianceEngine.VoiceDucked ? "yes" : "no")} portrait-wash={(_ambianceEngine.PortraitWash ? "yes" : "no")}" };
+            return new List<string> { $"music tracks={r.Tracks} filter={r.Filter} {mood} night={(r.Night ? "yes" : "no")} sacred={(r.Mood is { } sm ? sm.Sacred : 0f):0.00} far={(r.Mood is { } fm ? fm.Far : 0f):0.00} confronted={(r.Confronted ? "yes" : "no")} wear={(_ambianceEngine.MusicWear ? "on" : "off")} voice-duck={(_ambianceEngine.VoiceDucked ? "yes" : "no")} menu-duck={(_ambianceEngine.MenuDucked ? "yes" : "no")} portrait-wash={(_ambianceEngine.PortraitWash ? "yes" : "no")}" };
         }
 
         if (_protagonist == null) return null;
