@@ -1571,9 +1571,10 @@ memory (see "The two opening phases"), and no eye opens it again.
   maxima of the distance from the heart, twigs to a hashed grid riding the nearest vessel, veins
   beside the arteries on a noise of their own — and drops of blood run along them on a heartbeat. No
   `Random`: the noise is a hash, so a body bleeds the same way in every run, and a new body art
-  bleeds with no work. Dots only, never a tinted ground (a first version washed the vessels in
-  translucent purple squares, and the developer asked for something more discreet): a dark `·` per
-  half cell of vessel, a brighter `•` for a drop. Purple and greyish purple only.
+  bleeds with no work. A vessel is a faint wash under the art (alpha 0.06–0.22), a drop of blood a
+  dot (`•` with a `·` tail), never a lit square: the first version lit each drop's square and washed
+  the vessels twice as strongly, which the developer found too loud; dots alone, with no wash, lost
+  the vessels' shape. Purple and greyish purple only.
   **The heart is heard**: each beat the viewer draws (`BodyArtViewer.TakeHeartbeat`, polled by the
   controller from both screens) plays `SoundEffectType.Heartbeat`, a soft lub-dub synthesised in
   `UiSfxPlayer.HeartbeatSamples` on a waveOut voice of its own (OpenAL's rotation elsewhere); the dub's

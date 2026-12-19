@@ -299,7 +299,7 @@ internal sealed class UiSfxPlayer : IUiSfx
         {
             lp += (mix[i] - lp) * lpCoeff;
             float tail = i > n - 400 ? (n - i) / 400f : 1f;   // never ends on a click
-            samples[i] = (short)Math.Clamp(lp * tail * 9500f * amplitude, short.MinValue, short.MaxValue);
+            samples[i] = (short)Math.Clamp(lp * tail * 6000f * amplitude, short.MinValue, short.MaxValue);
         }
         return samples;
 

@@ -10,7 +10,7 @@ namespace Cathedral.Game.Creation;
 /// The blood in a body's art: a network of arteries and veins grown inside the silhouette of any
 /// <see cref="BodyArtData"/>, and the blood carried along it, drawn in the half cells of
 /// <see cref="TerminalHUD.Fine"/> OVER the art (<see cref="TerminalHUD.MarkFineOver"/>), so the art's
-/// own glyphs still drawn under every dot. Decoration only: it decides nothing, and
+/// own glyphs still drawn under every vessel. Decoration only: it decides nothing, and
 /// <c>dump</c> reads the art as before.
 ///
 /// <para><b>Generated, never drawn.</b> Nothing is authored per body: the network is grown from the
@@ -31,9 +31,9 @@ namespace Cathedral.Game.Creation;
 /// never a <c>Random</c>: the same body bleeds the same way in every run, and nothing touches
 /// <c>GameRng</c>. Built once per art (<see cref="For"/>), some milliseconds.</para>
 ///
-/// <para><b>Discreet, and in the three hues.</b> Dots only, never a block of colour: a vessel is a
-/// trail of dark <c>·</c> (arteries purple, veins a greyish purple), a drop of blood a brighter
-/// <c>•</c> with a fading tail, the heart's cells dots that brighten on each beat. Blood is never red
+/// <para><b>Discreet, and in the three hues.</b> A vessel is a faint wash under the art, its
+/// shape (arteries purple, veins a greyish purple); a drop of blood is a dot, a <c>•</c> with a
+/// fading <c>·</c> tail, never a lit square; the heart's cells dots that brighten on each beat. Blood is never red
 /// here.</para>
 /// </summary>
 public sealed class BodyVessels
@@ -60,8 +60,8 @@ public sealed class BodyVessels
     private const float WaveSpeed = 60f;          // half cells a second: the pulse wave down the arteries
 
     // ── colours (purple: r and b above g) ──────────────────────────────────────────────────────
-    private static readonly Vector3 ArteryDot = new(0.42f, 0.04f, 0.62f);
-    private static readonly Vector3 VeinDot = new(0.32f, 0.24f, 0.42f);
+    private static readonly Vector3 ArteryWash = new(0.46f, 0.03f, 0.68f);
+    private static readonly Vector3 VeinWash = new(0.34f, 0.26f, 0.46f);
     private static readonly Vector3 ArteryDrop = new(0.76f, 0.36f, 1.00f);
     private static readonly Vector3 ArteryDropDim = new(0.52f, 0.06f, 0.74f);
     private static readonly Vector3 VeinDrop = new(0.60f, 0.52f, 0.72f);
@@ -581,27 +581,27 @@ public sealed class BodyVessels
             {
                 int hx = ax * 2 + q % 2, hy = ay * 2 + q / 2;
                 int i = hy * _w + hx;
-                // Dots only, on a transparent ground: the art is never covered by a block of colour.
+                // The vessel is a faint wash under the art (its shape); the blood moving in it is dots.
                 char g = ' ';
                 Vector3 ink = Vector3.Zero;
+                Vector4 bg = clear;
                 if (_kind[i] != 0)
                 {
                     bool vein = _kind[i] == 2;
                     float w = _weight[i];
-                    float lift = 0.55f + 0.45f * w;
+                    float alpha = vein ? 0.06f + 0.09f * w : 0.085f + 0.135f * w;
                     if (!vein)
                     {
                         float dw = (_arc[i] - wave) / 7f;
-                        lift += 0.45f * MathF.Exp(-dw * dw) * MathF.Max(0f, 1f - _arc[i] / 180f);
+                        alpha += 0.10f * MathF.Exp(-dw * dw) * MathF.Max(0f, 1f - _arc[i] / 180f);
                     }
-                    g = '·';
-                    ink = (vein ? VeinDot : ArteryDot) * lift;
+                    bg = new Vector4(vein ? VeinWash : ArteryWash, Math.Clamp(alpha * brightness, 0f, 1f));
                     float d = _drop[i];
                     if (d > 0f)
                     {
                         bool dv = _dropKind[i] == 2;
                         ink = Vector3.Lerp(dv ? VeinDropDim : ArteryDropDim, dv ? VeinDrop : ArteryDrop, d);
-                        if (d > 0.7f) g = '•';
+                        g = d > 0.7f ? '•' : '·';
                     }
                 }
                 if (_heart[i])
@@ -610,7 +610,6 @@ public sealed class BodyVessels
                     if (h.X > ink.X) { ink = h; if (g == ' ') g = '·'; }
                 }
                 Vector4 fg = g == ' ' ? clear : new Vector4(ink * brightness, 1f);
-                Vector4 bg = clear;
                 fine.SetCell(tx * 2 + q % 2, ty * 2 + q / 2, g, fg, bg);
             }
         }
