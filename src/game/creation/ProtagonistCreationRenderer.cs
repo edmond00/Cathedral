@@ -20,9 +20,13 @@ public enum CreationStep { Anatomy, Portrait }
 /// pool has left, and a raise is refused when it has nothing left, whatever the others hold. The body
 /// opens on <see cref="Protagonist.OpenBody"/>. The species is named at the top.</para>
 ///
-/// <para><b>Portrait</b>: the face (<see cref="PortraitPictures"/>) and the name, and only two
-/// buttons, NEW NAME and NEW PORTRAIT. The name is drawn in the species' way and for the sex the
-/// genitories set on the step before.</para>
+/// <para>Its footer has RANDOM, which deals every point still left at random (or, when none is
+/// left, deals the whole body again), and BACK, which leaves creation for the peoples box it was
+/// entered from (<see cref="OnBack"/>).</para>
+///
+/// <para><b>Portrait</b>: the face (<see cref="PortraitPictures"/>) and the name, with NEW NAME and
+/// NEW PORTRAIT, and BACK to the anatomy step beside CONTINUE. The name is drawn in the species' way
+/// and for the sex the genitories set on the step before.</para>
 ///
 /// Delegates body art rendering and hover logic to BodyArtViewer,
 /// adding score editing controls and the continue button on top.
@@ -33,11 +37,23 @@ public class ProtagonistCreationRenderer
     private readonly BodyArtViewer _viewer;
     private readonly Protagonist _protagonist;
 
-    // Footer layout: the anatomy step's CONTINUE stands in the footer; the portrait step's under its two
-    // buttons, the three of them one group under the face.
-    private const int ContinueButtonW = 18;
-    private int ContinueButtonX => Step == CreationStep.Portrait ? 50 - ContinueButtonW / 2 : 72;
-    private int ContinueButtonY => Step == CreationStep.Portrait ? ButtonsRowP + 2 : 96;
+    // Footer layout: the anatomy step's buttons stand in the footer, RANDOM over BACK and CONTINUE;
+    // the portrait step's under its two buttons, BACK and CONTINUE the second pair of the group.
+    private const string ContinueLabel = "[ CONTINUE ]";
+    private const string BackLabel = "[ BACK ]";
+    private const string RandomLabel = "[ RANDOM ]";
+    private int ContinueButtonW => Step == CreationStep.Portrait ? ContinueLabel.Length : ContinueLabel.Length + 2;
+    private int ContinueButtonX => Step == CreationStep.Portrait ? 50 + 2 : 84;
+    private int ContinueButtonY => Step == CreationStep.Portrait ? ButtonsRowP + 2 : NavRowA;
+    private int BackButtonX => Step == CreationStep.Portrait ? 50 - 2 - BackLabel.Length : BodyArtViewer.PanelContentX;
+    private int BackButtonY => ContinueButtonY;
+
+    // The anatomy footer's rows: the rule, the points left, RANDOM, then BACK and CONTINUE.
+    private const int FooterRuleRow = 91;
+    private const int PointsRow = 93;
+    private const int RandomRow = 95;
+    private const int NavRowA = 97;
+    private static int RandomX => BodyArtViewer.PanelContentX;
 
     // The species banner (top of the body-art pane).
     private const int BannerRow = 2;
@@ -64,6 +80,9 @@ public class ProtagonistCreationRenderer
 
     /// <summary>Callback for when the player clicks Continue.</summary>
     public Action? OnContinue { get; set; }
+
+    /// <summary>Callback for BACK on the anatomy step: creation is left for the screen before it.</summary>
+    public Action? OnBack { get; set; }
 
     /// <summary>Cell position of the Continue button, so --cli can press it by name.</summary>
     public (int X, int Y) CliContinueButton => (ContinueButtonX, ContinueButtonY);
@@ -141,11 +160,13 @@ public class ProtagonistCreationRenderer
         }
         bool viewerChanged = _viewer.ProcessHover(x, y);
         bool newContinueHovered = IsOnContinueButton(x, y);
-        bool buttonsChanged = newContinueHovered != _continueHovered;
+        string? newHovered = FooterButtonAt(x, y);
+        bool buttonsChanged = newContinueHovered != _continueHovered || newHovered != _hovered;
 
         if (viewerChanged || buttonsChanged)
         {
             _continueHovered = newContinueHovered;
+            _hovered = newHovered;
             Render();
         }
     }
@@ -159,6 +180,13 @@ public class ProtagonistCreationRenderer
             {
                 case "new-name":     _protagonist.RegenerateName(); Render(); return;
                 case "new-portrait": _protagonist.RegeneratePortrait(); _portraitShown = false; _shownVersion = -1; Render(); return;
+                case "back":
+                    // Back to the organs, as they were left: nothing on this step is undone.
+                    Step = CreationStep.Anatomy;
+                    _hovered = null;
+                    _continueHovered = false;
+                    Render();
+                    return;
             }
             if (IsOnContinueButton(x, y)) OnContinue?.Invoke();
             return;
@@ -176,6 +204,21 @@ public class ProtagonistCreationRenderer
 
         // A gender change (genitories score crossing 0) rerolls the name to match the new sex.
         bool maleBefore = IsMale();
+
+        switch (FooterButtonAt(x, y))
+        {
+            case "back":
+                _hovered = null;
+                OnBack?.Invoke();
+                return;
+            case "random":
+                // What is left is dealt; with nothing left, the whole body is dealt again.
+                if (_viewer.GetRemainingPoints() <= 0) _protagonist.OpenBody();
+                _viewer.FillRandomly(GameRng.Stream("creation-random"));
+                RegenerateIfGenderChanged(maleBefore);
+                Render();
+                return;
+        }
 
         // Check arrow buttons in stats panel
         int arrowDelta = _viewer.GetArrowClickDelta(x, y);
@@ -242,6 +285,7 @@ public class ProtagonistCreationRenderer
 
         Button(NewNameX, ButtonsRowP, NewNameLabel, _hovered == "new-name");
         Button(NewPortraitX, ButtonsRowP, NewPortraitLabel, _hovered == "new-portrait");
+        Button(BackButtonX, BackButtonY, BackLabel, _hovered == "back");
 
         RenderContinue();
         _terminal.DrawSideRails();
@@ -262,17 +306,34 @@ public class ProtagonistCreationRenderer
             hovered ? Config.Colors.DarkYellow : Config.Colors.Black);
 
     private string? PortraitButtonAt(int x, int y)
-        => y != ButtonsRowP ? null
+        => IsOnBackButton(x, y) ? "back"
+         : y != ButtonsRowP ? null
          : x >= NewNameX && x < NewNameX + NewNameLabel.Length ? "new-name"
          : x >= NewPortraitX && x < NewPortraitX + NewPortraitLabel.Length ? "new-portrait"
          : null;
 
-    /// <summary>The portrait step's two buttons' cells, for the CLI; null on the anatomy step.</summary>
-    public (int X, int Y)? CliPortraitButton(string which)
-        => Step != CreationStep.Portrait ? null
-         : which == "name" ? (NewNameX + 1, ButtonsRowP)
-         : which == "portrait" ? (NewPortraitX + 1, ButtonsRowP)
+    /// <summary>The anatomy step's BACK or RANDOM under the cell, or null.</summary>
+    private string? FooterButtonAt(int x, int y)
+        => Step != CreationStep.Anatomy ? null
+         : IsOnBackButton(x, y) ? "back"
+         : y == RandomRow && x >= RandomX && x < RandomX + RandomLabel.Length ? "random"
          : null;
+
+    private bool IsOnBackButton(int x, int y)
+        => y == BackButtonY && x >= BackButtonX && x < BackButtonX + BackLabel.Length;
+
+    /// <summary>
+    /// A button's cell, for the CLI: <c>back</c> on either step, <c>random</c> on the anatomy step,
+    /// <c>name</c> and <c>portrait</c> on the portrait step; null where the step has no such button.
+    /// </summary>
+    public (int X, int Y)? CliButton(string which) => which switch
+    {
+        "back"                                           => (BackButtonX + 1, BackButtonY),
+        "random"   when Step == CreationStep.Anatomy     => (RandomX + 1, RandomRow),
+        "name"     when Step == CreationStep.Portrait    => (NewNameX + 1, ButtonsRowP),
+        "portrait" when Step == CreationStep.Portrait    => (NewPortraitX + 1, ButtonsRowP),
+        _ => null,
+    };
 
     /// <summary>Whether the face is on screen (false while it is still being drawn).</summary>
     public bool CliPortraitShown => _portraitShown;
@@ -290,13 +351,15 @@ public class ProtagonistCreationRenderer
     {
         int remaining = _viewer.GetRemainingPoints();
 
-        _terminal.Text(BodyArtViewer.PanelContentX, 92, "──────────────────────────────", Config.Colors.DarkGray35, Config.Colors.Black);
+        _terminal.Text(BodyArtViewer.PanelContentX, FooterRuleRow, "──────────────────────────────", Config.Colors.DarkGray35, Config.Colors.Black);
         Vector4 pointsColor = remaining > 0 ? Config.Colors.BrightYellow : Config.Colors.DarkGray35;
         int budget = _protagonist.People != null ? Peoples.TotalPoints : BodyArtViewer.PointBudget;
         string pointsText = _protagonist.People != null
             ? $"Points: {remaining}/{budget} left, by region"
             : $"Points: {remaining}/{budget} remaining";
-        _terminal.Text(BodyArtViewer.PanelContentX, 94, pointsText, pointsColor, Config.Colors.Black);
+        _terminal.Text(BodyArtViewer.PanelContentX, PointsRow, pointsText, pointsColor, Config.Colors.Black);
+        Button(RandomX, RandomRow, RandomLabel, _hovered == "random");
+        Button(BackButtonX, BackButtonY, BackLabel, _hovered == "back");
         RenderContinue();
     }
 
@@ -315,9 +378,8 @@ public class ProtagonistCreationRenderer
         }
 
         _terminal.FillRect(ContinueButtonX, ContinueButtonY, ContinueButtonW, 1, ' ', btnText, btnBg);
-        string btnLabel = "[ CONTINUE ]";
-        int lblX = ContinueButtonX + (ContinueButtonW - btnLabel.Length) / 2;
-        _terminal.Text(lblX, ContinueButtonY, btnLabel, btnText, btnBg);
+        int lblX = ContinueButtonX + (ContinueButtonW - ContinueLabel.Length) / 2;
+        _terminal.Text(lblX, ContinueButtonY, ContinueLabel, btnText, btnBg);
     }
 
     // ── Helpers ──────────────────────────────────────────────────
@@ -332,6 +394,7 @@ public class ProtagonistCreationRenderer
     {
         if (IsOnContinueButton(x, y)) return "continue";
         if (Step == CreationStep.Portrait) return PortraitButtonAt(x, y);
+        if (FooterButtonAt(x, y) is { } footer) return footer;
         int arrowDelta = _viewer.GetArrowClickDelta(x, y);
         if (arrowDelta != 0)
         {

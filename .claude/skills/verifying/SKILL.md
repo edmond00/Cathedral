@@ -147,10 +147,13 @@ Run `help` for the authoritative list. The essentials:
                             count= selected=` and a `species "<name>" skin= eyes= eye-shape= hair=
                             hair-shape= pools=` line each (`chosen` on the one taken). A script that
                             only needs a world takes the first as it stands: `click species confirm`
-  click creation <next|name|portrait>
+  click creation <next|back|random|name|portrait>
                             one step of protagonist creation: `next` is the step's CONTINUE (the
-                            anatomy, then the face and the name), `name` and `portrait` the second
-                            step's NEW NAME and NEW PORTRAIT. `click continue` presses through every
+                            anatomy, then the face and the name), `back` its BACK (portrait → anatomy;
+                            anatomy → the peoples box of the same moon, or the menu under --seed),
+                            `random` the anatomy step's RANDOM (deals every point left; with none
+                            left, the whole body anew), `name` and `portrait` the second
+                            step's NEW NAME and NEW PORTRAIT. cli/system/creation_back_random.cli. `click continue` presses through every
                             step left. `inspect creation` reads `creation step=anatomy|portrait
                             species= name= male= portrait=<seed> face=shown|pending` and a `creation
                             pool <region> spent= pool= left=` line per region of the body
