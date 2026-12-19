@@ -19,7 +19,7 @@
     Where to build. Default "dist". Wiped at the start of every run.
 
 .PARAMETER NoModel
-    Skip the 2 GB model and the 332 MB word vectors. The result cannot run — it is for checking
+    Skip the 5 GB model and the 332 MB word vectors. The result cannot run — it is for checking
     the script itself in seconds rather than minutes.
 
 .PARAMETER NoZip

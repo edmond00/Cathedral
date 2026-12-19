@@ -1,7 +1,7 @@
-llama.cpp build: b11515
-commit:          3d65c90d0
-toolchain:       Clang 20.1.8, Windows x86_64
-upstream zip:    llama-b11515-bin-win-cpu-x64.zip
+llama.cpp build: b13494
+commit:          22089e2be
+toolchain:       Clang 22.1.8, Windows x86_64
+upstream zip:    llama-b13494-bin-win-cpu-x64.zip
 license:         MIT (https://github.com/ggml-org/llama.cpp/blob/master/LICENSE)
 
 This file is READ BY THE GAME, so keep the "llama.cpp build: bNNNN" format on the first line.
@@ -34,6 +34,7 @@ kept:
 The kept set is the PE import closure of llama-server.exe and llama-bench.exe, plus the CPU
 backends (loaded by directory scan, so they appear in no import table). Recompute it on every
 upgrade rather than copying this list: upstream's file layout changed between b8851 and b11515.
+b13494 kept it, adding only llama-connect.exe, which is dropped.
 
 dropped:
   ggml-rpc.dll, ggml-rpc-server.exe    distributed inference across machines

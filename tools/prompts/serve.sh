@@ -6,4 +6,4 @@ cd "$(dirname "$0")/../.."
 BIN=models/llama-linux/llama-server; [ -x "$BIN" ] || BIN=models/llama/llama-server.exe
 exec "$BIN" -m models/model.gguf -c 2048 --port "${PROMPT_PORT:-8092}" \
     --cache-type-k f16 --cache-type-v f16 \
-    --repeat-penalty 1.0 --frequency-penalty 0.2 --dry-multiplier 0.8 -ngl 0
+    --repeat-penalty 1.0 --frequency-penalty 0.2 --dry-multiplier 0.8 -ngl 0 --reasoning off

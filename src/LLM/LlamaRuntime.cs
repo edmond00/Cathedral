@@ -276,7 +276,7 @@ public static class LlamaRuntime
     private static string? _modelDisplayName;
 
     /// <summary>
-    /// What the model calls itself, from its GGUF header — "qwen2.5-3b-instruct" rather than
+    /// What the model calls itself, from its GGUF header — "Gemma-4-E4B-It" rather than
     /// "model.gguf". Written to the startup log, and deliberately <b>not</b> shown in the Settings
     /// screen: with a generic file name this is the only way to tell which model an install is
     /// actually running, which is a diagnostic need rather than something to put in front of a

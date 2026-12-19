@@ -2245,6 +2245,13 @@ public class LlamaServerManager : IDisposable
         args.Append($" --frequency-penalty {Config.LLM.FrequencyPenalty.ToString(inv)}");
         args.Append($" --dry-multiplier {Config.LLM.DryMultiplier.ToString(inv)}");
 
+        // No thinking. Gemma 4's chat template (Qwen3.5's and Granite's too) opens every request
+        // with a reasoning turn unless told otherwise, and that reasoning would spend the small
+        // token budgets the game gives each line before a word of it is written. Set on the server
+        // rather than per request so every call path gets it; a model whose template has no
+        // reasoning ignores it.
+        args.Append(" --reasoning off");
+
         if (backend == null)
         {
             // Explicit, not merely absent: a backend may still be discoverable beside the

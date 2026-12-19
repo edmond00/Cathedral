@@ -5,7 +5,7 @@ description: Maintain the models/ folder — the LLM, the GloVe vectors and the 
 
 # Maintaining models/
 
-`models/` holds ~2.5 GB of third-party binaries that are **deliberately not in git**, so nothing
+`models/` holds ~5.5 GB of third-party binaries that are **deliberately not in git**, so nothing
 propagates them between machines and nothing notices when one falls behind.
 
 **Read `models/README.md` first — it is the source of truth** for what each file is, its
@@ -19,7 +19,7 @@ whether a difference *matters*.
     ./tools/verify_models.ps1 -Fix     # also prints the repair commands
 
 Exit code is the number of problems, so it gates a release. It downloads and modifies nothing —
-a 2 GB fetch is not a verifier's decision to make.
+a 5 GB fetch is not a verifier's decision to make.
 
 **The check that matters most is drift.** `BUILD.txt` is *tracked*; the binaries beside it are
 *not*. A `git pull` moves the declaration and leaves the reality behind, so a stale machine reads
@@ -138,8 +138,8 @@ of modi mentis and read the answers.
 
 The binaries — **including under Git LFS**. `models/README.md` records the full reasoning; the
 short version is that none of it is authored here, LFS does not delta-compress so every upgrade
-is a permanent full copy, `model.gguf` sits at 98% of GitHub's 2 GiB per-file limit, and every
-clone would pull 2.5 GB. Checksums give the same reproducibility for no bytes.
+is a permanent full copy, `model.gguf` is over GitHub's 2 GiB per-file limit, and every
+clone would pull 5.5 GB. Checksums give the same reproducibility for no bytes.
 
 Tracked under `models/`: `README.md`, `en_scowl_40.txt`, each toolchain's `BUILD.txt` (`llama/`,
 `llama-arm64/`, `llama-linux/`),

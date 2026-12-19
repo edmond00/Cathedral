@@ -5,10 +5,11 @@
 Nothing here decides anything in play: since the fit tables (src/game/narrative/fit/) the model only
 writes text, so what is measured is the text and its cost. The server is started the way the game
 starts its own (LlamaServerManager.BuildServerArguments on a CPU install, as serve.sh), on PROMPT_PORT,
-with `--chat-template-kwargs {"enable_thinking": false}` added: a template that opens a reasoning
-block by default (Qwen3.5, some Gemma and Granite builds) would otherwise spend the whole token budget
-thinking. A template that does not read the flag ignores it. templates.json records, per model,
-whether the template reads it, and the prompt it renders, so a template that still opens a block shows.
+`--reasoning off` included: a template that opens a reasoning block by default (Gemma 4, Qwen3.5,
+Granite) would otherwise spend the whole token budget thinking. Each request also carries
+`chat_template_kwargs {"enable_thinking": false}`, for a template that reads that instead. A template
+with no reasoning ignores both. template.json records, per model, whether the template reads the
+flag, and the prompt it renders, so a template that still opens a block shows.
 
 Steps, each resumable, each to its own file under DIR/NAME/:
 
@@ -75,7 +76,7 @@ def start_server(llama, gguf, log):
     args = [os.path.join(llama, "llama-server"), "-m", gguf, "-c", "2048", "--port", str(PORT),
             "--cache-type-k", "f16", "--cache-type-v", "f16",
             "--repeat-penalty", "1.0", "--frequency-penalty", "0.2", "--dry-multiplier", "0.8", "-ngl", "0",
-            "--chat-template-kwargs", json.dumps(THINK_OFF)]
+            "--reasoning", "off"]
     p = subprocess.Popen(args, stdout=open(log, "w"), stderr=subprocess.STDOUT, start_new_session=True)
     for _ in range(900):
         try:

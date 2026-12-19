@@ -5,7 +5,7 @@
 # fetched only when a run actually needs them.
 #
 #   bash tools/linux/fetch-assets.sh --glove           # models/embeddings/glove.6B.100d.txt (822 MB zip)
-#   bash tools/linux/fetch-assets.sh --model           # models/model.gguf (2.1 GB)
+#   bash tools/linux/fetch-assets.sh --model           # models/model.gguf (5.0 GB)
 #   bash tools/linux/fetch-assets.sh --glove --model
 #   bash tools/linux/fetch-assets.sh --voice           # models/voice/, the minds' speech model (80 MB, 359 files)
 #
@@ -14,8 +14,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-MODEL_URL="https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf"
-MODEL_SHA="626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d"
+MODEL_URL="https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/bfc15c382204943c3a8fff0c750b94ae2364d7a3/gemma-4-E4B-it-Q4_K_M.gguf"
+MODEL_SHA="85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87"
 GLOVE_URL="https://nlp.stanford.edu/data/glove.6B.zip"
 GLOVE_SHA="95dde4dfd627ab26608d33e76d1195ec059734bd29089ea52cadb08d07c64544"
 # The speech model: Piper's libritts_r medium voice as sherpa-onnx packs it, with the espeak-ng data
@@ -64,7 +64,7 @@ fi
 if [ $want_model = 1 ]; then
     F=models/model.gguf
     if [ -f "$F" ]; then say "$F present"; else
-        say "downloading model (2.1 GB)"
+        say "downloading model (5.0 GB)"
         curl -sSL "$MODEL_URL" -o "$F.part"
         mv "$F.part" "$F"
     fi

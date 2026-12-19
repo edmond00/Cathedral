@@ -31,20 +31,20 @@ public static class LlamaInstallCheck
     // ── What this build was made against ─────────────────────────────────────
 
     /// <summary>The llama.cpp build number, as <c>llama-server --version</c> reports it.</summary>
-    public const int ExpectedBuild = 11515;
+    public const int ExpectedBuild = 13494;
 
     /// <summary>The short commit of that build, from the same line.</summary>
-    public const string ExpectedCommit = "3d65c90d0";
+    public const string ExpectedCommit = "22089e2be";
 
     /// <summary>The model's <c>general.name</c>, from its GGUF header.</summary>
-    public const string ExpectedModelName = "qwen2.5-3b-instruct";
+    public const string ExpectedModelName = "Gemma-4-E4B-It";
 
     /// <summary>
     /// The model file's exact size. The name alone cannot tell two quantisations of one model apart,
-    /// nor a truncated copy from a whole one; hashing 2 GB at every launch would cost more than the
+    /// nor a truncated copy from a whole one; hashing 5 GB at every launch would cost more than the
     /// check is worth, and the size catches both.
     /// </summary>
-    public const long ExpectedModelBytes = 2_104_932_768;
+    public const long ExpectedModelBytes = 4_977_171_584;
 
     /// <summary>
     /// The tracked file in each backend pack: its build, and the SHA-256 of its DLL as
