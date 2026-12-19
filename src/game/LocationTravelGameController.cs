@@ -897,9 +897,9 @@ public class LocationTravelGameController : IDisposable
     public Cathedral.Game.Creation.CreationStep? CliCreationStep()
         => _currentMode == GameMode.ProtagonistCreation ? _protagonistCreationRenderer?.Step : null;
 
-    /// <summary>The portrait step's NEW NAME (<c>name</c>) or NEW PORTRAIT (<c>portrait</c>) cell.</summary>
+    /// <summary>A creation button's cell: <c>back</c>, <c>random</c> (anatomy), <c>name</c>, <c>portrait</c> (portrait).</summary>
     public (int X, int Y)? CliCreationButton(string which)
-        => _currentMode == GameMode.ProtagonistCreation ? _protagonistCreationRenderer?.CliPortraitButton(which) : null;
+        => _currentMode == GameMode.ProtagonistCreation ? _protagonistCreationRenderer?.CliButton(which) : null;
 
     /// <summary>What the creation screen holds, for <c>inspect creation</c>.</summary>
     private List<string> CliCreationLines()
@@ -3316,6 +3316,9 @@ public class LocationTravelGameController : IDisposable
         int seed = box.WorldSeed;
         var people = box.SelectedPeople;
         Console.WriteLine($"WorldSelection: species {people.Name} (#{people.Index}) of {Cathedral.Glyph.SkyMoons.Name(box.Ordinal)}");
+        // Kept for creation's BACK, which reopens this very box on this moon with this people chosen.
+        _creationMoon = box.Ordinal;
+        _creationPeople = box.Selected;
 
         _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
         _speciesSelection = null;
@@ -3330,6 +3333,40 @@ public class LocationTravelGameController : IDisposable
         // The world just built published these very peoples (Peoples.Of keeps one list a seed).
         _protagonist.BecomeOf(Cathedral.Game.Narrative.WorldPeoples.ById(people.Index) ?? people);
         SetMode(GameMode.ProtagonistCreation);
+    }
+
+    // The moon and the people creation was entered with, for its BACK; -1 when --seed skipped both.
+    private int _creationMoon = -1;
+    private int _creationPeople;
+
+    // A run started and left at creation by its BACK, never played. The next StartNewRun takes its
+    // place rather than spending another of a demo's runs: going back a screen must not cost one.
+    private bool _unplayedRun;
+
+    /// <summary>
+    /// Creation's BACK, from the anatomy step: the run just started is let go unplayed and the player
+    /// is back in the peoples box of the same moon, the same people chosen — or, under --seed, which
+    /// skipped both screens, on the main menu. The save was already erased by StartNewRun; nothing is
+    /// left to continue, so Continue greys out until a run is started again.
+    /// </summary>
+    private void BackFromCreation()
+    {
+        Console.WriteLine("LocationTravelGameController: protagonist creation abandoned (BACK)");
+        _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
+        _protagonistCreationRenderer = null;
+        _hasGameStarted = false;
+        _unplayedRun = true;
+
+        int moon = _creationMoon;
+        if (moon < 0 || Config.Rng.SeedPinned)
+        {
+            SetMode(GameMode.MainMenu);
+            return;
+        }
+        _selectedMoon = moon;
+        SetMode(GameMode.WorldSelection);
+        ConfirmWorldSelection();
+        _speciesSelection?.Select(_creationPeople);
     }
 
     /// <summary>Closes the species box and goes back to the moons, the moon still chosen.</summary>
@@ -3657,6 +3694,7 @@ public class LocationTravelGameController : IDisposable
             
             // Create the renderer
             _protagonistCreationRenderer = new ProtagonistCreationRenderer(_core.Terminal, protagonist, _bodyArtData);
+            _protagonistCreationRenderer.OnBack = BackFromCreation;
             _protagonistCreationRenderer.OnContinue = () =>
             {
                 Console.WriteLine("LocationTravelGameController: Protagonist creation complete, entering ChildhoodReminescence");
@@ -5719,13 +5757,18 @@ public class LocationTravelGameController : IDisposable
         // A demo's run is spent before anything else, the save included: persisted first, so that no
         // crash, kill or restored save between here and the first step of the run can refund it. A
         // refusal builds nothing and leaves the save where it was.
-        if (!DemoLimit.TryConsumeRun(out var demo))
+        if (_unplayedRun)
+        {
+            _unplayedRun = false;
+            if (DemoLimit.IsActive) Console.WriteLine("Demo: run restarted after BACK at creation; no run spent");
+        }
+        else if (!DemoLimit.TryConsumeRun(out var demo))
         {
             Console.WriteLine($"Demo: new run refused — {demo.State}, {demo.RunsUsed}/{demo.MaxRuns} used"
                             + (demo.Detail.Length > 0 ? $" ({demo.Detail})" : ""));
             return false;
         }
-        if (DemoLimit.IsActive) Console.WriteLine($"Demo: run {demo.RunsUsed} of {demo.MaxRuns} started");
+        else if (DemoLimit.IsActive) Console.WriteLine($"Demo: run {demo.RunsUsed} of {demo.MaxRuns} started");
 
         // Erased FIRST: a crash part-way through setup must not leave a save pointing at a world that
         // no longer exists.

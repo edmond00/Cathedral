@@ -238,13 +238,21 @@ one of the people most of the country they wake in are (`WorldPeoples.MostCommon
   scripts name, and `--weapons` and `--grant-item`, which hand things out before creation, are placed
   by arms that have a score. It is applied again at acceptance. `BecomeOf` opens the body again, bare,
   so a species chosen over the sky shows the creation screen as a player sees it.
+  **RANDOM** (the footer, over BACK and CONTINUE) deals every point still left, one at a time, to an
+  organ part drawn uniformly among those under their full score whose pool has a point left
+  (`BodyArtViewer.FillRandomly`, the `creation-random` stream); with nothing left it opens the body
+  again and deals it all anew. **BACK** lets the run go unplayed (`BackFromCreation`): the peoples box
+  of the same moon reopens with the same people chosen, or the main menu under `--seed`. The save was
+  already erased by `StartNewRun`, so Continue greys out; and the next `StartNewRun` spends no demo
+  run (`_unplayedRun`), since going back a screen must not cost one.
 - **Portrait**: the face and the name, and two buttons only, NEW NAME and NEW PORTRAIT. The name is
   drawn in the people's way and for the sex the genitories set on the step before. The face is
   `PortraitPictures.Show(member)`: the kit in `src/game/art/portrait/` (`tools/portrait_art/`
   builds the gallery from it), seeded from
   `PartyMember.PortraitSeed`, 80x80 in the half cells of a 40x40 room. NEW PORTRAIT draws a new seed
-  from the `protagonist-portrait` stream. CONTINUE stands under the two buttons on this step (in the
-  footer on the anatomy step), the three one group under the face.
+  from the `protagonist-portrait` stream. BACK and CONTINUE stand under the two buttons on this step
+  (in the footer on the anatomy step), the four one group under the face; BACK returns to the anatomy
+  step with the organs as they were left.
 - **A face is a sculpture, filmed and cut in characters** (`src/game/art/portrait/`, namespace
   `Cathedral.Game.PortraitArt`, beasts in `.Bestiary`). Three stages, the same for a person and a beast:
   - **The bust** (`Gen.Make`, `Bust`, `Kit`, `Sdf`; beasts `BK.Make`, `BeastAnat`): a signed distance
@@ -336,8 +344,9 @@ does not have is corruption, refused like any other.
 
 **The Semblance tab** (`SemblanceMenuRenderer`, first of the protagonist screen's tabs and the one it
 opens on; S from any phase the menu opens over but a fight) shows the selected member's face in a
-double frame and the general figures beside it: people and anatomy, sex (humans only), age and years
-left, health and wounds, weight, vital heat, black bile, beauty, noetic points, minds and organs, and
+double frame and the general figures beside it: people and anatomy, sex (humans only), age and days
+left (in days: the lore has no year, and its round is not the same length on every world; a human's
+species is their people's name alone), health and wounds, weight, vital heat, black bile, beauty, noetic points, minds and organs, and
 under the face the people's look. A beast's face is `Beasts.Draw` of its kind. `inspect semblance`
 reads `semblance member= face=shown|pending portrait= people=`, then one `semblance <figure>=` line
 each; `cli/system/semblance.cli`.

@@ -848,7 +848,9 @@ public sealed class CliDriver
             CliMode.Emit("  click continue  (accept the generated protagonist and start the game)");
             CliMode.Emit("  click creation next  (this step's CONTINUE only)");
             if (_game.CliCreationStep() == Cathedral.Game.Creation.CreationStep.Portrait)
-                CliMode.Emit("  click creation name | click creation portrait");
+                CliMode.Emit("  click creation name | click creation portrait | click creation back");
+            else
+                CliMode.Emit("  click creation random | click creation back");
             return;
         }
 
@@ -1331,9 +1333,10 @@ public sealed class CliDriver
             }
             case "creation":
             {
-                // The creation screen step by step: `next` is one step's CONTINUE, `name` and
-                // `portrait` the face-and-name step's NEW NAME and NEW PORTRAIT.
-                if (a.Length < 2) { CliMode.Emit("error: click creation <next|name|portrait>"); return; }
+                // The creation screen step by step: `next` is one step's CONTINUE, `back` its BACK,
+                // `random` the anatomy step's RANDOM, `name` and `portrait` the face-and-name step's
+                // NEW NAME and NEW PORTRAIT.
+                if (a.Length < 2) { CliMode.Emit("error: click creation <next|back|random|name|portrait>"); return; }
                 var step = _game.CliCreationStep();
                 if (step == null) { CliMode.Emit("error: not on the creation screen"); return; }
                 var cell = a[1].ToLowerInvariant() == "next" ? _game.CliCreationContinue() : _game.CliCreationButton(a[1].ToLowerInvariant());

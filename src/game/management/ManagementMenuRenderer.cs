@@ -1019,9 +1019,7 @@ public class ManagementMenuRenderer
         }
 
         Line(ContentStartRow,     "Anatomy", member.AnatomyType.ToString());
-        Line(ContentStartRow + 1, "Species", member.People is { } people
-            ? $"{people.Name} ({member.Species.DisplayName.ToLowerInvariant()})"
-            : member.Species.DisplayName);
+        Line(ContentStartRow + 1, "Species", member.People?.Name ?? member.Species.DisplayName);
     }
 
     /// <summary>Column, relative to the panel's content edge, the identity values line up on.</summary>

@@ -1556,6 +1556,21 @@ public class BodyArtViewer
             organPart.Score++;             // spend one point
     }
 
+    /// <summary>
+    /// Deals every point still left, one at a time, each to an organ part drawn uniformly among those
+    /// below their full score whose pool has a point left. Points already placed stay where they are.
+    /// </summary>
+    public void FillRandomly(Random rng)
+    {
+        var parts = _protagonist.BodyParts.SelectMany(bp => bp.Organs).SelectMany(o => o.Parts).ToList();
+        while (true)
+        {
+            var open = parts.Where(p => p.Score < p.MaxScore && RemainingFor(p) > 0).ToList();
+            if (open.Count == 0) return;
+            open[rng.Next(open.Count)].Score++;
+        }
+    }
+
     // ═══════════════════════════════════════════════════════════════
     // Utility
     // ═══════════════════════════════════════════════════════════════
