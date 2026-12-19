@@ -331,8 +331,9 @@ does not have is corruption, refused like any other.
 
 **The Semblance tab** (`SemblanceMenuRenderer`, first of the protagonist screen's tabs and the one it
 opens on; S from any phase the menu opens over but a fight) shows the selected member's face in a
-double frame and the general figures beside it: people and anatomy, sex (humans only), age and years
-left, health and wounds, weight, vital heat, black bile, beauty, noetic points, minds and organs, and
+double frame and the general figures beside it: people and anatomy, sex (humans only), age and days
+left (in days: the lore has no year, and its round is not the same length on every world; a human's
+species is their people's name alone), health and wounds, weight, vital heat, black bile, beauty, noetic points, minds and organs, and
 under the face the people's look. A beast's face is `Beasts.Draw` of its kind. `inspect semblance`
 reads `semblance member= face=shown|pending portrait= people=`, then one `semblance <figure>=` line
 each; `cli/system/semblance.cli`.

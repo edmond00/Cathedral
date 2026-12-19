@@ -279,8 +279,8 @@ public class ProtagonistCreationRenderer
 
         _terminal.CenteredText(NameRowP, _protagonist.DisplayName, Config.Colors.BrightYellow, Config.Colors.Black);
         bool male = Cathedral.Game.Npc.NpcLabelResolver.GenderIsMale(_protagonist);
-        int years = (int)(_protagonist.GetAgeDays() / LifetimeStat.DaysPerYear);
-        string who = $"{(male ? "a boy" : "a girl")} of the {_protagonist.People?.Name ?? "people"}, {years} years old";
+        int days = (int)_protagonist.GetAgeDays();
+        string who = $"{(male ? "a boy" : "a girl")} of the {_protagonist.People?.Name ?? "people"}, {days} days old";
         _terminal.CenteredText(NameRowP + 2, who, Config.Colors.MediumGray60, Config.Colors.Black);
 
         Button(NewNameX, ButtonsRowP, NewNameLabel, _hovered == "new-name");
