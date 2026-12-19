@@ -67,7 +67,7 @@ public static class Sitters
             Greying = a.Greying,
             Role = plate == null ? a.Role : null,
             Plate = plate?.Number ?? 0, People = plate?.Caption,
-            Garb = plate != null ? Headgear.Bare : null, Bare = plate != null,      // a plate is bare-headed
+            Garb = plate != null ? Headgear.Bare : a.Garb, Bare = plate != null,      // a plate is bare-headed
         };
     }
 }

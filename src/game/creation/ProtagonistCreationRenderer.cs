@@ -110,7 +110,8 @@ public class ProtagonistCreationRenderer
         if (Step == CreationStep.Portrait)
         {
             // The face is drawn off the frame; once it is ready it is put on screen.
-            if (!_portraitShown && PortraitPictures.Show(_protagonist).Version != _shownVersion) Render();
+            // asked every frame, done or not: a face no screen asks for is forgotten (PortraitPictures.Sweep)
+            if (PortraitPictures.Show(_protagonist) is var face && !_portraitShown && face.Version != _shownVersion) Render();
             return;
         }
         if (_viewer.UpdateBlink())

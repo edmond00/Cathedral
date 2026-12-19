@@ -9,7 +9,7 @@ using Cathedral.Game.PortraitArt.Bestiary;
 //
 // dotnet run -c Release -- human <out.json> <spec> [seeds=1-8]
 //   spec: sex=F,age=adult,skin=bronze,eyes=golden,hair=black,shape=curly,eyeshape=almond,role=military
-//   — a key left out (or `*`) is drawn per seed; `role=*` cycles the eight walks of life.
+//   — a key left out (or `*`) is drawn per seed; `role=*` cycles the eight walks of life; `garb=<Headgear>` asks for one.
 // dotnet run -c Release -- plate <out.json> <spec> [seeds=1-8]
 //   The species box's ethnographic plate (no role, no garb), captioned PL. <n>.
 // dotnet run -c Release -- beast <out.json> <kind|all> [seeds=1-4]
@@ -116,7 +116,8 @@ static HumanArgs ArgsOf(string spec, int seed, int index)
     Role? role = null;
     if (kv.TryGetValue("role", out var r))
         role = r == "*" ? Enum.GetValues<Role>()[index % Enum.GetValues<Role>().Length] : Enum.Parse<Role>(r, true);
-    return a with { Role = role, Greying = true };
+    Headgear? garb = kv.TryGetValue("garb", out var g) && g != "*" ? Enum.Parse<Headgear>(g, true) : null;
+    return a with { Role = role, Garb = garb, Greying = true };
 }
 
 static string Describe(HumanArgs a) =>

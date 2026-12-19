@@ -400,13 +400,13 @@ static class Gen
         b.Garb = b.Male
             ? w.Pick(new[] { Headgear.Hood, Headgear.Helm, Headgear.Crown, Headgear.Bare, Headgear.Mitre, Headgear.Coif, Headgear.Skullcap, Headgear.Circlet, Headgear.Thorns, Headgear.Brim, Headgear.Turban },
                      new[] { 0.2, 0.09, 0.07, 0.14, 0.07, 0.08, 0.07, 0.04, 0.05, 0.07, 0.12 })
-            : w.Pick(new[] { Headgear.Hood, Headgear.Veil, Headgear.Crown, Headgear.Bare, Headgear.Coif, Headgear.Circlet, Headgear.Thorns, Headgear.Brim, Headgear.Turban, Headgear.Hennin, Headgear.Wimple, Headgear.Barbette },
-                     new[] { 0.08, 0.11, 0.06, 0.13, 0.03, 0.09, 0.03, 0.05, 0.09, 0.12, 0.11, 0.1 });
+            : w.Pick(new[] { Headgear.Hood, Headgear.Veil, Headgear.Crown, Headgear.Bare, Headgear.Coif, Headgear.Circlet, Headgear.Thorns, Headgear.Brim, Headgear.Turban, Headgear.Hennin, Headgear.Wimple, Headgear.Barbette, Headgear.Chaplet },
+                     new[] { 0.06, 0.11, 0.06, 0.15, 0.02, 0.1, 0.03, 0.03, 0.06, 0.12, 0.11, 0.1, 0.1 });
         if (Given.Role is Role rg)
         {
             var o = Wardrobe.Outfits[rg];
             var keys = o.Garb.Keys.Where(g => Wardrobe.Fits(g, b.Male)).ToArray();
-            b.Garb = w.Pick(keys, keys.Select(g => o.Garb[g]).ToArray());
+            b.Garb = w.Pick(keys, keys.Select(g => o.Garb[g] * Wardrobe.Lean(g, b.Male)).ToArray());
         }
         float bareDraw = w.F(0, 1);
         if (Given.Bare) b.Garb = bareDraw < 0.6f ? Headgear.Bare : bareDraw < 0.85f ? Headgear.Circlet : Headgear.Crown;
@@ -418,6 +418,7 @@ static class Gen
         if (Given.Bare && b.Hair == "none") b.Hair = "short";
         if (Given.Style != null) b.Hair = Given.Style;
         if (b.Hair == "crespine" && !(b.Garb is Headgear.Bare or Headgear.Circlet or Headgear.Crown or Headgear.Barbette or Headgear.Thorns)) b.Hair = "bun";
+        if (b.Garb == Headgear.Chaplet && b.Hair is "bun" or "crespine" or "short" or "bowl") b.Hair = "long";      // a chaplet is worn on the hair let down
         if (b.Garb == Headgear.Barbette && b.Hair is "long" or "wild" or "braids" && w.P(0.6)) b.Hair = "crespine";
         if (Given.Role is Role rh && b.Male && b.Garb is Headgear.Bare or Headgear.Skullcap or Headgear.Hood && w.P(Wardrobe.Outfits[rh].Tonsure)) b.Hair = "tonsure";
         if (b.Hair == "tonsure" && !(b.Garb is Headgear.Bare or Headgear.Skullcap or Headgear.Hood)) b.Hair = "short";
@@ -444,6 +445,7 @@ static class Gen
             case Headgear.Barbette: b.Props.AddRange(Kit.Barbette(b, w.F(0.3f, 0.45f), sd)); break;
             case Headgear.Circlet: b.Props.AddRange(Kit.Circlet(b, w.F(0.4f, 0.52f))); break;
             case Headgear.Thorns: b.Props.Add(Kit.Thorns(b, w.F(0.45f, 0.58f), sd)); break;
+            case Headgear.Chaplet: b.Props.Add(Kit.Chaplet(b, w.F(0.42f, 0.55f), sd)); break;
             case Headgear.Brim: b.Props.Add(Kit.BrimHat(b, w.F(1.4f, 1.8f))); break;
             case Headgear.Turban: b.Props.Add(Kit.Turban(b, w.F(0, 1), sd)); break;
             case Headgear.Hennin: b.Props.AddRange(Kit.Hennin(b, w.F(1.5f, 2.1f))); break;

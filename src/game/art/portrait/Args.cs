@@ -21,6 +21,9 @@ public sealed record HumanArgs(Sex Sex, AgeBand Age, SkinColor Skin, EyeColor Ey
     /// <summary>The sitter's walk of life (<see cref="Wardrobe.Outfits"/>): headgear, pose, collar and trinket are drawn
     /// from its outfit alone. Null draws from the whole wardrobe, as for the protagonist.</summary>
     public Role? Role { get; init; }
+    /// <summary>A headgear asked for outright, whatever the seed and the role would draw (the tool's `garb=`); a plate
+    /// is bare-headed all the same.</summary>
+    internal Headgear? Garb { get; init; }
 
     public float AgeValue => Age01 ?? Age switch { AgeBand.Young => 0.12f, AgeBand.Adult => 0.45f, _ => 0.9f };
 }

@@ -403,9 +403,10 @@ sealed class Bust
         if (Hair == "bun") shell = Smin(shell, Ellipsoid(p, V(0, 0.05f, -1.0f), V(0.36f, 0.32f, 0.3f)), 0.12f);
         float amp = wild ? 1.7f : bowl ? 0.5f : tight ? 0.45f : 1;
         float take = amp * 0.15f + 0.005f;                                         // the most the locks can take off
-        if (Opt.Bounds && shell - take > Opt.Margin) return shell - take;
-        float a = MathF.Atan2(x, z + 0.1f);
         float sd = Seed % 89;
+        float locks = !Male && longH ? FrontLocks(p, sd, curly, wild) : 9;
+        if (Opt.Bounds && shell - take > Opt.Margin) return MathF.Min(shell - take, locks);
+        float a = MathF.Atan2(x, z + 0.1f);
         float lck = Ridge(VNoise(V(a * 6, y * 0.9f, sd)));
         float fine = Ridge(VNoise(V(a * 19, y * 2.2f, sd + 3.3f)));
         float strands = (Swept ? 0.03f : 0.08f) * MathF.Pow(Ridge(VNoise(V(x * 7, 0, sd + 7))), 3);
@@ -430,8 +431,34 @@ sealed class Bust
         float face = MathF.Max(MathF.Abs(x) - (longH ? SkullW + 0.02f : 0.9f), 0.1f - z);
         float cut = MathF.Max(bottom - y, -MathF.Max(face, y - line));
         float hair = Smax(shell, cut, 0.06f);
+        if (!Male && longH) hair = Smin(hair, locks, 0.08f);
         if (Hair == "tonsure") hair = Smax(hair, y - 0.66f - 0.05f * Clamp(-z, 0, 1), 0.05f);
         return hair;
+    }
+
+    /// <summary>
+    /// A woman's long hair falls in front of her shoulders as well as down her back: two locks from the temples,
+    /// past the ears, onto the breast. Seen from the front at eighty characters it is the hair framing the face
+    /// down to the shoulders, where a man's long hair is behind him, that says a woman.
+    /// </summary>
+    float FrontLocks(Vector3 p, float sd, bool curly, bool wild)
+    {
+        float x = MathF.Abs(p.X), sx = p.X < 0 ? -1 : 1;
+        float spread = curly ? 0.08f : wild ? 0.05f : 0;
+        float len = curly ? 1.3f : 1.65f + 0.2f * (MathF.Abs(MathF.Sin(sd * 3.1f)));   // how far down the breast
+        var q = V(x, p.Y, p.Z);
+        var t = V(SkullW - 0.04f, 0.32f, -0.02f);
+        var m = V(SkullW + 0.12f + spread, -0.62f, 0.06f);
+        var e = V(SkullW + 0.2f + spread, -0.1f - len, 0.26f);
+        float d = Smin(ConeCapsule(q, t, m, 0.15f + spread, 0.17f + spread), ConeCapsule(q, m, e, 0.17f + spread, 0.1f), 0.1f);
+        if (Opt.Bounds && d - 0.06f > Opt.Margin) return d;
+        // strands along the fall: grooves across the lock, a wave down it, curls for curly hair
+        float u = p.Y;
+        float groove = curly ? 0.045f * Ridge(VNoise(p * 12 + new Vector3(sd + sx)))
+                             : 0.03f * Ridge(VNoise(V((x - 0.06f * u) * 22, u * 0.8f, sd + 5 + sx))) + 0.012f * MathF.Sin(u * 7 + sd);
+        // keep the lock off the cheek: never in front of the face's own surface
+        float cheek = Ellipsoid(q, V(0, -0.1f, 0.25f), V(SkullW - 0.02f, 1.0f, 0.62f));
+        return Smax(d - groove + 0.02f, -cheek, 0.04f);
     }
 
     public float BeardD(Vector3 p)

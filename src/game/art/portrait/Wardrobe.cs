@@ -3,7 +3,7 @@
 // and what each walk of life may draw from them.
 namespace Cathedral.Game.PortraitArt;
 
-enum Headgear { Bare, Hood, Helm, Crown, Mitre, Coif, Skullcap, Circlet, Thorns, Brim, Turban, Veil, Hennin, Wimple, Barbette, Kerchief, Kettle, Cap }
+enum Headgear { Bare, Hood, Helm, Crown, Mitre, Coif, Skullcap, Circlet, Thorns, Brim, Turban, Veil, Hennin, Wimple, Barbette, Kerchief, Kettle, Cap, Chaplet }
 enum Gesture { Prayer, Blessing, Heart, Sword, Skull, Crossed, Candle, Chalice, Staff, Key, Oath, Cheek, Sleeves, Scroll, Spear, Dagger, Bowl, Purse, Hammer }
 enum Neckline { None, Fur, High, Orphrey, Pallium, Cloak, Gorget }
 enum Trinket { None, Cross, Medallion, Torc, Earrings }
@@ -35,9 +35,24 @@ static class Wardrobe
     /// <summary>Worn by women only, or by men only; every role offers both sexes enough without them.</summary>
     public static bool Fits(Headgear g, bool male) => g switch
     {
-        Headgear.Veil or Headgear.Hennin or Headgear.Wimple or Headgear.Barbette => !male,
+        Headgear.Veil or Headgear.Hennin or Headgear.Wimple or Headgear.Barbette or Headgear.Chaplet => !male,
         Headgear.Mitre => male,
         _ => true,
+    };
+
+    /// <summary>
+    /// How much more or less often a woman wears a headgear than her role's weight says: less often what hides the
+    /// hair and reads as a man's at eighty characters (a helm, a kettle hat, a skullcap, a cap), more often what
+    /// leaves the hair seen or is a woman's own (a veil, a wimple, a circlet, a chaplet, nothing). A man wears his
+    /// role's weights as they are.
+    /// </summary>
+    public static double Lean(Headgear g, bool male) => male ? 1 : g switch
+    {
+        Headgear.Helm => 0.35, Headgear.Kettle => 0.4, Headgear.Skullcap => 0.3, Headgear.Cap => 0.5,
+        Headgear.Brim => 0.6, Headgear.Coif => 0.6, Headgear.Hood => 0.7, Headgear.Turban => 0.8,
+        Headgear.Veil or Headgear.Wimple or Headgear.Barbette or Headgear.Hennin or Headgear.Kerchief => 1.3,
+        Headgear.Circlet or Headgear.Chaplet or Headgear.Bare => 1.5,
+        _ => 1,
     };
 
     static Dictionary<T, double> W<T>(params (T, double)[] kv) where T : notnull => kv.ToDictionary(x => x.Item1, x => x.Item2);
@@ -49,7 +64,7 @@ static class Wardrobe
         [Role.Religious] = new()
         {
             Garb = W((Headgear.Hood, 1.2), (Headgear.Mitre, 0.6), (Headgear.Skullcap, 1), (Headgear.Thorns, 0.4), (Headgear.Bare, 0.9), (Headgear.Veil, 1.2),
-                     (Headgear.Wimple, 1.2), (Headgear.Cap, 0.4), (Headgear.Kerchief, 0.3), (Headgear.Turban, 0.3), (Headgear.Circlet, 0.2)),
+                     (Headgear.Wimple, 1.2), (Headgear.Cap, 0.4), (Headgear.Kerchief, 0.3), (Headgear.Turban, 0.3), (Headgear.Circlet, 0.2), (Headgear.Chaplet, 0.3)),
             Pose = W((Gesture.Prayer, 1.4), (Gesture.Blessing, 1.2), (Gesture.Candle, 1.1), (Gesture.Chalice, 1), (Gesture.Staff, 0.8), (Gesture.Skull, 0.8),
                      (Gesture.Crossed, 0.9), (Gesture.Heart, 0.8), (Gesture.Scroll, 0.7), (Gesture.Sleeves, 0.8), (Gesture.Bowl, 0.4), (Gesture.Key, 0.3)),
             Collar = W((Neckline.None, 1), (Neckline.Orphrey, 1.2), (Neckline.Pallium, 1), (Neckline.Cloak, 0.6), (Neckline.High, 0.3)),
@@ -59,7 +74,7 @@ static class Wardrobe
         [Role.Aristocrat] = new()
         {
             Garb = W((Headgear.Crown, 0.8), (Headgear.Circlet, 1.2), (Headgear.Hennin, 1.3), (Headgear.Barbette, 1), (Headgear.Brim, 0.8), (Headgear.Turban, 1),
-                     (Headgear.Bare, 1), (Headgear.Cap, 0.7), (Headgear.Veil, 0.5), (Headgear.Hood, 0.3), (Headgear.Coif, 0.3)),
+                     (Headgear.Bare, 1), (Headgear.Cap, 0.7), (Headgear.Veil, 0.5), (Headgear.Hood, 0.3), (Headgear.Coif, 0.3), (Headgear.Chaplet, 0.8)),
             Pose = W((Gesture.Heart, 1), (Gesture.Key, 0.9), (Gesture.Oath, 1), (Gesture.Cheek, 1), (Gesture.Sword, 1), (Gesture.Scroll, 0.8),
                      (Gesture.Staff, 0.6), (Gesture.Chalice, 0.5), (Gesture.Crossed, 0.6), (Gesture.Purse, 0.5), (Gesture.Dagger, 0.4), (Gesture.Prayer, 0.4)),
             Collar = W((Neckline.Fur, 1.3), (Neckline.High, 1.1), (Neckline.Cloak, 1), (Neckline.Orphrey, 0.8), (Neckline.None, 0.3), (Neckline.Gorget, 0.3)),
@@ -78,7 +93,7 @@ static class Wardrobe
         [Role.Bourgeois] = new()
         {
             Garb = W((Headgear.Brim, 1.1), (Headgear.Skullcap, 0.8), (Headgear.Turban, 1.1), (Headgear.Hood, 0.7), (Headgear.Cap, 1.1), (Headgear.Bare, 0.9),
-                     (Headgear.Veil, 0.8), (Headgear.Wimple, 0.6), (Headgear.Kerchief, 0.4), (Headgear.Barbette, 0.5), (Headgear.Circlet, 0.2)),
+                     (Headgear.Veil, 0.8), (Headgear.Wimple, 0.6), (Headgear.Kerchief, 0.4), (Headgear.Barbette, 0.5), (Headgear.Circlet, 0.2), (Headgear.Chaplet, 0.5)),
             Pose = W((Gesture.Key, 1.1), (Gesture.Scroll, 1.1), (Gesture.Purse, 1.2), (Gesture.Cheek, 0.8), (Gesture.Sleeves, 0.8), (Gesture.Hammer, 0.6),
                      (Gesture.Crossed, 0.7), (Gesture.Heart, 0.7), (Gesture.Candle, 0.5), (Gesture.Oath, 0.4), (Gesture.Chalice, 0.3), (Gesture.Staff, 0.3)),
             Collar = W((Neckline.Fur, 1.2), (Neckline.High, 1), (Neckline.Cloak, 0.8), (Neckline.None, 0.8), (Neckline.Orphrey, 0.3)),
@@ -87,7 +102,7 @@ static class Wardrobe
         [Role.Urban] = new()
         {
             Garb = W((Headgear.Hood, 1), (Headgear.Brim, 0.8), (Headgear.Bare, 1), (Headgear.Turban, 0.6), (Headgear.Skullcap, 0.5), (Headgear.Veil, 0.9),
-                     (Headgear.Cap, 1), (Headgear.Kerchief, 0.9), (Headgear.Wimple, 0.4), (Headgear.Coif, 0.2)),
+                     (Headgear.Cap, 1), (Headgear.Kerchief, 0.9), (Headgear.Wimple, 0.4), (Headgear.Coif, 0.2), (Headgear.Chaplet, 0.8)),
             Pose = W((Gesture.Cheek, 0.9), (Gesture.Sleeves, 0.9), (Gesture.Crossed, 0.9), (Gesture.Heart, 0.7), (Gesture.Key, 0.6), (Gesture.Candle, 0.7),
                      (Gesture.Scroll, 0.5), (Gesture.Purse, 0.8), (Gesture.Hammer, 0.9), (Gesture.Bowl, 0.5), (Gesture.Dagger, 0.3), (Gesture.Prayer, 0.4)),
             Collar = W((Neckline.None, 1.2), (Neckline.Cloak, 1), (Neckline.High, 0.6), (Neckline.Fur, 0.4), (Neckline.Orphrey, 0.2)),
@@ -96,7 +111,7 @@ static class Wardrobe
         [Role.Peasant] = new()
         {
             Garb = W((Headgear.Hood, 1.2), (Headgear.Bare, 1.2), (Headgear.Brim, 1), (Headgear.Kerchief, 1.2), (Headgear.Cap, 1), (Headgear.Veil, 0.6),
-                     (Headgear.Wimple, 0.4), (Headgear.Skullcap, 0.3)),
+                     (Headgear.Wimple, 0.4), (Headgear.Skullcap, 0.3), (Headgear.Chaplet, 1)),
             Pose = W((Gesture.Crossed, 1), (Gesture.Sleeves, 0.9), (Gesture.Cheek, 0.8), (Gesture.Staff, 1), (Gesture.Hammer, 1), (Gesture.Bowl, 0.9),
                      (Gesture.Heart, 0.6), (Gesture.Prayer, 0.7), (Gesture.Candle, 0.5), (Gesture.Purse, 0.3), (Gesture.Spear, 0.2)),
             Collar = W((Neckline.None, 1.4), (Neckline.Cloak, 1), (Neckline.Fur, 0.7), (Neckline.High, 0.2)),
@@ -105,7 +120,7 @@ static class Wardrobe
         [Role.Outlaw] = new()
         {
             Garb = W((Headgear.Hood, 1.5), (Headgear.Bare, 1.2), (Headgear.Kerchief, 1), (Headgear.Helm, 0.4), (Headgear.Cap, 0.7), (Headgear.Brim, 0.5),
-                     (Headgear.Coif, 0.4), (Headgear.Kettle, 0.4), (Headgear.Turban, 0.3), (Headgear.Veil, 0.4)),
+                     (Headgear.Coif, 0.4), (Headgear.Kettle, 0.4), (Headgear.Turban, 0.3), (Headgear.Veil, 0.4), (Headgear.Chaplet, 0.3)),
             Pose = W((Gesture.Dagger, 1.3), (Gesture.Sword, 0.9), (Gesture.Crossed, 1), (Gesture.Skull, 0.8), (Gesture.Cheek, 0.8), (Gesture.Purse, 0.8),
                      (Gesture.Spear, 0.5), (Gesture.Sleeves, 0.6), (Gesture.Key, 0.4), (Gesture.Oath, 0.3), (Gesture.Candle, 0.3), (Gesture.Hammer, 0.3)),
             Collar = W((Neckline.Cloak, 1.3), (Neckline.Fur, 1), (Neckline.None, 1), (Neckline.Gorget, 0.3)),
@@ -115,7 +130,7 @@ static class Wardrobe
         [Role.Pauper] = new()
         {
             Garb = W((Headgear.Hood, 1.5), (Headgear.Bare, 1.3), (Headgear.Kerchief, 1.2), (Headgear.Cap, 0.7), (Headgear.Brim, 0.5), (Headgear.Veil, 0.6),
-                     (Headgear.Wimple, 0.2), (Headgear.Skullcap, 0.2)),
+                     (Headgear.Wimple, 0.2), (Headgear.Skullcap, 0.2), (Headgear.Chaplet, 0.4)),
             Pose = W((Gesture.Bowl, 1.4), (Gesture.Sleeves, 1), (Gesture.Crossed, 0.9), (Gesture.Cheek, 0.9), (Gesture.Candle, 0.6), (Gesture.Prayer, 0.8),
                      (Gesture.Staff, 0.8), (Gesture.Heart, 0.6), (Gesture.Skull, 0.4), (Gesture.Purse, 0.2)),
             Collar = W((Neckline.None, 1.6), (Neckline.Cloak, 1), (Neckline.Fur, 0.5), (Neckline.High, 0.1)),

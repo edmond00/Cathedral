@@ -47,9 +47,8 @@ namespace Cathedral.Game
             Peoples = Cathedral.Game.Narrative.Peoples.Of(worldSeed);
             Selected = 0;
             Layout();
-            // The chosen people's face is made at once, with its frames; the others behind it, one at a time.
+            // The chosen people's face is made at once, with its frames; another's only once it is looked at.
             PortraitPictures.ShowSample(SelectedPeople, SampleMale(SelectedPeople), SampleAge, SampleSeed(SelectedPeople));
-            foreach (var p in Peoples) PortraitPictures.QueueSample(p, SampleMale(p), SampleAge, SampleSeed(p));
         }
 
         private void Layout()

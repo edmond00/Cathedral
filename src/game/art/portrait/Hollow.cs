@@ -152,6 +152,92 @@ static class Hollow
         Text(name, bot + 4, 0.85f, 0.75f);
     }
 
+    /// <summary>
+    /// The plate's measures, as an anthropometric plate takes them: white marks on the ground, never on the
+    /// figure. A ruler down the left side, ticked every four rows and marked every sixteen; a bracket beside the head
+    /// from the crown to the chin, dotted leaders run to it; callipers closing on the face at the eyes and on the
+    /// shoulders at their breadth, each with its figure in centimetres beside it (a plate's scale, 0.82 a cell: the numbers
+    /// are made up, but they agree with the marks). Read off the figure as it was cut, so each people's proportions are
+    /// what is measured.
+    /// </summary>
+    static void PlateMeasures(char[] ch, float[] fg, float[] bg, float[] Yc, float[] Pc, string[] part, int eyeRow, int chinRow)
+    {
+        const int top = 6, bot = 72, left = 5, right = 74, mid = N / 2;
+        const float ink = 1f, faint = 0.78f;
+        static bool Fig(string p) => p is "skin" or "eye" or "hair" or "beard" or "teeth" or "cloth" or "metal" or "prop" or "fur" or "glow";
+        bool IsFig(int x, int y) => x >= 0 && x < N && y >= 0 && y < N && Fig(part[y * N + x]);
+        bool Inside(int x, int y) => x > left && x < right && y > top && y < bot;
+        void Put(int x, int y, char c, float f)
+        {
+            if (!Inside(x, y) || IsFig(x, y)) return;
+            int i = y * N + x; ch[i] = c; fg[i] = f; bg[i] = 0.07f; Yc[i] = 0; Pc[i] = 0;      // a faint ground lifts it off the engraving
+        }
+        // the figure's run through the middle column on a row: its two edges, or none
+        // a figure written beside a mark, whole or not at all: a number half hidden by the figure reads as noise
+        bool Label(int x, int y, string t)
+        {
+            for (int k = 0; k < t.Length; k++) if (!Inside(x + k, y) || IsFig(x + k, y) || IsFig(x + k, y - 1) || IsFig(x + k, y + 1)) return false;
+            for (int k = 0; k < t.Length; k++) Put(x + k, y, t[k], faint);
+            return true;
+        }
+        // the plate's own scale, so the numbers agree with the marks they stand by: a cell is 0.82 of a centimetre
+        static string Cm(int cells) => (cells * 0.82f).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+        (int l, int r)? Run(int y)
+        {
+            if (!IsFig(mid, y)) return null;
+            int l = mid, r = mid;
+            while (IsFig(l - 1, y)) l--;
+            while (IsFig(r + 1, y)) r++;
+            return (l, r);
+        }
+        int crown = -1;
+        for (int y = top + 1; y < bot && crown < 0; y++) for (int x = mid - 8; x <= mid + 8; x++) if (IsFig(x, y)) { crown = y; break; }
+        if (crown < 0) return;
+        if (eyeRow < 0) eyeRow = crown + 12;
+        if (chinRow <= eyeRow) chinRow = eyeRow + Math.Max(6, (eyeRow - crown) * 9 / 10);
+
+        // the ruler: a rule down the left of the window, a tick every four rows, a longer one every sixteen
+        int rx = left + 2;
+        for (int y = top + 2; y <= bot - 2; y++)
+        {
+            int k = y - (top + 2);
+            Put(rx, y, k % 4 == 0 ? '┣' : '┃', faint);
+            if (k % 16 == 0) { Put(rx + 1, y, '━', faint); Label(rx + 3, y, ((int)MathF.Round(k * 0.82f)).ToString()); }
+        }
+
+        // the head's height: a bracket beside it, crown to chin, and a dotted leader to each end
+        int far = mid;
+        for (int y = crown; y <= chinRow; y++) if (Run(y) is var (_, r0)) far = Math.Max(far, r0);
+        int bx = Math.Min(far + 4, right - 3);
+        for (int y = crown; y <= chinRow; y++) Put(bx, y, y == crown ? '┓' : y == chinRow ? '┛' : '┃', ink);
+        string hh = Cm(chinRow - crown);
+        int hy = (crown + chinRow) / 2;
+        if (Math.Abs(hy - eyeRow) < 4) hy = Math.Min(chinRow - 2, eyeRow + 5);      // clear of the callipers' row
+        _ = Label(bx + 2, hy, hh) || Label(bx - 1 - hh.Length, hy, hh)
+            || Label(bx - hh.Length + 1, chinRow + 2, hh) || Label(bx - hh.Length + 1, crown - 2, hh);
+        foreach (int y in new[] { crown, chinRow })
+        {
+            int from = Run(y) is var (_, r1) ? r1 + 2 : mid + 2;
+            for (int x = from; x < bx; x++) Put(x, y, (x - from) % 2 == 0 ? '•' : ' ', faint);
+        }
+
+        // callipers: two jaws closing on the figure from either side, a cell short of it
+        void Calliper(int y)
+        {
+            if (Run(y) is not var (l, r)) return;
+            Put(l - 2, y, '┫', ink); for (int x = l - 6; x <= l - 3; x++) Put(x, y, '━', ink);
+            Put(r + 2, y, '┣', ink); for (int x = r + 3; x <= r + 6; x++) Put(x, y, '━', ink);
+            string w = Cm(r - l + 1);      // over the left jaw, else under it
+            if (!Label(l - 6, y - 2, w)) Label(l - 6, y + 2, w);
+        }
+        Calliper(eyeRow);
+        // the shoulders: the row below the chin where the figure is first near its full breadth
+        int widest = 0, wRow = -1;
+        for (int y = chinRow + 2; y < bot - 2; y++) if (Run(y) is var (l2, r2) && r2 - l2 > widest) { widest = r2 - l2; wRow = y; }
+        for (int y = chinRow + 2; y < bot - 2 && wRow > 0; y++)
+            if (Run(y) is var (l3, r3) && r3 - l3 >= widest * 0.92f) { Calliper(y); break; }
+    }
+
     static string Roman(int n)
     {
         var (v, r) = (new[] { 1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1 }, new[] { "M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I" });
@@ -532,7 +618,13 @@ static class Hollow
                 default: fg[pi] = 1f; bg[pi] = 0.4f; Yc[pi] = 0.55f; Pc[pi] = 0; break;      // yellow: lighter, paler
             }
         }
-        if (s.Given.Plate > 0) PlateFrame(ch, fg, bg, Yc, Pc, part, s.Given.Plate, s.Given.People);
+        if (s.Given.Plate > 0)
+        {
+            PlateFrame(ch, fg, bg, Yc, Pc, part, s.Given.Plate, s.Given.People);
+            int Row(string key) => F.TryGetValue(key, out var o) && o is Dictionary<string, float> d ? (int)(d["y"] / k640) / C : -1;
+            int eyes = pupils.Count > 0 ? (int)(pupils.Average(q => q.y) / k640) / C : -1;
+            PlateMeasures(ch, fg, bg, Yc, Pc, part, eyes, Row("chin"));
+        }
         tm.Add("cut", sw.Elapsed.TotalMilliseconds);
         string male = s.Male ? "M" : "F", age = s.Age > 0.66f ? "old" : s.Age > 0.33f ? "adult" : "young";
         return Cut.ToArt($"s{s.Seed} [{ro.Name}] {male} {age} {s.Garb} {s.Hair} hair{(s.Beard ? " beard" : "")} | {s.Pose} | {s.Emotion} | {s.Light} {s.Ground} {s.Collar} {s.Build} {s.Nose} | {s.SkinC} skin, {s.EyeC} {s.EyeShape} eyes, {s.HairC} {s.HairShape} hair{(s.Grey > 0.05f ? $" grey{s.Grey:F1}" : "")}, {s.ClothHue} robe{(s.Jewel != Trinket.None ? " " + s.Jewel : "")}", ch, fg, bg, Yc, Pc);

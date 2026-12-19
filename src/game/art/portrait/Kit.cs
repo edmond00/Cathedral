@@ -296,6 +296,43 @@ static class Kit
         }, head: true, alb: 0.3f);
     }
 
+    /// <summary>A chaplet: a wreath of leaves worn on loose hair, a maiden's or a bride's, a reaper's at harvest. A
+    /// twisted stem round the head and leaves set on it in a herringbone, tilted out.</summary>
+    public static Prop Chaplet(Bust b, float y0, float sd)
+    {
+        float rx = b.SkullW + 0.1f, rz = 1.0f;
+        const int leaves = 24;
+        return Piece("chaplet", Mat.Prop, V(0, y0, -0.08f), rx + 0.4f, p =>
+        {
+            float zc = p.Z + 0.08f, a = MathF.Atan2(p.X, zc);
+            float e = MathF.Sqrt(Sq(p.X / rx) + Sq(zc / rz)), rad = (e - 1) * MathF.Min(rx, rz);
+            float d = 9;
+            for (int k = 0; k < 2; k++)
+            {
+                float ph = a * 9 + k * MathF.PI + sd;
+                d = MathF.Min(d, MathF.Sqrt(Sq(rad - 0.02f * MathF.Cos(ph)) + Sq(p.Y - y0 - 0.025f * MathF.Sin(ph))) - 0.018f);
+            }
+            // the three nearest leaves, each a flattened ellipsoid along the stem, tilted up and down in turn
+            float cell = a / (2 * MathF.PI) * leaves;
+            for (int j = -1; j <= 1; j++)
+            {
+                float ci = MathF.Floor(cell) + j, ac = (ci + 0.5f) / leaves * 2 * MathF.PI;
+                float hsh = MathF.Sin(ci * 12.9898f + sd) * 43758.5453f; hsh -= MathF.Floor(hsh);
+                int side = ((int)ci & 1) == 0 ? 1 : -1;
+                var n = Nrm(V(MathF.Sin(ac) / rx, 0, MathF.Cos(ac) / rz));
+                var t = Nrm(V(MathF.Cos(ac), 0, -MathF.Sin(ac)));
+                var c = V(rx * MathF.Sin(ac), y0 + side * 0.045f, rz * MathF.Cos(ac) - 0.08f) + n * 0.04f;
+                var q = p - c;
+                float lt = Vector3.Dot(q, t), lu = q.Y, ln = Vector3.Dot(q, n);
+                float tilt = side * (0.45f + 0.3f * hsh), ct = MathF.Cos(tilt), st = MathF.Sin(tilt);
+                float u = ct * lt + st * lu, v = -st * lt + ct * lu;
+                float leaf = Ellipsoid(V(u, v, ln - 0.01f * Sq(u / 0.1f)), Vector3.Zero, V(0.13f + 0.03f * hsh, 0.058f, 0.022f));
+                d = MathF.Min(d, leaf);
+            }
+            return d;
+        }, head: true, alb: 0.6f);
+    }
+
     /// <summary>A pilgrim's hat: a low crown and a broad brim that falls a little at its edge.</summary>
     public static Prop BrimHat(Bust b, float brim)
     {

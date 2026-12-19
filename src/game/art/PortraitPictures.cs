@@ -49,15 +49,16 @@ public static class PortraitPictures
     /// making before that (null until the first), and a count that moves with every new picture.</summary>
     public readonly record struct Face(Art? Art, bool Done, int Version);
 
-    // One drawing of a face at an age, made once and kept for the process. The frames of its making are kept only
+    // One drawing of a face at an age, kept only while it is shown (Sweep). The frames of its making are kept only
     // while it is being made, and only when a screen asked for them before it began.
     private sealed class Job
     {
         public readonly Lazy<Art?> Final;
         public volatile Art? Frame;
         public volatile bool Record;
-        public int Version;
-        int _started;
+        public int Version = Interlocked.Add(ref _versions, 1 << 16);      // apart from every other drawing's, so a
+        int _started;                                                        // screen never takes a new face for the old
+        public readonly long Born = Environment.TickCount64;
         public Job(Func<Job, Art?> draw) => Final = new Lazy<Art?>(() => draw(this), LazyThreadSafetyMode.ExecutionAndPublication);
         public bool Started => Volatile.Read(ref _started) != 0;
         public long SeenAt;        // when a screen last asked for it (Environment.TickCount64), 0: never
@@ -76,7 +77,34 @@ public static class PortraitPictures
         }
     }
 
+    private static int _versions;
     private static readonly ConcurrentDictionary<string, Job> _cache = new();
+
+    /// <summary>How long a face may go unasked for before it is thrown away: a screen asks every frame it draws, so
+    /// a face unasked for this long is no longer shown, and the next screen to show it draws it again, from the
+    /// start and with its frames.</summary>
+    private const long ForgetMs = 1000;
+    /// <summary>How long a face set drawing ahead of being shown (<see cref="Warm"/>) is kept for a screen to ask.</summary>
+    private const long WarmMs = 20000;
+
+    /// <summary>
+    /// <b>A face is drawn each time it is shown, never kept.</b> Asked by <see cref="Pulse"/> every tick: a finished
+    /// face no screen has asked for in <see cref="ForgetMs"/> (or, drawn ahead and never shown, in <see cref="WarmMs"/>)
+    /// is forgotten, and one still being made that nobody watches is no longer filmed. Closing the Semblance tab and
+    /// opening it again, a second conversation with somebody, looking at another people and back: each draws the face
+    /// afresh, its making seen and heard. A screen that keeps asking (a conversation's two faces) keeps its face.
+    /// </summary>
+    private static void Sweep(long now)
+    {
+        foreach (var (key, job) in _cache)
+        {
+            long seen = Volatile.Read(ref job.SeenAt);
+            bool gone = seen > 0 ? now - seen > ForgetMs : job.Started && now - job.Born > WarmMs;
+            if (!gone) continue;
+            if (job.Final.IsValueCreated) _cache.TryRemove(new KeyValuePair<string, Job>(key, job));
+            else if (seen > 0) job.Record = false;
+        }
+    }
 
     // A frame is asked for only while somebody watches the face (Record), so a face drawn ahead of being shown is
     // filmed from the moment it is, and no longer once it is not. Under --cli nothing is filmed.
@@ -84,19 +112,18 @@ public static class PortraitPictures
         => _cache.GetOrAdd(key, _ => new Job(j => Films ? draw(j.Publish, () => j.Record) : draw(null, null)));
 
     // The species screen's samples are drawn one at a time, never two at once: they are never shown together. The one
-    // looked at goes first (Urgent); the others wait their turn in the order they were asked for.
+    // looked at last is the next drawn once the one being drawn is done; one looked at and left before its turn is
+    // not drawn at all.
     private static readonly object _lane = new();
-    private static readonly List<Job> _waiting = new();
-    private static Job? _urgent, _watched;
+    private static Job? _next, _watched;
     private static bool _laneRunning;
 
-    private static void Enqueue(Job job, bool urgent)
+    private static void Enqueue(Job job)
     {
         lock (_lane)
         {
             if (job.Started) return;
-            if (urgent) _urgent = job;
-            else if (!_waiting.Contains(job)) _waiting.Add(job);
+            _next = job;
             if (_laneRunning) return;
             _laneRunning = true;
         }
@@ -110,9 +137,8 @@ public static class PortraitPictures
             Job? next;
             lock (_lane)
             {
-                next = _urgent is { Started: false } u ? u : _waiting.FirstOrDefault(j => !j.Started);
-                if (next == _urgent) _urgent = null;
-                _waiting.RemoveAll(j => j == next || j.Started);
+                next = _next is { Started: false } u ? u : null;
+                _next = null;
                 if (next == null) { _laneRunning = false; return; }
             }
             next.RunHere();
@@ -170,6 +196,7 @@ public static class PortraitPictures
     {
         bool forming = false, frame = false;
         long now = Environment.TickCount64;
+        Sweep(now);
         foreach (var job in _onScreen.Keys)
         {
             var f = job.Face;
@@ -205,15 +232,10 @@ public static class PortraitPictures
             _watched = job;
         }
         job.Record = Films;
-        Enqueue(job, urgent: true);
+        Enqueue(job);
         Seen(job);
         return job.Face;
     }
-
-    /// <summary>A sample nobody looks at yet: drawn on the samples' lane behind the one looked at, one at a time,
-    /// filmed only if it is looked at before it is done.</summary>
-    public static void QueueSample(People people, bool male, float age01, uint seed)
-        => Enqueue(JobOf(SampleRecipe(people, male, age01, seed)), urgent: false);
 
     private static (string Key, Func<Action<Art>?, Func<bool>?, Art?> Draw) SampleRecipe(People people, bool male, float age01, uint seed)
     {

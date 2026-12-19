@@ -202,14 +202,20 @@ hold and every `is HumanSpecies` test are the same — and a `People` rides besi
 of that world's peoples over the sky (`SpeciesSelectionRenderer`), each with its name, its look, its
 five pools and a sample face (`PortraitPictures.ShowSample`, drawn off the main thread). **The samples are
 drawn one at a time**, never two at once, since they are never shown together: one lane (`Enqueue`, `Lane`),
-the people looked at first, the others in turn behind it (`QueueSample`). A sample is filmed only while it is
-looked at (`Job.Record`, asked before each frame through the recorder's `Filming`), so one queued and then
-chosen starts showing its frames midway, and one left stops. A conversation's faces are not on the lane:
+and only the people looked at is drawn, after the one being drawn if any: none is drawn ahead, since a face
+is drawn each time it is shown. A sample is filmed only while it is looked at (`Job.Record`, asked before
+each frame through the recorder's `Filming`), so one left stops. A conversation's faces are not on the lane:
 they are drawn side by side (`Show`, `Warm`). **Every
 sample is drawn as an ethnographic plate** (`Plate`, `Sitters.Draw(…, plate)`): the one composition
 for every people, so the box reads as the pages of one atlas and only the faces differ — further
 back, more of the torso, bare-headed and plainly dressed, nothing in the hands, square to the
-camera under the same light, `PL. <n>` and the people's name on it. The seed's garb, pose and
+camera under the same light, `PL. <n>` and the people's name on it, and **measured** as an
+anthropometric plate is (`Hollow.PlateMeasures`, the developer's ask): discreet white marks on the ground,
+never on the figure — a ruler down the left side, a bracket beside the head from the crown to the chin with
+dotted leaders, and callipers closing on the face at the eyes and on the shoulders at their breadth, read off
+the figure as it was cut, so what is measured is each people's own proportions. Each mark has its figure beside
+it, in centimetres at a made-up 0.82 a cell (the ruler every sixteen rows, the head's height, the two breadths),
+written whole where it fits on the ground or not at all. The seed's garb, pose and
 jewels are put aside; the person (face, build, hair) stays. `tools/portrait_art -- plate` draws
 plates. CANCEL and
 Escape close the box and leave the moon chosen; CONFIRM there is what calls `StartNewRun` and then
@@ -251,7 +257,14 @@ one of the people most of the country they wake in are (`WorldPeoples.MostCommon
     eighty characters**: her build and nose are drawn from weights of her own (more fine and plain faces,
     small and straight noses), her jaw, chin, brow ridge and face are smaller (`Face2a`), her nose finer and
     her mouth fuller (after `Face2b`), her neck slimmer, and her hair mostly long, braided or netted
-    (`Garb3`): a bun or a crop seen from the front read as a man's. A plate is bare-headed whatever the seed
+    (`Garb3`): a bun or a crop seen from the front read as a man's. **Long hair falls in front of her
+    shoulders** (`Bust.FrontLocks`: two locks from the temples, past the ears, onto the breast, kept off the
+    cheek), where a man's falls behind him: the hair framing the face to the shoulders is what says a woman.
+    **What she wears on her head leans her way** (`Wardrobe.Lean`, over her role's weights): less often what
+    hides the hair and reads as a man's (a helm, a kettle hat, a skullcap, a cap, a brim, a coif, a hood),
+    more often a veil, a wimple, a barbette, a hennin, a kerchief, a circlet, a **chaplet** (`Headgear.Chaplet`,
+    `Kit.Chaplet`: a wreath of leaves on the hair let down, a woman's only, in every role but the soldier's)
+    or nothing. `tools/portrait_art`'s `garb=` asks for one headgear. A plate is bare-headed whatever the seed
     (`Garb3` forces `Headgear.Bare` for it, `Draw.LookOf` asks for it).
   - **The render** (`Renderer.Run`, `BeastRender.Run`): ray-marched at 640x640 over
     `ProcessorCount - 1` threads (`Kit640.Options`), with a segmentation map (skin, hair, eye, pupil,
@@ -271,7 +284,7 @@ one of the people most of the country they wake in are (`WorldPeoples.MostCommon
   a sword and a gorget, a priest tonsured or mitred, praying, blessing or holding a candle, a cross at
   the throat or on the staff, a peasant in a hood or a kerchief with a hammer or a bowl, a pauper hooded
   or bareheaded holding out a bowl. What is
-  absent from a role is never drawn for it. A few are by sex (`Wardrobe.Fits`: a veil, a hennin, a wimple
+  absent from a role is never drawn for it. A few are by sex (`Wardrobe.Fits`: a veil, a hennin, a wimple, a chaplet
   or a barbette only on a woman, a mitre only on a man). The protagonist, a companion recruited from no
   archetype, and the plates have no role and draw from everything. `--portrait-art-audit` counts each
   role's wardrobe and fails one under `MinHeadgear` 6, `MinPoses` 9, `MinCollars` 3 or `MinTrinkets` 3, or a
@@ -336,8 +349,13 @@ screen that does not repaint every frame (the Semblance tab, the portrait step) 
 changes. **Faces shown together are drawn together**: each is a task of its own, each render spread
 over the cores, so a conversation's two faces both form at once rather than one after the other
 (`Warm` starts a list). `Ready` is the finished picture or null; `For` draws and waits, with no
-frames, for what cannot wait. Every picture is cached for the process by the member's look, seed and
-role. Before the first frame the screen draws "a face forms…". The CLI's `wait` holds until every face
+frames, for what cannot wait. **A face is drawn each time it is shown, never kept** (the developer's ask):
+a screen asks for it every frame it is open, done or not, and a finished face no screen has asked for in a
+second (`ForgetMs`; one set drawing by `Warm` and never shown, in twenty) is forgotten by `Sweep`, which
+`Pulse` runs every tick, so the next screen to show it draws it again from the start, its making seen and
+heard: the Semblance tab opened again, another conversation, another people looked at and back. While it
+is open the same drawing is kept, by the look, seed and role. Each drawing's `Version` starts apart from
+every other's, so a screen never takes a new face for the old one. Before the first frame the screen draws "a face forms…". The CLI's `wait` holds until every face
 on screen is finished (`CliIsIdle`: the species box, the portrait step, the Semblance tab, the
 conversation's two faces).
 
