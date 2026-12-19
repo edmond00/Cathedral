@@ -56,6 +56,7 @@ public class ProtagonistCreationRenderer
     private bool _continueHovered;
     private string? _hovered;        // the portrait step's hovered button
     private bool _portraitShown;     // whether the face was drawn on the last render
+    private int _shownVersion = -1;  // which picture of it (a frame of its making, or the face)
 
     /// <summary>Which step is up.</summary>
     public CreationStep Step { get; private set; } = CreationStep.Anatomy;
@@ -108,7 +109,7 @@ public class ProtagonistCreationRenderer
         if (Step == CreationStep.Portrait)
         {
             // The face is drawn off the frame; once it is ready it is put on screen.
-            if (!_portraitShown && PortraitPictures.Ready(_protagonist) != null) Render();
+            if (!_portraitShown && PortraitPictures.Show(_protagonist).Version != _shownVersion) Render();
             return;
         }
         if (_viewer.UpdateBlink())
@@ -156,7 +157,7 @@ public class ProtagonistCreationRenderer
             switch (PortraitButtonAt(x, y))
             {
                 case "new-name":     _protagonist.RegenerateName(); Render(); return;
-                case "new-portrait": _protagonist.RegeneratePortrait(); _portraitShown = false; Render(); return;
+                case "new-portrait": _protagonist.RegeneratePortrait(); _portraitShown = false; _shownVersion = -1; Render(); return;
             }
             if (IsOnContinueButton(x, y)) OnContinue?.Invoke();
             return;
@@ -167,7 +168,7 @@ public class ProtagonistCreationRenderer
             // On to the face and the name, drawn for the sex just set.
             Step = CreationStep.Portrait;
             _continueHovered = false;
-            PortraitPictures.Ready(_protagonist);
+            PortraitPictures.Show(_protagonist);
             Render();
             return;
         }
@@ -245,8 +246,11 @@ public class ProtagonistCreationRenderer
         _terminal.DrawSideRails();
 
         // The face last: the half cells show only through cells nothing has written since.
-        var art = PortraitPictures.Ready(_protagonist);
-        _portraitShown = art != null;
+        // Until it is done, the latest frame of its making; Update redraws on each new one.
+        var face = PortraitPictures.Show(_protagonist);
+        _portraitShown = face.Done;
+        _shownVersion = face.Version;
+        var art = face.Art;
         if (art != null) PictureCells.DrawHalves(_terminal, art, PortraitX, PortraitY, c => c);
         else _terminal.Text(PortraitX + 12, PortraitY + 19, "a face forms...", Config.Colors.DarkGray40, Config.Colors.Black);
     }

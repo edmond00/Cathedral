@@ -47,7 +47,9 @@ namespace Cathedral.Game
             Peoples = Cathedral.Game.Narrative.Peoples.Of(worldSeed);
             Selected = 0;
             Layout();
-            foreach (var p in Peoples) PortraitPictures.SampleReady(p, SampleMale(p), SampleAge, SampleSeed(p));
+            // The chosen people's face is made at once, with its frames; the others behind it, one at a time.
+            PortraitPictures.ShowSample(SelectedPeople, SampleMale(SelectedPeople), SampleAge, SampleSeed(SelectedPeople));
+            foreach (var p in Peoples) PortraitPictures.QueueSample(p, SampleMale(p), SampleAge, SampleSeed(p));
         }
 
         private void Layout()
@@ -160,7 +162,7 @@ namespace Cathedral.Game
                 cf ? Config.WorldSelectionUI.ConfirmHoverBackgroundColor : Config.WorldSelectionUI.ConfirmBackgroundColor);
 
             // The face last: the half cells show only through cells nothing has written since.
-            var art = PortraitPictures.SampleReady(p, SampleMale(p), SampleAge, SampleSeed(p));
+            var art = PortraitPictures.ShowSample(p, SampleMale(p), SampleAge, SampleSeed(p)).Art;      // a frame of its making until done
             if (art != null) PictureCells.DrawHalves(_terminal, art, _picX, _picY, c => c);
             else _terminal.Text(_picX + 12, _picY + 19, "a face forms...", Config.Colors.DarkGray40, solid);
         }
@@ -175,7 +177,7 @@ namespace Cathedral.Game
 
         /// <summary>Whether the chosen people's face is still being drawn: `wait` outlasts it.</summary>
         public bool CliFacePending
-            => SelectedPeople is { } p && PortraitPictures.SampleReady(p, SampleMale(p), SampleAge, SampleSeed(p)) == null;
+            => SelectedPeople is { } p && !PortraitPictures.ShowSample(p, SampleMale(p), SampleAge, SampleSeed(p)).Done;
 
         /// <summary>What a script reads of the box: the peoples, the chosen one and its pools.</summary>
         public IEnumerable<string> CliLines()

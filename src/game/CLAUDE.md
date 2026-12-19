@@ -187,14 +187,14 @@ hold and every `is HumanSpecies` test are the same — and a `People` rides besi
 
 **The species is chosen over the sky.** CONFIRM on a moon no longer starts the run: it opens a box
 of that world's peoples over the sky (`SpeciesSelectionRenderer`), each with its name, its look, its
-five pools and a sample face (`PortraitPictures.SampleReady`, drawn off the main thread). **Every
-sample is drawn as an ethnographic plate** (`src/game/art/portrait/Plate.cs`, `Sitters.Draw(…, plate)`):
-the one composition for every people, so the box reads as the pages of one atlas and only the faces
-differ — head and shoulders square in a ruled window on an engraved ground (`Backdrop.Kind.Engraved`,
-never drawn at random), turned the same way under the same light (`Look.Rig.Plate`), `PL. <n>` over
-the window and the people's name under it. The seed's own frame, ground, light, shot, lean, strange
-touches and inverted cells are put aside; the person (cast, build, hair, small wrongnesses) stays.
-`PA_PLATE=<name>` draws plates in `tools/portrait_art`. CANCEL and
+five pools and a sample face (`PortraitPictures.ShowSample`, drawn off the main thread: the chosen
+people's with its loading frames, the others queued one at a time behind it, `QueueSample`). **Every
+sample is drawn as an ethnographic plate** (`Plate`, `Sitters.Draw(…, plate)`): the one composition
+for every people, so the box reads as the pages of one atlas and only the faces differ — further
+back, more of the torso, bare-headed and plainly dressed, nothing in the hands, square to the
+camera under the same light, `PL. <n>` and the people's name on it. The seed's garb, pose and
+jewels are put aside; the person (face, build, hair) stays. `tools/portrait_art -- plate` draws
+plates. CANCEL and
 Escape close the box and leave the moon chosen; CONFIRM there is what calls `StartNewRun` and then
 `Protagonist.BecomeOf(people)`. **`--seed` skips both screens**, as before: the protagonist is then
 one of the people most of the country they wake in are (`WorldPeoples.MostCommonAt`, set in the
@@ -207,95 +207,63 @@ one of the people most of the country they wake in are (`WorldPeoples.MostCommon
   empty whatever the others hold (`BodyArtViewer.RegionPools`). The name is no longer chosen here.
 - **Portrait**: the face and the name, and two buttons only, NEW NAME and NEW PORTRAIT. The name is
   drawn in the people's way and for the sex the genitories set on the step before. The face is
-  `PortraitPictures.For(member)`: the kit in `src/game/art/portrait/` (moved in from
-  `tools/portrait_art/`, which still builds the gallery from it), seeded from
+  `PortraitPictures.Show(member)`: the kit in `src/game/art/portrait/` (`tools/portrait_art/`
+  builds the gallery from it), seeded from
   `PartyMember.PortraitSeed`, 80x80 in the half cells of a 40x40 room. NEW PORTRAIT draws a new seed
   from the `protagonist-portrait` stream. CONTINUE stands under the two buttons on this step (in the
   footer on the anatomy step), the three one group under the face.
-- **Every face is gloomy** (`Look.Gloom`, read into the portrait's `Converter.Grit`): darker than the
-  area pictures (`Grit.Darkness` 1 against the shared 0.5), its corners further into the dark
-  (`Vignette`), no light above `Ceiling` (0.64 — the game's glow and dither lift a face's whites well
-  past what the art holds, so the art is drawn under it), the gold and the purple muted a third, and the
-  face's shadow plane deeper (`Look.HalfLight`, `Look.Shadow`). Beasts too. `PA_DARK`, `PA_VIG`,
-  `PA_CEIL`, `PA_MUTE`, `PA_BURN` try another level in `tools/portrait_art`.
-- **A face is modelled, not only cut into planes** (`Sitter`'s `Relief`): the three planes alone read
-  as a flat drawing, and a frontal light left one plane and nothing else. Within each plane the head
-  still turns — what faces the key (in the shadow, the fill) keeps its value, what turns from it and
-  from the eye sinks, the normal taken off the head's rings — and the hollows hold a little dark under
-  any light: the temples, under the cheekbone, the corners of the mouth, beside the chin. The neck and
-  the chest darken toward their sides, the throat under the jaw, the brow under the hair and the cheek
-  beside a curtain of it, for every light and more from above. **The relief needed the converter's
-  white point moved**: its auto-levels let the top 3–7% of a picture burn to white, which in a portrait
-  is the whole lit side of the face, so all of it came out one value; a portrait lets 1% burn
-  (`Look.Gloom.Burn`, `Converter.Grit.Burn`; the area pictures keep theirs).
-- **No shot cuts the head down to a feature.** `Shot.Extreme` (1.7–1.95 times) is never drawn from a
-  seed — a face cut to an eye and a mouth was not read as a face — and `Close` is 1.1–1.22 times; the
-  draws that made an extreme close-up make a close shot, so no other seed's face moved. A close shot
-  stands behind no parapet (it takes a vine border): the ledge rose to its mouth. `tools/portrait_art`
-  can still force either.
-- **A face must read at a glance** (`Legibility`, `Overrides.Legible`; every part on by default, and
-  `PA_LEGIBLE=pose,halo,eyes,expose|none` in `tools/portrait_art` draws without some). Four parts, each
-  answering one way a seed made a confusing picture:
-  - **Pose**: no near profile and no speck of a figure. The yaw drawn (0.18–0.62) is pressed into
-    0.1–0.4, the body turns at most 0.3, the lean is halved, and a distant or half figure is drawn
-    larger (`ShotK` 0.68–0.76 and 0.82–0.90). Not on a plate, which has its own pose.
-  - **Halo**: the ground is parted from the figure: darkened behind its lit side, lifted behind its
-    dark side, within a reach of its edge (`Sitters.Halo`, a counterchange).
-  - **Eyes**: brighter whites, a darker rim to the iris, brighter teeth, and the glints, the eyes and
-    the teeth spared the gloom's darkness and ceiling (`Canvas.Keep`, read by `Converter.Convert`;
-    null for every area picture).
-  - **Expose**: the face is exposed for itself (its 85th percentile of light brought to 0.8, a gain of
-    1 to 2.6), the ground taking a third of the gain, the lights rolled off.
-- **No head floats.** The neck is lit as the face is: its lit side is taken in the body's own frame
-  (`lsBody`), the head's in the head's (`lsHead`) — a near-frontal light and a turned body or head
-  otherwise put the whole neck, or the whole face, in its shadow plane. The chest's fade toward the
-  foot of the picture applies only when the foot is below the shoulders (in a close shot it ran
-  backwards and took the neck down to a third), the neck's shadow plane is shallower than a face's
-  (`NeckShadow`), and the jaw's shadow takes only the top of the throat.
-- **No jaw much wider than the head over it.** The rows under the cheekbone are capped at 1.05 times the
-  wider of the skull and the cheekbones, and grow past it at a quarter (`HeadRings`): a pear on a stout
-  sitter had a jaw half as wide again as its skull. A fat face takes its fat on the cheeks as much as on
-  the jaw, and its second chin is never wider than the jaw over it.
-- **No face drawn out to a point.** A head is at most `Shape.MaxLength` (1.55) times as long, crown to chin,
-  as its skull is wide, and grows past it at three tenths; only the face is shortened, never the skull. The
-  long, narrow, heart, diamond and wedge casts were toned down beside it (a narrow face at the end of its
-  spread was more than twice as long as wide), and under the mouth a face keeps 0.44 of the jaw's width,
-  0.28 at the chin (`HeadRings`), so a heart or a diamond no longer narrows to a V.
-- **Every face has a nose.** Under a side light the nose took the face's planes and was lost in the cheeks.
-  It now has two sides of its own: the one toward the light is lit wherever the face's shadow falls, the
-  other is darker than before, a soft edge parts the lit side from the cheek, its underside is shaded under
-  any light not from below, and its nostrils are larger and darker.
-- **Every eye has its contour.** An eye is a few cells wide and two or three high, and the brow, the crease
-  and the lid lie within three rows of each other in the socket's shadow: a lid line under a cell wide was
-  averaged into it, and an eye read as a dark smudge with a speck of white. Legible (`Legibility.Eyes`), an
-  eye light round the open eye gives back the light the socket took (`EyeLit`, 0.72 of the skin's light), and
-  round the eye on the side in shadow brings the skin up to half its light and out of the shadow's purple
-  (`EyeFill`, 0.5: at 0.36 the far eye was still lost, at 0.62 it glowed). The upper lid is then a cell wide,
-  heavier at the outer corner and run on a little past it, for both eyes (the right eye had its heavy end at
-  the inner corner); the lower lid runs nearly corner to corner and lighter; the crease is fainter.
-- **The frame is always behind the sitter, and the ground recedes.** A frame used to be painted over the
-  figure, and an arch, a legend or a parapet cut into the head or the face. It is now drawn and then given
-  back wherever the figure stands (`Frames.Behind`: the figure's pixels restored, and its glyphs, where the
-  cell is half figure or held a figure's stamp before the frame was drawn), and what is left of it is a little
-  darker and its gold and purple muted (`Frames.Dim` 0.88, `Mute` 0.7, `GlyphDim` 0.88). The ground then sinks
-  under the figure (`Sitters.Recede`: `GroundDim` 0.9 of its light, `GroundMute` 0.85 of its tint; not on a
-  plate), and so does a beast's. Both come after the halo, which once erased the frame beside the head; at
-  `Dim` 0.68 the gloom's gamma doubled the dimming and the frames were lost.
-- **A face is cut in characters, not in squares** (`Letters`, `Canvas.Letter`). The shared converter picks a
-  glyph by its light alone, and on a face that is the block ramp: a portrait read as pixel art, a face of
-  coloured squares. Each cell of the figure is read off its 4x4 subpixels and its part (skin, hair, eye;
-  `Part`) and drawn as what it is: on the silhouette an edge (`_ - ‾ ( ) | / \`, by where the figure lies in
-  the cell and how much of it), across a band a line (`- | / \`), across a step in the light the edge of the
-  step, and otherwise a tone from the part's own ramp (skin `. · : ; = + * x o e %`, hair `' , ; ! i l | 1 I % # @`,
-  eyes `. : o O 0`). A line or a step is taken only when it is coherent (the band's sign on both middle rows,
-  the lit and dark halves apart), or the grain scattered strokes through the face. A character covers a third
-  of its cell at most, so the face was drawn dark; the cell is given a ground of its own light under the
-  character (`Letters.Ground` 0.4, curved by 1.3), and the gloom spares that ground in proportion to the
-  figure in the cell (`Canvas.Hold`, read by `Converter.Darken`). Beasts too, by their materials. The ground,
-  the frame and every area and mind picture keep the converter's own choice (`Letter` is null for them), and so
-  does a cell a stamp takes (a strand of hair, a tooth): it took the letter's light ground under its own glyph
-  and the hair came out in grey squares.
-  `PA_OFF=letters` draws the blocks in `tools/portrait_art`.
+- **A face is a sculpture, filmed and cut in characters** (`src/game/art/portrait/`, namespace
+  `Cathedral.Game.PortraitArt`, beasts in `.Bestiary`). Three stages, the same for a person and a beast:
+  - **The bust** (`Gen.Make`, `Bust`, `Kit`, `Sdf`; beasts `BK.Make`, `BeastAnat`): a signed distance
+    field of a head, a neck, a torso, arms and hands in a pose taken from medieval painting, with its
+    garb, collar, jewel and what the hands hold, all drawn from the seed. The argument values the game
+    passes (`HumanArgs`: sex, age, skin, eyes, hair colour and shape, eye shape) model the head as well
+    as tint it: a slanted, almond or round eye is a different lid, a curly head of hair a different
+    volume. `Gen.Given` is the look the bust is asked for, `[ThreadStatic]` because two faces are
+    drawn at once, and kept on the `Bust` (`Given`) for the later stages.
+  - **The render** (`Renderer.Run`, `BeastRender.Run`): ray-marched at 640x640 over
+    `ProcessorCount - 1` threads (`Kit640.Options`), with a segmentation map (skin, hair, eye, pupil,
+    lip, teeth, cloth, metal, ground: `Seg`) and the face's features located (eyes, pupils, mouth, nose).
+  - **The film** (`Film.Expose`, `Film.Push3`) and **the hollow cut** (`Hollow.Make`, `BeastHollow.Make`,
+    `Cut`): exposed as film pushed three stops (grain, halation, crushed blacks), then cut into 80x80
+    half cells by glyph shape (`Cut.Fit` against `GlyphMasks`, the masks of the game's own atlas, baked in),
+    and coloured by the segmentation: skin, hair and eyes take their argument's colour within the three
+    hues, a hair's glyphs follow its shape, the pupils and teeth are lit past the gloom, and a woman's lips
+    and hair are lifted as a jewel is. `Cut.ToArt` makes the `Art` every screen draws.
+- **What a person wears and holds fits their walk of life** (`Wardrobe`, `Role`). A named NPC's
+  portrait is drawn for their `SocialCategory` (`NamedNpcArchetype.SocialOf(ArchetypeId)`, read by
+  reflection over the archetypes; `PortraitPictures.RoleOf`): each of the eight roles (`Role` keeps
+  the order of `SocialCategory`) has an `Outfit` — weights over headgear (`Headgear`), pose
+  (`Gesture`), collar (`Neckline`) and jewel (`Trinket`), a chance of a tonsure and of an eye patch —
+  and the seed draws inside it (`Wardrobe.Mask`): a soldier under a kettle hat or a helm with a spear or
+  a sword and a gorget, a priest tonsured or mitred, praying, blessing or holding a candle, a cross at
+  the throat or on the staff, a peasant in a hood or a kerchief with a hammer or a bowl, a pauper hooded
+  or bareheaded holding out a bowl. What is
+  absent from a role is never drawn for it. A few are by sex (`Wardrobe.Fits`: a veil, a hennin, a wimple
+  or a barbette only on a woman, a mitre only on a man). The protagonist, a companion recruited from no
+  archetype, and the plates have no role and draw from everything. `--portrait-art-audit` counts each
+  role's wardrobe and fails one under `MinHeadgear` 6, `MinPoses` 9, `MinCollars` 3 or `MinTrinkets` 3, or a
+  `SocialCategory` with no `Role`: **a new category needs an outfit**.
+  `NamedNpcArchetype.Spawn` sets `EnemyCombatant.ArchetypeId`, which it never used to; it is saved with a
+  recruited companion as before.
+- **A face is seen being made** (`Loading.cs`). The render can hand out its intermediate state
+  (`Recorder`, `Snap`): the clay as it is marched band by band, then the shadow pass, then the paint, each
+  put through the same film and cut (`Loading.Frame`, a scan line at the band being worked) and published
+  no oftener than every 110 ms of render time (the clock stops while a frame is made, so a slow frame
+  does not crowd out the next). The recorded render is the same arithmetic as the plain one and **the
+  final picture is the same either way**; `--portrait-art-audit` films a soldier and a wolf and checks
+  it. `tools/portrait_art -- frames` writes them.
+- **A face costs about four seconds on four cores** (640x640 on three threads; a plate or a beast about the same),
+  which is why it is never drawn on the main thread and why it is filmed. Filming adds about half again: a
+  frame is some 70 ms (the film's seven noise fields are made once for the whole animation, `Stock`, and the
+  grain's are turned each frame), one frame per 150 ms of render. **Under `--cli` a face is not filmed**
+  (`PortraitPictures.Films`), as every picture there is shown whole; `--portrait-frames` films it.
+- **The kits are always optimised** (`lib/ArtKit/ArtKit.csproj`): `src/game/art/area/` and
+  `src/game/art/portrait/` are built as a library of their own with `Optimize` on, and the game references it
+  (its csproj removes both folders from its own compile). Unoptimised, a face took twenty-five seconds in a
+  Debug build. Both kits must stay self-contained — nothing in them may use a game type, or the library will
+  not build; the game's own code that uses them (`AreaPictures`, `PortraitPictures`, the audits) stays in the
+  game and reaches their internal types through `InternalsVisibleTo`.
 
 **The save keeps the people's index and the portrait seed** (`MemberDto.PeopleIndex`,
 `PortraitSeed`; `SaveGame.CurrentVersion` 13). The people itself is never saved: `RestoreMember`
@@ -311,10 +279,16 @@ reads `semblance member= face=shown|pending portrait= people=`, then one `sembla
 each; `cli/system/semblance.cli`.
 
 **A face is drawn off the main thread, and every screen that shows one asks without waiting**
-(`PortraitPictures.Ready`, null until done, the work started on the first ask; `Warm` for a list).
-The screen draws "a face forms…" in its place and redraws when it is ready, and the CLI's `wait`
-holds until every face on screen is drawn (`CliIsIdle`: the species box, the portrait step, the
-Semblance tab, the conversation's two faces).
+(`PortraitPictures.Show`, the work started on the first ask). It answers a `Face`: the latest
+loading frame, or the finished picture (`Done`), and a `Version` that moves with each frame, so a
+screen that does not repaint every frame (the Semblance tab, the portrait step) redraws when it
+changes. **Faces shown together are drawn together**: each is a task of its own, each render spread
+over the cores, so a conversation's two faces both form at once rather than one after the other
+(`Warm` starts a list). `Ready` is the finished picture or null; `For` draws and waits, with no
+frames, for what cannot wait. Every picture is cached for the process by the member's look, seed and
+role. Before the first frame the screen draws "a face forms…". The CLI's `wait` holds until every face
+on screen is finished (`CliIsIdle`: the species box, the portrait step, the Semblance tab, the
+conversation's two faces).
 
 ### Testing it
 

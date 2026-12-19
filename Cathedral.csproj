@@ -81,6 +81,14 @@
     <None Remove="DEPRECATED\**" />
     <!-- tools/ holds scratch tools with their own projects (tools/keywords/kwtag) -->
     <Compile Remove="tools\**" />
+    <!-- The picture kits are built by lib/ArtKit, always optimised (see there), and referenced. -->
+    <Compile Remove="lib\**" />
+    <Compile Remove="src\game\art\area\**" />
+    <Compile Remove="src\game\art\portrait\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="lib\ArtKit\ArtKit.csproj" />
   </ItemGroup>
 
   <!--

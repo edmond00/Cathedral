@@ -781,15 +781,23 @@ else every time a conversation opens — nothing else notices either. So this fa
   eyes' shape) and across the age range, that throws, is not 80x80 (`PortraitPictures.Width`/`Height`,
   the room of 40x40 in half cells), is almost blank, has a cell of a fourth hue, or **comes out
   differently drawn twice** (it draws them in parallel, so state shared between threads shows here);
-- the same for every beast and reptile kind;
+- the same for every beast and reptile kind, each walk of life (`Role`) and the ethnographic plate;
+- **a walk of life with too thin a wardrobe** (`Wardrobe.Outfits`: under six headgears, nine poses,
+  three collars or three jewels a role, counted after the sex filter) or a `SocialCategory` with no
+  `Role` to draw it in;
+- **a loading film that lies**: a soldier and a wolf are drawn with their frames recorded; fewer than
+  three frames, a frame of another size or a fourth hue, or a final picture other than the one drawn
+  without frames fails;
 - a species the game can make a party member of with no portrait (`PortraitPictures.KindOf`);
 - **the human peoples of fifty worlds** (`Peoples.Of`): not four to twelve a world, a pool breaking
   one of the three rules (`Peoples.Fault`: the five pools add up to raising every organ from 1 to 2,
   each holds at least one point, none more than one short of its region full), two peoples of a world
   sharing a name or looking alike in all five, or a name that is not ASCII.
 
-It prints the peoples of the first moon's world, the pool sizes and the five slowest draws. A few
-seconds. Run it after touching the kit, `People`/`Peoples` or `PortraitPictures.KindOf` — and after
+It prints each role's wardrobe, the peoples of the first moon's world, the pool sizes and the five
+slowest draws. **About two minutes on four cores**: a face is a 640x640 render, and it draws some sixty of them,
+two at a time.
+Run it after touching the kit, `People`/`Peoples` or `PortraitPictures.KindOf` — and after
 adding a species a member can be. Where each people lives (`PeopleGeography`) is not audited: read it
 with `inspect peoples` in a run.
 

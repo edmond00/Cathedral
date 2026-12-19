@@ -327,16 +327,17 @@ public class DialogueTreeUI : TerminalPanelUI
         _terminal.Text(frameX + (FrameW - title.Length) / 2, FrameBottom, title,
             lit ? Config.Colors.BrightYellow : Config.Colors.DarkGray40, Config.Colors.Black);
 
-        var art = PortraitPictures.Ready(who);
-        if (art == null)
+        // Until the face is done, the latest frame of its making; the panel is drawn every frame, so it moves.
+        var face = PortraitPictures.Show(who);
+        if (face.Art == null)
         {
             _terminal.Text(frameX + 1 + (PortraitPictures.CellsW - 15) / 2, FaceY + PortraitPictures.CellsH / 2,
                 "a face forms...", Config.Colors.DarkGray40, Config.Colors.Black);
             return false;
         }
-        PictureCells.DrawHalves(_terminal, art, frameX + 1, FaceY,
+        PictureCells.DrawHalves(_terminal, face.Art, frameX + 1, FaceY,
             lit ? c => c : c => new Vector4(c.X * Shade, c.Y * Shade, c.Z * Shade, c.W));
-        return true;
+        return face.Done;
     }
 
     /// <summary>The generating-status message for the current loading state, or null when idle.</summary>

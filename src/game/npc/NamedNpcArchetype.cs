@@ -174,6 +174,23 @@ public abstract class NamedNpcArchetype : NpcArchetype
     public virtual SocialCategory? Social => null;
 
     /// <summary>
+    /// The <see cref="Social"/> standing of the archetype <paramref name="archetypeId"/> names, or null for an id no
+    /// archetype has (a companion of an older save, the protagonist's empty one) or an archetype with none. What a
+    /// person's portrait wears and holds is drawn from it, and a combatant keeps only its archetype's id.
+    /// </summary>
+    public static SocialCategory? SocialOf(string archetypeId)
+        => !string.IsNullOrEmpty(archetypeId) && _socialById.Value.TryGetValue(archetypeId, out var s) ? s : null;
+
+    // Every concrete archetype, by reflection as FillPartyMode finds them, read once.
+    private static readonly Lazy<System.Collections.Generic.Dictionary<string, SocialCategory?>> _socialById = new(() =>
+        System.Linq.Enumerable.ToDictionary(
+            System.Linq.Enumerable.Select(
+                System.Linq.Enumerable.Where(typeof(NamedNpcArchetype).Assembly.GetTypes(),
+                    t => t.IsSubclassOf(typeof(NamedNpcArchetype)) && !t.IsAbstract && t.GetConstructor(Type.EmptyTypes) != null),
+                t => (NamedNpcArchetype)Activator.CreateInstance(t)!),
+            a => a.ArchetypeId, a => a.Social, StringComparer.Ordinal));
+
+    /// <summary>
     /// The ways of speaking this person's lines are rewritten into, a share of the time
     /// (<see cref="Narrative.Sanitizer.PersonaFlavour"/>) — the NPC side of
     /// <see cref="ModusMentis.Registers"/>. Follows the standing by default: a peasant talks field and
@@ -240,6 +257,8 @@ public abstract class NamedNpcArchetype : NpcArchetype
 
         // One face for this individual, every visit: keyed to the stable id, as the body is.
         combatant.PortraitSeed = unchecked((uint)GameRng.DerivedSeed($"portrait|{stableId}"));
+        // Who they were made as: what their portrait wears and holds follows it (SocialOf).
+        combatant.ArchetypeId = ArchetypeId;
 
         // Body, skills, belongings and personality traits — all rolled off the stable id, so this
         // individual is the same person every visit and under every replay of the same --seed.

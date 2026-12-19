@@ -430,9 +430,9 @@ public class ManagementMenuRenderer
         if (_activeTab == ManagementTab.Inventory && _inventoryMenu.Update())
             Render();
 
-        // The face is drawn off the main thread; the tab is drawn again once it is ready.
+        // The face is drawn off the main thread; the tab is drawn again on each frame of its making and once it is done.
         if (_activeTab == ManagementTab.Semblance && !_semblanceMenu.PortraitShown
-            && Cathedral.Game.AreaArt.PortraitPictures.Ready(GetPartyMember(_selectedCharacterIndex)) != null)
+            && Cathedral.Game.AreaArt.PortraitPictures.Show(GetPartyMember(_selectedCharacterIndex)).Version != _semblanceMenu.ShownVersion)
             Render();
 
         // The map's selected icon blinks, and a press kept on its pan pad keeps it moving.

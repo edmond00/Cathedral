@@ -4,6 +4,10 @@ VisualStudioVersion = 17.5.2.0
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cathedral", "Cathedral.csproj", "{5588FD29-4475-F71D-683A-9DC11A9C45E1}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "lib", "lib", "{984715A4-9798-4581-BD5E-6E2E361655F9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ArtKit", "lib\ArtKit\ArtKit.csproj", "{5F87E408-62C3-4EF6-94BE-8FDFD9A5127B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -14,11 +18,18 @@ Global
 		{5588FD29-4475-F71D-683A-9DC11A9C45E1}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{5588FD29-4475-F71D-683A-9DC11A9C45E1}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{5588FD29-4475-F71D-683A-9DC11A9C45E1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5F87E408-62C3-4EF6-94BE-8FDFD9A5127B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5F87E408-62C3-4EF6-94BE-8FDFD9A5127B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5F87E408-62C3-4EF6-94BE-8FDFD9A5127B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5F87E408-62C3-4EF6-94BE-8FDFD9A5127B}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {E4FA6FF8-A1B8-4D57-84C0-BE9D434B905C}
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{5F87E408-62C3-4EF6-94BE-8FDFD9A5127B} = {984715A4-9798-4581-BD5E-6E2E361655F9}
 	EndGlobalSection
 EndGlobal

@@ -36,6 +36,8 @@ public sealed class SemblanceMenuRenderer
 
     /// <summary>Whether the face was on screen at the last render; false while it is being drawn.</summary>
     public bool PortraitShown { get; private set; }
+    /// <summary>Which picture of the face was drawn last (<see cref="PortraitPictures.Face.Version"/>).</summary>
+    public int ShownVersion { get; private set; } = -1;
 
     public SemblanceMenuRenderer(TerminalHUD terminal) => _terminal = terminal;
 
@@ -73,9 +75,11 @@ public sealed class SemblanceMenuRenderer
         }
 
         // The face last: the half cells show only through cells nothing has written since.
-        var art = PortraitPictures.Ready(m);
-        PortraitShown = art != null;
-        if (art != null) PictureCells.DrawHalves(_terminal, art, PicX, PicY, c => c);
+        // Until it is done, the latest frame of its making (ManagementMenuRenderer redraws on each new one).
+        var face = PortraitPictures.Show(m);
+        PortraitShown = face.Done;
+        ShownVersion = face.Version;
+        if (face.Art != null) PictureCells.DrawHalves(_terminal, face.Art, PicX, PicY, c => c);
         else _terminal.Text(PicX + 12, PicY + 19, "a face forms...", Config.Colors.DarkGray40, Ground);
     }
 

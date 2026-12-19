@@ -3,39 +3,24 @@ using System.Text;
 using System.Text.Json;
 using Cathedral.Game.AreaArt;
 using Cathedral.Game.PortraitArt;
+using Cathedral.Game.PortraitArt.Bestiary;
 
-// dotnet run -c Release -- human <out.json> <spec> [seeds=1-8] [size=80x80]
-//   spec: sex=F,age=adult,skin=bronze,eyes=golden,hair=black,shape=curly,eyeshape=almond — a key left out
-//   (or `*`) is drawn per seed. Writes the area tool's JSON, for tools/area_art/sheet.py.
-// dotnet run -c Release -- ages <out.json> <spec> [seeds=1-4] [steps=young,adult,old] [grey]
-//   One sitter a row, older along it: the same seed with only the age changed.
-// dotnet run -c Release -- beast <out.json> <species|all> [seeds=1-4] [size=80x80]
+// The gallery and timing harness for the portraits. Writes the area tool's JSON, for tools/area_art/sheet.py.
 //
-// Switches for comparing the flat sitter with and without what the second pass added:
-//   PA_OFF=grain,glitch,frame,quirks,invert,strange,letters   turn those off (strange: the seeded uncanny touches;
-//                      letters: the figure in block shades, not cut in characters)
-//   PA_FRAME=<Frame>   force a frame (PointedArch, RoundArch, Trefoil, Tondo, Quatrefoil, Border, Legend, Lozenge,
-//                      Oval, Initial, Torn, Thorns, Parapet, None)
-//   PA_QUIRK=Teeth+UnevenEyes   force these small wrongnesses (Quirk enum) in place of the drawn ones
-//   RENDER=sculpt   the earlier shaded generator
-// Switches for the third pass, the variety between sitters:
-//   PA_FACE=<Visage>   the face's cast (Oval, Long, Round, Square, Heart, Pear, Diamond, Narrow, Moon, Wedge)
-//   PA_BUILD=<-1..1>   gaunt (-1) to fat (1)
-//   PA_SHOT=<Shot>     how much of the picture the sitter fills (Distant, Half, Bust, Close, Extreme)
-//   PA_BACK=<Backdrop.Kind>   force a ground (the ten earlier ones, and Landscape, Damask, Diaper, Glory,
-//                      Thicket, Ossuary, Pyre, Millefleur)
-//   PA_SPREAD=<float>  how far each sitter's proportions stray from the cast's (1 is the usual, 2 the extreme)
-//   PA_YAW=<float>     turn the head (0 faces the viewer; the drawn range is about -0.6 to 0.6)
-//   PA_PLATE=<name>    draw each sitter as the species screen's ethnographic plate, captioned <name>
-//   PA_DARK, PA_VIG, PA_CEIL, PA_MUTE, PA_BURN   try another gloom (Look.Gloom: darkness, vignette, ceiling, muting,
-//                                       the share let burn to white)
-//   PA_LEGIBLE=pose,halo,eyes,expose|none   draw only these parts of what keeps a face legible (Legibility, all by
-//                                       default): no near profile, no speck of a figure; the ground parted from the
-//                                       figure; eyes and teeth lit past the gloom; exposed for the face
+// dotnet run -c Release -- human <out.json> <spec> [seeds=1-8]
+//   spec: sex=F,age=adult,skin=bronze,eyes=golden,hair=black,shape=curly,eyeshape=almond,role=military
+//   — a key left out (or `*`) is drawn per seed; `role=*` cycles the eight walks of life.
+// dotnet run -c Release -- plate <out.json> <spec> [seeds=1-8]
+//   The species box's ethnographic plate (no role, no garb), captioned PL. <n>.
+// dotnet run -c Release -- beast <out.json> <kind|all> [seeds=1-4]
+// dotnet run -c Release -- frames <out.json> <spec|kind> [seed=1]
+//   The loading frames of one portrait, in order, then the final picture.
 
-ReadSwitches();
 string mode = args.Length > 0 ? args[0] : "human";
 string outPath = args.Length > 1 ? args[1] : "portraits.json";
+string spec = args.Length > 2 ? args[2] : "";
+int[] seeds = Seeds(args.Length > 3 ? args[3] : mode == "beast" ? "1-4" : mode == "frames" ? "1" : "1-8");
+
 var json = new StringBuilder("[");
 bool first = true;
 double total = 0, worst = 0; int count = 0;
@@ -48,7 +33,78 @@ void Add(string title, string sub, Art art, double ms)
     json.Append(Emit(title, sub, art, ms));
 }
 
-int[] Seeds(string s)
+switch (mode)
+{
+    case "human":
+    case "plate":
+        for (int i = 0; i < seeds.Length; i++)
+        {
+            int s = seeds[i];
+            var a = ArgsOf(spec, s, i);
+            var plate = mode == "plate" ? new Plate { Number = s, Caption = "PEOPLE " + s } : null;
+            var sw = Stopwatch.StartNew();
+            var art = Sitters.Draw(a, (uint)s, plate);
+            Add($"#{s} {a.Role?.ToString() ?? "-"}", Describe(a), art, sw.Elapsed.TotalMilliseconds);
+        }
+        break;
+    case "beast":
+        var kinds = spec is "" or "all" ? Enum.GetValues<Kind>() : new[] { Enum.Parse<Kind>(spec, true) };
+        foreach (var k in kinds)
+            foreach (int s in seeds)
+            {
+                var sw = Stopwatch.StartNew();
+                var art = Beasts.Draw(k, (uint)s);
+                Add($"{k} #{s}", "", art, sw.Elapsed.TotalMilliseconds);
+            }
+        break;
+    case "frames":
+    {
+        int s = seeds[0];
+        var frames = new List<(Art art, double ms)>();
+        var sw = Stopwatch.StartNew();
+        void On(Art f) { lock (frames) frames.Add((f, sw.Elapsed.TotalMilliseconds)); }
+        Art fin = Enum.TryParse<Kind>(spec, true, out var kind)
+            ? Beasts.Draw(kind, (uint)s, On)
+            : Sitters.Draw(ArgsOf(spec, s, 0), (uint)s, null, On);
+        double end = sw.Elapsed.TotalMilliseconds;
+        foreach (var (f, ms) in frames) Add($"frame {f.Caption}", $"{ms:F0} ms", f, 0);
+        Add("final", $"{end:F0} ms", fin, end);
+        break;
+    }
+    default:
+        Console.Error.WriteLine("modes: human, plate, beast, frames");
+        return 1;
+}
+
+json.Append(']');
+File.WriteAllText(outPath, json.ToString());
+Console.WriteLine($"{count} portraits, {total / Math.Max(1, count):F0} ms each, slowest {worst:F0} ms; wrote {outPath}");
+return 0;
+
+static HumanArgs ArgsOf(string spec, int seed, int index)
+{
+    var kv = spec.Split(',', StringSplitOptions.RemoveEmptyEntries)
+        .Select(p => p.Split('=', 2)).Where(p => p.Length == 2)
+        .ToDictionary(p => p[0].Trim().ToLowerInvariant(), p => p[1].Trim());
+    var rng = new Cathedral.Game.PortraitArt.Rng((ulong)seed * 7919 + 13);
+    T Pick<T>(string key) where T : struct, Enum
+    {
+        if (kv.TryGetValue(key, out var v) && v != "*") return Enum.Parse<T>(v, true);
+        var all = Enum.GetValues<T>();
+        return all[rng.Integers(0, all.Length)];
+    }
+    var a = new HumanArgs(Pick<Sex>("sex"), Pick<AgeBand>("age"), Pick<SkinColor>("skin"), Pick<EyeColor>("eyes"),
+        Pick<HairColor>("hair"), Pick<HairShape>("shape"), Pick<EyeShape>("eyeshape"));
+    Role? role = null;
+    if (kv.TryGetValue("role", out var r))
+        role = r == "*" ? Enum.GetValues<Role>()[index % Enum.GetValues<Role>().Length] : Enum.Parse<Role>(r, true);
+    return a with { Role = role, Greying = true };
+}
+
+static string Describe(HumanArgs a) =>
+    $"{a.Sex} {a.Age} {a.Skin} {a.Eyes} {a.Hair} {a.HairShape} {a.EyeShape}".ToLowerInvariant();
+
+static int[] Seeds(string s)
 {
     var list = new List<int>();
     foreach (var part in s.Split(','))
@@ -56,92 +112,6 @@ int[] Seeds(string s)
         else list.Add(int.Parse(part));
     return list.ToArray();
 }
-
-(int w, int h) Size(string s) { var p = s.Split('x').Select(int.Parse).ToArray(); return (p[0], p[1]); }
-
-HumanArgs Spec(string spec, int seed)
-{
-    var d = spec.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(kv => kv.Split('=')).Where(kv => kv.Length == 2)
-        .ToDictionary(kv => kv[0].Trim().ToLower(), kv => kv[1].Trim());
-    var r = new Rng((ulong)seed * 7919 + 13);
-    T Get<T>(string key) where T : struct, Enum
-    {
-        var all = Enum.GetValues<T>();
-        T pick = all[r.I(0, all.Length)];
-        if (d.TryGetValue(key, out var v) && v != "*") return Enum.Parse<T>(v, true);
-        return pick;
-    }
-    var a = new HumanArgs(Get<Sex>("sex"), Get<AgeBand>("age"), Get<SkinColor>("skin"), Get<EyeColor>("eyes"), Get<HairColor>("hair"), Get<HairShape>("shape"), Get<EyeShape>("eyeshape"));
-    return a;
-}
-
-string Describe(HumanArgs a) => $"{a.Sex} {a.Age.ToString().ToLower()} {a.Skin.ToString().ToLower()} · eyes {a.Eyes.ToString().ToLower()} {a.EyeShape.ToString().ToLower()} · hair {a.Hair.ToString().ToLower()} {a.HairShape.ToString().ToLower()}";
-
-switch (mode)
-{
-    case "human":
-    {
-        string spec = args.Length > 2 ? args[2] : "";
-        var seeds = Seeds(args.Length > 3 ? args[3] : "1-8");
-        var (w, h) = Size(args.Length > 4 ? args[4] : "80x80");
-        foreach (int seed in seeds)
-        {
-            var a = Spec(spec, seed);
-            var sw = Stopwatch.StartNew();
-            var plate = Environment.GetEnvironmentVariable("PA_PLATE") is { Length: > 0 } pc ? new Plate { Number = seed, Caption = pc } : null;
-            var art = (Overrides.Sculpt ? Humans.Draw(a, (uint)seed, w, h, out string notes) : Sitters.Draw(a, (uint)seed, w, h, out notes, plate));
-            double ms = sw.Elapsed.TotalMilliseconds;
-            Console.WriteLine($"s{seed,-4} {ms,5:F0} ms  {Describe(a)} · {notes}");
-            Add($"s{seed} {Describe(a)}", notes, art, ms);
-        }
-        break;
-    }
-    case "ages":
-    {
-        string spec = args.Length > 2 ? args[2] : "";
-        var seeds = Seeds(args.Length > 3 ? args[3] : "1-4");
-        var steps = (args.Length > 4 ? args[4] : "young,adult,old").Split(',');
-        bool grey = args.Contains("grey");
-        var (w, h) = (80, 80);
-        foreach (int seed in seeds)
-        {
-            var baseArgs = Spec(spec, seed);
-            foreach (var step in steps)
-            {
-                var a = float.TryParse(step, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v)
-                    ? baseArgs with { Age = v < 0.3f ? AgeBand.Young : v < 0.7f ? AgeBand.Adult : AgeBand.Old, Age01 = v, Greying = grey }
-                    : baseArgs with { Age = Enum.Parse<AgeBand>(step, true), Greying = grey };
-                var sw = Stopwatch.StartNew();
-                var art = (Overrides.Sculpt ? Humans.Draw(a, (uint)seed, w, h, out string notes) : Sitters.Draw(a, (uint)seed, w, h, out notes));
-                double ms = sw.Elapsed.TotalMilliseconds;
-                Console.WriteLine($"s{seed,-4} {step,-6} {ms,5:F0} ms  {notes}");
-                Add($"s{seed} {step} {Describe(a)}", notes, art, ms);
-            }
-        }
-        break;
-    }
-    case "beast":
-    {
-        string which = args.Length > 2 ? args[2] : "all";
-        var seeds = Seeds(args.Length > 3 ? args[3] : "1-4");
-        var (w, h) = Size(args.Length > 4 ? args[4] : "80x80");
-        var kinds = which == "all" ? Enum.GetValues<Kind>() : which.Split(',').Select(k => Enum.Parse<Kind>(k, true)).ToArray();
-        foreach (var kind in kinds)
-            foreach (int seed in seeds)
-            {
-                var sw = Stopwatch.StartNew();
-                var art = Beasts.Draw(kind, (uint)seed, w, h, out string notes);
-                double ms = sw.Elapsed.TotalMilliseconds;
-                Console.WriteLine($"{kind,-13} s{seed,-4} {ms,5:F0} ms  {notes}");
-                Add($"{kind} s{seed}", notes, art, ms);
-            }
-        break;
-    }
-}
-
-json.Append(']');
-File.WriteAllText(outPath, json.ToString());
-Console.WriteLine($"{count} portraits, {total / Math.Max(1, count):F0} ms each, slowest {worst:F0} ms; wrote {outPath}");
 
 static string Emit(string title, string sub, Art art, double ms)
 {
@@ -162,40 +132,4 @@ static string Emit(string title, string sub, Art art, double ms)
     j.Append("\"fg\":[").Append(string.Join(',', fg)).Append("],");
     j.Append("\"bg\":[").Append(string.Join(',', bg)).Append("]}\n");
     return j.ToString();
-}
-
-
-// The switches above, read once into the kit's Overrides (the game leaves them all unset).
-static void ReadSwitches()
-{
-    static string Env(string n) => Environment.GetEnvironmentVariable(n) is { Length: > 0 } v ? v : null;
-    static float F(string v) => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture);
-    if (Env("PA_FACE") is { } face) Overrides.Face = Enum.Parse<Visage>(face, true);
-    if (Env("PA_BUILD") is { } build) Overrides.Build = F(build);
-    if (Env("PA_SHOT") is { } shot) Overrides.Shot = Enum.Parse<Shot>(shot, true);
-    if (Env("PA_BACK") is { } back) Overrides.Back = Enum.Parse<Backdrop.Kind>(back, true);
-    if (Env("PA_SPREAD") is { } spread) Overrides.Spread = F(spread);
-    if (Env("PA_YAW") is { } yaw) Overrides.Yaw = F(yaw);
-    if (Env("PA_OFF") is { } off)
-        foreach (var part in off.Split(',', StringSplitOptions.RemoveEmptyEntries)) Overrides.Off |= Enum.Parse<Layer>(part, true);
-    if (Env("PA_QUIRK") is { } quirks) Overrides.Quirks = quirks.Split('+').Select(q => Enum.Parse<Quirk>(q, true)).ToList();
-    if (Env("PA_FRAME") is { } frame) Overrides.Frame = Enum.Parse<Frame>(frame, true);
-    Overrides.Sculpt = Env("RENDER") == "sculpt";
-    if (Env("STYLE") is { } style) Overrides.Style = Enum.Parse<SculptStyle>(style, true);
-    if (Env("SKIN") is { } skin) Overrides.SkinRamp = skin[0];
-    if (Env("SHARP") is { } sharp) Overrides.Sharpen = F(sharp);
-    if (Env("PA_DARK") is { } dark) Overrides.Darkness = F(dark);
-    if (Env("PA_VIG") is { } vig) Overrides.Vignette = F(vig);
-    if (Env("PA_CEIL") is { } ceil) Overrides.Ceiling = F(ceil);
-    if (Env("PA_MUTE") is { } mute) Overrides.Muted = F(mute);
-    if (Env("PA_BURN") is { } burn) Overrides.Burn = F(burn);
-    if (Env("PA_TRY") is { } tr)
-        foreach (var part in tr.Split(',', StringSplitOptions.RemoveEmptyEntries))
-            Overrides.Try |= part == "all" ? (Trial)63 : Enum.Parse<Trial>(part, true);
-    if (Env("PA_GARB") is { } garb) Overrides.Garb = Enum.Parse<Garb>(garb, true);
-    if (Env("PA_LEGIBLE") is { } leg)
-    {
-        Overrides.Legible = Legibility.None;
-        foreach (var part in leg.Split(',', StringSplitOptions.RemoveEmptyEntries)) Overrides.Legible |= Enum.Parse<Legibility>(part, true);
-    }
 }
