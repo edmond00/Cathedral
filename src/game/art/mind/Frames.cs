@@ -109,6 +109,10 @@ public static partial class Frames
                 lookName = Shadow(v, m, look);
                 grit.GlitchBands = 2; grit.Tear = 0.3f; grit.Dropout = 0.008f;
                 break;
+            case Frame.Notebook:
+                lookName = Notebook(v, m, look);
+                grit.GlitchBands = 2; grit.Tear = 0.15f; grit.Dropout = 0.01f; grit.Corrupt = 0.006f;
+                break;
             case Frame.Plinth:
                 lookName = Plinth(v, m, look);
                 grit.GlitchBands = 1; grit.Tear = 0.15f; grit.Dropout = 0.008f;

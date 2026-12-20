@@ -73,7 +73,7 @@ public static partial class Minds
         // ── Algebraic Analysis: everything reduced to variables, patterns, transformations ──
         new MindRecipe
         {
-            Id = "algebraic_analysis", Frame = Frame.Folio, Name = "Algebraic Analysis", Main = Hue.Grey, Accent = Hue.Gold, Fold = 4,
+            Id = "algebraic_analysis", Frame = Frame.Notebook, Look = 1, Name = "Algebraic Analysis", Main = Hue.Grey, Accent = Hue.Gold, Fold = 4,
             Persona = "a cold, abstract thinker who reduces everything to variables, patterns, and mathematical transformations",
             // The facing page of a book with a picture on each: the measure the variables are taken with.
             Facing = v => Sigils.Motif(v, Sym.Dividers),
