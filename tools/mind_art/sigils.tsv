@@ -22,7 +22,7 @@ apron_making	Shears
 archeology	Rune	frame=roots
 architecture	Dividers	facing=Arch
 aristocracy	Crown	frame=plinth
-arithmetic_logic	Abacus	facing=Quill
+arithmetic_logic	Abacus	frame=notebook	look=1
 armoured_wrath	Tail
 armoury	Helm	frame=anvil
 armoury_lore	Helm
@@ -123,7 +123,7 @@ dairycraft	Jug
 dance	Pair
 deadeye	Target	facing=Arrow
 death_shake	Rat	frame=fangs	look=0
-decipher	Rune	facing=Lens	look=2
+decipher	Rune	frame=notebook	look=0
 deference	Kneeler
 delving	Pick
 devotion	Praying
@@ -148,7 +148,7 @@ eavesdropping	Ear	frame=door	look=4
 edge_toolmaking	Chisel	frame=anvil
 elegy	Lute
 embalming	Flask
-encipherment	Scroll	frame=chains
+encipherment	Scroll	frame=notebook	look=0
 endurance	Runner
 enterprise	Ship	facing=Coins	look=3
 exorcism	Censer
@@ -182,7 +182,7 @@ fowling	Bird	frame=web
 friendship	Pair
 gambling	Dice
 gatekeeping	Gate
-geometric_scheme	Dividers
+geometric_scheme	Dividers	frame=notebook	look=1
 gleaning	Wheat	frame=hands
 glissade	Ice
 glovemaking	Glove
@@ -272,7 +272,7 @@ largesse	Coins
 laundering	Bucket
 leather_goods	Saddle
 lineage_lore	Crown	frame=roots
-linguistic	Rune
+linguistic	Rune	frame=aura
 liturgy	Bell
 looting	Helm
 lope	Hound
@@ -451,7 +451,7 @@ statecraft	Crown	facing=Scales
 steady_hand	Flask	frame=hands	look=1
 stealth	Moon
 stevedoring	Sack
-stewardry	Abacus
+stewardry	Abacus	frame=emblem
 stillness	Owl	frame=leaves
 stonecutting	Rock
 stoneface	Mask	facing=Rock
@@ -471,7 +471,7 @@ tactics	Map
 tail_lashing	Tail	frame=lightning
 tailoring	Shears	facing=Needle
 taint_sense	Nose
-tallycraft	Abacus
+tallycraft	Abacus	frame=aura
 tanning	Barrel
 tapstering	Tankard
 tea_lore	Cup	frame=leaves

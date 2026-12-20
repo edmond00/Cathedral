@@ -52,7 +52,7 @@ public static partial class Minds
         var drawn = Symbols.Drawn.OrderBy(s => s).ToArray();
         var grounds = Enum.GetValues<Ground>();
         // An abstract frame: a concrete one says something of the mind, and nothing is known of this one.
-        var frames = Enum.GetValues<Frame>().Where(f => !Frames.IsConcrete(f)).ToArray();
+        var frames = Enum.GetValues<Frame>().Where(f => !Frames.IsNamedOnly(f)).ToArray();
         var hues = new[] { Hue.Gold, Hue.Purple, Hue.Grey };
         int main = r.I(0, 3);
         return new Sigil(drawn[r.I(0, drawn.Length)], grounds[r.I(0, grounds.Length)],

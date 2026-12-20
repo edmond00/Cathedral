@@ -43,6 +43,9 @@ NORM = {f: math.sqrt(sum(w * w for w in row.values())) for f, row in FRAMES.item
 CONCRETE = {"plinth", "vessel", "hands", "chains", "fangs", "lightning", "flower", "web", "door",
             "leaves", "roots", "sea", "anvil"}
 ABSTRACT = sorted(f for f in FRAMES if f not in CONCRETE)
+# Abstract frames named by hand and never drafted (Frames.IsNamedOnly): a worked notebook page says
+# reckoning so plainly that only the minds of number and measure should wear it.
+NAMED = {"notebook"}
 
 HUES = {
     "Gold": dict(Fire=3, Wealth=3, Sacred=2, Food=2, Drink=2, Farming=2, Mirth=2, Play=2, Noble=2, Trade=2,
@@ -138,7 +141,7 @@ for n, line in enumerate(open(os.path.join(here, "sigils.tsv"), encoding="utf-8"
     if len(picks) == 2 and not (kinds.get(picks[0]) == "Long" and kinds.get(picks[1]) == "Long"):
         problems.append(f"sigils.tsv:{n}: {mid}: only two long things are crossed, not {picks[0]} and {picks[1]}")
     f = opts.get("frame", "").lower()
-    if f and f not in FRAMES and f not in CONCRETE:
+    if f and f not in FRAMES and f not in CONCRETE and f not in NAMED:
         problems.append(f"sigils.tsv:{n}: {mid}: no frame {f}")
     if "look" in opts and not opts["look"].isdigit():
         problems.append(f"sigils.tsv:{n}: {mid}: look= is a number")
