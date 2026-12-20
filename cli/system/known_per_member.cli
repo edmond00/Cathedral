@@ -43,11 +43,11 @@ expect [CYNEWULPH FAIRBOURNE]
 inspect symbols
 expect-state symbols click observe "Test Rack" in "Test Yard"
 expect-state symbols click observe "Test Bell" in "Test Yard"
-# A known thing's label is the mind that would look at it, and no more: not "the rack · <mind>".
+# A known thing's label is the mind that would look at it, and not its name: not "the rack · <mind>".
 point observe "Test Rack"
 wait
-expect-state pointer-label ground=yellow
-expect-no-state pointer-label ·
+expect-state pointer-label ground=yellow text=observe ·
+expect-no-state pointer-label rack
 
 click member Brindletail
 wait

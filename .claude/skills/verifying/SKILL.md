@@ -335,9 +335,6 @@ Run `help` for the authoritative list. The essentials:
                             was observed there away, or unfolds it. `regions` lists it with
                             `(folded)`; `inspect trees` says `area_folded=yes`. What is not yet
                             observed in the area still answers
-  click fold <name>         an observed element: folds its tree away, or unfolds it. What is
-                            folded is not drawn, is not listed by `regions` and answers no click
-                            (`click act` finds no act under it); `inspect trees` says `folded=yes`
   click member <name>       play another member of the party (their token on a card). Refused
                             for a member with no noetic point left, and — while somebody
                             confronts a member — for every member who is not confronted: the

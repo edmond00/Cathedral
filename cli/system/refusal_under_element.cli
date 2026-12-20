@@ -1,11 +1,10 @@
-# A refusal to look at a thing known by name belongs to that thing's tree, and folds with it.
+# A refusal to look at a thing known by name belongs to that thing's tree.
 #
 # A mind asked to look at a named thing may turn it down. Nothing of the thing is on that member's
 # trees yet, so the refusal stands alone on the area's card — and a refusal is final for the visit,
 # so this member will not look at it again. A companion who did look can still tell them of it:
 # the thing is then planted on their trees, and the refusal is hung under it, as part of what they
-# made of it. Folding the thing's tree therefore puts the refusal away too — it used to stay out, a
-# branch of its own beside the fold.
+# made of it, and no longer stands alone on the card.
 #
 # `refuse-focus on` stands in for a poor fit, which --playground never lets refuse. --fill-party
 # gives the protagonist the hyena Brindletail at seed 42, both in the yard.
@@ -43,14 +42,6 @@ inspect trees
 expect-state trees element "Test Rack"
 expect-no-state trees refusal area="Test Yard"
 expect-state trees   refusal mind=
-wait
-expect ⊘
-# Folded, the refusal goes with the rest; unfolded, it is back.
-click fold "Test Rack"
-wait
-expect-state trees folded=yes
-expect-not ⊘
-click fold "Test Rack"
 wait
 expect ⊘
 quit

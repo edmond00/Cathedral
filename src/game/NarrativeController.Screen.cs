@@ -523,8 +523,8 @@ public partial class NarrativeController
         if (symbol switch
             {
                 NodeSymbol { Node: var under }       => FoldedAway(under),
-                StubSymbol { Element: var of }       => FoldedAway(of, self: true),
-                ContentSymbol { Container: var box } => FoldedAway(box, self: true),
+                StubSymbol { Element: var of }       => FoldedAway(of),
+                ContentSymbol { Container: var box } => FoldedAway(box),
                 MeansSymbol { Thought: var thought } => FoldedAway(thought),
                 ToolSymbol { Act: var beside }       => FoldedAway(beside),
                 _ => false,
@@ -541,10 +541,6 @@ public partial class NarrativeController
                 return !ReferenceEquals(token.Member, _active)
                     && (!Exploring || (_minds.TryGetValue(token.Member, out var theirs) && CanStillAct(theirs)))
                     && (_frameConfronted.Count == 0 || _frameConfronted.Contains(token.Member));
-
-            // An observed element: a click folds its tree away, or brings it back.
-            case NodeSymbol { Node: { Kind: ThoughtNodeKind.Element } element }:
-                return CanFold(element);
 
             // A thing in the tray: looked at by the mind on its symbol, unless one turned from it.
             case TraySymbol tray:
@@ -660,9 +656,9 @@ public partial class NarrativeController
             // A symbol says only the mind it would ask, known or not, in every phase: its glyph says
             // what kind of thing it is and what a click does — or the mind that turned from it, or
             // that there is none.
-            TraySymbol { Spent: true } tray => new($"{tray.Mind?.DisplayName} · refused", false),
+            TraySymbol { Spent: true } tray => new($"refused · {tray.Mind?.DisplayName}", false),
             TraySymbol { Mind: null }       => new(NoMindLooks, false),
-            TraySymbol tray                 => new(tray.Mind!.DisplayName, enabled),
+            TraySymbol tray                 => new($"observe · {tray.Mind!.DisplayName}", enabled),
             // Nothing a container holds is named before it is looked at — a memory, a sensation,
             // something in a chest — but the mind that would look at it is.
             ContentSymbol content           => new(ByLook(Locate(content.Container) is { } box && ContentAt(content) is { } part
@@ -675,9 +671,9 @@ public partial class NarrativeController
             TokenSymbol token when _frameConfronted.Count > 0 && !_frameConfronted.Contains(token.Member)
                                             => new($"{token.Member.DisplayName} · waits: confrontation", false),
             TokenSymbol token               => new($"play {token.Member.DisplayName}", enabled),
-            StubSymbol { Kind: StubKind.Think } stub => new(stub.Mind.DisplayName, enabled),
-            StubSymbol stub                 => new($"{stub.Mind.DisplayName} · to {stub.Listener?.DisplayName}", enabled),
-            MeansSymbol means               => new(means.Mind.DisplayName, enabled),
+            StubSymbol { Kind: StubKind.Think } stub => new($"think · {stub.Mind.DisplayName}", enabled),
+            StubSymbol stub                 => new($"speak to {stub.Listener?.DisplayName} · {stub.Mind.DisplayName}", enabled),
+            MeansSymbol means               => new($"means · {means.Mind.DisplayName}", enabled),
             ToolSymbol tool                 => new(tool.Item.DisplayName, enabled),
             // The root of an area's tree says what a click on it does to the whole of it.
             SceneSymbol                     => new("look again", enabled),
@@ -685,10 +681,9 @@ public partial class NarrativeController
             PeriodSymbol hour               => new($"wait until {hour.Period.Label().ToLowerInvariant()}", enabled),
             RoutineSymbol routine           => new(RoutineLabel(routine.Routine), enabled),
             RootSymbol root                 => new(Mind.FoldedAreas.Contains(root.Area.Id) ? "unfold all" : "fold all", enabled),
-            // An observed element says what a click on it does to its tree.
-            NodeSymbol { Node: { Kind: ThoughtNodeKind.Element } element } when CanFold(element)
-                                            => new($"{NameOf(element)} · {(element.Folded ? "unfold" : "fold")}", enabled),
-            NodeSymbol { Node: var node }   => new(LabelOf(node), enabled),
+            // A node says what it is, never what it holds: an observed element is not named on the
+            // tree (its knot on the frame names it) and an act's words are read in the reading box.
+            NodeSymbol { Node: var node }   => LabelOf(node) is { } said ? new(said, enabled) : null,
             // A knot on the frame names what was observed there; it lights that branch and answers no click.
             KnotSymbol knot                 => new(NameOf(knot.Root), false),
             _ => null,
@@ -707,33 +702,34 @@ public partial class NarrativeController
 
     /// <summary>A look's label: the mind that turned from it, the mind on its symbol, or that there is none.</summary>
     private static string ByLook((ModusMentis? Turned, ModusMentis? Paired) minds)
-        => minds.Turned != null ? $"{minds.Turned.DisplayName} · refused"
-         : minds.Paired != null ? minds.Paired.DisplayName
+        => minds.Turned != null ? $"refused · {minds.Turned.DisplayName}"
+         : minds.Paired != null ? $"observe · {minds.Paired.DisplayName}"
          : NoMindLooks;
 
     /// <summary>A card a click would walk the played member to, by ways the party knows.</summary>
     private bool CanWalkTo(Area card)
         => card.Id != _pov.Where.Id && IsAreaKnown(card) && _frameConfrontation == null && _frameReach.ContainsKey(card.Id);
 
-    private string LabelOf(ThoughtNode node) => node.Kind switch
+    private string? LabelOf(ThoughtNode node) => node.Kind switch
     {
-        ThoughtNodeKind.Element => NameOf(node),
-        ThoughtNodeKind.Act     => node.State switch
+        ThoughtNodeKind.Element => null,
+        // An act says what it is now, then the mind that carries it out.
+        ThoughtNodeKind.Act     => (node.State switch
         {
-            ActState.Waiting    => node.Action!.NeedsTool ? $"{node.Action.DisplayText} · not without an implement" : node.Action!.DisplayText,
-            ActState.Done       => $"done · {node.Action!.DisplayText}",
-            ActState.Refused    => $"refused · {node.Action!.DisplayText}",
-            _                   => $"no longer possible · {node.Action!.DisplayText}",
-        },
+            ActState.Waiting    => node.Action!.NeedsTool ? "needs an implement" : "act",
+            ActState.Done       => "done",
+            ActState.Refused    => "refused",
+            _                   => "no longer possible",
+        }) is var state && node.Mind is { } actor ? $"{state} · {actor.DisplayName}" : state,
         ThoughtNodeKind.Thought => $"a thought · {node.Mind?.DisplayName}",
         ThoughtNodeKind.Refusal => $"a refusal · {node.Mind?.DisplayName}",
         ThoughtNodeKind.Success => "it worked",
         ThoughtNodeKind.Failure => "it failed",
-        ThoughtNodeKind.Emotion => $"{node.Mind?.DisplayName}",
+        ThoughtNodeKind.Emotion => $"felt · {node.Mind?.DisplayName}",
         ThoughtNodeKind.Speech  => $"said {node.Note}",
         ThoughtNodeKind.Dialogue when node.Dialogue is { } talk
                                 => $"talked with {NpcLabelResolver.ShortLabel(talk.Npc, _active)} · {talk.EndingWord}",
-        _ => "",
+        _ => null,
     };
 
     /// <summary>
@@ -1037,11 +1033,6 @@ public partial class NarrativeController
             // The root of an area's tree: the whole of it is folded away, or brought back.
             case RootSymbol root:
                 if (!Mind.FoldedAreas.Remove(root.Area.Id)) Mind.FoldedAreas.Add(root.Area.Id);
-                break;
-
-            // An observed element: its tree is folded away, or brought back.
-            case NodeSymbol { Node: { Kind: ThoughtNodeKind.Element } element }:
-                element.Folded = !element.Folded;
                 break;
 
             // The act itself: rolled. Acting needs presence, so the member goes to where it is

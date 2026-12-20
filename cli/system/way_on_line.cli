@@ -32,7 +32,7 @@ expect-state symbols click observe "the way to Test Den" in "Test Wood" (way) (d
 # the clickable ground: its symbol says what it is.
 point observe "Test Field"
 wait
-expect-state pointer-label ground=yellow text=Childhood Reminescence
+expect-state pointer-label ground=yellow text=observe · Childhood Reminescence
 # A way that leaves another area is only a mark on its line, and draws no symbol to point at:
 # it is looked at from the roots of that area's own tree, once the member stands there.
 
@@ -47,7 +47,7 @@ expect-no-state symbols click observe "the way to Test Field"
 # any equally short way; its one course now begins on the chicken in the yard.
 point think "Test Field"
 wait
-expect-state pointer-label text=Gluttony
+expect-state pointer-label text=think · Gluttony
 
 # Walked, the member stands at its other end, and the same tree is the way back to the yard: one
 # way, seen from where the member stands.

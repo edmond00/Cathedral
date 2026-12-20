@@ -33,11 +33,29 @@ public partial class NarrativeController
     /// </summary>
     private bool FitDecides => !InOpeningPhase && (!PlaygroundMode.IsActive || Config.Debug.FitDecides);
 
-    /// <summary>The minds that may carry an act out. In the childhood REMEMBER is the reminescence's alone.</summary>
-    private List<ModusMentis> ActionMinds
-        => _scene.Phase == NarrationPhase.ChildhoodReminescence
-            ? _active.GetActionModiMentis().Where(m => m.ModusMentisId == "childhood_reminescence").ToList()
-            : _active.GetActionModiMentis();
+    /// <summary>The minds that may carry an act out (a will is not asked in the childhood, as it is not to look or think).</summary>
+    private List<ModusMentis> ActionMinds => Askable(_active.GetActionModiMentis());
+
+    /// <summary>
+    /// The minds a means is ranked among: in the childhood the reminescence is the last resort
+    /// (<see cref="LastResort"/>).
+    /// </summary>
+    private List<ModusMentis> MeansCandidates => LastResort(ActionMinds);
+
+    /// <summary>
+    /// In the childhood the reminescence is the run's first mind and, until the memories teach
+    /// others, its only one: it observes, thinks and acts so that the phase can go on at all. Once
+    /// another mind that thinks (or acts) is held and can be carried, that one is asked in its
+    /// place, and the reminescence thinks or acts again only while no other can — the developer's
+    /// ask (December 2026). It keeps its ordinary place for observation, which this is never
+    /// applied to. Outside the childhood the list is as it was.
+    /// </summary>
+    private List<ModusMentis> LastResort(List<ModusMentis> minds)
+    {
+        if (_scene.Phase != NarrationPhase.ChildhoodReminescence) return minds;
+        var others = minds.Where(m => m is not Narrative.ModiMentis.ChildhoodReminescenceModusMentis && !IsBroken(m)).ToList();
+        return others.Count > 0 ? others : minds;
+    }
 
     /// <summary>A will steers only in a real place; elsewhere it looks and thinks as any mind does.</summary>
     private bool Steers(ModusMentis mind) => WillPriority.Steers(mind, _scene);
@@ -268,7 +286,7 @@ public partial class NarrativeController
         var memo = MemoOf(element);
         var busy = OpenThinkers(element);
         bool fresh = acts.Any(a => !memo.Acts.Contains(ActionProposalLedger.KeyOf(a)));
-        var minds = ThinkingMinds.Where(m => !IsBroken(m) && !busy.Contains(m) && !memo.Refused.Contains(m)
+        var minds = LastResort(ThinkingMinds).Where(m => !IsBroken(m) && !busy.Contains(m) && !memo.Refused.Contains(m)
                                           && (fresh || memo.Shown.Count == 0 || memo.Shown.Contains(m) || Steers(m))).ToList();
         var wills = minds.Where(Steers).ToList();
         var general = minds.Where(m => !Steers(m)).ToList();
@@ -493,7 +511,7 @@ public partial class NarrativeController
     /// </summary>
     private List<ModusMentis> RankMeans(VerbAction act, ModusMentis thinker, Area where, AspectProfile about)
     {
-        var pool = MindRules.MeansPool(act, ActionMinds);
+        var pool = MindRules.MeansPool(act, MeansCandidates);
         var wanted = Config.Debug.MeansOnly;
         // A will with the Action function carries out what it wants itself, whatever a pin says.
         bool ownGoal = Steers(thinker) && WillPriority.ActsItself(thinker)
