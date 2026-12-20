@@ -120,6 +120,34 @@ lines.
 
 Rules, in order of how often they are broken:
 
+- **Simple enough for someone who has not played in a month. Players have reported that past
+  changelogs were hard to understand, so this rule comes first.** Write for a reader who skims, may
+  not be a native English speaker, and does not know how the game works inside. Concretely:
+  - **Short sentences, everyday words.** One idea per sentence, ideally under about 20 words. Prefer
+    "now", "no longer", "you can", "is shown". No semicolons, no "the latter", no stacked clauses.
+  - **Say what the player notices, not how it works.** "People now talk out loud" beats "lines are
+    voiced a clause at a time as the model streams". Mechanism belongs in the commit, not here.
+  - **Game jargon only where the player sees the word on screen**, and then gloss it on first use if
+    it is not obvious: "noetic points (what thinking costs)", "a will (something your character
+    wants)". A term the player never reads in the interface — means, implement, element, tip, tray,
+    pairing, fit, course, card, node — is replaced by a plain word ("tool", "thing", "the map").
+  - **Start each line with the thing that changed**, so a skimmer reading only the first three words
+    knows what the line is about: "Trading: …", "Portraits: …", "Map: …".
+  - **No dense lines.** If a line needs two "and"s or a number list to say its piece, split it in two
+    or drop the lesser half. Detail that matters to a rule keeps its number; detail that only
+    describes the implementation goes.
+  - **The overview is the simplest part of the file**: three short sentences a newcomer could follow,
+    naming the two or three biggest things.
+
+  Re-read the finished file as that skimmer before sending it: any line you would have to read twice
+  gets rewritten.
+
+  | too hard | simple |
+  |---|---|
+  | "A means asked to do work that needs a tool now refuses first, and the tools you carry are offered from that refusal." | "Tools: when a job needs a tool, you are told so first, then offered the tools you carry." |
+  | "A will is offered in one place only, at the start of its shortest course." | "Wishes (wills) are now offered in one place only: the nearest spot where you can act on them." |
+  | "Areas are either visited or unknown. A walk behind someone only visits where it ends, and LEAVE only goes through areas you stood in." | "Map: following someone only marks the place you end up as visited. LEAVE only walks back through places you have actually been." |
+
 - **Plain, not literary. This is the rule that gets broken.** The changelog is a list of changes, and
   a reader must be able to tell what each line *is* on one pass — a feature, a fix, what it affects.
   The game's prose voice belongs in the game and in the Volume subtitle; it does not belong here.
@@ -144,9 +172,10 @@ Rules, in order of how often they are broken:
 - **Player-facing voice.** Say what the player can now do, see or expect. No type names, no file
   paths, no `--flags`, no commit shas. "A wound can now disable a modus mentis outright" — not
   "`GetMaxLevelForModusMentis` contributes −2 for a High-handicap wound".
-- **Use the game's own vocabulary**: modus mentis / modi mentis, humors, organs, areas, verbs as the
-  game words them. That is the *nouns* only — borrowing the game's terms is not licence to borrow its
-  register. The same discipline the `manual` skill applies.
+- **Use the game's own vocabulary for what the interface names**: modus mentis / modi mentis, humors,
+  organs, areas, verbs as the game words them — and nothing beyond what a player reads on screen (see
+  the first rule). That is the *nouns* only — borrowing the game's terms is not licence to borrow its
+  register.
 - **Internal work is one line or none.** Packaging, audits, test scripts, refactors and CLI plumbing
   changed nothing a player meets. Fold them into a single "Internal" line at the end, or leave them
   out. Do not pad the file with them.

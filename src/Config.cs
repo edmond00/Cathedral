@@ -655,8 +655,8 @@ public static class Config
             "Proscribed Palimpsest";
 #endif
 
-        public const string Chapter = "Volume 8";
-        public const string ChapterSubtitle = "About Cogitographia";
+        public const string Chapter = "Volume 9";
+        public const string ChapterSubtitle = "Of Golden Pigment in the Skin";
     }
 
     /// <summary>
@@ -1734,6 +1734,13 @@ public static class Config
 
         /// <summary>How long the voices are quiet before the music comes back up: two lines said one after another keep it down.</summary>
         public const double DuckHoldSeconds = 0.8;
+
+        /// <summary>
+        /// The music's volume while the menu is open over a run (the pause menu, Settings, the
+        /// protagonist's tabs), against what the player set it to: the piece goes on, quieter, and
+        /// comes back up as the phase resumes.
+        /// </summary>
+        public const float MenuDuck = 0.4f;
 
         /// <summary>
         /// How much of a person's mood is heard when what they say is read aloud (<c>NpcVoices</c>), 0
