@@ -1934,8 +1934,13 @@ public static class Config
         /// </summary>
         private const string ShortTextClause = "Write a short text: one to three sentences at most.";
 
-        /// <summary>Grounding clause appended after the length clause; keeps the rewrite faithful.</summary>
-        private const string GroundingClause = "Keep every literal fact from the given information and invent no new facts, names, objects or events.";
+        /// <summary>
+        /// Grounding clause, the first of the answer instruction: keeps the rewrite faithful, and asks
+        /// for words a reader can picture. The second half is for the current model, which follows a
+        /// persona's taste for haze to the letter: the childhood's memories came back as "a ripple of
+        /// mirth echoing from where the beasts were kept" for "the laugh of my father at the stable".
+        /// </summary>
+        private const string GroundingClause = "Keep every fact and name it gives and add none; say it plainly enough to be pictured at once.";
 
         /// <summary>
         /// Fallback styling clause used when no per-modusMentis <c>StyleInstruction</c> is supplied
@@ -1987,12 +1992,11 @@ public static class Config
             string character = personaReminder2 != null ? $"Stay in the character of {personaReminder2}." : "Stay in character.";
             var parts = new[]
             {
-                includeLengthClause ? OneSentenceClause : null,
                 GroundingClause,
                 style,
-                // The kinds that drop the one-sentence clause still get a ceiling, right before the
-                // closing character reminder.
-                includeLengthClause ? null : ShortTextClause,
+                // The length clause stands right before the closing character reminder: a one-sentence
+                // kind (action, emotion) gets the one-sentence clause, the others a ceiling of three.
+                includeLengthClause ? OneSentenceClause : ShortTextClause,
                 character,
                 SettingReminder,
             };

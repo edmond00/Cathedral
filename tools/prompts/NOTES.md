@@ -678,6 +678,54 @@ fresh set to mean anything. Falling back to the neutral line on a hit would be i
   reversed ("I faltered in his grasp" taming), the act replaced ("I labored in the fields" stalking),
   and stealth's floorboards in half its rewrites.
 
+## Shorter for Gemma (December 2026)
+
+The model became Gemma 4 E4B. It follows instructions far more literally than Qwen2.5-3B, and two
+things followed from that.
+
+**The childhood lost its memories.** The childhood mind's persona asks for images "vague,
+impressionistic, not yet resolved into names or places" and to "describe the attempt rather than its
+conclusion". Qwen mostly paraphrased; Gemma obeys, and does so even in the outcome, where the memory
+is what has to be said: "the laugh of my father at the stable" came back as "a ripple of mirth
+echoing from where the beasts were kept", the lullaby sung by a mother at a castle as "that turning,
+quiet song, sung by her, in that room within the stone walls". The haze before the act is wanted;
+the developer asked for the memory that comes back to be clear. One sentence was added to the
+persona: "But once a memory has come back to you, the haze lifts: say plainly what it was, who was
+there and where, with the very words you were given." Over 20 outcomes built from the catalogue,
+two seeds, the share of the memory's content words kept went 18% → 51%, and 82% with the short
+request below (74% with its final length clause, one seed); every memory was readable.
+
+**The request was long for the time it costs.** Gemma reads ~9.5 ms a token on four CPU cores before
+the first word, and the persona's system prompt is cached, so the user message is what the player
+waits for. It said "re-express … in your own voice" twice and explained the "I" at length. It is now:
+
+    Say this in your own voice: "<sentence>"
+
+    The "I" is you.[ <other person note>][ <instruction>] Keep every fact and name it gives and add
+    none; say it plainly enough to be pictured at once. Your way of seeing: <style> <length clause>
+    Stay in the character of <reminder2>. <setting reminder>
+
+210 → 167 tokens on average, about 0.4 s less before the first word on that CPU. Measured on 68
+fresh corpus cases (cases.jsonl, own and swapped personas), two seeds, 136 pairs scored blind by
+a separate reader for fidelity, clarity and voice (scripts and scores were in the session's
+scratchpad, `crv.py`, `big.py`, `blind*_scores.json`):
+
+| round | preferred | fidelity | clarity | meaning broken | over the length limit |
+|---|---|---|---|---|---|
+| first short draft vs now | 67 vs 52 | 1.42 vs 1.37 | 1.68 vs 1.66 | 5% vs 4% | 21% vs 4% |
+| as shipped vs now | 63 vs 57 | 1.43 vs 1.39 | 1.66 = 1.66 | 7% vs 3% | 5% vs 4% |
+
+What the first draft lost was put back: the length clauses in their old words ("One to three short
+sentences" let 45% of observations run long; "Write a short text: one to three sentences at most"
+3%), and the long instructions for Reasoning and Action (with a one-line instruction, thoughts lost
+their meaning in 8% against 0%). Outcomes and emotions are better short (preferred 14–9 and 7–4).
+**The cost to know about**: in the shipped round, of the meanings broken, five were the short
+request's alone against one of the old's — a thought turned into its refusal ("…but no", twice on
+one malformed line), an emotion that dropped its feeling, an outcome that dropped its lesson, and a
+peat cut given "the knuckles of the man who stacked them" by a mind whose style catalogues bodies.
+The old "Re-express this perception …, keeping the same meaning" seems to have held an observation to
+its object against such a style. The developer chose the speed knowing this.
+
 ## To check by hand on Windows
 
 1. Play an outcome that teaches something new and read the narration: the lesson now comes in its own
