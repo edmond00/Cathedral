@@ -19,7 +19,10 @@ public partial class NarrativeController
     // The pointer, and what it is over.
     private int _lastMouseX, _lastMouseY;
     private MapSymbol? _hovered;
-    private bool _mapLabelShown;
+    // True at the start: the popup is shared with whatever drew before this controller (the
+    // childhood's, before the get-up's), and its last label stood under the pointer until another
+    // symbol was hovered. The first frame clears it.
+    private bool _mapLabelShown = true;
 
     // Buttons of the boxes drawn over the map, as last rendered (Width 0: not shown this frame).
     private (int X, int Y, int Width) _previewContinueRegion;
@@ -233,7 +236,7 @@ public partial class NarrativeController
 
         if (_result != null)
         {
-            _resultContinueRegion = _ui.RenderResultBox(_result.Succeeded, _result.Title, _result.Act, _result.Chips, _resultContinueHovered);
+            _resultContinueRegion = _ui.RenderResultBox(_result.Succeeded, _result.Title, _result.Chips, _resultContinueHovered);
             _ui.RenderStatusBar("Click Continue");
             return;
         }
@@ -780,7 +783,9 @@ public partial class NarrativeController
         using var reading = ReadFrame();
         var label = Busy ? null
                   : _map.LabelAt(_lastMouseX, _lastMouseY, tag => LabelFor((MapSymbol)tag),
-                                 card => CanWalkTo(card) ? new($"walk to {NeutralNarration.AreaPhrase(card.DisplayName)}", true) : null);
+                                 card => CanWalkTo(card) ? new($"walk to {NeutralNarration.AreaPhrase(card.DisplayName)}", true) : null,
+                                 // A memory is no place: its card has no name, ground or "you are here" to give.
+                                 cardLabels: !Remembering);
         if (label == null && !_mapLabelShown) return;
         LocationMap.ShowLabel(_popup, label);
         _mapLabelShown = label != null;

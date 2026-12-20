@@ -180,19 +180,19 @@ public class NarrativeUI : TerminalPanelUI
 
     /// <summary>
     /// The box an act's result is read in, centred over the darkened map: its <paramref name="title"/>
-    /// on its border (SUCCESS or FAILURE for an act), the act, then what it came to — one line each, marked and inked by whether it is a
-    /// gain, a loss or neither — and a CONTINUE. Returns the button's region.
+    /// on its border (SUCCESS or FAILURE for an act), then what it came to — one line each, marked and
+    /// inked by whether it is a gain, a loss or neither — and a CONTINUE. The act itself is not
+    /// repeated: its account was just read in the preview box. Returns the button's region.
     /// </summary>
-    public (int X, int Y, int Width) RenderResultBox(bool succeeded, string title, string act, IReadOnlyList<Outcome> chips, bool continueHovered)
+    public (int X, int Y, int Width) RenderResultBox(bool succeeded, string title, IReadOnlyList<Outcome> chips, bool continueHovered)
     {
         DimContent();
         // As wide as its longest line asks, within the panel.
-        int longest = Math.Max(act.Length, chips.Count == 0 ? 0 : chips.Max(c => c.Text.Length) + 2);
+        int longest = chips.Count == 0 ? 0 : chips.Max(c => c.Text.Length) + 2;
         int width = Math.Clamp(longest + 8, Math.Max(40, _layout.CONTENT_WIDTH / 2), _layout.CONTENT_WIDTH - 2);
         int inner = width - 8;
-        var actLines = act.Length > 0 ? WrapText(act, inner) : new List<string>();
-        // Border, blank, the act and a blank under it, the chips, blank, the button, blank, border.
-        int height = (actLines.Count > 0 ? actLines.Count + 1 : 0) + chips.Count + 6;
+        // Border, blank, the chips, blank, the button, blank, border.
+        int height = chips.Count + 6;
         int x = (_layout.TERMINAL_WIDTH - width) / 2;
         int y = _layout.CONTENT_START_Y + (_layout.NARRATIVE_HEIGHT - height) / 2;
         var ground = Config.NarrativeUI.BackgroundColor;
@@ -202,11 +202,7 @@ public class NarrativeUI : TerminalPanelUI
         _terminal.DrawBox(x, y, width, height, BoxStyle.Single, succeeded ? Config.Colors.DarkYellow : Config.Colors.DarkPurple, ground);
         _terminal.Text(x + width / 2, y, $" {title} ", ink, ground, TextAlignment.Center);
 
-        int row = y + 2;
-        foreach (var line in actLines)
-            _terminal.Text(x + width / 2, row++, line, Config.Colors.LightGray85, ground, TextAlignment.Center);
-        if (actLines.Count > 0) row++;
-        DrawChips(chips, x + 4, row, inner);
+        DrawChips(chips, x + 4, y + 2, inner);
 
         const string button = "[ CONTINUE ]";
         int buttonX = x + (width - button.Length) / 2, buttonY = y + height - 2;

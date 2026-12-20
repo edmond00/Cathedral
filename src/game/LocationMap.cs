@@ -2324,10 +2324,11 @@ public sealed class LocationMap
     /// words, or null over bare canvas. An icon is the caller's to name (<paramref name="iconLabel"/>,
     /// handed its tag); the pad, a card and a line are named here. The narration tags the way out
     /// as a symbol of its own, so it names it too (LEAVE or RUNAWAY), and names a card a click
-    /// would walk to (<paramref name="areaLabel"/>, null for any other card).
+    /// would walk to (<paramref name="areaLabel"/>, null for any other card). With
+    /// <paramref name="cardLabels"/> off a card names nothing (the childhood's memory card).
     /// </summary>
     public HoverLabel? LabelAt(int x, int y, Func<object, HoverLabel?>? iconLabel = null,
-                               Func<Area, HoverLabel?>? areaLabel = null)
+                               Func<Area, HoverLabel?>? areaLabel = null, bool cardLabels = true)
     {
         switch (ArrowAt(x, y))
         {
@@ -2340,7 +2341,7 @@ public sealed class LocationMap
         var (left, top, w, h) = _shownAt;
         if (x < left || y < top || x >= left + w || y >= top + h) return null;
         if (IconAt(x, y) is { } tag) return iconLabel?.Invoke(tag);
-        if (AreaAt(x, y) is { } area) return areaLabel?.Invoke(area) ?? AreaLabel(area);
+        if (AreaAt(x, y) is { } area) return cardLabels ? areaLabel?.Invoke(area) ?? AreaLabel(area) : null;
         int cx = _viewX + x - left, cy = _viewY + y - top;
         if (cx < 0 || cy < 0 || cx >= _canvasW || cy >= _canvasH) return null;
         int c = cy * _canvasW + cx;

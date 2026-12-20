@@ -82,6 +82,8 @@ click means
 advance 12 180
 click act 0
 advance 20 180
+# The pointer rests on the memory card as the childhood ends, as a player's does on its CONTINUE.
+point card "A Memory"
 click continue
 advance 12 180
 
@@ -90,6 +92,10 @@ wait mode GetUp 60
 # Waking is a break in the music, as entering the childhood was: the get-up's own mood, sparse.
 expect-state music tracks=2 filter=None cold=0.60 fear=0.15 mystery=0.15
 advance 12 180
+# The label last drawn above the pointer in the childhood went with it: the popup is shared, and
+# the memory's card label used to stand wherever the pointer went until another symbol was hovered.
+inspect pointer-label
+expect-no-state pointer-label A Memory
 regions
 
 # The childhood went with the childhood. Under the tree nothing is observed yet: three things to

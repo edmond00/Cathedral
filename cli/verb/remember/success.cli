@@ -43,6 +43,12 @@ point observe "a scream"
 wait
 expect-state pointer-label ground=yellow text=observe · Childhood Reminescence
 
+# The card itself names nothing: a memory is no place, with no ground and no "you are here".
+point card "A Memory"
+wait
+inspect pointer-label
+expect-state pointer-label (empty)
+
 # --- a second fragment looked at and thought about, which will not be the one remembered ---
 click observe "a whisper" with childhood_reminescence
 advance 12 180

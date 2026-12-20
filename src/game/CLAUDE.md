@@ -1281,7 +1281,7 @@ A click on a waiting act carries it out. That needs the member *there*:
 standing elsewhere, they are walked to the element's area first (`WalkTo`, and the act is dropped if
 the walk is stopped), and `ActAsync` follows on arrival. It runs the coded rules, the evaluation, the dice, the outcome preview and `CommitOutcomeResult`, which
 applies the reports, hangs the outcome under its act and puts up the **result box** (`ActResult`):
-SUCCESS or FAILURE, the act, its chips, CONTINUE.
+SUCCESS or FAILURE, its chips, CONTINUE (the act is not repeated: its account was just read).
 
 **Every phase an act opens waits for that CONTINUE** (`ActResult.Then`): a fight, a conversation,
 the crafting menu, the next memory, the way lost. The next screen paints over the only account of
@@ -1971,6 +1971,9 @@ still names a fragment (`click observe "a scream"`), which pins that one observa
     node to its child tests which side it is on** (`(to - x) * step > 0`, never `x != to`): a child
     held behind its parent by that clamp made `LinkHalves` add cells for ever, and the anvil's
     result box took the game down at 7 GB (`cli/verb/use/`).
+  - **The card names nothing under the pointer** (`LocationMap.LabelAt`'s `cardLabels`, off while
+    `Remembering`): a memory is no place, and the card's label read "A Memory · public · you are
+    here". Its symbols keep their labels.
   - **The avatar stays on the middle of the screen** (`LocationMap.Pinned`): every render puts the
     card's middle, where the one remembering stands, on the terminal's middle cell, and the pad is
     neither drawn nor answered, nor do the arrow keys pan.
