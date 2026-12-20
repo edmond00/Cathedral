@@ -656,7 +656,7 @@ public partial class NarrativeController
             // A symbol says only the mind it would ask, known or not, in every phase: its glyph says
             // what kind of thing it is and what a click does — or the mind that turned from it, or
             // that there is none.
-            TraySymbol { Spent: true } tray => new($"refused · {tray.Mind?.DisplayName}", false),
+            TraySymbol { Spent: true } tray => new(By("refused", tray.Mind), false),
             TraySymbol { Mind: null }       => new(NoMindLooks, false),
             TraySymbol tray                 => new($"observe · {tray.Mind!.DisplayName}", enabled),
             // Nothing a container holds is named before it is looked at — a memory, a sensation,
@@ -683,7 +683,8 @@ public partial class NarrativeController
             RootSymbol root                 => new(Mind.FoldedAreas.Contains(root.Area.Id) ? "unfold all" : "fold all", enabled),
             // A node says what it is, never what it holds: an observed element is not named on the
             // tree (its knot on the frame names it) and an act's words are read in the reading box.
-            NodeSymbol { Node: var node }   => LabelOf(node) is { } said ? new(said, enabled) : null,
+            // Every node has a label, a record included.
+            NodeSymbol { Node: var node }   => new(LabelOf(node), enabled),
             // A knot on the frame names what was observed there; it lights that branch and answers no click.
             KnotSymbol knot                 => new(NameOf(knot.Root), false),
             _ => null,
@@ -710,27 +711,36 @@ public partial class NarrativeController
     private bool CanWalkTo(Area card)
         => card.Id != _pov.Where.Id && IsAreaKnown(card) && _frameConfrontation == null && _frameReach.ContainsKey(card.Id);
 
-    private string? LabelOf(ThoughtNode node) => node.Kind switch
+    /// <summary>
+    /// A node's label: a word for what it is, then the mind behind it where there is one. Every
+    /// node has one, a record included (a bygone fragment, a lapsed act): never its name or its
+    /// words, which the knot and the reading box give.
+    /// </summary>
+    private string LabelOf(ThoughtNode node) => node.Kind switch
     {
-        ThoughtNodeKind.Element => null,
+        ThoughtNodeKind.Element => By("observed", node.Mind),
         // An act says what it is now, then the mind that carries it out.
-        ThoughtNodeKind.Act     => (node.State switch
+        ThoughtNodeKind.Act     => By(node.State switch
         {
             ActState.Waiting    => node.Action!.NeedsTool ? "needs an implement" : "act",
             ActState.Done       => "done",
             ActState.Refused    => "refused",
             _                   => "no longer possible",
-        }) is var state && node.Mind is { } actor ? $"{state} · {actor.DisplayName}" : state,
-        ThoughtNodeKind.Thought => $"a thought · {node.Mind?.DisplayName}",
-        ThoughtNodeKind.Refusal => $"a refusal · {node.Mind?.DisplayName}",
+        }, node.Mind),
+        ThoughtNodeKind.Thought => By("a thought", node.Mind),
+        ThoughtNodeKind.Refusal => By("a refusal", node.Mind),
         ThoughtNodeKind.Success => "it worked",
         ThoughtNodeKind.Failure => "it failed",
-        ThoughtNodeKind.Emotion => $"felt · {node.Mind?.DisplayName}",
+        ThoughtNodeKind.Emotion => By("felt", node.Mind),
         ThoughtNodeKind.Speech  => $"said {node.Note}",
         ThoughtNodeKind.Dialogue when node.Dialogue is { } talk
                                 => $"talked with {NpcLabelResolver.ShortLabel(talk.Npc, _active)} · {talk.EndingWord}",
-        _ => null,
+        ThoughtNodeKind.Dialogue => "a conversation",
+        _ => "a thought",
     };
+
+    /// <summary>"word · Mind", or the word alone when no mind is behind it.</summary>
+    private static string By(string word, ModusMentis? mind) => mind != null ? $"{word} · {mind.DisplayName}" : word;
 
     /// <summary>
     /// The text a node is read from again, with the mind that wrote it and its level; null for a

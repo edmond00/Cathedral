@@ -91,6 +91,9 @@ expect-no-state trees element a scream kind=thing area=A Memory observer=childho
 point node "a whisper"
 wait
 expect-state map map lit spots=0
+# ...and still says what it is, as every symbol does: what observed it, never its name.
+inspect pointer-label
+expect-state pointer-label ground=grey text=observed · Childhood Reminescence
 point node "a scream"
 wait
 expect-no-state map map lit spots=0

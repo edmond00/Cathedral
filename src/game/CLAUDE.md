@@ -1095,7 +1095,8 @@ described in places below; their layout engine is the same, turned upward.
   Hunt`, which crowded the label); a `?`: `think · Mind`; a `⟐`: `means · Mind`; a speech:
   `speak to Listener · Mind`; an implement: the item's name; a refused symbol: `refused · Mind`;
   the root: `fold all` / `unfold all`; the eye: `look again`. **A node of the tree says what it is,
-  never what it holds**: an observed element has no label (its knot on the frame names it); an act
+  never what it holds**, and every node has one, a record included: an observed element is
+  `observed · Mind`, never its name (its knot on the frame names it); an act
   says its state and the mind that carries it out (`ThoughtNode.Mind`, the action's
   `ChainModusMentis`) — `act · Mind`, `needs an implement · Mind`, `done · Mind`, `refused · Mind`,
   `no longer possible · Mind` — never its words, which are read in the reading box at the bottom;
