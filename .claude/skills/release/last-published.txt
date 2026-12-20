@@ -14,4 +14,4 @@
 # Nothing in the working tree can confirm that and dist/ cannot be used to try - see
 # "Hotfixes" in SKILL.md.
 
-34db71045aea4f345942b43d80f2a63195c19bf9 2026-12-20 Volume 9 - Of Golden Pigment in the Skin
+b5e056b0f53075fc3c1b583e084c115be9e7b47e 2026-12-20 Volume 9 - Of Golden Pigment in the Skin
