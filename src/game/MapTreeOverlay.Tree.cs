@@ -244,7 +244,7 @@ public sealed partial class MapTreeOverlay
             items.Add(way.Root!);
         }
         items.AddRange(card.Strays);
-        foreach (var way in ways.Where(x => x.Root is not { Folded: true })) items.AddRange(way.Strays);
+        foreach (var way in ways) items.AddRange(way.Strays);
         if (items.Count == 0) return new List<Spot>();
 
         // The branches leave the trunk above the card: it stands a row clear of the frame first,

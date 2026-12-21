@@ -17,11 +17,14 @@ public static partial class Frames
     /// <summary>Whether a frame is a thing that holds the symbol (and is named by hand) rather than a mood (and is drafted).</summary>
     public static bool IsConcrete(Frame f) => f >= Frame.Plinth;
 
+    /// <summary>Whether a frame is only ever named by hand, though it holds no thing: never drafted, never a fallback.</summary>
+    public static bool IsNamedOnly(Frame f) => IsConcrete(f) || f == Frame.Notebook;
+
     /// <summary>How many looks a frame has: the look drawn is the mind's own unless one is asked for (Draw's look).</summary>
     public static int Looks(Frame f) => f switch
     {
         Frame.Emblem => 6, Frame.Lancet => 4, Frame.Folio => 4, Frame.Tunnel => 4, Frame.Inkblot => 2, Frame.Aura => 3,
-        Frame.Pyre => 4, Frame.Shadow => 4, Frame.Plinth => 4, Frame.Vessel => 4, Frame.Hands => 3, Frame.Chains => 4,
+        Frame.Pyre => 4, Frame.Shadow => 4, Frame.Notebook => 2, Frame.Plinth => 4, Frame.Vessel => 4, Frame.Hands => 3, Frame.Chains => 4,
         Frame.Fangs => 3, Frame.Lightning => 3, Frame.Flower => 4, Frame.Web => 3, Frame.Door => 5, Frame.Leaves => 4,
         Frame.Roots => 3, Frame.Sea => 4, Frame.Anvil => 3,
         _ => 1,

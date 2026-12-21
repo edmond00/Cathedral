@@ -245,8 +245,7 @@ public sealed class MapFrame
 /// are drawn first and the last row says how many finished ones are not shown.</para>
 ///
 /// <para><b>Over the lines.</b> A tree crosses the map's lines only at right angles and never runs
-/// along one; where a branch crosses a line the branch is drawn over it, the line broken for that cell. An element the player folded away (<see cref="ThoughtNode.Folded"/>)
-/// is drawn alone, with a mark that there is more.</para>
+/// along one; where a branch crosses a line the branch is drawn over it, the line broken for that cell.</para>
 /// </summary>
 public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
 {
@@ -580,8 +579,6 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
     private List<object> Hanging(ThoughtNode node)
     {
         var items = new List<object>();
-        // Folded away: the element alone, whatever it holds and whatever was made of it.
-        if (node.Folded) return items;
         var shelf = new List<MapSymbol>();
         switch (node.Kind)
         {
@@ -738,10 +735,6 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         _symbolCells.Add((x, y));
         Took(x, y);
     }
-
-    /// <summary>The mark beside a folded element: there is more under it, and it is part of the same click.</summary>
-    private void FoldMark(LocationMap.MapCanvas canvas, ThoughtNode node, int x, int y)
-        => Symbol(canvas, x, y, Config.Symbols.MapFolded, Config.Colors.BrightYellow, new NodeSymbol(node));
 
     // ── Strokes ──────────────────────────────────────────────────────────────
     //

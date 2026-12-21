@@ -253,8 +253,8 @@ public partial class NarrativeController
 
     /// <summary>
     /// REMEMBER: never fails, never costs, never asks the critic. Like any other act its account is
-    /// written by the acting modus mentis — the reminescence's own — so the memory is told in the
-    /// character's voice.
+    /// written by the acting modus mentis — the reminescence's own only while no other mind acts
+    /// (<see cref="LastResort"/>) — so the memory is told in the voice of the mind reaching for it.
     /// </summary>
     private async Task RememberAsync(ThoughtNode actNode)
     {

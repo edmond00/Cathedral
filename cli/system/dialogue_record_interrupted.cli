@@ -35,9 +35,10 @@ advance 20 180
 click button
 wait mode LocationInteraction 60
 
-# The result box: its own title, what was done, and — when the walking away cost standing — the chip.
+# The result box: its own title and — when the walking away cost standing — the chip. What was done
+# is not repeated in it.
 expect INTERRUPTED
-expect I walked away from
+expect-not I walked away from
 click continue
 # The screen is read as drawn: a frame for the box to be gone from it.
 wait

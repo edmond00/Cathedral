@@ -1075,10 +1075,9 @@ public sealed class CliDriver
 
         switch (a[0].ToLowerInvariant())
         {
-            case "observe" or "think" or "speak" or "means" or "act" or "tool" or "member" or "fold" or "root":
+            case "observe" or "think" or "speak" or "means" or "act" or "tool" or "member" or "root":
             {
                 // A symbol of the location map, by what it stands for:
-                //   click fold <name>                     fold an observed element's tree away, or unfold it
                 //   click root <area>                     fold the whole tree under an area's card away, or unfold it
                 //   click observe person [in <area>]     the first anonymous symbol of a kind
                 //   click observe <name> [in <area>]     an element remembered, or disclosed by a container
@@ -1507,7 +1506,7 @@ public sealed class CliDriver
         // A symbol of the narration's map, named as `click` names it: the pointer is put on it and
         // nothing is pressed, which is how its label, its text and its line are read.
         // `dialogue` is pointed at and never clicked: a conversation held is a record to read.
-        if (a.Length >= 1 && a[0].ToLowerInvariant() is "observe" or "think" or "speak" or "means" or "act" or "tool" or "member" or "fold" or "root" or "dialogue" or "knot" or "node")
+        if (a.Length >= 1 && a[0].ToLowerInvariant() is "observe" or "think" or "speak" or "means" or "act" or "tool" or "member" or "root" or "dialogue" or "knot" or "node")
         {
             if (FindSymbol(a) is not { } found) return;
             if (found.Narration.CliSymbolCell(found.Symbol) is not { } cell)

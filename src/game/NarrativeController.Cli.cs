@@ -70,12 +70,10 @@ public partial class NarrativeController
         if (AreaRoots)
             foreach (var card in frame.Cards.Where(c => c.Roots.Count + c.Strays.Count > 0))
                 lines.Add($"click root \"{card.Area.DisplayName}\"{(Mind.FoldedAreas.Contains(card.Area.Id) ? " (folded)" : "")}");
-        // What an element folded away holds and offers is not drawn, and is not listed.
+        // What a tree folded away holds and offers is not drawn, and is not listed.
         foreach (var element in Mind.ElementNodes.Where(n => Locate(n) != null && !FoldedAway(n)))
         {
-            lines.Add($"element \"{HandleOf(element)}\" in \"{Locate(element)!.Value.Where.DisplayName}\"{(element.Folded ? " (folded)" : "")}");
-            if (CanFold(element)) lines.Add($"click fold \"{HandleOf(element)}\"{On(new NodeSymbol(element))}");
-            if (element.Folded) continue;
+            lines.Add($"element \"{HandleOf(element)}\" in \"{Locate(element)!.Value.Where.DisplayName}\"");
             // What it holds is anonymous on the screen and listed by name here: a script may name one.
             var parts = ContentsOf(element);
             for (int i = 0; i < parts.Count; i++)
@@ -252,7 +250,7 @@ public partial class NarrativeController
                 if (named.Count > 0) return (new WaySymbol(named[0].Key), null);
                 // What a container holds is anonymous on the screen; a script may name one, a
                 // recording may not.
-                var contents = Mind.ElementNodes.Where(n => !FoldedAway(n, self: true))
+                var contents = Mind.ElementNodes.Where(n => !FoldedAway(n))
                                    .SelectMany(n => ContentsOf(n).Select((p, i) => Tuple.Create(n, p, i)));
                 if (Best(contents, c => MatchRank(NamesOf(c.Item2), name)) is { } content)
                     return playerOnly ? (null, $"'{name}' is not known yet — name what holds it (\"{HandleOf(content.Item1)}\")")
@@ -363,11 +361,6 @@ public partial class NarrativeController
                                 n => n.Kind == ThoughtNodeKind.Act ? MatchRank(new[] { n.Action!.ActionText, n.Action.Verb.VerbId }, name)
                                                                    : MatchRank(NamesOf(n), name));
                 return node != null ? (new NodeSymbol(node), null) : (null, $"no node named '{name}'");
-            }
-            case "fold":
-            {
-                var element = Best(Mind.ElementNodes.Where(n => Locate(n) != null && !FoldedAway(n)), n => MatchRank(NamesOf(n), name));
-                return element != null ? (new NodeSymbol(element), null) : (null, $"no observed element named '{name}'");
             }
             case "dialogue":
             {
@@ -867,7 +860,6 @@ public partial class NarrativeController
                         var at = Locate(node);
                         outp.Add($"tree {pad}element \"{HandleOf(node)}\" kind={ElementKinds.Word(KindOf(node))} "
                                + $"area=\"{at?.Where.DisplayName ?? "-"}\" observer={node.Mind?.ModusMentisId ?? "none"}"
-                               + (node.Folded ? " folded=yes" : "")
                                + (depth == 0 && AreaFolded(node) ? " area_folded=yes" : ""));
                         break;
                     case ThoughtNodeKind.Act:

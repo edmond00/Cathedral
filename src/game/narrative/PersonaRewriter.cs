@@ -379,15 +379,21 @@ public class PersonaRewriter
 
     // ── Prompt construction ────────────────────────────────────────────────────
 
+    /// <summary>
+    /// The request for a first-person narration kind: the sentence, then one paragraph of what to keep
+    /// and how to say it. Written short for the current model, which reads ~9 ms a token on four cores
+    /// before it writes the first word: it used to say "re-express … in your own voice" twice and
+    /// explain the "I" at length, about 210 tokens; it is about 167 (tools/prompts/NOTES.md, "Shorter
+    /// for Gemma"). What did not survive being shortened was put back: the long instruction for a
+    /// thought and an act (both drifted from what was meant without it) and the length clauses.
+    /// </summary>
     private static string BuildPrompt(string neutralText, string instruction, string footer, string? observedOther = null)
     {
-        string other = string.IsNullOrWhiteSpace(observedOther) ? "" : "\n\n" + OtherPersonNote(observedOther);
-        return $@"Re-express the following sentence in your own voice: ""{neutralText}""
+        string other = string.IsNullOrWhiteSpace(observedOther) ? "" : " " + OtherPersonNote(observedOther);
+        string what = string.IsNullOrEmpty(instruction) ? "" : " " + instruction;
+        return $@"Say this in your own voice: ""{neutralText}""
 
-This sentence is written in the first person, and that ""I"" is you — it describes your own perception, thought or action, not anyone else's.{other}
-
-{instruction}
-{footer}";
+The ""I"" is you.{other}{what} {footer}";
     }
 
     /// <summary>
@@ -486,21 +492,23 @@ The line to say in your own words:
 
     private static string InstructionFor(NarrationKind kind) => kind switch
     {
-        NarrationKind.Observation =>
-            "Re-express this perception in your own voice, keeping the same meaning.",
+        // A perception needs nothing beyond the request itself.
+        NarrationKind.Observation => "",
         NarrationKind.Reasoning =>
             "Re-express this as your own inner thought — your intent, what draws you, and how you mean to proceed — while keeping the same meaning.",
         NarrationKind.Action =>
             "Re-express this intended action in your own voice, concretely and naturally. The action you intend and its target are literal facts that must be preserved exactly: state plainly what you will do, never drop, blur, or replace the action itself — restyle only how it is told, not what is done.",
         NarrationKind.Outcome =>
-            "Re-express this result in your own voice — what happens and how it feels to you — while keeping the same meaning and whether it succeeded or failed.",
+            "Keep what happened, and whether it succeeded or failed.",
         // The neutral line is already <what happened> + <what it feels like>, and the second half is
         // the humor's own FeelsLike sentence. So the instruction insists on the feeling being KEPT
         // rather than restated: a persona given "it makes me feel ashamed" and told only to re-express
         // reliably talks itself out of the shame, because every persona prompt in the catalogue is
         // written to flatter its own disposition. The emotion is the fact here; the act is context.
+        // Shortened with the request: blind, the short one kept the feeling as often (10 replies
+        // preferred against 2, then 7 against 4).
         NarrationKind.Emotion =>
-            "Re-express this in your own voice as the feeling it left in you. The stated feeling is a fact and must survive: do not soften it, argue with it, or replace it with a more flattering one. What happened is only the occasion — dwell on the feeling itself.",
+            "Keep the feeling it names: do not soften it or put another in its place.",
         // Speaking and DialogueReplica never reach here: a spoken kind's whole prompt is built by
         // BuildSpokenPrompt, which states the task itself rather than appending an instruction line.
         _ => "Re-express this in your own voice, keeping the same meaning.",

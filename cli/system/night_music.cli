@@ -15,10 +15,11 @@ wait mode LocationInteraction 60
 expect-state where "period=Night"
 expect-state music festivity=0.00 night=yes
 
-# The pause menu gives the night back, not the day.
+# The pause menu keeps the night playing, lowered, and gives it back, not the day.
 pause
 wait mode MainMenu 20
-expect-state music night=no
+expect-state music night=yes
+expect-state music menu-duck=yes
 click menu Continue
 wait mode LocationInteraction 30
 expect-state music night=yes

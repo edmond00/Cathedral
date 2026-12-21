@@ -1089,12 +1089,18 @@ described in places below; their layout engine is the same, turned upward.
   knot, and a way's line. The knot is inverted and ticks as it is pointed at, names what was
   observed ("the test rack", on the grey ground) and answers no click. `point knot <name>`;
   `inspect map` reads `map lit spots=<n>`. `cli/system/tree_knot_hover.cli`.
-- **The labels are short, in every phase** (`LabelFor`): a symbol says the mind it would ask and no
-  more — its glyph says what a click does. A thing or a way, known or not: `Hunt` (a
-  known one used to add its name, `the cart · Hunt`, which crowded the label); a `?` or `⟐`: the mind; a speech: `Mind · to Listener`; an implement: the item's
-  name; a refused symbol: `Mind · refused`; the root: `fold all` / `unfold all`; the eye:
-  `look again`. The childhood labels the same way: the mind that remembers ("Childhood Reminescence")
-  and no more. The get-up labels the same way: it kept whole sentences (`observe · thing ·
+- **The labels are short, in every phase** (`LabelFor`): a word for what a click does or what the
+  node is, then the mind — **never a mind's name alone** (the developer's ask, December 2026). A
+  thing or a way, known or not: `observe · Hunt` (a known one used to add its name, `the cart ·
+  Hunt`, which crowded the label); a `?`: `think · Mind`; a `⟐`: `means · Mind`; a speech:
+  `speak to Listener · Mind`; an implement: the item's name; a refused symbol: `refused · Mind`;
+  the root: `fold all` / `unfold all`; the eye: `look again`. **A node of the tree says what it is,
+  never what it holds**, and every node has one, a record included: an observed element is
+  `observed · Mind`, never its name (its knot on the frame names it); an act
+  says its state and the mind that carries it out (`ThoughtNode.Mind`, the action's
+  `ChainModusMentis`) — `act · Mind`, `needs an implement · Mind`, `done · Mind`, `refused · Mind`,
+  `no longer possible · Mind` — never its words, which are read in the reading box at the bottom;
+  a `♥`: `felt · Mind`. The childhood labels the same way: `observe · Childhood Reminescence`. The get-up labels the same way: it kept whole sentences (`observe · thing ·
   Bushcraft`) to teach the clicks, and they read as noise beside every other screen.
 - **Every other card shows its tray and nothing else**, plain and dim (`_plain`, no lit ground).
   **Only the current area answers**: `IsEnabled(WaySymbol)` needs the way's end to be the member's
@@ -1168,26 +1174,18 @@ tree and left the line whole. The
 marks of the ground (`MapGround`, `MapCanvas.IsGround`) are not obstacles: a tree draws over them,
 and clears a cell of them round itself.
 
-**A click on an observed element folds its tree away, and another brings it back**
-(`ThoughtNode.Folded`, `CanFold`). Folded, the element is drawn alone with `…` beside it
-(`Config.Symbols.MapFolded`, the same symbol as the element for the pointer and the click) and takes
-one row, so folding is also how a crowded card is given room. It is the screen's and not the game's:
-nothing under the element is lost, lapsed or withdrawn, but none of it is drawn and none of it
-answers a click (`FoldedAway`, read first in `IsEnabled`; `CliActs` and `regions` leave it out). Any
-element node folds — a root, a way on its line, a container's content — once it has something under
-it; a folded one always unfolds. Because the click acts, such an element stands on the lit ground
-and its label says which ("the cart · fold"). Not in the two opening phases, whose screens teach one
-click each.
+**Only the avatar root folds; an observed element does not** (the developer's ask, December 2026).
+A click on an element node used to fold its own tree away, with `…` beside it and a label saying
+"the cart · fold". It was removed with `ThoughtNode.Folded`, `CanFold` and `click fold`: an element
+node answers no click, and is inverted under the pointer only for the text it has to read.
 
-**A refusal is folded with the tree it belongs to.** Two kinds used to stay out when a tree was
-folded, because they are kept beside the tree and not in it. A refusal to look at a **way**
-(`MemberMind.WayStrays`) hangs from the way's symbol next to its tree: `PaintWay` now leaves them
-out while the way's root is folded, and `CanFold` lets a way with nothing under it but such
-refusals fold. A refusal to look at a thing **known by name** stands alone on the card until the
-thing is observed (`Strays`, with the element in `MemberMind.StrayAbout`); `Root` then hangs it
-under the new element, so it is drawn, folded and read as part of it. A refusal about a *kind* of
-thing in an area is about no element and stays on the card, where the area's own root folds it.
-`cli/system/way_refused.cli`, `refusal_folds_with_element.cli`.
+**A refusal belongs to the tree it is about.** A refusal to look at a **way**
+(`MemberMind.WayStrays`) hangs from the way's symbol next to its tree. A refusal to look at a thing
+**known by name** stands alone on the card until the thing is observed (`Strays`, with the element
+in `MemberMind.StrayAbout`); `Root` then hangs it under the new element, so it is drawn and read as
+part of it. A refusal about a *kind* of thing in an area is about no element and stays on the card.
+Both are folded away with the rest by the avatar root. `cli/system/way_refused.cli`,
+`refusal_under_element.cli`.
 
 **An area's tree has a root of its own, and a click on it folds the whole tree** (now the avatar at
 the tree's foot, see "One tree is drawn" above; what follows describes the older `⨀`) (`RootSymbol`,
@@ -1283,7 +1281,7 @@ A click on a waiting act carries it out. That needs the member *there*:
 standing elsewhere, they are walked to the element's area first (`WalkTo`, and the act is dropped if
 the walk is stopped), and `ActAsync` follows on arrival. It runs the coded rules, the evaluation, the dice, the outcome preview and `CommitOutcomeResult`, which
 applies the reports, hangs the outcome under its act and puts up the **result box** (`ActResult`):
-SUCCESS or FAILURE, the act, its chips, CONTINUE.
+SUCCESS or FAILURE, its chips, CONTINUE (the act is not repeated: its account was just read).
 
 **Every phase an act opens waits for that CONTINUE** (`ActResult.Then`): a fight, a conversation,
 the crafting menu, the next memory, the way lost. The next screen paints over the only account of
@@ -1973,6 +1971,9 @@ still names a fragment (`click observe "a scream"`), which pins that one observa
     node to its child tests which side it is on** (`(to - x) * step > 0`, never `x != to`): a child
     held behind its parent by that clamp made `LinkHalves` add cells for ever, and the anvil's
     result box took the game down at 7 GB (`cli/verb/use/`).
+  - **The card names nothing under the pointer** (`LocationMap.LabelAt`'s `cardLabels`, off while
+    `Remembering`): a memory is no place, and the card's label read "A Memory · public · you are
+    here". Its symbols keep their labels.
   - **The avatar stays on the middle of the screen** (`LocationMap.Pinned`): every render puts the
     card's middle, where the one remembering stands, on the terminal's middle cell, and the pad is
     neither drawn nor answered, nor do the arrow keys pan.
@@ -2011,7 +2012,8 @@ still names a fragment (`click observe "a scream"`), which pins that one observa
     text are still read. `inspect trees` adds `bygone=yes`; `point node <name>` puts the pointer on
     any element or act of the trees, a record included.
   - **The labels are short, as in a visit** (`ShortLabels`, `ByLook`): a fragment, a `?` or a means
-    says only the mind that would answer, "Childhood Reminescence"; an act says its text.
+    says what a click does and the mind that would answer, "observe · Childhood Reminescence"; an act
+    says its state and its mind.
   - **A will is not asked here** (`Askable`, behind `ObservingMinds` / `ThinkingMinds`): a will
     looks and thinks toward what it wants in a place, and a memory is no place. The opening phases
     never refuse.
@@ -2020,9 +2022,14 @@ still names a fragment (`click observe "a scream"`), which pins that one observa
     `Transition` every other mode change gets. It is the first sight of the sky, the plain and the
     ordinary screen.
   - **Its mind has two versions, and the player meets one.** The childhood is played by
-    `ChildhoodReminescenceModusMentis` (`childhood_reminescence`), the only mind held then, with
+    `ChildhoodReminescenceModusMentis` (`childhood_reminescence`), the run's first mind, with
     rules that hold there alone: it observes, thinks and acts, and `ModusMentisRuleValidator` exempts
-    it from the thinking/action rule. When the childhood ends (or `--skip-childhood` simulates it),
+    it from the thinking/action rule. **It thinks and acts only as the last resort**
+    (`NarrativeController.LastResort`, the developer's ask, December 2026): the memories teach other
+    minds as they come back, and once one that thinks (or acts) is held and can be carried, it is
+    asked in the reminescence's place — the `?` of a fragment and the means beside a thought are
+    theirs, and REMEMBER is told in that means' voice. The reminescence keeps its ordinary place to
+    observe. It used to be the only means of REMEMBER whatever else was held. When the childhood ends (or `--skip-childhood` simulates it),
     `SwapReminescenceForChildhoodMemory` puts its second version in its place,
     `ChildhoodMemoryModusMentis` (`childhood_memory`): an observer only, a row of affinities of its
     own, a persona built from the childhood just lived, and its own id (a fresh LLM slot, saved as
@@ -2057,7 +2064,6 @@ skill for the whole of it):
 | `click tool [<item\|n>]` | reaches for an implement beside a waiting act, or growing from the refusal of an act that needs one (those first): the first, or the one named by item id |
 | `point dialogue <who\|last>` | puts the pointer on a conversation kept on the trees, by whom it was with (name, role or archetype id) or the latest: its replies, its ending and its chips are then on screen for `expect`. `inspect trees` prints `dialogue with=<archetype> ending=<word> replies=<n> chips=<n>`, `inspect texts` a `text dialogue reply "…"` and a `text dialogue chip "…"` line each |
 | `click root <area>` | the root symbol under an area's card: folds the whole of that area's tree away, or unfolds it. `regions` lists `click root "<area>"`, with `(folded)`; `inspect trees` says `area_folded=yes` on the elements under it |
-| `click fold <name>` | folds an observed element's tree away, or unfolds it. What is folded is not listed by `regions` and answers no click; `inspect trees` says `folded=yes` |
 | `click member <name>` / `click area <name>` / `click exit` | play another member; walk by known ways; LEAVE or RUNAWAY |
 | `click continue` | the dice's, the preview's or the result box's CONTINUE |
 | `inspect trees` / `texts` / `known` / `symbols` | the played member's trees node by node; what each node says; what the place remembers; what `regions` lists, for `expect-state symbols` |

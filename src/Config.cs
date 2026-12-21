@@ -655,8 +655,8 @@ public static class Config
             "Proscribed Palimpsest";
 #endif
 
-        public const string Chapter = "Volume 8";
-        public const string ChapterSubtitle = "About Cogitographia";
+        public const string Chapter = "Volume 9";
+        public const string ChapterSubtitle = "Of Golden Pigment in the Skin";
     }
 
     /// <summary>
@@ -1736,6 +1736,13 @@ public static class Config
         public const double DuckHoldSeconds = 0.8;
 
         /// <summary>
+        /// The music's volume while the menu is open over a run (the pause menu, Settings, the
+        /// protagonist's tabs), against what the player set it to: the piece goes on, quieter, and
+        /// comes back up as the phase resumes.
+        /// </summary>
+        public const float MenuDuck = 0.4f;
+
+        /// <summary>
         /// How much of a person's mood is heard when what they say is read aloud (<c>NpcVoices</c>), 0
         /// to 1: the pace, pauses, pitch and throat of the mood their traits stand them in, times its
         /// strength. Tried at 0.3, 0.6 and 0.9 on a proposals page; the developer chose 0.9, which cost
@@ -1934,8 +1941,13 @@ public static class Config
         /// </summary>
         private const string ShortTextClause = "Write a short text: one to three sentences at most.";
 
-        /// <summary>Grounding clause appended after the length clause; keeps the rewrite faithful.</summary>
-        private const string GroundingClause = "Keep every literal fact from the given information and invent no new facts, names, objects or events.";
+        /// <summary>
+        /// Grounding clause, the first of the answer instruction: keeps the rewrite faithful, and asks
+        /// for words a reader can picture. The second half is for the current model, which follows a
+        /// persona's taste for haze to the letter: the childhood's memories came back as "a ripple of
+        /// mirth echoing from where the beasts were kept" for "the laugh of my father at the stable".
+        /// </summary>
+        private const string GroundingClause = "Keep every fact and name it gives and add none; say it plainly enough to be pictured at once.";
 
         /// <summary>
         /// Fallback styling clause used when no per-modusMentis <c>StyleInstruction</c> is supplied
@@ -1987,12 +1999,11 @@ public static class Config
             string character = personaReminder2 != null ? $"Stay in the character of {personaReminder2}." : "Stay in character.";
             var parts = new[]
             {
-                includeLengthClause ? OneSentenceClause : null,
                 GroundingClause,
                 style,
-                // The kinds that drop the one-sentence clause still get a ceiling, right before the
-                // closing character reminder.
-                includeLengthClause ? null : ShortTextClause,
+                // The length clause stands right before the closing character reminder: a one-sentence
+                // kind (action, emotion) gets the one-sentence clause, the others a ceiling of three.
+                includeLengthClause ? OneSentenceClause : ShortTextClause,
                 character,
                 SettingReminder,
             };

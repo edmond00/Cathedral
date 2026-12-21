@@ -28,8 +28,7 @@ public sealed class MemberMind
 
     /// <summary>
     /// The areas whose whole tree the player has folded away: only the tree's root symbol is drawn
-    /// under those cards. The screen's and not the game's, like an element's own
-    /// <see cref="ThoughtNode.Folded"/>: nothing under it is lost or changed.
+    /// under those cards. The screen's and not the game's: nothing under it is lost or changed.
     /// </summary>
     public HashSet<System.Guid> FoldedAreas { get; } = new();
 

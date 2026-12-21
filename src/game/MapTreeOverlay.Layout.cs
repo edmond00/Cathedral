@@ -37,8 +37,7 @@ public sealed partial class MapTreeOverlay
         /// <summary>What its growth is kept under, from frame to frame, and what it grows after.</summary>
         public object Key = null!;
         public object? ParentKey;
-        public int Width => Item is List<MapSymbol> shelf ? 2 * shelf.Count - 1
-                          : Item is ThoughtNode { Folded: true } ? 2 : 1;
+        public int Width => Item is List<MapSymbol> shelf ? 2 * shelf.Count - 1 : 1;
         /// <summary>
         /// The half column its link climbs (or falls) from its parent's row, when it is not on that
         /// row: each child off a node has its own, those reaching furthest nearest the node, so every
@@ -696,7 +695,7 @@ public sealed partial class MapTreeOverlay
         {
             s.Said = said;
             s.Lit = lit;
-            if (!node.Folded) ReserveNote(s);
+            ReserveNote(s);
             return true;
         }
         int missed = 0;
@@ -748,7 +747,6 @@ public sealed partial class MapTreeOverlay
                     break;
                 case ThoughtNode node:
                     Symbol(canvas, s.X, s.Y, NodeGlyphOf(node), NodeInk(node, s.Live), new NodeSymbol(node));
-                    if (node.Folded) FoldMark(canvas, node, s.X + s.Dir, s.Y);
                     break;
                 case List<MapSymbol> shelf:
                     PaintShelf(canvas, shelf, s.X, s.Y, s.Dir);

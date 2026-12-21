@@ -220,8 +220,12 @@ voice's own level is `Config.Voice.BaseGain` times the Settings VOICE slider, wi
 - **Levels**: `levels.py --apply` twice after changing a voice; its targets are measured after
   `Synth.PreGain` (change one, move `SUSTAINED_DB`/`STRUCK_DB` with it, or every voice is
   silently re-levelled: it once pushed the mix up 2.7 dB).
-- **The pause menu borrows the music** and `ResumeFromMenu` gives it back; a mode resumed rather
-  than entered sets nothing itself.
+- **A menu over a run lowers the music and changes nothing else**: the pause menu, Settings and
+  the protagonist's tabs (S, A, I…) all keep the phase's piece playing at `Config.Voice.MenuDuck`
+  of the asked volume (`AmbianceEngine.SetMenuDucked`, set in `SetMode`; `inspect music`'s
+  `menu-duck=yes|no`). The pause menu used to stop it (no tracks) while the tabs kept it. Only the
+  menu of a process with no run plays its own (`SetMenuMusic`). `ResumeFromMenu` still hands back
+  what the menu took; a mode resumed rather than entered sets nothing itself.
 - **Wear** (`Effects.cs`, after the tape) is the soundtrack as a worn copy, to match the visuals:
   a third of the sample rate and 7 bits always, a converter filter at 8 kHz, and one short fault
   of the tape every 10–30 s (warble, skip, drag, ghost), starting and ending smoothly so none

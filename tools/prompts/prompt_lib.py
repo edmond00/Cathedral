@@ -124,6 +124,10 @@ def answer_instruction(T, reminder2, style, include_length=True, place=""):
     style_s = T["DefaultStyleInstruction"] if not (style and style.strip()) else \
         " ".join(x for x in [f"Your way of seeing: {style.strip()}", T["StyleIsNotSceneClause"]] if x)
     character = f"Stay in the character of {reminder2}." if reminder2 is not None else "Stay in character."
+    if "{what}" in T["BuildPrompt"]:      # the short request: grounding first, the length clause last but two
+        parts = [T["GroundingClause"], style_s, T["OneSentenceClause"] if include_length else T["ShortTextClause"],
+                 character, reminder(T, place)]
+        return " ".join(p for p in parts if p)
     parts = [T["OneSentenceClause"] if include_length else None, T["GroundingClause"], style_s,
              None if include_length else T["ShortTextClause"], character, reminder(T, place)]
     return " ".join(p for p in parts if p)
@@ -187,6 +191,11 @@ def build_prompt(T, r):
         return build_spoken(T, r["neutralText"], r.get("addressee"),
                             _fill(T["SpeakingSituation"], who=who), footer)
     other = r.get("observedOther") if kind == "Observation" else None
+    if "{what}" in T["BuildPrompt"]:      # the short request (PersonaRewriter.BuildPrompt since the Gemma pass)
+        other_s = "" if not (other and other.strip()) else " " + other_person_note(T, other)
+        instr = T["Instruction." + kind]
+        return _fill(T["BuildPrompt"], neutralText=r["neutralText"], other=other_s,
+                     what=(" " + instr) if instr else "", footer=footer)
     other_s = "" if not (other and other.strip()) else "\n\n" + other_person_note(T, other)
     return _fill(T["BuildPrompt"], neutralText=r["neutralText"], other=other_s,
                  instruction=T["Instruction." + kind], footer=footer)

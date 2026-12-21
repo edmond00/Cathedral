@@ -20,6 +20,9 @@ public enum Hue { Grey, Gold, Purple }
 /// <item><b>Aura</b>: the motif's outline echoed outward in bands, each band the field turned a little further.</item>
 /// <item><b>Pyre</b>: the mind in an aureole of flames, the field the fire.</item>
 /// <item><b>Shadow</b>: one light, the motif small before it and its shadow cast large on the field behind.</item>
+/// <item><b>Notebook</b>: a leaf of squared paper worked on, the motif its figure (in a compass's circle,
+/// or over a pair of axes), the field the figure's shading. Named by hand for the minds of number and
+/// measure, never drafted.</item>
 /// </list>
 /// The frames from <see cref="Plinth"/> on are <b>concrete</b>: a thing that holds the mind's one symbol and
 /// says, with it, what a second symbol used to (bread in chains is abstinence, a rat in jaws the death
@@ -41,7 +44,7 @@ public enum Hue { Grey, Gold, Purple }
 /// <item><b>Anvil</b>: laid on an anvil, hot, the sparks flying.</item>
 /// </list>
 /// </summary>
-public enum Frame { Emblem, Vision, Lancet, Folio, Shards, Tunnel, Inkblot, Aura, Pyre, Shadow,
+public enum Frame { Emblem, Vision, Lancet, Folio, Shards, Tunnel, Inkblot, Aura, Pyre, Shadow, Notebook,
                     Plinth, Vessel, Hands, Chains, Fangs, Lightning, Flower, Web, Door, Leaves, Roots, Sea, Anvil }
 
 /// <summary>The vessel: a jar, a flask, a bell jar, a cauldron.</summary>

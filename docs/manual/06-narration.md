@@ -397,9 +397,11 @@ A run opens on two scenes before any place: the childhood recollection, then get
 2. Each memory holds a few fragments. A fragment has no name until it is observed. Each is paired and observed like any contents.
 3. Remembering a fragment is an act of difficulty 0: it is not rolled and always succeeds. It ends that memory and opens the next, whose fragments are revealed by the fragment just remembered.
 4. A memory that has ended cannot be returned to. Its other fragments can no longer be observed, deliberated on or remembered, and an act still waiting on one of them is withdrawn. What was written about them can still be read.
-5. A will (§6) neither observes nor deliberates in the childhood recollection. Any other observing or thinking modus mentis may.
-6. When getting up, the character itself is one of the things present, and is observed like any other.
-7. Observed, it reveals 3 sensations, as a container reveals its contents (above). A sensation has no name until it is observed.
+5. A will (§6) neither observes, deliberates nor serves as a means in the childhood recollection. Any other observing, thinking or acting modus mentis may.
+6. The Childhood Reminescence modus mentis observes like any other. It deliberates only when the character holds no other thinking modus mentis that is not broken (§6), and serves as a means only when the character holds no other such acting one.
+7. Reason: it is the character's first modus mentis, and the only one able to carry the recollection forward until the memories teach others.
+8. When getting up, the character itself is one of the things present, and is observed like any other.
+9. Observed, it reveals 3 sensations, as a container reveals its contents (above). A sensation has no name until it is observed.
 8. Only a sensation allows an act, and the act is getting up. The other things present can be observed and nothing more.
 9. Getting up is always difficulty 1, whatever the acting modus mentis's degree of assent. A failure has no penalty, and the act can be thought of again.
 10. Nothing in either scene costs a noetic point (§3), and no modus mentis refuses there: every step asked is taken.

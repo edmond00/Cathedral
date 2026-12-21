@@ -14,4 +14,4 @@
 # Nothing in the working tree can confirm that and dist/ cannot be used to try - see
 # "Hotfixes" in SKILL.md.
 
-e2a89e977b997dd5acb9c431ef84b415da18986e 2026-11-22 Volume 8 - About Cogitographia
+b5e056b0f53075fc3c1b583e084c115be9e7b47e 2026-12-20 Volume 9 - Of Golden Pigment in the Skin

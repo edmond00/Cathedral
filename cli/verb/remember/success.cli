@@ -41,7 +41,13 @@ expect-state symbols click observe thing in "A Memory" x6
 expect-no-state symbols click observe person
 point observe "a scream"
 wait
-expect-state pointer-label ground=yellow text=Childhood Reminescence
+expect-state pointer-label ground=yellow text=observe · Childhood Reminescence
+
+# The card itself names nothing: a memory is no place, with no ground and no "you are here".
+point card "A Memory"
+wait
+inspect pointer-label
+expect-state pointer-label (empty)
 
 # --- a second fragment looked at and thought about, which will not be the one remembered ---
 click observe "a whisper" with childhood_reminescence
@@ -76,7 +82,7 @@ expect-state symbols click observe "manure smelt" in "a scream"
 # ...unnamed like the first ones: the label names only the mind.
 point observe "manure smelt"
 wait
-expect-state pointer-label ground=yellow text=Childhood Reminescence
+expect-state pointer-label ground=yellow text=observe · Childhood Reminescence
 
 # --- what is behind is a record: no fragment of the first memory is offered, the act that was
 # --- waiting on the other one has lapsed, and nothing is thought about either ---
@@ -91,6 +97,9 @@ expect-no-state trees element a scream kind=thing area=A Memory observer=childho
 point node "a whisper"
 wait
 expect-state map map lit spots=0
+# ...and still says what it is, as every symbol does: what observed it, never its name.
+inspect pointer-label
+expect-state pointer-label ground=grey text=observed · Childhood Reminescence
 point node "a scream"
 wait
 expect-no-state map map lit spots=0
@@ -98,4 +107,16 @@ expect-no-state trees act state=waiting
 
 # --- and its texts are still there to be read ---
 expect-state texts thought mind=childhood_reminescence
+
+# --- the memory taught other minds: the reminescence still looks, but it is the last resort to
+# --- think and to act, asked only while no other mind can ---
+click observe "manure smelt"
+advance 12 180
+expect-state trees element "manure smelt" kind=thing area="A Memory" observer=childhood_reminescence
+expect-state symbols click think "manure smelt" by
+expect-no-state symbols click think "manure smelt" by childhood_reminescence
+click think "manure smelt"
+advance 12 180
+expect-state symbols click means 0
+expect-no-state symbols click means 0 childhood_reminescence
 quit

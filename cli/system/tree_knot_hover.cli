@@ -53,5 +53,8 @@ expect-state map map lit spots=5
 point act 0
 wait
 expect-state map map lit spots=3
+# A waiting act's label is "act" and the mind that would carry it out, never the act's words.
+inspect pointer-label
+expect-state pointer-label ground=yellow text=act ·
 
 quit

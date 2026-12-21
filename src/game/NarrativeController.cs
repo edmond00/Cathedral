@@ -655,16 +655,10 @@ public partial class NarrativeController
     }
 
     /// <summary>
-    /// Whether <paramref name="node"/> is under an element the player has folded away
-    /// (<see cref="ThoughtNode.Folded"/>) — or, with <paramref name="self"/>, is that element: what
-    /// it holds and offers is folded with it.
+    /// Whether <paramref name="node"/> is not drawn and answers nothing: its area's whole tree is
+    /// folded by the avatar root, or it belongs to the tree of an area the member does not stand in.
     /// </summary>
-    private bool FoldedAway(ThoughtNode node, bool self = false)
-    {
-        for (var n = self ? node : node.Parent; n != null; n = n.Parent)
-            if (n.Folded) return true;
-        return AreaFolded(node) || Elsewhere(node);
-    }
+    private bool FoldedAway(ThoughtNode node) => AreaFolded(node) || Elsewhere(node);
 
     /// <summary>
     /// Whether <paramref name="node"/> belongs to the tree of an area the member played does not
@@ -705,19 +699,8 @@ public partial class NarrativeController
         return WayKeyOf(top) == null && Locate(top) is { } at && Mind.FoldedAreas.Contains(at.Where.Id);
     }
 
-    /// <summary>Whether an area's tree hangs from a root symbol that folds it: while exploring, as an element's own fold.</summary>
+    /// <summary>Whether an area's tree hangs from a root symbol that folds it: while exploring.</summary>
     private bool AreaRoots => Exploring;
-
-    /// <summary>
-    /// Whether a click on an observed element folds or unfolds its tree: when there is something
-    /// under it to put away, or it is folded already. Not in the two opening phases, whose screens
-    /// hold one thing and teach one click each.
-    /// </summary>
-    private bool CanFold(ThoughtNode element)
-        => Exploring && element.Kind == ThoughtNodeKind.Element
-           && (element.Folded || element.Children.Count > 0 || ContentsOf(element).Count > 0 || StubsOf(element).Count > 0
-               // A way with nothing under it but refusals to look at it still has those to put away.
-               || (WayKeyOf(element) is { } way && Mind.WayStrays.Any(s => s.Way == way)));
 
     /// <summary>
     /// Puts a text a mind wrote in the journal, credited to the member who was played when it was

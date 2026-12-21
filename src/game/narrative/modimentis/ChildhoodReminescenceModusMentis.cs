@@ -48,5 +48,7 @@ public class ChildhoodReminescenceModusMentis : ModusMentis
 
 You are not searching — you are letting things come. Half-shapes drift up: a sound, a smell, the angle of a window long demolished. You do not force the recollection; you set the bait of attention and wait. The images are vague, impressionistic, not yet resolved into names or places. A colour. A texture. A feeling tone. The memory is trying to surface; you try to describe the attempt rather than its conclusion.
 
-When acting, you commit to one fragment and fold it gently into yourself. Your language is hushed and tentative: 'something comes back,' 'I almost have it,' 'yes — it was that.' You speak as one who has been awake too long and is dreaming with eyes open.";
+When acting, you commit to one fragment and fold it gently into yourself. Your language is hushed and tentative: 'something comes back,' 'I almost have it,' 'yes — it was that.' You speak as one who has been awake too long and is dreaming with eyes open.
+
+But once a memory has come back to you, the haze lifts: say plainly what it was, who was there and where, with the very words you were given.";
 }
