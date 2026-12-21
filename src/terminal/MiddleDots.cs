@@ -3,7 +3,7 @@ namespace Cathedral.Terminal
     /// <summary>
     /// The fifteen braille characters made only of a cell's four middle dots (dots 2, 3, 5 and 6):
     /// a 2x2 pixel image in one glyph, which the map's vignettes are written in. The atlas draws
-    /// them itself (<see cref="GlyphAtlas"/>) as four round dots filling the cell, one centred in
+    /// them itself (<see cref="GlyphAtlas"/>) as four round dots, one centred in
     /// each quarter: the fonts' own sit high and fill a third of it, too small to be read as a
     /// picture at the size of a card.
     /// </summary>
@@ -14,7 +14,12 @@ namespace Cathedral.Terminal
         private const int AnyMiddle = 0x02 | 0x10 | 0x04 | 0x20;
 
         /// <summary>A dot's diameter, and where the centres of the near and far dots stand, in cells.</summary>
-        public const float Diameter = 0.38f, Near = 0.28f, Far = 0.72f;
+        /// <remarks>
+        /// The quad is drawn <c>GlyphScale</c> (1.2 by default) times its cell, so the dots stand
+        /// half a cell apart on screen. The diameter keeps a clear gap between them: at 0.38 they
+        /// touched and a vignette read as a blurred image, not as text; at 0.26 each dot stays a dot.
+        /// </remarks>
+        public const float Diameter = 0.26f, Near = 0.28f, Far = 0.72f;
 
         /// <summary>The glyph whose dots are the quarters set in <paramref name="quarters"/> (bit q for quarter q); a space for none.</summary>
         public static char Of(int quarters)
