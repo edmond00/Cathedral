@@ -295,25 +295,6 @@ public class PersonaRewriter
     private static bool IsSpokenKind(NarrationKind kind)
         => kind is NarrationKind.Speaking or NarrationKind.DialogueReplica;
 
-    /// <summary>
-    /// Asks the persona slot to pick one of <paramref name="options"/> (constrained choice).
-    /// Returns the chosen option string, or empty on failure. Caller handles the playground case
-    /// (this returns empty there, since the LLM is not consulted).
-    /// </summary>
-    public async Task<string> ChooseAsync(
-        int slotId,
-        string prompt,
-        List<string> options,
-        string fieldName = "choice",
-        bool keepHistory = false,
-        CancellationToken ct = default)
-    {
-        if (PlaygroundMode.IsActive || options.Count == 0) return string.Empty;
-        string gbnf = JsonConstraintGenerator.GenerateGBNF(LLMSchemaConfig.CreateChoiceSchema(fieldName, options));
-        string json = await _llm.GenerateConstrainedStringAsync(slotId, prompt, gbnf, maxTokens: 64, skipReset: keepHistory);
-        return ParseField(json, fieldName);
-    }
-
     // ── The dialogue reply frame ───────────────────────────────────────────────
 
     /// <summary>
@@ -550,20 +531,4 @@ The line to say in your own words:
             _ =>
                 Config.Narrative.AnswerInstructionFor(personaReminder2, styleInstruction),
         };
-
-    // ── Parsing helpers ────────────────────────────────────────────────────────
-
-    private static string ParseField(string? json, string field)
-    {
-        if (string.IsNullOrWhiteSpace(json)) return string.Empty;
-        try
-        {
-            using var doc = JsonDocument.Parse(json);
-            return doc.RootElement.TryGetProperty(field, out var p) ? (p.GetString() ?? string.Empty) : string.Empty;
-        }
-        catch (JsonException)
-        {
-            return string.Empty;
-        }
-    }
 }

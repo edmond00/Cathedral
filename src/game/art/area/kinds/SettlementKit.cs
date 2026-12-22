@@ -478,29 +478,6 @@ public static class SettlementKit
         }
     }
 
-    /// <summary>A cartwheel leaning in the near corner, as big as the viewer would see it standing
-    /// beside it: rim, spokes and hub, painted, lit on its upper edge.</summary>
-    public static void Wheel(Town t, float fx, float size = 1f)
-    {
-        var C = t.C; var Li = t.Li;
-        byte m = C.Mat($"wheel{C.Mats.Count}", new[] { " ", ".", ":", "=", "▒", "█" }, Edge.Contour, 12);
-        float r = 7.5f * size * t.K / 0.75f, cx = t.W * fx;
-        float ry = r * 0.62f, cy = t.H - ry * 0.95f;
-        var (ty, tp) = Li.Tint(0.45f, 0.08f);
-        C.Paint((float x, float y, ref Px p) =>
-        {
-            float u = (x - cx) / r, v = (y - cy) / ry, d = MathF.Sqrt(u * u + v * v);
-            if (d > 1) return;
-            float ang = MathF.Atan2(v, u);
-            bool rim = d > 0.82f, hub = d < 0.16f;
-            bool spoke = MathF.Abs(Frac(ang / MathF.Tau * 10) - 0.5f) > 0.43f && d > 0.1f;
-            if (!rim && !hub && !spoke) return;
-            float top = 0.5f - 0.5f * v;
-            p.M = m; p.L = (0.12f + 0.55f * top * (rim ? 1 : 0.7f)) * (0.35f + 0.65f * Li.K) + 0.03f;
-            p.Y = ty; p.P = tp;
-        }, cx - r - 1, cy - ry - 1, cx + r + 1, cy + ry + 1);
-    }
-
     /// <summary>Barrels stood in the near foreground at fraction <paramref name="fx"/>: staves lit on
     /// one side, dark hoops.</summary>
     public static void Barrels(Town t, float fx, int n = 2, float size = 1f, float d = 1f)
@@ -927,30 +904,4 @@ public static class SettlementKit
         }, 0, 0, t.W, t.H);
     }
 
-    /// <summary>The parapet the viewer leans on, across the foot of the picture: merlons standing
-    /// against the sky and the land below, lit on their tops and one face.</summary>
-    public static void Crenels(Town t, float top = 0.72f, float merlon = 0.2f, float rise = 0.14f)
-    {
-        var C = t.C; var Li = t.Li; var N = t.N;
-        byte m = C.Mat($"crenel{C.Mats.Count}", Ramps.Stone, Edge.Contour, 14, bg: 1.3f);
-        float side = SunSide(t);
-        bool day = !Li.Dark;
-        float yTop = t.H * top, yM = t.H * (top - rise), mw = t.W * merlon;
-        float o = t.R.R(0, 100);
-        C.Paint((float x, float y, ref Px p) =>
-        {
-            float f = Frac(x / mw + o);
-            bool up = f < 0.55f;
-            float yy = up ? yM : yTop;
-            if (y < yy) return;
-            float edgeLit = up ? Math.Clamp((side > 0 ? f / 0.55f : 1 - f / 0.55f), 0, 1) : 0.4f;
-            bool cap = y < yy + 0.7f;
-            int course = (int)MathF.Floor((y - yM) / 1.3f);
-            float b = Frac(x / 2.6f + (course & 1) * 0.5f);
-            float joint = Frac((y - yM) / 1.3f) < 0.15f || b < 0.07f ? 0.55f : 1f;
-            p.M = m;
-            p.L = ((cap ? (day ? 0.75f : 0.3f) : 0.1f + (day ? 0.25f : 0.08f) * edgeLit) + 0.08f * N.Fbm(o + x * 0.3f, y * 0.5f, 2)) * joint * (0.4f + 0.6f * Li.K) + 0.02f;
-            p.Y = day ? (Li.Low ? 0.85f : 0.35f) * (cap ? 1 : 0.5f) : 0.1f; p.P = day ? 0.02f : 0.4f;
-        }, 0, yM, t.W, t.H);
-    }
 }

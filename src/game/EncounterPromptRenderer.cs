@@ -163,9 +163,6 @@ public sealed class EncounterPromptRenderer
         return lines;
     }
 
-    private static string Capitalize(string s)
-        => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
-
     private void DrawCentered(int row, string text, Vector4 color)
     {
         int x = _boxX + (BoxW - text.Length) / 2;

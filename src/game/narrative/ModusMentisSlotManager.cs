@@ -47,19 +47,4 @@ public class ModusMentisSlotManager
         return slotId;
     }
     
-    /// <summary>
-    /// Checks if a modusMentis already has a slot assigned.
-    /// </summary>
-    public bool HasSlot(string modusMentisId)
-    {
-        return _modusMentisToSlot.ContainsKey(modusMentisId);
-    }
-    
-    /// <summary>
-    /// Gets the slot ID for a modusMentis, or null if no slot is assigned.
-    /// </summary>
-    public int? GetSlot(string modusMentisId)
-    {
-        return _modusMentisToSlot.TryGetValue(modusMentisId, out int slot) ? slot : null;
-    }
 }

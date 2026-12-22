@@ -137,17 +137,4 @@ public sealed class WorldCoinage
     public CoinSystem MostUsed
         => Current.OrderByDescending(s => RealmsUsing(s).Count()).ThenBy(s => AllSystems.IndexOf(s)).First();
 
-    /// <summary>One line per coinage of today, for the CLI and the audit.</summary>
-    public string Summary()
-    {
-        var lines = new List<string> { $"{Current.Count} coinage(s) today, {AllSystems.Count} ever struck." };
-        foreach (var s in Current)
-        {
-            var users = RealmsUsing(s).Select(r => r.Name).ToList();
-            lines.Add($"  {s.Name}{(s.IsImperial ? " [imperial]" : "")}: "
-                    + string.Join(", ", s.Coins.Select(c => $"{c.Name} {c.Glyph} ={c.Value}"))
-                    + $" — {(users.Count == 0 ? "still passed from hand to hand" : string.Join("; ", users))}");
-        }
-        return string.Join("\n", lines);
-    }
 }

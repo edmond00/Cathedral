@@ -22,8 +22,6 @@ public class AskToBeLedVerb : SocialDialogueVerb
     public override string VerbId      => "ask_to_be_led";
     public override string DisplayName => "Ask to be led";
 
-    protected override string DialogueTreeId => "ask_to_be_led";
-
     private NpcEntity? Who(Scene scene, PoV pov, Element target, PartyMember? actor)
     {
         if (Available(scene, pov, target, actor) is not { } npc) return null;

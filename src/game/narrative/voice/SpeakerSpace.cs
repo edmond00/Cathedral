@@ -23,12 +23,6 @@ public static class SpeakerSpace
     /// <summary>The speakers the table holds.</summary>
     public const int Speakers = 904;
 
-    /// <summary>The mean and standard deviation of each trait over the speakers (the pitch as its log, in Hz).</summary>
-    public static readonly (float Mean, float Sd)[] Population =
-    {
-        (5.02908f, 0.28032f), (796.201f, 118.153f), (7.86428f, 0.713051f), (2.74344f, 0.63054f), (0.115828f, 0.0296026f),
-    };
-
     /// <summary>Standard deviations of the trait one unit of movement along its direction buys.</summary>
     public static readonly float[] Gain = { 1.25344f, 1.787f, 2.2167f, 1.84775f, 1.9408f };
 

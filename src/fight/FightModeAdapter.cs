@@ -149,13 +149,6 @@ public class FightModeAdapter
     public NpcEntity TargetNpc => _targetNpc;
 
     /// <summary>
-    /// The turn-by-turn combat log (capped at 200 entries by <see cref="FightState.AddLog"/>).
-    /// Read it before the adapter is dropped — the caller archives a tail of it into the shared
-    /// narration history so the fight leaves a trace the player can scroll back to.
-    /// </summary>
-    public IReadOnlyList<(string Text, LogEntryType Type)> ActionLog => _state.ActionLog;
-
-    /// <summary>
     /// Force the fight to a result without playing it out (--cli <c>fight-end</c>). Driving a whole
     /// tactical battle from a script is impractical, but the fight→narration transition still needs
     /// testing, so this jumps to the end state the transition reads.

@@ -309,9 +309,6 @@ public abstract class PartyMember
     public int MaxCarryWeight =>
         DerivedStats.FirstOrDefault(s => s.Name == "maximum_weight")?.GetValue(this) ?? 100;
 
-    /// <summary>Free carrying capacity; never negative.</summary>
-    public int RemainingWeight => Math.Max(0, MaxCarryWeight - CurrentWeight);
-
     /// <summary>
     /// True when this character is carrying more than they can bear. Being overloaded never
     /// prevents picking something up — you can always stoop and take one more thing. What it
@@ -628,28 +625,6 @@ public abstract class PartyMember
 
 
 
-    // ── ModusMentis initialisation ─────────────────────────────────────
-    /// <summary>
-    /// Populate modiMentis with a random selection from the registry and randomise their levels.
-    /// </summary>
-    public void InitializeModiMentis(ModusMentisRegistry registry, int modusMentisCount = 50)
-    {
-        var rng = GameRng.Stream("party-modimentis");
-        var obs = registry.GetObservationModiMentis().OrderBy(_ => rng.Next()).Take(10);
-        var think = registry.GetThinkingModiMentis().OrderBy(_ => rng.Next()).Take(20);
-        var act = registry.GetActionModiMentis().OrderBy(_ => rng.Next()).Take(20);
-        var selected = obs.Concat(think).Concat(act).Distinct().Take(modusMentisCount).ToList();
-
-        ModiMentis.Clear();
-        foreach (var template in selected)
-        {
-            var instance = (ModusMentis)Activator.CreateInstance(template.GetType())!;
-            instance.Level = 1;
-            instance.CurrentXp = 0;
-            ModiMentis.Add(instance);
-        }
-    }
-
     // ── Memory initialisation ─────────────────────────────────────
     /// <summary>
     /// Build the five MemoryModules from the party member's brain-organ derived stats.
@@ -675,34 +650,6 @@ public abstract class PartyMember
 
     private int GetMemoryStat(string name)
         => DerivedStats.First(s => s.Name == name).GetValue(this);
-
-    /// <summary>
-    /// Randomly distribute modiMentis across compatible memory modules for testing.
-    /// Each modusMentis is placed in the first module that accepts it and still has space.
-    /// Preference order: typed long-term module first, then Working, then skip.
-    /// </summary>
-    public void AssignModiMentisToMemoryRandom()
-    {
-        if (MemoryModules.Count == 0) InitializeMemory();
-
-        var rng = GameRng.Stream("party-memory-assign");
-        // Shuffle modiMentis before assigning to get a varied distribution
-        var shuffled = ModiMentis.OrderBy(_ => rng.Next()).ToList();
-
-        foreach (var modusMentis in shuffled)
-        {
-            // Try the matching long-term module first, then Working as fallback
-            var candidates = MemoryModules
-                .Where(m => m.Type != MemoryModuleType.Residual)
-                .OrderBy(m => m.Type == MemoryModuleType.Working ? 1 : 0) // prefer typed module
-                .ToList();
-
-            foreach (var module in candidates)
-            {
-                if (module.TryAdd(modusMentis)) break;
-            }
-        }
-    }
 
     /// <summary>
     /// Game-driven entrypoint for acquiring a new modusMentis at runtime.
@@ -841,29 +788,6 @@ public abstract class PartyMember
     /// Mirrors the childhood-reminescence acquisition procedure (wear &gt; container &gt; hold &gt; skip).
     /// </summary>
     public bool AcquireItem(Item item) => TryAcquireItem(item);
-
-    /// <summary>
-    /// Moves a modusMentis from working memory into a long-term module (Procedural, Semantic, or Sensory).
-    /// Compacts working memory after removal so the FIFO queue stays dense and eviction order is correct.
-    /// Returns false if the modusMentis is not currently in working memory or the target module rejects it
-    /// (incompatible type or full), in which case the modusMentis is put back at the front of working memory.
-    /// </summary>
-    public bool ConsolidateModusMentis(ModusMentis modusMentis, MemoryModuleType targetType)
-    {
-        var working = GetMemoryModule(MemoryModuleType.Working);
-        if (working == null || !working.Remove(modusMentis)) return false;
-
-        var target = GetMemoryModule(targetType);
-        if (target == null || !target.TryAdd(modusMentis))
-        {
-            working.Compact();
-            working.Prepend(modusMentis);
-            return false;
-        }
-
-        working.Compact();
-        return true;
-    }
 
     /// <summary>
     /// Discards a modusMentis still sitting in working memory: it is unlinked from
@@ -1141,38 +1065,6 @@ public abstract class PartyMember
     /// </summary>
     public List<WoundInstance> GetWoundsForOrganPart(string organPartId, string organId, string bodyPartId) =>
         Wounds.Where(w => w.AffectsOrganPart(organPartId, organId, bodyPartId)).ToList();
-
-    /// <summary>
-    /// Return all wounds that affect any organ part belonging to the given body part.
-    /// </summary>
-    public List<WoundInstance> GetWoundsForBodyPart(string bodyPartId) =>
-        Wounds.Where(w => w.AffectsBodyPart(bodyPartId)
-                       || _bodyParts.FirstOrDefault(bp => bp.Id == bodyPartId)?.Organs
-                              .Any(o => w.AffectsOrgan(o.Id, bodyPartId)) == true
-                       || _bodyParts.FirstOrDefault(bp => bp.Id == bodyPartId)?.Organs
-                              .SelectMany(o => o.Parts).Any(p => w.AffectsOrganPart(p.Id, p.Id, bodyPartId)) == true)
-        .Distinct().ToList();
-
-    /// <summary>
-    /// Effective score of an organ part after applying wounds.
-    /// High-handicap wounds disable the part (returns int.MinValue to signal disabled).
-    /// Medium-handicap wounds apply −1 each. Low (wildcard) wounds have no organ effect.
-    /// </summary>
-    public int GetEffectiveScore(OrganPart part, Organ organ, BodyPart bp)
-    {
-        var wounds = GetWoundsForOrganPart(part.Id, organ.Id, bp.Id);
-        if (wounds.Any(w => w.Handicap == WoundHandicap.High))
-            return int.MinValue; // disabled
-        int penalty = wounds.Count(w => w.Handicap == WoundHandicap.Medium);
-        return part.Score - penalty;
-    }
-
-    /// <summary>
-    /// Returns true if any wound fully disables the given organ part (or its parent organ/body part).
-    /// </summary>
-    public bool IsOrganPartDisabled(string organPartId, string organId, string bodyPartId) =>
-        Wounds.Any(w => w.AffectsOrganPart(organPartId, organId, bodyPartId)
-                     && w.Handicap == WoundHandicap.High);
 
     // ── Healing ───────────────────────────────────────────────────
 

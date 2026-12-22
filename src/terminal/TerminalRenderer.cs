@@ -391,14 +391,6 @@ namespace Cathedral.Terminal
         }
         
         /// <summary>
-        /// Sets the darken factor for the terminal (0.0 = black, 1.0 = normal)
-        /// </summary>
-        public void SetDarkenFactor(float factor)
-        {
-            _darkenFactor = Math.Clamp(factor, 0.0f, 1.0f);
-        }
-
-        /// <summary>
         /// Gets information about the current terminal layout for the given window size
         /// </summary>
         public (Vector2 terminalSize, Vector2 cellSize, Vector2 offset) GetLayoutInfo(Vector2i windowSize)

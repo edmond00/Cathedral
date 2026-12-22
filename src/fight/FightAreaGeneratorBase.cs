@@ -107,42 +107,5 @@ namespace Cathedral.Fight
             }
         }
 
-        /// <summary>
-        /// BFS from exit; any non-hard cell that is not reached gets converted to
-        /// HardObstacle. This is always safe: unreachable pockets can be walled off
-        /// because no combatant could ever enter them anyway.
-        /// </summary>
-        private void SealIsolatedPockets(FightArea area)
-        {
-            var visited = new bool[FightArea.Width, FightArea.Height];
-            var queue = new Queue<(int x, int y)>();
-            queue.Enqueue((FightArea.ExitCol, FightArea.ExitRow));
-            visited[FightArea.ExitCol, FightArea.ExitRow] = true;
-
-            int[] ddx = { 0, 0, 1, -1 };
-            int[] ddy = { 1, -1, 0, 0 };
-
-            while (queue.Count > 0)
-            {
-                var (cx, cy) = queue.Dequeue();
-                for (int d = 0; d < 4; d++)
-                {
-                    int nx = cx + ddx[d];
-                    int ny = cy + ddy[d];
-                    if (!area.IsInBounds(nx, ny)) continue;
-                    if (visited[nx, ny]) continue;
-                    if (area.GetCell(nx, ny).Type == TerrainType.HardObstacle) continue;
-                    visited[nx, ny] = true;
-                    queue.Enqueue((nx, ny));
-                }
-            }
-
-            for (int y = 0; y < FightArea.Height; y++)
-            for (int x = 0; x < FightArea.Width; x++)
-            {
-                if (area.GetCell(x, y).Type != TerrainType.HardObstacle && !visited[x, y])
-                    area.SetTerrain(x, y, TerrainType.HardObstacle, Mapping, Rng);
-            }
-        }
     }
 }

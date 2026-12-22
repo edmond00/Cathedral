@@ -11,7 +11,6 @@ public class ReptileLimbsBodyPart : BodyPart
 {
     public override string Id => "limbs";
     public override string DisplayName => "Limbs";
-    public override bool AcceptsWildcardWounds => true;
     public override string Description =>
         "The four sprawling members of the reptile, thick-boned and blunt-toed, by which it carries its " +
         "weight and drives its charge. Taken whole, they serve the advance rather than the chase.";

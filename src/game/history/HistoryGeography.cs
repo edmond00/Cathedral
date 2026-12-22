@@ -88,8 +88,6 @@ public sealed class HistoryGeography
     /// <summary>The sphere's adjacency, for choosing a site with room around it.</summary>
     public Func<int, IEnumerable<int>> Neighbours { get; }
 
-    public bool AnyCoastal => Regions.Any(r => r.Coastal);
-
     /// <summary>How each livable biome counts toward <see cref="RegionProfile.Habitability"/>.</summary>
     public static float HabitabilityWeight(string biome) => biome switch
     {

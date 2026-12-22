@@ -35,16 +35,6 @@ public sealed class HumorQueueSet
         set => _cycleIndex = ((value % 4) + 4) % 4;
     }
 
-    /// <summary>The organ id of the queue that will be consumed next in the rotation.</summary>
-    public string CurrentCycleOrganId => _cycleIndex switch
-    {
-        0 => "hepar",
-        1 => "paunch",
-        2 => "pulmones",
-        3 => "spleen",
-        _ => "hepar"
-    };
-
     private HumorQueue QueueAtCycleIndex(int index) => index switch
     {
         0 => Hepar,
@@ -165,20 +155,6 @@ public sealed class HumorQueueSet
     // ── Gameplay API (future implementation hooks) ────────────────
 
     /// <summary>
-    /// Attempt to obtain vital heat from the specified queue.
-    /// Consumes the oldest non-black-bile humor and returns its VitalHeat value.
-    /// Returns 0 when the queue is critical.
-    /// TODO: hook into travel / attack energy system.
-    /// </summary>
-    public int ConsumeVitalHeat(string organId, int organScore, Random rng)
-    {
-        var queue = GetByOrganId(organId);
-        if (queue == null) return 0;
-        var consumed = queue.Consume(organScore, rng);
-        return consumed?.VitalHeat ?? 0;
-    }
-
-    /// <summary>
     /// Produce a specific humor instance into the specified organ's queue
     /// (e.g., Paunch produces BloodHumor after eating, Spleen produces MelancholiaHumor
     /// after a traumatic narrative event).
@@ -219,18 +195,4 @@ public sealed class HumorQueueSet
     public int ConsumeVitalHeatCycled(PartyMember member, Random rng)
         => ConsumeCycled(member, rng)?.VitalHeat ?? 0;
 
-    /// <summary>
-    /// Apply secretion to all four queues simultaneously (called at the end of a turn
-    /// or after a significant event). Uses each organ's current score.
-    /// TODO: hook into turn / rest system.
-    /// </summary>
-    public void SecretionCycle(PartyMember member, Random rng)
-    {
-        foreach (var queue in All)
-        {
-            var organ = member.GetOrganById(queue.OrganId);
-            int score = organ?.Score ?? 5;
-            queue.Secrete(score, rng);
-        }
-    }
 }

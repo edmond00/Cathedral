@@ -52,38 +52,6 @@ public static class WoodsColdKit
         }, x - w * 3.5f - MathF.Abs(lean) * l.H, top, x + w * 3.5f + MathF.Abs(lean) * l.H, b + 0.4f);
     }
 
-    /// <summary>
-    /// Ranks of trunks either side of a ride running to (vx, horizon): each rank a step nearer by
-    /// <paramref name="ratio"/>, so they close up towards the vanishing point as the crop field's
-    /// fence posts do. <paramref name="gap"/> is the ride's half width at the foot, a fraction of
-    /// the picture's width. Drawn far to near.
-    /// </summary>
-    public static void Ranks(Land l, float vx, float gap, int n, float width, float ratio = 0.7f, float jitter = 0.25f,
-        bool roots = false, bool pale = false, float top = -2, Action<float, float> crown = null)
-    {
-        l.UnderTrees = true;
-        var spots = new List<(float x, float d)>();
-        float span = l.H + 3 - l.Horizon, depth = MathF.Max(1, l.H - l.Horizon);
-        for (int side = -1; side <= 1; side += 2)
-        {
-            float ph = l.R.R(0, 1);
-            for (int k = 0; k < n; k++)
-            {
-                float t = MathF.Pow(ratio, k + ph);
-                float d = t * span / depth;
-                float x = vx + side * gap * l.W * t * (1 + l.R.R(-jitter, jitter)) + l.R.R(-1, 1) * jitter * 2 * l.K;
-                spots.Add((x, d));
-                // a second, deeper rank behind the first, half hidden
-                if (l.R.Chance(0.35f)) spots.Add((x + side * l.R.R(0.4f, 0.9f) * gap * l.W * t, d * l.R.R(0.75f, 0.92f)));
-            }
-        }
-        foreach (var (x, d) in spots.OrderBy(q => q.d))
-        {
-            if (crown != null) crown(x, d);
-            Trunk(l, x, d, width * l.R.R(0.75f, 1.25f), top, l.R.R(-0.03f, 0.03f), roots && d > 0.5f, pale);
-        }
-    }
-
     /// <summary>Trunks scattered at random depths (a wood with no ride), far to near.</summary>
     public static void Stand(Land l, int n, float d0, float d1, float width, float x0 = -3, float x1 = float.NaN,
         bool roots = false, bool pale = false, float top = -2, (float x, float w)? avoid = null)
@@ -178,16 +146,6 @@ public static class WoodsColdKit
             float u = MathF.Abs(x - vx) / (dy * gap * l.W / MathF.Max(1, l.H - l.Horizon) + 0.5f);
             return Math.Clamp(1.3f - u * 0.9f, 0, 1);
         };
-
-    /// <summary>
-    /// A bright opening at the end of a ride or the far side of a wood: the far distance glowing
-    /// gold (or the night's purple), drawn over the sky and the far relief around (x, y).
-    /// </summary>
-    public static void Opening(Land l, float x, float y, float rx, float ry, float strength = 0.55f)
-    {
-        float k = l.Li.Dark ? 0.35f : 1f;
-        l.C.Glow(x, y, rx, strength * k, l.Li.Dark ? 0.1f : 0.95f, l.Li.Dark ? 0.6f : 0.05f, rx / ry);
-    }
 
     /// <summary>
     /// The depth of a wood seen between its trunks: a haze down to the horizon from
@@ -411,11 +369,6 @@ public static class WoodsColdKit
             p.Y = ty + (fy - ty) * haze; p.P = tp + (fp - tp) * haze;
         }, 0, top, l.W, l.H);
     }
-
-    /// <summary>A shape standing dark on the horizon against the light: a far line of trees, a
-    /// headland, an ice wall, at <paramref name="near"/> close to black.</summary>
-    public static void Skyline(Land l, ReliefKind kind, float height, float x0 = 0, float x1 = float.MaxValue)
-        => l.Relief(kind, height, 1f, x0: x0, x1: x1);
 
     /// <summary>Glyphs in purple scattered over the near ground: the one accent of a cold or dark place.</summary>
     public static void Accent(Land l, string glyphs, float density, float d0 = 0.4f, float d1 = 1f, string tag = "accent")

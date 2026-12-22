@@ -160,8 +160,6 @@ public static class WorldPeoples
     /// <summary>The peoples of the world, in their order (an index is what a save keeps).</summary>
     public static IReadOnlyList<People> All => _all;
 
-    public static bool Published => _all.Count > 0;
-
     public static void Publish(IReadOnlyList<People> peoples, PeopleShare[][] shares,
                                Func<int, int> regionOfVertex, Func<int> avatarVertex)
     {

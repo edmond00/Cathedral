@@ -3,44 +3,6 @@ using System.Diagnostics;
 namespace Cathedral.LLM;
 
 /// <summary>
-/// Event arguments for when new tokens are streamed from the LLM
-/// </summary>
-public class TokenStreamedEventArgs : EventArgs
-{
-    public string Token { get; }
-    public int SlotId { get; }
-    public DateTime Timestamp { get; }
-    
-    public TokenStreamedEventArgs(string token, int slotId)
-    {
-        Token = token;
-        SlotId = slotId;
-        Timestamp = DateTime.Now;
-    }
-}
-
-/// <summary>
-/// Event arguments for when a request is completed
-/// </summary>
-public class RequestCompletedEventArgs : EventArgs
-{
-    public int SlotId { get; }
-    public string FullResponse { get; }
-    public TimeSpan Duration { get; }
-    public DateTime Timestamp { get; }
-    public bool WasCancelled { get; }
-    
-    public RequestCompletedEventArgs(int slotId, string fullResponse, TimeSpan duration, bool wasCancelled = false)
-    {
-        SlotId = slotId;
-        FullResponse = fullResponse;
-        Duration = duration;
-        Timestamp = DateTime.Now;
-        WasCancelled = wasCancelled;
-    }
-}
-
-/// <summary>
 /// Event arguments for server status changes
 /// </summary>
 public class ServerStatusEventArgs : EventArgs
@@ -235,36 +197,4 @@ public class LlamaInstance
         return removedCount;
     }
     
-    /// <summary>
-    /// Creates a trimmed copy of the conversation history that fits in the context window.
-    /// Does not modify the original history.
-    /// </summary>
-    /// <param name="maxTokens">Maximum tokens to keep</param>
-    /// <returns>Trimmed message array</returns>
-    public object[] GetTrimmedMessages(int? maxTokens = null)
-    {
-        int targetTokens = maxTokens ?? (MaxContextTokens - 512);
-        int currentTokens = EstimateConversationTokens();
-        
-        if (currentTokens <= targetTokens)
-            return GetMessages();
-        
-        // Always keep system prompt
-        var result = new List<object> { ConversationHistory[0] };
-        var messages = ConversationHistory.Skip(1).ToList();
-        
-        // Remove oldest messages until we fit, never the newest one (see TrimToFitContext)
-        while (messages.Count > 1 && currentTokens > targetTokens)
-        {
-            var removed = messages[0];
-            messages.RemoveAt(0);
-            
-            dynamic msg = removed;
-            string content = msg.content;
-            currentTokens -= EstimateTokenCount(content) + 4;
-        }
-        
-        result.AddRange(messages);
-        return result.ToArray();
-    }
 }

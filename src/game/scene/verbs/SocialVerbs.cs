@@ -60,8 +60,6 @@ public class ExplainMyselfVerb : SocialDialogueVerb
     public override string VerbId      => "explain_myself";
     public override string DisplayName => "Explain myself";
 
-    protected override string DialogueTreeId => Cathedral.Game.Dialogue.Tree.Trees.CaughtRedHandedTreeFactory.TreeIdPrefix;
-
     /// <summary>The witness is a stranger as often as not; you do not need their name to face them.</summary>
     protected override bool RequiresAcquaintance => false;
 
@@ -93,8 +91,6 @@ public class BegForCoinVerb : SocialDialogueVerb
 {
     public override string VerbId      => "beg_for_coin";
     public override string DisplayName => "Beg";
-
-    protected override string DialogueTreeId => "beg_for_coin";
 
     /// <summary>
     /// The one conversation that is <i>about</i> being nobody to the person you are addressing.
@@ -128,8 +124,6 @@ public class ProvokeVerb : SocialDialogueVerb
 {
     public override string VerbId      => "provoke";
     public override string DisplayName => "Provoke";
-
-    protected override string DialogueTreeId => "provoke";
 
     /// <summary>
     /// Insulting somebody does not require having been introduced to them, and this is the only way
@@ -172,8 +166,6 @@ public class ProposeToJoinVerb : SocialDialogueVerb
     public override string VerbId      => "propose_to_join";
     public override string DisplayName => "Ask to Join You";
 
-    protected override string DialogueTreeId => "propose_to_join";
-
     protected override bool IsPossibleFor(Scene scene, PoV pov, Element target, PartyMember? actor = null)
     {
         var npc = Available(scene, pov, target, actor);
@@ -215,8 +207,6 @@ public class GatherKnowledgeVerb : SocialDialogueVerb
 {
     public override string VerbId      => "gather_knowledge";
     public override string DisplayName => "Ask What They Know";
-
-    protected override string DialogueTreeId => "gather_knowledge";
 
     protected override bool IsPossibleFor(Scene scene, PoV pov, Element target, PartyMember? actor = null)
         => Available(scene, pov, target, actor) != null;

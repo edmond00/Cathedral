@@ -117,7 +117,6 @@ public abstract class FightStatusEffect
 /// </summary>
 public sealed class BleedingEffect : FightStatusEffect
 {
-    public BleedingEffect() { }
     public BleedingEffect(int level) { Level = level; }
 
     public override string EffectId      => "bleeding";

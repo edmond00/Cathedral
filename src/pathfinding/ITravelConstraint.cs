@@ -29,17 +29,6 @@ namespace Cathedral.Pathfinding
     }
 
     /// <summary>
-    /// Trivial constraint that allows travel everywhere with no cost adjustment.
-    /// Useful as a default when no specific constraint applies.
-    /// </summary>
-    public sealed class UnrestrictedTravelConstraint : ITravelConstraint
-    {
-        public string Name => "unrestricted";
-        public bool IsTraversable(int nodeId) => true;
-        public float GetCostMultiplier(int fromNode, int toNode) => 1.0f;
-    }
-
-    /// <summary>
     /// Combines two constraints: a node is traversable only if both agree.
     /// Cost multipliers are multiplied together.
     /// </summary>

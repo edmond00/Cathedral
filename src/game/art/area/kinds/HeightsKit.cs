@@ -246,8 +246,6 @@ public static class HeightsKit
         public float FootR(float y) => Vx + AR * MathF.Max(0, y - L.Horizon);
         /// <summary>Whether (x, y) is on the floor between the walls.</summary>
         public bool Floor(float x, float y) => y > L.Horizon && x > FootL(y) && x < FootR(y);
-        /// <summary>The depth (0 horizon, 1 foot) at which the floor is x cells from the vanishing line, either side.</summary>
-        public float DepthAtGap(float frac) => frac;
 
         float Rim(float z, bool left)
         {
@@ -426,24 +424,6 @@ public static class HeightsKit
     public static void Rubble(Land l, float density = 0.35f, int rows = 3, Func<float, float, bool> where = null, string glyphs = "▪■o@O°")
         => l.Near(glyphs, density, 0.8f, 0.55f, 0.05f, rows, where);
 
-    /// <summary>A dark tree standing on a rim or a skyline at (x, y), a silhouette against the sky.</summary>
-    public static void Pine(Land l, float x, float y, float size = 1f, bool krumm = false)
-    {
-        float s = size * l.K / 0.75f, h = (krumm ? 4 : 7) * s;
-        byte m = l.C.Mat($"pine{l.C.Mats.Count}", Ramps.Needles, Edge.Contour, 10, bg: 0.8f);
-        float lean = krumm ? 1.5f * s : 0;
-        var (ty, tp) = l.Li.Tint(0.1f, 0.4f);
-        l.C.Paint((float px, float py, ref Px p) =>
-        {
-            float t = (y - py) / h;
-            if (t < 0 || t > 1) return;
-            float cx = x + lean * t;
-            float half = (t < 0.12f ? 0.25f : (1 - t) * 2.2f * (0.75f + 0.25f * MathF.Abs(MathF.Sin(t * 14)))) * s;
-            if (MathF.Abs(px - cx) > half) return;
-            p.M = m; p.L = 0.07f + 0.08f * l.Li.K; p.Y = ty; p.P = tp;
-        }, x - 3 * s - 1, y - h - 1, x + 3 * s + 2, y + 0.5f);
-    }
-
     // ── Stones and walls seen whole ──
 
     /// <summary>
@@ -492,35 +472,6 @@ public static class HeightsKit
             }
             if (snowCap && v < -0.35f + (N.Fbm(o + px, 1, 2) - 0.5f) * 0.4f) { p.L = MathF.Min(1, (lit > 0 ? 0.95f : 0.5f) * k + 0.08f); p.Y = ly * 0.35f; p.P = MathF.Max(lp, 0.12f); }
         }, x - rx * 1.4f - 1, cy - ry * 1.4f - 1, x + rx * 1.4f + 1, b + 0.5f);
-    }
-
-    /// <summary>
-    /// A cliff seen face on, from <paramref name="topY"/> (ragged) down to <paramref name="bottomY"/>, between x0
-    /// and x1: level strata lit gold with dark bands under each ledge, fading into the depth below.
-    /// </summary>
-    public static void FrontWall(Land l, float x0, float x1, float topY, float bottomY, float jag = 2f, float lit = 1f, float fadeDown = 0.7f)
-    {
-        var C = l.C; var N = l.N;
-        float o = l.R.R(0, 100);
-        byte m = C.Mat($"frontWall{C.Mats.Count}", WallRamp, Edge.Contour, 5, bg: 1.3f);
-        var (ly, lp) = Lit(l, 0.85f);
-        var (fl, fy, fp) = l.Far(1f);
-        float k = 0.3f + 0.7f * l.Li.K;
-        C.Paint((float x, float y, ref Px p) =>
-        {
-            float t = topY + (N.Fbm(o + x * 0.15f / l.K, 1, 3) - 0.5f) * jag * 2 * l.K;
-            if (y < t || y > bottomY) return;
-            float s = (y - t) * 0.55f / l.K + (N.Fbm(o + x * 0.05f, y * 0.1f, 2) - 0.5f) * 1.2f;
-            float f = s - MathF.Floor(s);
-            var (d1, d2, _) = N.Voronoi(o + x * 0.3f / l.K, MathF.Floor(s) * 1.7f);
-            float joint = 0.55f + 0.45f * Math.Clamp((d2 - d1) * 6, 0, 1);
-            float ledge = f < 0.2f ? 1.3f : f > 0.72f ? 0.25f : 0.8f;
-            float down = Math.Clamp((y - t) / MathF.Max(1, bottomY - t), 0, 1);
-            float dark = 1 - fadeDown * MathF.Pow(down, 0.6f);
-            float lum = (0.35f + 0.4f * N.Fbm(x * 0.5f, y * 0.7f, 2)) * ledge * joint * dark * lit * k * (0.8f + 0.25f * Bands(l, o, x, y)) + 0.03f;
-            p.M = m; p.L = lum; p.Y = ly * dark; p.P = MathF.Max(lp, 0.5f * (1 - dark));
-            if (y - t < 0.8f) p.L += 0.2f * k;
-        }, x0, topY - jag * 2 * l.K - 1, x1, bottomY);
     }
 
     /// <summary>Footprints in a line to the vanishing point, paired and closing up with distance.</summary>

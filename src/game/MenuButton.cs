@@ -19,8 +19,6 @@ namespace Cathedral.Game;
 /// </summary>
 public sealed class MenuButton
 {
-    public const char Glyph = '☰';
-
     /// <summary>What the button shows: a glyph padded by a space either side (" ☰ ").</summary>
     private readonly string Face;
 

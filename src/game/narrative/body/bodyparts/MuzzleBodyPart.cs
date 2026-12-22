@@ -10,7 +10,6 @@ public class MuzzleBodyPart : BodyPart
 {
     public override string Id => "muzzle";
     public override string DisplayName => "Muzzle";
-    public override bool AcceptsWildcardWounds => true;
     public override string Description =>
         "The beast's countenance, comprising the organs of its keen senses together with its foremost " +
         "weapon. Taken whole, it is at once the seat of perception and the instrument of the first strike.";

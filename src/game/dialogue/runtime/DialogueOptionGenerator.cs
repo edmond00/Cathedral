@@ -205,22 +205,4 @@ public class DialogueOptionGenerator
     public static int SpeechFluency(PartyMember m)
         => m.DerivedStats.FirstOrDefault(s => s.Name == "speech fluency")?.GetValue(m) ?? 1;
 
-    /// <summary>
-    /// Situational preamble for the grading prompts — who is being spoken to, what about, and the
-    /// line being replied to. Constant across a node's options, so it stays in the cached prefix;
-    /// it mirrors what the rewrite prompt is told, so an option is graded against the same exchange
-    /// it will later be voiced into.
-    /// </summary>
-    private static string BuildContextText(DialogueContext ctx, string subject, string? previousNpcReplica)
-    {
-        string who  = ctx.Names.Placeholder("npc") ?? "someone";
-        string desc = DialogueTemplate.Expand("{npc:description}", ctx);
-        // Stated, not quoted: the value is already a report from the player's side ("Thomas has asked
-        // me…"), and quoting it would put a finished spoken line back into a prompt whose whole point
-        // is that no such line is available to copy.
-        string said = string.IsNullOrWhiteSpace(previousNpcReplica)
-            ? " No one has spoken yet."
-            : $" Just before this: {previousNpcReplica.Trim().Trim('"').TrimEnd('.')}.";
-        return $"You are speaking with {who}, {desc}. The conversation is about {subject}.{said}\n\n";
-    }
 }

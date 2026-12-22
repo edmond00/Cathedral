@@ -48,42 +48,6 @@ public static class CampSubfactory
         };
     }
 
-    /// <summary>Cave miner camp: bedroll, lantern hook, ore pile.</summary>
-    public static List<PointOfInterest> BuildMineCamp()
-    {
-        return new List<PointOfInterest>
-        {
-            new BedrollPointOfInterest(
-            displayName: "Bedroll",
-                descriptions: new() { "A bedroll spread on the cave floor near the entrance light" },
-                items: new()
-                {
-                    new ItemElement(new Cloth()),
-                },
-                moods: new[] { "rolled", "dirt-darkened", "low" }
-            ) { Senses = SensoryProfile.Odorous, VerbModiMentis = new Dictionary<string, string> { ["examine"] = "bushcraft", ["smell"] = "petrichor" } },
-            new LanternPointOfInterest(
-            displayName: "Lantern Hook",
-                descriptions: new() { "An iron hook driven into the rock, a lantern hanging from it" },
-                items: new()
-                {
-                    new ItemElement(new Lantern()),
-                },
-                moods: new[] { "iron", "hanging", "soot-blackened" }
-            ) { Senses = SensoryProfile.Examinable, VerbModiMentis = new Dictionary<string, string> { ["examine"] = "firecraft" } },
-            new OrePointOfInterest(
-            displayName: "Ore Pile",
-                descriptions: new() { "A small heap of iron ore staged for hauling out to the village" },
-                items: new()
-                {
-                    new ItemElement(new IronOre()),
-                    new ItemElement(new IronOre()),
-                },
-                moods: new[] { "heaped", "heavy", "dark" }
-            ) { Senses = SensoryProfile.Examinable, VerbModiMentis = new Dictionary<string, string> { ["examine"] = "stonework" } },
-        };
-    }
-
     /// <summary>Coast fisherman camp: bedroll, drying frame, net pile.</summary>
     public static List<PointOfInterest> BuildCoastCamp()
     {

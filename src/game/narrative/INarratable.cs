@@ -47,11 +47,6 @@ public abstract class NarrativeAnchor : INarratable
 /// </summary>
 public interface IObservation
 {
-    /// <summary>Stable identifier for this observation (NodeId / ObservationId).</summary>
-    string ObservationId { get; }
-
-    /// <summary>The anchors reachable through this observation.</summary>
-    IReadOnlyList<NarrativeAnchor> ObservationOutcomes { get; }
 }
 
 /// <summary>

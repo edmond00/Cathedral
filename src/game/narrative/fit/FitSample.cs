@@ -84,7 +84,6 @@ public static class FitSample
         public List<ModusMentis> Observers { get; } = All.Where(m => m.Functions.Contains(ModusMentisFunction.Observation)).ToList();
         public List<ModusMentis> Thinkers  { get; } = All.Where(m => m.Functions.Contains(ModusMentisFunction.Thinking)).ToList();
         public List<ModusMentis> Means     { get; } = All.Where(m => m.Functions.Contains(ModusMentisFunction.Action)).ToList();
-        public List<ModusMentis> Speakers  { get; } = All.Where(m => m.Functions.Contains(ModusMentisFunction.Speaking)).ToList();
     }
 
     /// <summary>What a character leaves childhood holding, give or take: five memories of two or three minds.</summary>

@@ -175,22 +175,7 @@ public class SyntheticNarrationNode : NarrationNode
     public override string NodeId => _nodeId;
     public override string ContextDescription => _contextDescription;
     public override string TransitionDescription => _transitionDescription;
-    public override bool IsEntryNode => false;
 
-    public override string GenerateNeutralDescription(int locationId = 0)
-        => Area?.DisplayName.ToLowerInvariant() ?? _contextDescription;
-
-    public override string GenerateEnrichedContextDescription(int locationId = 0)
-    {
-        if (Area?.Descriptions.Count > 0)
-        {
-            var rng  = SceneViewAdapter.DescriptionRng(Area, locationId);
-            var desc = Area.Descriptions[rng.Next(Area.Descriptions.Count)];
-            var lower = char.ToLowerInvariant(desc[0]) + desc[1..];
-            return $"{_contextDescription} — {lower}";
-        }
-        return _contextDescription;
-    }
 }
 
 /// <summary>
@@ -247,9 +232,6 @@ public class SyntheticObservationObject : ObservationObject, IVerbRefreshable, I
     /// apart, so a door can read one way from the street and another from the hall inside.
     /// </summary>
     private readonly Area? _viewingArea;
-
-    /// <summary>The area this observation is made from (see the field). Null only in tooling.</summary>
-    public Area? ViewingArea => _viewingArea;
 
     /// <summary>One observation per item, made once and kept, so a keyword on an item names the
     /// same object for as long as the phase lasts.</summary>

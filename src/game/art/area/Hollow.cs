@@ -191,34 +191,6 @@ public sealed class Hollow
         if (Lit == HollowLight.Glow) Notes.Add("glow");
     }
 
-    /// <summary>Stalactites hanging from the roof and stalagmites rising from the floor.</summary>
-    public void Dripstone(int n, bool ice = false)
-    {
-        byte m = M("drip", ice ? Ramps.Ice : new[] { " ", ".", ":", "|", "¦", "▼" }, Edge.Contour, 5);
-        var r = C.Sub("dripstone");
-        for (int i = 0; i < n; i++)
-        {
-            float x = r.R(0, W);
-            bool up = r.Chance(0.4f);
-            // Find the roof (or the floor) at this column: the first point inside the passage.
-            float y0 = up ? H - 1 : 0;
-            float step = up ? -0.5f : 0.5f;
-            float y = y0;
-            while (y >= 0 && y < H && DepthAt(x, y) < 1.05f) y += step;
-            float z = DepthAt(x, y);
-            float len = r.R(2, 6) * K / MathF.Max(1, z * 0.5f), w = r.R(0.6f, 1.4f) * K / MathF.Max(1, z * 0.4f);
-            float l = LightAt(z) * 0.6f + 0.05f;
-            C.Paint((float px, float py, ref Px p) =>
-            {
-                float t = up ? (y - py) / len : (py - y) / len;
-                if (t < 0 || t > 1) return;
-                if (MathF.Abs(px - x) > w * (1 - t)) return;
-                p.M = m; p.L = l * (0.7f + 0.5f * (1 - t)); p.Y = 0.05f; p.P = ice ? 0.35f : 0.15f;
-            }, x - w - 1, up ? y - len - 1 : y - 1, x + w + 1, up ? y + 1 : y + len + 1);
-        }
-        Notes.Add(ice ? "icicles" : "dripstone");
-    }
-
     /// <summary>Glyphs scattered over the walls or floor (crystals, fungus, bones, ore), lit by depth.</summary>
     public void Specks(string glyphs, float density, bool onFloor, float y = 0, float p = 0.3f, bool glow = false)
     {

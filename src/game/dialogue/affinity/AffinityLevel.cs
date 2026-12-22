@@ -30,22 +30,6 @@ public static class AffinityLevelExtensions
     };
 
     /// <summary>
-    /// Returns a display string describing the relationship from the party member's perspective.
-    /// e.g. "a stranger", "your close friend Aldric Holt"
-    /// </summary>
-    public static string ToDisplayName(this AffinityLevel level, string npcName) => level switch
-    {
-        AffinityLevel.Stranger             => $"a stranger",
-        AffinityLevel.AnnoyingAcquaintance => $"an annoying acquaintance ({npcName})",
-        AffinityLevel.DistantAcquaintance  => $"a distant acquaintance ({npcName})",
-        AffinityLevel.CloseAcquaintance    => $"an acquaintance ({npcName})",
-        AffinityLevel.DistantFriend        => $"a friend ({npcName})",
-        AffinityLevel.CloseFriend          => $"your close friend {npcName}",
-        AffinityLevel.Suspicious           => $"a suspicious acquaintance ({npcName})",
-        _                                  => npcName,
-    };
-
-    /// <summary>
     /// First-person relation phrase used when building an NPC's contextual label for LLM prompts,
     /// e.g. "my friend Godric Reeve". Distinct from <see cref="ToDisplayName"/> (second-person
     /// "your …", used by the dialogue UI). Stranger is handled by the caller (name omitted), so it

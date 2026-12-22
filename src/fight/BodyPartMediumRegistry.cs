@@ -33,7 +33,4 @@ public static class BodyPartMediumRegistry
     public static BodyPartMediumCategory? GetById(string bodyPartId) =>
         _byId.GetValueOrDefault(bodyPartId);
 
-    /// <summary>Returns all categories whose skill list contains the given skill id.</summary>
-    public static IEnumerable<BodyPartMediumCategory> GetCategoriesContaining(string skillId) =>
-        _all.Where(c => c.SkillIds.Contains(skillId));
 }

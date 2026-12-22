@@ -17,7 +17,6 @@ namespace Cathedral.Terminal
         private readonly TerminalInputHandler _inputHandler;
         
         private bool _visible = true;
-        private float _opacity = 1.0f;
         private bool _disposed;
         private bool _transparentClickPassthrough;
 
@@ -72,15 +71,6 @@ namespace Cathedral.Terminal
         }
 
         /// <summary>
-        /// Overall opacity of the terminal (0.0 = transparent, 1.0 = opaque)
-        /// </summary>
-        public float Opacity
-        {
-            get => _opacity;
-            set => _opacity = Math.Clamp(value, 0.0f, 1.0f);
-        }
-
-        /// <summary>
         /// Access to the underlying view for advanced operations
         /// </summary>
         public TerminalView View => _view;
@@ -91,11 +81,6 @@ namespace Cathedral.Terminal
         public GlyphAtlas Atlas => _atlas;
 
         /// <summary>
-        /// Currently hovered cell coordinates
-        /// </summary>
-        public Vector2i? HoveredCell => _inputHandler.HoveredCell;
-        
-        /// <summary>
         /// Access to the input handler for coordinate conversion
         /// </summary>
         public TerminalInputHandler InputHandler => _inputHandler;
@@ -103,16 +88,6 @@ namespace Cathedral.Terminal
         #endregion
 
         #region Configuration
-
-        /// <summary>
-        /// Gets the character aspect ratio (height/width) from the font metrics.
-        /// Used for aspect ratio correction when converting images to text.
-        /// Returns 0 if calculation fails.
-        /// </summary>
-        public float GetCharacterAspectRatio()
-        {
-            return _atlas.GetCharacterAspectRatio();
-        }
 
         #endregion
 
@@ -158,22 +133,6 @@ namespace Cathedral.Terminal
         public bool IsFineOver(int x, int y) => _view.IsValidCoordinate(x, y) && _view[x, y].FineOver;
 
         /// <summary>
-        /// Sets a cell with default colors
-        /// </summary>
-        public void SetCell(int x, int y, char character)
-        {
-            SetCell(x, y, character, Colors.White, Colors.Black);
-        }
-
-        /// <summary>
-        /// Gets the character at the specified position
-        /// </summary>
-        public char GetCharacter(int x, int y)
-        {
-            return _view.GetCharacter(x, y);
-        }
-
-        /// <summary>
         /// Access to individual cells
         /// </summary>
         public TerminalCell this[int x, int y] => _view[x, y];
@@ -188,30 +147,6 @@ namespace Cathedral.Terminal
         public void Text(int x, int y, string text, Vector4 textColor, Vector4 backgroundColor, TextAlignment alignment = TextAlignment.Left)
         {
             _view.Text(x, y, text, textColor, backgroundColor, alignment);
-        }
-
-        /// <summary>
-        /// Renders text with default colors
-        /// </summary>
-        public void Text(int x, int y, string text, TextAlignment alignment = TextAlignment.Left)
-        {
-            Text(x, y, text, Colors.White, Colors.Black, alignment);
-        }
-
-        /// <summary>
-        /// Renders multiline text
-        /// </summary>
-        public void TextMultiline(int x, int y, string[] lines, Vector4 textColor, Vector4 backgroundColor, TextAlignment alignment = TextAlignment.Left)
-        {
-            _view.TextMultiline(x, y, lines, textColor, backgroundColor, alignment);
-        }
-
-        /// <summary>
-        /// Renders multiline text with default colors
-        /// </summary>
-        public void TextMultiline(int x, int y, string[] lines, TextAlignment alignment = TextAlignment.Left)
-        {
-            TextMultiline(x, y, lines, Colors.White, Colors.Black, alignment);
         }
 
         #endregion
@@ -265,14 +200,6 @@ namespace Cathedral.Terminal
         public void Clear()
         {
             _view.Clear();
-        }
-
-        /// <summary>
-        /// Clears a rectangular region
-        /// </summary>
-        public void ClearRect(int x, int y, int width, int height)
-        {
-            _view.ClearRect(x, y, width, height);
         }
 
         /// <summary>
@@ -332,30 +259,6 @@ namespace Cathedral.Terminal
             _view.DrawBox(x, y, width, height, style, textColor, backgroundColor);
         }
 
-        /// <summary>
-        /// Draws a box with default colors
-        /// </summary>
-        public void DrawBox(int x, int y, int width, int height, BoxStyle style = BoxStyle.Single)
-        {
-            DrawBox(x, y, width, height, style, Colors.White, Colors.Black);
-        }
-
-        /// <summary>
-        /// Draws a progress bar
-        /// </summary>
-        public void ProgressBar(int x, int y, int width, float percent, Vector4 fillColor, Vector4 emptyColor, Vector4 backgroundColor)
-        {
-            _view.ProgressBar(x, y, width, percent, fillColor, emptyColor, backgroundColor);
-        }
-
-        /// <summary>
-        /// Draws a progress bar with default styling
-        /// </summary>
-        public void ProgressBar(int x, int y, int width, float percent)
-        {
-            _view.ProgressBar(x, y, width, percent);
-        }
-
         #endregion
 
         #region Convenience Methods
@@ -366,75 +269,6 @@ namespace Cathedral.Terminal
         public void CenteredText(int y, string text, Vector4 textColor, Vector4 backgroundColor)
         {
             Text(Width / 2, y, text, textColor, backgroundColor, TextAlignment.Center);
-        }
-
-        /// <summary>
-        /// Writes text centered with default colors
-        /// </summary>
-        public void CenteredText(int y, string text)
-        {
-            CenteredText(y, text, Colors.White, Colors.Black);
-        }
-
-        /// <summary>
-        /// Creates a simple message box
-        /// </summary>
-        public void MessageBox(string title, string[] content, BoxStyle style = BoxStyle.Single)
-        {
-            int maxWidth = Math.Max(title.Length + 4, content.Length > 0 ? content.Max(line => line?.Length ?? 0) + 4 : 6);
-            int height = content.Length + 4;
-            
-            int x = (Width - maxWidth) / 2;
-            int y = (Height - height) / 2;
-            
-            // Clear the area
-            FillRect(x, y, maxWidth, height, ' ', Colors.White, Colors.Black);
-            
-            // Draw box
-            DrawBox(x, y, maxWidth, height, style);
-            
-            // Draw title
-            if (!string.IsNullOrEmpty(title))
-            {
-                Text(x + maxWidth / 2, y, $" {title} ", Colors.Yellow, Colors.Black, TextAlignment.Center);
-            }
-            
-            // Draw content
-            for (int i = 0; i < content.Length; i++)
-            {
-                Text(x + 2, y + 2 + i, content[i] ?? "", Colors.White, Colors.Black);
-            }
-        }
-
-        /// <summary>
-        /// Creates a simple input field display
-        /// </summary>
-        public void InputField(int x, int y, int width, string label, string value, bool focused = false)
-        {
-            // Draw label
-            Text(x, y, label + ":", Colors.White, Colors.Black);
-            
-            // Draw input box
-            Vector4 bgColor = focused ? Colors.DarkGray : Colors.Black;
-            Vector4 textColor = focused ? Colors.White : Colors.LightGray;
-            
-            FillRect(x, y + 1, width, 1, ' ', textColor, bgColor);
-            DrawBox(x, y + 1, width, 1, BoxStyle.Single, Colors.Gray, Colors.Black);
-            
-            // Draw value
-            string displayValue = value ?? "";
-            if (displayValue.Length > width - 2)
-            {
-                displayValue = displayValue.Substring(0, width - 2);
-            }
-            
-            Text(x + 1, y + 1, displayValue, textColor, bgColor);
-            
-            // Draw cursor if focused
-            if (focused && displayValue.Length < width - 2)
-            {
-                SetCell(x + 1 + displayValue.Length, y + 1, '_', Colors.White, bgColor);
-            }
         }
 
         #endregion
@@ -464,15 +298,6 @@ namespace Cathedral.Terminal
             _renderer.ForceRefresh();
         }
         
-        /// <summary>
-        /// Sets the darken factor for the terminal (0.0 = black, 1.0 = normal).
-        /// Used to dim the terminal when overlays are displayed.
-        /// </summary>
-        public void SetDarkenFactor(float factor)
-        {
-            _renderer.SetDarkenFactor(factor);
-        }
-
         #endregion
 
         #region Input Handling
@@ -558,14 +383,6 @@ namespace Cathedral.Terminal
         /// <summary>True while the left mouse button is held down (used for drag interactions).</summary>
         public bool IsLeftMouseDown => _inputHandler.IsLeftMouseDown;
 
-        /// <summary>
-        /// Checks if a screen position is within the terminal area
-        /// </summary>
-        public bool IsPositionInTerminal(Vector2 screenPosition, Vector2i windowSize)
-        {
-            return _visible && _inputHandler.IsPositionInTerminal(screenPosition, windowSize);
-        }
-
         #endregion
 
         #region Event Handlers
@@ -605,32 +422,6 @@ namespace Cathedral.Terminal
         public TerminalLayoutInfo GetLayoutInfo(Vector2i windowSize)
         {
             return _inputHandler.GetLayoutInfo(windowSize);
-        }
-
-        /// <summary>
-        /// Gets atlas information for debugging
-        /// </summary>
-        public string GetAtlasInfo()
-        {
-            return _atlas.GetAtlasInfo();
-        }
-
-        /// <summary>
-        /// Gets detailed terminal state information
-        /// </summary>
-        public string GetDebugInfo(Vector2i windowSize)
-        {
-            var layout = GetLayoutInfo(windowSize);
-            var atlas = GetAtlasInfo();
-            var dirtyCells = _view.GetDirtyCellCount();
-            
-            return $"Terminal Debug Info:\n" +
-                   $"Grid: {Width}x{Height}\n" +
-                   $"Visible: {_visible}, Opacity: {_opacity:F2}\n" +
-                   $"Dirty Cells: {dirtyCells}\n" +
-                   $"Hovered: {HoveredCell}\n" +
-                   $"{layout}\n" +
-                   $"{atlas}";
         }
 
         #endregion

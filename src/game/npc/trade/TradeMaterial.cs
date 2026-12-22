@@ -74,9 +74,6 @@ public static class TradeMaterials
         };
     }
 
-    /// <summary>Whether this is one of the provisions, which holds no crafting material.</summary>
-    public static bool IsProvision(this TradeMaterial m) => m >= TradeMaterial.Grain;
-
     /// <summary>The trade material a crafting material is.</summary>
     public static TradeMaterial From(CraftMaterial m) => m switch
     {

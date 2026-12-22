@@ -89,14 +89,4 @@ public static class MapGround
         }
     }
 
-    /// <summary>Smooth value noise in [0, 1): patches of more and of fewer marks.</summary>
-    public static float Noise(float x, float y, int salt)
-    {
-        int x0 = (int)MathF.Floor(x), y0 = (int)MathF.Floor(y);
-        float fx = x - x0, fy = y - y0;
-        fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
-        float a = Hash(x0, y0, salt), b = Hash(x0 + 1, y0, salt);
-        float c = Hash(x0, y0 + 1, salt), d = Hash(x0 + 1, y0 + 1, salt);
-        return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
-    }
 }

@@ -7,8 +7,6 @@ using OpenTK.Windowing.GraphicsLibraryFramework;
 using Cathedral.Audio;
 using Cathedral.Glyph;
 using Cathedral.Glyph.Microworld;
-using Cathedral.Glyph.Microworld.LocationSystem;
-using Cathedral.Glyph.Microworld.LocationSystem.Generators;
 using Cathedral.LLM;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Items;
@@ -152,7 +150,6 @@ public class LocationTravelGameController : IDisposable
 
     private Cathedral.Pathfinding.AStar? _travelAStar;
     // Latest planner state cached for rendering
-    private List<int>? _plannedPath;
     private TravelEstimate? _plannedEstimate;
     // In-game days for the in-flight trip, captured at travel start, applied to the clock on arrival.
     private float _committedTravelDays;
@@ -238,12 +235,6 @@ public class LocationTravelGameController : IDisposable
     // Location state storage (keyed by vertex index)
     private readonly Dictionary<int, LocationInstanceState> _locationStates = new();
 
-    
-    // Feature generators for different location types
-    private readonly Dictionary<string, LocationFeatureGenerator> _generators = new();
-    
-    // Narration graph factories for different biomes
-
     // Scene factories for biomes that use the Scene system directly (not graph-based). Constructors,
     // not instances: a factory carries working state while it builds and must not be reused.
     private readonly Dictionary<string, Func<SceneFactory>> _sceneFactories = new();
@@ -273,9 +264,6 @@ public class LocationTravelGameController : IDisposable
 
     // Properties
     public GameMode CurrentMode => _currentMode;
-    public LocationInstanceState? CurrentLocationState => _currentLocationState;
-    public bool IsAtLocation => _currentMode == GameMode.LocationInteraction && _currentLocationState != null;
-    public bool HasGameStarted => _hasGameStarted;
     /// <summary>
     /// Mode to resume when the main menu is dismissed. When a conversation is still alive underneath
     /// (the menu was opened as a pause overlay during dialogue), resume into it; when narration is
@@ -1106,12 +1094,6 @@ public class LocationTravelGameController : IDisposable
 
         // Initialize with WorldView as default (SetMode(MainMenu) will transition properly)
         _currentMode = GameMode.WorldView;
-        
-        // Register location generators
-        RegisterGenerator("forest", new ForestFeatureGenerator());
-        
-        // Register narration graph factories for biomes
-        // Note: plain biome uses the Scene system (PlainSceneFactory) via the fallback path below
         
         // Wire up events from the microworld interface
         _interface.VertexClickEvent += OnVertexClicked;
@@ -2229,18 +2211,6 @@ public class LocationTravelGameController : IDisposable
         // Other modes don't have scroll functionality yet
     }
 
-    /// <summary>
-    /// Registers a location feature generator for a specific location type.
-    /// </summary>
-    public void RegisterGenerator(string locationType, LocationFeatureGenerator generator)
-    {
-        _generators[locationType] = generator;
-        Console.WriteLine($"LocationTravelGameController: Registered generator for '{locationType}'");
-    }
-
-    /// <summary>
-    /// Sets the current game mode and triggers appropriate transitions.
-    /// </summary>
     /// <summary>The map a menu opened from the narration lies over (<see cref="MapBackdrop"/>); null otherwise.</summary>
     private MapBackdrop? _mapBackdrop;
 
@@ -2254,6 +2224,7 @@ public class LocationTravelGameController : IDisposable
         if (_isInNarrativeMode && _core.Terminal != null) _mapBackdrop?.Under(_core.Terminal);
     }
 
+    /// <summary>Sets the current game mode and triggers appropriate transitions.</summary>
     public void SetMode(GameMode newMode)
     {
         if (_currentMode == newMode)
@@ -2568,7 +2539,6 @@ public class LocationTravelGameController : IDisposable
 
         // Clear any prior planned-path overlay first.
         _interface.ClearPlannedPath();
-        _plannedPath = null;
         _plannedEstimate = null;
 
         int protagonist = _interface.GetAvatarVertex();
@@ -2591,7 +2561,6 @@ public class LocationTravelGameController : IDisposable
             return;
         }
 
-        _plannedPath = path;
         _plannedEstimate = TravelPlanner.EstimateForPath(path,
             v => _interface.GetBiomeNameAt(v),
             _protagonist);
@@ -2607,7 +2576,6 @@ public class LocationTravelGameController : IDisposable
         _travelPlanner?.Clear();
         _interface.ClearPlannedPath();
         _interface.SetHoverPathOrigin(-1);
-        _plannedPath = null;
         _plannedEstimate = null;
 
         // Cancel any pending forbidden-cell flash.
@@ -2662,7 +2630,6 @@ public class LocationTravelGameController : IDisposable
         _destinationVertex = pathVertices[^1];
         _interface.ClearPlannedPath();
         _travelPlanner.Clear();
-        _plannedPath = null;
 
         // Initialise trip vital-heat and distance tracking
         float tripVhRequired = _plannedEstimate?.TotalVitalHeat ?? 1f;
@@ -2925,52 +2892,12 @@ public class LocationTravelGameController : IDisposable
         _ambianceEngine?.SetActiveTrackCount(4);
     }
 
-    /// <summary>
-    /// Ends the current location interaction and returns to world view.
-    /// </summary>
-    public void EndLocationInteraction()
-    {
-        if (_currentMode != GameMode.LocationInteraction)
-            return;
-
-        Console.WriteLine("LocationTravelGameController: Ending location interaction");
-        
-        var exitedLocation = _currentLocationState;
-        _currentLocationState = null;
-        _currentLocationVertex = -1;
-        
-        SetMode(GameMode.WorldView);
-        
-        if (exitedLocation != null)
-        {
-            LocationExited?.Invoke(exitedLocation);
-        }
-    }
-
     // UpdateLocationState(LocationInstanceState) was removed here. It replaced the entry in
     // _locationStates with a different object while the built scene still held the OLD collections —
     // LocationInstanceState.AttachTo hands its dictionaries to the scene by reference, so a swap
     // detaches every later write from the state that gets saved. It had no callers, and the save
     // system depends on that reference-sharing invariant holding. Location state is mutated in
     // place, never replaced.
-
-    /// <summary>
-    /// Gets the blueprint for the current location.
-    /// </summary>
-    public LocationBlueprint? GetCurrentLocationBlueprint()
-    {
-        if (_currentLocationState == null)
-            return null;
-
-        var generator = _generators.GetValueOrDefault(_currentLocationState.LocationType);
-        if (generator == null)
-        {
-            Console.WriteLine($"LocationTravelGameController: No generator found for type '{_currentLocationState.LocationType}'");
-            return null;
-        }
-
-        return generator.GenerateBlueprint(_currentLocationState.LocationId);
-    }
 
     // Mode entry handlers
 
@@ -4866,7 +4793,6 @@ public class LocationTravelGameController : IDisposable
         info += $"Location Vertex: {_currentLocationVertex}\n";
         info += $"Destination Vertex: {_destinationVertex}\n";
         info += $"Cached Locations: {_locationStates.Count}\n";
-        info += $"Registered Generators: {string.Join(", ", _generators.Keys)}\n";
         return info;
     }
     

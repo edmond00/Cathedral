@@ -206,39 +206,6 @@ public static class PlainsBKit
         }, x - w * 2 - 1, baseY - h - 1, x + w * 2 + 1, baseY + 0.3f);
     }
 
-    /// <summary>A ridge running into the picture, its crest at cxAt(depth): cross-sections painted near
-    /// over far, each lit on the light's side, its crest a gold line.</summary>
-    public static void Ridge(Land l, Func<float, float> cxAt, float d0, float d1, Func<float, float> half, Func<float, float> height, string[] ramp, float y = 0.15f)
-    {
-        byte m = l.C.Mat($"ridge{l.C.Mats.Count}", ramp, Edge.Contour, 7, bg: 1.2f);
-        const int n = 70;
-        var sl = new (float cx, float b, float hw, float h)[n];
-        for (int i = 0; i < n; i++)
-        {
-            float dd = d0 + (d1 - d0) * MathF.Pow((i + 0.5f) / n, 1.6f);
-            sl[i] = (cxAt(dd), l.Horizon + dd * (l.H - l.Horizon), half(dd), height(dd));
-        }
-        float lx = l.Sun.x > -50 ? (l.Sun.x > l.W / 2 ? 1 : -1) : 1;
-        var N = l.N; var Li = l.Li;
-        l.C.Paint((float x, float py, ref Px p) =>
-        {
-            for (int i = n - 1; i >= 0; i--)
-            {
-                var s = sl[i];
-                float u = (x - s.cx) / s.hw;
-                if (MathF.Abs(u) >= 1) continue;
-                float top = s.b - s.h * MathF.Pow(1 - u * u, 0.7f);
-                if (py < top || py > s.b) continue;
-                float face = Math.Clamp(0.45f + 0.55f * u * lx, 0, 1);
-                float lum = (0.12f + 0.8f * face) * (0.8f + 0.35f * N.Fbm(x * 0.7f, py * 0.7f, 2));
-                var (ty, tp) = Li.Tint(y + 0.6f * face, 0.05f + 0.15f * (1 - face));
-                if (py - top < 0.7f) { lum = MathF.Max(lum, 0.55f + 0.35f * face); (ty, tp) = Li.Tint(0.85f * face, 0.05f); }
-                p.M = m; p.L = lum * Li.K + 0.03f; p.Y = ty; p.P = tp;
-                return;
-            }
-        }, 0, l.Horizon - 1, l.W, l.H);
-    }
-
     /// <summary>The skyline of a dome or a mound: (1 - u^2)^pow over a half width, from baseY up h.</summary>
     public static Func<float, float> Dome(float cx, float baseY, float hw, float h, float pow = 0.6f, Func<float, float> rough = null)
         => x =>

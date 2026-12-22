@@ -72,8 +72,6 @@ public class WakeUpVerb : DialogueVerb
     public override string DisplayName    => "Wake";
     public override int    BaseDifficulty => 1;
 
-    protected override string DialogueTreeId => "wake_up";
-
     protected override bool IsPossibleFor(Scene scene, PoV pov, Element target, PartyMember? actor = null)
     {
         var sleeper = SleeperGate.Sleeper(scene, pov, target);
@@ -134,9 +132,4 @@ public static class SleeperGate
         return target is SceneNpc npc && npc.IsSleeping(scene, pov) ? npc : null;
     }
 
-    /// <summary>The sleeper's name, for verbatims that must read before the merge is understood.</summary>
-    public static string Name(Element target)
-        => target is SleepingNpcPointOfInterest merged ? Cathedral.Game.Npc.NpcLabelResolver.ShortLabel(merged.Sleeper.Entity)
-         : target is SceneNpc npc                      ? Cathedral.Game.Npc.NpcLabelResolver.ShortLabel(npc.Entity)
-         : "them";
 }

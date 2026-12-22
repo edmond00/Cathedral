@@ -133,11 +133,6 @@ public sealed class ThoughtNode
         return child;
     }
 
-    public void Remove(ThoughtNode child)
-    {
-        if (_children.Remove(child)) child.Parent = null;
-    }
-
     /// <summary>The mind that wrote this node, when one did.</summary>
     public ModusMentis? Mind => Kind == ThoughtNodeKind.Act ? Action?.ChainModusMentis : Block?.ModusMentis;
 

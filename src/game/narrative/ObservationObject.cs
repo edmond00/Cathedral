@@ -87,9 +87,4 @@ public abstract class ObservationObject : NarrativeAnchor, IObservation
 
     /// <inheritdoc/>
     public override string ToNaturalLanguageString() => GenerateNeutralDescription(0);
-
-    // ── IObservation ──────────────────────────────────────────────────────────
-    string IObservation.ObservationId => ObservationId;
-    IReadOnlyList<NarrativeAnchor> IObservation.ObservationOutcomes =>
-        SubOutcomes.AsReadOnly();
 }

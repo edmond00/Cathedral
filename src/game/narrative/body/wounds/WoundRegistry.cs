@@ -14,10 +14,6 @@ public static class WoundRegistry
     /// <summary>Every defined wound type, keyed by their single-char id.</summary>
     public static readonly Dictionary<char, Wound> All = BuildRegistry();
 
-    /// <summary>All wildcard (Low handicap) wound templates.</summary>
-    public static readonly IReadOnlyList<WildcardWound> WildcardTemplates =
-        All.Values.OfType<WildcardWound>().ToList();
-
     /// <summary>
     /// The wound catalogue for <paramref name="member"/>'s own anatomy.
     ///

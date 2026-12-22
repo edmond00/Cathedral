@@ -16,9 +16,6 @@ public static class PlaygroundMode
     /// <summary>Whether playground mode is active.</summary>
     public static bool IsActive { get; set; } = false;
 
-    // Master-seeded: in playground mode this generator stands in for every LLM decision in the
-    // game, so an unseeded one makes a --seed run diverge on the very first choice it makes.
-    private static readonly Random _rng = GameRng.Stream("playground");
     private static int _nextFakeSlotId = 1000;
     private static readonly Dictionary<string, int> _modusMentisIdToFakeSlot = new();
 
@@ -37,12 +34,4 @@ public static class PlaygroundMode
         Console.WriteLine($"PlaygroundMode: Created fake slot {slotId} for '{displayName}'");
         return slotId;
     }
-
-    // ── Random helpers ─────────────────────────────────────────────────────────
-
-    /// <summary>Returns a random element from <paramref name="list"/>.</summary>
-    public static T Pick<T>(IList<T> list) => list[_rng.Next(list.Count)];
-
-    /// <summary>Shared Random instance for playground stubs.</summary>
-    public static Random Rng => _rng;
 }

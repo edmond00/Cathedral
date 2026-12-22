@@ -63,12 +63,6 @@ namespace Cathedral.Terminal
             return x >= 0 && x < _width && y >= 0 && y < _height;
         }
 
-        private void ValidateCoordinate(int x, int y)
-        {
-            if (!IsValidCoordinate(x, y))
-                throw new ArgumentOutOfRangeException($"Coordinate ({x},{y}) is out of bounds for {_width}x{_height} terminal");
-        }
-
         #endregion
 
         #region Basic Cell Operations
@@ -82,37 +76,6 @@ namespace Cathedral.Terminal
             
             _cells[y, x].Set(character, textColor, backgroundColor);
             _hasChanges = true;
-        }
-
-        /// <summary>
-        /// Sets a cell character only, keeping current colors
-        /// </summary>
-        public void SetCharacter(int x, int y, char character)
-        {
-            if (!IsValidCoordinate(x, y)) return;
-            
-            _cells[y, x].Character = character;
-            _hasChanges = true;
-        }
-
-        /// <summary>
-        /// Sets cell colors only, keeping current character
-        /// </summary>
-        public void SetColors(int x, int y, Vector4 textColor, Vector4 backgroundColor)
-        {
-            if (!IsValidCoordinate(x, y)) return;
-            
-            _cells[y, x].SetColors(textColor, backgroundColor);
-            _hasChanges = true;
-        }
-
-        /// <summary>
-        /// Gets the character at the specified position
-        /// </summary>
-        public char GetCharacter(int x, int y)
-        {
-            if (!IsValidCoordinate(x, y)) return ' ';
-            return _cells[y, x].Character;
         }
 
         #endregion
@@ -162,14 +125,6 @@ namespace Cathedral.Terminal
             Fill(' ', Colors.White, Colors.Black);
         }
 
-        /// <summary>
-        /// Clears a rectangular region
-        /// </summary>
-        public void ClearRect(int x, int y, int width, int height)
-        {
-            FillRect(x, y, width, height, ' ', Colors.White, Colors.Black);
-        }
-
         #endregion
 
         #region Text Operations
@@ -203,25 +158,6 @@ namespace Cathedral.Terminal
                 }
             }
             _hasChanges = true;
-        }
-
-        /// <summary>
-        /// Renders text with default colors
-        /// </summary>
-        public void Text(int x, int y, string text, TextAlignment align = TextAlignment.Left)
-        {
-            Text(x, y, text, Colors.White, Colors.Black, align);
-        }
-
-        /// <summary>
-        /// Renders multiline text
-        /// </summary>
-        public void TextMultiline(int x, int y, string[] lines, Vector4 textColor, Vector4 backgroundColor, TextAlignment align = TextAlignment.Left)
-        {
-            for (int i = 0; i < lines.Length; i++)
-            {
-                Text(x, y + i, lines[i], textColor, backgroundColor, align);
-            }
         }
 
         #endregion
@@ -290,48 +226,9 @@ namespace Cathedral.Terminal
             }
         }
 
-        /// <summary>
-        /// Draws a box with default colors
-        /// </summary>
-        public void DrawBox(int x, int y, int width, int height, BoxStyle style = BoxStyle.Single)
-        {
-            DrawBox(x, y, width, height, style, Colors.White, Colors.Black);
-        }
-
         #endregion
 
         #region Progress Bar
-
-        /// <summary>
-        /// Draws a progress bar
-        /// </summary>
-        public void ProgressBar(int x, int y, int width, float percent, Vector4 fillColor, Vector4 emptyColor, Vector4 backgroundColor, char fillChar = '█', char emptyChar = '░')
-        {
-            if (width <= 0) return;
-
-            percent = Math.Clamp(percent, 0f, 100f);
-            int fillWidth = (int)((percent / 100f) * width);
-
-            for (int i = 0; i < width; i++)
-            {
-                if (i < fillWidth)
-                {
-                    SetCell(x + i, y, fillChar, fillColor, backgroundColor);
-                }
-                else
-                {
-                    SetCell(x + i, y, emptyChar, emptyColor, backgroundColor);
-                }
-            }
-        }
-
-        /// <summary>
-        /// Draws a progress bar with default styling
-        /// </summary>
-        public void ProgressBar(int x, int y, int width, float percent)
-        {
-            ProgressBar(x, y, width, percent, Colors.Yellow, Colors.DarkGray, Colors.Black);
-        }
 
         #endregion
 
@@ -367,23 +264,6 @@ namespace Cathedral.Terminal
             _hasChanges = true;
         }
 
-        /// <summary>
-        /// Gets the number of dirty cells
-        /// </summary>
-        public int GetDirtyCellCount()
-        {
-            int count = 0;
-            for (int y = 0; y < _height; y++)
-            {
-                for (int x = 0; x < _width; x++)
-                {
-                    if (_cells[y, x].IsDirty)
-                        count++;
-                }
-            }
-            return count;
-        }
-
         #endregion
 
         #region Enumeration
@@ -398,22 +278,6 @@ namespace Cathedral.Terminal
                 for (int x = 0; x < _width; x++)
                 {
                     yield return (x, y, _cells[y, x]);
-                }
-            }
-        }
-
-        /// <summary>
-        /// Enumerates only dirty cells with their coordinates
-        /// </summary>
-        public System.Collections.Generic.IEnumerable<(int x, int y, TerminalCell cell)> EnumerateDirtyCells()
-        {
-            for (int y = 0; y < _height; y++)
-            {
-                for (int x = 0; x < _width; x++)
-                {
-                    var cell = _cells[y, x];
-                    if (cell.IsDirty)
-                        yield return (x, y, cell);
                 }
             }
         }

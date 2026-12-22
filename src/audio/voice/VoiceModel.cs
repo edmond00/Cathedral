@@ -88,8 +88,6 @@ internal static class VoiceModel
     /// <summary>The model's own rate (22.05 kHz for this one).</summary>
     public static int SampleRate => _tts?.SampleRate ?? 22050;
 
-    public static int Speakers => _tts?.NumSpeakers ?? 0;
-
     /// <summary>Where the model would be, or null when there is no models/ folder at all.</summary>
     public static string? Directory => ModelsDirectory.PathTo(Folder);
 
@@ -307,9 +305,4 @@ internal static class VoiceModel
             if (n != VoiceNoise.Piper) Noisy(n);
     }
 
-    /// <summary>How many copies of the model are loaded: the model's own and one for each noise asked for.</summary>
-    public static int Copies
-    {
-        get { lock (Gate) return (_tts == null ? 0 : 1) + _noisy.Values.Count(t => t != null); }
-    }
 }

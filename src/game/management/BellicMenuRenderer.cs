@@ -44,7 +44,6 @@ public sealed class BellicMenuRenderer
     private static readonly Vector4 Bg          = Config.Colors.Black;
     private static readonly Vector4 TitleColor  = Config.Colors.DarkYellowGrey;
     private static readonly Vector4 SepColor    = Config.Colors.DarkGray35;
-    private static readonly Vector4 HeadColor   = Config.Colors.DarkYellow;
     private static readonly Vector4 LabelColor  = Config.Colors.LightGray75;
     private static readonly Vector4 ValueColor  = Config.Colors.White;
     private static readonly Vector4 SourceColor = Config.Colors.MediumGray60;

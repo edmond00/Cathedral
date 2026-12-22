@@ -30,7 +30,6 @@ namespace Cathedral.Glyph
         int vao, vbo, ebo;
         int instanceVbo;
         int glyphTexture;
-        int indexCount;
         
         // UI rendering (separate pass)
         int uiProgram; // Yellowscale shader for UI elements
@@ -67,7 +66,6 @@ namespace Cathedral.Glyph
         // The moon under the cursor while the sky is being chosen from, so MoonHovered fires on
         // change rather than on every mouse move.
         private int _hoveredMoon = -1;
-        int lastHoveredVertexIndex = -2;
         private bool _worldInteractionsEnabled = true;
         private bool _isNarrationMode = false; // Track if in narration/location interaction mode
         
@@ -499,30 +497,6 @@ namespace Cathedral.Glyph
                     Size = size,
                     IsUIElement = isUIElement
                 };
-            }
-        }
-        
-        /// <summary>
-        /// Sets a vertex glyph using BiomeType/LocationType data, automatically using the appropriate size factor
-        /// </summary>
-        public void SetVertexBiome(int index, string biomeName, Vector4? colorOverride = null)
-        {
-            if (Cathedral.Glyph.Microworld.BiomeDatabase.Biomes.TryGetValue(biomeName, out var biome))
-            {
-                Vector4 color = colorOverride ?? new Vector4(biome.Color.X / 255f, biome.Color.Y / 255f, biome.Color.Z / 255f, 1.0f);
-                SetVertexGlyph(index, biome.Glyph, color, biome.Size);
-            }
-        }
-        
-        /// <summary>
-        /// Sets a vertex glyph using LocationType data, automatically using the appropriate size factor
-        /// </summary>
-        public void SetVertexLocation(int index, string locationName, Vector4? colorOverride = null)
-        {
-            if (Cathedral.Glyph.Microworld.BiomeDatabase.Locations.TryGetValue(locationName, out var location))
-            {
-                Vector4 color = colorOverride ?? new Vector4(location.Color.X / 255f, location.Color.Y / 255f, location.Color.Z / 255f, 1.0f);
-                SetVertexGlyph(index, location.Glyph, color, location.Size);
             }
         }
         
@@ -1587,57 +1561,10 @@ namespace Cathedral.Glyph
             return (bestDist < 20 * 20) ? best : -1;
         }
 
-        private int RayPickNearestVertex(Vector3 rayO, Vector3 rayD, float pickRadius)
-        {
-            float bestT = float.MaxValue;
-            int best = -1;
-            for (int i = 0; i < vertices.Count; i++)
-            {
-                var v = vertices[i].Position;
-                Vector3 w = v - rayO;
-                float proj = Vector3.Dot(w, rayD);
-                if (proj < 0) continue;
-                Vector3 closest = rayO + rayD * proj;
-                float d2 = Vector3.DistanceSquared(closest, v);
-                if (d2 < pickRadius * pickRadius && proj < bestT)
-                {
-                    bestT = proj;
-                    best = i;
-                }
-            }
-            return best;
-        }
-
         private (Vector3 rayOrigin, Vector3 rayDirection) GetMouseRay(OpenTK.Mathematics.Vector2 mousePos)
         {
             // Use the Camera class method for mouse ray calculation
             var (rayOrigin, rayDirection) = _camera.GetMouseRay(new OpenTK.Mathematics.Vector2(mousePos.X, mousePos.Y), ClientSize.X, ClientSize.Y);
-            return (rayOrigin, rayDirection);
-        }
-
-        // Legacy method for compatibility - TODO: Remove when all callers updated
-        private (Vector3 rayOrigin, Vector3 rayDirection) GetMouseRay_Legacy(OpenTK.Mathematics.Vector2 mousePos)
-        {
-            float x = (2.0f * mousePos.X) / ClientSize.X - 1.0f;
-            float y = 1.0f - (2.0f * mousePos.Y) / ClientSize.Y;
-            
-            Vector3 camDir = _camera.GetCameraDirection();
-            Vector3 rayOrigin = _camera.GetCameraPosition();
-            
-            Vector3 up = Vector3.UnitY;
-            Vector3 right = Vector3.Normalize(Vector3.Cross(camDir, up));
-            Vector3 cameraUp = Vector3.Cross(right, camDir);
-            
-            float fovY = MathHelper.DegreesToRadians(60f);
-            float aspect = (float)ClientSize.X / ClientSize.Y;
-            
-            float tanHalfFov = MathF.Tan(fovY / 2.0f);
-            Vector3 rayDirection = Vector3.Normalize(
-                camDir + 
-                (right * x * tanHalfFov * aspect) + 
-                (cameraUp * y * tanHalfFov)
-            );
-            
             return (rayOrigin, rayDirection);
         }
 
@@ -2361,31 +2288,6 @@ namespace Cathedral.Glyph
             debugColors.Add(color);
         }
 
-        private void AddDebugCross(Vector3 center, float size, Vector3 color)
-        {
-            Vector3 right = Vector3.UnitX * size;
-            Vector3 up = Vector3.UnitY * size;
-            Vector3 forward = Vector3.UnitZ * size;
-            
-            // X axis
-            debugVertices.Add(center - right);
-            debugColors.Add(color);
-            debugVertices.Add(center + right);
-            debugColors.Add(color);
-            
-            // Y axis
-            debugVertices.Add(center - up);
-            debugColors.Add(color);
-            debugVertices.Add(center + up);
-            debugColors.Add(color);
-            
-            // Z axis
-            debugVertices.Add(center - forward);
-            debugColors.Add(color);
-            debugVertices.Add(center + forward);
-            debugColors.Add(color);
-        }
-
         // Vertex and GlyphInfo structures
         private class Vertex
         {
@@ -2667,29 +2569,6 @@ void main() { FragColor = vec4(vColor, 1.0); }";
         /// Gets the pathfinding service
         /// </summary>
         public PathfindingService? GetPathfindingService() => _pathfindingService;
-
-        /// <summary>
-        /// Requests pathfinding between two vertices asynchronously
-        /// </summary>
-        public System.Threading.Tasks.Task<Cathedral.Pathfinding.Path?> FindPathAsync(int fromVertex, int toVertex)
-        {
-            if (_pathfindingService == null || _graph == null)
-                throw new InvalidOperationException("Pathfinding not initialized");
-
-            return _pathfindingService.FindPathAsync(_graph, fromVertex, toVertex);
-        }
-
-        /// <summary>
-        /// Finds the closest vertex to a world position
-        /// </summary>
-        public int FindClosestVertex(Vector3 worldPosition)
-        {
-            if (_graph == null)
-                return -1;
-
-            var numericPos = new System.Numerics.Vector3(worldPosition.X, worldPosition.Y, worldPosition.Z);
-            return _graph.FindClosestNode(numericPos);
-        }
 
         /// <summary>
         /// Gets the triangle indices for the icosphere mesh

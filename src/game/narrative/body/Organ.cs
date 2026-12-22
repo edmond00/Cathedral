@@ -23,12 +23,6 @@ public abstract class Organ
     public virtual string Description => "";
     
     /// <summary>
-    /// When true, each organ part of this organ appears as a candidate target for wildcard
-    /// wounds in the narrative failure outcome critic tree.
-    /// </summary>
-    public virtual bool AcceptsWildcardWounds => false;
-
-    /// <summary>
     /// Combat granularity: does each organ part act as its OWN independent fighting medium?
     ///
     /// <para>When <c>true</c> (and the organ has more than one part), the fight menu shows one

@@ -62,31 +62,4 @@ public static class NarrativeValidator
         Console.WriteLine("Narrative structure validation complete!");
     }
 
-    /// <summary>
-    /// Prints a summary of all node templates and their items for debugging.
-    /// Note: PossibleOutcomes are populated at runtime, so transitions are not shown here.
-    /// </summary>
-    public static void PrintNarrativeStructure()
-    {
-        Console.WriteLine("\n=== Narrative Node Templates ===\n");
-
-        var assembly = Assembly.GetExecutingAssembly();
-        var nodeTypes = assembly.GetTypes()
-            .Where(t => t.IsClass && !t.IsAbstract && typeof(NarrationNode).IsAssignableFrom(t))
-            .ToList();
-
-        foreach (var nodeType in nodeTypes)
-        {
-            var node = (NarrationNode?)Activator.CreateInstance(nodeType);
-            if (node == null) continue;
-
-            Console.WriteLine($"Node: {node.NodeId} ({nodeType.Name})");
-            Console.WriteLine($"  Is Entry Node: {node.IsEntryNode}");
-            Console.WriteLine($"  Outcomes: {node.GetAllDirectConcreteOutcomes().Count}");
-
-
-            Console.WriteLine($"  Note: Transitions populated at runtime by factories");
-            Console.WriteLine();
-        }
-    }
 }

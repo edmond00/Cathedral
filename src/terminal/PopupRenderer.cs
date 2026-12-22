@@ -428,38 +428,6 @@ namespace Cathedral.Terminal
             _instanceBufferDirty = true;
         }
         
-        /// <summary>
-        /// Gets the actual calculated screen bounds of the popup after clamping.
-        /// Returns (left, top, right, bottom) in screen pixel coordinates.
-        /// </summary>
-        public (float left, float top, float right, float bottom)? GetCalculatedScreenBounds(Vector2i windowSize)
-        {
-            if (_visualBounds == null)
-                return null;
-            
-            // Use same calculation as CalculatePopupLayout
-            CalculatePopupLayout(windowSize, out Vector2 cellSize, out Vector2 topLeft);
-            
-            var bounds = _visualBounds.Value;
-            
-            // Calculate pixel positions of visual content
-            float visualLeft = topLeft.X + bounds.minX * cellSize.X;
-            float visualTop = topLeft.Y + bounds.minY * cellSize.Y;
-            float visualRight = topLeft.X + (bounds.maxX + 1) * cellSize.X;
-            float visualBottom = topLeft.Y + (bounds.maxY + 1) * cellSize.Y;
-            
-            return (visualLeft, visualTop, visualRight, visualBottom);
-        }
-
-        /// <summary>
-        /// Forces a complete refresh of the instance buffer
-        /// </summary>
-        public void ForceRefresh()
-        {
-            _instanceBufferDirty = true;
-            _view.MarkAllDirty();
-        }
-
         #endregion
 
         #region Disposal

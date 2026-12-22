@@ -44,9 +44,6 @@ public sealed class TradeOffer
     /// </summary>
     public double Share { get; }
 
-    /// <summary>True when this line delivers two items rather than one.</summary>
-    public bool IsBundle => VesselPrototype is not null;
-
     /// <summary>
     /// What the merchant calls it: "bottle of ale" for a bundle, the item's own trade name
     /// otherwise. Composed here rather than stored on either item, because neither item alone is

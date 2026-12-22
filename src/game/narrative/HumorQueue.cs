@@ -83,14 +83,6 @@ public sealed class HumorQueue
         return null;
     }
 
-    /// <summary>Returns true if the queue contains at least one instance of humor type T.</summary>
-    public bool HasHumorType<T>() where T : BodyHumor
-    {
-        for (int i = 0; i < Capacity; i++)
-            if (_items[i] is T) return true;
-        return false;
-    }
-
     // ── Mutation ──────────────────────────────────────────────────
 
     /// <summary>
@@ -139,12 +131,6 @@ public sealed class HumorQueue
             if (rng.Next(100) < percent)
                 _items[i] = new JuvenescenceHumor();
     }
-
-    /// <summary>
-    /// TEMPORARY: Directly set a slot by index, bypassing queue logic.
-    /// Use only for testing humor display. Remove after verification.
-    /// </summary>
-    public void ForceSet(int index, BodyHumor humor) => _items[index] = humor;
 
     /// <summary>
     /// Replaces the whole queue with a saved one, front (newest) first. The load counterpart of

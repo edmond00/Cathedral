@@ -183,38 +183,10 @@ public class NarrationScrollBuffer
         }
     }
 
-    /// <summary>
-    /// Set the scroll offset directly (for scrollbar dragging).
-    /// </summary>
-    public void SetScrollOffset(int offset)
-    {
-        lock (_gate)
-        {
-            int maxScroll = MaxScrollOffset();
-            _scrollOffset = Math.Clamp(offset, 0, maxScroll);
-            _atEnd = _scrollOffset >= maxScroll;
-        }
-    }
-
     private int MaxScrollOffset()
     {
         lock (_gate)
             return Math.Max(0, _renderedLines.Count - Window + BottomMargin);
-    }
-
-    /// <summary>
-    /// Clear all blocks and rendered lines (including history).
-    /// </summary>
-    public void Clear()
-    {
-        lock (_gate)
-        {
-            _blocks.Clear();
-            _renderedLines.Clear();
-            _historyLines.Clear();
-            _scrollOffset = 0;
-            _atEnd = true;
-        }
     }
 
     /// <summary>

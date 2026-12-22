@@ -56,14 +56,11 @@ public sealed class KnowledgeWhere
 public sealed record Provenance(BookHolding Holding, IReadOnlyList<Book> Chain, BookReference Reference)
 {
     public int Depth => Chain.Count;
-    public Book Teller => Chain[^1];
 }
 
 /// <summary>An event knowable at a location, with every way it is known there.</summary>
 public sealed record KnownEvent(HistoricEvent Event, IReadOnlyList<Provenance> Provenance)
 {
-    /// <summary>The fewest books between the location and the event.</summary>
-    public int Nearest => Provenance.Min(p => p.Depth);
 }
 
 /// <summary>

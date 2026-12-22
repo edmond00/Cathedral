@@ -23,8 +23,6 @@ public static class Kit
     public static readonly string[] Rabbit = { "(\\", "(_)" };
     public static readonly string[] Bird = { "v" };
     public static readonly string[] Deer = { " Y", "/|__", " | |" };
-    public static readonly string[] Bat = { "^v^" };
-    public static readonly string[] Penguin = { "o", "▌" };
 
     // ── Outdoor recipes ──
 
@@ -145,13 +143,6 @@ public static class Kit
         r.Thing(rows, a, b, f, d, w, h, y, p);
     }
 
-    /// <summary>A prop standing in a street at lateral X, depth Z.</summary>
-    public static void Put(Town t, string[][] rows, float X, float Z, float w, float h, float y = 0.4f, float p = 0f)
-    {
-        var (a, b) = Mid(rows);
-        t.Thing(rows, a, b, X, Z, w, h, y, p);
-    }
-
     /// <summary>A sprite (an animal, a figure) standing on a room's floor at fraction f, depth d.</summary>
     public static void Sprite(Room r, string[] rows, float f, float d, float lum = 0.7f, float y = 0.1f, float p = 0f)
     {
@@ -162,10 +153,6 @@ public static class Kit
             for (int i = 0; i < rows[j].Length; i++)
                 if (rows[j][i] != ' ') r.C.Stamp(bx + i - rows[j].Length / 2, by - (rows.Length - 1 - j), rows[j][i], lum * lit, ty, tp);
     }
-
-    /// <summary>A few characters written into a room at screen (x, y), lit where they stand.</summary>
-    public static void Text(Room r, float x, float y, string s, float lum, float yT, float pT = 0f)
-        => r.C.StampText((int)x, (int)y, s, lum * MathF.Min(1, 0.35f + r.LightAt(x, y)), yT, pT);
 
     /// <summary>A working room: a back wall with one opening, its own light, and a few props.</summary>
     public static Room Workroom(Room r, WallKind wall = WallKind.Plaster, FloorKind floor = FloorKind.Boards, WallKind? sides = null,

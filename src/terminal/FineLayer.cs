@@ -53,8 +53,6 @@ namespace Cathedral.Terminal
             InitializeGL();
         }
 
-        public int Width => _view.Width;
-        public int Height => _view.Height;
 
         /// <summary>Sets one half cell. Out of the grid is ignored.</summary>
         public void SetCell(int fx, int fy, char c, Vector4 fg, Vector4 bg)

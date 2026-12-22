@@ -10,9 +10,6 @@ namespace Cathedral.Game.Scene.Verbs;
 /// </summary>
 public abstract class DialogueVerb : Verb
 {
-    /// <summary>The id of the dialogue tree this verb triggers (e.g. "meet_stranger").</summary>
-    protected abstract string DialogueTreeId { get; }
-
     /// <summary>
     /// Every dialogue verb needs language, so the whole family is declared here once rather than on
     /// each of the twelve. A beast has voice but not speech: it can howl, snarl and be understood as

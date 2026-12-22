@@ -20,7 +20,6 @@ public class ReconcileVerb : DialogueVerb
     public override string VerbId            => "reconcile";
     public override string DisplayName       => "Reconcile";
     public override int    BaseDifficulty    => 1;   // the action only meets the NPC; the dialogue carries the real stakes
-    protected override string DialogueTreeId => "reconcile";
 
     /// <summary>Can be attempted even when the enemy is right there.</summary>
     public override bool CanBeUsedUnderThreat => true;

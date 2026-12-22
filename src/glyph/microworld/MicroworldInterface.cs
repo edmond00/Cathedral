@@ -1592,16 +1592,6 @@ namespace Cathedral.Glyph.Microworld
         }
 
         /// <summary>
-        /// Checks if the protagonist is currently at a location (not just any vertex)
-        /// </summary>
-        public bool IsAtLocation()
-        {
-            return _protagonistVertex >= 0 && 
-                   vertexData.TryGetValue(_protagonistVertex, out var data) && 
-                   data.Location.HasValue;
-        }
-
-        /// <summary>
         /// Gets the neighboring vertices for a given vertex
         /// </summary>
         public List<int> GetNeighboringVertices(int vertexIndex)
@@ -1613,18 +1603,6 @@ namespace Cathedral.Glyph.Microworld
                 neighbors.AddRange(graph.GetConnectedNodes(vertexIndex));
             }
             return neighbors;
-        }
-
-        /// <summary>
-        /// Gets detailed information about a specific vertex
-        /// </summary>
-        public (BiomeType biome, LocationType? location, float noiseValue, char glyph)? GetVertexInfo(int vertexIndex)
-        {
-            if (vertexData.TryGetValue(vertexIndex, out var data))
-            {
-                return (data.Biome, data.Location, data.NoiseValue, data.GlyphChar);
-            }
-            return null;
         }
 
         // Data structure to store world information for each vertex

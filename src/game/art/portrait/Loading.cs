@@ -11,7 +11,7 @@ namespace Cathedral.Game.PortraitArt;
 /// <summary>A picture of the render as it stands: its light, its two tints, what is figure.</summary>
 sealed class Snap
 {
-    public double Ms; public string Stage; public float Progress;
+     public string Stage; public float Progress;
     public float[] L, Y, P; public byte[] Fig;
     public int Front = -1; public float Hi;      // the row a pass has reached (-1: none); a fixed exposure (0: the figure's own)
 }

@@ -108,7 +108,6 @@ internal sealed class Wavetable
     // The shared recipes.
     public static readonly Wavetable Saw = new(h => 1f / h);
     public static readonly Wavetable Square = new(h => (h & 1) == 1 ? 1f / h : 0f);
-    public static readonly Wavetable Sine = new(h => h == 1 ? 1f : 0f, 1);
     /// <summary>A saw with its top rolled off: the soft string-machine wave.</summary>
     public static readonly Wavetable SoftSaw = new(h => 1f / h * MathF.Exp(-h / 24f));
     /// <summary>A narrow pulse, 25% duty: nasal, reedy, the cheap keyboard's "oboe" and "horn".</summary>
@@ -158,7 +157,6 @@ internal struct Svf
         return x - _k * bp - lp;
     }
 
-    public void Reset() { _ic1 = _ic2 = 0; }
 }
 
 /// <summary>One-pole low-pass: the cheapest darkening there is.</summary>
@@ -261,7 +259,6 @@ internal sealed class DelayLine
         return _buf[r];
     }
 
-    public void Clear() => Array.Clear(_buf);
 }
 
 /// <summary>A value that glides to its target instead of jumping: gains, cutoffs, sends.</summary>
@@ -273,8 +270,6 @@ internal struct Smoothed
     public Smoothed(float v, float seconds) { Value = Target = v; _coef = Dsp.Coef(seconds); }
 
     public void SetTime(float seconds) => _coef = Dsp.Coef(seconds);
-
-    public float Next() => Value = Target + (Value - Target) * _coef;
 
     /// <summary>Advances by a whole block at once: for parameters read once per block.</summary>
     public float Block(int n)

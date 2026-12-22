@@ -500,22 +500,6 @@ public class VillageSceneFactory : SettledSceneFactory
         return square;
     }
 
-    private static Area BuildCraftRow() => new RowArea(
-        displayName: "Craft Row",
-        contextDescription: "on the village craft row",
-        transitionDescription: "walk down the craft row",
-        descriptions: new() { "A rutted lane with workshop doors down both sides, loud with hammering and sawing" },
-        moods: new[] { "noisy", "narrow", "busy", "rutted", "smoky" }
-    );
-
-    private static Area BuildMarketEnd() => new MarketArea(
-        displayName: "Market End",
-        contextDescription: "at the market end of the village",
-        transitionDescription: "walk down to the market end",
-        descriptions: new() { "The working end of the village, where carts are loaded and sacks come and go" },
-        moods: new[] { "open", "dusty", "trafficked", "flour-pale" }
-    );
-
     // ── NPC construction ────────────────────────────────────────────────────
 
     protected override void BuildNpcs(Random rng, int locationId, Scene scene)

@@ -145,17 +145,11 @@ public static class PortraitPictures
         }
     }
 
-    /// <summary>The portrait of <paramref name="member"/> as they are today, drawn now if it is not yet.</summary>
-    public static Art? For(PartyMember member) => JobOf(Recipe(member)).Final.Value;
-
     /// <summary>
     /// The portrait of <paramref name="member"/> as a screen should draw it this frame, having set it drawing, with
     /// its frames, if it was not yet: a screen must not wait the second or two a face takes.
     /// </summary>
     public static Face Show(PartyMember member) => Watch(JobOf(Recipe(member)));
-
-    /// <summary>The finished portrait of <paramref name="member"/>, or null while it is being made (set going if not).</summary>
-    public static Art? Ready(PartyMember member) => Show(member) is { Done: true } f ? f.Art : null;
 
     /// <summary>Sets <paramref name="members"/>' portraits drawing at once, side by side, with their frames: for
     /// faces about to be shown together (a conversation's two).</summary>
@@ -212,15 +206,6 @@ public static class PortraitPictures
 
     private static Job JobOf((string Key, Func<Action<Art>?, Func<bool>?, Art?> Draw) r) => JobOf(r.Key, r.Draw);
 
-    /// <summary>
-    /// A face of <paramref name="people"/>, by seed, sex and age, drawn as an ethnographic plate
-    /// (<see cref="Plate"/>): the species screen's sample. Every people is shown in the one composition,
-    /// numbered by its place in the world's list and captioned with its name, so the screen reads as one
-    /// atlas and only the faces differ.
-    /// </summary>
-    public static Art? Sample(People people, bool male, float age01, uint seed)
-        => JobOf(SampleRecipe(people, male, age01, seed)).Final.Value;
-
     /// <summary>A sample of <paramref name="people"/> as a screen should draw it now, filmed: the next drawn on the
     /// samples' lane, after the one being drawn, if any. The sample looked at before is no longer filmed.</summary>
     public static Face ShowSample(People people, bool male, float age01, uint seed)
@@ -243,10 +228,6 @@ public static class PortraitPictures
         var plate = new Plate { Number = people.Index + 1, Caption = people.Name };
         return ($"plate|{plate.Number}|{plate.Caption}|" + KeyOf(a, seed), (f, g) => DrawHuman(a, seed, plate, f, g));
     }
-
-    public static Art? Human(HumanArgs a, uint seed) => JobOf(KeyOf(a, seed), (f, g) => DrawHuman(a, seed, null, f, g)).Final.Value;
-
-    public static Art? Beast(Kind kind, uint seed) => JobOf($"beast|{kind}|{seed}", (f, g) => DrawBeast(kind, seed, f, g)).Final.Value;
 
     private static (string Key, Func<Action<Art>?, Func<bool>?, Art?> Draw) Recipe(PartyMember m)
     {

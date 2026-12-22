@@ -109,56 +109,6 @@ public class OutcomeNarrator
     private List<object>? _pendingFailureHistory;
 
     /// <summary>
-    /// Generate BOTH the success and failure narration for an action in one pass. Neither result
-    /// is committed to the slot's permanent history yet — call <see cref="CommitNarrationHistory"/>
-    /// once the final (possibly humor-modified) outcome is known.
-    /// </summary>
-    public async Task<(string success, string failure)> NarrateBothOutcomesAsync(
-        ParsedNarrativeAction action,
-        ModusMentis actionModusMentis,
-        INarratable successOutcome,
-        INarratable failureOutcome,
-        double difficulty,
-        PartyMember protagonist,
-        IReadOnlyList<string>? successVerbatims,
-        IReadOnlyList<string>? failureVerbatims,
-        CancellationToken cancellationToken = default,
-        IReadOnlyList<string>? successLessons = null,
-        IReadOnlyList<string>? failureLessons = null)
-    {
-        if (PlaygroundMode.IsActive)
-        {
-            _pendingNarratorSlot = -1;
-            return (BuildNeutralOutcome(action, true, successVerbatims, successLessons),
-                    BuildNeutralOutcome(action, false, failureVerbatims, failureLessons));
-        }
-
-        int slotId = await GetOrCreateNarratorSlotAsync(actionModusMentis);
-        var instance = _llmManager.GetInstance(slotId);
-        var baseline = instance?.SnapshotHistory();
-
-        string success = await NarrateOutcomeAsync(
-            action, actionModusMentis, successOutcome, true, difficulty, protagonist, cancellationToken,
-            outcomeVerbatims: successVerbatims, lessonVerbatims: successLessons);
-        var afterSuccess = instance?.SnapshotHistory();
-
-        // Reset to the pre-narration baseline so the failure branch generates without seeing the
-        // success turns, then snapshot the failure branch state.
-        if (instance != null && baseline != null) instance.RestoreHistory(baseline);
-
-        string failure = await NarrateOutcomeAsync(
-            action, actionModusMentis, failureOutcome, false, difficulty, protagonist, cancellationToken,
-            outcomeVerbatims: failureVerbatims, lessonVerbatims: failureLessons);
-        var afterFailure = instance?.SnapshotHistory();
-
-        _pendingNarratorSlot   = (instance != null) ? slotId : -1;
-        _pendingSuccessHistory = afterSuccess;
-        _pendingFailureHistory = afterFailure;
-
-        return (success, failure);
-    }
-
-    /// <summary>
     /// After the final outcome is chosen, keep only that branch's narration turns in the slot's
     /// conversation history (discarding the speculative other branch). No-op if no dual generation
     /// is pending.

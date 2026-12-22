@@ -215,8 +215,4 @@ public abstract class Item
     /// </summary>
     public string WithArticle() => $"{Article} {DisplayName.ToLowerInvariant()}";
 
-    /// <summary>Returns the description with its first letter lowercased.</summary>
-    public string DescriptionLower() =>
-        Description.Length == 0 ? Description : char.ToLowerInvariant(Description[0]) + Description[1..];
-
 }

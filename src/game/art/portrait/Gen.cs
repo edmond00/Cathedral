@@ -31,7 +31,6 @@ static class Gen
     public static readonly string[] AUS = { "A1", "A2", "A4", "A5", "A6", "A7", "A9", "A12", "A15", "A17", "A20", "A24", "open", "lidLow" };
     sealed record Emo(Dictionary<string, float> Au, float Gx = 0, float Gy = 0, float Tilt = 0, float Roll = 0, (string, float)? Uni = null, (string, float)? Uni2 = null);
     static Dictionary<string, float> D(params (string, float)[] kv) => kv.ToDictionary(x => x.Item1, x => x.Item2);
-    public static readonly Dictionary<string, object> EmotionNames = new();
     static readonly Dictionary<string, Emo> EMOTIONS = new()
     {
         ["calme"] = new(D(("lidLow", 0.15f))),

@@ -22,7 +22,6 @@ internal sealed class Reverb
     private readonly Allpass[] _diffL, _diffR;
     private float _damp;
     private float _preDelay;
-    private Noise _rng = new(7);
 
     private struct Allpass
     {

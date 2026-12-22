@@ -62,34 +62,3 @@ public enum DialogueTopic
     Roads,
 }
 
-public static class DialogueTopicExtensions
-{
-    /// <summary>
-    /// The token suffix used in replicas: <c>{npc:opinion_weather}</c>. Kept as the lower-cased enum
-    /// name so <see cref="Cathedral.Game.Dialogue.Runtime.DialogueTemplate"/> can parse a token back
-    /// into a topic without a second table.
-    /// </summary>
-    public static string TokenSuffix(this DialogueTopic topic) => topic.ToString().ToLowerInvariant();
-
-    /// <summary>A short noun phrase naming the topic, for intents and prompts ("the weather").</summary>
-    public static string Label(this DialogueTopic topic) => topic switch
-    {
-        DialogueTopic.Weather    => "the weather",
-        DialogueTopic.Seasons    => "the turning of the round",
-        DialogueTopic.Harvest    => "the harvest",
-        DialogueTopic.Food       => "food and drink",
-        DialogueTopic.Beasts     => "beasts and livestock",
-        DialogueTopic.Wilds      => "the wild country",
-        DialogueTopic.Water      => "rivers and rain",
-        DialogueTopic.Kin        => "family and household",
-        DialogueTopic.Health     => "health and ailments",
-        DialogueTopic.Work       => "their work",
-        DialogueTopic.Rest       => "rest and feast days",
-        DialogueTopic.Stories    => "old tales and songs",
-        DialogueTopic.Neighbours => "the folk hereabouts",
-        DialogueTopic.Trade      => "prices and bargains",
-        DialogueTopic.Omens      => "dreams and omens",
-        DialogueTopic.Roads      => "roads and travellers",
-        _                        => "things in general",
-    };
-}

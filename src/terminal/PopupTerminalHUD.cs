@@ -132,42 +132,6 @@ namespace Cathedral.Terminal
         }
 
         /// <summary>
-        /// Gets the current mouse position being tracked
-        /// </summary>
-        public Vector2 GetMousePosition()
-        {
-            return _mousePosition;
-        }
-        
-        /// <summary>
-        /// Sets whether the popup should stay fixed at current position (true)
-        /// or follow the mouse (false, default behavior)
-        /// </summary>
-        public void SetFixedMode(bool isFixed)
-        {
-            _isFixedMode = isFixed;
-        }
-        
-        /// <summary>
-        /// Gets whether the popup is in fixed mode
-        /// </summary>
-        public bool IsFixedMode => _isFixedMode;
-        
-        /// <summary>
-        /// Gets the screen-space bounds of the popup in pixels.
-        /// Returns null if popup is not visible or has no content.
-        /// Bounds are (left, top, right, bottom) in screen pixel coordinates.
-        /// </summary>
-        public (float left, float top, float right, float bottom)? GetScreenBounds(Vector2i windowSize)
-        {
-            // Recompute from current cell state so hit-detection works even before the
-            // game-loop has had a chance to call Render() (e.g. first mouse-move after Show()).
-            var visualBounds = CalculateVisualBounds();
-            _renderer.SetVisualBounds(visualBounds);
-            return _renderer.GetCalculatedScreenBounds(windowSize);
-        }
-        
-        /// <summary>
         /// Calculates the visual bounds (bounding box of non-transparent cells)
         /// Returns (minX, minY, maxX, maxY) in cell coordinates, or null if all cells are transparent
         /// </summary>

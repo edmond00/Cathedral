@@ -90,7 +90,6 @@ public sealed class V
     public float Warp, Melt;
     /// <summary>Where a field may be painted (the medallion, the skull).</summary>
     public Func<float, float, bool> Inside = (x, y) => true;
-    public readonly List<string> Notes = new();
     /// <summary>Materials made from here on are the motif's: the halo clears the field round them.</summary>
     public int MotifFrom = int.MaxValue;
     /// <summary>Motif materials that take no halo (birds that must stand against the bright field).</summary>
@@ -361,15 +360,6 @@ public sealed class V
         return 1 - (a * a + b * b);
     }
 
-    /// <summary>Inside a polygon (local coordinates), by the even-odd rule.</summary>
-    public static bool InPoly(float u, float v, (float u, float v)[] poly)
-    {
-        bool c = false;
-        for (int i = 0, j = poly.Length - 1; i < poly.Length; j = i++)
-            if ((poly[i].v > v) != (poly[j].v > v) &&
-                u < (poly[j].u - poly[i].u) * (v - poly[i].v) / (poly[j].v - poly[i].v + 1e-9f) + poly[i].u) c = !c;
-        return c;
-    }
 }
 
 /// <summary>The glyph ramps of the trial, dark to light. Every glyph is in DejaVu Sans Mono.</summary>

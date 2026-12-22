@@ -42,8 +42,6 @@ public sealed class AffordanceProfile
     }
 
     public int this[Affordance affordance] => _weights.GetValueOrDefault(affordance);
-    public IReadOnlyDictionary<Affordance, int> Weights => _weights;
-    public bool IsEmpty => _weights.Count == 0;
 
     public override string ToString()
         => _weights.Count == 0 ? "(nothing)" : string.Join(' ', System.Linq.Enumerable.Select(_weights, kv => $"{kv.Key}{kv.Value}"));
@@ -112,7 +110,6 @@ public static partial class ItemAffordances
         private readonly Dictionary<Type, AffordanceProfile> _rows = new();
         private readonly List<string> _faults = new();
 
-        public IReadOnlyDictionary<Type, AffordanceProfile> All => _rows;
         public IReadOnlyList<string> Faults => _faults;
 
         /// <summary>Writes the row of <typeparamref name="T"/>. No affordance at all is a row too: the item was considered and serves nothing.</summary>
@@ -130,6 +127,5 @@ public static partial class ItemAffordances
             return null;
         }
 
-        public bool HasOwn(Type type) => _rows.ContainsKey(type);
     }
 }

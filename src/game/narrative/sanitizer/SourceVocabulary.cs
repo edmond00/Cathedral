@@ -45,18 +45,6 @@ public static class SourceVocabulary
         return vocabulary;
     }
 
-    /// <summary>Same, for a sequence of texts (e.g. the option labels a choice was offered over).</summary>
-    public static IReadOnlySet<string> From(IEnumerable<string?> sources)
-    {
-        var vocabulary = new HashSet<string>(StringComparer.Ordinal);
-        if (sources == null) return vocabulary;
-
-        foreach (var source in sources)
-            AddWords(source, vocabulary);
-
-        return vocabulary;
-    }
-
     /// <summary>
     /// True when <paramref name="token"/> is made entirely of words the source text already used, and
     /// so must not be treated as a detection hit. A token with no word characters at all is never

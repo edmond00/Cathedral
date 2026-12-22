@@ -18,10 +18,6 @@ public record OrganPartInfo(char IdChar, string OrganPartName, string OrganName,
 /// </summary>
 public record ArtBounds(int MinX, int MinY, int MaxX, int MaxY)
 {
-    public int Width => MaxX - MinX + 1;
-    public int Height => MaxY - MinY + 1;
-    public int CenterX => (MinX + MaxX) / 2;
-    public int CenterY => (MinY + MaxY) / 2;
 }
 
 /// <summary>

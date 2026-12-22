@@ -19,14 +19,4 @@ public sealed class GetUpNarrationNode : SyntheticNarrationNode
     {
     }
 
-    public override string BuildLocationContext(WorldContext worldContext, int locationId)
-        => "You are sitting at the foot of a lone tree on an open plain. " +
-           "The road stretches ahead of you but your body refuses to move — " +
-           "legs aching, chest heavy, spirit dimmed by the long distance already travelled.";
-
-    public override string GenerateNeutralDescription(int locationId = 0)
-        => "a lone tree on an open plain";
-
-    public override string GenerateEnrichedContextDescription(int locationId = 0)
-        => "resting under a lone tree on a plain, too exhausted to rise";
 }

@@ -169,10 +169,6 @@ public static class FightResolver
         return !fighters.Any(f => f.IsAlive && f != mover && f.X == tx && f.Y == ty);
     }
 
-    /// <summary>How many cinetic points a move of <paramref name="pathLength"/> cardinal steps costs.</summary>
-    public static int MovementCineticCost(int pathLength, Fighter mover) =>
-        (int)Math.Ceiling(pathLength / (double)mover.EffectiveMoveSpeed);
-
     /// <summary>How many cinetic points a move whose total weighted cost is <paramref name="pathCost"/> costs.</summary>
     public static int MovementCineticCost(double pathCost, Fighter mover) =>
         (int)Math.Ceiling(pathCost / (double)mover.EffectiveMoveSpeed);
@@ -193,14 +189,6 @@ public static class FightResolver
             px = x; py = y;
         }
         return cost;
-    }
-
-    /// <summary>BFS Manhattan distance, returns <c>int.MaxValue</c> if unreachable.</summary>
-    public static int BfsDistance(FightArea area, int sx, int sy, int tx, int ty,
-                                   IList<Fighter> fighters, Fighter mover)
-    {
-        var path = BfsPath(area, sx, sy, tx, ty, fighters, mover);
-        return path == null ? int.MaxValue : path.Count;
     }
 
     /// <summary>

@@ -107,7 +107,6 @@ public sealed class CraftingMenuRenderer
     }
 
     public PointOfInterest Station => _station;
-    public CraftingModusMentis Trade => _trade;
     public CraftMaterial Material => _trade.Material;
 
     // ── What the two columns hold ────────────────────────────────────────────

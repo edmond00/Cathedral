@@ -8,8 +8,6 @@ namespace Cathedral.Game.Narrative;
 /// </summary>
 public interface IAnatomyFactory
 {
-    AnatomyType AnatomyType { get; }
-
     /// <summary>
     /// What this anatomy is able to do beyond its organs — speech, fine manipulation, abstract
     /// thought. The single declaration point: a modus mentis or a verb states what it <i>requires</i>,

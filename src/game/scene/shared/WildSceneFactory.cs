@@ -204,17 +204,6 @@ public abstract class WildSceneFactory : SceneFactory
         }
     }
 
-    /// <summary>
-    /// Joins consecutive areas of <paramref name="chain"/>. <paramref name="name"/> picks the kind of
-    /// way from the two ends, which names any path later laid along it.
-    /// </summary>
-    protected static void ConnectChain(Scene scene, IReadOnlyList<Area> chain, Func<Area, Area, string> name,
-                                       string surface, string[] moods)
-    {
-        for (int i = 0; i < chain.Count - 1; i++)
-            OutdoorLayout.Link(scene, chain[i], chain[i + 1], name(chain[i], chain[i + 1]), moods, surface);
-    }
-
     // ── Ways that are not a walk ──────────────────────────────────────────────
 
     /// <summary>

@@ -20,15 +20,4 @@ public abstract class WildernessNpcArchetype : NamedNpcArchetype
     /// <summary>Country people who happen to work away from the fields.</summary>
     public override SocialCategory? Social  => SocialCategory.Peasant;
 
-    /// <summary>
-    /// Days of each rotation spent at the wilderness site before returning to the village.
-    /// Not yet acted on by the schedule system — placeholder for future travel logic.
-    /// </summary>
-    public virtual int DaysAtSite => 3;
-
-    /// <summary>
-    /// Days of each rotation spent at the nearest village.
-    /// Not yet acted on by the schedule system — placeholder for future travel logic.
-    /// </summary>
-    public virtual int DaysAtVillage => 2;
 }

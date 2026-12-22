@@ -171,60 +171,6 @@ public sealed class Town
             }
     }
 
-    /// <summary>The ground of the street (and of the sides' feet) in perspective.</summary>
-    public void Street(GroundKind g = GroundKind.Cobble, float gutter = 0)
-    {
-        L.Ground(g);
-        if (gutter > 0)
-        {
-            byte ch = M("gutter", Ramps.Water, Edge.None, 3);
-            C.Paint((float x, float y, ref Px p) =>
-            {
-                if (y <= Vy) return;
-                float Z = GroundZ(y), X = (x - Vx) * Z / F;
-                if (MathF.Abs(X) > gutter) return;
-                p.M = ch; p.L = 0.12f + 0.2f * N.Fbm(x * 0.4f, y, 2) * Li.K; p.P = MathF.Max(p.P, 0.35f);
-            }, 0, Vy, W, H);
-        }
-    }
-
-    /// <summary>What closes the end of the street: a far front of houses, a gate, a tower, nothing.</summary>
-    public void Closing(Side kind, float height = 8, float width = 14, float z = 30)
-    {
-        float x0 = ScreenX(-width, z), x1 = ScreenX(width, z), yb = ScreenY(0, z), yt = ScreenY(height, z);
-        byte m = M("closing", kind == Side.Wall ? Ramps.Stone : Ramps.Plaster, Edge.Contour, 3);
-        var (fl, fy, fp) = L.Far(0.95f);
-        C.Paint((float x, float y, ref Px p) =>
-        {
-            float u = (x - x0) / (x1 - x0);
-            float top = kind == Side.Houses ? yt - (yb - yt) * 0.25f * MathF.Abs(MathF.Sin(u * 9)) : yt;
-            if (kind == Side.Wall && (u * 14) % 2 < 1) top += (yb - yt) * 0.1f;
-            if (y < top) return;
-            p.M = m; p.L = fl * 0.55f + 0.1f * N.Fbm(x, y, 2); p.Y = fy * 0.6f; p.P = MathF.Max(fp, Li.Dark ? 0.5f : 0.1f);
-        }, x0, yt - (yb - yt) * 0.3f - 1, x1, yb);
-    }
-
-    /// <summary>A thing standing in the street at lateral X and depth Z, as a nine-slice prop.</summary>
-    public void Thing(string[][] rows, int midFrom, int midTo, float X, float Z, float w, float h, float yT = 0.4f, float pT = 0)
-    {
-        float s = F / Z / (W * 0.55f / 8f); // a unit's width in cells, relative
-        int iw = Math.Max(2, (int)MathF.Round(w * F / Z * 0.25f)), ih = Math.Max(2, (int)MathF.Round(h * F / Z * 0.25f));
-        float x = ScreenX(X, Z) - iw / 2f, y = ScreenY(0, Z) - ih;
-        byte m = M($"tthing{C.Mats.Count}", Ramps.Wood, Edge.None, 9);
-        var (ty, tp) = Li.Tint(yT, pT);
-        C.Prop(m, x, y, iw, ih, rows, midFrom, midTo, (ch, i, j) => Props.Shade(ch) * (0.4f + 0.6f * Li.K), ty, tp, 0.15f + 0.25f * Li.K);
-    }
-
-    /// <summary>A street lamp or a torch on a bracket, lit in the dark hours.</summary>
-    public void Lamp(float X, float Z)
-    {
-        float x = ScreenX(X, Z), y = ScreenY(3.2f, Z);
-        byte post = M($"lamppost{C.Mats.Count}", new[] { "." }, Edge.Linear, 9);
-        C.Line(post, x, ScreenY(0, Z), x, y, MathF.Max(0.4f, 3 / Z), 0.2f, 0.2f);
-        bool on = Li.Dark || Li.Low;
-        C.Stamp((int)x, (int)y - 1, on ? '♦' : '◊', on ? 1f : 0.3f, on ? 1 : 0.2f);
-        if (on) C.Glow(x, y, 14 * K / Z, 0.4f, 1, 0);
-    }
 }
 
 /// <summary>A settlement exterior composed with the <see cref="Town"/> kit.</summary>

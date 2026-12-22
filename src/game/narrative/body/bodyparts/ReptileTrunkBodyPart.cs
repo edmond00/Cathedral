@@ -10,7 +10,6 @@ public class ReptileTrunkBodyPart : BodyPart
 {
     public override string Id => "trunk";
     public override string DisplayName => "Trunk";
-    public override bool AcceptsWildcardWounds => true;
     public override string Description =>
         "The long scaled barrel and the tail drawn out behind it, containing the vital and sanguific " +
         "organs. Taken whole, it is the vessel of life, the measure of injury the body may sustain " +

@@ -6,8 +6,7 @@ namespace Cathedral.Game.PortraitArt;
 
 sealed class Look
 {
-    public static readonly string[] Sexes = { "M", "F" }, Ages = { "young", "adult", "old" },
-        Skins = { "white", "bronze", "dark", "pink", "pale" }, EyeColors = { "black", "mauve", "golden", "yellow", "purple" },
+    public static readonly string[] Skins = { "white", "bronze", "dark", "pink", "pale" }, EyeColors = { "black", "mauve", "golden", "yellow", "purple" },
         HairColors = { "bronze", "white", "grey", "black", "blond" }, HairShapes = { "curly", "wavy", "straight" },
         EyeShapes = { "slanted", "round", "almond" };
 
@@ -21,38 +20,6 @@ sealed class Look
     public int Plate;                // > 0: an ethnographic plate, numbered; the composition is fixed, the person is not
     public string People;            // the name written under a plate
     public Role? Role;               // a walk of life: what it wears and holds is drawn from its outfit alone
-
-    public static Look Parse(string spec)
-    {
-        var l = new Look();
-        if (string.IsNullOrWhiteSpace(spec)) return l;
-        foreach (var kv in spec.Split(',', StringSplitOptions.RemoveEmptyEntries))
-        {
-            var p = kv.Split('=', 2); string k = p[0].Trim().ToLowerInvariant(), v = p.Length > 1 ? p[1].Trim() : "1";
-            string Of(string[] set) => set.FirstOrDefault(s => s.Equals(v, StringComparison.OrdinalIgnoreCase))
-                                       ?? throw new ArgumentException($"look: {k}={v} is not one of {string.Join("|", set)}");
-            switch (k)
-            {
-                case "sex": l.Sex = Of(Sexes); break;
-                case "age": if (float.TryParse(v, System.Globalization.CultureInfo.InvariantCulture, out var a)) l.Age01 = Math.Clamp(a, 0, 1); else l.Age = Of(Ages); break;
-                case "skin": l.Skin = Of(Skins); break;
-                case "eyes": l.Eyes = Of(EyeColors); break;
-                case "hair": l.Hair = Of(HairColors); break;
-                case "hairshape": l.HairShape = Of(HairShapes); break;
-                case "eyeshape": l.EyeShape = Of(EyeShapes); break;
-                case "greying": l.Greying = v != "0"; break;
-                case "bare": l.Bare = v != "0"; break;
-                case "garb": l.Garb = Enum.Parse<Headgear>(v, true); break;
-                case "frame": l.Frame = v; break;
-                case "role": l.Role = Enum.Parse<Role>(v, true); break;
-                case "style": l.Style = v; break;
-                case "plate": l.Plate = int.TryParse(v, out var pn) ? Math.Max(1, pn) : 1; l.Garb ??= Headgear.Bare; l.Bare = true; break;
-                case "people": l.People = v; break;
-                default: throw new ArgumentException($"look: unknown key {k}");
-            }
-        }
-        return l;
-    }
 
     /// <summary>Age on the game's scale (0 about sixteen, 1 past seventy): given, the band's anchor, or the draw.</summary>
     public float AgeOf(float drawn) => Age01 ?? Age switch { "young" => 0.12f, "adult" => 0.45f, "old" => 0.9f, _ => drawn };

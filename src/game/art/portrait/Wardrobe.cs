@@ -22,15 +22,6 @@ sealed class Outfit
 
 static class Wardrobe
 {
-    // the Python prototype's sitters.json spells them in its own words
-    static readonly Dictionary<string, Gesture> Poses = new()
-    {
-        ["prière"] = Gesture.Prayer, ["bénédiction"] = Gesture.Blessing, ["cœur"] = Gesture.Heart, ["épée"] = Gesture.Sword, ["crâne"] = Gesture.Skull,
-        ["croisés"] = Gesture.Crossed, ["cierge"] = Gesture.Candle, ["calice"] = Gesture.Chalice, ["crosse"] = Gesture.Staff, ["clé"] = Gesture.Key,
-        ["serment"] = Gesture.Oath, ["joue"] = Gesture.Cheek, ["manches"] = Gesture.Sleeves, ["rouleau"] = Gesture.Scroll,
-    };
-    public static Gesture PoseOf(string s) => Poses[s];
-    public static Headgear GarbOf(string s) => Enum.Parse<Headgear>(s, true);
 
     /// <summary>Worn by women only, or by men only; every role offers both sexes enough without them.</summary>
     public static bool Fits(Headgear g, bool male) => g switch

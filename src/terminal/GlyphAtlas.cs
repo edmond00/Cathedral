@@ -77,10 +77,6 @@ namespace Cathedral.Terminal
         #region Properties
 
         public int TextureId => _textureId;
-        public int CellSize => _cellSize;
-        public int FontPixelSize => _fontPixelSize;
-        public string CurrentGlyphSet => _currentGlyphSet;
-        public int GlyphCount => _glyphMap.Count;
 
         /// <summary>
         /// Bumped on every rebuild. <b>A rebuild invalidates every UV this atlas has ever handed
@@ -417,14 +413,6 @@ namespace Cathedral.Terminal
         }
 
         /// <summary>
-        /// Checks if a character is available in the current atlas
-        /// </summary>
-        public bool HasGlyph(char c)
-        {
-            return _glyphMap.ContainsKey(c);
-        }
-
-        /// <summary>
         /// Adds a set of characters to the atlas if not already present, in <b>one</b> rebuild.
         /// Returns true when the atlas was rebuilt, which invalidates every UV previously handed
         /// out — see <see cref="Version"/>.
@@ -449,74 +437,6 @@ namespace Cathedral.Terminal
         #endregion
 
         #region Utility
-
-        /// <summary>
-        /// Gets all glyphs currently in the atlas
-        /// </summary>
-        public IEnumerable<char> GetAllGlyphs()
-        {
-            return _glyphMap.Keys;
-        }
-
-        /// <summary>
-        /// Calculates the average character aspect ratio (height/width) for typical characters.
-        /// This is used for aspect ratio correction when converting images to text.
-        /// Returns 0 if calculation fails.
-        /// </summary>
-        public float GetCharacterAspectRatio()
-        {
-            if (_font == null)
-                return 0;
-
-            try
-            {
-                // Measure a representative set of characters
-                string testChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-                float totalAspect = 0;
-                int count = 0;
-
-                foreach (char c in testChars)
-                {
-                    // Measure the character bounds
-                    var bounds = TextMeasurer.MeasureSize(c.ToString(), new TextOptions(_font));
-                    
-                    if (bounds.Width > 0 && bounds.Height > 0)
-                    {
-                        totalAspect += bounds.Height / bounds.Width;
-                        count++;
-                    }
-                }
-
-                if (count > 0)
-                {
-                    float avgAspect = totalAspect / count;
-                    Console.WriteLine($"Terminal: Measured character aspect ratio: {avgAspect:F2} (height/width)");
-                    return avgAspect;
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Terminal: Failed to calculate character aspect ratio: {ex.Message}");
-            }
-
-            return 0;
-        }
-
-        /// <summary>
-        /// Gets detailed information about the atlas for debugging
-        /// </summary>
-        public string GetAtlasInfo()
-        {
-            if (_textureId == 0)
-                return "No atlas loaded";
-
-            GL.BindTexture(TextureTarget.Texture2D, _textureId);
-            GL.GetTexLevelParameter(TextureTarget.Texture2D, 0, GetTextureParameter.TextureWidth, out int width);
-            GL.GetTexLevelParameter(TextureTarget.Texture2D, 0, GetTextureParameter.TextureHeight, out int height);
-            GL.BindTexture(TextureTarget.Texture2D, 0);
-
-            return $"Atlas: {width}x{height}px, {_glyphMap.Count} glyphs, Cell: {_cellSize}px, Font: {_fontPixelSize}px";
-        }
 
         #endregion
 

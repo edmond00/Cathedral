@@ -674,10 +674,6 @@ public sealed class OutworksArt : TownArt
         SettlementKit.Ruts(t, 0.5f, 0.18f);
     }
 
-    static void Stakes(Town t, float z)
-    {
-        for (float X = -14; X <= 14; X += 0.75f) SettlementKit.Posts(t, X, z, 1, 1, 2f, 0.3f, 2, 0.2f);
-    }
 }
 
 public sealed class RoofArt : TownArt

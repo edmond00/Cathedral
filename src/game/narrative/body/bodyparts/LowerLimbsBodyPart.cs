@@ -9,7 +9,6 @@ public class LowerLimbsBodyPart : BodyPart
 {
     public override string Id => "lower_limbs";
     public override string DisplayName => "Lower Limbs";
-    public override bool AcceptsWildcardWounds => true;
     public override string Description =>
         "The lower members, the legs and feet together, by which the body stands, bears itself, and " +
         "travels. Taken whole, they are the natural defence, that which of itself deflects an unarmed blow.";

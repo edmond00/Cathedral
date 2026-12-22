@@ -14,8 +14,6 @@ public class AskBlessingVerb : SocialDialogueVerb
     public override string VerbId      => "ask_blessing";
     public override string DisplayName => "Ask a blessing";
 
-    protected override string DialogueTreeId => "ask_blessing";
-
     /// <summary>Asked of strangers as readily as of acquaintances; see the tree.</summary>
     protected override bool RequiresAcquaintance => false;
 
@@ -43,8 +41,6 @@ public class ConfessVerb : SocialDialogueVerb
     public override string VerbId      => "confess";
     public override string DisplayName => "Confess";
 
-    protected override string DialogueTreeId => "confess";
-
     private NpcEntity? Who(Scene scene, PoV pov, Element target, PartyMember? actor)
         => Available(scene, pov, target, actor) is { Archetype: PriestArchetype or MonkArchetype } npc ? npc : null;
 
@@ -68,8 +64,6 @@ public class PetitionVerb : SocialDialogueVerb
 {
     public override string VerbId      => "petition";
     public override string DisplayName => "Petition";
-
-    protected override string DialogueTreeId => "petition";
 
     /// <summary>Asked of strangers as readily as of acquaintances; see the tree.</summary>
     protected override bool RequiresAcquaintance => false;
@@ -98,8 +92,6 @@ public class TalkSoldieringVerb : SocialDialogueVerb
     public override string VerbId      => "talk_soldiering";
     public override string DisplayName => "Talk soldiering";
 
-    protected override string DialogueTreeId => "talk_soldiering";
-
     private NpcEntity? Who(Scene scene, PoV pov, Element target, PartyMember? actor)
         => Available(scene, pov, target, actor) is { Archetype: GuardArchetype or CaptainArchetype } npc ? npc : null;
 
@@ -124,8 +116,6 @@ public class TalkOfFarPlacesVerb : SocialDialogueVerb
     public override string VerbId      => "talk_far_places";
     public override string DisplayName => "Talk of far places";
 
-    protected override string DialogueTreeId => "talk_far_places";
-
     private NpcEntity? Who(Scene scene, PoV pov, Element target, PartyMember? actor)
         => Available(scene, pov, target, actor) is { Archetype: MerchantArchetype or SailorArchetype } npc ? npc : null;
 
@@ -149,8 +139,6 @@ public class OfferBribeVerb : SocialDialogueVerb
 {
     public override string VerbId      => "offer_bribe";
     public override string DisplayName => "Offer a bribe";
-
-    protected override string DialogueTreeId => "offer_bribe";
 
     /// <summary>Asked of strangers as readily as of acquaintances; see the tree.</summary>
     protected override bool RequiresAcquaintance => false;
@@ -179,8 +167,6 @@ public class AskTeachingVerb : SocialDialogueVerb
     public override string VerbId      => "ask_teaching";
     public override string DisplayName => "Ask to be taught";
 
-    protected override string DialogueTreeId => "ask_teaching";
-
     private NpcEntity? Who(Scene scene, PoV pov, Element target, PartyMember? actor)
         => Available(scene, pov, target, actor) is { Archetype: ScholarArchetype or ClerkArchetype or MonkArchetype } npc ? npc : null;
 
@@ -204,8 +190,6 @@ public class SingAlongVerb : SocialDialogueVerb
 {
     public override string VerbId      => "sing_along";
     public override string DisplayName => "Sing along";
-
-    protected override string DialogueTreeId => "sing_along";
 
     private NpcEntity? Who(Scene scene, PoV pov, Element target, PartyMember? actor)
         => Available(scene, pov, target, actor) is { Archetype: SailorArchetype or InnkeeperArchetype or PickerArchetype or DroverArchetype or MonkArchetype } npc ? npc : null;

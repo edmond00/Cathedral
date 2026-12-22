@@ -301,7 +301,6 @@ namespace Cathedral.Game
             private readonly float _manualContrast;
             private readonly bool _stretchToFit;
             private bool _conversionDone = false;
-            private string? _outputPath;
 
             public ImageToTextWindow(GameWindowSettings gameSettings, NativeWindowSettings nativeSettings, 
                 string imagePath, int maxImageWidth, int maxImageHeight, bool useNegative, bool autoContrast, float manualContrast, bool stretchToFit = false) 

@@ -12,8 +12,6 @@ public sealed class ReptileAnatomyFactory : IAnatomyFactory
 {
     public static readonly ReptileAnatomyFactory Instance = new();
 
-    public AnatomyType AnatomyType => AnatomyType.Reptile;
-
     /// <summary>None of the three, exactly as the beast: voice without language, feet without hands.</summary>
     public AnatomyCapability Capabilities => AnatomyCapability.None;
 

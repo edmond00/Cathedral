@@ -169,10 +169,6 @@ public class FightState
     /// <summary>True once the queues ran dry before the cost was met.</summary>
     public bool VitalHeatExhausted { get; private set; }
 
-    /// <summary>Nothing left to draw: the cost is met, or the body has no more heat to give.</summary>
-    public bool VitalHeatComplete =>
-        VitalHeatFighter == null || VitalHeatExhausted || _vitalHeatDrawn.Count >= VitalHeatRequired;
-
     /// <summary>
     /// Arm the consumption box. The heat is spent by <see cref="DrawNextVitalHeat"/> as the
     /// animation runs, not here.
@@ -309,8 +305,4 @@ public class FightState
             Result = FightResult.EnemyWon;
         // else still Ongoing
     }
-
-    // ── Spatial helpers ───────────────────────────────────────────────
-    public Fighter? GetFighterAt(int x, int y) =>
-        Fighters.FirstOrDefault(f => f.IsAlive && f.X == x && f.Y == y);
 }

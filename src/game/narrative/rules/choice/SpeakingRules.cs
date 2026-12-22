@@ -27,10 +27,6 @@ public static class SpeakingPriority
     /// <summary>Every verb that opens a conversation derives from <see cref="DialogueVerb"/>.</summary>
     public static bool IsDialogue(NarrativeAnchor? goal) => goal is VerbAction { Verb: DialogueVerb };
 
-    /// <summary>A living human — asleep or awake, stranger or companion. Beasts and corpses are not.</summary>
-    public static bool IsPerson(NarrativeAnchor? anchor)
-        => anchor is SyntheticNpcObservationObject { SceneNpc: { IsAlive: true, Entity: NpcEntity e } }
-           && e.Archetype.Species is HumanSpecies;
 }
 
 /// <summary>

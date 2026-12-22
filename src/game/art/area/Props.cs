@@ -79,13 +79,6 @@ public static class Props
 
     // ── Furniture and fittings for the shared interior kit ──
 
-    public static readonly string[][] Bench =
-    {
-        new[] { "_", "_", "_" },
-        new[] { "|", "=", "|" },
-        new[] { "|", "`", "|" },
-    };
-
     public static readonly string[][] Barrel =
     {
         new[] { " _", "_", "_ " },
@@ -111,12 +104,6 @@ public static class Props
         new[] { "└", "─", "┘" },
     };
 
-    public static readonly string[][] Shelf =
-    {
-        new[] { "╤", "═", "╤" },
-        new[] { "│", "`", "│" },
-    };
-
     public static readonly string[][] Counter =
     {
         new[] { "_", "_", "_" },
@@ -125,14 +112,6 @@ public static class Props
         new[] { "|", "_", "|" },
     };
     public const int CounterMid = 2;
-
-    public static readonly string[][] Anvil =
-    {
-        new[] { "_", "_", "__" },
-        new[] { "\\", "#", "/‾" },
-        new[] { " ", "▐", " " },
-        new[] { "/", "▄", "\\" },
-    };
 
     public static readonly string[][] Vat =
     {
@@ -161,13 +140,6 @@ public static class Props
         new[] { "┴", "`", "┴" },
     };
 
-    public static readonly string[][] Pew =
-    {
-        new[] { "╓", "─", "╖" },
-        new[] { "║", "=", "║" },
-        new[] { "╙", "`", "╜" },
-    };
-
     public static readonly string[][] Altar =
     {
         new[] { " ", "†", " " },
@@ -186,13 +158,6 @@ public static class Props
     };
     public const int BookcaseMid = 1;
     public const int BookcaseMidEnd = 3;
-
-    public static readonly string[][] Desk =
-    {
-        new[] { "_", "_", "_" },
-        new[] { "|", "▒", "|" },
-        new[] { "|", "`", "|" },
-    };
 
     public static readonly string[][] Tub =
     {
@@ -217,13 +182,6 @@ public static class Props
     };
     public const int CupboardMid = 1;
 
-    public static readonly string[][] Rack =
-    {
-        new[] { "┬", "─", "┬" },
-        new[] { "│", "/|\\", "│" },
-        new[] { "┴", "─", "┴" },
-    };
-
     public static readonly string[][] Stall =
     {
         new[] { "/", "\\/", "\\" },
@@ -233,12 +191,6 @@ public static class Props
         new[] { "|", "_", "|" },
     };
     public const int StallMid = 2;
-
-    public static readonly string[][] Boat =
-    {
-        new[] { "\\", "_", "/" },
-        new[] { " \\", "_", "/ " },
-    };
 
     public static readonly string[][] Trough =
     {

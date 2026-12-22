@@ -26,8 +26,6 @@ public class IntroduceMeVerb : DialogueVerb
     public override string DisplayName    => "Ask for an Introduction";
     public override int    BaseDifficulty => 0;   // the action only opens the conversation, which is not rolled
 
-    protected override string DialogueTreeId => "introduce_me";
-
     protected override bool IsPossibleFor(Scene scene, PoV pov, Element target, PartyMember? actor = null)
         => Candidates(scene, pov, target, actor).Count > 0;
 

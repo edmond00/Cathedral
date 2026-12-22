@@ -79,16 +79,6 @@ namespace Cathedral.Pathfinding
         }
 
         /// <summary>
-        /// Gets the number of pending pathfinding requests
-        /// </summary>
-        public int PendingRequestCount => _pendingRequests.Count;
-
-        /// <summary>
-        /// Gets the number of active pathfinding threads
-        /// </summary>
-        public int ActiveThreadCount => _activeThreads;
-
-        /// <summary>
         /// Background task that processes pathfinding requests
         /// </summary>
         private async Task ProcessRequestsAsync()

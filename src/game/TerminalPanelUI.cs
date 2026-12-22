@@ -38,10 +38,6 @@ public abstract class TerminalPanelUI
 
     // ── Constructor ──────────────────────────────────────────────────────────
 
-    protected TerminalPanelUI(TerminalHUD terminal)
-        : this(terminal, Config.NarrativeUI.TopPadding, Config.NarrativeUI.BottomPadding,
-               Config.NarrativeUI.LeftPadding, Config.NarrativeUI.RightPadding) { }
-
     /// <summary>
     /// A panel with paddings of its own. The narration passes none and fills the terminal; the
     /// menus opened from it keep <see cref="Config.NarrativeUI"/>'s and are windows over its map.
@@ -220,31 +216,6 @@ public abstract class TerminalPanelUI
             _terminal.SetCell(_scrollbarX, y, '█', thumbColor, Config.NarrativeUI.BackgroundColor);
 
         return (thumbY, thumbHeight);
-    }
-
-    protected bool IsMouseOverScrollbarThumb(int mouseX, int mouseY, (int StartY, int Height) thumb)
-    {
-        if (thumb.Height == 0) return false;
-        return mouseX == _scrollbarX && mouseY >= thumb.StartY && mouseY < thumb.StartY + thumb.Height;
-    }
-
-    protected bool IsMouseOverScrollbarTrack(int mouseX, int mouseY, (int StartY, int Height) thumb)
-    {
-        if (mouseX != _scrollbarX) return false;
-        int trackEndY = _layout.CONTENT_START_Y + _layout.SCROLLBAR_TRACK_HEIGHT;
-        bool inTrack  = mouseY >= _layout.CONTENT_START_Y && mouseY < trackEndY;
-        bool onThumb  = thumb.Height > 0 && mouseY >= thumb.StartY && mouseY < thumb.StartY + thumb.Height;
-        return inTrack && !onThumb;
-    }
-
-    protected int CalculateScrollOffsetFromMouseY(int mouseY, int totalLines)
-    {
-        int trackHeight    = _layout.SCROLLBAR_TRACK_HEIGHT;
-        int visibleLines   = _layout.NARRATIVE_HEIGHT - _layout.SEPARATOR_HEIGHT;
-        int relativeY      = Math.Clamp(mouseY - _layout.CONTENT_START_Y, 0, trackHeight - 1);
-        int maxScrollOffset = Math.Max(0, totalLines - visibleLines + 5);
-        float scrollRatio  = (float)relativeY / (trackHeight - 1);
-        return Math.Clamp((int)(maxScrollOffset * scrollRatio), 0, maxScrollOffset);
     }
 
     // ── Content grey-out + generating header ──────────────────────────────────

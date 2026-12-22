@@ -36,37 +36,13 @@ namespace Cathedral.Terminal
         #region Properties
 
         /// <summary>
-        /// The currently hovered cell coordinates, or null if no cell is hovered
-        /// </summary>
-        public Vector2i? HoveredCell => _hoveredCell;
-
-        /// <summary>
         /// Whether the left mouse button is currently down
         /// </summary>
         public bool IsLeftMouseDown => _leftMouseDown;
 
-        /// <summary>
-        /// Whether the right mouse button is currently down
-        /// </summary>
-        public bool IsRightMouseDown => _rightMouseDown;
-
-        /// <summary>
-        /// The last raw screen mouse position (in screen pixel coordinates)
-        /// </summary>
-        public Vector2 LastRawMousePosition => _lastRawMousePosition;
-
         #endregion
 
         #region Mouse Position
-        
-        /// <summary>
-        /// Gets the last raw mouse position (already client-relative in OpenTK 4.x).
-        /// No border height correction needed when using ClientSize consistently.
-        /// </summary>
-        public Vector2 GetCorrectedMousePosition()
-        {
-            return _lastRawMousePosition;
-        }
         
         #endregion
 
@@ -185,52 +161,6 @@ namespace Cathedral.Terminal
             return new Vector2i(cellX, cellY);
         }
 
-        /// <summary>
-        /// Converts terminal cell coordinates to screen coordinates (center of cell)
-        /// </summary>
-        /// <param name="cellX">Cell X coordinate</param>
-        /// <param name="cellY">Cell Y coordinate</param>
-        /// <param name="windowSize">Current window size</param>
-        /// <returns>Screen position at the center of the specified cell</returns>
-        public Vector2 CellToScreen(int cellX, int cellY, Vector2i windowSize)
-        {
-            if (!_view.IsValidCoordinate(cellX, cellY))
-                throw new ArgumentOutOfRangeException($"Cell coordinates ({cellX}, {cellY}) are invalid");
-            
-            var (terminalSize, cellSize, offset) = _renderer.GetLayoutInfo(windowSize);
-            
-            // Calculate center of cell
-            Vector2 cellCenter = new Vector2(
-                offset.X + (cellX + 0.5f) * cellSize.X,
-                offset.Y + (cellY + 0.5f) * cellSize.Y
-            );
-            
-            return cellCenter;
-        }
-
-        /// <summary>
-        /// Gets the bounding rectangle of a cell in screen coordinates
-        /// </summary>
-        public (Vector2 topLeft, Vector2 bottomRight) GetCellBounds(int cellX, int cellY, Vector2i windowSize)
-        {
-            if (!_view.IsValidCoordinate(cellX, cellY))
-                throw new ArgumentOutOfRangeException($"Cell coordinates ({cellX}, {cellY}) are invalid");
-            
-            var (terminalSize, cellSize, offset) = _renderer.GetLayoutInfo(windowSize);
-            
-            Vector2 topLeft = new Vector2(
-                offset.X + cellX * cellSize.X,
-                offset.Y + cellY * cellSize.Y
-            );
-            
-            Vector2 bottomRight = new Vector2(
-                offset.X + (cellX + 1) * cellSize.X,
-                offset.Y + (cellY + 1) * cellSize.Y
-            );
-            
-            return (topLeft, bottomRight);
-        }
-
         #endregion
 
         #region Terminal Area Queries
@@ -241,16 +171,6 @@ namespace Cathedral.Terminal
         public bool IsPositionInTerminal(Vector2 screenPos, Vector2i windowSize)
         {
             return ScreenToCell(screenPos, windowSize).HasValue;
-        }
-
-        /// <summary>
-        /// Gets the terminal bounds in screen coordinates
-        /// </summary>
-        public (Vector2 topLeft, Vector2 bottomRight) GetTerminalBounds(Vector2i windowSize)
-        {
-            var (terminalSize, cellSize, offset) = _renderer.GetLayoutInfo(windowSize);
-            
-            return (offset, offset + terminalSize);
         }
 
         /// <summary>
@@ -273,17 +193,6 @@ namespace Cathedral.Terminal
         #endregion
 
         #region State Reset
-
-        /// <summary>
-        /// Resets all input state (call when terminal loses focus)
-        /// </summary>
-        public void ResetState()
-        {
-            _hoveredCell = null;
-            _lastHoveredCell = null;
-            _leftMouseDown = false;
-            _rightMouseDown = false;
-        }
 
         #endregion
     }

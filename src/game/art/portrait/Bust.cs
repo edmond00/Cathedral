@@ -55,7 +55,6 @@ sealed class Bust
     public Look Given;
     // AU indices
     public const int A1 = 0, A2 = 1, A4 = 2, A5 = 3, A6 = 4, A7 = 5, A9 = 6, A12 = 7, A15 = 8, A17 = 9, A20 = 10, A24 = 11, OPEN = 12, LIDLOW = 13;
-    static readonly string[] AUS = { "A1", "A2", "A4", "A5", "A6", "A7", "A9", "A12", "A15", "A17", "A20", "A24", "open", "lidLow" };
 
     public int Seed; public bool Male, Beard, Moon, Scar, Stubble, Moustache, Swept;
     public float Age, Fat, SkullW, FaceLen, Jaw, Chin, Cheek, Brow, NoseOut, NoseHook, NoseW, Socket, LidDrop, BeardLen;

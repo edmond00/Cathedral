@@ -149,20 +149,6 @@ public static partial class Frames
         }
     }
 
-    /// <summary>Whether a cell is dark and of no motif: where a scraped text may show through.</summary>
-    internal static bool Dark(V v, int cx, int cy, float thr)
-    {
-        float s = 0;
-        for (int j = 0; j < Canvas.S; j++)
-            for (int i = 0; i < Canvas.S; i++)
-            {
-                var px = v.C.Px[(cy * Canvas.S + j) * v.C.PW + cx * Canvas.S + i];
-                if (px.M >= v.MotifFrom) return false;
-                s += px.L;
-            }
-        return s / (Canvas.S * Canvas.S) < thr;
-    }
-
     // ── Shards: the vision struck like a mirror ──
 
     static void Shards(V v, MindRecipe m)

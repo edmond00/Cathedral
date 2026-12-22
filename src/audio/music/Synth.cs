@@ -102,8 +102,6 @@ internal sealed class Synth
         g.Target = gain;
     }
 
-    public float PartGain(Part p) => _bus[(int)p].Gain.Target;
-
     public void SetHall(float t60, float dampHz, float preDelay) => _reverb.Set(t60, dampHz, preDelay);
 
     public void SetTape(float cutoffHz, float wowCents, float hissDb, float drive)

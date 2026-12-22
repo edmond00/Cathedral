@@ -22,8 +22,3 @@ public enum ItemSize
     Large  = 9,   // 9 slots — three smalls, and a full anchor on its own
 }
 
-public static class ItemSizeExtensions
-{
-    /// <summary>Number of inventory slots this size occupies.</summary>
-    public static int SlotCount(this ItemSize size) => (int)size;
-}

@@ -365,32 +365,6 @@ public static class PlainsAKit
         }, side < 0 ? 0 : vx, l.Horizon - height * K, side < 0 ? vx : l.W, l.H);
     }
 
-    /// <summary>A tussock at (x, d): a hummock of bleached grass lit gold on its crown, dark at its
-    /// foot, blades standing out of it.</summary>
-    public static void Tussock(Land l, float x, float d, float size = 1f)
-    {
-        var C = l.C; var N = l.N;
-        float s = l.Scale(d) * size, b = l.YAt(d), w = 2.6f * s, h = 2.2f * s;
-        byte m = C.Mat($"tussock{C.Mats.Count}", Ramps.Straw, Edge.Contour, 6 + (int)(d * 4), bg: 1.3f);
-        float side = SunSide(l, x), lk = 0.3f + 0.7f * l.Li.K, nightP = l.Li.Dark ? 0.55f : 0f, o = l.R.R(0, 100);
-        C.Paint((float px, float py, ref Px p) =>
-        {
-            float u = (px - x) / w;
-            if (MathF.Abs(u) > 1) return;
-            float top = b - h * MathF.Sqrt(1 - u * u) * (0.85f + 0.3f * N.Value(o + px * 2 / l.K, 0));
-            if (py < top || py > b) return;
-            float q = (b - py) / h;
-            float lit = Math.Clamp(0.3f + 0.6f * q + 0.3f * u * side, 0, 1);
-            p.M = m; p.L = (0.06f + 0.8f * lit * lit) * lk; p.Y = 0.85f * lit; p.P = nightP;
-        }, x - w - 1, b - h * 1.3f - 1, x + w + 1, b + 0.5f);
-        byte blade = C.Mat($"tussockBlade{C.Mats.Count}", new[] { "." }, Edge.Linear, 7 + (int)(d * 4));
-        for (int i = 0; i < 4; i++)
-        {
-            float a = l.R.R(-0.9f, 0.9f);
-            C.Line(blade, x + a * w * 0.4f, b - h * 0.8f, x + a * w * 1.1f, b - h * (1.4f + l.R.R(0, 0.4f)), 0.35f, 0.7f * lk, 0.9f, nightP);
-        }
-    }
-
     /// <summary>
     /// A field of hummocks set out in perspective like the rows of a crop, each a dome of grass gold on
     /// its crown and dark at its foot, the gaps between them in shadow. Two materials for all of them.

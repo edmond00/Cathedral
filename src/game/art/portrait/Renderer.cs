@@ -22,7 +22,6 @@ sealed class Timings
 {
     public readonly Dictionary<string, double> Ms = new();
     public void Add(string k, double ms) => Ms[k] = Ms.GetValueOrDefault(k) + ms;
-    public double Total => Ms.Values.Sum();
 }
 
 static class Renderer

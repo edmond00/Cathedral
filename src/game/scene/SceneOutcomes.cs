@@ -389,9 +389,6 @@ public sealed class FightTriggerOutcome : Outcome
     /// <summary>True when they swung first, which gives them the opening turn.</summary>
     public bool EnemyInitiative { get; init; }
 
-    /// <summary>Name-faked label for this narrator's point of view, if one was stamped.</summary>
-    public string? ContextLabel { get; set; }
-
     public FightTriggerOutcome(NpcEntity npc, string combatContext = "")
         : base($"Combat begins: {Cathedral.Game.Npc.NpcLabelResolver.ShortLabel(npc)}", OutcomeSeverity.Negative,
                $"provoked {Cathedral.Game.Npc.NpcLabelResolver.ShortLabel(npc)} into a fight")
@@ -419,9 +416,6 @@ public sealed class DialogueTriggerOutcome : Outcome
 
     /// <summary>A pre-built tree, for conversations the scene composes rather than looks up.</summary>
     public DialogueTree? Tree { get; init; }
-
-    /// <summary>Name-faked label for this narrator's point of view, if one was stamped.</summary>
-    public string? ContextLabel { get; set; }
 
     public DialogueTriggerOutcome(NpcEntity npc, string? treeId = null, DialogueTree? tree = null)
         : base($"Conversation: {npc.DisplayName}", OutcomeSeverity.Neutral,

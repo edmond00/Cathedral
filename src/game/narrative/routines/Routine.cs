@@ -55,15 +55,6 @@ public static class RoutineCategories
         _                      => 'W',
     };
 
-    /// <summary>How a routine of this kind is learned.</summary>
-    public static string HowLearned(this RoutineCategory c) => c switch
-    {
-        RoutineCategory.Gather => "Gather, dig, mine, fish or cut wood in the open.",
-        RoutineCategory.Buy    => "Agree to buy from a merchant.",
-        RoutineCategory.Sell   => "Agree to sell to a merchant.",
-        RoutineCategory.Craft  => "Set to work at a station you may use.",
-        _                      => "Be taken on for work.",
-    };
 }
 
 /// <summary>

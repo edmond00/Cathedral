@@ -21,32 +21,11 @@ public struct NoteEvent
 /// </summary>
 public static class ProceduralMidiComposer
 {
-    // GM patch numbers (0-based, as sent in ProgramChangeEvent)
-    public const int PatchChurchOrgan    = 19; // #20 — Pipe Organ
     public const int PatchChoirAahs      = 52; // #53 — Choir Aahs
-    public const int PatchVoiceOohs      = 53; // #54 — Voice Oohs — softer, wordless choir
-    public const int PatchViolinStrings  = 48; // #49 — String Ensemble 1
-    public const int PatchSoloViolin     = 40; // #41 — Violin (solo) — intimate, no brass attack
-    public const int PatchTremoloStrings = 44; // #45 — Tremolo Strings — creepy/tense
-    public const int PatchFlute          = 73; // #74 — Flute
-    public const int PatchRecorder       = 74; // #75 — Recorder — quintessential medieval woodwind, soft
-    public const int PatchPanFlute       = 75; // #76 — Pan Flute — airy, pastoral, never brassy
-    public const int PatchOboe           = 68; // #69 — Oboe — kept for reference; penetrating/reedy
-    public const int PatchHarpsichord    = 6;  // #7  — Harpsichord — bright/tavern
-    public const int PatchDulcimer       = 15; // #16 — Dulcimer — plucked medieval zither sound
-    public const int PatchPadBowed       = 92; // #93 — Pad 5 (bowed) — ethereal/mystery
-    public const int PatchPadNewAge      = 88; // #89 — Pad 1 (new age) — airy calm wash
-    public const int PatchPadHalo        = 94; // #95 — Pad 7 (halo) — mysterious shimmer
     public const int PatchPadSweep       = 95; // #96 — Pad 8 (sweep) — dark, heavy wash
-    public const int PatchSeashore       = 122; // #123 — Seashore — wind/waves, outdoor calm
-    public const int PatchBirdTweet      = 123; // #124 — Bird Tweet — light nature ambiance
     // Synth leads (digital / chiptune)
     public const int PatchLeadSquare     = 80;  // #81 — Lead 1 Square    — NES-style buzz
     public const int PatchLeadSawtooth   = 81;  // #82 — Lead 2 Sawtooth  — electronic buzz
-    public const int PatchCalliope       = 82;  // #83 — Lead 3 Calliope  — round mellow synth flute
-    // Synth bass / strings
-    public const int PatchSynthBass1     = 38;  // #39 — Synth Bass 1     — punchy digital bass
-    public const int PatchSynthStrings   = 50;  // #51 — Synth Strings 1  — retro string-pad
     // Synth FX (industrial / atmospheric)
     public const int PatchFxCrystal      = 98;  // #99  — FX 3 Crystal     — bright digital ping (kept for reference)
     public const int PatchFxAtmosphere   = 99;  // #100 — FX 4 Atmosphere  — dense cloudy wash, heavy industrial

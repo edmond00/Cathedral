@@ -8,7 +8,6 @@ public static class Sky
     public static readonly string[] CloudRamp = { " ", " ", ".", "·", ":", "~", "≈" };
     public static readonly string[] FarRamp = { " ", ".", "·", ":", "-", "=" };
     public static readonly string[] FoliageRamp = { " ", ".", ",", ";:", "*;", "%*", "&%♣", "@&" };
-    public static readonly string[] RockRamp = { " ", ".", "·", ":", ";", "+", "%", "#", "@" };
     public static readonly string[] StrataRamp = { " ", ".", "·", ":", ";", "=", "≡", "#", "@" };
     public static readonly string[] WaterRamp = { " ", " ", "-", "~", "≈", "═" };
 
@@ -513,17 +512,4 @@ public static class Sky
             c.Stamp((int)(cx + rng.R(-6, 6)), (int)(cy + rng.R(-2.5f, 2.5f)), rng.Pick('v', 'v', 'ˇ', '^', '‿'), l);
     }
 
-    /// <summary>A scene-wide tint and luminance shift: the hour's light over everything already painted.</summary>
-    public static void Grade(Canvas c, Tod tod, float from = 0)
-    {
-        c.Paint((float x, float y, ref Px p) =>
-        {
-            switch (tod)
-            {
-                case Tod.Night: p.L *= 0.55f; p.P = MathF.Max(p.P, 0.55f) ; p.Y *= 0.5f; break;
-                case Tod.Dusk: p.L *= 0.8f; p.P = MathF.Max(p.P, 0.3f); break;
-                case Tod.Dawn: p.Y = MathF.Max(p.Y, 0.25f); break;
-            }
-        }, 0, from, c.W, c.H);
-    }
 }

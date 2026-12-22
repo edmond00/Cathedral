@@ -211,22 +211,6 @@ public static class AreaVisits
     }
 
     /// <summary>
-    /// The party went back from <paramref name="from"/> to <paramref name="to"/> by ways it knew:
-    /// the way taken, as <see cref="Move"/> returns one, and nothing new to record but the two ends.
-    /// </summary>
-    public static IReadOnlyList<(Area To, string? Link)> MoveBack(Scene scene, Area from, Area to, TimePeriod when)
-    {
-        Arrive(scene, from);
-        Arrive(scene, to);
-        if (BackReach(scene, from, when).TryGetValue(to, out var route))
-        {
-            foreach (var (_, link) in route) if (link != null) scene.TakenLinks.Add(link);
-            return route;
-        }
-        return new[] { (to, (string?)null) };
-    }
-
-    /// <summary>
     /// The party went from <paramref name="from"/> to <paramref name="to"/>, by acting on
     /// <paramref name="by"/> (a connector, or the area moved into, or a person followed; null for a
     /// walk nobody acted on).

@@ -46,6 +46,4 @@ public sealed class IgnoreVerb : Verb
 
     // No-op: IgnoreVerb exits the pipeline before SuccessReports() is ever called.
 
-    /// The "do nothing" action, with no specific target.
-    public static VerbAction MakeOutcome() => new VerbAction(Instance, VerbatimText);
 }

@@ -189,15 +189,6 @@ public static class NeutralNarration
         => "They have come to see what the noise was, and they have seen what I was doing; they will not let me simply walk away.";
 
     /// <summary>
-    /// Neutral meaning for a failed observation: the Modus Mentis found nothing here worth its
-    /// attention (every candidate object was graded "averse" in the persona evaluation). Re-expressed
-    /// in the observation persona's voice as the whole observation block.
-    /// </summary>
-    public static string ObservationNothing(bool isReminescence = false)
-        => isReminescence ? "Nothing surfaces from my memory here."
-                          : "Nothing here draws my attention.";
-
-    /// <summary>
     /// Neutral meaning for a refused focus: a (new) observation Modus Mentis was handed
     /// <paramref name="targetPhrase"/> (already articled) to focus on, and chose to lose interest
     /// instead of observing it. Re-expressed in that persona's voice as the whole focus block —
@@ -225,17 +216,6 @@ public static class NeutralNarration
         if (!string.IsNullOrWhiteSpace(skillMeans)) parts.Add($"I will rely on {FirstPerson(skillMeans)}.");
         return string.Join(" ", parts);
     }
-
-    /// <summary>
-    /// Neutral reasoning for the "ignore and move on" path: the thinking Modus Mentis was offered the
-    /// goals this object affords and settled on none of them — either because the object affords
-    /// nothing, or because none of them is worth this mind's while.
-    /// Both mean the same thing to the player: nothing here is worth acting on, look elsewhere.
-    /// </summary>
-    public static string ReasoningIgnore(string targetPhrase, bool isReminescence = false)
-        => isReminescence
-            ? $"I remember {NounPhrase(FirstPerson(targetPhrase))}, but there is nothing in it worth doing, and I would rather let my mind turn to something else."
-            : $"I notice {NounPhrase(FirstPerson(targetPhrase))}, but there is nothing here worth doing, and I would rather turn my attention to something else.";
 
     /// <summary>
     /// Neutral reasoning for the "no way to do it" path: the goal was chosen but the thinking Modus
@@ -761,21 +741,6 @@ public static class NeutralNarration
     // Dialogue neutral text now lives on the dialogue tree nodes themselves (direct speech with
     // {scope:field} template tokens) and flows through Cathedral.Game.Dialogue.Runtime.DialogueTemplate
     // + DialogueReplicaWriter — not through this class.
-
-    // ── Keyword helper ─────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Picks a keyword from a neutral description: the last whitespace-delimited word,
-    /// lower-cased and stripped of surrounding punctuation. Returns null for empty input.
-    /// Used as the playground/fallback keyword when the LLM does not supply one.
-    /// </summary>
-    public static string? KeywordFromPhrase(string? phrase)
-    {
-        if (string.IsNullOrWhiteSpace(phrase)) return null;
-        var words = phrase.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (words.Length == 0) return null;
-        return words[^1].ToLowerInvariant().Trim('.', ',', '!', '?', '"', '\'', '(', ')');
-    }
 
     // ── Names in a neutral sentence ────────────────────────────────────────────
     //

@@ -69,9 +69,6 @@ public class AffinityTable
     /// <summary>True when the party member has no entry — i.e. they are a Stranger.</summary>
     public bool IsStranger(string partyMemberId) => !_table.ContainsKey(partyMemberId);
 
-    /// <summary>Returns a read-only snapshot of all recorded entries.</summary>
-    public IReadOnlyDictionary<string, AffinityLevel> AllEntries => _table;
-
     // ── Write ─────────────────────────────────────────────────────────────────
 
     /// <summary>Sets affinity with <paramref name="partyMemberId"/> to a specific level.</summary>
@@ -123,9 +120,6 @@ public class AffinityTable
         if (!_table.ContainsKey(partyMemberId))
             _table[partyMemberId] = AffinityLevel.DistantAcquaintance;
     }
-
-    /// <summary>Exposes the raw dictionary for save/load serialisation.</summary>
-    public Dictionary<string, AffinityLevel> GetRawData() => _table;
 
     // ── Enemy tracking ────────────────────────────────────────────────────────
 

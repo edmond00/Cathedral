@@ -102,9 +102,6 @@ public sealed class NameFakingRegistry
         }
     }
 
-    /// <summary>Every false name assigned in this scene.</summary>
-    public IReadOnlyCollection<string> FalseNames => _entries.Select(e => e.False).ToList();
-
     /// <summary>The false name for a real display name, or null when the character is not registered.</summary>
     public string? FalseFor(string real) =>
         _entries.FirstOrDefault(e => string.Equals(e.Real, real, StringComparison.OrdinalIgnoreCase))?.False;

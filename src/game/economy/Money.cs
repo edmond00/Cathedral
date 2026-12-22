@@ -27,8 +27,6 @@ public static class Money
     private static Func<int>? _avatarVertex;
     private static CoinSystem? _fallback;
 
-    public static WorldCoinage? World => _world;
-
     public static void Publish(WorldCoinage? world, Func<int, int>? regionOfVertex, Func<int>? avatarVertex)
     {
         _world = world;

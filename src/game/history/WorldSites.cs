@@ -34,11 +34,4 @@ public static class WorldSites
     /// <summary>The settled location at <paramref name="vertex"/>, or null.</summary>
     public static SiteLocation? At(int vertex) => Map.At(vertex);
 
-    /// <summary>The name of the region <paramref name="place"/> stands in, or null.</summary>
-    public static string? RegionNameOf(Place place)
-        => History != null && place.Region >= 0 && place.Region < History.RegionNames.Length ? History.RegionNames[place.Region] : null;
-
-    /// <summary>Who holds the region <paramref name="place"/> stands in today, or null.</summary>
-    public static Realm? HolderOf(Place place)
-        => History != null && place.Region >= 0 ? History.OwnerOf(place.Region) : null;
 }

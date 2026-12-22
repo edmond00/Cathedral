@@ -21,6 +21,5 @@ public class CraftingMenuAdapter
     public void OnMouseMove(int mx, int my)  => Renderer.OnMouseMove(mx, my);
     public string? GetHoveredControlId(int mx, int my) => Renderer.GetHoveredControlId(mx, my);
     public void OnMouseClick(int mx, int my) => Renderer.OnMouseClick(mx, my);
-    public void OnMouseWheel(float delta)    { }
     public void OnKeyPress(Keys key)         { /* ESC pauses (the launcher) */ }
 }

@@ -32,7 +32,6 @@ public sealed class Rng
     public int I(int a, int bExclusive) => a + (int)(Next() % (ulong)(bExclusive - a));
     public bool Chance(float p) => F() < p;
     public T Pick<T>(params T[] xs) => xs[I(0, xs.Length)];
-    public uint U() => (uint)Next();
 }
 
 public sealed class Noise

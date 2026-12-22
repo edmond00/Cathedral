@@ -17,9 +17,6 @@ public abstract class WorldProfile
 {
     public abstract ImperialStatus Status { get; }
 
-    /// <summary>The terrain this world must have, or null for whatever its seed names.</summary>
-    public virtual Type? ForcedVariant => null;
-
     /// <summary>The world's own info. Lore worlds carry the lore's name; others the moon's.</summary>
     public virtual WorldInfo CreateWorld(int ordinal, WorldLanguage language)
     {

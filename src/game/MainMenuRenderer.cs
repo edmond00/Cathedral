@@ -75,27 +75,6 @@ public class MainMenuRenderer
     }
 
     /// <summary>
-    /// Updates the enabled state of a button by label. By label rather than by index: the two setters
-    /// below used to hard-code positions 1 and 2, which is a trap the moment anything is inserted
-    /// above them, and silently disables the wrong row rather than failing.
-    /// </summary>
-    private void SetEnabledByLabel(string label, bool enabled)
-    {
-        for (int i = 0; i < _buttons.Count; i++)
-            if (string.Equals(_buttons[i].Label, label, StringComparison.OrdinalIgnoreCase))
-            {
-                _buttons[i] = _buttons[i] with { Enabled = enabled };
-                return;
-            }
-    }
-
-    /// <summary>Updates the enabled state of the Continue button.</summary>
-    public void SetContinueEnabled(bool enabled) => SetEnabledByLabel("Continue", enabled);
-
-    /// <summary>Updates the enabled state of the Protagonist button.</summary>
-    public void SetProtagonistEnabled(bool enabled) => SetEnabledByLabel("Protagonist", enabled);
-
-    /// <summary>
     /// Renders the full menu to the terminal.
     /// </summary>
     public void Render()

@@ -129,12 +129,6 @@ public sealed class LocationInstanceState
         return new AffinityTable(dict, enemies);
     }
 
-    /// <summary>Records that an NPC has left this location for good.</summary>
-    public void MarkDeparted(string persistentId) => DepartedNpcs.Add(persistentId);
-
-    /// <summary>True when this NPC has already left and must not be rebuilt into the scene.</summary>
-    public bool HasDeparted(string persistentId) => DepartedNpcs.Contains(persistentId);
-
     // ── Construction & serialisation ──────────────────────────────────────────
 
     /// <summary>The state of a location visited for the first time.</summary>

@@ -55,9 +55,6 @@ public sealed class NarrationClauses
     /// <summary>A clause would have shown what must not be: nothing more is cut.</summary>
     public bool Refused { get; private set; }
 
-    /// <summary>The clauses cut so far, joined.</summary>
-    public string Shown => _shown.ToString();
-
     /// <summary>The raw text fed so far.</summary>
     public string Raw => _raw.ToString();
 

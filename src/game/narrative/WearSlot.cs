@@ -60,9 +60,6 @@ public static class WearSlotExtensions
         _                 => anchor == slot.DefaultAnchor(),
     };
 
-    /// <summary>Human-readable label, reusing the anchor labels so the UI stays consistent.</summary>
-    public static string Label(this WearSlot slot) => slot.DefaultAnchor().Label();
-
     /// <summary>Every slot, for audits and UI enumeration.</summary>
     public static IReadOnlyList<WearSlot> All { get; } =
         (WearSlot[])Enum.GetValues(typeof(WearSlot));

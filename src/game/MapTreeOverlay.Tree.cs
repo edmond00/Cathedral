@@ -719,9 +719,6 @@ public sealed partial class MapTreeOverlay
         return due;
     }
 
-    /// <summary>Whether any of the tree is still growing.</summary>
-    public bool Growing => _growth.Values.Any(g => !g.Done && g.Start >= 0);
-
     private void BeginGrowth()
     {
         long now = Environment.TickCount64;

@@ -14,7 +14,6 @@ public abstract class PhaseTransition { }
 /// <summary>Return to the world-travel view (no further phase).</summary>
 public sealed class ReturnToTravelTransition : PhaseTransition
 {
-    public static readonly ReturnToTravelTransition Instance = new();
 }
 
 /// <summary>Start a fight against an NPC.</summary>

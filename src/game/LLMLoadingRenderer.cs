@@ -38,12 +38,6 @@ public class LLMLoadingRenderer
         Render();
     }
 
-    /// <summary>Re-render without changing progress/status (advances spinner animation).</summary>
-    public void Update()
-    {
-        Render();
-    }
-
     private void Render()
     {
         // Advance spinner at ~10 fps

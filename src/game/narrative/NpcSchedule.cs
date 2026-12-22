@@ -66,26 +66,6 @@ public class NpcSchedule
         return new NpcSchedule(map);
     }
 
-    /// <summary>NPC is at <paramref name="area"/> during all periods except those listed.</summary>
-    public static NpcSchedule ExceptDuring(Area area, params TimePeriod[] absentPeriods)
-    {
-        var absent = new HashSet<TimePeriod>(absentPeriods);
-        var map = new Dictionary<TimePeriod, Area?>();
-        foreach (TimePeriod p in Enum.GetValues(typeof(TimePeriod)))
-            map[p] = absent.Contains(p) ? null : area;
-        return new NpcSchedule(map);
-    }
-
-    /// <summary>NPC is at <paramref name="area"/> only during the listed periods; absent otherwise.</summary>
-    public static NpcSchedule OnlyDuring(Area area, params TimePeriod[] presentPeriods)
-    {
-        var present = new HashSet<TimePeriod>(presentPeriods);
-        var map = new Dictionary<TimePeriod, Area?>();
-        foreach (TimePeriod p in Enum.GetValues(typeof(TimePeriod)))
-            map[p] = present.Contains(p) ? area : null;
-        return new NpcSchedule(map);
-    }
-
     /// <summary>
     /// Full custom schedule: the NPC may occupy different areas at different periods.
     /// Periods not present in <paramref name="schedule"/> are treated as absent.

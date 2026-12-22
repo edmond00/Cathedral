@@ -475,16 +475,6 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
     // The cells the tint leaves as they are, a frame at a time (Paint).
     private bool[] _untinted = Array.Empty<bool>();
 
-    /// <summary>The rows <paramref name="node"/> and everything under it are drawn on.</summary>
-    private int Rows(ThoughtNode node)
-    {
-        int rows = Hanging(node).Sum(RowsOf);
-        return Math.Max(1, rows);
-    }
-
-    /// <summary>The rows one hanging thing takes: a node its tree's, a shelf one.</summary>
-    private int RowsOf(object item) => item is ThoughtNode child ? Rows(child) : 1;
-
     /// <summary>Whether anything under <paramref name="root"/> still answers a click: an act waiting, something to think of, something held.</summary>
     private bool HasBusiness(ThoughtNode root)
         => root.SelfAndDescendants().Any(n => n.IsWaitingAct
@@ -893,13 +883,6 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
     /// <summary>The text of a node, for the words that trail its branch: an observation's, a thought's, a refusal's.</summary>
     private static string? TextOf(ThoughtNode node)
         => node.Kind is ThoughtNodeKind.Act ? null : (node.Block?.Text ?? node.Note) is { Length: > 0 } t ? t : null;
-
-    /// <summary>Notes the first words of <paramref name="said"/> to trail the row's tip at <paramref name="tip"/>.</summary>
-    private void Note(int tip, int row, string? said, bool live)
-    {
-        if (string.IsNullOrWhiteSpace(said)) return;
-        _notes.Add((2 * (tip + 1) + 1, 2 * row + 1, said, live ? NoteInk : DoneNoteInk, _litTree, 34));
-    }
 
     /// <summary>
     /// The words trailing each element's branch, in half-cell letters on the lower half of its row:

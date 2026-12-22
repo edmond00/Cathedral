@@ -37,9 +37,6 @@ public readonly record struct HistoricDate(int Round, DatePrecision Precision)
 
     public bool IsKnown => Precision != DatePrecision.Unknown;
 
-    /// <summary>True when both dates are known and this one is strictly earlier.</summary>
-    public bool IsBefore(HistoricDate other) => IsKnown && other.IsKnown && Round < other.Round;
-
     /// <summary>
     /// "1703 FC", "c. -1600 FC", "612 AH" (after the Hatching, the count every surviving world
     /// uses), or "date unknown".
@@ -87,9 +84,5 @@ public static class HistoryCalendar
 
     /// <summary>The start and practical end of the second expansion: when most held worlds were taken.</summary>
     public const int SecondExpansionStart = 2540;
-    public const int SecondExpansionEnd = 3100;
 
-    /// <summary>Clamps a round into the span a world's history is simulated over.</summary>
-    public static int ClampToLocal(int round)
-        => Math.Clamp(round, LocalHistoryStart, PresentRound);
 }

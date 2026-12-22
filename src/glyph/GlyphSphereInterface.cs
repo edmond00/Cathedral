@@ -38,17 +38,6 @@ namespace Cathedral.Glyph
             return core.GetVertexPosition(index);
         }
 
-        public void SetVertexGlyph(int index, char glyph, Vector4 color)
-        {
-            core.SetVertexGlyph(index, glyph, color, 1.0f, false);
-        }
-
-        public void SetVertexGlyph(int index, char glyph, System.Numerics.Vector3 color)
-        {
-            var vec4Color = new Vector4(color.X / 255.0f, color.Y / 255.0f, color.Z / 255.0f, 1.0f);
-            core.SetVertexGlyph(index, glyph, vec4Color, 1.0f, false);
-        }
-        
         public void SetVertexGlyph(int index, char glyph, Vector4 color, float size)
         {
             core.SetVertexGlyph(index, glyph, color, size, false);
@@ -60,16 +49,6 @@ namespace Cathedral.Glyph
             core.SetVertexGlyph(index, glyph, vec4Color, 1.0f, isUIElement);
         }
         
-        public void SetVertexBiome(int index, string biomeName, Vector4? colorOverride = null)
-        {
-            core.SetVertexBiome(index, biomeName, colorOverride);
-        }
-        
-        public void SetVertexLocation(int index, string locationName, Vector4? colorOverride = null)
-        {
-            core.SetVertexLocation(index, locationName, colorOverride);
-        }
-
         // Abstract methods that concrete implementations must provide
         /// <summary>
         /// Generate the world content (biomes, terrain, etc.) for all vertices using the implementation's specific logic.
@@ -104,24 +83,6 @@ namespace Cathedral.Glyph
         /// </summary>
         /// <param name="deltaTime">Time elapsed since last update in seconds</param>
         public abstract void Update(float deltaTime);
-
-        // Common utility methods available to all implementations
-        public void ClearAllGlyphs()
-        {
-            var greenColor = new Vector4(0.0f, 1.0f, 0.0f, 1.0f);
-            for (int i = 0; i < VertexCount; i++)
-            {
-                SetVertexGlyph(i, '.', greenColor);
-            }
-        }
-
-        public void SetAllGlyphsTo(char glyph, Vector4 color)
-        {
-            for (int i = 0; i < VertexCount; i++)
-            {
-                SetVertexGlyph(i, glyph, color);
-            }
-        }
 
         /// <summary>
         /// Utility method to print statistics about glyph distribution.

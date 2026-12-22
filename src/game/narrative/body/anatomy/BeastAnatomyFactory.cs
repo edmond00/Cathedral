@@ -12,8 +12,6 @@ public sealed class BeastAnatomyFactory : IAnatomyFactory
 {
     public static readonly BeastAnatomyFactory Instance = new();
 
-    public AnatomyType AnatomyType => AnatomyType.Beast;
-
     /// <summary>
     /// None of the three. A beast has voice but not language, paws but not hands, and cunning but not
     /// letters — so every dialogue verb, every tool-and-lock verb and every lettered modus mentis is

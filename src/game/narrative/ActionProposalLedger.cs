@@ -44,13 +44,6 @@ public sealed class ActionProposalLedger
         => _proposed.Contains(KeyOf(action)) || _proposedWording.Contains(WordingOf(action));
 
     /// <summary>
-    /// The subset of <paramref name="goals"/> not yet proposed, in the given order. Anything that is
-    /// not a <see cref="VerbAction"/> passes through untouched — the ledger only knows about actions.
-    /// </summary>
-    public List<NarrativeAnchor> Remaining(IEnumerable<NarrativeAnchor> goals)
-        => goals.Where(g => g is not VerbAction va || !WasProposed(va)).ToList();
-
-    /// <summary>
     /// The act is no longer waiting on a tree — carried out, or gone with the world that allowed
     /// it — so it may be thought of again.
     /// </summary>
@@ -66,13 +59,6 @@ public sealed class ActionProposalLedger
     /// <summary>Whether two expansions are the same act: the same verb on the same target, the same variant or the same words.</summary>
     public static bool Same(VerbAction a, VerbAction b)
         => KeyOf(a).Equals(KeyOf(b)) || WordingOf(a).Equals(WordingOf(b));
-
-    /// <summary>Forgets everything — a new visit begins.</summary>
-    public void Clear()
-    {
-        _proposed.Clear();
-        _proposedWording.Clear();
-    }
 
     public static (string, Element?, object?) KeyOf(VerbAction action)
         => (action.Verb.VerbId, action.Target, action.Variant);

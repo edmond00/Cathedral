@@ -803,27 +803,6 @@ public sealed class Land
         }, x - w - 2, b - h - 1, x + w + 2, b + 0.5f);
     }
 
-    /// <summary>A hoodoo, a stack or a pillar of rock at (x, d): a column narrowing to a cap.</summary>
-    public void Spire(float x, float d, float width, float height, bool cap = true)
-    {
-        Pre();
-        float s = Scale(d), w = width * s, h = height * s, b = YAt(d);
-        byte m = M($"spire{C.Mats.Count}", Sky.StrataRamp, Edge.Contour, 6 + (int)(d * 4));
-        float o = R.R(0, 100), lx = Sun.x > x ? 1 : -1;
-        var (ty, tp) = Li.Tint(0.3f, 0.05f);
-        C.Paint((float px, float py, ref Px pp) =>
-        {
-            float t = (b - py) / h;
-            if (t < 0 || t > 1) return;
-            float hw = w * 0.5f * (1.15f - 0.55f * t + 0.25f * MathF.Sin(t * 9 + o)) ;
-            if (cap && t > 0.82f) hw = w * 0.5f * 1.1f * MathF.Sqrt(MathF.Max(0, 1 - (t - 0.91f) * (t - 0.91f) * 120));
-            float u = (px - x) / MathF.Max(0.4f, hw);
-            if (MathF.Abs(u) > 1) return;
-            float lum = (0.22f + 0.6f * Math.Clamp(0.5f + u * lx * 0.6f, 0, 1)) * (0.8f + 0.25f * MathF.Sin(py * 1.8f));
-            pp.M = m; pp.L = lum * Li.K + 0.04f; pp.Y = ty; pp.P = tp;
-        }, x - w - 2, b - h - 1, x + w + 2, b + 0.5f);
-    }
-
     /// <summary>A cairn at (x, d): flat stones piled into a cone, the top one smallest.</summary>
     /// <summary>Jumbled blocks of ice or rock: every block its own facet and tone, dark joints between,
     /// bigger towards the viewer. For seracs, pressure ridges, block fields. top(x) bounds them above.</summary>

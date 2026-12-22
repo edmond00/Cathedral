@@ -58,13 +58,6 @@ public sealed class People
         EyeShape = eyeShape; Pools = pools; Seed = seed; Accent = accent; WorldSeed = worldSeed;
     }
 
-    /// <summary>The pool of the region <paramref name="part"/> is, or 0 for a part of no human region.</summary>
-    public int PoolOf(BodyPart part)
-    {
-        int i = Peoples.RegionIndex(part);
-        return i < 0 ? 0 : Pools[i];
-    }
-
     public override string ToString() => Name;
 }
 

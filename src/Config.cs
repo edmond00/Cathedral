@@ -993,16 +993,11 @@ public static class Config
         public const float SphereRadius = 45.0f; // Main sphere radius
         public const int SphereSubdivisions = 6; // Icosphere subdivision level (affects vertex density)
         
-        // Camera settings
-        public const float CameraDefaultDistance = 80.0f; // Default camera distance
-        public const float CameraMinDistance = 30.0f; // Minimum camera distance
-        public const float CameraMaxDistance = 200f; // Maximum camera distance
         
         // Camera zoom distances for different game phases
         public const float CameraZoomWorldView = 100.0f; // Destination selection phase (starting value)
         public const float CameraZoomTraveling = 85.0f; // Travel animation phase
         public const float CameraZoomNarration = 65.0f; // Location interaction/narration phase
-        public const float CameraZoomRoutineMinimap = 50.0f; // Routines-tab minimap porthole (closer = focused minimap)
         
         // Default glyph settings
         public const char DefaultGlyph = '.';
@@ -1028,7 +1023,6 @@ public static class Config
         public static readonly System.Numerics.Vector3 PathDestinationPreviewColor = new(255, 255, 255); // Light red
         public static readonly System.Numerics.Vector3 PathWaypointActiveColor = new(255, 255, 255); // Gold
         public static readonly System.Numerics.Vector3 PathDestinationActiveColor = new(255, 255, 255); // Bright yellow
-        public static readonly System.Numerics.Vector3 PathForbiddenColor = new(200, 60, 60); // Red for impassable cells
         
         // Update timing for interface animations
         public const float UpdateInterval = 0.1f; // Update every 100ms (10 Hz)
@@ -1146,15 +1140,6 @@ public static class Config
         /// </summary>
         public const int MaxColourSwapPasses = 400;
 
-        /// <summary>
-        /// How many field cells a landmass must carry before the protagonist may wake on it.
-        ///
-        /// <para>Farms and villages are placed only on fields, and travel on foot cannot cross water,
-        /// so this is the line between a country and a rock: below it, a run has nothing within reach
-        /// however rich the rest of the world is. Read by <c>InitializeProtagonist</c> and by
-        /// <c>--world-variant-audit</c>, which measures how much of a variant's ground it excludes.</para>
-        /// </summary>
-        public const int FieldsForAHome = 20;
     }
 
     #endregion
@@ -1378,11 +1363,7 @@ public static class Config
         public static readonly Vector4 Black = new(0.0f, 0.0f, 0.0f, 1.0f);
         public static readonly Vector4 White = new(1.0f, 1.0f, 1.0f, 1.0f);
         public static readonly Vector4 Red = new(1.0f, 0.0f, 0.0f, 1.0f);
-        public static readonly Vector4 Green = new(0.0f, 1.0f, 0.0f, 1.0f);
-        public static readonly Vector4 Blue = new(0.0f, 0.0f, 1.0f, 1.0f);
         public static readonly Vector4 Yellow = new(1.0f, 1.0f, 0.0f, 1.0f);
-        public static readonly Vector4 Magenta = new(1.0f, 0.0f, 1.0f, 1.0f);
-        public static readonly Vector4 Cyan = new(0.0f, 1.0f, 1.0f, 1.0f);
         public static readonly Vector4 Gray = new(0.5f, 0.5f, 0.5f, 1.0f);
         public static readonly Vector4 DarkGray = new(0.3f, 0.3f, 0.3f, 1.0f);
         public static readonly Vector4 LightGray = new(0.7f, 0.7f, 0.7f, 1.0f);
@@ -1392,7 +1373,6 @@ public static class Config
         public static readonly Vector4 OrangeYellow = new(1.0f, 0.8f, 0.0f, 1.0f);
         public static readonly Vector4 Ochre = new(0.85f, 0.65f, 0.15f, 1.0f);       // Warm dark gold: the palette's secondary yellow (vital heat, running, knockdown) — where orange used to be
         public static readonly Vector4 LightPurpleGray = new(0.8f, 0.8f, 0.9f, 1.0f);
-        public static readonly Vector4 Gray70 = new(0.7f, 0.7f, 0.7f, 1.0f);
         public static readonly Vector4 Gray90 = new(0.9f, 0.9f, 0.9f, 1.0f);
         
         // Black/White/Yellow theme colors
@@ -1425,28 +1405,7 @@ public static class Config
 
         // Semi-transparent colors
         public static readonly Vector4 BlackTransparent = new(0.0f, 0.0f, 0.0f, 0.9f);
-        public static readonly Vector4 DarkYellowTransparent = new(0.2f, 0.2f, 0.0f, 0.9f); // Dark yellow transparent for hover backgrounds
         
-        // Terminal 16-color palette
-        public static readonly Vector4[] Terminal = new Vector4[]
-        {
-            Black,      // 0: Black
-            Red,        // 1: Red
-            Green,      // 2: Green
-            Yellow,     // 3: Yellow
-            Blue,       // 4: Blue
-            Magenta,    // 5: Magenta
-            Cyan,       // 6: Cyan
-            White,      // 7: White
-            DarkGray,   // 8: Bright Black (Dark Gray)
-            new Vector4(1.0f, 0.5f, 0.5f, 1.0f),  // 9: Bright Red
-            new Vector4(0.5f, 1.0f, 0.5f, 1.0f),  // 10: Bright Green
-            new Vector4(1.0f, 1.0f, 0.5f, 1.0f),  // 11: Bright Yellow
-            new Vector4(0.5f, 0.5f, 1.0f, 1.0f),  // 12: Bright Blue
-            new Vector4(1.0f, 0.5f, 1.0f, 1.0f),  // 13: Bright Magenta
-            new Vector4(0.5f, 1.0f, 1.0f, 1.0f),  // 14: Bright Cyan
-            new Vector4(0.9f, 0.9f, 0.9f, 1.0f),  // 15: Bright White
-        };
     }
     
     #endregion
@@ -1469,9 +1428,6 @@ public static class Config
         
         // Dice side views (rolling animation)
         public static readonly char[] DiceSideViews = new[] { '⬖', '⬗', '⬘', '⬙' };
-        
-        // Combined dice rolling frames
-        public static readonly char[] DiceRollingFrames = new[] { '⚀', '⚁', '⚂', '⚃', '⚄', '⚅', '⬖', '⬗', '⬘', '⬙' };
         
         // Difficulty level glyphs (1-10)
         public static readonly char[] DifficultyGlyphs = new[] { '①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩' };
@@ -1500,7 +1456,6 @@ public static class Config
         public const char MapThought  = '¶';   // a text a mind wrote: three thin bars read as a grey block at this size
         public const char MapRefusal  = '⊘';   // a refusal, whoever refused and whatever was asked
         public const char MapFolded   = '…';   // beside an element whose tree is folded away: there is more
-        public const char MapRoot     = '⨀';   // the root of an area's tree, over its observed elements: folds the whole of it
         public const char MapFailure  = '✗';   // an act that failed
         public const char MapSuccess  = '✓';   // an act that succeeded
         public const char MapEmotion  = '♥';   // what it stirred
@@ -1549,7 +1504,6 @@ public static class Config
         
         // Line drawing characters
         public const char HorizontalLine = '─';
-        public const char VerticalLine = '│';
     }
     
     #endregion
@@ -1640,8 +1594,6 @@ public static class Config
         public static readonly Vector4 ActionNormalColor = Colors.White; // White for interactive elements
         public static readonly Vector4 ActionHoverColor = Colors.BrightYellow; // Yellow text on hover
         public static readonly Vector4 ActionHoverBackgroundColor = Colors.DarkYellow; // Dark yellow background on hover
-        public static readonly Vector4 ActionModusMentisColor = Colors.BrightYellow; // Yellow for modusMentis brackets
-        public static readonly Vector4 ReasoningColor = Colors.MediumGray50; // Medium grey for reasoning text
         public static readonly Vector4 ScrollbarTrackColor = Colors.DarkGray20; // Dark grey for scrollbar track
         public static readonly Vector4 ScrollbarThumbColor = Colors.MediumGray50; // Medium grey for scrollbar thumb
         public static readonly Vector4 ScrollbarThumbHoverColor = Colors.LightGray75; // Light grey for scrollbar thumb hover
@@ -1649,8 +1601,6 @@ public static class Config
         public static readonly Vector4 BackgroundColor = Colors.Black; // Black background
         public static readonly Vector4 ErrorColor = Colors.MediumYellow; // Yellow variant for errors (fits theme)
         public static readonly Vector4 LoadingColor = Colors.BrightYellow; // Bright yellow for loading
-        public static readonly Vector4 SuccessColor = Colors.White; // White for success (positive end of gradient)
-        public static readonly Vector4 FailureColor = Colors.DarkYellow; // Dark yellow for failure (negative end of gradient)
         public static readonly Vector4 ContinueButtonColor = Colors.Black; // Black text for better visibility
         public static readonly Vector4 ContinueButtonBackgroundColor = Colors.LightGray85; // Light grey background for visibility over text
         public static readonly Vector4 ContinueButtonHoverColor = Colors.Black; // Black text on hover
@@ -1658,7 +1608,6 @@ public static class Config
         public static readonly Vector4 HistoryColor = Colors.DarkGray20; // Darker grey for history text (better contrast)
         public static readonly Vector4 SeparatorColor = Colors.DarkGray35; // Dark grey for separator lines
         public static readonly Vector4 DiceGoldColor = Colors.GoldYellow; // Gold yellow for dice sixes
-        public static readonly Vector4 HintTextColor = Colors.MediumGray50; // Medium grey for hint text
         public static readonly Vector4 DimmedContentColor = Colors.DarkGray35; // Dark grey for content when continue button is shown
 
         // Outcome report chip colors (colored background, black text)
@@ -1755,27 +1704,6 @@ public static class Config
     
     #region Location UI
     
-    public static class LocationUI
-    {
-        // Layout constants
-        public const int HeaderHeight = 3;
-        public const int StatusBarHeight = 1;
-        public const int ActionMenuStartY = 18;
-        public const int NarrativeStartY = HeaderHeight + 1;
-        public const int NarrativeHeight = ActionMenuStartY - NarrativeStartY - 1;
-        
-        // Colors following black/white/yellow theme
-        public static readonly Vector4 HeaderColor = Colors.DarkYellowGrey; // Dark yellow-grey for headers
-        public static readonly Vector4 NarrativeColor = Colors.MediumGray60; // Medium grey for narrative text (darker for better contrast)
-        public static readonly Vector4 ActionNormalColor = Colors.White; // White for interactive actions
-        public static readonly Vector4 ActionHoverColor = Colors.BrightYellow; // Yellow on hover
-        public static readonly Vector4 ActionHoverBackgroundColor = Colors.DarkYellow; // Dark yellow background on hover
-        public static readonly Vector4 StatusBarColor = Colors.MediumGray60; // Medium grey for status
-        public static readonly Vector4 BackgroundColor = Colors.Black; // Black background
-        public static readonly Vector4 SuccessColor = Colors.White; // White for success messages
-        public static readonly Vector4 FailureColor = Colors.DarkYellow; // Dark yellow for failure messages
-    }
-    
     #endregion
     
     #region Exploration Popup
@@ -1829,7 +1757,6 @@ public static class Config
         public static readonly Vector4 ClearButtonHoverTextColor         = Colors.Black;
         public static readonly Vector4 ClearButtonHoverBackgroundColor   = Colors.LightGray85;
 
-        public static readonly Vector4 HintColor        = Colors.DarkGray40;
     }
 
     #endregion
@@ -1852,9 +1779,6 @@ public static class Config
     /// </summary>
     public static class LoadingMessages
     {
-        // General — only ever seen between phases, on a state reset.
-        public const string Default = "The world stirs...";
-
         // Observation phase — the senses reaching out, or a memory surfacing during the childhood
         // phase, where there are no surroundings to observe.
         public const string GeneratingObservations = "The senses wander...";
@@ -1862,11 +1786,6 @@ public static class Config
 
         // Thinking phase (keyword → modus mentis → actions).
         public const string ThinkingDeeply = "The mind turns...";
-
-        // Speak About — the active member addresses a companion. Deliberately nameless: the player
-        // picked the companion one click ago, so the name adds nothing here, and a footer that names
-        // people is a footer that has to know which name is the real one.
-        public const string Speaking = "Words take shape...";
 
         // Action: intent weighed (plausibility + difficulty) → dice → outcome. Three distinct waits,
         // and the last says nothing about which way it went — it is written before the player knows.
@@ -1917,12 +1836,6 @@ public static class Config
 
     public static class Narrative
     {
-        /// <summary>
-        /// The name used to refer to the player in prompts and UI text.
-        /// Default: "player" (can be changed to "protagonist", "protagonist", etc.)
-        /// </summary>
-        public const string PlayerName = "character";
-        
         /// <summary>
         /// Maximum character length of an LLM-generated narrative text — observation, thinking,
         /// action, outcome, speaking, dialogue, and sanitizer rewrites all share this cap. It is
@@ -2332,9 +2245,6 @@ public static class Config
         //
         // What remains below is sampling: properties of the prompts and the prose we want out of
         // them, which is a content decision and belongs in code.
-
-        // Sampling parameters (narrative generation and constrained single-token requests)
-        public const int GenerationMaxTokens = 512;
 
         // Maximum context window size in tokens passed to the llama.cpp server (-c flag)
         public const int ContextSize = 2048;

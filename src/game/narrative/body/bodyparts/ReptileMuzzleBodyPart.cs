@@ -11,7 +11,6 @@ public class ReptileMuzzleBodyPart : BodyPart
 {
     public override string Id => "muzzle";
     public override string DisplayName => "Muzzle";
-    public override bool AcceptsWildcardWounds => true;
     public override string Description =>
         "The reptile's armoured head, comprising the organs of its slow and patient senses together " +
         "with its two weapons, the jaw and the horn. Taken whole, it is at once the seat of perception " +

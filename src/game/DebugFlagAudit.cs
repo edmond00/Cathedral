@@ -41,6 +41,4 @@ public static class DebugFlagAudit
         Console.WriteLine($"[debug] {line}");
     }
 
-    /// <summary>Forgets every recorded miss. For a driver that wants to scope them to one script.</summary>
-    public static void Clear() => _misses.Clear();
 }

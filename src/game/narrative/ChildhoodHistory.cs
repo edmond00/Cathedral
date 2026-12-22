@@ -40,32 +40,6 @@ public class ChildhoodHistory
         RememberedFragments.Add((reminescenceId, fragmentName, fragmentSummary, contextSummary));
     }
 
-    /// <summary>True when nothing has been remembered yet.</summary>
-    public bool IsEmpty => RememberedFragments.Count == 0 && Location == null;
-
-    /// <summary>
-    /// Renders the childhood history as a single sentence suitable for the top of an LLM
-    /// prompt. Returns an empty string when nothing has been remembered yet.
-    /// Format: "You spent your childhood at {location}, {context phrase 1}, {context phrase 2}."
-    /// </summary>
-    public string ToPromptSummary()
-    {
-        if (IsEmpty) return string.Empty;
-        if (Location == null) return string.Empty;
-
-        var outcomes = RememberedFragments
-            .Where(f => !string.IsNullOrWhiteSpace(f.ContextSummary))
-            .Select(f => f.ContextSummary)
-            .ToList();
-
-        var sb = new StringBuilder();
-        sb.Append($"You spent your childhood at {Location}");
-        if (outcomes.Count > 0)
-            sb.Append($", {string.Join(", ", outcomes)}");
-        sb.Append('.');
-        return sb.ToString();
-    }
-
     /// <summary>
     /// Renders the childhood life-experiences as a short block for the post-childhood
     /// <c>ChildhoodMemoryModusMentis</c> persona prompt: a location-grounding line followed by one

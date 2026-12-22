@@ -33,12 +33,6 @@ public readonly record struct PreviewSnapshot(bool Active, string Title, IReadOn
     /// </summary>
     public bool Ready => Complete && Written && (Picture?.Revealed ?? true);
 
-    /// <summary>
-    /// Whether something is left to show at once on a click: the picture still appearing, or text
-    /// the model has written and the box not yet. Not the model's own pace, which no click hurries.
-    /// </summary>
-    public bool Behind => Picture is { Revealed: false } || !Written;
-
     /// <summary>Flat text shown (segments joined by newlines) — used by the CLI `preview` report.</summary>
     public string DisplayText => string.Join("\n", Segments.Select(s => s.Text));
     public static readonly PreviewSnapshot Inactive = new(false, "", System.Array.Empty<PreviewSegment>(), false);
@@ -311,18 +305,6 @@ public sealed class PreviewPart
 
     public bool IsComplete { get { lock (_lock) return _complete; } }
     internal Action? CommitAction { get { lock (_lock) return _commit; } }
-
-    /// <summary>
-    /// The blocks to render: each finalized segment with the line prefix, plus the segment currently
-    /// streaming.
-    /// </summary>
-    public IReadOnlyList<PreviewSegment> Segments
-    {
-        get
-        {
-            lock (_lock) return Texts(null).Select(t => new PreviewSegment(t)).ToList();
-        }
-    }
 
     /// <summary>Every segment's text as the model has written it so far, and the look each is shown under.</summary>
     private List<string> Texts(List<(string Title, ScenePicture? Picture)>? looks)

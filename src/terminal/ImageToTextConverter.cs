@@ -185,15 +185,6 @@ namespace Cathedral.Terminal
             Console.WriteLine($"  - layer_colors.csv: Layer definitions with colors");
         }
 
-        /// <summary>
-        /// Export ASCII art to text file (legacy single-file method)
-        /// </summary>
-        public void ExportToTextFile(TerminalHUD terminal, string outputPath)
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
-            ExportAsciiArt(terminal, outputPath);
-        }
-
         #region Export Helpers
 
         private void ExportAsciiArt(TerminalHUD terminal, string outputPath)
@@ -269,14 +260,6 @@ namespace Cathedral.Terminal
             }
 
             File.WriteAllLines(outputPath, lines);
-        }
-
-        /// <summary>
-        /// Escape special characters in CSV field
-        /// </summary>
-        private string EscapeCsvField(string field)
-        {
-            return field.Replace("\"", "\"\""); // Escape quotes by doubling them
         }
 
         #endregion

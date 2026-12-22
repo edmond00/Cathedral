@@ -107,8 +107,6 @@ public class HistoricFaction : HistoricInfo
     public HistoricDate Dissolved { get; set; } = HistoricDate.Unknown;
     public HistoricFigure? Founder { get; set; }
 
-    public bool ExistsAt(int round)
-        => (!Founded.IsKnown || Founded.Round <= round) && (!Dissolved.IsKnown || Dissolved.Round > round);
 }
 
 /// <summary>How a realm is ruled. Drawn by the realm generator; each reads differently in a chronicle.</summary>

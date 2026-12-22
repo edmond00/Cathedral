@@ -24,8 +24,6 @@ namespace Cathedral.Pathfinding
             _constraint = constraint ?? throw new ArgumentNullException(nameof(constraint));
         }
 
-        public ITravelConstraint Constraint => _constraint;
-        public IPathGraph BaseGraph => _base;
 
         public int NodeCount => _base.NodeCount;
 

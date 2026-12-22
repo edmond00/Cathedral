@@ -196,16 +196,6 @@ public readonly struct Sd
         }, cx - r, cy - r, cx + r, cy + r);
     }
 
-    /// <summary>Mirrored left to right about x = 0.</summary>
-    public Sd Flip()
-    {
-        var f = F;
-        return new((x, y) => f(-x, y), -X1, Y0, -X0, Y1);
-    }
-
-    /// <summary>The shape and its mirror image about x = 0: most made things are symmetric.</summary>
-    public Sd Twin() => this | Flip();
-
     /// <summary>Grown (d &gt; 0) or shrunk by d.</summary>
     public Sd Grow(float d)
     {

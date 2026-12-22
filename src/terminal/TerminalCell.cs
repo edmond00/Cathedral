@@ -148,14 +148,6 @@ namespace Cathedral.Terminal
         }
 
         /// <summary>
-        /// Sets only the character, keeping current colors
-        /// </summary>
-        public void SetCharacter(char character)
-        {
-            Character = character;
-        }
-
-        /// <summary>
         /// Sets both foreground and background colors
         /// </summary>
         public void SetColors(Vector4 textColor, Vector4 backgroundColor)
@@ -182,14 +174,6 @@ namespace Cathedral.Terminal
         }
 
         /// <summary>
-        /// Clears the cell to default state (space character, default colors)
-        /// </summary>
-        public void Clear()
-        {
-            Set(' ', Utils.Colors.White, Utils.Colors.Black);
-        }
-
-        /// <summary>
         /// Marks the cell as clean (up-to-date with GPU state)
         /// </summary>
         internal void MarkClean()
@@ -206,16 +190,6 @@ namespace Cathedral.Terminal
         public void MarkDirty()
         {
             _isDirty = true;
-        }
-
-        /// <summary>
-        /// Checks if the cell content has actually changed since last clean state
-        /// </summary>
-        internal bool HasChanged()
-        {
-            return _character != _lastCharacter ||
-                   _textColor != _lastTextColor ||
-                   _backgroundColor != _lastBackgroundColor;
         }
 
         public override string ToString()

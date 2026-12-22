@@ -130,7 +130,6 @@ public sealed record Surround
     public uint Salt { get; init; }
 
     public bool Has(Feature f) => (Features & f) != 0;
-    public bool Wild => Landmark == Landmark.None;
     /// <summary>Whether a standing landmark is in sight from here.</summary>
     public bool NearLandmark => Landmark != Landmark.None && Near > 0.01f;
     /// <summary>What a ruin's stones were: <see cref="Was"/> for a ruin, the landmark for anything else.</summary>
@@ -149,11 +148,4 @@ public sealed record Surround
         return (start + Sibling) % n;
     }
 
-    /// <summary>A short note for the caption (gallery and <c>inspect scene</c>), or null.</summary>
-    public string Note => Landmark switch
-    {
-        Landmark.None => null,
-        Landmark.Ruin when Was != Landmark.None => $"near ruins of a {Was.ToString().ToLower()}",
-        _ => Near > 0.01f ? $"by the {Landmark.ToString().ToLower()}" : null,
-    };
 }

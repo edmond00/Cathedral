@@ -790,15 +790,6 @@ public class MemoryPanelRenderer
         return false;
     }
 
-    /// <summary>The modus mentis in the selected slot, or null.</summary>
-    private ModusMentis? SelectedModusMentis()
-    {
-        if (!_selectedSlot.HasValue || _member == null) return null;
-        var (modType, slotIdx) = _selectedSlot.Value;
-        var mod = _member.MemoryModules.FirstOrDefault(m => m.Type == modType);
-        return mod != null && slotIdx < mod.Slots.Count ? mod.Slots[slotIdx].ModusMentis : null;
-    }
-
     private void ExecuteConsolidate()
     {
         if (!_selectedSlot.HasValue || _member == null) return;
@@ -909,10 +900,6 @@ public class MemoryPanelRenderer
     }
 
 
-    private static Vector4 AccentBg(Vector4 _) => FilledBg;      // legacy shim
-    private static Vector4 AccentBgHover(Vector4 _) => FilledBgHov; // legacy shim
-
-    private static Vector4 GetModuleColor(MemoryModuleType _) => SlotBorder; // kept for compat, unused
 
     private static string GetModuleSubtitle(MemoryModuleType type) => type switch
     {

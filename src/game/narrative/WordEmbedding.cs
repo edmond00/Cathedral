@@ -68,46 +68,6 @@ public static class WordEmbedding
         => _vectors != null && !string.IsNullOrEmpty(word) && _vectors.TryGetValue(word.ToLowerInvariant(), out var v)
             ? v : null;
 
-    public static double Cosine(float[] a, float[] b)
-    {
-        if (a.Length != b.Length) return 0;
-        double dot = 0, na = 0, nb = 0;
-        for (int i = 0; i < a.Length; i++) { dot += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; }
-        if (na == 0 || nb == 0) return 0;
-        return dot / (Math.Sqrt(na) * Math.Sqrt(nb));
-    }
-
-    /// <summary>
-    /// <paramref name="word"/>'s mean cosine to ordinary English vocabulary — how close it sits to
-    /// <b>everything at once</b>. 0 when the word is unknown, so an absent word is neither rewarded
-    /// nor punished.
-    ///
-    /// <para>This is the correction for <i>hubness</i>. Cosine in a co-occurrence embedding measures
-    /// relatedness, and a frequent, general word is related to everything: measured against the
-    /// 18,499 common words in the pool, "time" and "way" score +0.27 and sit above 99% of the
-    /// vocabulary, while the words this game is made of sit at the far end — "hearth" +0.03, "anvil"
-    /// +0.01, "pallet" −0.04, "pigsty" −0.12. A hub therefore carries a floor of similarity to any
-    /// anchor you ask about, and wins a raw-cosine ranking against a specific word that is genuinely
-    /// closer. Subtracting this baseline from the similarity (see <c>KeywordExtractor</c>) scores a
-    /// candidate on how much closer it is to the anchor <i>than to words in general</i>.</para>
-    ///
-    /// <para>Cheap because the mean of cosines is a cosine with the mean: mean_i(unit(w)·unit(p_i))
-    /// = unit(w)·mean_i(unit(p_i)), so the whole pool collapses to one centroid at load time and a
-    /// query is a single dot product.</para>
-    ///
-    /// <para>Note the obvious alternative — mean-centering the vectors, the usual remedy for GloVe's
-    /// anisotropy — does <b>not</b> work here and was measured making it worse: centred, "wolf" ranks
-    /// <c>time</c> above <c>shadow</c> and <c>fur</c>, promoting the hub from third place to first.</para>
-    /// </summary>
-    public static double Centrality(string word)
-    {
-        var v = GetVector(word);
-        if (v == null || _poolCentroid == null || v.Length != _poolCentroid.Length) return 0;
-        double dot = 0, na = 0;
-        for (int i = 0; i < v.Length; i++) { dot += v[i] * _poolCentroid[i]; na += v[i] * v[i]; }
-        return na == 0 ? 0 : dot / Math.Sqrt(na);
-    }
-
     // ── Loading ──────────────────────────────────────────────────────────────
 
     private static void Load(string path)

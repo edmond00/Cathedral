@@ -820,14 +820,6 @@ public static class RoomsKit
         return ex * ex + ey * ey <= w * w / 4;
     };
 
-    /// <summary>A barrel standing on <paramref name="bottom"/>: bellied staves.</summary>
-    public static Func<float, float, bool> Barrel(float cx, float bottom, float w, float h) => (x, y) =>
-    {
-        float v = (y - (bottom - h)) / h;
-        if (v < 0 || v > 1) return false;
-        return MathF.Abs(x - cx) < w / 2 * (0.82f + 0.18f * MathF.Sin(v * MathF.PI));
-    };
-
     /// <summary>A sack slumped on <paramref name="bottom"/>, tied at the neck.</summary>
     public static Func<float, float, bool> Sack(float cx, float bottom, float w, float h) =>
         Or(Ell(cx, bottom - h * 0.38f, w / 2, h * 0.4f), Ell(cx, bottom - h * 0.75f, w * 0.32f, h * 0.22f), Box(cx - w * 0.08f, bottom - h, cx + w * 0.08f, bottom - h * 0.8f));
@@ -841,33 +833,12 @@ public static class RoomsKit
         return y >= top;
     };
 
-    /// <summary>A post of a doorway standing at the frame's edge (<paramref name="side"/> -1 left, 1
-    /// right), with its lintel across the top when <paramref name="lintel"/> &gt; 0: the viewer is
-    /// standing in the doorway.</summary>
-    public static void Doorframe(Room r, int side, float width = 3.5f, float lintel = 2.5f)
-    {
-        float w = width * r.K / 0.75f, l = lintel * r.K / 0.75f;
-        float lx = r.Vx, ly = r.Vy;
-        Silhouette(r, (x, y) => (side <= 0 && x < w) || (side >= 0 && x > r.W - w) || y < l, 0, 0, r.W, r.H, lx, ly, 0.5f);
-    }
-
     /// <summary>A beam across the top of the frame, the nearest of the ceiling's, black against
     /// what it frames.</summary>
     public static void TieBeam(Room r, float y = 0.04f, float thick = 2.2f, float sag = 0f)
     {
         float t = thick * r.K / 0.75f, yy = r.H * y;
         Silhouette(r, (x, py) => py > yy + sag * MathF.Sin(x / r.W * MathF.PI) && py < yy + t + sag * MathF.Sin(x / r.W * MathF.PI), 0, 0, r.W, yy + t + sag + 1, r.Vx, r.Vy, 0.35f);
-    }
-
-    /// <summary>A rank of a prop along one wall, receding to the vanishing point: the row of beds,
-    /// stalls, tables or barrels the eye runs down into the picture.</summary>
-    public static void Rank(Room r, string[][] rows, float f, int n, float d0, float d1, float w, float h, float y = 0.45f, float p = 0f)
-    {
-        for (int i = n - 1; i >= 0; i--)
-        {
-            float d = n == 1 ? d0 : d0 + (d1 - d0) * i / (n - 1);
-            Kit.Put(r, rows, f, d, w, h, y, p);
-        }
     }
 
     // ── Shapes for silhouettes (in cells) ──

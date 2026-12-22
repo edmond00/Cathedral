@@ -436,9 +436,6 @@ public sealed class LocationMap
         return arrow != PadArrow.None;
     }
 
-    /// <summary>Whether the cursor is on an arm of the pad, as last recorded by <see cref="SetHover"/>.</summary>
-    public bool PadArrowHovered => _hovered != PadArrow.None;
-
     /// <summary>
     /// Which arm of the pad the cursor is on, as a hover key ("pad:Up"…), or null. Each arm is its own
     /// button: one key for the whole pad meant sliding from one arm to the next made no tick.
@@ -1008,15 +1005,6 @@ public sealed class LocationMap
     /// </summary>
     public Func<Area, bool>? StripShown { get; set; }
 
-    /// <summary>Whether the cell is in a card's picture, which the overlay leaves in its own colours.</summary>
-    private bool InStrip(int x, int y)
-    {
-        if (StripRows == 0) return false;
-        foreach (var (bx, by) in _boxAt.Values)
-            if (x >= bx && x < bx + BoxW && y >= by && y < by + StripRows) return true;
-        return false;
-    }
-
     /// <summary>
     /// The old map's ground: round every card the party has stood in, a sparse texture of the kind
     /// of place it is (<see cref="MapGround"/>), thickest beside the card and gone within a few
@@ -1128,27 +1116,6 @@ public sealed class LocationMap
         return lines;
     }
 
-    private static List<string> Wrap(string text, int width, int maxLines)
-    {
-        var lines = new List<string>();
-        string line = "";
-        foreach (var word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-        {
-            string w = word.Length > width ? word[..width] : word;
-            if (line.Length == 0) line = w;
-            else if (line.Length + 1 + w.Length <= width) line += " " + w;
-            else { lines.Add(line); line = w; }
-        }
-        if (line.Length > 0) lines.Add(line);
-        if (lines.Count > maxLines)
-        {
-            lines = lines.Take(maxLines).ToList();
-            string last = lines[^1];
-            lines[^1] = (last.Length >= width ? last[..(width - 1)] : last) + "…";
-        }
-        return lines;
-    }
-
     /// <summary>
     /// The pan pad, five cells by three:
     /// <code>
@@ -1223,10 +1190,6 @@ public sealed class LocationMap
             return sides;
         }
 
-        /// <summary>Whether a section's edge or its title stands on the cell.</summary>
-        public bool IsBorder(int x, int y)
-            => InBounds(x, y) && _map._grid.Kind[y * Width + x] is Cell.HBorder or Cell.VBorder or Cell.Hard;
-
         /// <summary>
         /// Which section edge stands on the cell: 0 none, 1 a top or bottom edge (crossed going
         /// down), 2 a side (crossed going across), 3 a corner or a title (never crossed).
@@ -1243,34 +1206,17 @@ public sealed class LocationMap
         /// <summary>Whether the cell is in the ring round a card, where its frame is drawn.</summary>
         public bool BesideCard(int x, int y) => InBounds(x, y) && _map._grid.Kind[y * Width + x] == Cell.BesideBox;
 
-        /// <summary>The rows under a card an overlay may hang its trees on, a blank one left above the next card.</summary>
-        public int TreeRows => TreeRoom - 1;
-
         /// <summary>The top-left cell of <paramref name="area"/>'s card, or null when the map has none.</summary>
         public (int X, int Y)? CardOf(Area area) => _map._boxAt.TryGetValue(area, out var at) ? at : null;
 
         /// <summary>The cell of the way out's glyph, or null when none was laid.</summary>
         public (int X, int Y)? Exit => _map.ExitCell;
 
-        /// <summary>
-        /// Where the symbol of the way recorded as <paramref name="key"/> stands on its line: empty
-        /// when the map draws no line for it, one spot on a short line, one near each card on a
-        /// long one.
-        /// </summary>
-        public IReadOnlyList<WaySpot> WaySpots(string key)
-            => _map._waySymbols.TryGetValue(key, out var link) ? link.Spots : Array.Empty<WaySpot>();
-
         /// <summary>The cells of the line the way recorded as <paramref name="key"/> runs on, card to card; empty when it has none.</summary>
         public IReadOnlyList<(int X, int Y)> WayCells(string key)
             => _map._waySymbols.TryGetValue(key, out var link)
                ? (link.Path.Count > 0 ? link.Path : link.Cells).Select(c => (c % Width, c / Width)).ToList()
                : Array.Empty<(int, int)>();
-
-        /// <summary>Whether the cell is on the way lit (<see cref="LitWay"/>).</summary>
-        public bool IsLitLine(int x, int y) => InBounds(x, y) && (_map._litCells.Contains(y * Width + x) || _map._hoverCells.Contains(y * Width + x));
-
-        /// <summary>Whether the cell is in the picture of a card, above its name.</summary>
-        public bool InStrip(int x, int y) => _map.InStrip(x, y);
 
         /// <summary>
         /// Marks in <paramref name="mask"/> (a cell to an entry, row by row) every cell
@@ -1353,23 +1299,6 @@ public sealed class LocationMap
         /// <summary>Whether the cell is drawn in half cells.</summary>
         public bool IsFine(int x, int y) => InBounds(x, y) && _map._fineOn[y * Width + x];
 
-        /// <summary>The glyph in a half cell: a space where nothing was drawn.</summary>
-        public char HalfAt(int hx, int hy)
-        {
-            int x = hx / 2, y = hy / 2;
-            if (hx < 0 || hy < 0 || !InBounds(x, y) || !_map._fineOn[y * Width + x]) return ' ';
-            return _map._fineG[(y * Width + x) * 4 + (hy % 2) * 2 + hx % 2];
-        }
-
-        /// <summary>The ground of a cell.</summary>
-        public Vector4 GroundAt(int x, int y) => InBounds(x, y) ? _bgs[y * Width + x] : Vector4.Zero;
-
-        /// <summary>Sets the ground of a cell, its glyph or its halves kept.</summary>
-        public void Ground(int x, int y, Vector4 bg)
-        {
-            if (InBounds(x, y)) _bgs[y * Width + x] = bg;
-        }
-
         /// <summary>
         /// Takes the map's own glyph off a cell — a line running through a tree — and leaves its
         /// ground. Never a card's: a card is not something a tree is drawn over.
@@ -1391,13 +1320,6 @@ public sealed class LocationMap
             if (!InBounds(x, y)) return;
             Put(x, y, ch, fg);
             _map._groundOn[y * Width + x] = true;
-        }
-
-        public void Blank(int x, int y)
-        {
-            if (!InBounds(x, y) || IsCard(x, y)) return;
-            _glyphs[y * Width + x] = ' ';
-            _map._fineOn[y * Width + x] = false;
         }
 
         /// <summary>The glyph the map has on a cell: a space where it drew nothing.</summary>
@@ -1517,9 +1439,6 @@ public sealed class LocationMap
             if (tag(t)) return (x, y);
         return null;
     }
-
-    /// <summary>Every symbol the last paint named, with its canvas cell.</summary>
-    public IReadOnlyList<(int X, int Y, object Tag)> Symbols => _iconCells;
 
     /// <summary>Puts a canvas cell in the middle of the view at the next render.</summary>
     public void CentreOnCell(int canvasX, int canvasY)
@@ -2288,11 +2207,6 @@ public sealed class LocationMap
             steps.Add(new WalkStep(exit.X, exit.Y, last.Here, last.Hop));
         return steps;
     }
-
-    /// <summary>Towards white by <paramref name="k"/> (towards black when negative).</summary>
-    private static Vector4 Lift(Vector4 c, float k)
-        => k >= 0 ? new(c.X + (1 - c.X) * k, c.Y + (1 - c.Y) * k, c.Z + (1 - c.Z) * k, 1f)
-                  : Shade(c, 1 + k);
 
     // Where the map was last drawn on screen, for hit-testing a card: panel left, map top, size.
     private (int Left, int Top, int W, int H) _shownAt;

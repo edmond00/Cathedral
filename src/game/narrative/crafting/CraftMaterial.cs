@@ -92,9 +92,6 @@ public static class ItemMaterials
 
     public static bool Holds(Item item, CraftMaterial material) => Of(item).Contains(material);
 
-    /// <summary>The whole table, for the audit.</summary>
-    public static IReadOnlyDictionary<Type, CraftMaterial[]> All => Table;
-
     private static readonly Dictionary<Type, CraftMaterial[]> Table = new()
     {
         [typeof(Cathedral.Game.Narrative.Items.PineCone)] = M(CraftMaterial.Wood),

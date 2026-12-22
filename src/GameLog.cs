@@ -155,24 +155,6 @@ public static class GameLog
         }
     }
 
-    /// <summary>Flushes and closes the file, restoring the plain console.</summary>
-    public static void Close()
-    {
-        lock (Gate)
-        {
-            if (_file == null) return;
-            try
-            {
-                if (_realConsoleOut != null) Console.SetOut(_realConsoleOut);
-                _file.Flush();
-                _file.Dispose();
-            }
-            catch { }
-            _file = null;
-            Path = null;
-        }
-    }
-
     /// <summary>
     /// Writes to the console and to the file at once. Only the three primitives are overridden —
     /// every other <see cref="TextWriter"/> overload is implemented in terms of them, so this

@@ -187,29 +187,6 @@ namespace Cathedral.Glyph
         }
 
         /// <summary>
-        /// Finds the closest node to a given position
-        /// </summary>
-        public int FindClosestNode(Vector3 position)
-        {
-            int closestNode = -1;
-            float closestDistance = float.MaxValue;
-
-            for (int i = 0; i < NodeCount; i++)
-            {
-                var nodePos = GetNodePosition(i);
-                float distance = Vector3.Distance(position, nodePos);
-                
-                if (distance < closestDistance)
-                {
-                    closestDistance = distance;
-                    closestNode = i;
-                }
-            }
-
-            return closestNode;
-        }
-
-        /// <summary>
         /// Gets debug information about the graph
         /// </summary>
         public (int nodes, int edges, float avgConnections) GetDebugInfo()

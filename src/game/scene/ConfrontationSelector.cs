@@ -40,9 +40,6 @@ public static class ConfrontationSelector
         return Witness(scene, pov, protagonist?.AffinityKey);
     }
 
-    public static NpcEntity? Confronter(Scene scene, PoV pov, PartyMember? protagonist)
-        => Confronter(scene, pov, protagonist?.AffinityKey);
-
     /// <summary>As above, for whichever body's affinity key is asking (a companion narrating).</summary>
     public static NpcEntity? Confronter(Scene scene, PoV pov, string? key)
         => Witness(scene, pov, key)?.Npc;

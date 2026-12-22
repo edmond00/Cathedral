@@ -129,5 +129,4 @@ static class SegMap
     }
 
 
-    static byte[] F(float[] a) { var b = new byte[a.Length * 4]; Buffer.BlockCopy(a, 0, b, 0, b.Length); return b; }
 }

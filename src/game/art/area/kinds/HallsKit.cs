@@ -175,17 +175,6 @@ public sealed class Hall
         },
     };
 
-    public Surf Rock() => new()
-    {
-        A = Mat("rock", Ramps.Rock, Edge.None, 1), B = Mat("crack", Joint, Edge.None, 1), Ty = 0.04f, Tp = 0.06f,
-        Pat = (u, v, f) =>
-        {
-            var (d1, d2, id) = N.Voronoi(u * 0.9f, v * 1.2f);
-            if (d2 - d1 < 0.08f) return -0.5f;
-            return 0.55f + 0.45f * ((id >> 5) & 0xFF) / 255f;
-        },
-    };
-
     /// <summary>Flagstones: rows running to the vanishing point, staggered joints across them.</summary>
     public Surf Flags(float size = 0.9f) => new()
     {
@@ -569,14 +558,6 @@ public sealed class Hall
     public Surf Stone(float albedo = 0.85f) => Stuff(Ramps.Stone, 0.06f, 0.04f, albedo);
     public Surf Cloth(float ty = 0.2f, float tp = 0f) => Stuff(Ramps.Cloth, ty, tp, 0.8f, (u, v, f) => 0.6f + 0.4f * MathF.Abs(MathF.Sin(u * 9 + N.Fbm(u, v, 2) * 3)));
     public Surf Metal(float ty = 0.5f) => Stuff(new[] { " ", ".", ":", "=", "≡", "#" }, ty, 0, 0.9f);
-    public Surf Books() => Stuff(new[] { " ", ".", "|", "‖", "▌", "▐", "█" }, 0.35f, 0, 0.8f, (u, v, f) =>
-    {
-        if (f != Face.Back) return 0.6f;
-        float shelf = v / 0.4f, fs = shelf - MathF.Floor(shelf);
-        if (fs < 0.15f) return -0.3f;
-        float k = u / 0.06f; int b = (int)MathF.Floor(k);
-        return N.H(b, (int)shelf) < 0.12f ? -0.2f : 0.45f + 0.6f * N.H(b, (int)shelf + 50);
-    }, Ramps.Wood);
 
     /// <summary>Paint a sub-pixel of a thing if it is the nearest thing there.</summary>
     bool Take(float sx, float sy, float t)
@@ -683,78 +664,6 @@ public sealed class Hall
             float ang = MathF.Atan2(X - cx, Z - cz);
             Shade(ref p, s, X, Y, Z, nx, ny, nz, ang * rad * M, Y, ny < 0 ? Face.Floor : Face.Back);
         }, sx0, sy0, sx1, sy1);
-    }
-
-    /// <summary>A pillar from floor to springing line at (a, d), square or round.</summary>
-    public void Pillar(Surf s, float a, float d, float thick, bool round = true)
-    {
-        float hm = (Yf - Yc) / M;
-        if (round) Drum(s, a, d, thick / 2, hm, 0, 0, false);
-        else Box(s, a, d, thick, thick, hm);
-        // Base and capital, a little wider.
-        Box(s, a, d, thick * 1.35f, thick * 1.35f, 0.35f);
-        Box(s, a, d, thick * 1.35f, thick * 1.35f, 0.35f, hm - 0.35f);
-    }
-
-    /// <summary>A row of pillars down the hall at fraction a, from depth d0 (far) to d1 (near), each
-    /// arched to the next; the nearest one a dark mass against the light.</summary>
-    public void Arcade(Surf s, float a, float d0, float d1, int n, float thick, bool round = true, bool arches = true)
-    {
-        for (int i = 0; i < n; i++)
-        {
-            float d = d0 + (d1 - d0) * i / Math.Max(1, n - 1);
-            Pillar(s, a, d, thick, round);
-        }
-        if (!arches) return;
-        // The arches between them: a wall of stone above each opening, cut in a half circle.
-        float x = XOf(a), hw = thick * M / 2, top = Yc - Rise * 0.2f;
-        for (int i = 0; i + 1 < n; i++)
-        {
-            float za = ZOf(d0 + (d1 - d0) * i / Math.Max(1, n - 1)), zb = ZOf(d0 + (d1 - d0) * (i + 1) / Math.Max(1, n - 1));
-            float near = MathF.Min(za, zb), far = MathF.Max(za, zb);
-            float span = far - near, rad = span / 2, cz = (far + near) / 2, spring = Yc + MathF.Min(rad, (Yf - Yc) * 0.4f);
-            ArchWall(s, x - hw, x + hw, top, spring, near, far, cz, rad);
-        }
-    }
-
-    void ArchWall(Surf s, float x0, float x1, float top, float spring, float z0, float z1, float cz, float rad)
-    {
-        float sx0 = MathF.Min(Sx(x0, z0), Sx(x0, z1)), sx1 = MathF.Max(Sx(x1, z0), Sx(x1, z1));
-        float sy0 = MathF.Min(Sy(top, z0), Sy(top, z1)), sy1 = MathF.Max(Sy(spring, z0), Sy(spring, z1));
-        C.Paint((float sx, float sy, ref Px p) =>
-        {
-            float dx = (sx - Vx) / F, dy = (sy - Vy) / F;
-            // The face of the arch wall turned to the eye.
-            float plane = (x0 + x1) / 2 < 0 ? x1 : x0;
-            if (MathF.Abs(dx) < 1e-6f) return;
-            float t = plane / dx; if (t < z0 || t > z1) return;
-            float Y = dy * t;
-            if (Y < top || Y > spring) return;
-            float dz = (t - cz) / rad;
-            // Cut the opening: below the arch's curve is open.
-            float curve = spring - rad * MathF.Sqrt(MathF.Max(0, 1 - dz * dz));
-            if (Y > curve) return;
-            if (!Take(sx, sy, t)) return;
-            Shade(ref p, s, plane, Y, t, plane < Xm ? 1 : -1, 0, 0, t, Y, Face.Left);
-        }, sx0, sy0, sx1, sy1);
-    }
-
-    /// <summary>A transverse arch across the hall at depth d: a band of stone over the whole span.</summary>
-    public void Rib(Surf s, float d, float thickM, float dropM = 0.6f)
-    {
-        float z = ZOf(d), th = thickM * M;
-        float sx0 = Sx(Xl, z) - 1, sx1 = Sx(Xr, z) + 1, sy0 = Sy(Yc - Rise, z) - 1, sy1 = Sy(Yc + dropM * M + th, z) + 1;
-        C.Paint((float sx, float sy, ref Px p) =>
-        {
-            float t = z, X = (sx - Vx) / F * t, Y = (sy - Vy) / F * t;
-            if (X < Xl || X > Xr) return;
-            float inner = Rise > 0 ? Yc - Rise * MathF.Sqrt(MathF.Max(0, 1 - MathF.Pow((X - Xm) / Hw, 2))) : Yc;
-            float edge = MathF.Min(X - Xl, Xr - X);
-            float lower = inner + th + (edge < dropM * M ? 0 : 0);
-            if (Y < inner - 0.001f || Y > lower) return;
-            if (!Take(sx, sy, t)) return;
-            Shade(ref p, s, X, Y, t, 0, 0, -1, X, Y, Face.Back);
-        }, MathF.Max(0, sx0), MathF.Max(0, sy0), MathF.Min(W, sx1), MathF.Min(H, sy1));
     }
 
     // ── Light sources ──
@@ -889,39 +798,6 @@ public sealed class Hall
                 p.L *= 1 - vignette * Math.Clamp(ex * ex * 0.7f + ey * ey * 0.5f - 0.2f, 0, 1);
             }
         });
-    }
-
-    /// <summary>A dark frame near the eye: an arch the eye looks through (a door it stands in), its
-    /// inner edge lit by the room beyond.</summary>
-    public void Frame(float topFrac = 0.12f, float side = 0.08f, bool arch = true, string[] ramp = null)
-    {
-        byte m = Mat("frame", ramp ?? Ramps.Stone, Edge.Contour, 14);
-        float x0 = W * side, x1 = W * (1 - side), rad = (x1 - x0) / 2, cy = H * topFrac + (arch ? rad * 0.55f : 0);
-        float o = R.R(0, 100);
-        C.Paint((float x, float y, ref Px p) =>
-        {
-            bool inside = x > x0 && x < x1 && y > H * topFrac;
-            if (inside && arch && y < cy)
-            {
-                float u = (x - (x0 + x1) / 2) / rad, v = (y - cy) / (rad * 0.55f);
-                inside = u * u + v * v < 1;
-            }
-            if (inside) return;
-            float edge = MathF.Min(MathF.Min(MathF.Abs(x - x0), MathF.Abs(x - x1)), MathF.Abs(y - H * topFrac));
-            p.M = m; p.L = 0.03f + 0.05f * N.Fbm(o + x * 0.3f, y * 0.3f, 2) + (edge < 0.8f ? Amb * 0.8f : 0);
-            p.Y = AmbY * 0.5f; p.P = MathF.Max(0.15f, AmbP);
-            int idx = (int)(y * Canvas.S) * C.PW + (int)(x * Canvas.S);
-            _z[idx] = 0.01f;
-        });
-    }
-
-    /// <summary>A figure standing at (a, d): head, shoulders and a robe, as a dark shape lit where it faces the light.</summary>
-    public void Figure(float a, float d, float hm = 1.7f, float ty = 0.1f, float tp = 0f, bool seated = false)
-    {
-        var s = Stuff(Ramps.Cloth, ty, tp, 0.75f);
-        float h = seated ? hm * 0.72f : hm;
-        Drum(s, a, d, 0.24f, h * 0.82f, 0, 0, true);
-        Drum(s, a, d, 0.13f, 0.24f, h * 0.84f, 0, true);
     }
 
     // ── Furniture ──

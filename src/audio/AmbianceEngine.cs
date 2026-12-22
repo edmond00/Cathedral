@@ -124,8 +124,6 @@ public sealed class AmbianceEngine : IDisposable
     /// <summary>Opens the output and starts the music. True if anything will hear it (a device, or a capture).</summary>
     public bool Start() => _engine.Start();
 
-    public void Stop() => _engine.Stop();
-
     /// <summary>Activates or deactivates a postprocess filter. <see cref="MusicFilter.None"/> stops any running one.</summary>
     public void SetFilter(MusicFilter filter) { _asked = _asked with { Filter = filter }; _engine.SetFilter(filter); }
 

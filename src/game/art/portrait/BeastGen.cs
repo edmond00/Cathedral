@@ -30,7 +30,6 @@ sealed class Beast
     public float Z0, Zt; public bool Low;
 
     public static Vector3 ToView(Vector3 w) => new(w.X, -w.Y, w.Z);
-    public static Vector3 ToWorld(Vector3 v) => new(v.X, -v.Y, v.Z);
 
     public string Label => $"s{Seed} {Kind} | {string.Join(" · ", Info)}";
 
@@ -174,8 +173,6 @@ static partial class BK
         => CoatAt(p, nl, part, isBody, b.Sp, b.Coat, b.Nz, b.Z0, b.Zt, b.Grizzled);
     public static (float L, float Y, float P) Nose(Beast b) => NoseColour(b.Sp, b.Coat);
     public static float TriOf(Vector3 p, Vector3 n, Func<float, float, float> f) => Tri(p, n, f);
-
-    public static Kind KindOf(int seed) => (Kind)new BR((ulong)seed * 2654435761UL ^ 0xBEA57UL).I(0, 21);
 
     public static Beast Make(Kind kind, int seed)
     {

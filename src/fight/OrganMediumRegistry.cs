@@ -63,7 +63,4 @@ public static class OrganMediumRegistry
     public static OrganMediumCategory? GetById(string organId) =>
         _byId.GetValueOrDefault(organId);
 
-    /// <summary>Returns all categories whose skill list contains the given skill id.</summary>
-    public static IEnumerable<OrganMediumCategory> GetCategoriesContaining(string skillId) =>
-        _all.Where(c => c.SkillIds.Contains(skillId));
 }

@@ -117,10 +117,6 @@ public class Protagonist : PartyMember
     /// <summary>Every routine remembered, map by map, oldest map first.</summary>
     public IEnumerable<Routine> RecordedRoutines => MentalMaps.SelectMany(m => m.Routines);
 
-    /// <summary>The routines of one kind, across every map remembered.</summary>
-    public List<Routine> RoutinesOf(RoutineCategory category)
-        => RecordedRoutines.Where(r => r.Category == category).ToList();
-
     /// <summary>
     /// The map of <paramref name="locationId"/>: a remembered one, or the one the visit in progress
     /// holds without room for it. Null when the place is not remembered.

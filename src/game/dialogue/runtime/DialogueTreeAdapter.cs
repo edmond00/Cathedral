@@ -41,9 +41,6 @@ public class DialogueTreeAdapter
     /// <summary>The NPC being talked to (used by the game controller after dialogue ends).</summary>
     public NpcEntity TargetNpc => _npc;
 
-    /// <summary>True once the LLM slot is acquired and the controller has been started.</summary>
-    public bool IsReady => _ready;
-
     /// <summary>True when dialogue has ended and the session should be torn down.</summary>
     public bool HasRequestedExit => _controller?.HasRequestedExit ?? _failed;
 

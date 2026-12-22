@@ -54,8 +54,6 @@ public sealed class VoiceLine
 
     public bool Failed => Volatile.Read(ref _state) is FailedState or CancelledState;
 
-    public bool Playing => _played && !Finished;
-
     public bool Started => _played;
 
     /// <summary>Starts the voice, once. The text is shown to its rhythm from now.</summary>
@@ -181,9 +179,6 @@ public static class Voices
     /// loads their copies of the model before a voice waits for one. Set by the game.
     /// </summary>
     public static Func<IEnumerable<VoiceNoise>>? Noises { get; set; }
-
-    /// <summary>How many copies of the model are loaded: its own, and one for each noise a voice asked for.</summary>
-    public static int ModelCopies => VoiceModel.Copies;
 
     /// <summary>Whether a voice's accent is heard (<see cref="VoiceProfile.Accent"/>), and why not: for the log, the audit and <c>inspect voice</c>.</summary>
     public static string AccentState => VoiceModel.AccentState;

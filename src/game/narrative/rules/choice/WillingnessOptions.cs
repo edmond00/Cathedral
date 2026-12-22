@@ -30,7 +30,4 @@ public sealed record WillingnessOptions(IReadOnlyList<string> Stances, string? D
     /// <summary>Drops the refusal, leaving the modus mentis to answer only with a degree of assent.</summary>
     public WillingnessOptions WithoutDecline() => this with { DeclineOption = null };
 
-    /// <summary>Drops any stance matching <paramref name="stance"/>, keeping the order of the rest.</summary>
-    public WillingnessOptions Without(string stance)
-        => this with { Stances = Stances.Where(s => s != stance).ToList() };
 }

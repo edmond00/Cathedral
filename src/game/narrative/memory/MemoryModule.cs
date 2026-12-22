@@ -72,15 +72,8 @@ public class MemoryModule
     /// Slots at index &gt;= <see cref="ActiveCapacity"/> have <see cref="MemorySlot.IsUnusable"/> = true.</summary>
     public List<MemorySlot> Slots { get; }
 
-    /// <summary>ModiMentis currently held in usable, non-blocked slots.</summary>
-    public IEnumerable<ModusMentis> FilledModiMentis =>
-        Slots.Where(s => !s.IsUnusable && s.IsFilled).Select(s => s.ModusMentis!);
-
     /// <summary>Number of occupied (usable, non-blocked) slots.</summary>
     public int FilledCount => Slots.Count(s => !s.IsUnusable && s.IsFilled);
-
-    /// <summary>Whether this module uses FIFO ordering (Residual module).</summary>
-    public bool IsResidualQueue => Type == MemoryModuleType.Residual;
 
     public MemoryModule(MemoryModuleType type, int activeCapacity, int maxCapacity = 20)
     {
@@ -133,16 +126,6 @@ public class MemoryModule
         if (slot == null) return false;
         slot.ModusMentis = null;
         return true;
-    }
-
-    /// <summary>Remove and return the modusMentis in the oldest usable slot (index 0) for the FIFO queue.</summary>
-    public ModusMentis? DequeueOldest()
-    {
-        var slot = Slots.FirstOrDefault(s => !s.IsUnusable && s.IsFilled);
-        if (slot == null) return null;
-        var modusMentis = slot.ModusMentis;
-        slot.ModusMentis = null;
-        return modusMentis;
     }
 
     /// <summary>

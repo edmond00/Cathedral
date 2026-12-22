@@ -25,8 +25,6 @@ public class Party
 
     public int Get(Coin coin) => _counts.GetValueOrDefault(coin.Id);
 
-    public int Get(string coinId) => _counts.GetValueOrDefault(coinId);
-
     /// <summary>Adds (or, with a negative amount, removes) coins of one kind. Never drops below zero.</summary>
     public void Add(Coin coin, int amount) => Add(coin.Id, amount);
 
@@ -44,17 +42,6 @@ public class Party
         if (amount < 0 || !CanAfford(coin, amount)) return false;
         Add(coin, -amount);
         return true;
-    }
-
-    /// <summary>
-    /// Pays <paramref name="baseValue"/> base coins into the purse in <paramref name="system"/>'s coins,
-    /// largest first. What no coin is small enough for is lost. Returns what was paid.
-    /// </summary>
-    public List<(Coin Coin, int Count)> AddValue(int baseValue, CoinSystem system)
-    {
-        var paid = system.PayOut(baseValue, out _);
-        foreach (var (coin, n) in paid) Add(coin, n);
-        return paid;
     }
 
     /// <summary>The coins held, resolved against the world (an id the world does not strike is left out).</summary>

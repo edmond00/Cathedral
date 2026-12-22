@@ -13,18 +13,6 @@ public readonly record struct AiPersonality(double Aggression, double Caution, d
     /// <summary>Balanced baseline — what unrecognised archetypes get.</summary>
     public static AiPersonality Default => new(0.40, 0.40, 0.40);
 
-    /// <summary>Brute: charges in, takes risks, rarely defends.</summary>
-    public static AiPersonality Brute => new(0.85, 0.15, 0.30);
-
-    /// <summary>Skirmisher: balanced attacker that aims and reads the fight.</summary>
-    public static AiPersonality Skirmisher => new(0.55, 0.45, 0.70);
-
-    /// <summary>Coward: leans defensive, avoids slip-risk tiles.</summary>
-    public static AiPersonality Coward => new(0.20, 0.85, 0.40);
-
-    /// <summary>Mastermind: deliberate, body-part aim, mixes utility skills.</summary>
-    public static AiPersonality Mastermind => new(0.50, 0.55, 0.90);
-
     /// <summary>
     /// Derive a sensible default from <c>NpcEntity.AuthorityLevel</c>: someone who answers for a
     /// place stands their ground in it, and trends toward Aggressive and (higher up) Cunning.

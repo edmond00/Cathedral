@@ -47,21 +47,6 @@ public static class ArrowRenderer
         terminal.SetCell(x2, y1, corner, color, bgColor);
     }
 
-    /// <summary>
-    /// Draws a horizontal dashed connector for label alignment.
-    /// </summary>
-    public static void DrawHorizontalDash(TerminalHUD terminal, int x1, int x2, int y,
-        Vector4 color, Vector4 bgColor)
-    {
-        int start = Math.Min(x1, x2);
-        int end = Math.Max(x1, x2);
-        for (int x = start; x <= end; x++)
-        {
-            char c = (x == start || x == end) ? '·' : '·';
-            terminal.SetCell(x, y, c, color, bgColor);
-        }
-    }
-
     private static void DrawHorizontalLine(TerminalHUD terminal, int x1, int x2, int y,
         Vector4 color, Vector4 bgColor)
     {

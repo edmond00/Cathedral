@@ -89,10 +89,4 @@ public sealed class HumorArtData
         return LayerColors.TryGetValue(idx, out var c) ? c : new Vector4(0.3f, 0.3f, 0.3f, 1f);
     }
 
-    /// <summary>True when the cell has a layer index ≥ 0 and a non-space glyph.</summary>
-    public bool IsDrawnCell(int x, int y)
-    {
-        char c = ArtGrid[x, y];
-        return c != ' ' && c != '\0' && LayerGrid[x, y] >= 0;
-    }
 }

@@ -73,29 +73,6 @@ static class Cut
     }
 
     // ------------------------------------------------------------ the palette (glyphs.color)
-    static readonly float[][] YEL = { new[] { 0f, 0, 0, 0 }, new[] { 0.30f, 0.30f, 0.23f, 0.05f }, new[] { 0.60f, 0.85f, 0.65f, 0.15f }, new[] { 0.82f, 1.0f, 0.85f, 0.20f }, new[] { 1f, 1.0f, 1.0f, 0.62f } };
-    static readonly float[][] PUR = { new[] { 0f, 0, 0, 0 }, new[] { 0.28f, 0.16f, 0.02f, 0.25f }, new[] { 0.52f, 0.36f, 0.03f, 0.52f }, new[] { 0.74f, 0.62f, 0.10f, 0.88f }, new[] { 0.88f, 0.75f, 0.35f, 1.0f }, new[] { 1f, 0.90f, 0.75f, 1.0f } };
-
-    static (float, float, float) Ramp(float[][] k, float v)
-    {
-        if (v <= 0) return (0, 0, 0);
-        for (int i = 1; i < k.Length; i++)
-            if (v <= k[i][0])
-            {
-                float f = (v - k[i - 1][0]) / (k[i][0] - k[i - 1][0]);
-                return (k[i - 1][1] + (k[i][1] - k[i - 1][1]) * f, k[i - 1][2] + (k[i][2] - k[i - 1][2]) * f, k[i - 1][3] + (k[i][3] - k[i - 1][3]) * f);
-            }
-        var l = k[^1]; return (l[1], l[2], l[3]);
-    }
-
-    static string Color(float l, float y, float p)
-    {
-        l = Math.Clamp(l, 0, 1); y = Math.Clamp(y, 0, 1); p = Math.Clamp(p, 0, 1);
-        float r = l, g = l, b = l;
-        if (y >= p && y > 0.01f) { float t = y - p * 0.5f; var (tr, tg, tb) = Ramp(YEL, l); r += (tr - r) * t; g += (tg - g) * t; b += (tb - b) * t; }
-        else if (p > 0.01f) { float t = p - y * 0.5f; var (tr, tg, tb) = Ramp(PUR, l); r += (tr - r) * t; g += (tg - g) * t; b += (tb - b) * t; }
-        return $"{(int)(r * 255 + 0.5f):X2}{(int)(g * 255 + 0.5f):X2}{(int)(b * 255 + 0.5f):X2}";
-    }
 
     /// <summary>The cut as the game's picture: a glyph where the ink stands above its ground, each colour quantized
     /// to 48 levels and put through the game's palette (gold or purple, never both).</summary>

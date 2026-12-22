@@ -1038,16 +1038,6 @@ public class ManagementMenuRenderer
     /// <summary>Column, relative to the panel's content edge, the identity values line up on.</summary>
     private const int IdentityValueX = 10;
 
-    private void RenderInventoryPlaceholder()
-    {
-        int row = ContentStartRow;
-        _terminal.Text(BodyArtViewer.PanelContentX, row, "No items yet.", Config.Colors.DarkGray35, Config.Colors.Black);
-        row += 2;
-        _terminal.Text(BodyArtViewer.PanelContentX, row, "Items collected during your", Config.Colors.DarkGray35, Config.Colors.Black);
-        row++;
-        _terminal.Text(BodyArtViewer.PanelContentX, row, "journey will appear here.", Config.Colors.DarkGray35, Config.Colors.Black);
-    }
-
     // ═══════════════════════════════════════════════════════════════
     // Footer (right panel)
     // ═══════════════════════════════════════════════════════════════

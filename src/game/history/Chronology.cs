@@ -81,6 +81,4 @@ public sealed class Chronology
     // The ordered view, rebuilt only after a Record.
     private List<HistoricEvent>? _view;
 
-    public IEnumerable<HistoricEvent> Between(int fromRound, int toRound)
-        => Events.Where(e => e.Date.Round >= fromRound && e.Date.Round <= toRound);
 }

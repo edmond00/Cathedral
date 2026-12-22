@@ -394,14 +394,4 @@ public sealed class HumorMenuRenderer
 
         return (null, -1);
     }
-
-    // ─────────────────────────────────────────────────────────────
-    // Color utilities
-    // ─────────────────────────────────────────────────────────────
-
-    private static Vector4 BrightenColor(Vector4 c, float factor) =>
-        new(Math.Min(1f, c.X * factor),
-            Math.Min(1f, c.Y * factor),
-            Math.Min(1f, c.Z * factor),
-            c.W);
 }

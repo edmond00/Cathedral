@@ -11,7 +11,7 @@ namespace Cathedral.Game.PortraitArt.Bestiary;
 /// <summary>What the glyph pass reads per pixel: a part of the beast, or the ground's own part.</summary>
 static class BSeg
 {
-    public const byte Ground = 0, Coat = 1, Body = 2, Mane = 3, Eye = 4, Dark = 5, Bone = 6, Tongue = 7, Plate = 8, Tooth = 9, ToothL = 10;
+    public const byte Coat = 1, Body = 2, Mane = 3, Eye = 4, Dark = 5, Bone = 6, Tongue = 7, Plate = 8, Tooth = 9, ToothL = 10;
 }
 
 sealed class BeastRender

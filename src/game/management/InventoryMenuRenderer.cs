@@ -43,7 +43,6 @@ public sealed class InventoryMenuRenderer
 
     // ── Layout ────────────────────────────────────────────────────
     private const int ArtOffsetX    = 14;   // left boundary of the middle art panel (matches ManagementMenuRenderer.SepCol+1)
-    private const int ArtWidth      = 52;   // clamp width: RightPanelX(66) - ArtOffsetX(14) = 52
     private const int ItemBoxW      = 12;   // fixed width for all item boxes
     private const int PlaceholderH  =  3;   // height of one placeholder (= 1 slot chunk)
 
@@ -108,8 +107,6 @@ public sealed class InventoryMenuRenderer
 
     private static readonly Vector4 ContentNormal   = Config.Colors.MediumGray60;
     private static readonly Vector4 ContentHovered  = Config.Colors.White;
-    private static readonly Vector4 ContentSelected = Config.Colors.BrightYellow;
-    private static readonly Vector4 ContentBg       = BgColor;
     private static readonly Vector4 ContentSelBg    = new(0.14f, 0.12f, 0.02f, 1f);
 
     // ── Hit regions ───────────────────────────────────────────────
@@ -1317,12 +1314,6 @@ public sealed class InventoryMenuRenderer
             int lx = x + 1 + (innerW - name.Length) / 2;
             _terminal.Text(lx, nameRow, name, fg, bg);
         }
-    }
-
-    private static int ComputeBoxX(int artCol)
-    {
-        int ideal = ArtOffsetX + artCol - ItemBoxW / 2;
-        return Math.Clamp(ideal, ArtOffsetX, RightPanelX - ItemBoxW);
     }
 
     // ═══════════════════════════════════════════════════════════════

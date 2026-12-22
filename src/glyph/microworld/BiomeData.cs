@@ -249,12 +249,6 @@ namespace Cathedral.Glyph.Microworld
             "plain", "mountain", HotSteppe, ColdSteppe,
         };
 
-        /// <summary>The biomes <see cref="ClimateRule"/> produces. None of them carries a location yet.</summary>
-        public static readonly HashSet<string> ClimateBiomes = new HashSet<string>
-        {
-            HotSteppe, Desert, Jungle, Canyon, SeaIce, Glacier, Snowfield, ColdSteppe,
-        };
-
         /// <summary>
         /// The shore. Proposed by the water noise and then checked against the map by
         /// <see cref="CoastRule"/>: a cell keeps this only if it really borders sea or ocean.
@@ -276,31 +270,5 @@ namespace Cathedral.Glyph.Microworld
             "assassin_guild", "observatory", "monastery"
         };
 
-        /// <summary>
-        /// Generates a glyph set string containing all unique glyphs from biomes and locations.
-        /// This ensures the atlas includes all necessary characters automatically.
-        /// </summary>
-        /// <returns>String containing all unique glyphs used by biomes and locations</returns>
-        public static string GenerateGlyphSet()
-        {
-            var glyphs = new HashSet<char>();
-            
-            // Add all biome glyphs
-            foreach (var biome in Biomes.Values)
-            {
-                glyphs.Add(biome.Glyph);
-            }
-            
-            // Add all location glyphs
-            foreach (var location in Locations.Values)
-            {
-                glyphs.Add(location.Glyph);
-            }
-            
-            // Convert to sorted array for consistent ordering
-            var sortedGlyphs = glyphs.OrderBy(g => g).ToArray();
-            
-            return new string(sortedGlyphs);
-        }
     }
 }

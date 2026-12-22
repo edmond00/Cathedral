@@ -178,26 +178,6 @@ public sealed class CoinSystem
     public CoinSystem? ReformOf { get; internal set; }
 
     /// <summary>
-    /// <paramref name="value"/> base coins paid out in this system's coins, largest first; whatever no
-    /// coin is small enough to pay is lost (<paramref name="remainder"/>). A realm with no small change
-    /// pays a small debt with nothing.
-    /// </summary>
-    public List<(Coin Coin, int Count)> PayOut(int value, out int remainder)
-    {
-        var result = new List<(Coin, int)>();
-        remainder = Math.Max(0, value);
-        for (int i = Coins.Count - 1; i >= 0 && remainder > 0; i--)
-        {
-            int n = remainder / Coins[i].Value;
-            if (n <= 0) continue;
-            result.Add((Coins[i], n));
-            remainder -= n * Coins[i].Value;
-        }
-        result.Reverse();
-        return result;
-    }
-
-    /// <summary>
     /// The coin at a rank of the system: <see cref="CoinRank.Highest"/> its largest,
     /// <see cref="CoinRank.Middle"/> one in the middle (rounded up), <see cref="CoinRank.Lowest"/> its smallest.
     /// </summary>

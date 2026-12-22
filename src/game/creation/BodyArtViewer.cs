@@ -81,7 +81,6 @@ public class BodyArtViewer
     // ── Hover state (read by callers) ────────────────────────────
     public string? HoveredOrganPartName => _hoveredOrganPartName;
     public string? HoveredBodyPartId => _hoveredBodyPartId;
-    public string? HoveredOrganName => _hoveredOrganName;
 
     private string? _hoveredOrganPartName;
     private string? _hoveredBodyPartId;
@@ -113,9 +112,6 @@ public class BodyArtViewer
     private readonly Dictionary<int, string> _rowToOrganPartId = new();
     private readonly Dictionary<int, string> _rowToBodyPartId = new();
     private readonly Dictionary<int, (int decX, int incX)> _rowToArrowX = new();
-
-    /// <summary>Exposes row→organPartId mapping for callers that need hit-testing.</summary>
-    public IReadOnlyDictionary<int, string> RowToOrganPartId => _rowToOrganPartId;
 
     public BodyArtViewer(TerminalHUD terminal, PartyMember protagonist, BodyArtData artData)
     {
@@ -154,17 +150,6 @@ public class BodyArtViewer
                 }
             row++; // gap between body parts
         }
-    }
-
-    /// <summary>
-    /// Swap the party member whose body is currently displayed.
-    /// Clears hover state and recomputes layout automatically.
-    /// </summary>
-    public void SwapSubject(PartyMember newSubject)
-    {
-        _protagonist = newSubject ?? throw new ArgumentNullException(nameof(newSubject));
-        ClearHover();
-        ComputeLayout();
     }
 
     /// <summary>

@@ -23,7 +23,6 @@ namespace Cathedral.Fight
         private readonly FightCell[,] _cells = new FightCell[Width, Height];
 
         public FightCell GetCell(int x, int y) => _cells[x, y];
-        public void SetCell(int x, int y, FightCell cell) => _cells[x, y] = cell;
 
         public bool IsInBounds(int x, int y) => x >= 0 && x < Width && y >= 0 && y < Height;
 
@@ -48,24 +47,6 @@ namespace Cathedral.Fight
                     BgColor = appearance.BgColor,
                     Type = type
                 };
-        }
-
-        /// <summary>Fill a rectangular region.</summary>
-        public void FillRect(int x, int y, int w, int h, TerrainType type, CharMapping mapping, Random rng)
-        {
-            var appearance = mapping[type];
-            for (int ry = y; ry < y + h; ry++)
-            for (int rx = x; rx < x + w; rx++)
-            {
-                if (!IsInBounds(rx, ry)) continue;
-                _cells[rx, ry] = new FightCell
-                {
-                    Glyph = appearance.PickChar(rng),
-                    TextColor = appearance.TextColor,
-                    BgColor = appearance.BgColor,
-                    Type = type
-                };
-            }
         }
 
         /// <summary>Set the terrain of a single cell, picking a glyph from the mapping.</summary>

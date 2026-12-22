@@ -29,8 +29,6 @@ namespace Cathedral.Glyph.Microworld
 
         public string Name { get; }
 
-        public IReadOnlyCollection<string> ForbiddenBiomes => _forbiddenBiomes;
-
         public bool IsTraversable(int nodeId)
         {
             string? biome = _getBiomeNameForVertex(nodeId);

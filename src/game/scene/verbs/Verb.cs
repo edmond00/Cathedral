@@ -315,16 +315,6 @@ public abstract class Verb
         => System.Array.Empty<Outcome>();
 
     /// <summary>
-    /// Applies all success reports in sequence. Kept for compatibility — prefer calling
-    /// <see cref="SuccessReports"/> and iterating the results directly.
-    /// </summary>
-    public void Execute(Scene scene, PoV pov, PartyMember actor, Element target)
-    {
-        foreach (var report in SuccessReports(scene, pov, actor, target))
-            report.ApplyTo(OutcomeContext.For(actor, scene, pov));
-    }
-
-    /// <summary>
     /// The item this verb would add to the actor's inventory on success, or null for verbs that do not
     /// pick anything up. Pickup verbs (grab/gather/steal/cut) override this so the coded
     /// inventory-capacity rule can block the action when there is no room to carry it.

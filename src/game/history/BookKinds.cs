@@ -7,8 +7,6 @@ namespace Cathedral.Game.History;
 /// <summary>Whose side an author is on when they write: the realm they live under, its faith, their order.</summary>
 public sealed record Allegiance(Realm? Realm, Religion? Faith, HistoricFaction? Order)
 {
-    public static readonly Allegiance None = new(null, null, null);
-
     public bool Owns(HistoricInfo? info) => info != null && (info == Realm || info == Faith || info == Order);
 }
 

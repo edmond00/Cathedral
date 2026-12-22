@@ -48,13 +48,4 @@ public class NpcLineNode : DialogueNode
         Options         = options ?? System.Array.Empty<PlayerOption>();
     }
 
-    public NpcLineNode(string nodeId, string replica, string replicaIndirect, string replicaHeard,
-                       List<PlayerOption> options)
-        : base(nodeId)
-    {
-        Replica         = replica;
-        ReplicaIndirect = replicaIndirect;
-        ReplicaHeard    = replicaHeard;
-        Options         = options ?? new List<PlayerOption>();
-    }
 }

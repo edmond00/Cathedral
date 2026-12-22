@@ -35,9 +35,6 @@ namespace Cathedral.Engine
         public float Yaw => _yaw;
         public float Pitch => _pitch;
         public float Distance => _distance;
-        public bool IsDebugMode => _debugCameraMode;
-        public int DebugAngle => _debugCameraAngle;
-        public float DebugDistance => _debugCameraDistance;
         
         /// <summary>
         /// Gets the current view matrix for rendering
@@ -360,18 +357,6 @@ namespace Cathedral.Engine
         }
         
         /// <summary>
-        /// Creates a projection matrix with the specified parameters
-        /// </summary>
-        public Matrix4 CreateProjectionMatrix(int windowWidth, int windowHeight, float fovY = 60f, float nearPlane = 0.01f, float farPlane = 1000f)
-        {
-            return Matrix4.CreatePerspectiveFieldOfView(
-                MathHelper.DegreesToRadians(fovY),
-                (float)windowWidth / windowHeight,
-                nearPlane,
-                farPlane);
-        }
-        
-        /// <summary>
         /// Calculates a mouse ray from screen coordinates
         /// </summary>
         public (Vector3 rayOrigin, Vector3 rayDirection) GetMouseRay(Vector2 mousePos, int windowWidth, int windowHeight, float fovY = 60f)
@@ -441,36 +426,5 @@ namespace Cathedral.Engine
             CameraTransformed?.Invoke(_yaw, _pitch, _distance);
         }
         
-        /// <summary>
-        /// Sets debug camera parameters directly
-        /// </summary>
-        public void SetDebugCameraParameters(bool debugMode, int angle = 0, float distance = 120.0f)
-        {
-            bool modeChanged = _debugCameraMode != debugMode;
-            _debugCameraMode = debugMode;
-            _debugCameraAngle = Math.Clamp(angle, 0, 3);
-            _debugCameraDistance = Math.Clamp(distance, MIN_DEBUG_DISTANCE, MAX_DEBUG_DISTANCE);
-            
-            if (modeChanged)
-            {
-                DebugModeChanged?.Invoke(_debugCameraMode);
-            }
-        }
-        
-        /// <summary>
-        /// Resets camera to default state
-        /// </summary>
-        public void Reset()
-        {
-            _yaw = 0f;
-            _pitch = 0f;
-            _distance = Cathedral.Config.GlyphSphere.CameraZoomWorldView;
-            _debugCameraMode = false;
-            _debugCameraAngle = 0;
-            _debugCameraDistance = 120.0f;
-            
-            DebugModeChanged?.Invoke(false);
-            CameraTransformed?.Invoke(_yaw, _pitch, _distance);
-        }
     }
 }
