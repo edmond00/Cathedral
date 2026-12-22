@@ -152,8 +152,6 @@ public class LocationTravelGameController : IDisposable
     // Travel progress — vital heat consumption during Traveling mode
     private TravelProgressRenderer? _travelProgressRenderer;
     private readonly Random _travelRng = GameRng.For("travel");
-    private float _tripVhRequired;
-    private float _tripVhConsumedNet;
     private float _tripVhDebt;
 
     // Per-frame consumption state
@@ -405,6 +403,16 @@ public class LocationTravelGameController : IDisposable
     /// </summary>
     public bool CliCompanionDeathShown => _companionDeathBox != null;
 
+    /// <summary>Whom a debug command names: <c>protagonist</c>, <c>companions</c>, or a name by its start.</summary>
+    private List<Cathedral.Game.Narrative.PartyMember> CliPartyMembers(string who) => who.ToLowerInvariant() switch
+    {
+        "protagonist" => new() { _protagonist! },
+        "companions"  => _protagonist!.CompanionParty.ToList(),
+        _             => _protagonist!.EveryMember
+                             .Where(m => m.DisplayName.StartsWith(who, StringComparison.OrdinalIgnoreCase))
+                             .ToList(),
+    };
+
     /// <summary>
     /// Wound a party member outside a fight (<c>--cli</c> <c>wound</c>), from their own anatomy's
     /// catalogue, as a failed act's penalty does. <paramref name="who"/> is <c>protagonist</c>,
@@ -423,14 +431,7 @@ public class LocationTravelGameController : IDisposable
     {
         if (_protagonist == null) return "no protagonist";
 
-        var targets = who.ToLowerInvariant() switch
-        {
-            "protagonist" => new List<Cathedral.Game.Narrative.PartyMember> { _protagonist },
-            "companions"  => _protagonist.CompanionParty.ToList(),
-            _             => _protagonist.EveryMember
-                                 .Where(m => m.DisplayName.StartsWith(who, StringComparison.OrdinalIgnoreCase))
-                                 .ToList(),
-        };
+        var targets = CliPartyMembers(who);
         if (targets.Count == 0) return $"no party member matching \"{who}\"";
 
         foreach (var member in targets)
@@ -474,14 +475,7 @@ public class LocationTravelGameController : IDisposable
     {
         if (_protagonist == null) return "no protagonist";
 
-        var targets = who.ToLowerInvariant() switch
-        {
-            "protagonist" => new List<Cathedral.Game.Narrative.PartyMember> { _protagonist },
-            "companions"  => _protagonist.CompanionParty.ToList(),
-            _             => _protagonist.EveryMember
-                                 .Where(m => m.DisplayName.StartsWith(who, StringComparison.OrdinalIgnoreCase))
-                                 .ToList(),
-        };
+        var targets = CliPartyMembers(who);
         if (targets.Count == 0) return $"no party member matching \"{who}\"";
 
         foreach (var member in targets)
@@ -538,14 +532,7 @@ public class LocationTravelGameController : IDisposable
     {
         if (_protagonist == null) return "no protagonist";
 
-        var targets = who.ToLowerInvariant() switch
-        {
-            "protagonist" => new List<Cathedral.Game.Narrative.PartyMember> { _protagonist },
-            "companions"  => _protagonist.CompanionParty.ToList(),
-            _             => _protagonist.EveryMember
-                                 .Where(m => m.DisplayName.StartsWith(who, StringComparison.OrdinalIgnoreCase))
-                                 .ToList(),
-        };
+        var targets = CliPartyMembers(who);
         if (targets.Count == 0) return $"no party member matching \"{who}\"";
 
         foreach (var member in targets)
@@ -1522,7 +1509,6 @@ public class LocationTravelGameController : IDisposable
                     if (humor.VitalHeat >= 0)
                     {
                         _tripVhDebt         -= humor.VitalHeat;
-                        _tripVhConsumedNet  += humor.VitalHeat;
                         _locationVhConsumed += humor.VitalHeat;
                     }
                     else
@@ -1534,7 +1520,7 @@ public class LocationTravelGameController : IDisposable
                         _locationVhConsumed -= deduction;
                         _tripVhDebt         += deduction;
                     }
-                    _travelProgressRenderer.RegisterConsumption(_consumptionBiome, humor, _tripVhConsumedNet);
+                    _travelProgressRenderer.RegisterConsumption(_consumptionBiome, humor);
                 }
                 else
                 {
@@ -1679,7 +1665,10 @@ public class LocationTravelGameController : IDisposable
             {
                 _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
                 _companionDeathBox = null;
-                _core.Terminal?.Clear();
+                // A journey paints no background of its own: over an opaque sheet it would go on
+                // walking behind a black screen.
+                if (_currentMode == GameMode.Traveling) SetTransparentWorldOverlay(clickPassthrough: true);
+                else                                    _core.Terminal?.Clear();
                 if (_currentMode == GameMode.WorldView) OnEnterWorldView();
                 else                                    RedrawCurrentMode();
             }
@@ -1725,19 +1714,9 @@ public class LocationTravelGameController : IDisposable
                 && _pendingEncounterNpc != null && _core.Terminal != null && _protagonist != null)
             {
                 _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction);
-                // Pick the arena generator for the current biome (travel encounters are
-                // wall-clock-random — fresh seed per fight).
-                var biome = Cathedral.Glyph.Microworld.BiomeDatabase.Biomes[_consumptionBiome];
-                var arena = biome.ArenaGeneratorFactory(Environment.TickCount);
-                _fightAdapter = new FightModeAdapter(
-                    _core.Terminal,
-                    _core.PopupTerminal,
-                    _pendingEncounterNpc,
-                    _protagonist,
-                    arena,
-                    allies: new List<Cathedral.Game.Npc.NpcEntity>(),
-                    sfxTrigger: e => _ambianceEngine?.TriggerGameEvent(e),
-                    setMusicFilter: f => _ambianceEngine?.SetFilter(f));
+                // The biome's own arena, a new one each fight and the same ones under the same --seed.
+                _fightAdapter = NewTravelFight(_pendingEncounterNpc, _consumptionBiome,
+                                               GameRng.Stream("encounter-arena").Next());
                 _pendingEncounterNpc = null;
                 _pendingEncounterCreatureName = null;
                 SetMode(GameMode.Fighting);
@@ -2311,7 +2290,8 @@ public class LocationTravelGameController : IDisposable
                     || (IsMenuOverMap(newMode) && _isInNarrativeMode);
         _core.SkyRenderEnabled   = !dark;
         _core.WorldRenderEnabled = _interface.IsWorldGenerated && newMode != GameMode.WorldSelection && !dark && !overMap;
-        if (newMode is not (GameMode.MainMenu or GameMode.Settings or GameMode.ProtagonistManagement))
+        // The sky a new world is chosen from is one step off the menu, and Cancel comes back to it.
+        if (newMode is not (GameMode.MainMenu or GameMode.Settings or GameMode.ProtagonistManagement or GameMode.WorldSelection))
             _musicUnderMenu = null;
         // Over a run, every menu keeps the phase's music playing and lowers it: the pause menu
         // (Escape) and the protagonist's tabs (S, A, I…) sound the same. Before a run there is
@@ -2363,17 +2343,11 @@ public class LocationTravelGameController : IDisposable
                 break;
                 
             case GameMode.Dialogue:
-                OnEnterDialogue();
-                break;
-
             case GameMode.Trading:
             case GameMode.Crafting:
-                OnEnterTrading();
-                break;
-
             case GameMode.Working:
             case GameMode.Gathering:
-                OnEnterWorking();
+                OnEnterScreenPhase();
                 break;
 
             case GameMode.ChildhoodReminescence:
@@ -2620,9 +2594,6 @@ public class LocationTravelGameController : IDisposable
         _travelPlanner.Clear();
 
         // Initialise trip vital-heat and distance tracking
-        float tripVhRequired = _plannedEstimate?.TotalVitalHeat ?? 1f;
-        _tripVhRequired    = MathF.Max(1f, tripVhRequired);
-        _tripVhConsumedNet = 0f;
         _tripVhDebt        = 0f;
         _tripTotalCells    = pathVertices.Count - 1;
         _tripCellsTraveled = 0;
@@ -2639,7 +2610,7 @@ public class LocationTravelGameController : IDisposable
         // Create the travel progress renderer once and initialise the trip
         if (_travelProgressRenderer == null)
             _travelProgressRenderer = new TravelProgressRenderer(_core.Terminal);
-        _travelProgressRenderer.StartTrip(_tripVhRequired);
+        _travelProgressRenderer.StartTrip();
 
         // The journey is the journal's next passage: "on the road", from setting out to arrival.
         _tripLands.Clear();
@@ -3331,7 +3302,10 @@ public class LocationTravelGameController : IDisposable
         Console.WriteLine("WorldSelection: cancelled");
         _ambianceEngine?.TriggerGameEvent(GameEventType.StrongInteraction); // a press: the click, not the hover tick
         LeaveWorldSelection();
+        // The run under the menu is still in its own world, whose moon is not in its own sky.
+        if (_hasGameStarted) HideMoonForSeed(GameRng.MasterSeed);
         SetMode(GameMode.MainMenu);
+        if (_musicUnderMenu is { } music) _ambianceEngine?.Restore(music);
     }
 
     /// <summary>
@@ -3617,21 +3591,7 @@ public class LocationTravelGameController : IDisposable
         
         if (_core.Terminal != null)
         {
-            // Load body art data if not already loaded
-            if (_bodyArtData == null)
-            {
-                string artFolder = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, 
-                    "assets", "art", "body", "human");
-                // Fallback to project root path if bin path doesn't have assets
-                if (!System.IO.Directory.Exists(artFolder))
-                    artFolder = System.IO.Path.Combine(
-                        System.IO.Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location) ?? ".",
-                        "..", "..", "..", "assets", "art", "body", "human");
-                if (!System.IO.Directory.Exists(artFolder))
-                    artFolder = System.IO.Path.Combine("assets", "art", "body", "human");
-                    
-                _bodyArtData = BodyArtData.Load(artFolder);
-            }
+            _bodyArtData ??= BodyArtData.Load(SpeciesRegistry.Human.ArtFolderPath);
             
             // Get the protagonist (already created by ResetGameState)
             var protagonist = _protagonist!;
@@ -3704,20 +3664,7 @@ public class LocationTravelGameController : IDisposable
         
         if (_core.Terminal != null)
         {
-            // Load body art data if not already loaded (same as creation mode)
-            if (_bodyArtData == null)
-            {
-                string artFolder = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, 
-                    "assets", "art", "body", "human");
-                if (!System.IO.Directory.Exists(artFolder))
-                    artFolder = System.IO.Path.Combine(
-                        System.IO.Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location) ?? ".",
-                        "..", "..", "..", "assets", "art", "body", "human");
-                if (!System.IO.Directory.Exists(artFolder))
-                    artFolder = System.IO.Path.Combine("assets", "art", "body", "human");
-                    
-                _bodyArtData = BodyArtData.Load(artFolder);
-            }
+            _bodyArtData ??= BodyArtData.Load(SpeciesRegistry.Human.ArtFolderPath);
             
             var protagonist = _protagonist!;
             
@@ -3863,26 +3810,25 @@ public class LocationTravelGameController : IDisposable
         var npc = archetypeFactory().Spawn(GameRng.Stream("debug-start-fight"), biomeName);
         npc.AffinityTable.SetEnemy(_protagonist.AffinityKey);
 
-        // Seeded from the master RNG, not the wall clock, so the arena is reproducible under --seed.
-        var biome = Cathedral.Glyph.Microworld.BiomeDatabase.Biomes[biomeName];
-        var arena = biome.ArenaGeneratorFactory(GameRng.DerivedSeed("debug-start-fight-arena"));
-
         _interface.MovementPaused = true;
         _inTravelEncounter = true;
-        _fightAdapter = new FightModeAdapter(
-            _core.Terminal,
-            _core.PopupTerminal,
-            npc,
-            _protagonist,
-            arena,
-            allies: new List<Cathedral.Game.Npc.NpcEntity>(),
-            sfxTrigger: e => _ambianceEngine?.TriggerGameEvent(e),
-            setMusicFilter: f => _ambianceEngine?.SetFilter(f));
+        _fightAdapter = NewTravelFight(npc, biomeName, GameRng.DerivedSeed("debug-start-fight-arena"));
 
         Console.WriteLine($"[debug] --start-fight: fighting {npc.DisplayName} ({creatureName})");
         SetMode(GameMode.Fighting);
         return true;
     }
+
+    /// <summary>A fight met on the road: one enemy, in an arena of the biome the party is crossing.</summary>
+    private FightModeAdapter NewTravelFight(Cathedral.Game.Npc.NpcEntity enemy, string biome, int arenaSeed) => new(
+        _core.Terminal!,
+        _core.PopupTerminal,
+        enemy,
+        _protagonist!,
+        Cathedral.Glyph.Microworld.BiomeDatabase.Biomes[biome].ArenaGeneratorFactory(arenaSeed),
+        allies: new List<Cathedral.Game.Npc.NpcEntity>(),
+        sfxTrigger: e => _ambianceEngine?.TriggerGameEvent(e),
+        setMusicFilter: f => _ambianceEngine?.SetFilter(f));
 
     /// <summary>
     /// Closes any wound on the protagonist or a companion that has had time to mend, and reports
@@ -4492,9 +4438,7 @@ public class LocationTravelGameController : IDisposable
         }
 
         // Modal overlay: transparent backdrop (world visible behind) but clicks are captured.
-        _core.Terminal.Visible = true;
-        _core.Terminal.TransparentClickPassthrough = false;
-        _core.Terminal.Clear();
+        SetTransparentWorldOverlay(clickPassthrough: false);
         _companionDeathBox = new CompanionDeathBox(_core.Terminal, lines);
         _companionDeathBox.Render();
         _ambianceEngine?.TriggerGameEvent(GameEventType.NegativeOutcome);
@@ -4517,14 +4461,7 @@ public class LocationTravelGameController : IDisposable
         _companionRemovalRenderer = new CompanionRemovalRenderer(_core.Terminal, companions, max);
 
         // Modal overlay: transparent backdrop (world visible behind) but clicks are captured.
-        _core.Terminal.Visible = true;
-        _core.Terminal.TransparentClickPassthrough = false;
-        _core.Terminal.Clear();
-        for (int yy = 0; yy < _core.Terminal.Height; yy++)
-            for (int xx = 0; xx < _core.Terminal.Width; xx++)
-                _core.Terminal.SetCell(xx, yy, ' ',
-                    Cathedral.Terminal.Utils.Colors.Transparent,
-                    Cathedral.Terminal.Utils.Colors.Transparent);
+        SetTransparentWorldOverlay(clickPassthrough: false);
         _companionRemovalRenderer.Render();
         return true;
     }
@@ -4704,7 +4641,8 @@ public class LocationTravelGameController : IDisposable
         _interface.SetWorldInteractionsEnabled(false);
 
         if (_core.Terminal == null || _pendingEncounterNpc == null) return;
-        _core.Terminal.Visible = true;
+        // The box fills only its own cells, and this is also how the prompt returns from the pause menu.
+        SetTransparentWorldOverlay(clickPassthrough: false);
 
         if (_encounterPromptRenderer == null)
             _encounterPromptRenderer = new EncounterPromptRenderer(_core.Terminal);
@@ -4934,45 +4872,37 @@ public class LocationTravelGameController : IDisposable
         _ambianceEngine?.SetFilter(MusicFilter.None);
         _ambianceEngine?.SetMood(MusicMoodState.Childhood);
         _ambianceEngine?.SetActiveTrackCount(0);
+
+        StartOpeningPhase(GameMode.ChildhoodReminescence, () =>
+            new Cathedral.Game.Scene.Reminescence.ReminescenceSceneFactory(
+                Cathedral.Game.Narrative.Reminescence.ReminescenceRegistry.GetEntry()).Build(0));
+    }
+
+    /// <summary>
+    /// Runs one of the two phases before the world opens: the same narration as anywhere else, over a
+    /// scene that is no place on the map. Falls back to the world map when it cannot be built.
+    /// </summary>
+    private void StartOpeningPhase(GameMode phase, Func<Cathedral.Game.Scene.Scene> buildScene)
+    {
         _core.SetNarrationMode(true);
         _core.SetWorldInteractionsEnabled(false);
         _interface.SetWorldInteractionsEnabled(false);
         if (_core.Terminal != null) _core.Terminal.Visible = true;
 
-        if (_core.Terminal == null || _core.PopupTerminal == null
+        var inputHandler = GetTerminalInputHandler();
+        if (_core.Terminal == null || _core.PopupTerminal == null || inputHandler == null
             || _llamaServer == null || _modusMentisSlotManager == null
             || _thinkingExecutor == null
             || _protagonist == null)
         {
-            Console.Error.WriteLine("ChildhoodReminescence: missing dependencies — falling back to WorldView");
-            SetMode(GameMode.WorldView);
-            return;
-        }
-
-        var inputHandler = GetTerminalInputHandler();
-        if (inputHandler == null)
-        {
-            Console.Error.WriteLine("ChildhoodReminescence: no terminal input handler — falling back to WorldView");
+            Console.Error.WriteLine($"{phase}: missing dependencies — falling back to WorldView");
             SetMode(GameMode.WorldView);
             return;
         }
 
         try
         {
-            var entry = Cathedral.Game.Narrative.Reminescence.ReminescenceRegistry.GetEntry();
-            var sceneFactory = new Cathedral.Game.Scene.Reminescence.ReminescenceSceneFactory(entry);
-            var scene = sceneFactory.Build(0);
-
             var worldContext = new Cathedral.Game.Narrative.PlainBiomeContext();
-            var outcomeNarrator = new OutcomeNarrator(
-                _llamaServer,
-                _modusMentisSlotManager);
-            var actionExecutor = new ActionExecutionController(
-                outcomeNarrator,
-                _protagonist,
-                worldContext,
-                locationId: 0);
-
             _narrativeController = new NarrativeController(
                 _core.Terminal,
                 _core.PopupTerminal,
@@ -4981,24 +4911,26 @@ public class LocationTravelGameController : IDisposable
                 _modusMentisSlotManager,
                 inputHandler,
                 _thinkingExecutor,
-                actionExecutor,
-                scene,
+                new ActionExecutionController(
+                    new OutcomeNarrator(_llamaServer, _modusMentisSlotManager),
+                    _protagonist,
+                    worldContext,
+                    locationId: 0),
+                buildScene(),
                 locationId: 0,
                 worldContext,
                 _protagonist,
                 _ambianceEngine);
 
             _isInNarrativeMode = true;
-            _narrativePhase    = GameMode.ChildhoodReminescence;
-            _interface.SetWorldInteractionsEnabled(false);
-            _core.SetWorldInteractionsEnabled(false);
+            _narrativePhase    = phase;
             _narrativeController.StartVisit();
 
-            Console.WriteLine("LocationTravelGameController: Childhood reminescence started");
+            Console.WriteLine($"LocationTravelGameController: {phase} started");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"ChildhoodReminescence: failed to start — {ex.Message}");
+            Console.Error.WriteLine($"{phase}: failed to start — {ex.Message}");
             Console.Error.WriteLine(ex.StackTrace);
             _isInNarrativeMode = false;
             _narrativeController = null;
@@ -5026,75 +4958,7 @@ public class LocationTravelGameController : IDisposable
         _ambianceEngine?.SetActiveTrackCount(2);
         _ambianceEngine?.Transition(3.5f);
 
-        _core.SetNarrationMode(true);
-        _core.SetWorldInteractionsEnabled(false);
-        _interface.SetWorldInteractionsEnabled(false);
-        if (_core.Terminal != null) _core.Terminal.Visible = true;
-
-        if (_core.Terminal == null || _core.PopupTerminal == null
-            || _llamaServer == null || _modusMentisSlotManager == null
-            || _thinkingExecutor == null
-            || _protagonist == null)
-        {
-            Console.Error.WriteLine("GetUp: missing dependencies — falling back to WorldView");
-            SetMode(GameMode.WorldView);
-            return;
-        }
-
-        var inputHandler = GetTerminalInputHandler();
-        if (inputHandler == null)
-        {
-            Console.Error.WriteLine("GetUp: no terminal input handler — falling back to WorldView");
-            SetMode(GameMode.WorldView);
-            return;
-        }
-
-        try
-        {
-            var sceneFactory = new Cathedral.Game.Scene.GetUp.GetUpSceneFactory();
-            var scene = sceneFactory.Build(0);
-
-            var worldContext = new Cathedral.Game.Narrative.PlainBiomeContext();
-            var outcomeNarrator = new OutcomeNarrator(
-                _llamaServer,
-                _modusMentisSlotManager);
-            var actionExecutor = new ActionExecutionController(
-                outcomeNarrator,
-                _protagonist,
-                worldContext,
-                locationId: 0);
-
-            _narrativeController = new NarrativeController(
-                _core.Terminal,
-                _core.PopupTerminal,
-                _core,
-                _llamaServer,
-                _modusMentisSlotManager,
-                inputHandler,
-                _thinkingExecutor,
-                actionExecutor,
-                scene,
-                locationId: 0,
-                worldContext,
-                _protagonist,
-                _ambianceEngine);
-
-            _isInNarrativeMode = true;
-            _narrativePhase    = GameMode.GetUp;
-            _interface.SetWorldInteractionsEnabled(false);
-            _core.SetWorldInteractionsEnabled(false);
-            _narrativeController.StartVisit();
-
-            Console.WriteLine("LocationTravelGameController: Get-Up scene started");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"GetUp: failed to start — {ex.Message}");
-            Console.Error.WriteLine(ex.StackTrace);
-            _isInNarrativeMode = false;
-            _narrativeController = null;
-            SetMode(GameMode.WorldView);
-        }
+        StartOpeningPhase(GameMode.GetUp, () => new Cathedral.Game.Scene.GetUp.GetUpSceneFactory().Build(0));
     }
 
     /// <summary>
@@ -5102,7 +4966,8 @@ public class LocationTravelGameController : IDisposable
     /// </summary>
     private void StartNarrativeInteraction(int vertexIndex)
     {
-        if (!EstablishNarrativeContext(vertexIndex)) return;
+        // The world map again, or the party would stand in Traveling with no path and no way out.
+        if (!EstablishNarrativeContext(vertexIndex)) { ReturnToWorldView(); return; }
 
         // A visit opens where the place is entered, at the place's own hour.
         _narrativeController!.StartVisit(arrivalPeriod: _narrativeController.Scene.ArrivalPeriod);
@@ -5780,14 +5645,22 @@ public class LocationTravelGameController : IDisposable
         _companionDeathBox = null;
         _companionRemovalRenderer = null;
 
+        // And whatever phase it was left in: a conversation, a fight or a menu still standing here
+        // is what MenuReturnMode would resume the new run into.
+        _fightAdapter = null;
+        _dialogueAdapter = null;
+        _workAdapter = null;
+        _gatherAdapter = null;
+        _tradeAdapter = null;
+        _craftingAdapter = null;
+        _routineMenu = null;
+
         // Reset travel consumption state from the previous run.
         _consumptionActive  = false;
         _locationVhConsumed = 0f;
         _locationVhRequired = 1f;
         _tripTotalCells     = 0;
         _tripCellsTraveled  = 0;
-        _tripVhRequired     = 0f;
-        _tripVhConsumedNet  = 0f;
         _tripVhDebt         = 0f;
 
         // Reset protagonist to a new random starting position
@@ -5838,30 +5711,8 @@ public class LocationTravelGameController : IDisposable
         _fightAdapter?.Redraw();
     }
     
-    private void OnEnterDialogue()
-    {
-        Console.WriteLine("LocationTravelGameController: Entered Dialogue mode");
-        _core.SetNarrationMode(true);
-        _core.SetWorldInteractionsEnabled(false);
-        _interface.SetWorldInteractionsEnabled(false);
-
-        if (_core.Terminal != null)
-            _core.Terminal.Visible = true;
-    }
-
-    private void OnEnterTrading()
-    {
-        Console.WriteLine("LocationTravelGameController: Entered Trading mode");
-        _core.SetNarrationMode(true);
-        _core.SetWorldInteractionsEnabled(false);
-        _interface.SetWorldInteractionsEnabled(false);
-
-        if (_core.Terminal != null)
-            _core.Terminal.Visible = true;
-    }
-
-    /// <summary>Entry for the two time-passing menus, work and gathering, which take the screen alike.</summary>
-    private void OnEnterWorking()
+    /// <summary>A conversation or a menu that takes the screen: the world dims and stops answering.</summary>
+    private void OnEnterScreenPhase()
     {
         Console.WriteLine($"LocationTravelGameController: Entered {_currentMode} mode");
         _core.SetNarrationMode(true);
@@ -5871,7 +5722,7 @@ public class LocationTravelGameController : IDisposable
         if (_core.Terminal != null)
             _core.Terminal.Visible = true;
     }
-    
+
     /// <summary>
     /// Triggers a fight encounter mid-travel. Does not require an active narrative session.
     /// Movement stays paused; on fight end the travel resumes or death is triggered.
@@ -6284,14 +6135,14 @@ public class LocationTravelGameController : IDisposable
         }
 
         // Narration fights: the section the PoV stands in supplies the generator,
-        // and the current area's Id is the seed so the same area always rolls the same arena.
+        // and the place and its area are the seed, so the same area always rolls the same arena.
         var fightSection = scene?.Sections.FirstOrDefault(s => s.Areas.Contains(pov!.Where));
         if (fightSection == null)
         {
             Console.Error.WriteLine("LocationTravelGameController: cannot start fight — no section found for current area");
             return;
         }
-        int areaSeed = pov!.Where.Id.GetHashCode();
+        int areaSeed = GameRng.DerivedSeed($"arena|{_currentLocationVertex}|{pov!.Where.StableKey}");
         var arena2 = fightSection.ArenaGeneratorFactory(areaSeed);
 
         _fightAdapter = new FightModeAdapter(

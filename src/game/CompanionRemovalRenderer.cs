@@ -1,5 +1,6 @@
 using OpenTK.Mathematics;
 using Cathedral.Terminal;
+using Cathedral.Terminal.Utils;
 using Cathedral.Game.Narrative;
 
 namespace Cathedral.Game;
@@ -73,7 +74,7 @@ public class CompanionRemovalRenderer
         _confirmY   = _boxY + 5 + n;
 
         _terminal.FillRect(_boxX, _boxY, _boxW, _boxH, ' ', BodyColor, BoxBg);
-        DrawBorder();
+        _terminal.DrawBox(_boxX, _boxY, _boxW, _boxH, BoxStyle.Single, TitleColor, BoxBg);
 
         CenteredInBox(_boxY + 1, "— PARTING OF WAYS —", TitleColor, BoxBg);
 
@@ -84,25 +85,6 @@ public class CompanionRemovalRenderer
 
         for (int i = 0; i < n; i++) DrawRow(i);
         DrawConfirm();
-    }
-
-    private void DrawBorder()
-    {
-        int x0 = _boxX, y0 = _boxY, x1 = _boxX + _boxW - 1, y1 = _boxY + _boxH - 1;
-        for (int x = x0; x <= x1; x++)
-        {
-            _terminal.SetCell(x, y0, '─', TitleColor, BoxBg);
-            _terminal.SetCell(x, y1, '─', TitleColor, BoxBg);
-        }
-        for (int y = y0; y <= y1; y++)
-        {
-            _terminal.SetCell(x0, y, '│', TitleColor, BoxBg);
-            _terminal.SetCell(x1, y, '│', TitleColor, BoxBg);
-        }
-        _terminal.SetCell(x0, y0, '┌', TitleColor, BoxBg);
-        _terminal.SetCell(x1, y0, '┐', TitleColor, BoxBg);
-        _terminal.SetCell(x0, y1, '└', TitleColor, BoxBg);
-        _terminal.SetCell(x1, y1, '┘', TitleColor, BoxBg);
     }
 
     private void DrawRow(int i)

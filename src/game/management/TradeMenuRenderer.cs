@@ -33,7 +33,7 @@ namespace Cathedral.Game.Management;
 ///
 /// ESC is NOT handled here — the launcher opens the pause menu.
 /// </summary>
-public sealed class TradeMenuRenderer
+public sealed class TradeMenuRenderer : BoxMenuRenderer
 {
     // ── Layout ────────────────────────────────────────────────────
     private const int BoxW      = 78;
@@ -57,26 +57,10 @@ public sealed class TradeMenuRenderer
     private const int MaxColRows = 10;
 
     // ── Colours ───────────────────────────────────────────────────
-    private static readonly Vector4 Outside   = Config.Colors.Transparent;   // world shows through
-    private static readonly Vector4 Bg        = Config.Colors.Black;
-    private static readonly Vector4 Border    = Config.Colors.DarkYellowGrey;
-    private static readonly Vector4 Title     = Config.Colors.BrightYellow;
-    private static readonly Vector4 Label     = Config.Colors.MediumGray60;
-    private static readonly Vector4 Value     = Config.Colors.LightGray75;
-    private static readonly Vector4 Sep       = Config.Colors.DarkGray35;
     private static readonly Vector4 Faint     = Config.Colors.DarkGray35;
-    private static readonly Vector4 RowHovBg  = Config.Colors.DarkGray20;
-    private static readonly Vector4 BtnFg     = Config.TravelUI.ClearButtonTextColor;
-    private static readonly Vector4 BtnBg     = Config.TravelUI.ClearButtonBackgroundColor;
-    private static readonly Vector4 BtnHovFg  = Config.TravelUI.ClearButtonHoverTextColor;
-    private static readonly Vector4 BtnHovBg  = Config.TravelUI.ClearButtonHoverBackgroundColor;
     // A hovered −/+ sits on a lit row, so it takes the strongest pair to stand out from it.
     private static readonly Vector4 StepHovFg = Config.TravelUI.TravelButtonHoverTextColor;
     private static readonly Vector4 StepHovBg = Config.TravelUI.TravelButtonHoverBackgroundColor;
-    private static readonly Vector4 OkFg      = Config.TravelUI.TravelButtonTextColor;
-    private static readonly Vector4 OkBg      = Config.TravelUI.TravelButtonBackgroundColor;
-    private static readonly Vector4 OkHovBg   = Config.TravelUI.TravelButtonHoverBackgroundColor;
-    private static readonly Vector4 Disabled  = Config.Colors.DarkGray40;
     private static readonly Vector4 Warning   = Config.Colors.LightPurple;
     private static readonly Vector4 Accept    = Config.Colors.GoldYellow;
     private static readonly Vector4 Refuse    = Config.Colors.BrightPurple;
@@ -97,7 +81,6 @@ public sealed class TradeMenuRenderer
     };
 
     // ── Dependencies ──────────────────────────────────────────────
-    private readonly TerminalHUD     _terminal;
     private readonly PartyMember     _member;
     private readonly Party           _party;
     private readonly NpcEntity       _npc;
@@ -112,14 +95,12 @@ public sealed class TradeMenuRenderer
 
     // ── State ─────────────────────────────────────────────────────
     private string _message = string.Empty;
-    private int    _hoverMouseX = -1, _hoverMouseY = -1;
     private int    _page;
     private int    _pageCount = 1;   // as the pager last drew it
     private int    _basketPage;
     private int    _basketRows = MaxBasketRows;   // as the basket last drew it
 
     // Box geometry + hit rects, computed each Render and reused by hit-testing.
-    private int _boxX, _boxY, _boxH;
     private int _rowY0 = int.MinValue;
     private int _buttonsRow = int.MinValue;
     private int _leaveX0, _leaveX1;
@@ -129,15 +110,12 @@ public sealed class TradeMenuRenderer
     /// <summary>Where each coin's slider row was drawn this frame: (coin index, x of its column, y).</summary>
     private readonly List<(int Coin, int X, int Y)> _coinRows = new();
 
-    /// <summary>Set once the player confirms or leaves the menu.</summary>
-    public bool IsComplete { get; private set; }
-
     /// <summary>Presses LEAVE, for <c>--cli</c>: closes the menu without settling anything.</summary>
     public void CliLeave() => IsComplete = true;
 
     public TradeMenuRenderer(TerminalHUD terminal, Protagonist protagonist, NpcEntity npc, TradeMode mode)
+        : base(terminal, BoxW)
     {
-        _terminal = terminal;
         _member   = protagonist;
         _party    = protagonist.Party;
         _npc      = npc;
@@ -231,7 +209,7 @@ public sealed class TradeMenuRenderer
     // Input
     // ═══════════════════════════════════════════════════════════════
 
-    public void OnMouseMove(int x, int y) { _hoverMouseX = x; _hoverMouseY = y; }
+    public void OnMouseMove(int x, int y) { _hoverX = x; _hoverY = y; }
 
     /// <summary>
     /// Stable identity of the clickable element under (x, y), or null when there is none — the same
@@ -269,9 +247,9 @@ public sealed class TradeMenuRenderer
         foreach (var (c, cx, cy) in _coinRows)
         {
             if (y != cy) continue;
-            if (x >= cx + CMinus && x < cx + CMinus + 3) return $"trade:coin-minus:{c}";
-            if (x >= cx + CPlus  && x < cx + CPlus  + 3) return $"trade:coin-plus:{c}";
-            if (x >= cx + CBar   && x < cx + CBar + BarW) return $"trade:coin-bar:{c}:{x - cx - CBar}";
+            if (x >= cx + CMinus && x < cx + CMinus + 3) return _offered[c] > 0 ? $"trade:coin-minus:{c}" : null;
+            if (x >= cx + CPlus  && x < cx + CPlus  + 3) return _offered[c] < MaxOf(c) ? $"trade:coin-plus:{c}" : null;
+            if (x >= cx + CBar   && x < cx + CBar + BarW) return MaxOf(c) > 0 ? $"trade:coin-bar:{c}:{x - cx - CBar}" : null;
         }
 
         return null;
@@ -332,7 +310,7 @@ public sealed class TradeMenuRenderer
     public void OnMouseWheel(float delta)
     {
         foreach (var (c, cx, cy) in _coinRows)
-            if (_hoverMouseY == cy && _hoverMouseX >= cx && _hoverMouseX < cx + ColW)
+            if (_hoverY == cy && _hoverX >= cx && _hoverX < cx + ColW)
             {
                 SetOffered(c, _offered[c] + (delta > 0 ? 1 : -1));
                 return;
@@ -682,7 +660,7 @@ public sealed class TradeMenuRenderer
 
         // The row lights only while one of its −/+ buttons is under the cursor — the only clickable
         // part of it — so the line the click will change is easy to read across.
-        bool rowHov = _hoverMouseY == y && (OverStepButton(_boxX + MinusOff) || OverStepButton(_boxX + PlusOff));
+        bool rowHov = _hoverY == y && (OverStepButton(_boxX + MinusOff) || OverStepButton(_boxX + PlusOff));
         Vector4 bg = rowHov ? RowHovBg : Bg;
         _terminal.FillRect(_boxX + 1, y, BoxW - 2, 1, ' ', Value, bg);
 
@@ -722,8 +700,8 @@ public sealed class TradeMenuRenderer
     /// </summary>
     private string? HoveredSellHint()
     {
-        if (_mode != TradeMode.Sell || _buying == null || BasketLineAt(_hoverMouseY) is not int i) return null;
-        if (_hoverMouseX <= _boxX || _hoverMouseX >= _boxX + BoxW - 1) return null;
+        if (_mode != TradeMode.Sell || _buying == null || BasketLineAt(_hoverY) is not int i) return null;
+        if (_hoverX <= _boxX || _hoverX >= _boxX + BoxW - 1) return null;
         var offer = Offers[i];
         var made  = TradeMaterials.UnitsOf(offer.Prototype, offer.VesselPrototype).Keys.ToList();
         var want  = _buying.WantedIn(offer.Prototype, offer.VesselPrototype);
@@ -744,8 +722,8 @@ public sealed class TradeMenuRenderer
         _bPrevX0 = x; _bPrevX1 = x + prev.Length;
         _bNextX0 = _bPrevX1 + mid.Length; _bNextX1 = _bNextX0 + next.Length;
         bool canPrev = _basketPage > 0, canNext = _basketPage < BasketPages - 1;
-        bool hp = canPrev && _hoverMouseY == y && _hoverMouseX >= _bPrevX0 && _hoverMouseX < _bPrevX1;
-        bool hn = canNext && _hoverMouseY == y && _hoverMouseX >= _bNextX0 && _hoverMouseX < _bNextX1;
+        bool hp = canPrev && _hoverY == y && _hoverX >= _bPrevX0 && _hoverX < _bPrevX1;
+        bool hn = canNext && _hoverY == y && _hoverX >= _bNextX0 && _hoverX < _bNextX1;
         _terminal.Text(_bPrevX0, y, prev, canPrev ? (hp ? BtnHovFg : BtnFg) : Disabled, hp ? BtnHovBg : Bg);
         _terminal.Text(_bPrevX1, y, mid, Label, Bg);
         _terminal.Text(_bNextX0, y, next, canNext ? (hn ? BtnHovFg : BtnFg) : Disabled, hn ? BtnHovBg : Bg);
@@ -768,7 +746,7 @@ public sealed class TradeMenuRenderer
         var coin = _coins[c];
         _coinRows.Add((c, x, y));
         int max = MaxOf(c);
-        bool rowHov = _hoverMouseY == y && _hoverMouseX >= x + CMinus && _hoverMouseX < x + CPlus + 3;
+        bool rowHov = _hoverY == y && _hoverX >= x + CMinus && _hoverX < x + CPlus + 3;
         Vector4 bg = rowHov ? RowHovBg : Bg;
         _terminal.FillRect(x - 1, y, ColW + 1, 1, ' ', Value, bg);
 
@@ -784,11 +762,11 @@ public sealed class TradeMenuRenderer
         DrawStepButton(x + CMinus, y, "[-]", _offered[c] > 0, bg);
         int filled = max <= 0 ? 0 : (int)Math.Round(_offered[c] * (double)BarW / max);
         if (_offered[c] > 0) filled = Math.Max(1, filled);
-        bool barHov = _hoverMouseY == y && _hoverMouseX >= x + CBar && _hoverMouseX < x + CBar + BarW && !dead;
+        bool barHov = _hoverY == y && _hoverX >= x + CBar && _hoverX < x + CBar + BarW && !dead;
         for (int k = 0; k < BarW; k++)
         {
             bool on = k < filled;
-            bool under = barHov && k == _hoverMouseX - x - CBar;
+            bool under = barHov && k == _hoverX - x - CBar;
             Vector4 fg = dead ? Faint : on ? coin.Color : BarEmpty;
             _terminal.SetCell(x + CBar + k, y, on ? '▰' : '▱', under ? StepHovFg : fg, under ? StepHovBg : bg);
         }
@@ -808,8 +786,8 @@ public sealed class TradeMenuRenderer
         _nextX0 = _prevX1 + mid.Length; _nextX1 = _nextX0 + next.Length;
         _pageCount = count;
         bool canPrev = _page > 0, canNext = _page < count - 1;
-        bool hp = canPrev && _hoverMouseY == y && _hoverMouseX >= _prevX0 && _hoverMouseX < _prevX1;
-        bool hn = canNext && _hoverMouseY == y && _hoverMouseX >= _nextX0 && _hoverMouseX < _nextX1;
+        bool hp = canPrev && _hoverY == y && _hoverX >= _prevX0 && _hoverX < _prevX1;
+        bool hn = canNext && _hoverY == y && _hoverX >= _nextX0 && _hoverX < _nextX1;
         _terminal.Text(_prevX0, y, prev, canPrev ? (hp ? BtnHovFg : BtnFg) : Disabled, hp ? BtnHovBg : Bg);
         _terminal.Text(_prevX1, y, mid, Label, Bg);
         _terminal.Text(_nextX0, y, next, canNext ? (hn ? BtnHovFg : BtnFg) : Disabled, hn ? BtnHovBg : Bg);
@@ -850,7 +828,7 @@ public sealed class TradeMenuRenderer
             _leaveX0 = _boxX + (BoxW - leaveLabel.Length) / 2;
             _leaveX1 = _leaveX0 + leaveLabel.Length;
             _confirmX0 = _confirmX1 = int.MinValue;
-            bool h = _hoverMouseY == y && _hoverMouseX >= _leaveX0 && _hoverMouseX < _leaveX1;
+            bool h = _hoverY == y && _hoverX >= _leaveX0 && _hoverX < _leaveX1;
             _terminal.Text(_leaveX0, y, leaveLabel, h ? BtnHovFg : BtnFg, h ? BtnHovBg : BtnBg);
             return;
         }
@@ -864,30 +842,27 @@ public sealed class TradeMenuRenderer
         int x = _boxX + (BoxW - total) / 2;
 
         _leaveX0 = x; _leaveX1 = x + leaveLabel.Length;
-        bool hovLeave = _hoverMouseY == y && _hoverMouseX >= _leaveX0 && _hoverMouseX < _leaveX1;
+        bool hovLeave = _hoverY == y && _hoverX >= _leaveX0 && _hoverX < _leaveX1;
         _terminal.Text(_leaveX0, y, leaveLabel, hovLeave ? BtnHovFg : BtnFg, hovLeave ? BtnHovBg : BtnBg);
 
         bool enabled = CanConfirm();
         _confirmX0 = _leaveX1 + ButtonGap; _confirmX1 = _confirmX0 + confirmLabel.Length;
-        bool hovOk = enabled && _hoverMouseY == y && _hoverMouseX >= _confirmX0 && _hoverMouseX < _confirmX1;
+        bool hovOk = enabled && _hoverY == y && _hoverX >= _confirmX0 && _hoverX < _confirmX1;
         Vector4 fg = enabled ? OkFg : Disabled;
         Vector4 bg = enabled ? (hovOk ? OkHovBg : OkBg) : Bg;
         _terminal.Text(_confirmX0, y, confirmLabel, fg, bg);
     }
 
     /// <summary>Whether the cursor's column is on the three-cell step button starting at <paramref name="x"/>.</summary>
-    private bool OverStepButton(int x) => _hoverMouseX >= x && _hoverMouseX < x + 3;
+    private bool OverStepButton(int x) => _hoverX >= x && _hoverX < x + 3;
 
     private void DrawStepButton(int x, int y, string label, bool enabled, Vector4 rowBg)
     {
-        bool hov = enabled && _hoverMouseY == y && OverStepButton(x);
+        bool hov = enabled && _hoverY == y && OverStepButton(x);
         Vector4 fg = enabled ? (hov ? StepHovFg : Value) : Disabled;
         Vector4 bg = hov ? StepHovBg : rowBg;
         _terminal.Text(x, y, label, fg, bg);
     }
-
-    private static string Truncate(string s, int max) =>
-        s.Length <= max ? s : (max <= 1 ? s.Substring(0, Math.Max(0, max)) : s.Substring(0, max - 1) + "…");
 
     /// <summary>
     /// Delivers one unit of an offer. For a bundle the vessel is filled before it is handed over,
@@ -904,62 +879,6 @@ public sealed class TradeMenuRenderer
 
         if (vessel is not IContainer container || !container.TryAdd(liquid)) return false;
         return _member.AcquireItem(vessel);
-    }
-
-    // ═══════════════════════════════════════════════════════════════
-    // Box widgets
-    // ═══════════════════════════════════════════════════════════════
-
-    /// <summary>Fills and frames the centered box; <paramref name="innerRows"/> excludes the borders.</summary>
-    private void DrawBox(int innerRows)
-    {
-        _boxH = innerRows + 2;
-        _boxX = Math.Max(0, (_terminal.Width  - BoxW)  / 2);
-        _boxY = Math.Max(0, (_terminal.Height - _boxH) / 2);
-
-        _terminal.FillRect(_boxX, _boxY, BoxW, _boxH, ' ', Value, Bg);
-
-        int x1 = _boxX + BoxW - 1, y1 = _boxY + _boxH - 1;
-        for (int x = _boxX; x <= x1; x++)
-        {
-            _terminal.SetCell(x, _boxY, '─', Border, Bg);
-            _terminal.SetCell(x, y1,    '─', Border, Bg);
-        }
-        for (int y = _boxY; y <= y1; y++)
-        {
-            _terminal.SetCell(_boxX, y, '│', Border, Bg);
-            _terminal.SetCell(x1,    y, '│', Border, Bg);
-        }
-        _terminal.SetCell(_boxX, _boxY, '┌', Border, Bg);
-        _terminal.SetCell(x1,    _boxY, '┐', Border, Bg);
-        _terminal.SetCell(_boxX, y1,    '└', Border, Bg);
-        _terminal.SetCell(x1,    y1,    '┘', Border, Bg);
-    }
-
-    /// <summary>Section rule with one blank row of breathing room either side; advances <paramref name="y"/> past all three.</summary>
-    private void DrawSectionBreak(ref int y, string? caption = null)
-    {
-        y++;                        // blank above
-        DrawSeparator(y++, caption);
-        y++;                        // blank below
-    }
-
-    /// <summary>Horizontal rule across the box, optionally with a centered caption.</summary>
-    private void DrawSeparator(int y, string? caption = null)
-    {
-        for (int x = _boxX + 1; x < _boxX + BoxW - 1; x++)
-            _terminal.SetCell(x, y, '─', Sep, Bg);
-        _terminal.SetCell(_boxX, y,            '├', Border, Bg);
-        _terminal.SetCell(_boxX + BoxW - 1, y, '┤', Border, Bg);
-        if (caption != null)
-            CenteredInBox(y, $" {caption} ", Label, Bg);
-    }
-
-    private void CenteredInBox(int y, string text, Vector4 fg, Vector4 bg)
-    {
-        if (text.Length == 0) return;
-        int x = _boxX + (BoxW - text.Length) / 2;
-        _terminal.Text(x, y, text, fg, bg);
     }
 
     // ═══════════════════════════════════════════════════════════════

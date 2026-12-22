@@ -59,6 +59,7 @@ public class BodyArtData
     /// </param>
     public static BodyArtData Load(string folderPath, Dictionary<string, string>? zoneToBodyPartId = null)
     {
+        folderPath = AssetFolder.Resolve(folderPath);
         var data = new BodyArtData();
         data._zoneToBodyPartId = zoneToBodyPartId ?? Cathedral.Game.Narrative.HumanAnatomyFactory.Instance.GetZoneToBodyPartMapping();
 

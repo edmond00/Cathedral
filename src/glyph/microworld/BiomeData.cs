@@ -14,7 +14,7 @@ namespace Cathedral.Glyph.Microworld
 
         /// <summary>
         /// Factory that produces the fight-arena generator used when a travel encounter
-        /// happens in this biome. The caller passes a seed (e.g. Environment.TickCount)
+        /// happens in this biome. The caller passes a seed drawn from GameRng
         /// and gets a fully-configured generator back. Mandatory.
         /// </summary>
         public Func<int, IFightAreaGenerator> ArenaGeneratorFactory { get; set; }

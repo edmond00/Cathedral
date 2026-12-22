@@ -1,5 +1,6 @@
 using OpenTK.Mathematics;
 using Cathedral.Terminal;
+using Cathedral.Terminal.Utils;
 
 namespace Cathedral.Game;
 
@@ -65,7 +66,7 @@ public sealed class DeathScreenRenderer
                 _terminal.SetCell(_boxX + dx, _boxY + dy, ' ', BgColor, BgColor);
 
         // Border (single-line box)
-        DrawBox(_boxX, _boxY, BoxW, BoxH);
+        _terminal.DrawBox(_boxX, _boxY, BoxW, BoxH, BoxStyle.Single, BorderColor, BgColor);
 
         int innerL = _boxX + 2;
         int innerW = BoxW - 4;
@@ -111,27 +112,4 @@ public sealed class DeathScreenRenderer
     }
 
     private int _boxW => BoxW;
-
-    private void DrawBox(int x, int y, int w, int h)
-    {
-        // Corners
-        _terminal.SetCell(x,         y,         '┌', BorderColor, BgColor);
-        _terminal.SetCell(x + w - 1, y,         '┐', BorderColor, BgColor);
-        _terminal.SetCell(x,         y + h - 1, '└', BorderColor, BgColor);
-        _terminal.SetCell(x + w - 1, y + h - 1, '┘', BorderColor, BgColor);
-
-        // Top / bottom
-        for (int dx = 1; dx < w - 1; dx++)
-        {
-            _terminal.SetCell(x + dx, y,         '─', BorderColor, BgColor);
-            _terminal.SetCell(x + dx, y + h - 1, '─', BorderColor, BgColor);
-        }
-
-        // Sides
-        for (int dy = 1; dy < h - 1; dy++)
-        {
-            _terminal.SetCell(x,         y + dy, '│', BorderColor, BgColor);
-            _terminal.SetCell(x + w - 1, y + dy, '│', BorderColor, BgColor);
-        }
-    }
 }

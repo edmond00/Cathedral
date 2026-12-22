@@ -1,12 +1,12 @@
 using OpenTK.Mathematics;
 using Cathedral.Terminal;
+using Cathedral.Terminal.Utils;
 
 namespace Cathedral.Game;
 
 /// <summary>
-/// Modal world-view overlay announcing that one or more companions have died of old age, shown when
-/// the party returns to the world map and the age check finds them past their lifetime. Lists each
-/// companion and the age they reached; a single CONTINUE button dismisses it. The companions are
+/// Modal overlay announcing that one or more companions have died, of whatever cause. Lists each
+/// companion and what they died of; a single CONTINUE button dismisses it. The companions are
 /// already out of the party by the time this is shown — the box only reports it.
 ///
 /// Deliberately purple throughout: the palette the game reserves for wounds, defeat and death
@@ -48,38 +48,19 @@ public class CompanionDeathBox
         _continueY = _boxY + 7 + n;
 
         _terminal.FillRect(_boxX, _boxY, _boxW, _boxH, ' ', BodyColor, BoxBg);
-        DrawBorder();
+        _terminal.DrawBox(_boxX, _boxY, _boxW, _boxH, BoxStyle.Single, TitleColor, BoxBg);
 
-        string title = _lines.Count > 1 ? "— THEY HAVE DIED OF OLD AGE —" : "— DIED OF OLD AGE —";
+        string title = _lines.Count > 1 ? "— YOUR COMPANIONS ARE DEAD —" : "— YOUR COMPANION IS DEAD —";
         CenteredInBox(_boxY + 1, title, TitleColor, BoxBg);
 
         for (int i = 0; i < _lines.Count; i++)
             _terminal.Text(_boxX + 3, _boxY + 3 + i, Truncate(_lines[i], _boxW - 6), BodyColor, BoxBg);
 
         int noteRow = _boxY + 4 + n;
-        CenteredInBox(noteRow,     "The organs ceased their labour,", NoteColor, BoxBg);
-        CenteredInBox(noteRow + 1, "one by one, in the quiet dark.",  NoteColor, BoxBg);
+        CenteredInBox(noteRow,     "The organs have ceased their labour,", NoteColor, BoxBg);
+        CenteredInBox(noteRow + 1, "and the road goes on without them.", NoteColor, BoxBg);
 
         DrawContinue();
-    }
-
-    private void DrawBorder()
-    {
-        int x0 = _boxX, y0 = _boxY, x1 = _boxX + _boxW - 1, y1 = _boxY + _boxH - 1;
-        for (int x = x0; x <= x1; x++)
-        {
-            _terminal.SetCell(x, y0, '─', TitleColor, BoxBg);
-            _terminal.SetCell(x, y1, '─', TitleColor, BoxBg);
-        }
-        for (int y = y0; y <= y1; y++)
-        {
-            _terminal.SetCell(x0, y, '│', TitleColor, BoxBg);
-            _terminal.SetCell(x1, y, '│', TitleColor, BoxBg);
-        }
-        _terminal.SetCell(x0, y0, '┌', TitleColor, BoxBg);
-        _terminal.SetCell(x1, y0, '┐', TitleColor, BoxBg);
-        _terminal.SetCell(x0, y1, '└', TitleColor, BoxBg);
-        _terminal.SetCell(x1, y1, '┘', TitleColor, BoxBg);
     }
 
     private void DrawContinue()

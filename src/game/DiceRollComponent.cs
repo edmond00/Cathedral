@@ -449,8 +449,8 @@ public class DiceRollComponent
         }
 
         // ── Result summary or spinner ────────────────────────────────────
-        int summaryY = secondaryStartY + (IsDual ? primaryRows : 0) + 2;
-        if (!IsDual) summaryY = primaryStartY + primaryRows + 2;
+        // secondaryRows already counts the two rows of the group's label and gap.
+        int summaryY = IsDual ? secondaryStartY + secondaryRows : primaryStartY + primaryRows + 2;
 
         if (hasFinal)
         {

@@ -1,5 +1,6 @@
 using OpenTK.Mathematics;
 using Cathedral.Terminal;
+using Cathedral.Terminal.Utils;
 
 namespace Cathedral.Game;
 
@@ -76,7 +77,7 @@ public sealed class EncounterPromptRenderer
             for (int dx = 0; dx < BoxW; dx++)
                 _terminal.SetCell(_boxX + dx, _boxY + dy, ' ', BgColor, BgColor);
 
-        DrawBox(_boxX, _boxY, BoxW, _boxH);
+        _terminal.DrawBox(_boxX, _boxY, BoxW, _boxH, BoxStyle.Single, BorderColor, BgColor);
 
         int row    = _boxY + 1;
 
@@ -163,24 +164,5 @@ public sealed class EncounterPromptRenderer
         int x = _boxX + (BoxW - text.Length) / 2;
         if (x < _boxX + 1) x = _boxX + 1;
         _terminal.Text(x, row, text, color, BgColor);
-    }
-
-    private void DrawBox(int x, int y, int w, int h)
-    {
-        _terminal.SetCell(x,         y,         '┌', BorderColor, BgColor);
-        _terminal.SetCell(x + w - 1, y,         '┐', BorderColor, BgColor);
-        _terminal.SetCell(x,         y + h - 1, '└', BorderColor, BgColor);
-        _terminal.SetCell(x + w - 1, y + h - 1, '┘', BorderColor, BgColor);
-
-        for (int dx = 1; dx < w - 1; dx++)
-        {
-            _terminal.SetCell(x + dx, y,         '─', BorderColor, BgColor);
-            _terminal.SetCell(x + dx, y + h - 1, '─', BorderColor, BgColor);
-        }
-        for (int dy = 1; dy < h - 1; dy++)
-        {
-            _terminal.SetCell(x,         y + dy, '│', BorderColor, BgColor);
-            _terminal.SetCell(x + w - 1, y + dy, '│', BorderColor, BgColor);
-        }
     }
 }

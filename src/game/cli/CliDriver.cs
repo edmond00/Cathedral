@@ -2447,6 +2447,16 @@ public sealed class CliDriver
     }
 
     /// <summary>
+    /// An assertion that could not be made at all — a malformed one, or one asked outside the phase it
+    /// reads. It proved nothing, so it counts as failed.
+    /// </summary>
+    private static void FailAssertion(string error)
+    {
+        CliMode.Emit(error);
+        CliMode.HasFailedAssertion = true;
+    }
+
+    /// <summary>
     /// Asserts that <c>inspect &lt;subject&gt;</c> does (or does not) report a line containing the
     /// given text. The assertion the <c>cli/outcome/</c> range is built on.
     ///
@@ -2459,7 +2469,7 @@ public sealed class CliDriver
     {
         if (a.Length < 2)
         {
-            CliMode.Emit($"error: expect{(want ? "" : "-no")}-state <subject> <text>");
+            FailAssertion($"error: expect{(want ? "" : "-no")}-state <subject> <text>");
             return;
         }
 
@@ -2472,7 +2482,7 @@ public sealed class CliDriver
         if (lines == null)
         {
             var n = _game.CliNarration;
-            if (n == null) { CliMode.Emit("error: not in narration"); return; }
+            if (n == null) { FailAssertion("error: not in narration"); return; }
             lines = n.CliInspect(subject);
         }
         // Quotes are not compared. The lines put them round names, and the text of an assertion
@@ -2511,7 +2521,7 @@ public sealed class CliDriver
     {
         if (a.Length == 0)
         {
-            CliMode.Emit($"error: expect{(want ? "" : "-no")}-outcome <outcome-id>");
+            FailAssertion($"error: expect{(want ? "" : "-no")}-outcome <outcome-id>");
             return;
         }
 
@@ -2543,9 +2553,9 @@ public sealed class CliDriver
     /// </summary>
     private void CmdExpectVerb(string[] a)
     {
-        if (a.Length == 0) { CliMode.Emit("error: expect-verb <verb-id>"); return; }
+        if (a.Length == 0) { FailAssertion("error: expect-verb <verb-id>"); return; }
         var n = _game.CliNarration;
-        if (n == null) { CliMode.Emit("error: not in narration"); return; }
+        if (n == null) { FailAssertion("error: not in narration"); return; }
 
         var actual = n.CliLastExecutedVerbId();
         if (actual == null)
@@ -2571,9 +2581,9 @@ public sealed class CliDriver
     /// </summary>
     private void CmdExpectNoVerb(string[] a)
     {
-        if (a.Length == 0) { CliMode.Emit("error: expect-no-verb <verb-id>"); return; }
+        if (a.Length == 0) { FailAssertion("error: expect-no-verb <verb-id>"); return; }
         var n = _game.CliNarration;
-        if (n == null) { CliMode.Emit("error: not in narration"); return; }
+        if (n == null) { FailAssertion("error: not in narration"); return; }
 
         var actual = n.CliLastExecutedVerbId();
         if (actual == null)
@@ -2593,11 +2603,11 @@ public sealed class CliDriver
 
     private void CmdExpect(string[] a, bool expectPresent, bool legend = false)
     {
-        if (a.Length == 0) { CliMode.Emit("error: expect <text>"); return; }
+        if (a.Length == 0) { FailAssertion("error: expect <text>"); return; }
         string needle = string.Join(' ', a);
 
         var term = _game.CliTerminal;
-        if (term == null) { CliMode.Emit("error: no terminal"); return; }
+        if (term == null) { FailAssertion("error: no terminal"); return; }
 
         // The narration map's legend names every symbol, so a glyph asserted on the map would always
         // be found in it: its cells are left out, unless asked for by `expect-legend`.

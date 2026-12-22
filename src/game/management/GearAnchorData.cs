@@ -38,7 +38,7 @@ public class GearAnchorData
     public static GearAnchorData Load(string artFolder)
     {
         var data = new GearAnchorData();
-        string gearsPath = Path.Combine(artFolder, "gears.txt");
+        string gearsPath = Path.Combine(AssetFolder.Resolve(artFolder), "gears.txt");
 
         if (!File.Exists(gearsPath))
         {

@@ -27,6 +27,7 @@ public sealed class HumorArtData
     /// <summary>Load all art data from the given folder.</summary>
     public static HumorArtData Load(string folderPath)
     {
+        folderPath = AssetFolder.Resolve(folderPath);
         var data = new HumorArtData();
 
         // ── ASCII art grid ────────────────────────────────────────

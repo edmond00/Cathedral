@@ -374,6 +374,9 @@ public sealed class RecordGate
                 if (dialogue != null)
                     return dialogue.CliContinueSpan() is { } dcs ? Span(dcs, "CONTINUE") : Fail("no CONTINUE in the conversation");
                 if (narration == null) return Fail("not in narration");
+                // The time box is modal over everything else in the narration.
+                var time = narration.CliTimeBoxContinue();
+                if (time.Present) return Span((time.X, time.Y, time.Width), "CONTINUE");
                 var pv = narration.CliPreviewContinue();
                 if (pv.Present) return Span((pv.X, pv.Y, pv.Width), "CONTINUE");
                 var dice = narration.CliDiceContinue();

@@ -255,7 +255,8 @@ public partial class NarrativeController
             {
                 Console.WriteLine($"NarrativeController: difficulty 0 — '{action.ActionText}' succeeds with no roll");
                 _pendingSucceeded = true;
-                _loading = null;
+                // Still loading: the next step sets its own message, and a frame seen in between must
+                // not read as idle.
                 OnDiceRollContinue();
                 return;
             }
@@ -567,7 +568,18 @@ public partial class NarrativeController
         {
             _loading = Config.LoadingMessages.NarratingOutcome;
             var part = _previewSession.BeginPart(emotion.ModusMentis);
-            string text = await _actionExecutor.OutcomeNarrator.NarrateEmotionAsync(emotion, CancellationToken.None, part.Sink);
+            string text;
+            try
+            {
+                text = await _actionExecutor.OutcomeNarrator.NarrateEmotionAsync(emotion, CancellationToken.None, part.Sink);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"NarrativeController: emotion narration failed — {ex.Message}");
+                // The sink never completed — the plain line goes in the box so CONTINUE still appears.
+                text = NeutralNarration.Emotion(emotion.Verbatims, emotion.Humor.FeelsLike, emotion.Lessons);
+                part.Sink.OnComplete(text);
+            }
             _loading = null;
 
             var chip = emotion.ToOutcome();

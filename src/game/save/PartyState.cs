@@ -205,6 +205,8 @@ public sealed class PartyState
     public Protagonist? Rebuild()
     {
         var protagonist = new Protagonist();
+        // Before the member: childhood_memory is built from the history as it stands at that moment.
+        RestoreChildhood(protagonist.ChildhoodHistory, Childhood);
         if (!RestoreMember(protagonist, Protagonist)) return null;
 
         protagonist.RestoreCharacterName(CharacterName);
@@ -215,8 +217,6 @@ public sealed class PartyState
         // Party is get-only and starts at zero on a fresh protagonist, so crediting is a restore.
         foreach (var (coinId, count) in Coins)
             if (count > 0) protagonist.Party.Add(coinId, count);
-
-        RestoreChildhood(protagonist.ChildhoodHistory, Childhood);
 
         protagonist.MentalMaps.Clear();
         protagonist.MentalMaps.AddRange(MentalMaps);

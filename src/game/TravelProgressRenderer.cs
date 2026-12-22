@@ -1,5 +1,6 @@
 using OpenTK.Mathematics;
 using Cathedral.Terminal;
+using Cathedral.Terminal.Utils;
 using Cathedral.Game.Narrative;
 
 namespace Cathedral.Game;
@@ -28,7 +29,6 @@ public sealed class TravelProgressRenderer
 
     // Trip state
     private string   _biomeName     = "—";
-    private float    _totalRequired = 1f;
 
     // Flash animation for the currently consumed humor
     private BodyHumor? _flashHumor = null;
@@ -56,15 +56,14 @@ public sealed class TravelProgressRenderer
     // ── Public API ───────────────────────────────────────────────────────────
 
     /// <summary>Called when travel begins to initialise trip totals.</summary>
-    public void StartTrip(float totalVhRequired)
+    public void StartTrip()
     {
-        _totalRequired = MathF.Max(1f, totalVhRequired);
         _flashHumor    = null;
         _flashTimer    = 0f;
     }
 
     /// <summary>Called once per frame when a humor is consumed.</summary>
-    public void RegisterConsumption(string biomeName, BodyHumor humor, float tripVhConsumedNet)
+    public void RegisterConsumption(string biomeName, BodyHumor humor)
     {
         _biomeName  = biomeName;
         _flashHumor = humor;
@@ -84,8 +83,8 @@ public sealed class TravelProgressRenderer
         _boxX = (_terminal.Width  - BoxW) / 2;
         _boxY =  _terminal.Height - BoxH - Config.TravelUI.BoxBottomMargin;
 
-        FillRect(_boxX, _boxY, BoxW, BoxH, BgColor);
-        DrawBox(_boxX, _boxY, BoxW, BoxH, BorderColor, BgColor);
+        _terminal.FillRect(_boxX, _boxY, BoxW, BoxH, ' ', BgColor, BgColor);
+        _terminal.DrawBox(_boxX, _boxY, BoxW, BoxH, BoxStyle.Single, BorderColor, BgColor);
 
         int innerL   = _boxX + 2;
         int contentY = _boxY + 1;
@@ -159,31 +158,6 @@ public sealed class TravelProgressRenderer
 
         // Counter
         _terminal.Text(x + LabelW + BarW + 1, y, counter, ValueColor, BgColor);
-    }
-
-    private void FillRect(int x, int y, int w, int h, Vector4 bg)
-    {
-        for (int dy = 0; dy < h; dy++)
-            for (int dx = 0; dx < w; dx++)
-                _terminal.SetCell(x + dx, y + dy, ' ', bg, bg);
-    }
-
-    private void DrawBox(int x, int y, int w, int h, Vector4 border, Vector4 bg)
-    {
-        _terminal.SetCell(x,         y,         '┌', border, bg);
-        _terminal.SetCell(x + w - 1, y,         '┐', border, bg);
-        _terminal.SetCell(x,         y + h - 1, '└', border, bg);
-        _terminal.SetCell(x + w - 1, y + h - 1, '┘', border, bg);
-        for (int dx = 1; dx < w - 1; dx++)
-        {
-            _terminal.SetCell(x + dx, y,         '─', border, bg);
-            _terminal.SetCell(x + dx, y + h - 1, '─', border, bg);
-        }
-        for (int dy = 1; dy < h - 1; dy++)
-        {
-            _terminal.SetCell(x,         y + dy, '│', border, bg);
-            _terminal.SetCell(x + w - 1, y + dy, '│', border, bg);
-        }
     }
 
     private static string Truncate(string s, int max)

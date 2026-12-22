@@ -24,7 +24,7 @@ namespace Cathedral.Game.Management;
 /// <para>Rendered like the trade menu: a centred bordered box, the world visible round it. ESC is the
 /// launcher's (it pauses).</para>
 /// </summary>
-public sealed class CraftingMenuRenderer
+public sealed class CraftingMenuRenderer : BoxMenuRenderer
 {
     private const int BoxW      = 96;
     private const int ColW      = 45;
@@ -32,21 +32,6 @@ public sealed class CraftingMenuRenderer
     private const int RightOff  = 49;
     private const int PageRows  = 14;
 
-    private static readonly Vector4 Outside  = Config.Colors.Transparent;
-    private static readonly Vector4 Bg       = Config.Colors.Black;
-    private static readonly Vector4 Border   = Config.Colors.DarkYellowGrey;
-    private static readonly Vector4 Title    = Config.Colors.BrightYellow;
-    private static readonly Vector4 Label    = Config.Colors.MediumGray60;
-    private static readonly Vector4 Value    = Config.Colors.LightGray75;
-    private static readonly Vector4 Sep      = Config.Colors.DarkGray35;
-    private static readonly Vector4 RowHovBg = Config.Colors.DarkGray20;
-    private static readonly Vector4 BtnFg    = Config.TravelUI.ClearButtonTextColor;
-    private static readonly Vector4 BtnBg    = Config.TravelUI.ClearButtonBackgroundColor;
-    private static readonly Vector4 BtnHovFg = Config.TravelUI.ClearButtonHoverTextColor;
-    private static readonly Vector4 BtnHovBg = Config.TravelUI.ClearButtonHoverBackgroundColor;
-    private static readonly Vector4 OkFg     = Config.TravelUI.TravelButtonTextColor;
-    private static readonly Vector4 OkHovBg  = Config.TravelUI.TravelButtonHoverBackgroundColor;
-    private static readonly Vector4 Disabled = Config.Colors.DarkGray40;
     private static readonly Vector4 Warning  = Config.Colors.OrangeYellow;
 
     // Dark bands. The box is black; these lift a section off it by a shade, each in the menu's own hue:
@@ -65,7 +50,6 @@ public sealed class CraftingMenuRenderer
     private enum Tone { Info, Good, Bad }
     private Tone _tone = Tone.Info;
 
-    private readonly TerminalHUD         _terminal;
     private readonly PartyMember         _member;
     private readonly PointOfInterest     _station;
     private readonly CraftingModusMentis _trade;
@@ -83,20 +67,16 @@ public sealed class CraftingMenuRenderer
     public CraftRoll.Result? LastRoll { get; private set; }
 
     private string _message = string.Empty;
-    private int _hoverX = -1, _hoverY = -1;
     private int _page;
 
     // Geometry, recomputed each Render and reused by hit-testing.
-    private int _boxX, _boxY;
     private int _rowY0 = int.MinValue;
     private int _buttonsRow = int.MinValue, _leaveX0, _leaveX1;
     private int _pagerRow = int.MinValue, _prevX, _nextX;
 
-    public bool IsComplete { get; private set; }
-
     public CraftingMenuRenderer(TerminalHUD terminal, PartyMember member, PointOfInterest station, CraftingModusMentis trade)
+        : base(terminal, BoxW)
     {
-        _terminal = terminal;
         _member   = member;
         _station  = station;
         _trade    = trade;
@@ -329,7 +309,7 @@ public sealed class CraftingMenuRenderer
         Centered(y + 1, Truncate($"{_trade.DisplayName.ToUpperInvariant()}  ·  {_station.DisplayName}", BoxW - 4), Title, TitleBand);
         Centered(y + 2, $"works {Material.Label()} with the {_trade.ToolPrototype?.DisplayName.ToLowerInvariant() ?? "tool"}", Config.Colors.DarkYellowGrey, TitleBand);
         y += 3;
-        Separator(y++);
+        DrawSeparator(y++);
 
         // The panel: what is in hand, and the dice every make rolls with whence they come.
         Band(y, PanelBand); Band(y + 1, PanelBand); Band(y + 2, PanelBand);
@@ -339,7 +319,7 @@ public sealed class CraftingMenuRenderer
         _terminal.Text(px + poolLabel.Length, y, poolValue, Pool > 0 ? Title : Value, PanelBand);
         Centered(y + 1, Truncate($"Dice {Dice}  =  {string.Join("  +  ", Contributions.Select(c => $"{c.Label} {c.Dice}"))}", BoxW - 4), Value, PanelBand);
         y += 3;
-        Separator(y++);
+        DrawSeparator(y++);
 
         // Column heads on their own strip.
         Band(y, HeadBand);
@@ -378,7 +358,7 @@ public sealed class CraftingMenuRenderer
         else { _prevX = _nextX = int.MinValue; }
         y++;
 
-        Separator(y++);
+        DrawSeparator(y++);
         // The news of the last thing done, on a band tinted by how it went.
         var (band, ink) = _message.Length == 0 ? (Bg, Warning)
                         : _tone switch { Tone.Good => (GoodBand, Good), Tone.Bad => (BadBand, Bad), _ => (InfoBand, Config.Colors.LightGray85) };
@@ -426,37 +406,10 @@ public sealed class CraftingMenuRenderer
         _terminal.Text(_boxX + RightOff + ColW - 10, y, "[Make]", can ? (hov ? OkFg : Value) : Disabled, hov ? OkHovBg : bg);
     }
 
-    private void DrawBox(int innerRows)
-    {
-        int h = innerRows + 2;
-        _boxX = Math.Max(0, (_terminal.Width - BoxW) / 2);
-        _boxY = Math.Max(0, (_terminal.Height - h) / 2);
-        _terminal.FillRect(_boxX, _boxY, BoxW, h, ' ', Value, Bg);
-        int x1 = _boxX + BoxW - 1, y1 = _boxY + h - 1;
-        for (int x = _boxX; x <= x1; x++) { _terminal.SetCell(x, _boxY, '─', Border, Bg); _terminal.SetCell(x, y1, '─', Border, Bg); }
-        for (int yy = _boxY; yy <= y1; yy++) { _terminal.SetCell(_boxX, yy, '│', Border, Bg); _terminal.SetCell(x1, yy, '│', Border, Bg); }
-        _terminal.SetCell(_boxX, _boxY, '┌', Border, Bg); _terminal.SetCell(x1, _boxY, '┐', Border, Bg);
-        _terminal.SetCell(_boxX, y1, '└', Border, Bg);    _terminal.SetCell(x1, y1, '┘', Border, Bg);
-    }
-
-    private void Separator(int y)
-    {
-        for (int x = _boxX + 1; x < _boxX + BoxW - 1; x++) _terminal.SetCell(x, y, '─', Sep, Bg);
-        _terminal.SetCell(_boxX, y, '├', Border, Bg);
-        _terminal.SetCell(_boxX + BoxW - 1, y, '┤', Border, Bg);
-    }
-
-    private void Centered(int y, string text, Vector4 fg, Vector4? bg = null)
-    {
-        if (text.Length == 0) return;
-        _terminal.Text(_boxX + (BoxW - text.Length) / 2, y, text, fg, bg ?? Bg);
-    }
+    private void Centered(int y, string text, Vector4 fg, Vector4? bg = null) => CenteredInBox(y, text, fg, bg ?? Bg);
 
     /// <summary>Fills one row inside the frame with <paramref name="bg"/>.</summary>
     private void Band(int y, Vector4 bg) => _terminal.FillRect(_boxX + 1, y, BoxW - 2, 1, ' ', Value, bg);
-
-    private static string Truncate(string s, int max) =>
-        s.Length <= max ? s : (max <= 1 ? s.Substring(0, Math.Max(0, max)) : s.Substring(0, max - 1) + "…");
 
     /// <summary>The menu as text lines, for <c>inspect crafting</c>.</summary>
     public IEnumerable<string> CliLines()

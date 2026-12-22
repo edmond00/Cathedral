@@ -58,7 +58,8 @@ namespace Cathedral.Game
         }
 
         public bool IsOverBox(int cellX, int cellY)
-            => cellX >= _boxX && cellX < _boxX + _boxW
+            => _painted
+            && cellX >= _boxX && cellX < _boxX + _boxW
             && cellY >= _boxY && cellY < _boxY + _boxH;
 
         public bool IsOverTravelButton(int cellX, int cellY)

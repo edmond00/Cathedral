@@ -85,8 +85,8 @@ public partial class NarrativeController
     }
 
     /// <summary>
-    /// Called by the game controller when a fight ends. A victory leaves a body — and, for a human,
-    /// their belongings — where every enemy fell, and takes the dead out of play for good; a flight
+    /// Called by the game controller when a fight ends. Every enemy who fell leaves a body — and,
+    /// for a human, their belongings — and is out of play for good, however the fight ended; a flight
     /// leaves every enemy still standing counting those who fled as enemies.
     /// </summary>
     public void OnFightCompleted(Fight.FightAdapterResult result, NpcEntity npc, IReadOnlyList<NpcEntity>? allEnemyNpcs = null)
@@ -94,22 +94,22 @@ public partial class NarrativeController
         Console.WriteLine($"NarrativeController: fight ended {result} against {npc.DisplayName}");
         var enemies = allEnemyNpcs ?? new List<NpcEntity> { npc };
 
-        if (result == Fight.FightAdapterResult.Victory)
+        // The fallen are dead whoever won: one cut down before the party ran leaves a body too, and
+        // must not be found alive on the next visit.
+        foreach (var enemy in enemies.Where(e => !e.IsAlive))
         {
-            foreach (var enemy in enemies.Where(e => !e.IsAlive))
-            {
-                // Each body queues itself on the scene as it is added; the trees take them in when
-                // the narration resumes (NoticeCorpses), and one is looked at for nothing.
-                foreach (var remains in enemy.GenerateCorpse())
-                    _scene.AddPointOfInterestToArea(_pov.Where, remains);
-                // Out of play for good — the same door the slay verb and the two recruit routes use,
-                // so a place does not stand its dead back up on the next visit. An enemy with no
-                // SceneNpc (a --start-fight creature) was never in the scene and needs no removal.
-                if (_scene.Npcs.FirstOrDefault(n => ReferenceEquals(n.Entity, enemy)) is { } fallen)
-                    _scene.RemoveNpcFromPlay(fallen);
-            }
+            // Each body queues itself on the scene as it is added; the trees take them in when
+            // the narration resumes (NoticeCorpses), and one is looked at for nothing.
+            foreach (var remains in enemy.GenerateCorpse())
+                _scene.AddPointOfInterestToArea(_pov.Where, remains);
+            // Out of play for good — the same door the slay verb and the two recruit routes use,
+            // so a place does not stand its dead back up on the next visit. An enemy with no
+            // SceneNpc (a --start-fight creature) was never in the scene and needs no removal.
+            if (_scene.Npcs.FirstOrDefault(n => ReferenceEquals(n.Entity, enemy)) is { } fallen)
+                _scene.RemoveNpcFromPlay(fallen);
         }
-        else if (result == Fight.FightAdapterResult.Runaway)
+
+        if (result == Fight.FightAdapterResult.Runaway)
         {
             var fled = _minds.Values.Where(m => m.Pov.Where.Id == _pov.Where.Id).Select(m => m.Member.AffinityKey).ToList();
             foreach (var enemy in enemies.Where(e => e.IsAlive))
