@@ -94,31 +94,6 @@ public class OutcomeNarrator
         }
     }
 
-    // ── Dual outcome pre-generation (for humor dice modifiers) ─────────────────
-    // Both success and failure narration are generated up-front during the dice animation so the
-    // player can flip the result via humor modifiers with no further loading. Each branch is
-    // generated on a clean copy of the narrator slot history (snapshot/restore) so they don't
-    // pollute each other; CommitNarrationHistory keeps only the chosen branch's turns.
-    private int _pendingNarratorSlot = -1;
-    private List<object>? _pendingSuccessHistory;
-    private List<object>? _pendingFailureHistory;
-
-    /// <summary>
-    /// After the final outcome is chosen, keep only that branch's narration turns in the slot's
-    /// conversation history (discarding the speculative other branch). No-op if no dual generation
-    /// is pending.
-    /// </summary>
-    public void CommitNarrationHistory(bool success)
-    {
-        if (_pendingNarratorSlot < 0) return;
-        var instance = _llmManager.GetInstance(_pendingNarratorSlot);
-        var chosen = success ? _pendingSuccessHistory : _pendingFailureHistory;
-        if (instance != null && chosen != null) instance.RestoreHistory(chosen);
-        _pendingNarratorSlot = -1;
-        _pendingSuccessHistory = null;
-        _pendingFailureHistory = null;
-    }
-
     /// <summary>
     /// Narrates why an action failed plausibility checks, in the action Modus Mentis's voice.
     /// </summary>

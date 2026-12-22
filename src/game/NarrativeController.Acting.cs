@@ -520,7 +520,7 @@ public partial class NarrativeController
             var verbReports = GatherVerbReports(eval.Action.PreselectedOutcome, succeeded, eval.Action.CombinedItem);
             var result = await _actionExecutor.PrepareSingleOutcomeAsync(eval, succeeded, verbReports, part.Sink, CancellationToken.None);
             _loading = null;
-            part.AttachCommit(() => CommitOutcomeResult(act, result, deferredCommit: true));
+            part.AttachCommit(() => CommitOutcomeResult(act, result));
             part.MarkComplete();
 
             // The emotional coda. Resolved from the reports that are about to be applied rather than
@@ -631,7 +631,7 @@ public partial class NarrativeController
     /// crafting menu, the next memory. <paramref name="deferredCommit"/> also settles what only the
     /// rolled path produced, the speculative branch's narration history.
     /// </summary>
-    private void CommitOutcomeResult(ThoughtNode actNode, ActionExecutionResult result, bool deferredCommit)
+    private void CommitOutcomeResult(ThoughtNode actNode, ActionExecutionResult result)
     {
         Console.WriteLine($"NarrativeController: committing {(result.Succeeded ? "SUCCESS" : "FAILURE")}");
         var owner = Mind;
@@ -654,9 +654,6 @@ public partial class NarrativeController
             foreach (var chained in action.GetModusMentisChain())
                 if (ModusMentisPracticeOutcome.For(_active, chained) is { } practice)
                     reports.Add(practice);
-
-        // Only the chosen branch's narration stays in the narrator's history.
-        if (deferredCommit) _actionExecutor.OutcomeNarrator.CommitNarrationHistory(result.Succeeded);
 
         // The recorder sees a successful verb before its reports apply: a gathering routine is
         // learned off the source while the item is still on it, from where the member stood to take it.

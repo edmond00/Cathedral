@@ -63,6 +63,11 @@ public sealed class NameFakingRegistry
     private sealed record Entry(string Real, string False, bool Male);
 
     private readonly List<Entry> _entries = new();
+
+    // One compiled substitution per name and direction, longest source first, so a multi-word name is
+    // replaced before its first token would be. Built once: every generated text goes through these.
+    private List<(Regex From, string To)> _toFalse = new();
+    private List<(Regex From, string To)> _toReal = new();
     private readonly Random _rng;
 
     public NameFakingRegistry(int? seed = null)
@@ -97,6 +102,9 @@ public sealed class NameFakingRegistry
 
             _entries.Add(new Entry(real.Trim(), chosen, male));
         }
+
+        _toFalse = Substitutions(_entries.Select(e => (e.Real, e.False)));
+        _toReal  = Substitutions(_entries.Select(e => (e.False, e.Real)));
     }
 
     /// <summary>The false name for a real display name, or null when the character is not registered.</summary>
@@ -104,22 +112,21 @@ public sealed class NameFakingRegistry
         _entries.FirstOrDefault(e => string.Equals(e.Real, real, StringComparison.OrdinalIgnoreCase))?.False;
 
     /// <summary>Real → false: apply to any text handed to the LLM.</summary>
-    public string ToFalse(string text) => Replace(text, fromReal: true);
+    public string ToFalse(string text) => Replace(text, _toFalse);
 
     /// <summary>False → real: apply to every generated text before it is shown.</summary>
-    public string ToReal(string text) => Replace(text, fromReal: false);
+    public string ToReal(string text) => Replace(text, _toReal);
 
-    private string Replace(string text, bool fromReal)
+    private static List<(Regex, string)> Substitutions(IEnumerable<(string From, string To)> pairs) =>
+        pairs.OrderByDescending(p => p.From.Length)
+             .Select(p => (new Regex($@"\b{Regex.Escape(p.From)}\b", RegexOptions.IgnoreCase | RegexOptions.Compiled),
+                           p.To.Replace("$", "$$")))
+             .ToList();
+
+    private static string Replace(string text, List<(Regex From, string To)> substitutions)
     {
         if (string.IsNullOrEmpty(text)) return text ?? "";
-        // Longest source first so a multi-word real name is replaced before its first token would be.
-        foreach (var e in _entries.OrderByDescending(e => (fromReal ? e.Real : e.False).Length))
-        {
-            string from = fromReal ? e.Real : e.False;
-            string to   = fromReal ? e.False : e.Real;
-            if (from.Length == 0) continue;
-            text = Regex.Replace(text, $@"\b{Regex.Escape(from)}\b", to.Replace("$", "$$"), RegexOptions.IgnoreCase);
-        }
+        foreach (var (from, to) in substitutions) text = from.Replace(text, to);
         return text;
     }
 }

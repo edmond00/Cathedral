@@ -41,7 +41,7 @@ public class NegativeAffinityDialogueRule : IActionRule
         {
             if (ToleratedByEnemies.Contains(verbId)) return ActionRuleResult.Pass();
             return ActionRuleResult.Fail(
-                $"{Cathedral.Game.Npc.NpcLabelResolver.ShortLabelCapitalized(npc, ctx.Actor)} is hostile and will not listen to you.");
+                $"{Cathedral.Game.Npc.NpcLabelResolver.ShortLabelCapitalized(npc, ctx.Actor)} is hostile and will not listen to me.");
         }
 
         // ── AnnoyingAcquaintance: only reconcile is allowed ───────────────────
@@ -50,7 +50,7 @@ public class NegativeAffinityDialogueRule : IActionRule
         {
             if (verbId == "reconcile") return ActionRuleResult.Pass();
             return ActionRuleResult.Fail(
-                $"{npc.DisplayName} finds you insufferable and refuses to engage with you.");
+                $"{Cathedral.Game.Npc.NpcLabelResolver.ShortLabelCapitalized(npc, ctx.Actor)} finds me insufferable and refuses to engage with me.");
         }
 
         return ActionRuleResult.Pass();

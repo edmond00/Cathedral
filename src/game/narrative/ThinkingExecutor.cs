@@ -20,7 +20,6 @@ public class ThinkingExecutor
 
     public ThinkingExecutor(
         LlamaServerManager llmManager,
-        ThinkingPromptConstructor promptConstructor,
         ModusMentisSlotManager slotManager)
     {
         _llmManager = llmManager;

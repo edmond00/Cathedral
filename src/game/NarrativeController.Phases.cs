@@ -510,7 +510,7 @@ public partial class NarrativeController
             };
 
             _loading = null;
-            part.AttachCommit(() => CommitOutcomeResult(actNode, result, deferredCommit: false));
+            part.AttachCommit(() => CommitOutcomeResult(actNode, result));
             part.MarkComplete();
             _previewSession.EndProduction();
         }

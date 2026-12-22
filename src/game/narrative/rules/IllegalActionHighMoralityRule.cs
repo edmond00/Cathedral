@@ -24,6 +24,6 @@ public class IllegalActionHighMoralityRule : IActionRule
         if (mm == null || mm.MoralLevel != MoralLevel.High) return ActionRuleResult.Pass();
 
         return ActionRuleResult.Fail(
-            $"Your {mm.DisplayName} recoils at the idea — this goes against every principle it holds.");
+            $"My {mm.DisplayName} recoils at the idea — this goes against every principle it holds.");
     }
 }

@@ -26,6 +26,8 @@ public sealed class Chronicler : IDisposable
     private readonly CancellationTokenSource _stop = new();
     private int _slot = -1;
     private Task<(int Group, string? Text)>? _job;
+    /// <summary>The journal the job was taken from. The chronicler outlives a run, its jobs must not.</summary>
+    private Journal? _jobJournal;
 
     public Chronicler(Func<LlamaServerManager?> llm, Func<Protagonist?> protagonist)
     {
@@ -48,7 +50,8 @@ public sealed class Chronicler : IDisposable
             if (!_job.IsCompleted) return;
             var job = _job;
             _job = null;
-            if (job.IsCompletedSuccessfully && job.Result.Text is { Length: > 0 } text
+            if (ReferenceEquals(journal, _jobJournal)
+                && job.IsCompletedSuccessfully && job.Result.Text is { Length: > 0 } text
                 && journal.GroupEntries(job.Result.Group).Any(e => e.State == JournalEntryState.Pending))
                 journal.Write(job.Result.Group, text);
             // A null or failed job leaves its group pending: it is taken up again from the start.
@@ -71,6 +74,7 @@ public sealed class Chronicler : IDisposable
         var config = ChroniclerPrompt.Shipped;
         string message = ChroniclerPrompt.UserMessage(entries, config, memory);
         int tokens = ChroniclerPrompt.TokensFor(entries, config);
+        _jobJournal = journal;
         _job = Task.Run(() => Write(llm, group, message, tokens, config));
     }
 
@@ -87,7 +91,7 @@ public sealed class Chronicler : IDisposable
         catch (Exception ex)
         {
             Console.Error.WriteLine($"Chronicler: group {group} not written ({ex.GetType().Name}: {ex.Message}); it stays queued.");
-            await Task.Delay(TimeSpan.FromSeconds(30));   // a failing server is not hammered
+            try { await Task.Delay(TimeSpan.FromSeconds(30), _stop.Token); } catch (OperationCanceledException) { }   // a failing server is not hammered
             return (group, null);
         }
     }

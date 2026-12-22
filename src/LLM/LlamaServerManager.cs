@@ -16,7 +16,8 @@ public class LlamaServerManager : IDisposable
     private readonly string _baseUrl;
     private Process? _llamaProcess;
     private StreamWriter? _logWriter;
-    private readonly Dictionary<int, LlamaInstance> _instances = new();
+    // Concurrent: the chronicler's task and the foreground requests all look slots up here.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<int, LlamaInstance> _instances = new();
     private readonly object _slotLock = new();
     private int _nextSlotId = 0;
     private bool _isServerReady = false;
@@ -49,6 +50,12 @@ public class LlamaServerManager : IDisposable
     public event EventHandler<LoadingProgressEventArgs>? LoadingProgressUpdated;
     
     public bool IsServerReady => _isServerReady;
+
+    /// <summary>
+    /// Whether <see cref="StartServerAsync"/> has ended, in success or failure. <see cref="ServerReady"/>
+    /// is raised once: whoever subscribes late must check this, or wait for an event already gone by.
+    /// </summary>
+    public bool HasFinishedStarting { get; private set; }
     /// <summary>Current model loading progress from 0.0 to 1.0. Reaches 1.0 only when fully ready.</summary>
     public float LoadingProgress => _loadingProgress;
     /// <summary>Human-readable description of the current loading stage.</summary>
@@ -480,9 +487,10 @@ public class LlamaServerManager : IDisposable
 
     /// <summary>
     /// A background generation: waits for foreground to go quiet, then streams one completion on
-    /// <paramref name="slotId"/>. Returns the text, or <b>null</b> when it was preempted, stopped or
-    /// failed — never a partial reply. The instance is reset afterwards either way, so a background
-    /// slot carries no history between jobs.
+    /// <paramref name="slotId"/>. Returns the text, or <b>null</b> when it was preempted, stopped or cut
+    /// short — never a partial reply. A request that <i>fails</i> throws, so the caller can wait before
+    /// asking a broken server again. The instance is reset afterwards either way, so a background slot
+    /// carries no history between jobs.
     /// </summary>
     public async Task<string?> GenerateBackgroundAsync(int slotId, string userMessage, int maxTokens,
                                                        CancellationToken stop)
@@ -609,6 +617,7 @@ public class LlamaServerManager : IDisposable
         catch (Exception ex)
         {
             FinishTrace(trace, $"FAILED {ex.GetType().Name}: {ex.Message}");
+            throw;
         }
         finally
         {
@@ -846,11 +855,8 @@ public class LlamaServerManager : IDisposable
 
         // Register cleanup handlers
         AppDomain.CurrentDomain.ProcessExit += (s, e) => StopServer();
-        Console.CancelKeyPress += (s, e) =>
-        {
-            e.Cancel = true;
-            StopServer();
-        };
+        // Ctrl+C still ends the game: cancelling it here would leave it running with a dead server.
+        Console.CancelKeyPress += (s, e) => StopServer();
     }
     
     /// <summary>
@@ -882,7 +888,7 @@ public class LlamaServerManager : IDisposable
                     Console.WriteLine($"LLM logs will be saved to: {_sessionLogDir}");
                 
                 LoadingProgressUpdated?.Invoke(this, new LoadingProgressEventArgs(1.0f, "Model loaded!", 0));
-                ServerReady?.Invoke(this, new ServerStatusEventArgs(true, "Server already running"));
+                AnnounceStarted(new ServerStatusEventArgs(true, "Server already running"));
                 onServerReady?.Invoke(true);
                 
                 // Log to LLM logger if available
@@ -954,12 +960,12 @@ public class LlamaServerManager : IDisposable
             var message = isReady ? "Server started successfully" : "Server failed to start";
             var duration = (DateTime.Now - startTime).TotalSeconds;
             
-            Console.WriteLine(isReady ? "✁ELlama server and model loaded successfully." : "✁EFailed to start Llama server.");
+            Console.WriteLine(isReady ? "✓ Llama server and model loaded successfully." : "✓ Failed to start Llama server.");
             
             // Log result
             try { LLMLogger.LogServerInitResult(isReady, message, duration); } catch { }
             
-            ServerReady?.Invoke(this, new ServerStatusEventArgs(isReady, message));
+            AnnounceStarted(new ServerStatusEventArgs(isReady, message));
             onServerReady?.Invoke(isReady);
         }
         catch (Exception ex)
@@ -971,11 +977,17 @@ public class LlamaServerManager : IDisposable
             // Log error
             try { LLMLogger.LogServerInitResult(false, errorMsg, duration); } catch { }
             
-            ServerReady?.Invoke(this, new ServerStatusEventArgs(false, errorMsg));
+            AnnounceStarted(new ServerStatusEventArgs(false, errorMsg));
             onServerReady?.Invoke(false);
         }
     }
     
+    private void AnnounceStarted(ServerStatusEventArgs status)
+    {
+        HasFinishedStarting = true;   // before the event: see the property
+        ServerReady?.Invoke(this, status);
+    }
+
     /// <summary>
     /// Creates a new LLM instance with the given system prompt.
     /// <para>
@@ -1033,7 +1045,7 @@ public class LlamaServerManager : IDisposable
         try
         {
             await PreCacheSystemPromptAsync(instance);
-            Console.WriteLine($"✁ECreated instance {slotId} with system prompt cached.");
+            Console.WriteLine($"✓ Created instance {slotId} with system prompt cached.");
             
             // Log successful creation with system prompt - extract role from system prompt
             var role = ExtractRoleFromSystemPrompt(systemPrompt);
@@ -1066,82 +1078,19 @@ public class LlamaServerManager : IDisposable
     {
         if (Cathedral.Game.PlaygroundMode.IsActive)
             return string.Empty;
-        return (await SendOneShotAsync(slotId, userMessage, gbnfGrammar, maxTokens, skipReset, topLogprobs: 0)).Text;
-    }
 
-    private async Task<(string Text, List<(string Token, double LogProb)> Top)> SendOneShotAsync(
-        int slotId, string userMessage, string? gbnfGrammar, int maxTokens, bool skipReset, int topLogprobs,
-        double? temperature = null)
-    {
-
-        if (!_instances.TryGetValue(slotId, out var instance))
-            throw new ArgumentException($"Instance with slot ID {slotId} not found.");
-
-        if (instance.IsActive)
-            throw new InvalidOperationException($"Instance {slotId} is currently processing another request.");
-
-        instance.IsActive = true;
-        instance.AddUserMessage(userMessage);
-        instance.RequestCount++;
-
+        var instance = ClaimInstance(slotId, userMessage);
         var trace = StartTrace(slotId, streaming: false, maxTokens);
         using var foreground = EnterForeground(trace);
         var startTime = DateTime.Now;
-        var timestamp = startTime.ToString("HH-mm-ss-fff");
-
-        string? requestLogDir = null;
-        if (_sessionLogDir != null)
-        {
-            try
-            {
-                requestLogDir = Path.Combine(_sessionLogDir, $"slot_{slotId}", $"request_{instance.RequestCount:D3}_{timestamp}");
-                Directory.CreateDirectory(requestLogDir);
-                await File.WriteAllTextAsync(Path.Combine(requestLogDir, "user_message.txt"), userMessage);
-            }
-            catch (Exception ex)
-            {
-                // Clearing this switches off every later write in the request too — they are all
-                // guarded by it — so one failure cannot leave half a request logged.
-                requestLogDir = null;
-                NoteLoggingFailure("cannot write a request log", ex);
-            }
-        }
+        string? requestLogDir = await OpenRequestLogAsync(instance, userMessage, startTime);
 
         try
         {
             await EnsureContextFitsAsync(instance, maxTokens);
 
-            var requestData = new Dictionary<string, object>
-            {
-                ["model"] = "local",
-                ["messages"] = instance.GetMessages(),
-                ["max_tokens"] = maxTokens,
-                ["stream"] = false,
-                ["cache_prompt"] = true,
-                ["slot_id"] = slotId,
-                ["top_k"] = Config.LLM.TopK,
-                ["temperature"] = temperature ?? Config.LLM.Temperature,
-                ["top_p"] = Config.LLM.TopP,
-            };
-            AddRequestSeed(requestData);
-            if (topLogprobs > 0)
-            {
-                requestData["logprobs"] = true;
-                requestData["top_logprobs"] = topLogprobs;
-            }
-
-            // No grammar → unconstrained free-text generation. llama.cpp treats
-            // an empty grammar as constraining to the empty string, so omit the key entirely.
-            if (!string.IsNullOrEmpty(gbnfGrammar))
-                requestData["grammar"] = gbnfGrammar;
-
-            if (requestLogDir != null)
-            {
-                var messagesArray = (object[])requestData["messages"];
-                var contextJson = JsonSerializer.Serialize(messagesArray, new JsonSerializerOptions { WriteIndented = true });
-                await File.WriteAllTextAsync(Path.Combine(requestLogDir, "full_context.json"), contextJson);
-                await File.WriteAllTextAsync(Path.Combine(requestLogDir, "gbnf_constraints.txt"), gbnfGrammar ?? "(none — free text)");
-            }
+            var requestData = BuildRequest(instance, maxTokens, gbnfGrammar, stream: false);
+            await LogRequestContextAsync(requestLogDir, requestData, gbnfGrammar);
 
             // Retried only for a connection that was dead on arrival; see IsDeadOnArrival. The
             // status check below is deliberately OUTSIDE the loop, so a server that answers with an
@@ -1179,42 +1128,17 @@ public class LlamaServerManager : IDisposable
 
             generated = generated.Trim();
 
-            var top = new List<(string Token, double LogProb)>();
-            if (topLogprobs > 0 && root.TryGetProperty("choices", out var lpChoices) && lpChoices.GetArrayLength() > 0 &&
-                lpChoices[0].TryGetProperty("logprobs", out var lp) && lp.ValueKind == JsonValueKind.Object &&
-                lp.TryGetProperty("content", out var lpContent) && lpContent.GetArrayLength() > 0 &&
-                lpContent[0].TryGetProperty("top_logprobs", out var topEl))
-            {
-                foreach (var e in topEl.EnumerateArray())
-                    if (e.TryGetProperty("token", out var tk) && e.TryGetProperty("logprob", out var lv) && tk.GetString() is { } tok)
-                        top.Add((tok, lv.GetDouble()));
-            }
-
             if (requestLogDir != null)
             {
-                await File.WriteAllTextAsync(Path.Combine(requestLogDir, "llm_response.txt"), generated);
-                if (top.Count > 0)
-                    await File.WriteAllTextAsync(Path.Combine(requestLogDir, "top_logprobs.txt"),
-                        string.Join("\n", top.Select(t => $"{JsonSerializer.Serialize(t.Token)}\t{t.LogProb.ToString("F4", System.Globalization.CultureInfo.InvariantCulture)}")));
-                var endTime = DateTime.Now;
-                var timingText = $"Duration: {(endTime - startTime).TotalMilliseconds:F0}ms";
-                await File.WriteAllTextAsync(Path.Combine(requestLogDir, "timing.txt"), timingText);
-
-                if (root.TryGetProperty("usage", out var usageEl))
-                {
-                    int pt = usageEl.TryGetProperty("prompt_tokens", out var ptEl) ? ptEl.GetInt32() : 0;
-                    int ct = usageEl.TryGetProperty("completion_tokens", out var ctEl) ? ctEl.GetInt32() : 0;
-                    int slotCtx = _contextSize;
-                    double fillPct = slotCtx > 0 ? pt * 100.0 / slotCtx : 0;
-                    var ctxText = $"Prompt Tokens:     {pt}\nCompletion Tokens: {ct}\nContext Size:      {slotCtx} (slot)\nContext Fill:      {fillPct.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}%\n";
-                    await File.WriteAllTextAsync(Path.Combine(requestLogDir, "context_usage.txt"), ctxText);
-                }
+                int promptTokens = 0, completionTokens = 0;
+                if (root.TryGetProperty("usage", out var usage)) ReadUsage(usage, ref promptTokens, ref completionTokens);
+                await LogReplyAsync(requestLogDir, instance, generated, startTime, promptTokens, completionTokens);
             }
 
             instance.AddAssistantResponse(generated);
             trace.ReplyChars = generated.Length;
             FinishTrace(trace, "ok");
-            return (generated, top);
+            return generated;
         }
         catch (Exception ex)
         {
@@ -1229,6 +1153,102 @@ public class LlamaServerManager : IDisposable
         }
     }
 
+    /// <summary>Takes a slot for one request: records the message and marks the instance busy.</summary>
+    private LlamaInstance ClaimInstance(int slotId, string userMessage)
+    {
+        if (!_instances.TryGetValue(slotId, out var instance))
+            throw new ArgumentException($"Instance with slot ID {slotId} not found.");
+        if (instance.IsActive)
+            throw new InvalidOperationException($"Instance {slotId} is currently processing another request.");
+
+        instance.IsActive = true;
+        instance.AddUserMessage(userMessage);
+        instance.RequestCount++;
+        return instance;
+    }
+
+    /// <summary>The body both foreground request paths send.</summary>
+    private static Dictionary<string, object> BuildRequest(LlamaInstance instance, int maxTokens,
+                                                           string? gbnfGrammar, bool stream)
+    {
+        var requestData = new Dictionary<string, object>
+        {
+            ["model"] = "local",
+            ["messages"] = instance.GetMessages(),
+            ["max_tokens"] = maxTokens,
+            ["stream"] = stream,
+            ["cache_prompt"] = true,
+            ["top_k"] = Config.LLM.TopK,
+            ["temperature"] = Config.LLM.Temperature,
+            ["top_p"] = Config.LLM.TopP,
+        };
+        AddRequestSeed(requestData);
+
+        // No grammar → unconstrained free-text generation. llama.cpp treats an empty grammar as
+        // constraining to the empty string, so omit the key entirely.
+        if (!string.IsNullOrEmpty(gbnfGrammar))
+            requestData["grammar"] = gbnfGrammar;
+        return requestData;
+    }
+
+    /// <summary>
+    /// Opens the log folder of one request. Null when logging is off or the folder cannot be written,
+    /// which switches off every later write of the same request, so none is ever half logged.
+    /// </summary>
+    private async Task<string?> OpenRequestLogAsync(LlamaInstance instance, string userMessage, DateTime startTime)
+    {
+        if (_sessionLogDir == null) return null;
+        try
+        {
+            var dir = Path.Combine(_sessionLogDir, $"slot_{instance.SlotId}",
+                                   $"request_{instance.RequestCount:D3}_{startTime:HH-mm-ss-fff}");
+            Directory.CreateDirectory(dir);
+            await File.WriteAllTextAsync(Path.Combine(dir, "user_message.txt"), userMessage);
+            return dir;
+        }
+        catch (Exception ex)
+        {
+            NoteLoggingFailure("cannot write a request log", ex);
+            return null;
+        }
+    }
+
+    private static readonly JsonSerializerOptions _indentedJson = new() { WriteIndented = true };
+
+    private static async Task LogRequestContextAsync(string? dir, Dictionary<string, object> requestData, string? gbnfGrammar)
+    {
+        if (dir == null) return;
+        await File.WriteAllTextAsync(Path.Combine(dir, "full_context.json"),
+                                     JsonSerializer.Serialize(requestData["messages"], _indentedJson));
+        await File.WriteAllTextAsync(Path.Combine(dir, "gbnf_constraints.txt"), gbnfGrammar ?? "(none — free text)");
+    }
+
+    /// <summary>
+    /// Logs one reply, its duration and how full the context was. A server that reports no usage
+    /// leaves <paramref name="promptTokens"/> at 0 and our own estimate is written, marked as one.
+    /// </summary>
+    private async Task LogReplyAsync(string dir, LlamaInstance instance, string reply, DateTime startTime,
+                                     int promptTokens, int completionTokens)
+    {
+        await File.WriteAllTextAsync(Path.Combine(dir, "llm_response.txt"), reply);
+        await File.WriteAllTextAsync(Path.Combine(dir, "timing.txt"),
+                                     $"Duration: {(DateTime.Now - startTime).TotalMilliseconds:F0}ms");
+
+        bool isEstimate = promptTokens == 0;
+        if (isEstimate) promptTokens = instance.EstimateConversationTokens();
+        double fillPct = _contextSize > 0 ? promptTokens * 100.0 / _contextSize : 0;
+        await File.WriteAllTextAsync(Path.Combine(dir, "context_usage.txt"),
+            $"Prompt Tokens:     {promptTokens}{(isEstimate ? " (estimated)" : "")}\n" +
+            $"Completion Tokens: {completionTokens}\nContext Size:      {_contextSize} (slot)\n" +
+            $"Context Fill:      {fillPct.ToString("F1", CultureInfo.InvariantCulture)}%\n");
+    }
+
+    private static void ReadUsage(JsonElement usage, ref int promptTokens, ref int completionTokens)
+    {
+        if (usage.TryGetProperty("prompt_tokens", out var prompt)) promptTokens = prompt.GetInt32();
+        if (usage.TryGetProperty("completion_tokens", out var completion)) completionTokens = completion.GetInt32();
+    }
+
     /// <summary>
     /// Streaming twin of <see cref="GenerateConstrainedStringAsync"/>: same constrained (GBNF) request,
     /// but sent with <c>stream=true</c> so each token delta is delivered to <paramref name="onTokenStreamed"/>
@@ -1237,9 +1257,8 @@ public class LlamaServerManager : IDisposable
     ///
     /// Used by <see cref="Cathedral.Game.Narrative.PersonaRewriter"/> to drive the live generation preview.
     /// Kept separate from the one-shot method so the constrained-choice paths stay non-streaming.
-    /// Unlike the (unused) <see cref="ContinueRequestAsync"/>, this reads the response with
-    /// <see cref="HttpCompletionOption.ResponseHeadersRead"/> so tokens surface in real time rather than
-    /// after the whole body has buffered.
+    /// Reads the response with <see cref="HttpCompletionOption.ResponseHeadersRead"/> so tokens surface
+    /// in real time rather than after the whole body has buffered.
     /// </summary>
     public async Task<string> GenerateConstrainedStringStreamingAsync(
         int slotId,
@@ -1252,69 +1271,18 @@ public class LlamaServerManager : IDisposable
         if (Cathedral.Game.PlaygroundMode.IsActive)
             return string.Empty;
 
-        if (!_instances.TryGetValue(slotId, out var instance))
-            throw new ArgumentException($"Instance with slot ID {slotId} not found.");
-
-        if (instance.IsActive)
-            throw new InvalidOperationException($"Instance {slotId} is currently processing another request.");
-
-        instance.IsActive = true;
-        instance.AddUserMessage(userMessage);
-        instance.RequestCount++;
-
+        var instance = ClaimInstance(slotId, userMessage);
         var trace = StartTrace(slotId, streaming: true, maxTokens);
         using var foreground = EnterForeground(trace);
         var startTime = DateTime.Now;
-        var timestamp = startTime.ToString("HH-mm-ss-fff");
-
-        string? requestLogDir = null;
-        if (_sessionLogDir != null)
-        {
-            try
-            {
-                requestLogDir = Path.Combine(_sessionLogDir, $"slot_{slotId}", $"request_{instance.RequestCount:D3}_{timestamp}");
-                Directory.CreateDirectory(requestLogDir);
-                await File.WriteAllTextAsync(Path.Combine(requestLogDir, "user_message.txt"), userMessage);
-            }
-            catch (Exception ex)
-            {
-                // Clearing this switches off every later write in the request too — they are all
-                // guarded by it — so one failure cannot leave half a request logged.
-                requestLogDir = null;
-                NoteLoggingFailure("cannot write a request log", ex);
-            }
-        }
+        string? requestLogDir = await OpenRequestLogAsync(instance, userMessage, startTime);
 
         try
         {
             await EnsureContextFitsAsync(instance, maxTokens);
 
-            var requestData = new Dictionary<string, object>
-            {
-                ["model"] = "local",
-                ["messages"] = instance.GetMessages(),
-                ["max_tokens"] = maxTokens,
-                ["stream"] = true,
-                ["cache_prompt"] = true,
-                ["slot_id"] = slotId,
-                ["top_k"] = Config.LLM.TopK,
-                ["temperature"] = Config.LLM.Temperature,
-                ["top_p"] = Config.LLM.TopP,
-            };
-            AddRequestSeed(requestData);
-
-            // No grammar → unconstrained free-text generation. llama.cpp treats an empty grammar as
-            // constraining to the empty string, so omit the key entirely (mirrors the one-shot variant).
-            if (!string.IsNullOrEmpty(gbnfGrammar))
-                requestData["grammar"] = gbnfGrammar;
-
-            if (requestLogDir != null)
-            {
-                var messagesArray = (object[])requestData["messages"];
-                var contextJson = JsonSerializer.Serialize(messagesArray, new JsonSerializerOptions { WriteIndented = true });
-                await File.WriteAllTextAsync(Path.Combine(requestLogDir, "full_context.json"), contextJson);
-                await File.WriteAllTextAsync(Path.Combine(requestLogDir, "gbnf_constraints.txt"), gbnfGrammar ?? "(none — free text)");
-            }
+            var requestData = BuildRequest(instance, maxTokens, gbnfGrammar, stream: true);
+            await LogRequestContextAsync(requestLogDir, requestData, gbnfGrammar);
 
             // Stream: read response headers first so token deltas surface as they arrive.
             //
@@ -1418,10 +1386,7 @@ public class LlamaServerManager : IDisposable
                             ReadServerTimings(root, trace);
 
                             if (root.TryGetProperty("usage", out var usageEl))
-                            {
-                                if (usageEl.TryGetProperty("prompt_tokens", out var ptEl)) promptTokens = ptEl.GetInt32();
-                                if (usageEl.TryGetProperty("completion_tokens", out var ctEl)) completionTokens = ctEl.GetInt32();
-                            }
+                                ReadUsage(usageEl, ref promptTokens, ref completionTokens);
 
                             if (root.TryGetProperty("choices", out var choices) && choices.GetArrayLength() > 0)
                             {
@@ -1460,18 +1425,7 @@ public class LlamaServerManager : IDisposable
             var generated = sb.ToString().Trim();
 
             if (requestLogDir != null)
-            {
-                await File.WriteAllTextAsync(Path.Combine(requestLogDir, "llm_response.txt"), generated);
-                var timingText = $"Duration: {(DateTime.Now - startTime).TotalMilliseconds:F0}ms (streaming)";
-                await File.WriteAllTextAsync(Path.Combine(requestLogDir, "timing.txt"), timingText);
-
-                int reportedPrompt = promptTokens > 0 ? promptTokens : instance.EstimateConversationTokens();
-                bool isEstimate = promptTokens == 0;
-                int slotCtx = _contextSize;
-                double fillPct = slotCtx > 0 ? reportedPrompt * 100.0 / slotCtx : 0;
-                var ctxText = $"Prompt Tokens:     {reportedPrompt}{(isEstimate ? " (estimated)" : "")}\nCompletion Tokens: {completionTokens}\nContext Size:      {slotCtx} (slot)\nContext Fill:      {fillPct.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}%\n";
-                await File.WriteAllTextAsync(Path.Combine(requestLogDir, "context_usage.txt"), ctxText);
-            }
+                await LogReplyAsync(requestLogDir, instance, generated, startTime, promptTokens, completionTokens);
 
             instance.AddAssistantResponse(generated);
             trace.ReplyChars = generated.Length;
@@ -1534,7 +1488,7 @@ public class LlamaServerManager : IDisposable
         }
         
         instance.Reset();
-        Console.WriteLine($"✁EReset instance {slotId}.");
+        Console.WriteLine($"✓ Reset instance {slotId}.");
 
         // Write a marker file so the LLM monitor can show a visible cache-reset separator.
         if (_sessionLogDir != null)
@@ -1651,12 +1605,6 @@ public class LlamaServerManager : IDisposable
         StopServer();
         _httpClient?.Dispose();
         
-        // Cancel all active requests
-        foreach (var instance in _instances.Values)
-        {
-            instance.CurrentRequestCancellation?.Cancel();
-        }
-        
         _disposed = true;
         GC.SuppressFinalize(this);
     }
@@ -1729,7 +1677,9 @@ public class LlamaServerManager : IDisposable
             if (backend != null)
             {
                 LogWarning($"The {backend.Name} backend failed to serve the model. Falling back to CPU.");
-                UserSettings.LlmDevice = LlamaComputeDevice.Cpu;
+                // Recorded as what the probe found, not as the player's own choice: under a forced CPU
+                // the re-detect button would measure a GPU and then never use it.
+                UserSettings.LlmDevice = LlamaComputeDevice.Auto;
                 UserSettings.LlmProbedDevice = LlamaComputeDevice.Cpu;
                 UserSettings.LlmProbeSummary = $"CPU ({backend.Name} failed to start)";
                 UserSettings.Save();
@@ -1872,69 +1822,44 @@ public class LlamaServerManager : IDisposable
         _loadingProgress = 0.05f;
         _loadingStatusMessage = "Launching server process...";
         
-        // Log stdout in background
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                while (!process.StandardOutput.EndOfStream)
-                {
-                    var line = await process.StandardOutput.ReadLineAsync();
-                    if (line != null)
-                    {
-                        if (writer != null)
-                        {
-                            await writer.WriteLineAsync($"[STDOUT] {DateTime.Now:HH:mm:ss.fff} {line}");
-                            await writer.FlushAsync();
-                        }
-                        // Into log.txt regardless, and to the file only — llama-server is far too
-                        // verbose to show on screen, but it is exactly what is needed when the
-                        // model fails to load. This is the only copy in a shipped build.
-                        GameLog.WriteToFileOnly($"[llama] {line}");
-                        // Outside both: this drives the loading bar, not the log.
-                        ParseLoadingProgress(line);
-                    }
-                }
-            }
-            catch (ObjectDisposedException) { /* attempt torn down by the fallback ladder */ }
-            catch (Exception ex)
-            {
-                LogError($"Error logging stdout: {ex.Message}");
-            }
-        });
+        // Both streams, in the background; llama.cpp reports most of its progress on stderr.
+        _ = PumpServerOutputAsync(process.StandardOutput, "STDOUT", writer);
+        _ = PumpServerOutputAsync(process.StandardError, "STDERR", writer);
 
-        // Log stderr in background (llama.cpp writes most progress to stderr)
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                while (!process.StandardError.EndOfStream)
-                {
-                    var line = await process.StandardError.ReadLineAsync();
-                    if (line != null)
-                    {
-                        if (writer != null)
-                        {
-                            await writer.WriteLineAsync($"[STDERR] {DateTime.Now:HH:mm:ss.fff} {line}");
-                            await writer.FlushAsync();
-                        }
-                        GameLog.WriteToFileOnly($"[llama] {line}");
-                        // Outside both: llama.cpp reports its loading stages on stderr, so the
-                        // progress bar depends on this line even when nothing is logged.
-                        ParseLoadingProgress(line);
-                    }
-                }
-            }
-            catch (ObjectDisposedException) { /* attempt torn down by the fallback ladder */ }
-            catch (Exception ex)
-            {
-                LogError($"Error logging stderr: {ex.Message}");
-            }
-        });
-        
         // Give the process a moment to start
         await Task.Delay(2000);
     }
+
+    /// <summary>Copies one of the server's output streams to the logs until it ends.</summary>
+    private Task PumpServerOutputAsync(StreamReader output, string tag, StreamWriter? writer) => Task.Run(async () =>
+    {
+        try
+        {
+            while (await output.ReadLineAsync() is { } line)
+            {
+                if (writer != null)
+                {
+                    // One writer, two pumps: a line is written whole or the two streams interleave.
+                    lock (writer)
+                    {
+                        writer.WriteLine($"[{tag}] {DateTime.Now:HH:mm:ss.fff} {line}");
+                        writer.Flush();
+                    }
+                }
+                // Into log.txt regardless, and to the file only — llama-server is far too
+                // verbose to show on screen, but it is exactly what is needed when the
+                // model fails to load. This is the only copy in a shipped build.
+                GameLog.WriteToFileOnly($"[llama] {line}");
+                // Outside both: this drives the loading bar, not the log.
+                ParseLoadingProgress(line);
+            }
+        }
+        catch (ObjectDisposedException) { /* attempt torn down by the fallback ladder */ }
+        catch (Exception ex)
+        {
+            LogError($"Error logging {tag.ToLowerInvariant()}: {ex.Message}");
+        }
+    });
 
     /// <summary>
     /// Parses a line from the llama-server process output to update loading progress.
@@ -1942,7 +1867,8 @@ public class LlamaServerManager : IDisposable
     /// </summary>
     private void ParseLoadingProgress(string line)
     {
-        if (string.IsNullOrWhiteSpace(line)) return;
+        // The server logs verbosely for the whole session; once the model is up there is nothing to learn.
+        if (_loadingProgress >= 1f || string.IsNullOrWhiteSpace(line)) return;
 
         // Progress milestones based on llama.cpp loading output patterns
         if (line.Contains("llm_load_print_meta") || line.Contains("print_meta"))
@@ -2099,23 +2025,6 @@ public class LlamaServerManager : IDisposable
                     await Task.Delay(1000);
                 }
             }
-            catch (HttpRequestException ex) when (ex.Message.Contains("503"))
-            {
-                retryCount++;
-                var elapsed = (DateTime.Now - startTime).TotalSeconds;
-                var timeProgress = (float)Math.Min(0.90, elapsed / 90.0);
-                if (_loadingProgress < timeProgress)
-                {
-                    _loadingProgress = timeProgress;
-                    LoadingProgressUpdated?.Invoke(this, new LoadingProgressEventArgs(
-                        _loadingProgress, _loadingStatusMessage, elapsed));
-                }
-                if (retryCount % 5 == 0)
-                {
-                    Console.WriteLine($"Model still loading... ({elapsed:F0}s elapsed, attempt {retryCount})");
-                }
-                await Task.Delay(3000);
-            }
             catch (Exception)
             {
                 await Task.Delay(2000);
@@ -2125,19 +2034,13 @@ public class LlamaServerManager : IDisposable
         return false;
     }
     
-    private string ExtractRoleFromSystemPrompt(string systemPrompt)
+    /// <summary>The "You are a [role]." a system prompt opens with, for the log; "Instance" when it has none.</summary>
+    private static string ExtractRoleFromSystemPrompt(string systemPrompt)
     {
-        // Extract role from "You are a [role]." pattern
-        if (systemPrompt.StartsWith("You are a ", StringComparison.OrdinalIgnoreCase))
-        {
-            var role = systemPrompt.Substring(10).TrimEnd('.', ' ');
-            // Capitalize first letter
-            if (role.Length > 0)
-            {
-                return char.ToUpper(role[0]) + role.Substring(1);
-            }
-        }
-        return "Instance";
+        const string opening = "You are a ";
+        if (!systemPrompt.StartsWith(opening, StringComparison.OrdinalIgnoreCase)) return "Instance";
+        var role = systemPrompt[opening.Length..].Split('.', '\n')[0].Trim();
+        return role.Length == 0 ? "Instance" : char.ToUpper(role[0]) + role[1..];
     }
     
     private async Task PreCacheSystemPromptAsync(LlamaInstance instance)
@@ -2150,7 +2053,6 @@ public class LlamaServerManager : IDisposable
             {
                 new { role = "system", content = instance.SystemPrompt }
             },
-            slot_id = instance.SlotId,
             cache_prompt = true,
             max_tokens = 1,
             temperature = Config.LLM.UtilityTemperature,

@@ -546,7 +546,8 @@ public static class NeutralNarration
     }
 
     /// <summary>
-    /// "my arms will not answer at all — a severed tendon; my hands are failing me — a broken finger".
+    /// "my arms will not answer at all — a severed tendon; my hands will hardly answer — a broken finger".
+    /// Both verbs read the same after "hand" and "hands", because a label can be either.
     /// Falls back to a bare statement when nothing could be attributed, so the sentence never trails
     /// off into a dangling colon.
     ///
@@ -565,7 +566,7 @@ public static class NeutralNarration
         {
             var head = s.Disabled
                 ? $"my {s.Label.ToLowerInvariant()} will not answer at all"
-                : $"my {s.Label.ToLowerInvariant()} is failing me";
+                : $"my {s.Label.ToLowerInvariant()} will hardly answer";
             var wounds = (s.Wounds ?? Array.Empty<string>())
                 .Where(w => !string.IsNullOrWhiteSpace(w))
                 .Select(w => w.Trim().ToLowerInvariant())

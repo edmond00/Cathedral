@@ -349,9 +349,15 @@ public sealed class Lexicon
         { "", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety" };
 
     private static readonly Regex _trailingCount = new(
-        @"(?<![\p{L}\p{N}'’])(\d{1,6}|a\s+few|a\s+couple\s+of|few|several|many|a|an|"
+        // Not after a hyphen, a comma or a point: that is the tail of "twenty-one" or "1,200", and
+        // converting the tail alone would write a different number.
+        @"(?<![\p{L}\p{N}'’\-,.])(\d{1,6}|a\s+few|a\s+couple\s+of|few|several|many|a|an|"
         + string.Join("|", _units.Skip(1).Concat(_tens.Skip(2)).Concat(new[] { "a hundred", "a thousand" }))
         + @")\s+$",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>What makes a number word the end of a longer one: "a hundred and | twenty".</summary>
+    private static readonly Regex _longerCountBefore = new(@"\b(hundred|thousand)(\s+and)?\s+$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static CountAt? TrailingQuantity(StringBuilder sb)
@@ -361,10 +367,12 @@ public sealed class Lexicon
         var m = _trailingCount.Match(tail);
         if (!m.Success) return null;
         int idx = start + m.Groups[1].Index;
-        if (idx > 0 && char.IsLetterOrDigit(sb[idx - 1])) return null;
+        if (idx > 0 && (char.IsLetterOrDigit(sb[idx - 1]) || sb[idx - 1] is '-' or ',' or '.')) return null;
+        string before = sb.ToString(Math.Max(0, idx - 16), idx - Math.Max(0, idx - 16));
+        if (_longerCountBefore.IsMatch(before)) return null;
         string text = Regex.Replace(m.Groups[1].Value, @"\s+", " ");
         bool per = text.Equals("a", StringComparison.OrdinalIgnoreCase)
-                   && _rateBefore.IsMatch(sb.ToString(Math.Max(0, idx - 16), idx - Math.Max(0, idx - 16)));
+                   && _rateBefore.IsMatch(before);
         return new CountAt(idx, new Quantity(text, ValueOf(text), per));
     }
 

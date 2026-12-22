@@ -163,7 +163,7 @@ public static class LocationTravelModeLauncher
                     
                     // Start server with the single configured model (see Config.LLM.ModelFileName).
                     Console.WriteLine("Starting LLM server...");
-                    var startTask = llamaServer.StartServerAsync(
+                    _ = llamaServer.StartServerAsync(
                         onServerReady: (ready) =>
                         {
                             if (ready)
@@ -281,10 +281,14 @@ public static class LocationTravelModeLauncher
                     gameController?.UpdateLLMProgress(e.Progress, e.StatusMessage);
                 };
 
-                // Wire the ServerReady callback to transition out of loading screen
-                llamaServer.ServerReady += (sender, e) =>
+                // Attach the server and leave the loading screen when it is up — or leave without it when
+                // it failed, so the player still gets a game. Both the event and the check below may
+                // call this; only the first counts.
+                int leftLoading = 0;
+                void LeaveLoading()
                 {
-                    if (e.IsReady && gameController != null)
+                    if (gameController == null || Interlocked.Exchange(ref leftLoading, 1) != 0) return;
+                    if (llamaServer.IsServerReady)
                     {
                         Console.WriteLine("LLM server became ready - attaching and leaving loading screen...");
                         try
@@ -296,16 +300,17 @@ public static class LocationTravelModeLauncher
                         {
                             Console.WriteLine($"✗ Failed to attach delayed LLM server: {ex.Message}");
                         }
-                        // Signal the main-thread game loop to leave LLMLoading mode
-                        gameController.NotifyLLMReady();
                     }
-                    else if (!e.IsReady && gameController != null)
+                    else
                     {
-                        // LLM failed — still let the player into the game (without LLM)
                         Console.WriteLine("✗ LLM failed to start, continuing without AI.");
-                        gameController.NotifyLLMReady();
                     }
-                };
+                    // Signal the main-thread game loop to leave LLMLoading mode
+                    gameController.NotifyLLMReady();
+                }
+                llamaServer.ServerReady += (_, _) => LeaveLoading();
+                // The start may have ended before this subscribed, and the event is raised only once.
+                if (llamaServer.HasFinishedStarting) LeaveLoading();
             }
             
             // Wire up game controller events

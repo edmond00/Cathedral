@@ -1614,11 +1614,7 @@ public class LocationTravelGameController : IDisposable
 
         // Per-modusMentis LLM slots and the thinking executor
         _modusMentisSlotManager = new ModusMentisSlotManager(llamaServer);
-        var thinkingPromptConstructor = new ThinkingPromptConstructor();
-        _thinkingExecutor = new ThinkingExecutor(
-            llamaServer,
-            thinkingPromptConstructor,
-            _modusMentisSlotManager);
+        _thinkingExecutor = new ThinkingExecutor(llamaServer, _modusMentisSlotManager);
         Console.WriteLine("LocationTravelGameController: ModusMentisSlotManager and ThinkingExecutor initialized");
 
         // The keyword tagger was started in the constructor (it needs no server); its outcome is

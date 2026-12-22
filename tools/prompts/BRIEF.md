@@ -27,7 +27,7 @@ out sounding like itself and still stay faithful.
   `GroundingClause`, `DefaultStyleInstruction`, `StyleIsNotSceneClause`,
   `DialogueStyleInstruction`, `AnswerInstructionFor`, `DialogueAnswerInstructionFor`.
 - `src/game/narrative/SceneSetting.cs` — the setting rule and its per-request reminder.
-- `src/game/narrative/OutcomeNarrator.cs`, `ThinkingPromptConstructor.cs`, `WorldContext.cs`.
+- `src/game/narrative/OutcomeNarrator.cs`, `WorldContext.cs`.
 - `src/game/dialogue/runtime/` — `DialogueOptionGenerator`, `DialogueReplicaWriter`,
   `DialogueTemplate`, `DialogueTreeAdapter`.
 - `src/game/ItemUseCritic.cs` — its system prompt and question.

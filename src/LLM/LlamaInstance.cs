@@ -51,8 +51,6 @@ public class LlamaInstance
     public int MaxContextTokens { get; set; } = 4096; // Default context size
     public int RequestCount { get; internal set; } = 0; // Tracks number of requests made
     
-    internal CancellationTokenSource? CurrentRequestCancellation { get; set; }
-    
     public LlamaInstance(int slotId, string systemPrompt)
     {
         SlotId = slotId;
