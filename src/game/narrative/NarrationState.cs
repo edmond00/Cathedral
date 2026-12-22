@@ -82,7 +82,14 @@ public abstract class ModusMentisChainElement
 /// A display-only projection of the dialogue session's PlayerReplicaOption: the scroll buffer only
 /// needs what it renders (skill prefix + text); selection routing stays in the dialogue controller.
 /// </summary>
-public record DialogueOptionItem(string SkillName, int SkillLevel, string Text);
+public record DialogueOptionItem(string SkillName, int SkillLevel)
+{
+    /// <summary>
+    /// The reply, or null while the mind has not been asked to speak (its name stands alone). Set by
+    /// the dialogue controller, which then calls <see cref="NarrationScrollBuffer.Refresh"/>.
+    /// </summary>
+    public string? Text { get; set; }
+}
 
 /// <summary>
 /// Represents a single block of narration text in the UI.
@@ -128,8 +135,8 @@ public class NarrationBlock : ModusMentisChainElement
     /// <summary>
     /// For <see cref="NarrationBlockType.DialogueOptions"/> blocks: index of the reply the player
     /// picked, or -1 while still choosing. Deliberately mutable — the dialogue controller sets it on
-    /// selection and the renderer restyles the already-generated lines (selected highlighted, the
-    /// rest greyed) without regenerating the buffer.
+    /// selection and calls <see cref="NarrationScrollBuffer.Refresh"/>: the selected reply is drawn
+    /// highlighted, the others greyed, and the minds that never spoke are left out.
     /// </summary>
     public int SelectedDialogueOptionIndex { get; set; } = -1;
 

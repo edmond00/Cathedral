@@ -33,9 +33,13 @@ wait mode Dialogue 60
 strategy fail-dice
 advance 20 180
 regions
+when Dialogue click mind 0
+advance 20 180
 when Dialogue click option 0
 advance 20 180
 regions
+when Dialogue click mind 0
+advance 20 180
 when Dialogue click option 0
 advance 20 180
 regions

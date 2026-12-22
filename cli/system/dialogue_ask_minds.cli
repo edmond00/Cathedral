@@ -1,0 +1,80 @@
+# A conversation's replies are written one at a time, only when the player asks a mind to speak.
+#
+# Every reply used to be written, one after another, before any could be chosen. The minds that may
+# answer now stand under the line heard as buttons, by name alone (nothing generated); pressing one
+# has it write its reply in its box, which closes by itself, and the reply takes the name's place.
+# The player then says it, or asks another mind first.
+#
+# --picture-reveal keeps a mind's box up long enough for a script to see it: under --cli the text is
+# written at once and the box closes as soon as it is whole.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --location-type test --location-id 0 --npc-static --start-area "Test Hall" --period noon --observe-only "brewer" --organs tongue=4 --grant-mm boasting,gossip,rhetoric,wheedling --picture-reveal
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+
+strategy succeed
+goal meet_stranger
+click observe "brewer" with childhood_memory
+advance 12 180
+click think "brewer" with ripelore
+advance 12 180
+click means
+advance 12 180
+click act 0
+advance 12 180
+expect SUCCESS
+click continue
+wait mode Dialogue 60
+wait
+
+# What the brewer says is nobody's mind: no picture. Its CONTINUE leaves the minds' names, at once:
+# five buttons, no box, nothing written, and the speaker in the light to choose.
+expect-state picture box=plain
+click continue
+wait
+expect-state picture box=none
+expect-state dialogue-log replies-shown=5/5 voiced=0/5
+expect-state portraits pc=lit npc=dark
+expect [Friendship
+expect-not My name is
+regions
+
+# Under the pointer a name says what pressing it does.
+expect-not let it speak
+point mind 1
+wait hold 0.2
+expect let it speak
+
+# One is asked: its box, under its own picture, both faces in the dark, no CONTINUE offered.
+click mind 2
+wait hold 0.2
+expect-state picture box=mind
+expect-state picture mind=friendship
+expect-state portraits pc=dark npc=dark
+expect-not CONTINUE
+
+# It closes with nothing pressed. The reply stands where the name did, the four others still names.
+wait
+expect-state picture box=none
+expect-state dialogue-log replies-shown=5/5 voiced=1/5
+expect My name is
+expect [Rhetoric
+
+# Another is asked before anything is said: both replies stand, to be chosen from.
+click mind 1
+wait
+expect-state dialogue-log replies-shown=5/5 voiced=2/5
+expect My name is
+
+# One is said. The minds never asked leave the log, the other reply stays, and the brewer answers.
+click option 2
+advance 20 180
+expect My name is
+expect-state dialogue-log voiced=0/
+quit

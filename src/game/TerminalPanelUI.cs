@@ -224,20 +224,6 @@ public abstract class TerminalPanelUI
     /// </summary>
     protected virtual (int Top, int Height) BoxArea => (_layout.CONTENT_START_Y, _layout.NARRATIVE_HEIGHT);
 
-    /// <summary>
-    /// Whether a mind's box shows only the segment being written, each new one clearing the text of
-    /// the one before (the conversation's replies, each by the mind voicing it), rather than all of
-    /// them one under the other.
-    /// </summary>
-    protected virtual bool OneSegmentAtATime => false;
-
-    /// <summary>A reply without the list mark it is written with (<c>" - "</c>), however much of it has come.</summary>
-    private static string Unmarked(string text)
-    {
-        var t = text.TrimStart();
-        return t.StartsWith('-') ? t[1..].TrimStart() : t;
-    }
-
     /// <summary>Grey out every row from <paramref name="startY"/> to the bottom of the panel.</summary>
     protected virtual void DimFrom(int startY)
     {
@@ -447,10 +433,7 @@ public abstract class TerminalPanelUI
         // mind writing over its text, in a box as wide as that picture: half the scene box's.
         if (state.Picture is { } picture)
         {
-            bool alone = OneSegmentAtATime && picture.IsMind;
-            // Alone in its box a reply needs no list mark.
-            var texts = (alone ? state.Current : state.Segments)
-                .Select(seg => alone ? Unmarked(seg.Text) : seg.Text).ToList();
+            var texts = state.Segments.Select(seg => seg.Text).ToList();
             var region = RenderSceneBox(picture, state.Title, texts,
                                         writing: !state.Ready, button: state.Ready, continueHovered,
                                         picture.IsMind ? MindTextRows : SceneTextRows);

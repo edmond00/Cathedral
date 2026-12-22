@@ -3941,11 +3941,8 @@ public class LocationTravelGameController : IDisposable
         {
             var snap = _dialogueAdapter?.Controller is { } dc && dc.CliPreviewSnapshot() is { Active: true } d ? d
                      : _narrativeController?.CliPreviewSnapshot() ?? Cathedral.Game.Narrative.Preview.PreviewSnapshot.Inactive;
-            // In a conversation, how often its box passed from one speaking mind to another: each
-            // time is marked by the transition's swish and pulse.
-            string switches = _dialogueAdapter?.Controller is { } conv ? $" mind-switches={conv.CliMindSwitches}" : "";
-            if (!snap.Active) return new List<string> { "picture box=none" + switches };
-            if (snap.Picture is not { } pic) return new List<string> { $"picture box=plain title=\"{snap.Title}\"" + switches };
+            if (!snap.Active) return new List<string> { "picture box=none" };
+            if (snap.Picture is not { } pic) return new List<string> { $"picture box=plain title=\"{snap.Title}\"" };
             int cw = Cathedral.Game.AreaArt.PictureCells.CellsW(pic.Art), ch = Cathedral.Game.AreaArt.PictureCells.CellsH(pic.Art);
             return new List<string>
             {
@@ -3953,7 +3950,7 @@ public class LocationTravelGameController : IDisposable
                 + (pic.IsMind ? $" mind={pic.Mind}" : "")
                 + $" size={pic.Art.W}x{pic.Art.H} cells={cw}x{ch} caption=\"{pic.Art.Caption}\" revealed={pic.Shown}/{pic.Total}"
                 + $" complete={(snap.Complete ? "yes" : "no")} written={(snap.Written ? "yes" : "no")} ready={(snap.Ready ? "yes" : "no")}"
-                + $" hastened={(pic.Hastened ? "yes" : "no")}" + switches
+                + $" hastened={(pic.Hastened ? "yes" : "no")}"
             };
         }
 

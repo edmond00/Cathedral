@@ -1,5 +1,3 @@
-using Cathedral.Game.Narrative;
-
 namespace Cathedral.Game.Scene.GetUp;
 
 /// <summary>

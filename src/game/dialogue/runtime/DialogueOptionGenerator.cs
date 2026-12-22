@@ -6,8 +6,9 @@ using Cathedral.LLM;
 namespace Cathedral.Game.Dialogue.Runtime;
 
 /// <summary>
-/// Generates the player's reply options at an <see cref="NpcLineNode"/>. Which mind voices which
-/// reply is computed by the fit, as every pairing of the narration is; no model is asked. Per call:
+/// The player's reply options at an <see cref="NpcLineNode"/>, in two steps: which minds may answer
+/// (<see cref="Offer"/>, computed at once by the fit, no model asked), and what one of them says
+/// (<see cref="VoiceAsync"/>, written by the model only when the player asks that mind). Offering:
 /// <list type="number">
 ///   <item>sample <c>N</c> speaking Modi Mentis from the party member's known skills, where
 ///         <c>N = min(speech-fluency, held speaking MMs)</c> ([SpeechFluencyStat]);</item>
@@ -17,12 +18,11 @@ namespace Cathedral.Game.Dialogue.Runtime;
 ///   <item>the MMs are spread over the branches (<see cref="AssignBranches"/>): the best-scoring
 ///         pair of MM and still unvoiced branch first, until every branch is voiced, then each
 ///         remaining MM takes its own best branch — so with at least as many replies as branches every
-///         branch is offered, and with fewer each reply is a different branch;</item>
-///   <item>each MM then rewrites its branch's neutral replica in its own voice (its slot freshly
-///         reset) to produce one shown option.</item>
+///         branch is offered, and with fewer each reply is a different branch.</item>
 /// </list>
+/// Voicing then rewrites that branch's neutral replica in the MM's own voice (its slot freshly reset).
 /// Two MMs pick the same option only once every branch is offered, and word it differently. Dialogue has no refusal — every sampled
-/// MM contributes a reply. The chosen option's MM later contributes its level to the dice pool.
+/// MM offers a reply. The chosen option's MM later contributes its level to the dice pool.
 /// </summary>
 public class DialogueOptionGenerator
 {
@@ -38,24 +38,21 @@ public class DialogueOptionGenerator
         _llm      = llm;
     }
 
-    public async Task<List<PlayerReplicaOption>> GenerateAsync(
-        NpcLineNode      node,
-        PartyMember      pc,
-        DialogueContext  ctx,
-        string           subject,
-        LlmPreviewSession? preview = null,
-        Action<List<PlayerReplicaOption>>? commit = null,
-        CancellationToken ct = default)
+    /// <summary>
+    /// The minds that may answer at <paramref name="node"/>, each already paired with the branch it
+    /// would voice and none of them voiced yet. Empty when there is nobody to speak.
+    /// </summary>
+    public List<PlayerReplicaOption> Offer(NpcLineNode node, PartyMember pc, DialogueContext ctx)
     {
         var results = new List<PlayerReplicaOption>();
-        if (node.Options.Count == 0) { preview?.Reset(); return results; }
+        if (node.Options.Count == 0) return results;
 
         var speaking = pc.GetUsableSpeakingModiMentis();
-        if (speaking.Count == 0) { preview?.Reset(); return results; }
+        if (speaking.Count == 0) return results;
 
         int n = Math.Min(SpeechFluency(pc), speaking.Count);
         var sampled = speaking.OrderBy(_ => _rng.Next()).Take(n).ToList();
-        if (sampled.Count == 0) { preview?.Reset(); return results; }
+        if (sampled.Count == 0) return results;
 
         // Each option is offered as the speech act it would be — "ask who they are" — from its intent,
         // never its neutral replica. Intents are authored as imperative speech acts ("greet them
@@ -79,70 +76,38 @@ public class DialogueOptionGenerator
                   .ToList()
             : AssignBranches(scored.Select(s => s.Scores).ToList(), node.Options.Count);
         foreach (var (who, branch) in assignment)
-            Console.WriteLine($"DialogueOptionGenerator: {scored[who].Mm.DisplayName} voices branch {branch} " +
+        {
+            Console.WriteLine($"DialogueOptionGenerator: {scored[who].Mm.DisplayName} would voice branch {branch} " +
                               $"\"{Action(node.Options[branch])}\" (score {scored[who].Scores[branch]:0.00})");
-
-        // All replies accumulate in one box as "- "-prefixed lines; the title switches to each reply's
-        // modus mentis as it streams, and CONTINUE unlocks only once every reply is done. The transform
-        // restores real names (the rewrite streams the simpler placeholder names). The box opens on the
-        // mind that writes the first reply: it opened on the first mind sampled, whose picture then
-        // stood over nothing until the first reply turned it to another, and the passing from one
-        // mind to another is marked (DialogueTreeController.MindSwitchCue).
-        var first = assignment.Count > 0 ? scored[assignment[0].Speaker].Mm : sampled[0];
-        var part = preview?.BeginAccumulatingPart(first, " - ", ctx.Names.ToReal);
-
-        // 3. Each MM voices its branch, in the order the assignment was made.
-        foreach (var (who, branch) in assignment)
-        {
-            var mm  = scored[who].Mm;
-            var opt = node.Options[branch];
-            try
-            {
-                int slot = await _slots.GetOrCreateSlotForModusMentisAsync(mm);
-                // The rewrite below keeps history, so it starts from the system prompt alone — no
-                // earlier turn's reply colours this one.
-                _llm.ResetInstance(slot);
-
-                // The chosen reply's rewrite streams as a "- " line, switching the box title to its MM.
-                var sink = part?.NextSegment(mm);
-
-                // Rewrite the chosen option's replica in the MM's voice.
-                string expanded  = DialogueTemplate.Expand(opt.Replica, ctx);
-                string? addressee = ctx.Names.Placeholder("npc");
-                string text = await _rewriter.RewriteAsync(
-                    slot, expanded, NarrationKind.DialogueReplica,
-                    mm.PersonaReminder2, addressee: addressee, keepHistory: true,
-                    styleInstruction: mm.StyleInstruction, dialogueContext: subject,
-                    speakerName: ctx.Names.Placeholder("you"), preview: sink, ct: ct, flavour: Cathedral.Game.Narrative.Sanitizer.PersonaFlavour.For(mm));
-                // Same structural parse as the NPC side: unwrap the grammar's delimiter quotes.
-                text = ctx.Names.ToReal(DialogueReplicaWriter.NormalizeReply(text));
-
-                results.Add(new PlayerReplicaOption(mm, opt, text));
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"DialogueOptionGenerator: option gen failed for {mm.DisplayName}: {ex.Message}");
-            }
+            results.Add(new PlayerReplicaOption(scored[who].Mm, node.Options[branch]));
         }
-
-        // Deferred commit: the reply list is revealed (and becomes selectable) on CONTINUE.
-        if (results.Count == 0)
-        {
-            preview?.Reset();
-        }
-        else if (preview != null && part != null)
-        {
-            if (commit != null) part.AttachCommit(() => commit(results));
-            part.MarkComplete();
-            preview.EndProduction();
-        }
-        else
-        {
-            commit?.Invoke(results);
-            preview?.Reset();
-        }
-
         return results;
+    }
+
+    /// <summary>
+    /// What <paramref name="option"/>'s mind says: its branch's neutral replica rewritten in its voice,
+    /// streamed into <paramref name="preview"/>, real names restored. Throws when the model fails.
+    /// </summary>
+    public async Task<string> VoiceAsync(
+        PlayerReplicaOption option,
+        DialogueContext     ctx,
+        string              subject,
+        ILlmPreviewSink?    preview = null,
+        CancellationToken   ct = default)
+    {
+        var mm = option.Skill;
+        int slot = await _slots.GetOrCreateSlotForModusMentisAsync(mm);
+        // The rewrite below keeps history, so it starts from the system prompt alone — no
+        // earlier turn's reply colours this one.
+        _llm.ResetInstance(slot);
+
+        string text = await _rewriter.RewriteAsync(
+            slot, DialogueTemplate.Expand(option.Option.Replica, ctx), NarrationKind.DialogueReplica,
+            mm.PersonaReminder2, addressee: ctx.Names.Placeholder("npc"), keepHistory: true,
+            styleInstruction: mm.StyleInstruction, dialogueContext: subject,
+            speakerName: ctx.Names.Placeholder("you"), preview: preview, ct: ct, flavour: Cathedral.Game.Narrative.Sanitizer.PersonaFlavour.For(mm));
+        // Same structural parse as the NPC side: unwrap the grammar's delimiter quotes.
+        return ctx.Names.ToReal(DialogueReplicaWriter.NormalizeReply(text));
     }
 
     /// <summary>
@@ -189,5 +154,4 @@ public class DialogueOptionGenerator
     /// <summary>Max player replies this turn — the tongue-derived speech-fluency stat (0–5).</summary>
     public static int SpeechFluency(PartyMember m)
         => m.DerivedStats.FirstOrDefault(s => s.Name == "speech fluency")?.GetValue(m) ?? 1;
-
 }

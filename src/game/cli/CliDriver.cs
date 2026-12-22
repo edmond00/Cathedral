@@ -322,8 +322,8 @@ public sealed class CliDriver
     /// owns another, and <c>advance</c> has to drain whichever is up.
     ///
     /// <para>Reading only narration's made <c>advance</c> a no-op in Dialogue mode, so a dialogue
-    /// script had to press <c>click continue</c> by hand and guess how many times — the reply options
-    /// are themselves generated as a stack of previews, one press each. Same idiom everywhere now.</para>
+    /// script had to press <c>click continue</c> by hand and guess how many times. Same
+    /// idiom everywhere now.</para>
     /// </summary>
     private (bool Active, string Title, string Text, bool Complete)? ActivePreview()
     {
@@ -469,7 +469,9 @@ public sealed class CliDriver
                                     `click continue` (`inspect scene` reads box=again)
           click exit                the way out of the place: LEAVE, or RUNAWAY when confronted
                                     (`inspect where` reports which, as exit=)
-          click option <n>          pick a dialogue reply by index
+          click mind <n>            ask a mind to speak in a conversation: its reply takes the
+                                    place of its name (then `click option <n>`)
+          click option <n>          say a dialogue reply, by index, once its mind has spoken
           click period <name>       pick the hour a wait lasts until, while the time box asks
                                     (`advance` picks the next period by itself)
           click hour <name>         an hour at the foot of the card where the member played
@@ -522,6 +524,7 @@ public sealed class CliDriver
                                     nothing of the map it covers
           point scene               hover the eye before the played member's area name: the
                                     scene's text is read at the bottom (`inspect scene` reading=yes)
+          point mind <n>            hover a mind that may answer in a conversation (or its reply)
           point organ <part-id>     hover an organ part on the Anatomy tab's body art (right_arm,
                                     left_hand…), so the panel shows that part's stats
           point humor <queue> <entry|end|n>  hover a place of a humor queue on the Humors tab
@@ -915,7 +918,7 @@ public sealed class CliDriver
             }
             foreach (var (i, skill, text) in dc.CliOptions())
             {
-                CliMode.Emit($"  click option {i}  [{skill}] \"{text}\"");
+                CliMode.Emit(text == null ? $"  click mind {i}  [{skill}]" : $"  click option {i}  [{skill}] \"{text}\"");
                 any = true;
             }
             var s = dc.CliSnapshot();
@@ -1123,6 +1126,14 @@ public sealed class CliDriver
                 if (n == null) { CliMode.Emit("error: not in narration"); return; }
                 string? label = n.CliExitLabel;
                 Report(n.CliClickExit(), $"clicked the way out ({label})");
+                break;
+            }
+            case "mind":
+            {
+                if (a.Length < 2 || !int.TryParse(a[1], out int who)) { CliMode.Emit("error: click mind <n>"); return; }
+                var dc = _game.CliDialogue?.Controller;
+                if (dc == null) { CliMode.Emit("error: not in a conversation"); return; }
+                Report(dc.CliAskMind(who), $"asked mind {who} to speak");
                 break;
             }
             case "option":
@@ -1516,6 +1527,15 @@ public sealed class CliDriver
             CliMode.Emit("ok: pointed at the way out");
             return;
         }
+        // A mind that may answer, or its reply, in a conversation: hovered, not pressed.
+        if (a.Length >= 2 && a[0].Equals("mind", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!int.TryParse(a[1], out int who) || _game.CliDialogue?.Controller?.CliOptionCell(who) is not { } cell)
+            { CliMode.Emit($"error: no mind {a[1]} on screen"); return; }
+            _game.CliHoverCell(cell.X, cell.Y);
+            CliMode.Emit($"ok: pointed at mind {who}");
+            return;
+        }
         // The legend's cartouche at the map's foot: over it the pointer is over nothing of the map.
         if (a.Length >= 1 && a[0].Equals("legend", StringComparison.OrdinalIgnoreCase))
         {
@@ -1579,7 +1599,7 @@ public sealed class CliDriver
             return;
         }
         if (a.Length < 2 || !a[0].Equals("moon", StringComparison.OrdinalIgnoreCase))
-        { CliMode.Emit("error: point moon <name|ordinal> | point card <area> | point organ <part-id> | point humor <queue> <entry|end|n> | point <observe|think|speak|act|member> <what> | point dialogue <who|last> | point exit | point scene | point hour <period> | point routine <kind|name> | point legend"); return; }
+        { CliMode.Emit("error: point moon <name|ordinal> | point card <area> | point organ <part-id> | point humor <queue> <entry|end|n> | point <observe|think|speak|act|member> <what> | point dialogue <who|last> | point exit | point scene | point hour <period> | point routine <kind|name> | point legend | point mind <n>"); return; }
 
         int ordinal = ResolveMoon(string.Join(' ', a[1..]).Trim('"'));
         if (ordinal < 0) return;

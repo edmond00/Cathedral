@@ -30,7 +30,9 @@ wait mode Dialogue 60
 advance 20 180
 
 # One reply, then away before anything is settled.
-click option 2  # "My name is …": every branch is voiced, in tree order
+click mind 2  # "My name is …": every branch is voiced, in tree order
+advance 20 180
+click option 2
 advance 20 180
 click button
 wait mode LocationInteraction 60

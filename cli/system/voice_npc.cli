@@ -46,7 +46,9 @@ expect-state voice accent=us:a=e,ai=ah,ay=e,final,h=0,oh=oo,oo=uu,ow=oo,th=t,u=a
 click continue
 wait
 
-# The replies: a speaking mind's picture and that mind's voice, not the brewer's, and no accent.
+# A reply: a speaking mind's picture and that mind's voice, not the brewer's, and no accent.
+click mind 2
+wait hold 0.2
 expect-state picture box=mind
 expect-no-state voice who=npc:
 expect-state voice accent=none
@@ -56,6 +58,8 @@ expect-state picture box=none
 # The line the conversation ends on is the brewer's too, in the same voice (the dialogue_success.cli
 # route: two replies to the resolution, the roll settled).
 click option 2
+advance 20 240
+click mind 0
 advance 20 240
 click option 0
 advance 20 240

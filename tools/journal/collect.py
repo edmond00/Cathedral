@@ -54,7 +54,11 @@ advance 20 1200
 when LocationInteraction click continue
 advance 20 1200
 when Dialogue advance 20 1200
+when Dialogue click mind 0
+when Dialogue advance 20 1200
 when Dialogue click option 0
+when Dialogue advance 20 1200
+when Dialogue click mind 0
 when Dialogue advance 20 1200
 when Dialogue click option 0
 when Dialogue advance 20 1200

@@ -1643,8 +1643,7 @@ height with a progress bar.
   opening phases"), which is drawn and heard as the mind it is a version of.
 - **Begun with the mind, not its title.** `LlmPreviewSession.BeginPart(ModusMentis)` and
   `BeginAccumulatingPart(ModusMentis)` title the part (`PreviewTitles.For`) and give it the picture
-  (`ScenePicture` with `Mind` set, `IsMind`); `PreviewPart.NextSegment(ModusMentis)` turns both to
-  another mind, which is how the replies of a conversation each show the mind voicing them. A part
+  (`ScenePicture` with `Mind` set, `IsMind`). A part
   begun with a string has no picture and keeps the plain box: what a person spoken to says, an
   outcome no mind narrates ("OUTCOME"). The scene part is begun with a string and given the place's
   picture.
@@ -1664,20 +1663,8 @@ height with a progress bar.
   words closer than `RevealStepMs`; a slower model is shown as it writes. **A segment is not begun
   on screen before the picture it is written under has finished appearing** — the picture draws,
   then the text types, never both at once. Each segment of an accumulating part keeps the title
-  and picture it was written under (`PreviewPart._finalizedLooks`), so a conversation's replies are
-  shown each under its own mind's picture when the box reaches it, not when the model does: a
-  reply by another mind starts its picture from the black then, and its text after it.
-  **The passing from one speaking mind to another is marked** (`DialogueTreeController.MindSwitchCue`):
-  the Transition game event, the swish and the dither pulse every change of screen has
-  (`UiSfxPlayer.PlayTransition`, `PostProcessRenderer`'s Transition pulse), fired when the box's
-  picture turns to another mind's. It is read off what the box shows (`PreviewSnapshot.Picture`),
-  not off what the model writes, so it falls where the player sees the switch; the first mind of a
-  box is no switch, nor is the same mind going on. A new picture from the black was the only sign
-  that another mind now spoke, and the developer asked for a neutral one, reusing an effect the game
-  already had (December 2026). `inspect picture` counts them (`mind-switches=`). **The box opens on
-  the mind that writes the first reply** (`DialogueOptionGenerator`, after the replies are assigned):
-  it opened on the first mind sampled, whose picture stood over nothing while the model began, until
-  the first reply turned it to another mind, and the cue made that empty passing one more switch.
+  and picture it was written under (`PreviewPart._finalizedLooks`), shown when the box reaches it, not when the
+  model does.
   `PreviewSnapshot.Written` is whether all that has come is shown; `Ready` needs it, and a click
   while the text is behind shows the segment being written whole (`ShowSegment`), the next one
   starting again at the pace under its own picture. `View()` advances it as the snapshot is read,
@@ -1686,7 +1673,7 @@ height with a progress bar.
   player does. `inspect picture` reads `written=`. **Instant still waits for each picture**
   (`TextReveal.ShowAllAllowed`): every segment is shown at once as far as its picture allows, which
   changes nothing where the pictures are whole at once, and under `--picture-reveal` lets a script
-  see the box go from one reply's mind to the next (it used to open on its last reply).
+  see a box before its text is written.
 - **A mind's text is said aloud, a clause at a time, and the voice is the pace**
   (`src/audio/voice/`, `src/game/narrative/voice/`). A segment a mind writes
   (`PreviewPart.Speaker`) is cut into clauses as the model streams it (`NarrationClauses`: after
@@ -1705,7 +1692,7 @@ height with a progress bar.
   left waits for the model. `FinalizeSegment` reconciles the pieces with the final text (`Reconcile`:
   a text cut short, a refusal that ended it early) and closes the segment. Voiced words make no tick.
   **CONTINUE waits for the last word** (`Ready` needs `Written`). A click while the text is behind
-  shows it whole and the voice goes on to the segment's end (where a conversation's next reply
+  shows it whole and the voice goes on to the segment's end (where another segment
   follows, only the clause being said is finished); CONTINUE stops whatever is still mid-word, with a 40 ms fade
   (`StopVoices`), and leaves a finished line's echo to ring. **The music ducks** while a voice plays
   (`VoiceOut.SpeakingChanged` → `AmbianceEngine`, ×`Config.Voice.MusicDuck`, held
@@ -1899,9 +1886,8 @@ height with a progress bar.
 
 `inspect picture` reads whichever preview box is up, a conversation's or the narration's:
 `picture box=mind|scene|plain|none title= of= mind= size= cells= caption= revealed= complete=
-written= ready= hastened=`, and in a conversation ` mind-switches=<n>`, the times its box went from
-one mind to another. `cli/system/mind_picture.cli`, `mind_picture_dialogue.cli`,
-`picture_haste.cli` (`--picture-reveal`), `dialogue_mind_switch.cli`.
+written= ready= hastened=`. `cli/system/mind_picture.cli`, `mind_picture_dialogue.cli`,
+`picture_haste.cli` (`--picture-reveal`).
 
 #### The legend: a cartouche at the map's foot
 
@@ -3649,23 +3635,32 @@ frame and the name in grey):
 | moment | the protagonist | the person |
 |---|---|---|
 | the person's line being written, and while a reply of theirs or a reaction is awaited | dark | lit |
-| the replies offered, waiting for the player's choice | lit | dark |
-| a mind writing the protagonist's replies, the dice, an error | dark | dark |
+| the minds and their replies offered, waiting for the player's choice | lit | dark |
+| a mind writing the protagonist's reply, the dice, an error | dark | dark |
 | the conversation over | lit | lit |
 
 **The person's line is written in the conversation itself, not in a box** (`npcLine`: a preview
 with no picture). It runs under the log as `Name: text`, said aloud as it comes in the person's own
 voice (`NpcVoices`), with CONTINUE under it once it is whole; the waiting status says who speaks.
-**A mind writing the replies has its box** (the mind's picture over the text, as in the narration),
+**A mind writing a reply has its box** (the mind's picture over the text, as in the narration),
 laid over the whole screen darkened, faces included: `TerminalPanelUI.BoxArea` is the band and the
 panel together here, so the box is centred on the screen and not on the panel.
 
-**The mind's box shows one reply at a time** (`OneSegmentAtATime`, `PreviewSnapshot.Current`): each
-reply the mind writes is a segment of one accumulating part, and the box used to stack them one
-under another; it is now cleared for each, under the picture of the mind voicing it, its leading
-" - " dropped. While the model has not begun the next reply, the one before stays if the same mind
-writes both (the same picture standing), so the box is not blank between them; another mind's picture
-starts from the black with no text under it. The narration's boxes keep every segment.
+**A reply is written only when its mind is asked** (`DialogueTreeController`, December 2026). Every
+reply used to be written one after another before any could be chosen, which was a long wait with
+nothing to do. The person's line heard, `DialogueOptionGenerator.Offer` pairs the minds with the
+branches at once (the fit, no model) and each stands in the log by its tag alone, a gold chip with
+`…` after it (`DialogueOptionItem.Text` null; "let it speak" under the pointer). The tag never says
+which branch the mind would voice. A click on it (`AskToSpeak`) has that mind write its reply in
+its box (`VoiceAsync`); the box offers no CONTINUE and **closes by itself**
+`Config.NarrativeUI.ReplyBoxHoldMs` after the reply is whole, drawn and said (`CloseReplyBox`; a
+click closes it sooner), and the reply takes its place after the same tag. The player then says it,
+or asks another mind. `IsLoadingReply` holds from the click to the box's closing, which is what
+keeps `wait` and `advance` waiting for it. A model that fails leaves the name, to be asked again.
+Once a reply is said, the replies written and not said stay greyed and the minds never asked leave
+the log. The options are one block whose lines change after it is added: change the block, then call
+`NarrationScrollBuffer.Refresh`. Scripts: `click mind <n>`, `advance`, `click option <n>`;
+`cli/system/dialogue_ask_minds.cli`.
 
 `inspect portraits` reads `portraits pc=lit|dark npc=lit|dark faces=shown|pending
 npc-line=inline|none`; `cli/system/mind_picture_dialogue.cli` asserts the three moments.
@@ -3679,7 +3674,8 @@ lines of a long conversation, the replies among them, could not be scrolled into
 while the view is at the end (`_atEnd`, so a window that shrinks under the person's line keeps the
 last lines in sight), and the scrollbar takes its window and range from it (`WindowRows`,
 `MaxScroll`). `inspect dialogue-log` reads `dialogue-log lines= window= offset= max= end=yes|no
-last-shown=yes|no replies-shown=<n>/<n>`, the replies counted on rows a click reaches;
+last-shown=yes|no replies-shown=<n>/<n> voiced=<n>/<n>`, the replies counted on rows a click reaches
+(a mind not asked yet among them), then how many minds have spoken;
 `cli/system/dialogue_scroll.cli` holds two conversations in one visit to overflow it.
 
 ### The affinity ladder, and what gates a conversation
