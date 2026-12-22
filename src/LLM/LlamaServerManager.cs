@@ -960,7 +960,7 @@ public class LlamaServerManager : IDisposable
             var message = isReady ? "Server started successfully" : "Server failed to start";
             var duration = (DateTime.Now - startTime).TotalSeconds;
             
-            Console.WriteLine(isReady ? "✓ Llama server and model loaded successfully." : "✓ Failed to start Llama server.");
+            Console.WriteLine(isReady ? "✓ Llama server and model loaded successfully." : "✗ Failed to start Llama server.");
             
             // Log result
             try { LLMLogger.LogServerInitResult(isReady, message, duration); } catch { }

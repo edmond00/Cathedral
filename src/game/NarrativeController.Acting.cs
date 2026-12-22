@@ -419,6 +419,7 @@ public partial class NarrativeController
     /// </summary>
     private void AskWaitUntil(ThoughtNode act, ActionEvaluationResult eval)
     {
+        _loading = null;   // the box is the player's to answer: nothing is being computed
         var from = _pov.When;
         // A will's wait was settled by its path: the hour it needs, with nothing to ask.
         if (eval.Action.PreselectedOutcome is { Variant: TimePeriod settled })

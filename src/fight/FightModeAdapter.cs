@@ -1315,15 +1315,11 @@ public class FightModeAdapter
     {
         _diceElapsed = 0;
 
-        // Install the per-roll outcome callback (fires when dice settle, before player clicks Continue).
-        _dice.OnResultRevealed = success => _sfx?.Invoke(success ? GameEventType.PositiveOutcome : GameEventType.NegativeOutcome);
-
         // Which fighter owns the PRIMARY dice group (the only group humor may modify)?
         Fighter? primaryOwner;
         if (_state.PendingLearnSkill != null && _state.PendingSkill == null)
         {
             var skill = _state.PendingLearnSkill;
-            var accent = Config.Colors.BrightPurple; // matches the learnable-skill UI palette
             string subtitle = $"LEARNING CHECK — {skill.RequiredModusMentisId} (cerebellum)";
             // LearningDifficulty is the count of sixes to BEAT (FightResolver.AttemptSkillLearning
             // succeeds on sixes > difficulty); the dice box wants the count NEEDED.
@@ -1383,6 +1379,10 @@ public class FightModeAdapter
             _dice.Start(_state.DiceNumberOfDice, Math.Max(1, _state.DiceDifficulty));
             primaryOwner = _state.ActiveFighter;
         }
+
+        // The verdict's sound is the player's: none for a roll an enemy makes for itself (a feint).
+        _dice.OnResultRevealed = primaryOwner?.Faction != FighterFaction.Party ? null
+            : success => _sfx?.Invoke(success ? GameEventType.PositiveOutcome : GameEventType.NegativeOutcome);
 
         // Humor modifiers are only ever available on the player's own (primary) dice.
         EnableHumorIfPlayer(primaryOwner);
