@@ -154,7 +154,6 @@ public class SkillAction : IFightAction
                                           + Attacker.BonusAttackDice;
         state.DiceSecondaryNumberOfDice = Target.NaturalDefense + armor + Target.BonusDefenseDice;
         state.DiceDifficulty            = state.DiceSecondaryNumberOfDice; // kept for logging
-        state.IsDiceRolling             = true;
         state.DiceFinalValues           = null;
         state.DiceSecondaryFinalValues  = null;
         state.Phase                     = TurnPhase.AnimatingDice;

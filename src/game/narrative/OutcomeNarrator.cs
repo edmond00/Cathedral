@@ -31,10 +31,7 @@ public class OutcomeNarrator
     public async Task<string> NarrateOutcomeAsync(
         ParsedNarrativeAction action,
         ModusMentis actionModusMentis,
-        INarratable outcome,
         bool succeeded,
-        double difficulty,
-        PartyMember protagonist,
         CancellationToken cancellationToken = default,
         IReadOnlyList<string>? outcomeVerbatims = null,
         string? neutralOverride = null,
@@ -101,7 +98,6 @@ public class OutcomeNarrator
         ParsedNarrativeAction action,
         ModusMentis actionModusMentis,
         string plausibilityError,
-        PartyMember protagonist,
         CancellationToken cancellationToken = default,
         ILlmPreviewSink? preview = null)
     {
@@ -125,7 +121,6 @@ public class OutcomeNarrator
         ParsedNarrativeAction action,
         ModusMentis actionModusMentis,
         string reason,
-        PartyMember protagonist,
         CancellationToken cancellationToken = default,
         ILlmPreviewSink? preview = null,
         string? neededTool = null)

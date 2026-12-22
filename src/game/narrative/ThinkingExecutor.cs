@@ -141,9 +141,6 @@ public class ThinkingExecutor
     public async Task<string?> ExecuteItemReasoningAsync(
         ParsedNarrativeAction originalAction,
         Item item,
-        NarrationNode node,
-        Protagonist protagonist,
-        WorldContext worldContext,
         CancellationToken cancellationToken = default,
         ILlmPreviewSink? preview = null)
     {
@@ -171,9 +168,6 @@ public class ThinkingExecutor
     public async Task<string?> ExecuteItemReformulationAsync(
         ParsedNarrativeAction originalAction,
         Item item,
-        NarrationNode node,
-        Protagonist protagonist,
-        WorldContext worldContext,
         CancellationToken cancellationToken = default,
         ILlmPreviewSink? preview = null)
     {

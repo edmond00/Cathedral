@@ -430,8 +430,7 @@ public static class TerrainSubfactory
             new ItemElement(new Moss()),
             new ItemElement(new Moss()),
         },
-        moods: new[] { "soft", "damp", "green", "thick" },
-        isNatural: true
+        moods: new[] { "soft", "damp", "green", "thick" }
     ) { Senses = SensoryProfile.Fragrant, VerbModiMentis = new Dictionary<string, string> { ["examine"] = "herblore", ["smell"] = "apothecary_nose" } };
 
     public static PointOfInterest BuildAlpineHerbPatch() => new HerbPointOfInterest(

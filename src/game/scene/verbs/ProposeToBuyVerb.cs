@@ -18,12 +18,8 @@ public class ProposeToBuyVerb : DialogueVerb
 
     protected override bool IsPossibleFor(Scene scene, PoV pov, Element target, PartyMember? actor = null)
     {
-        if (target is not SceneNpc sceneNpc) return false;
-        if (SleeperGate.IsAsleep(scene, pov, target)) return false;  // wake them first
-        if (sceneNpc.Entity is not NpcEntity npc) return false;
-        if (!npc.CanSpeak || !npc.IsAlive) return false;
+        if (Listener(scene, pov, target) is not { } npc) return false;
         if (npc.SellTag is null) return false;
-        if (!scene.GetNpcsAt(pov.Where, pov.When).Exists(n => n.Id == sceneNpc.Id)) return false;
 
         return TradeGate.CanTrade(npc, actor, pov.Where);
     }

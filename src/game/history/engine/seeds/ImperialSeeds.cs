@@ -103,7 +103,7 @@ public sealed class MissionarySeed : HistorySeed
 
 /// <summary>
 /// The conquest begins: a province is proclaimed, a governor named, and every free realm is given a
-/// date to fall by. <paramref name="provinceName"/> and <paramref name="provinceRuler"/> let a lore
+/// date to fall by. <c>provinceName</c> and <c>provinceRuler</c> let a lore
 /// world make its province a kingdom (Prunil under Rosena) or a dominion (Oox's worlds).
 /// </summary>
 public sealed class ImperialConquestSeed : HistorySeed
@@ -238,7 +238,7 @@ public sealed class ConquestCompleteSeed : HistorySeed
     /// <summary>What an imperial province gets once it is whole: the Inquisition, governors, risings, works.</summary>
     public static void SowImperialRule(HistorySimulation sim, Realm province)
     {
-        sim.Sow(new InquisitionSeed(Math.Max(HistoryCalendar.InquisitionRound, sim.Later(1, 10)), province));
+        sim.Sow(new InquisitionSeed(Math.Max(HistoryCalendar.InquisitionRound, sim.Later(1, 10))));
         sim.Sow(new GovernorRotationSeed(sim.Later(8, 35), province));
         sim.Sow(new RevoltPulseSeed(sim.Later(30, 120)));
         sim.Sow(new ImperialWorksSeed(Math.Max(HistoryCalendar.InquisitionRound + 1, sim.Later(2, 20)), PlaceKind.Commandery));
@@ -255,9 +255,7 @@ public sealed class ConquestCompleteSeed : HistorySeed
 /// </summary>
 public sealed class InquisitionSeed : HistorySeed
 {
-    public InquisitionSeed(int due, Realm province) : base(due) => Province = province;
-
-    public Realm Province { get; }
+    public InquisitionSeed(int due) : base(due) { }
 
     public override bool CanSprout(HistorySimulation sim)
         => sim.History.Province != null && sim.Now < HistoryCalendar.HatchingRound;

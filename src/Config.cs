@@ -1351,9 +1351,8 @@ public static class Config
     
     /// <summary>
     /// The game's colours. <b>Everything a player sees is purplish, yellowish or greyscale</b> — see
-    /// "Colours" in CLAUDE.md. Red, Green, Blue, Magenta and Cyan below, and the ANSI <see cref="Terminal"/>
-    /// table, exist for the developer tools only (the image-to-text mode, the terminal's test palette, the
-    /// sphere's debug shaders); no screen of the game uses them.
+    /// "Colours" in CLAUDE.md. <see cref="Red"/> exists for the developer tools
+    /// only (the image-to-text mode); no screen of the game uses it.
     /// </summary>
     public static class Colors
     {

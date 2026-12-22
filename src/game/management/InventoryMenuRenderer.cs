@@ -1250,7 +1250,7 @@ public sealed class InventoryMenuRenderer
                 border = NormalBoxBorder; bg = NormalBoxBg; textCol = NormalTextColor;
             }
 
-            DrawItemBox(item.DisplayName, termX, itemY, boxH, border, bg, textCol);
+            DrawItemBox(ItemBoxW, item.DisplayName, termX, itemY, boxH, border, bg, textCol);
             _itemHits.Add(new ItemHit(anchor, i, termX, itemY, termX + ItemBoxW - 1, itemY + boxH - 1));
             itemY += boxH;
         }
@@ -1268,7 +1268,7 @@ public sealed class InventoryMenuRenderer
             int pvH = _dragItem!.SlotCount;
             if (itemY + pvH <= 100)
             {
-                DrawItemBox(_dragItem.DisplayName, termX, itemY, pvH, pvBorder, pvBg, pvFg);
+                DrawItemBox(ItemBoxW, _dragItem.DisplayName, termX, itemY, pvH, pvBorder, pvBg, pvFg);
                 _itemHits.Add(new ItemHit(anchor, -1, termX, itemY, termX + ItemBoxW - 1, itemY + pvH - 1));
                 itemY += pvH;
             }
@@ -1286,21 +1286,21 @@ public sealed class InventoryMenuRenderer
             Vector4 phBg     = isGrayedOut ? GrayBoxBg     : EmptyBoxBg;
             Vector4 phText   = isGrayedOut ? GrayTextColor : EmptyTextColor;
 
-            DrawItemBox(string.Empty, termX, itemY, PlaceholderH, phBorder, phBg, phText);
+            DrawItemBox(ItemBoxW, string.Empty, termX, itemY, PlaceholderH, phBorder, phBg, phText);
             _itemHits.Add(new ItemHit(anchor, -1, termX, itemY, termX + ItemBoxW - 1, itemY + PlaceholderH - 1));
             itemY += PlaceholderH;
         }
     }
 
-    private void DrawItemBox(string label, int x, int y, int h, Vector4 border, Vector4 bg, Vector4 fg)
+    private void DrawItemBox(int w, string label, int x, int y, int h, Vector4 border, Vector4 bg, Vector4 fg)
     {
         for (int dy = 0; dy < h; dy++)
-            for (int dx = 0; dx < ItemBoxW; dx++)
+            for (int dx = 0; dx < w; dx++)
                 _terminal.SetCell(x + dx, y + dy, ' ', fg, bg);
 
-        _terminal.DrawBox(x, y, ItemBoxW, h, BoxStyle.Single, border, bg);
+        _terminal.DrawBox(x, y, w, h, BoxStyle.Single, border, bg);
 
-        int innerW = ItemBoxW - 2;
+        int innerW = w - 2;
 
         // Dead centre of the interior. A taller box used to nudge this up a row to leave space for
         // usage-level pips underneath; those are gone (they marked every item, meaning nothing on
@@ -1665,7 +1665,7 @@ public sealed class InventoryMenuRenderer
             // Consume button
             if (y <= InfoEndRow)
             {
-                string reason = consumable.GetCannotConsumeReason(_member);
+                string? reason = consumable.GetCannotConsumeReason(_member);
                 bool canConsume = reason == null;
 
                 string btnLabel = consumable.ConsumeButtonLabel;
@@ -1792,7 +1792,7 @@ public sealed class InventoryMenuRenderer
                 Vector4 bg     = isHov ? HoveredBoxBg     : NormalBoxBg;
                 Vector4 fg     = isHov ? HoveredTextColor  : NormalTextColor;
 
-                DrawContentItemBox(ci.DisplayName, RightContentX, y, boxH, border, bg, fg);
+                DrawItemBox(ContentBoxW, ci.DisplayName, RightContentX, y, boxH, border, bg, fg);
                 _contentHits.Add(new ContentHit(i, y, y + boxH - 1));
                 y += boxH;
             }
@@ -1803,7 +1803,7 @@ public sealed class InventoryMenuRenderer
         int phCount   = remaining / PlaceholderH;
         for (int p = 0; p < phCount && y + PlaceholderH <= InfoEndRow; p++)
         {
-            DrawContentItemBox(string.Empty, RightContentX, y, PlaceholderH, EmptyBoxBorder, EmptyBoxBg, EmptyTextColor);
+            DrawItemBox(ContentBoxW, string.Empty, RightContentX, y, PlaceholderH, EmptyBoxBorder, EmptyBoxBg, EmptyTextColor);
             y += PlaceholderH;
         }
     }
@@ -1839,7 +1839,7 @@ public sealed class InventoryMenuRenderer
             var (border, bg, fg) = ReferenceEquals(ci, _swapTarget)
                 ? SwapBlinkColors()
                 : (NormalBoxBorder, NormalBoxBg, NormalTextColor);
-            DrawContentItemBox(ci.DisplayName, RightContentX, y, boxH, border, bg, fg);
+            DrawItemBox(ContentBoxW, ci.DisplayName, RightContentX, y, boxH, border, bg, fg);
             _contentHits.Add(new ContentHit(i, y, y + boxH - 1));
             y += boxH;
         }
@@ -1853,7 +1853,7 @@ public sealed class InventoryMenuRenderer
             int boxH = _dragItem.SlotCount;
             if (y + boxH <= InfoEndRow)
             {
-                DrawContentItemBox(_dragItem.DisplayName, RightContentX, y, boxH, previewBorder, previewBg, previewFg);
+                DrawItemBox(ContentBoxW, _dragItem.DisplayName, RightContentX, y, boxH, previewBorder, previewBg, previewFg);
                 y += boxH;
             }
         }
@@ -1872,29 +1872,12 @@ public sealed class InventoryMenuRenderer
         int phCount = remaining / PlaceholderH;
         for (int p = 0; p < phCount && y + PlaceholderH <= InfoEndRow; p++)
         {
-            DrawContentItemBox(string.Empty, RightContentX, y, PlaceholderH, EmptyBoxBorder, EmptyBoxBg, EmptyTextColor);
+            DrawItemBox(ContentBoxW, string.Empty, RightContentX, y, PlaceholderH, EmptyBoxBorder, EmptyBoxBg, EmptyTextColor);
             y += PlaceholderH;
         }
     }
 
     /// <summary>Draw an item box in the right panel (full content width).</summary>
-    private void DrawContentItemBox(string label, int x, int y, int h, Vector4 border, Vector4 bg, Vector4 fg)
-    {
-        for (int dy = 0; dy < h; dy++)
-            for (int dx = 0; dx < ContentBoxW; dx++)
-                _terminal.SetCell(x + dx, y + dy, ' ', fg, bg);
-
-        _terminal.DrawBox(x, y, ContentBoxW, h, BoxStyle.Single, border, bg);
-
-        if (!string.IsNullOrEmpty(label))
-        {
-            int innerW = ContentBoxW - 2;
-            if (label.Length > innerW) label = TruncRight(label, innerW);
-            int lx = x + 1 + (innerW - label.Length) / 2;
-            _terminal.Text(lx, y + h / 2, label, fg, bg);
-        }
-    }
-
     // ═══════════════════════════════════════════════════════════════
     // Hit testing
     // ═══════════════════════════════════════════════════════════════

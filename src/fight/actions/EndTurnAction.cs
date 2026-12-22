@@ -14,7 +14,6 @@ public class EndTurnAction : IFightAction
 
     public void Execute(FightState state, Random rng)
     {
-        _fighter.HasActedThisTurn = true;
         state.AddLog($"{_fighter.DisplayName} ends their turn.");
         state.Phase = TurnPhase.TurnEnding;
     }

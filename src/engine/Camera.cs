@@ -321,8 +321,7 @@ namespace Cathedral.Engine
         /// Centers the camera to look at a specific world position from the appropriate angle
         /// </summary>
         /// <param name="worldPosition">The position to focus on</param>
-        /// <param name="maintainDistance">Whether to keep current distance or auto-adjust</param>
-        public void FocusOnPosition(Vector3 worldPosition, bool maintainDistance = true)
+        public void FocusOnPosition(Vector3 worldPosition)
         {
             if (_debugCameraMode)
             {
@@ -332,20 +331,17 @@ namespace Cathedral.Engine
                 DebugModeChanged?.Invoke(false);
             }
             
-            // Store the current camera distance if requested
-            float originalDistance = maintainDistance ? _distance : _distance;
-            
             // Calculate the direction from origin to target position
             Vector3 fromOriginToTarget = worldPosition.Normalized();
             
             // Position camera along the line from origin through target, at desired distance
-            Vector3 desiredCameraPos = fromOriginToTarget * originalDistance;
+            Vector3 desiredCameraPos = fromOriginToTarget * _distance;
             
             // Calculate camera angles to look toward origin from this position
             Vector3 camDir = -desiredCameraPos.Normalized();
             
             // Update camera parameters
-            _distance = Math.Clamp(originalDistance, MIN_DISTANCE, MAX_DISTANCE);
+            _distance = Math.Clamp(_distance, MIN_DISTANCE, MAX_DISTANCE);
             _yaw = MathHelper.RadiansToDegrees(MathF.Atan2(camDir.Z, camDir.X));
             _pitch = MathHelper.RadiansToDegrees(MathF.Asin(camDir.Y));
             

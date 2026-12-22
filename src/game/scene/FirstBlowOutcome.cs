@@ -74,18 +74,18 @@ public sealed class FirstBlowOutcome : Outcome
         if (npc.Combatant.CurrentHp <= 1)
             return new FirstBlowOutcome(target, attack, null, withheld: true,
                 $"First blow: {skillName} — turned aside",
-                $"struck the first blow at {npc.DisplayName}, {with}, and it was turned aside");
+                $"struck the first blow at {NeutralNarration.NpcPhrase(npc)}, {with}, and it was turned aside");
 
         var wound = PickWound(actor, npc, attack.Skill, rng);
         if (wound == null)
             return new FirstBlowOutcome(target, attack, null, withheld: false,
                 $"First blow: {skillName}",
-                $"struck the first blow at {npc.DisplayName}, {with}");
+                $"struck the first blow at {NeutralNarration.NpcPhrase(npc)}, {with}");
 
         string where = wound.TargetId.Length > 0 ? wound.TargetId.Replace('_', ' ') : "body";
         return new FirstBlowOutcome(target, attack, wound, withheld: false,
             $"First blow: {skillName} — {wound.WoundName} ({where})",
-            $"struck the first blow at {npc.DisplayName}, {with}, "
+            $"struck the first blow at {NeutralNarration.NpcPhrase(npc)}, {with}, "
           + $"and left {Article(wound.WoundName)} {wound.WoundName.ToLowerInvariant()}");
     }
 

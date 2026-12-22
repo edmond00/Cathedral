@@ -57,7 +57,7 @@ static class Hollow
     };
 
     /// <summary>A hue per part: (yellow, purple) amounts for Cut.Color.</summary>
-    static (float y, float p) Hue(Seg k, Bust s, bool goldEyes) => k switch
+    static (float y, float p) Hue(Seg k, Bust s) => k switch
     {
         Seg.Face or Seg.Neck or Seg.Hand => SkinLit(s),                                     // the game's skin, lit
         Seg.Lips => !s.Male ? (0, 1f) : s.SkinC == "pink" ? (0, 0.95f) : (0, 0.75f),
@@ -259,7 +259,7 @@ static class Hollow
 
         var L = Film.Expose(r);
         var Y = new float[n]; var P = new float[n];
-        for (int i = 0; i < n; i++) (Y[i], P[i]) = Hue((Seg)seg[i], s, goldEyes);
+        for (int i = 0; i < n; i++) (Y[i], P[i]) = Hue((Seg)seg[i], s);
         {
             // the skin's own hue in its shadow (the game's second skin tone): a white skin shades violet, a bronze one stays gold
             var (sy, sp) = SkinShade(s); var (ly, lp) = SkinLit(s);

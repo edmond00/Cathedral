@@ -251,7 +251,7 @@ internal sealed class Composer
         _rng = _pieceRng(index);
         var mood = EffectiveMood();
         var p = new Piece { Index = index, Mood = mood, Start = _cursor };
-        if (Dread) { NewStandoff(p, index, mood); return; }
+        if (Dread) { NewStandoff(p, mood); return; }
         p.Dance = Fighting ? Dance.None : Orchestra.DanceFor(mood, _rng);
         // A dance stays in the two minor modes the old session tunes favour: Dorian above all, then Aeolian.
         var mode = p.Dance != Dance.None ? (_rng.NextDouble() < 0.6 ? Mode.Dorian : Mode.Aeolian) : Mode.ForMood(mood, _rng);
@@ -291,7 +291,6 @@ internal sealed class Composer
         if (Fighting) p.Meter = 4;
         p.Fight = Fighting;
         p.Orch = Fighting ? Orchestra.ChooseFight(mood, _rng) : Orchestra.Choose(mood, p.Meter, p.Bpm, _rng);
-        p.Orch.Dance = p.Dance;
         p.Center = mode.Size + 1;   // a step above the octave over the tonic: melodies hover round it
 
         var o = p.Orch;
@@ -338,7 +337,7 @@ internal sealed class Composer
     /// in the low strings' creeping figure, in the chord that leans on the drone, in the cold voice's
     /// falling step. The tonic moves as any piece's does, so the key is still the place's neighbour.
     /// </summary>
-    private void NewStandoff(Piece p, int index, MusicMoodState mood)
+    private void NewStandoff(Piece p, MusicMoodState mood)
     {
         int[] moves = { 0, 5, -5, 7, -7 };
         int tonic = _lastTonic + moves[_rng.Next(moves.Length)];
@@ -349,7 +348,7 @@ internal sealed class Composer
         p.Bpm = Orchestra.StandoffTempo(mood, _rng);
         p.Meter = 4;
         p.Standoff = true;
-        p.Orch = Orchestra.ChooseStandoff(mood, _rng);
+        p.Orch = Orchestra.ChooseStandoff(_rng);
         p.Center = Mode.Phrygian.Size + 1;
         p.M = p.N = p.MB = p.NB = Melodist.NewMotif(p.Meter, 0.1f, 0.9f, 1f, _rng, Mode.Phrygian.Size);
         PlanStandoffForm(p);
@@ -1032,7 +1031,7 @@ internal sealed class Composer
         if (Key.Mod(openTarget, key.Mode.Size) == 0)
             openTarget = Melodist.NearestChordTone(key, C(3), openTarget + 1, openTarget + 1, hi, _rng);
         Melodist.PlaceCadence(line, Cadence(), 3 * meter, openTarget, lo, hi, _rng, 0.9f);
-        if (p.Dance == Dance.None) Breathe(line, meter);   // a dance tune does not stop for breath
+        if (p.Dance == Dance.None) Breathe(line);   // a dance tune does not stop for breath
 
         // Phrase two. When the harmony allows, the whole phrase again with only the ending changed:
         // the estampie's punctum, open ending then closed, and the commonest form in folk tunes.
@@ -1057,16 +1056,15 @@ internal sealed class Composer
             ? NearestTonic(key, Math.Min(Last(), p.Center + 1 + lift), lo, hi)
             : Melodist.NearestChordTone(key, C(7), Last() - 1, lo, hi, _rng, preferStable: true);
         Melodist.PlaceCadence(line, Cadence(), 7 * meter, closeTarget, lo, hi, _rng, 0.85f);
-        if (p.Dance == Dance.None) Breathe(line, meter);
+        if (p.Dance == Dance.None) Breathe(line);
         return line;
     }
 
-    /// <summary>The phrase's last note gives back a beat (half in triple time): the breath between phrases.</summary>
-    private static void Breathe(List<LineNote> line, int meter)
+    /// <summary>The phrase's last note gives back a beat: the breath between phrases.</summary>
+    private static void Breathe(List<LineNote> line)
     {
         var x = line[^1];
-        double give = meter == 3 ? 1.0 : 1.0;
-        if (x.Dur >= give + 1.0) { x.Dur -= give; line[^1] = x; }
+        if (x.Dur >= 2.0) { x.Dur -= 1.0; line[^1] = x; }
         else if (x.Dur >= 1.0) { x.Dur *= 0.6; line[^1] = x; }
     }
 

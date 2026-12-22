@@ -36,10 +36,6 @@ public enum TurnPhase
     TurnEnding,
     /// <summary>Fighter is stepping through a movement path one tile per animation frame.</summary>
     AnimatingMovement,
-    /// <summary>Player is attempting to learn an unknown skill — learning dice roll is playing.</summary>
-    SkillLearningRoll,
-    /// <summary>Learning dice finished; showing result, waiting for "Continue".</summary>
-    WaitingForLearningComplete,
     /// <summary>
     /// A buff's vital-heat cost is being drawn, one humor at a time, with the consumption box up.
     /// Purely informational — it plays out and hands the turn back, with no Continue button and no
@@ -87,8 +83,6 @@ public class FightState
     /// no garment can turn.
     /// </summary>
     public string? PendingArmorSection { get; set; }
-    /// <summary>Whether the player is selecting a movement destination.</summary>
-    public bool IsMovementMode { get; set; }
 
     // ── Movement animation ────────────────────────────────────────────
     public List<(int X, int Y)>? MovementPath { get; set; }
@@ -98,7 +92,6 @@ public class FightState
     // ── Dice roll state ──────────────────────────────────────────────
     public int DiceNumberOfDice { get; set; }
     public int DiceDifficulty { get; set; }
-    public bool IsDiceRolling { get; set; }
     public int[]? DiceFinalValues { get; set; }
     /// <summary>Secondary (defense) dice count for the two-roll attack flow. 0 = single-roll mode.</summary>
     public int DiceSecondaryNumberOfDice { get; set; }
@@ -133,12 +126,12 @@ public class FightState
         return !fighter.ActiveEffects.Any(e => e.BypassesUsedActions);
     }
 
-    /// <summary>Record that <paramref name="fighter"/> has spent this (medium, skill) pair this turn.</summary>
-    public void MarkActionUsed(Fighter fighter, string mediumKey, string skillId)
+    /// <summary>Record that the active fighter has spent this (medium, skill) pair this turn.</summary>
+    public void MarkActionUsed(string mediumKey, string skillId)
         => UsedActionsThisTurn.Add((mediumKey, skillId));
 
     /// <summary>Undo a <see cref="MarkActionUsed"/> — used when an action is cancelled before it resolves.</summary>
-    public void UnmarkActionUsed(Fighter fighter, string mediumKey, string skillId)
+    public void UnmarkActionUsed(string mediumKey, string skillId)
         => UsedActionsThisTurn.Remove((mediumKey, skillId));
 
     /// <summary>True once the active fighter has attempted to flee this turn.</summary>
@@ -230,10 +223,6 @@ public class FightState
     public int LearningDiceCount { get; set; }
     /// <summary>Difficulty threshold for the learning roll (index of skill in medium list).</summary>
     public int LearningDifficulty { get; set; }
-    /// <summary>Final dice values from the learning roll animation.</summary>
-    public int[]? LearningDiceValues { get; set; }
-    /// <summary>Result of the learning roll. Null while not yet resolved.</summary>
-    public bool? LearningSucceeded { get; set; }
 
     // ── Constructor ───────────────────────────────────────────────────
     public FightState(FightArea area, List<Fighter> fighters)
@@ -256,11 +245,7 @@ public class FightState
         PendingBodyPartId = null;
         PendingArmorSection = null;
         PendingLearnSkill = null;
-        LearningDiceValues = null;
-        LearningSucceeded = null;
-        IsMovementMode = false;
         Phase = TurnPhase.SelectingAction;
-        IsDiceRolling = false;
         DiceFinalValues = null;
         DiceSecondaryFinalValues = null;
         DiceSecondaryNumberOfDice = 0;

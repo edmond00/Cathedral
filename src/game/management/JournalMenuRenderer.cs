@@ -132,25 +132,25 @@ public sealed class JournalMenuRenderer
             switch (kind)
             {
                 case JournalEntryKind.Milestone:
-                    foreach (var w in Wrap($"✦ {e.Source}", TextW))
+                    foreach (var w in TextWrap.Words($"✦ {e.Source}", TextW))
                         lines.Add(new Line(w, MilestoneColor, false));
                     break;
 
                 case JournalEntryKind.Dialogue:
-                    foreach (var w in Wrap($"{e.Actor}: “{e.Source.Trim('"', '“', '”')}”", TextW))
+                    foreach (var w in TextWrap.Words($"{e.Actor}: “{e.Source.Trim('"', '“', '”')}”", TextW))
                         lines.Add(new Line(w, SpeechColor, comp));
                     break;
 
                 case JournalEntryKind.Fact:
                 case JournalEntryKind.Event:
-                    foreach (var w in Wrap($"· {e.Source}", TextW))
+                    foreach (var w in TextWrap.Words($"· {e.Source}", TextW))
                         lines.Add(new Line(w, FactColor, comp));
                     break;
 
                 default:
                     string text = written ? e.Written : e.Source;
                     if (comp && e.Actor != lastActor) text = $"{e.Actor} — {text}";
-                    foreach (var w in Wrap(text, TextW))
+                    foreach (var w in TextWrap.Words(text, TextW))
                         lines.Add(new Line(w, written ? WrittenColor : RawColor, comp && !written));
                     lines.Add(new Line("", Bg, false));
                     break;
@@ -163,21 +163,4 @@ public sealed class JournalMenuRenderer
 
     private static string Clip(string s, int w) => s.Length <= w ? s : s[..Math.Max(0, w - 1)] + "…";
 
-    private static IEnumerable<string> Wrap(string text, int width)
-    {
-        foreach (var para in text.Replace("\r", "").Split('\n'))
-        {
-            var line = "";
-            foreach (var word in para.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-            {
-                if (line.Length > 0 && line.Length + 1 + word.Length > width)
-                {
-                    yield return line;
-                    line = "";
-                }
-                line = line.Length == 0 ? word : line + " " + word;
-            }
-            if (line.Length > 0) yield return line;
-        }
-    }
 }

@@ -38,21 +38,11 @@ public class DialogueOptionGenerator
         _llm      = llm;
     }
 
-    /// <param name="previousNpcReplica">
-    /// The NPC's line the player is replying to, as its authored <b>heard</b> report (template-expanded,
-    /// placeholder names) — "{npc} tells me that…" — rather than the persona's spoken version of it. See
-    /// <c>DialogueTreeController._lastNpcNeutralLine</c>. This reaches the grading prompt only (which
-    /// option to say), never the rewrite prompt (how to say it): choosing a reply needs to know what was
-    /// just said, whereas the rewrite is deliberately given nothing but its own description. It is always
-    /// the line just spoken at <paramref name="node"/>, so it is never null in practice, but null is
-    /// accepted for callers that have none to give.
-    /// </param>
     public async Task<List<PlayerReplicaOption>> GenerateAsync(
         NpcLineNode      node,
         PartyMember      pc,
         DialogueContext  ctx,
         string           subject,
-        string?          previousNpcReplica = null,
         LlmPreviewSession? preview = null,
         Action<List<PlayerReplicaOption>>? commit = null,
         CancellationToken ct = default)

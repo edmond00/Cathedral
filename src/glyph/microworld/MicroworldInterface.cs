@@ -909,7 +909,7 @@ namespace Cathedral.Glyph.Microworld
             }
 
             Settlement = map;
-            Cathedral.Game.History.WorldSites.Publish(map, History,
+            Cathedral.Game.History.WorldSites.Publish(map,
                 v => vertexData.TryGetValue(v, out var d) ? d.Biome.Name : null);
             // The money spoken where the avatar stands is its region's holder's: read live, since the
             // avatar moves and the coinage follows it.
@@ -1577,7 +1577,7 @@ namespace Cathedral.Glyph.Microworld
             public float NoiseValue;
 
             /// <summary>
-            /// The second Perlin layer alone — the one <see cref="DetermineBiome"/> reads for city,
+            /// The second Perlin layer alone — the one biome placement reads for city,
             /// field and forest, where lower is more settled. Kept beside the average because the
             /// region division seeds itself on this layer's peaks, and the average of all three has
             /// the water layer and the mountain layer mixed into it.

@@ -190,9 +190,9 @@ public sealed class TestSceneFactory : SceneFactory
         AddLandscapes(scene, roof,  new[] { yard, field, wood, shore, rock });
 
         // ── Things to act on ──────────────────────────────────────────────────
-        AddContent(scene, yard, field, wood, shore, rock, hall, room);
+        AddContent(yard, field, wood, shore, rock, hall, room);
 
-        AddWorkshop(scene, ruin, forge);
+        AddWorkshop(ruin, forge);
 
         RegisterAll(scene, outdoors);
         RegisterAll(scene, building);
@@ -237,7 +237,7 @@ public sealed class TestSceneFactory : SceneFactory
     /// <c>PointOfInterest</c> named "Test Ore Seam" looks right and is offered to nobody, which is
     /// how the first draft of this file covered 25 verbs instead of 53.</para>
     /// </summary>
-    private static void AddContent(Scene scene, Area yard, Area field, Area wood, Area shore, Area rock,
+    private static void AddContent(Area yard, Area field, Area wood, Area shore, Area rock,
                                    Area hall, Area room)
     {
         // Extraction: each needs its own subclass AND items left on it.
@@ -318,7 +318,7 @@ public sealed class TestSceneFactory : SceneFactory
     /// three teach nothing on purpose: a lesson there would be the blacksmith's nearest target (examine
     /// it, one step) and hide the two-step plan through the master's leave that the scripts assert.
     /// </summary>
-    private static void AddWorkshop(Scene scene, Area ruin, Area forge)
+    private static void AddWorkshop(Area ruin, Area forge)
     {
         ruin.PointsOfInterest.Add(new AnvilPointOfInterest("Test Old Anvil",
             new List<string> { "A pitted anvil on a rotting stump, still true under the rust" })

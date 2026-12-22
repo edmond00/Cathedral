@@ -19,7 +19,7 @@ public sealed class BakeryArt : AreaArtGenerator
         byte mortar = c.Mat("mortar", new[] { "." }, Edge.Linear, 2);
         float po = rng.R(0, 99);
         c.Rect(plaster, 0, 0, W, floorY, (x, y) => amb * (0.35f + 0.55f * N.Fbm(x * 0.2f, y * 0.2f, 4)) + 0.03f, 0.1f, tod == Tod.Night ? 0.3f : 0);
-        Interior.Brick(c, brick, mortar, (x, y) => y < floorY && N.Fbm(po + x * 0.08f, y * 0.12f, 4) > 0.6f, (x, y) => amb * 0.8f + 0.04f, 0.2f, tod == Tod.Night ? 0.3f : 0);
+        Interior.Brick(c, brick, (x, y) => y < floorY && N.Fbm(po + x * 0.08f, y * 0.12f, 4) > 0.6f, (x, y) => amb * 0.8f + 0.04f, 0.2f, tod == Tod.Night ? 0.3f : 0);
 
         // Ceiling beam and hanging rack.
         byte beam = c.Mat("beam", Interior.WoodRamp, Edge.BoxDouble, 6);

@@ -2,7 +2,7 @@ namespace Cathedral.Game.Narrative.Crafting;
 
 /// <summary>
 /// What an item is made of, as far as crafting cares. A crafting station works exactly one material
-/// (<see cref="CraftingStationAttribute"/>): an item broken down there gives back that material and
+/// (<c>CraftingStationAttribute</c>): an item broken down there gives back that material and
 /// nothing else, and everything made there is paid for in it.
 ///
 /// <para>Three of them are <b>refined</b>: metal, cloth and leather are what ore, fibre and hide become

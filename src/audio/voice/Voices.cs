@@ -305,7 +305,7 @@ public static class Voices
                                    float speed, VoiceDelivery d, int index)
     {
         var outp = new List<float>(raw);
-        float own = Rms(raw);
+        float own = VoiceDsp.Rms(raw);
         for (int k = 0; k < spans.Count; k++)
         {
             var sp = spans[k];
@@ -314,19 +314,12 @@ public static class Voices
             y = Trim(y, rate);
             if (y.Length == 0) continue;
             if (p.PossessorSemitones != 0) y = InnerVoice.Repitch(y, rate, p.PossessorSemitones);
-            float g = p.PossessorMix * own / (Rms(y) + 1e-9f);
+            float g = p.PossessorMix * own / (VoiceDsp.Rms(y) + 1e-9f);
             int start = Math.Max(0, (int)sp.T0 - rate * 9 / 100);
             while (outp.Count < start + y.Length) outp.Add(0);
             for (int i = 0; i < y.Length; i++) outp[start + i] += g * y[i];
         }
         return outp.ToArray();
-    }
-
-    private static float Rms(float[] y)
-    {
-        double s = 0;
-        foreach (var v in y) s += v * v;
-        return (float)Math.Sqrt(s / Math.Max(1, y.Length));
     }
 
     /// <summary>

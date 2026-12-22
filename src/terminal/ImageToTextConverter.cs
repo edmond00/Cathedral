@@ -28,7 +28,7 @@ namespace Cathedral.Terminal
         /// <param name="maxHeight">Maximum height for image in characters (0 = use terminal height)</param>
         /// <param name="useNegative">If true, inverts the image (negative)</param>
         /// <param name="autoContrast">If true, automatically adjusts contrast to spread brightness evenly</param>
-        /// <param name="manualContrast">Manual contrast multiplier (1.0 = no change, >1.0 = increase, <1.0 = decrease)</param>
+        /// <param name="manualContrast">Manual contrast multiplier (1.0 = no change, >1.0 = increase, &lt;1.0 = decrease)</param>
         public void ConvertImageToTerminal(string imagePath, TerminalHUD terminal, int maxWidth = 0, int maxHeight = 0, bool useNegative = false, bool autoContrast = false, float manualContrast = 1.0f, bool stretchToFit = false)
         {
             if (!File.Exists(imagePath))

@@ -95,7 +95,6 @@ public class ProtagonistCreationRenderer
         {
             StatsStartRow = 6,
             ShowScoreEditControls = true,
-            ShowClickHints = true,
             ShowVessels = true,
             RegionPools = protagonist.People?.Pools,
         };

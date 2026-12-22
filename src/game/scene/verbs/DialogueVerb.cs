@@ -1,15 +1,26 @@
 using Cathedral.Game.Dialogue.Tree;
 using Cathedral.Game.Narrative;
+using Cathedral.Game.Npc;
 
 namespace Cathedral.Game.Scene.Verbs;
 
 /// <summary>
 /// Base for the verbs that trigger a dialogue tree (meet, talk, propose-to-buy/sell, request-job, …).
-/// Concrete verbs keep their own <c>IsPossible</c> / <c>Verbatim</c> / <c>SuccessReports</c> and only
-/// supply <see cref="DialogueTreeId"/>.
+/// Concrete verbs keep their own <c>IsPossible</c> / <c>Verbatim</c> / <c>SuccessReports</c> and start
+/// from <see cref="Listener"/>, the condition they all share.
 /// </summary>
 public abstract class DialogueVerb : Verb
 {
+    /// <summary>
+    /// The person behind <paramref name="target"/> if they can be spoken to here and now — alive, able
+    /// to speak, awake (a sleeper is woken first) and present — or null.
+    /// </summary>
+    protected static NpcEntity? Listener(Scene scene, PoV pov, Element target)
+        => target is SceneNpc { Entity: NpcEntity { IsAlive: true, CanSpeak: true } npc } sceneNpc
+           && !SleeperGate.IsAsleep(scene, pov, target)
+           && scene.GetNpcsAt(pov.Where, pov.When).Exists(n => n.Id == sceneNpc.Id)
+            ? npc : null;
+
     /// <summary>
     /// Every dialogue verb needs language, so the whole family is declared here once rather than on
     /// each of the twelve. A beast has voice but not speech: it can howl, snarl and be understood as

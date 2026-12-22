@@ -88,7 +88,7 @@ public static class FightAI
 
         // ── Defensive candidates (self-target) ─────────────────────────
         double hpRatio = ai.MaxHp > 0 ? ai.CurrentHp / (double)ai.MaxHp : 1.0;
-        double incomingThreat = EstimateIncomingThreat(ai, partyFighters, state);
+        double incomingThreat = EstimateIncomingThreat(ai, partyFighters);
         foreach (var skill in registry.GetDefensiveSkills())
         {
             if (!ai.CanUse(skill)) continue;
@@ -192,7 +192,7 @@ public static class FightAI
         // ── Apply the winning candidate's side effects ─────────────────
         if (best.Kind == CandidateKind.Attack && best.Skill != null && best.Target != null)
         {
-            state.MarkActionUsed(ai, DefaultMediumKey(best.Skill), best.Skill.SkillId);
+            state.MarkActionUsed(DefaultMediumKey(best.Skill), best.Skill.SkillId);
             ai.LastAttackTargetIdx = state.Fighters.IndexOf(best.Target);
             state.PendingBodyPartId = best.Skill.WoundTargetMode == WoundTargetMode.PlayerChooses
                 ? PickBodyPart(best.Target, personality, rng)
@@ -200,13 +200,13 @@ public static class FightAI
         }
         else if (best.Kind == CandidateKind.SelfSkill && best.Skill != null)
         {
-            state.MarkActionUsed(ai, DefaultMediumKey(best.Skill), best.Skill.SkillId);
+            state.MarkActionUsed(DefaultMediumKey(best.Skill), best.Skill.SkillId);
         }
         else if (best.Kind == CandidateKind.Learn && best.Skill != null && best.Target != null)
         {
             // One attempt per skill per turn: a failed check spends the skill's CP, so retrying would
             // simply drain the turn into the same roll.
-            state.MarkActionUsed(ai, best.MediumKey!, LearnActionId(best.Skill));
+            state.MarkActionUsed(best.MediumKey!, LearnActionId(best.Skill));
             ai.LastAttackTargetIdx = state.Fighters.IndexOf(best.Target);
         }
 
@@ -345,7 +345,7 @@ public static class FightAI
     /// Rough "how much damage am I about to soak next round" — sum of attack potential from
     /// every party fighter that's already in melee range or one step away.
     /// </summary>
-    private static double EstimateIncomingThreat(Fighter ai, List<Fighter> party, FightState state)
+    private static double EstimateIncomingThreat(Fighter ai, List<Fighter> party)
     {
         double threat = 0;
         foreach (var f in party)

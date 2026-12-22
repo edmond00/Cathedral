@@ -887,7 +887,7 @@ public class LlamaServerManager : IDisposable
                 if (_sessionLogDir != null)
                     Console.WriteLine($"LLM logs will be saved to: {_sessionLogDir}");
                 
-                LoadingProgressUpdated?.Invoke(this, new LoadingProgressEventArgs(1.0f, "Model loaded!", 0));
+                LoadingProgressUpdated?.Invoke(this, new LoadingProgressEventArgs(1.0f, "Model loaded!"));
                 AnnounceStarted(new ServerStatusEventArgs(true, "Server already running"));
                 onServerReady?.Invoke(true);
                 
@@ -1931,7 +1931,7 @@ public class LlamaServerManager : IDisposable
         _loadingStatusMessage = status;
         var elapsed = _loadingStartTime != DateTime.MinValue
             ? (DateTime.Now - _loadingStartTime).TotalSeconds : 0;
-        LoadingProgressUpdated?.Invoke(this, new LoadingProgressEventArgs(_loadingProgress, status, elapsed));
+        LoadingProgressUpdated?.Invoke(this, new LoadingProgressEventArgs(_loadingProgress, status));
     }
 
     private void UpdateLoadingStage(float minProgress, string status)
@@ -1942,7 +1942,7 @@ public class LlamaServerManager : IDisposable
             _loadingStatusMessage = status;
             var elapsed = _loadingStartTime != DateTime.MinValue
                 ? (DateTime.Now - _loadingStartTime).TotalSeconds : 0;
-            LoadingProgressUpdated?.Invoke(this, new LoadingProgressEventArgs(_loadingProgress, status, elapsed));
+            LoadingProgressUpdated?.Invoke(this, new LoadingProgressEventArgs(_loadingProgress, status));
         }
     }
     
@@ -1997,7 +1997,7 @@ public class LlamaServerManager : IDisposable
                     _loadingProgress = 1.0f;
                     _loadingStatusMessage = "Model loaded!";
                     var finalElapsed = (DateTime.Now - startTime).TotalSeconds;
-                    LoadingProgressUpdated?.Invoke(this, new LoadingProgressEventArgs(1.0f, "Model loaded!", finalElapsed));
+                    LoadingProgressUpdated?.Invoke(this, new LoadingProgressEventArgs(1.0f, "Model loaded!"));
                     return true;
                 }
                 
@@ -2012,7 +2012,7 @@ public class LlamaServerManager : IDisposable
                     {
                         _loadingProgress = timeProgress;
                         LoadingProgressUpdated?.Invoke(this, new LoadingProgressEventArgs(
-                            _loadingProgress, _loadingStatusMessage, elapsed));
+                            _loadingProgress, _loadingStatusMessage));
                     }
                     if (retryCount % 5 == 0)
                     {

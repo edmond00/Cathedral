@@ -1,14 +1,14 @@
 using System.Globalization;
 using OpenTK.Mathematics;
 
-namespace Cathedral.Game.Management;
+namespace Cathedral.Game;
 
 /// <summary>
-/// Lightweight art-data loader used by the Humors management tab.
-/// Only loads the three shared files (ascii_art.txt, layer_map.txt, layer_colors.csv);
-/// it does not load organ/part data unlike <see cref="Cathedral.Game.Creation.BodyArtData"/>.
+/// A hand-drawn picture in three files: its glyphs (ascii_art.txt), the brightness layer of each
+/// cell (layer_map.txt) and the colour of each layer (layer_colors.csv). A body adds its organs and
+/// parts to one (<see cref="Cathedral.Game.Creation.BodyArtData"/>); the Humors tab draws one as it is.
 /// </summary>
-public sealed class HumorArtData
+public sealed class LayeredArt
 {
     public int Width  { get; private set; }
     public int Height { get; private set; }
@@ -22,13 +22,13 @@ public sealed class HumorArtData
     /// <summary>Color per layer index.</summary>
     public Dictionary<int, Vector4> LayerColors { get; private set; } = null!;
 
-    private HumorArtData() { }
+    private LayeredArt() { }
 
     /// <summary>Load all art data from the given folder.</summary>
-    public static HumorArtData Load(string folderPath)
+    public static LayeredArt Load(string folderPath)
     {
         folderPath = AssetFolder.Resolve(folderPath);
-        var data = new HumorArtData();
+        var data = new LayeredArt();
 
         // ── ASCII art grid ────────────────────────────────────────
         var asciiLines = File.ReadAllLines(Path.Combine(folderPath, "ascii_art.txt"));
@@ -85,5 +85,4 @@ public sealed class HumorArtData
         int idx = LayerGrid[x, y];
         return LayerColors.TryGetValue(idx, out var c) ? c : new Vector4(0.3f, 0.3f, 0.3f, 1f);
     }
-
 }

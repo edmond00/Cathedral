@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 using OpenTK.Mathematics;
 
@@ -12,9 +11,7 @@ public record OrganPartInfo(char IdChar, string OrganPartName, string OrganName,
 /// <summary>
 /// Bounding box for a body part region in art coordinates.
 /// </summary>
-public record ArtBounds(int MinX, int MinY, int MaxX, int MaxY)
-{
-}
+public record ArtBounds(int MinX, int MinY, int MaxX, int MaxY);
 
 /// <summary>
 /// Loads and holds all data from a body art folder (ascii_art.txt, layer_map.txt,
@@ -63,59 +60,17 @@ public class BodyArtData
         var data = new BodyArtData();
         data._zoneToBodyPartId = zoneToBodyPartId ?? Cathedral.Game.Narrative.HumanAnatomyFactory.Instance.GetZoneToBodyPartMapping();
 
-        string asciiPath = Path.Combine(folderPath, "ascii_art.txt");
-        string layerMapPath = Path.Combine(folderPath, "layer_map.txt");
-        string layerColorsPath = Path.Combine(folderPath, "layer_colors.csv");
         string organsMapPath = Path.Combine(folderPath, "organs.txt");
         string organsCsvPath = Path.Combine(folderPath, "organs.csv");
         string partsMapPath = Path.Combine(folderPath, "visual_zones.txt");
         string partsCsvPath = Path.Combine(folderPath, "visual_zones.csv");
 
-        // Load ASCII art grid
-        var asciiLines = File.ReadAllLines(asciiPath);
-        data.Height = asciiLines.Length;
-        data.Width = asciiLines.Length > 0 ? asciiLines.Max(l => l.Length) : 0;
-
-        data.ArtGrid = new char[data.Width, data.Height];
-        for (int y = 0; y < data.Height; y++)
-            for (int x = 0; x < data.Width; x++)
-                data.ArtGrid[x, y] = x < asciiLines[y].Length ? asciiLines[y][x] : ' ';
-
-        // Load layer map grid
-        var layerLines = File.ReadAllLines(layerMapPath);
-        data.LayerGrid = new int[data.Width, data.Height];
-        for (int y = 0; y < data.Height; y++)
-        {
-            string line = y < layerLines.Length ? layerLines[y] : "";
-            for (int x = 0; x < data.Width; x++)
-            {
-                int layerIndex = -1;
-                if (x < line.Length)
-                {
-                    char c = line[x];
-                    if (c >= '0' && c <= '9') layerIndex = c - '0';
-                    else if (c >= 'A' && c <= 'Z') layerIndex = 10 + (c - 'A');
-                }
-                data.LayerGrid[x, y] = layerIndex;
-            }
-        }
-
-        // Load layer colors CSV
-        data.LayerColors = new Dictionary<int, Vector4>();
-        var colorLines = File.ReadAllLines(layerColorsPath);
-        for (int i = 1; i < colorLines.Length; i++)
-        {
-            var parts = ParseCsvLine(colorLines[i]);
-            if (parts.Count >= 6)
-            {
-                int idx = int.Parse(parts[0], CultureInfo.InvariantCulture);
-                float r = float.Parse(parts[2], CultureInfo.InvariantCulture);
-                float g = float.Parse(parts[3], CultureInfo.InvariantCulture);
-                float b = float.Parse(parts[4], CultureInfo.InvariantCulture);
-                float a = float.Parse(parts[5], CultureInfo.InvariantCulture);
-                data.LayerColors[idx] = new Vector4(r, g, b, a);
-            }
-        }
+        var art = LayeredArt.Load(folderPath);
+        data.Width       = art.Width;
+        data.Height      = art.Height;
+        data.ArtGrid     = art.ArtGrid;
+        data.LayerGrid   = art.LayerGrid;
+        data.LayerColors = art.LayerColors;
 
         // Load organs.csv → id char to OrganPartInfo
         data.OrganPartInfos = new Dictionary<char, OrganPartInfo>();
@@ -227,8 +182,8 @@ public class BodyArtData
     /// </summary>
     public ArtBounds? GetBodyPartBounds(string bodyPartId)
     {
-        EnsureBoundsCache();
-        return _bodyPartBoundsCache!.TryGetValue(bodyPartId, out var bounds) ? bounds : null;
+        _bodyPartBoundsCache ??= BoundsBy(GetBodyPartIdAt);
+        return _bodyPartBoundsCache.TryGetValue(bodyPartId, out var bounds) ? bounds : null;
     }
 
     /// <summary>
@@ -238,8 +193,8 @@ public class BodyArtData
     /// </summary>
     public ArtBounds? GetRawPartBounds(string rawPartName)
     {
-        EnsureRawBoundsCache();
-        return _rawPartBoundsCache!.TryGetValue(rawPartName, out var bounds) ? bounds : null;
+        _rawPartBoundsCache ??= BoundsBy(GetPartNameAt);
+        return _rawPartBoundsCache.TryGetValue(rawPartName, out var bounds) ? bounds : null;
     }
 
     /// <summary>
@@ -284,61 +239,19 @@ public class BodyArtData
 
     // ── Private helpers ──────────────────────────────────────
 
-    private void EnsureBoundsCache()
+    /// <summary>The box round every cell <paramref name="nameOf"/> gives the same name to.</summary>
+    private Dictionary<string, ArtBounds> BoundsBy(Func<int, int, string?> nameOf)
     {
-        if (_bodyPartBoundsCache != null) return;
-        _bodyPartBoundsCache = new Dictionary<string, ArtBounds>();
-
-        // Collect all body part ids with their cell positions
-        var positions = new Dictionary<string, (int minX, int minY, int maxX, int maxY)>();
-
+        var bounds = new Dictionary<string, ArtBounds>();
         for (int y = 0; y < Height; y++)
-        {
             for (int x = 0; x < Width; x++)
             {
-                var bpId = GetBodyPartIdAt(x, y);
-                if (bpId == null) continue;
-
-                if (!positions.ContainsKey(bpId))
-                    positions[bpId] = (x, y, x, y);
-                else
-                {
-                    var (minX, minY, maxX, maxY) = positions[bpId];
-                    positions[bpId] = (Math.Min(minX, x), Math.Min(minY, y), Math.Max(maxX, x), Math.Max(maxY, y));
-                }
+                if (nameOf(x, y) is not { } name) continue;
+                bounds[name] = bounds.TryGetValue(name, out var b)
+                    ? new ArtBounds(Math.Min(b.MinX, x), Math.Min(b.MinY, y), Math.Max(b.MaxX, x), Math.Max(b.MaxY, y))
+                    : new ArtBounds(x, y, x, y);
             }
-        }
-
-        foreach (var (id, (minX, minY, maxX, maxY)) in positions)
-            _bodyPartBoundsCache[id] = new ArtBounds(minX, minY, maxX, maxY);
-    }
-
-    private void EnsureRawBoundsCache()
-    {
-        if (_rawPartBoundsCache != null) return;
-        _rawPartBoundsCache = new Dictionary<string, ArtBounds>();
-
-        var positions = new Dictionary<string, (int minX, int minY, int maxX, int maxY)>();
-
-        for (int y = 0; y < Height; y++)
-        {
-            for (int x = 0; x < Width; x++)
-            {
-                var rawName = GetPartNameAt(x, y);
-                if (rawName == null) continue;
-
-                if (!positions.ContainsKey(rawName))
-                    positions[rawName] = (x, y, x, y);
-                else
-                {
-                    var (mX, mY, mxX, mxY) = positions[rawName];
-                    positions[rawName] = (Math.Min(mX, x), Math.Min(mY, y), Math.Max(mxX, x), Math.Max(mxY, y));
-                }
-            }
-        }
-
-        foreach (var (name, (minX, minY, maxX, maxY)) in positions)
-            _rawPartBoundsCache[name] = new ArtBounds(minX, minY, maxX, maxY);
+        return bounds;
     }
 
     private void EnsureCellsCache()

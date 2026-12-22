@@ -113,12 +113,15 @@ internal static class VoiceOut
     /// <summary>Closes the stream: the game is ending.</summary>
     public static void Shutdown()
     {
+        IPcmStream? stream;
         lock (Gate)
         {
             _playing.Clear();
-            _stream?.Dispose();
+            stream = _stream;
             _stream = null;
         }
+        // Outside the lock: closing waits for the stream's thread, which takes it to fill a block.
+        stream?.Dispose();
     }
 
     /// <summary>Opens the stream if it is not open: on the first voice, or ahead of it (<see cref="Voices.Warm"/>).</summary>

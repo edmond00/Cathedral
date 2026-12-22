@@ -241,7 +241,7 @@ public static partial class Frames
     }
 
     /// <summary>
-    /// A closed path round a centre, where <paramref name="f"/> crosses zero going outward: the middle
+    /// A closed path round a centre, where a function crosses zero going outward: the middle
     /// of a band of any star-shaped outline. Read by arc length.
     /// </summary>
     sealed class LoopPath

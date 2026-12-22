@@ -104,8 +104,6 @@ public sealed class BodyVessels
     /// <summary>The art cells the network is drawn over (vessels and heart).</summary>
     public IReadOnlyList<(int ax, int ay)> Cells => _cells;
 
-    /// <summary>How many half cells carry a vessel, arteries and veins.</summary>
-    public int VesselCount { get; }
 
     private sealed class Segment
     {
@@ -203,7 +201,6 @@ public sealed class BodyVessels
             }
             if (_kind[i] != 0) count++;
         }
-        VesselCount = count;
 
         var seen = new HashSet<(int, int)>();
         for (int i = 0; i < n; i++)

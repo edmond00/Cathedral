@@ -14,10 +14,7 @@ namespace Cathedral.Terminal
         
         // Mouse state tracking
         private Vector2i? _hoveredCell;
-        private Vector2i? _lastHoveredCell;
         private bool _leftMouseDown;
-        private bool _rightMouseDown;
-        private Vector2 _lastRawMousePosition;
         
         // Events
         public event Action<int, int>? CellClicked;
@@ -52,13 +49,11 @@ namespace Cathedral.Terminal
         /// </summary>
         public void HandleMouseMove(Vector2 mousePosition, Vector2i windowSize)
         {
-            _lastRawMousePosition = mousePosition;
             
             var cellPos = ScreenToCell(mousePosition, windowSize);
             
             if (cellPos != _hoveredCell)
             {
-                _lastHoveredCell = _hoveredCell;
                 _hoveredCell = cellPos;
                 
                 if (_hoveredCell.HasValue)
@@ -77,7 +72,6 @@ namespace Cathedral.Terminal
         /// </summary>
         public bool HandleMouseDown(Vector2 mousePosition, Vector2i windowSize, MouseButton button)
         {
-            _lastRawMousePosition = mousePosition;
             
             var cellPos = ScreenToCell(mousePosition, windowSize);
             
@@ -92,7 +86,6 @@ namespace Cathedral.Terminal
                     return true;
                     
                 case MouseButton.Right:
-                    _rightMouseDown = true;
                     CellRightClicked?.Invoke(cellPos.Value.X, cellPos.Value.Y);
                     return true;
                     
@@ -112,10 +105,6 @@ namespace Cathedral.Terminal
                     _leftMouseDown = false;
                     if (_hoveredCell.HasValue)
                         CellMouseReleased?.Invoke(_hoveredCell.Value.X, _hoveredCell.Value.Y);
-                    break;
-                    
-                case MouseButton.Right:
-                    _rightMouseDown = false;
                     break;
             }
         }

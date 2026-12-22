@@ -221,7 +221,8 @@ internal sealed class WaveOutPcmStream : IPcmStream
     {
         if (!_running) return;
         _running = false;
-        _thread.Join(500);
+        // A thread still filling a block has the buffers: they are left to the process rather than freed under it.
+        if (!_thread.Join(500)) return;
         try
         {
             waveOutReset(_hwo);
@@ -315,7 +316,8 @@ internal sealed class OpenAlPcmStream : IPcmStream
     {
         if (!_running) return;
         _running = false;
-        _thread.Join(500);
+        // A thread still filling a block has the buffers: they are left to the process rather than freed under it.
+        if (!_thread.Join(500)) return;
         try
         {
             AL.SourceStop(_source);

@@ -29,6 +29,7 @@ public class IntroduceMeVerb : DialogueVerb
 
     public override IEnumerable<VerbAction> ExpandViews(Scene scene, PoV pov, Element target, PartyMember? actor = null)
     {
+        if (!IsPossible(scene, pov, target, actor)) yield break;
         foreach (var third in Candidates(scene, pov, target, actor))
             yield return new VerbAction(this,
                 $"ask {GoBetween(target, actor)} to present me to the {third.Archetype.RoleNoun}",
@@ -75,17 +76,13 @@ public class IntroduceMeVerb : DialogueVerb
     {
         var empty = new List<NpcEntity>();
 
-        if (target is not SceneNpc sceneNpc) return empty;
-        if (SleeperGate.IsAsleep(scene, pov, target)) return empty;
-        if (sceneNpc.Entity is not NpcEntity speaker || !speaker.IsAlive || !speaker.CanSpeak) return empty;
-        if (speaker.Archetype is not NamedNpcArchetype named) return empty;
-        if (named.CanIntroduceToArchetypes.Count == 0) return empty;
-        if (!scene.GetNpcsAt(pov.Where, pov.When).Any(n => n.Id == sceneNpc.Id)) return empty;
+        if (Listener(scene, pov, target) is not { } speaker) return empty;
+        if (speaker.Archetype is not NamedNpcArchetype { CanIntroduceToArchetypes.Count: > 0 } named) return empty;
 
         string key = actor?.AffinityKey ?? "Protagonist";
 
         return scene.Npcs
-            .Where(n => n.IsAlive && n.Id != sceneNpc.Id)
+            .Where(n => n.IsAlive && n.Id != target.Id)
             .Select(n => n.Entity)
             .OfType<NpcEntity>()
             .Where(third => named.CanIntroduceToArchetypes.Contains(third.Archetype.ArchetypeId)

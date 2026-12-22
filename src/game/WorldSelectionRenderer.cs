@@ -71,11 +71,9 @@ namespace Cathedral.Game
         /// Paints the whole screen.
         ///
         /// <paramref name="selected"/> is the ordinal of the moon the player has clicked, or -1 while
-        /// none is chosen; <paramref name="hoveredMoon"/> is the one under the cursor, which is shown
-        /// in the box only when nothing has been chosen yet — a hover must not overwrite a decision
-        /// that has already been made and is waiting on CONFIRM.
+        /// none is chosen.
         /// </summary>
-        public void Draw(int selected, int hoveredMoon, int moonCount, MoonHistorySummary? history = null)
+        public void Draw(int selected, int moonCount, MoonHistorySummary? history = null)
         {
             const string ornament = "─ · ─ · ─ · ─ · ─ · ─ · ─ · ─";
             _terminal.CenteredText(Config.WorldSelectionUI.TitleRow - 2, ornament,

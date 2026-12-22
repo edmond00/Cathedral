@@ -12,7 +12,7 @@ namespace Cathedral.Game.Dialogue.Tree;
 /// ladder at 0 bonus dice, so imposing it on somebody who merely found you annoying (1 die) is a
 /// success that leaves the player worse off than before they spoke — which is how a won
 /// reconciliation came to read as "Annoying Acq. → Suspicious", a downgrade dressed as a win. With
-/// <paramref name="onlyWhenHostile"/> set, a non-enemy is stepped one rung UP the ordinary ladder
+/// <c>onlyWhenHostile</c> set, a non-enemy is stepped one rung UP the ordinary ladder
 /// instead, which is what mending an irritation actually is.</para>
 /// </summary>
 public class SuspiciousAffinityOutcome : Outcome

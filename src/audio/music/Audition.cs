@@ -24,7 +24,7 @@ public static class Audition
             var notes = string.Join(",\n", events.ConvertAll(e => FormattableString.Invariant(
                 $"{{\"t\":{e.t:F4},\"d\":{e.dur:F4},\"p\":{e.midi:F0},\"v\":{e.vel:F3},\"part\":\"melody\",\"inst\":\"{inst}\"}}")));
             File.WriteAllText(Path.Combine(dir, $"{inst}.score.json"),
-                $"{{\"meta\":{{\"instrument\":\"{inst}\",\"seconds\":{events[^1].t + 7:F1}}},\"notes\":[\n{notes}]}}");
+                $"{{\"meta\":{{\"instrument\":\"{inst}\",\"seconds\":{(events[^1].t + 7).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}}},\"notes\":[\n{notes}]}}");
         }
         Console.WriteLine($"--music-audition: {all.Count} instruments written to {dir}");
         return 0;

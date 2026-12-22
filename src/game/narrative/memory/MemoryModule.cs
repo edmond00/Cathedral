@@ -48,7 +48,7 @@ public class MemorySlot
 /// <summary>
 /// One of the five memory modules belonging to a party member.
 /// Each module has an <see cref="ActiveCapacity"/> (organ score × 2) usable slots
-/// and a <see cref="MaxCapacity"/> total pool shown greyed-out in the UI.
+/// and a total pool, shown greyed-out in the UI.
 /// </summary>
 public class MemoryModule
 {
@@ -57,13 +57,10 @@ public class MemoryModule
     /// <summary>Number of unlocked, usable slots (determined by the governing organ stat).</summary>
     public int ActiveCapacity { get; }
 
-    /// <summary>Total slot pool size (usable + unusable). Equal to MaxCapacity constant.</summary>
-    public int MaxCapacity { get; }
-
     /// <summary>Backward-compat alias for <see cref="ActiveCapacity"/>.</summary>
     public int Capacity => ActiveCapacity;
 
-    /// <summary>All slots in this module (<see cref="MaxCapacity"/> entries total).
+    /// <summary>All slots in this module (usable or not).
     /// Slots at index &gt;= <see cref="ActiveCapacity"/> have <see cref="MemorySlot.IsUnusable"/> = true.</summary>
     public List<MemorySlot> Slots { get; }
 
@@ -76,7 +73,6 @@ public class MemoryModule
         if (maxCapacity < activeCapacity) maxCapacity = activeCapacity;
         Type           = type;
         ActiveCapacity = activeCapacity;
-        MaxCapacity    = maxCapacity;
         Slots = Enumerable.Range(0, maxCapacity)
             .Select(i => new MemorySlot { IsUnusable = i >= activeCapacity })
             .ToList();

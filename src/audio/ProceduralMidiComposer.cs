@@ -37,7 +37,7 @@ public static class ProceduralMidiComposer
     /// Weighted step probabilities create natural melodic motion with occasional organum-style leaps.
     /// </summary>
     public static int GetNextNote(int[] scale, int lastNoteIdx, Random rng, float coldness,
-        int minIdx, int maxIdx, int droneNote = -1)
+        int minIdx, int maxIdx)
     {
         // Build move weights: step ±1, skip ±2, leap (4th = ~2-3 steps), repeat
         // Gravity is the default: the walk leans downward at every value of Coldness, and
@@ -63,29 +63,6 @@ public static class ProceduralMidiComposer
         Add(lastNoteIdx + 3,  4.0 * ascendBias);  // small leap up  (organum)
         Add(lastNoteIdx - 4,  2.0 * descendBias); // 4th down
         Add(lastNoteIdx + 4,  2.0 * ascendBias);  // 4th up
-
-        // Consonance boost: weight candidates toward stable intervals with the drone
-        if (droneNote >= 0)
-        {
-            for (int i = 0; i < candidates.Count; i++)
-            {
-                int interval = (scale[candidates[i].idx] - droneNote + 144) % 12;
-                // Minor and major thirds are weighted apart, not lumped together: the major third
-                // is the interval that makes a chord sound happy. No scale in the palette contains
-                // one, but fear's chromatic displacement can still land on it, and when it does we
-                // would rather the melody moved elsewhere.
-                double boost = interval switch {
-                    0 or 12 => 2.0, // unison / octave
-                    7       => 1.9, // perfect fifth
-                    3       => 1.7, // minor third — the mode's own colour
-                    8       => 1.4, // minor sixth
-                    9       => 1.1, // major sixth — Dorian's brightness, allowed but not courted
-                    4       => 0.8, // major third — actively discouraged
-                    _       => 1.0, // dissonant — no boost
-                };
-                candidates[i] = (candidates[i].idx, candidates[i].weight * boost);
-            }
-        }
 
         if (candidates.Count == 0)
         {
@@ -137,7 +114,7 @@ public static class ProceduralMidiComposer
             maxLen = 15;
         }
         int phraseLen = rng.Next(minLen, maxLen + 1);
-        var rhythm = PickRhythmPattern(phraseLen, coldness, fear, rng);
+        var rhythm = PickRhythmPattern(coldness, fear, rng);
 
         // ── Contour selection ─────────────────────────────────────────────────
         // Weights are mood-driven, but Descent keeps a floor: even at Coldness 0 a falling
@@ -422,7 +399,7 @@ public static class ProceduralMidiComposer
             noteIndices[i] = cur;
         }
         float durationFactor = (1.0f + coldness * 0.4f) * (1.0f - fear * 0.6f);
-        var rhythm = PickRhythmPattern(phraseLen, coldness, fear, rng);
+        var rhythm = PickRhythmPattern(coldness, fear, rng);
         float[] envelope = PickVelocityEnvelope(phraseLen, coldness, fear, rng);
         var events = new NoteEvent[phraseLen];
         for (int i = 0; i < phraseLen; i++)
@@ -624,7 +601,7 @@ public static class ProceduralMidiComposer
         new[] { 0.75f, 0.25f, 0.25f, 0.25f, 1.0f },  // dotted lead-in + stabs
         new[] { 0.5f, 0.5f, 0.25f, 0.25f, 0.5f },    // off-beat entry, tight finish
     };
-    private static float[] PickRhythmPattern(int phraseLen, float coldness, float fear, Random rng)
+    private static float[] PickRhythmPattern(float coldness, float fear, Random rng)
     {
         // High fear: 50/50 broken vs staccato — not always broken so there's some variety.
         if (fear > 0.65f) return rng.NextDouble() < 0.5

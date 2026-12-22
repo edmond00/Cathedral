@@ -95,9 +95,9 @@ sealed class MoatScene
         l.Horizon = Horizon - hw * 0.45f;
         Layout();
         var (fl, _, _) = l.Far(0.9f);
-        foreach (var k in keeps) PaintTower(k, fl);
+        foreach (var k in keeps) PaintTower(k);
         PaintCurtain();
-        foreach (var t in towers.OrderByDescending(t => Dist(t.X))) PaintTower(t, 0);
+        foreach (var t in towers.OrderByDescending(t => Dist(t.X))) PaintTower(t);
         if (lay == Lay.Gate) PaintGate();
         if (kind == Landmark.Castle && R.Chance(0.5f)) Ivy();
         Lights();
@@ -400,7 +400,7 @@ sealed class MoatScene
         }, 0, y0, W, y1);
     }
 
-    void PaintTower(Tower t, float far)
+    void PaintTower(Tower t)
     {
         byte stone = c.Mat($"tower{c.Mats.Count}", t.Far ? Ramps.Stone : brick ? Ramps.Tile : Ramps.Rock, Edge.Contour, t.Far ? 3 : 7, bg: 0.9f);
         byte roof = c.Mat($"roof{c.Mats.Count}", Ramps.Tile, Edge.Contour, t.Far ? 3 : 8, bg: 0.8f);

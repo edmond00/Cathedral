@@ -6,7 +6,7 @@ namespace Cathedral.Game.Npc.Generation;
 /// Hands an item to a generated NPC.
 ///
 /// <para>
-/// <see cref="PartyMember.TryAcquireItem"/> exists for the <b>player</b>, where running out of
+/// <see cref="PartyMember.AcquireItem"/> exists for the <b>player</b>, where running out of
 /// anchor space is a real constraint the capacity rule enforces and a dropped item is the intended
 /// answer. An NPC being generated is a different situation: a smith who owns tongs, an apron, gloves
 /// and a whetstone owns all four, and thirteen anchors are simply not how that is modelled. Silently
@@ -25,7 +25,7 @@ public static class NpcBelongings
     /// <summary>Gives <paramref name="item"/> to <paramref name="body"/>, anchored if it fits.</summary>
     public static void Give(PartyMember body, Item item)
     {
-        if (body.CanAcquireItem(item)) body.TryAcquireItem(item);
+        if (body.CanAcquireItem(item)) body.AcquireItem(item);
         else                           body.Inventory.Add(item);
     }
 }

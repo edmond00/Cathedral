@@ -295,7 +295,6 @@ namespace Cathedral.Game
             private readonly bool _autoContrast;
             private readonly float _manualContrast;
             private readonly bool _stretchToFit;
-            private bool _conversionDone = false;
 
             public ImageToTextWindow(GameWindowSettings gameSettings, NativeWindowSettings nativeSettings, 
                 string imagePath, int maxImageWidth, int maxImageHeight, bool useNegative, bool autoContrast, float manualContrast, bool stretchToFit = false) 
@@ -334,7 +333,6 @@ namespace Cathedral.Game
 
                     // Export to layered files (ASCII art + layer map + CSV)
                     converter.ExportToLayeredFiles(_terminal);
-                    _conversionDone = true;
 
                     Console.WriteLine("\n✓ Conversion complete!");
                     Console.WriteLine("Press ESC to close, or keep window open to view result.");

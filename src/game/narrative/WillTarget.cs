@@ -243,7 +243,7 @@ public sealed class WillTarget
 
     /// <summary>Whether this concrete action is what the will wants.</summary>
     public bool Matches(VerbAction action)
-        => Wants(action.Verb) && _conditions.All(c => c.Test(action.Target))
+        => Wants(action.Verb) && _conditions.All(c => c.Test(action.Target!))
            && (_variant == null || _variant(action.Variant));
 
     /// <summary>

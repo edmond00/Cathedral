@@ -29,8 +29,7 @@ public class RequestJobVerb : DialogueVerb
 
     public override IEnumerable<VerbAction> ExpandViews(Scene scene, PoV pov, Element target, PartyMember? actor = null)
     {
-        var npc = Eligible(scene, pov, target, actor);
-        if (npc is null) yield break;
+        if (!IsPossible(scene, pov, target, actor) || Eligible(scene, pov, target, actor) is not { } npc) yield break;
 
         foreach (var job in JobRegistry.Instance.SampleJobs(npc.NpcId, npc.Archetype.ArchetypeId, JobsOffered))
             yield return new VerbAction(this, $"meet {NpcPronoun(target)} to request to work as {job.WithArticle()}", target, variant: job);
@@ -48,12 +47,8 @@ public class RequestJobVerb : DialogueVerb
     /// <summary>Returns the eligible job-giving NPC at the target, or null when work cannot be requested.</summary>
     private static NpcEntity? Eligible(Scene scene, PoV pov, Element target, PartyMember? actor)
     {
-        if (target is not SceneNpc sceneNpc) return null;
-        if (SleeperGate.IsAsleep(scene, pov, target)) return null;   // nobody hires in their sleep
-        if (sceneNpc.Entity is not NpcEntity npc) return null;
-        if (!npc.CanSpeak || !npc.IsAlive) return null;
+        if (Listener(scene, pov, target) is not { } npc) return null;
         if (!JobRegistry.Instance.HasJobs(npc.Archetype.ArchetypeId)) return null;
-        if (!scene.GetNpcsAt(pov.Where, pov.When).Exists(n => n.Id == sceneNpc.Id)) return null;
         return TradeGate.IsAcquainted(npc, actor) ? npc : null;
     }
 }

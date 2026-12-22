@@ -19,7 +19,8 @@ public static class JournalRecorder
     /// <summary>The protagonist whose journal is live; null before a run. Set by the game controller.</summary>
     public static Func<Protagonist?>? Source { get; set; }
 
-    private static Protagonist? Protagonist => Source?.Invoke();
+    /// <summary>Whose run it is: the leader of the party, whoever is acting.</summary>
+    public static Protagonist? Protagonist => Source?.Invoke();
 
     /// <summary>Where the party is: location vertex, its name, the area. Set by the game controller.</summary>
     public static Func<(int LocationId, string Place, string Area)>? Where { get; set; }

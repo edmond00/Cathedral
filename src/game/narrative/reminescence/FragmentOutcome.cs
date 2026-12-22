@@ -26,7 +26,7 @@ public sealed class FragmentOutcome
     /// the realm the childhood is remembered in (its greatest coin, one in the middle, its smallest):
     /// the catalogue is written before anyone knows which realm that is. Resolved against
     /// <c>Money.LocalSystem</c> when granted, and named in the fragment's texts by the same rank
-    /// (<see cref="CoinWords"/>).
+    /// (<see cref="Economy.CoinWords"/>).
     /// </summary>
     public IReadOnlyList<(Cathedral.Game.Economy.CoinRank Rank, int Amount)> Coins { get; }
 

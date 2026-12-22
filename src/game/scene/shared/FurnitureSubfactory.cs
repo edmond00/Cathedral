@@ -221,7 +221,6 @@ public static class FurnitureSubfactory
 
         if (pairs.Count == 0) return;
 
-        int added = 0;
         for (int attempt = 0; attempt < max && pairs.Count > 0; attempt++)
         {
             if (rng.NextDouble() > chance) continue;
@@ -231,14 +230,10 @@ public static class FurnitureSubfactory
             pairs.RemoveAt(index);
 
             if (setting is Setting.Water && rng.NextDouble() < 0.6)
-                AddWaterCrossing(rng, scene, a, b, setting);
+                AddWaterCrossing(rng, scene, a, b);
             else
                 AddDryCrossing(rng, scene, a, b, setting);
-
-            added++;
         }
-
-        _ = added;
     }
 
     private static void AddDryCrossing(Random rng, Scene scene, Area a, Area b, Setting setting)
@@ -291,29 +286,13 @@ public static class FurnitureSubfactory
     };
 
 
-    private static void AddWaterCrossing(Random rng, Scene scene, Area a, Area b, Setting setting)
+    private static void AddWaterCrossing(Random rng, Scene scene, Area a, Area b)
     {
-        WaterKind kind = setting switch
-        {
-            Setting.Water      => rng.NextDouble() < 0.5 ? WaterKind.Cove : WaterKind.River,
-            Setting.Settlement => WaterKind.MillLeat,
-            Setting.Highland   => WaterKind.Creek,
-            Setting.Arid       => WaterKind.Pond,
-            Setting.Jungle     => rng.NextDouble() < 0.6 ? WaterKind.River : WaterKind.Pond,
-            Setting.Frozen     => rng.NextDouble() < 0.5 ? WaterKind.Lead  : WaterKind.Meltwater,
-            _                  => rng.NextDouble() < 0.5 ? WaterKind.Creek : WaterKind.Pond,
-        };
+        WaterKind kind = rng.NextDouble() < 0.5 ? WaterKind.Cove : WaterKind.River;
 
-        (string Name, string Desc, string[] Moods) spec = kind switch
-        {
-            WaterKind.River    => ("River Reach", "The water runs wide and steady here, with a pull to it that shows in the weed",  new[] { "brown", "steady", "deep-running" }),
-            WaterKind.Creek    => ("Creek",       "A fast narrow watercourse cut down into its own bed, cold the whole round",       new[] { "fast", "cold", "narrow" }),
-            WaterKind.Pond     => ("Pond",        "Still water gone green at the edges, deeper in the middle than it looks",        new[] { "still", "green", "flat" }),
-            WaterKind.Cove     => ("Cove",        "A bite of sea between two arms of rock, swelling and dropping against them",     new[] { "swelling", "cold", "green-black" }),
-            WaterKind.Lead     => ("Open Lead",   "A lane of black sea open between two floes, steaming in the cold",              new[] { "black", "steaming", "still" }),
-            WaterKind.Meltwater => ("Meltwater Channel", "A channel cut into the ice by its own melt, glass-sided and racing",   new[] { "racing", "blue", "glass-sided" }),
-            _                  => ("Mill Leat",   "A cut channel running fast and straight, walled in stone and deeper than a man", new[] { "fast", "straight", "walled" }),
-        };
+        (string Name, string Desc, string[] Moods) spec = kind == WaterKind.River
+            ? ("River Reach", "The water runs wide and steady here, with a pull to it that shows in the weed",  new[] { "brown", "steady", "deep-running" })
+            : ("Cove",        "A bite of sea between two arms of rock, swelling and dropping against them",     new[] { "swelling", "cold", "green-black" });
 
         // What is in the water. Rolled per stretch, and sometimes nothing: a pond that always gives
         // a fish up is worse than one that sometimes does not.
@@ -321,28 +300,20 @@ public static class FurnitureSubfactory
         var catchable  = new List<ItemElement>();
         if (holdsFish)
         {
-            Func<Narrative.Item>[] stock = (kind, setting) switch
-            {
-                (WaterKind.Cove or WaterKind.Lead, _) => new Func<Narrative.Item>[]
+            Func<Narrative.Item>[] stock = kind == WaterKind.Cove
+                ? new Func<Narrative.Item>[]
                 {
                     () => new Narrative.World.Items.Herring(),
                     () => new Narrative.World.Items.Cod(),
-                    () => (kind == WaterKind.Lead ? new Narrative.World.Items.ArcticChar() : new Narrative.World.Items.Mackerel()),
-                },
-                (WaterKind.Meltwater, _) => new Func<Narrative.Item>[] { () => new Narrative.World.Items.ArcticChar() },
-                (_, Setting.Jungle or Setting.Arid) => new Func<Narrative.Item>[]
-                {
-                    () => new Narrative.World.Items.Catfish(),
-                    () => new Narrative.World.Items.Eel(),
-                },
-                _ => new Func<Narrative.Item>[]
+                    () => new Narrative.World.Items.Mackerel(),
+                }
+                : new Func<Narrative.Item>[]
                 {
                     () => new Narrative.World.Items.Trout(),
                     () => new Narrative.World.Items.Perch(),
                     () => new Narrative.World.Items.Eel(),
                     () => new Narrative.World.Items.Pike(),
-                },
-            };
+                };
 
             for (int n = rng.Next(2, 5); n > 0; n--)
                 catchable.Add(new ItemElement(stock[rng.Next(stock.Length)]()));

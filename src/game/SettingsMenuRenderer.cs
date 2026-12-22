@@ -341,24 +341,21 @@ public class SettingsMenuRenderer
 
         _terminal.Text(startX, WearRow, "WORN".PadRight(7), Config.Colors.MediumGray60, Config.Colors.Black);
 
-        bool hovered = _hoveredControl == CtlWear;
-        Vector4 textColor = hovered   ? Config.Colors.BrightYellow
-                          : MusicWear ? Config.Colors.White
-                          :             Config.Colors.DarkGray35;
-        Vector4 bgColor = hovered ? Config.Colors.DarkYellow : Config.Colors.Black;
-
-        string label = (MusicWear ? "[ ON ]" : "[ OFF ]").PadRight(ToggleW);
-        _terminal.Text(MinusX, WearRow, label, textColor, bgColor);
+        DrawToggle(MinusX, WearRow, MusicWear, CtlWear);
 
         _terminal.Text(GlowLabelX - 1, WearRow, "VOICE", Config.Colors.MediumGray60, Config.Colors.Black);
 
-        bool voiceHovered = _hoveredControl == CtlVoice;
-        Vector4 voiceText = voiceHovered ? Config.Colors.BrightYellow
-                          : VoiceEnabled ? Config.Colors.White
-                          :                Config.Colors.DarkGray35;
-        Vector4 voiceBg = voiceHovered ? Config.Colors.DarkYellow : Config.Colors.Black;
-        _terminal.Text(GlowToggleX, WearRow, (VoiceEnabled ? "[ ON ]" : "[ OFF ]").PadRight(ToggleW),
-            voiceText, voiceBg);
+        DrawToggle(GlowToggleX, WearRow, VoiceEnabled, CtlVoice);
+    }
+
+    /// <summary>One on/off button.</summary>
+    private void DrawToggle(int x, int y, bool on, int control,
+                            string onLabel = "[ ON ]", string offLabel = "[ OFF ]", int width = ToggleW)
+    {
+        bool hovered = _hoveredControl == control;
+        _terminal.Text(x, y, (on ? onLabel : offLabel).PadRight(width),
+            hovered ? Config.Colors.BrightYellow : on ? Config.Colors.White : Config.Colors.DarkGray35,
+            hovered ? Config.Colors.DarkYellow : Config.Colors.Black);
     }
 
     private void DrawDitherRow()
@@ -368,24 +365,11 @@ public class SettingsMenuRenderer
 
         _terminal.Text(startX, DitherRow, "DITHER".PadRight(7), Config.Colors.MediumGray60, Config.Colors.Black);
 
-        bool hovered = _hoveredControl == CtlDither;
-        Vector4 textColor = hovered      ? Config.Colors.BrightYellow
-                          : DitherEnabled ? Config.Colors.White
-                          :                 Config.Colors.DarkGray35;
-        Vector4 bgColor = hovered ? Config.Colors.DarkYellow : Config.Colors.Black;
-
-        string label = (DitherEnabled ? "[ ON ]" : "[ OFF ]").PadRight(ToggleW);
-        _terminal.Text(MinusX, DitherRow, label, textColor, bgColor);
+        DrawToggle(MinusX, DitherRow, DitherEnabled, CtlDither);
 
         _terminal.Text(GlowLabelX, DitherRow, "GLOW", Config.Colors.MediumGray60, Config.Colors.Black);
 
-        bool glowHovered = _hoveredControl == CtlGlow;
-        Vector4 glowText = glowHovered ? Config.Colors.BrightYellow
-                         : GlowEnabled ? Config.Colors.White
-                         :               Config.Colors.DarkGray35;
-        Vector4 glowBg = glowHovered ? Config.Colors.DarkYellow : Config.Colors.Black;
-        _terminal.Text(GlowToggleX, DitherRow, (GlowEnabled ? "[ ON ]" : "[ OFF ]").PadRight(ToggleW),
-            glowText, glowBg);
+        DrawToggle(GlowToggleX, DitherRow, GlowEnabled, CtlGlow);
     }
 
     /// <summary>
@@ -400,14 +384,7 @@ public class SettingsMenuRenderer
 
         _terminal.Text(startX, FullscreenRow, "SCREEN".PadRight(7), Config.Colors.MediumGray60, Config.Colors.Black);
 
-        bool hovered = _hoveredControl == CtlFullscreen;
-        Vector4 textColor = hovered    ? Config.Colors.BrightYellow
-                          : Fullscreen ? Config.Colors.White
-                          :              Config.Colors.DarkGray35;
-        Vector4 bgColor = hovered ? Config.Colors.DarkYellow : Config.Colors.Black;
-
-        string label = (Fullscreen ? "[ FULL ]" : "[ WINDOW ]").PadRight(FullscreenW);
-        _terminal.Text(MinusX, FullscreenRow, label, textColor, bgColor);
+        DrawToggle(MinusX, FullscreenRow, Fullscreen, CtlFullscreen, "[ FULL ]", "[ WINDOW ]", FullscreenW);
 
         _terminal.Text(MinusX + FullscreenW + 1, FullscreenRow, "F11",
             Config.Colors.DarkGray35, Config.Colors.Black);

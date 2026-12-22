@@ -402,13 +402,7 @@ public static class MusicModeLauncher
         Console.WriteLine("  P                Loading filter — 2.2x tempo + chaotic sawtooth noise + percussion");
         Console.WriteLine("  V                Dice-roll filter — irregular wood-block tick clusters");
         Console.WriteLine();
-        Console.ForegroundColor = ConsoleColor.Yellow;
-        Console.WriteLine("  Postprocess Filters:");
-        Console.ResetColor();
-        Console.WriteLine("  P                Loading filter  — 2.2x tempo + sawtooth noise bursts + percussion");
-        Console.WriteLine("  V                Dice-roll filter — irregular wood-block tick clusters");
-        Console.WriteLine();
-Console.WriteLine("  H                This help screen");
+        Console.WriteLine("  H                This help screen");
         Console.WriteLine("  Q / Escape       Quit");
         Console.WriteLine();
         Console.ForegroundColor = ConsoleColor.DarkGray;

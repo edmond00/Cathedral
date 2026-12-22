@@ -31,7 +31,7 @@ public class ActionRuleContext
 
     /// <summary>
     /// Whether this action is a crime — asked once, here, so the rules that care about it cannot
-    /// disagree about what counts. Legality is contextual (see <see cref="Verbs.Verb.IsIllegal"/>):
+    /// disagree about what counts. Legality is contextual (see <c>Verbs.Verb.IsIllegal</c>):
     /// the verb, the target and who the actor's enemies are all speak to it.
     ///
     /// <para>False when there is no PoV to judge from, which is the safe reading: with no scene there

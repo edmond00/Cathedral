@@ -9,7 +9,7 @@ namespace Cathedral.Game.Narrative;
 ///
 /// Subclasses add their own unique data:
 ///   - <see cref="Protagonist"/>: journal, companion list, current location
-///   - <see cref="Companion"/>: display name, relationship to protagonist
+///   - <c>Companion</c>: display name, relationship to protagonist
 /// </summary>
 public abstract class PartyMember
 {
@@ -61,8 +61,8 @@ public abstract class PartyMember
 
     // ── Inventory ────────────────────────────────────────────────
     /// <summary>
-    /// Items that could not be placed in any anchor slot or container.
-    /// These overflow items are awaiting a free spot.
+    /// Items held outside every anchor slot and container. Nothing is put here any more —
+    /// <see cref="AcquireItem"/> drops what has no room — but an older save may still hold some.
     /// </summary>
     public List<Item> Inventory { get; set; }
 
@@ -392,10 +392,10 @@ public abstract class PartyMember
     ///   2. Any free anchor that CanAccept the item.
     ///   3. Any equipped ContainerItem that CanContain + has space.
     /// Returns true when the item was placed, false when there is no room anywhere — in which case
-    /// the item is NOT taken (it is dropped/ignored, never forced into a bottomless overflow). Pickup
+    /// the item is NOT taken (it is left where it was). Pickup
     /// is normally gated earlier by <c>InventoryCapacityRule</c>, so a false here is a last-resort guard.
     /// </summary>
-    public bool TryAcquireItem(Item item)
+    public bool AcquireItem(Item item)
     {
         // 0. Liquids first: one never touches an anchor — it goes in a vessel or nowhere at all,
         //    which is why this precedes the anchor scan rather than joining it. Weight is not
@@ -432,7 +432,7 @@ public abstract class PartyMember
         foreach (var container in GetAllItems().OfType<IContainer>())
             if (container.TryAdd(item)) return true;
 
-        // No room: drop the item rather than overflow.
+        // No room: drop the item.
         Console.WriteLine($"PartyMember: No free anchor/container for '{item.DisplayName}' — item dropped (inventory full).");
         return false;
     }
@@ -450,7 +450,7 @@ public abstract class PartyMember
     }
 
     /// <summary>
-    /// Non-mutating mirror of <see cref="TryAcquireItem"/>, reporting the reason on refusal.
+    /// Non-mutating mirror of <see cref="AcquireItem"/>, reporting the reason on refusal.
     /// Checked in the order the player would notice: too heavy first, then nowhere to put it.
     /// </summary>
     public AcquireCheck CanAcquire(Item item)
@@ -625,7 +625,7 @@ public abstract class PartyMember
     // ── Memory initialisation ─────────────────────────────────────
     /// <summary>
     /// Build the five MemoryModules from the party member's brain-organ derived stats.
-    /// Call this after <see cref="InitializeModiMentis"/> so organ scores are already randomised.
+    /// Call this once the organ scores are settled.
     /// </summary>
     public void InitializeMemory()
     {
@@ -777,14 +777,6 @@ public abstract class PartyMember
             Cathedral.Game.Narrative.Memory.ModusMentisMemoryType.Sensory    => MemoryModuleType.Sensory,
             _ => null
         };
-
-    /// <summary>
-    /// Tries to place an item into equipment first (preferred anchor → any compatible anchor),
-    /// then into any equipped container, then as a held item in <see cref="EquipmentAnchor.RightHold"/>
-    /// or <see cref="EquipmentAnchor.LeftHold"/>. Falls back to overflow inventory if all fail.
-    /// Mirrors the childhood-reminescence acquisition procedure (wear &gt; container &gt; hold &gt; skip).
-    /// </summary>
-    public bool AcquireItem(Item item) => TryAcquireItem(item);
 
     /// <summary>
     /// Discards a modusMentis still sitting in working memory: it is unlinked from

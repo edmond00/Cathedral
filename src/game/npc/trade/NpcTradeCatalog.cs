@@ -75,14 +75,10 @@ public sealed class TradeOffer
 /// </summary>
 public sealed class NpcTradeCatalog
 {
-    public TradeMode Mode { get; }
-    public ItemTag   Tag  { get; }
     public IReadOnlyList<TradeOffer> Offers { get; }
 
-    private NpcTradeCatalog(TradeMode mode, ItemTag tag, IReadOnlyList<TradeOffer> offers)
+    private NpcTradeCatalog(IReadOnlyList<TradeOffer> offers)
     {
-        Mode   = mode;
-        Tag    = tag;
         Offers = offers;
     }
 
@@ -91,14 +87,13 @@ public sealed class NpcTradeCatalog
     /// (<paramref name="npcId"/>, <paramref name="mode"/>, <paramref name="tag"/>).
     /// </summary>
     public static NpcTradeCatalog Build(string npcId, TradeMode mode, ItemTag tag)
-        => new(mode, tag, Draw(npcId, mode, tag, salt: 0, usedHalf: false, except: Array.Empty<TradeOffer>()));
+        => new(Draw(npcId, mode, tag));
 
-    private static List<TradeOffer> Draw(string npcId, TradeMode mode, ItemTag tag, int salt, bool usedHalf, IReadOnlyList<TradeOffer> except)
+    private static List<TradeOffer> Draw(string npcId, TradeMode mode, ItemTag tag)
     {
-        var rng = new Random(StableSeed(npcId, mode) + salt);
+        var rng = new Random(StableSeed(npcId, mode));
 
-        var taken = except.Select(o => o.Prototype.GetType()).ToHashSet();
-        var available = ItemRegistry.Instance.WithTag(tag).Where(i => !taken.Contains(i.GetType())).ToList();
+        var available = ItemRegistry.Instance.WithTag(tag).ToList();
 
         // Choose how many items to offer.
         int count;
@@ -120,12 +115,12 @@ public sealed class NpcTradeCatalog
         {
             // A liquid is sold in something. Pick the vessel from the same seeded rng so the
             // catalogue stays reproducible, and fold its price into the line.
-            if (!proto.IsLiquid) return new TradeOffer(proto, usedHalf ? Halved(proto.PriceReference) : VaryPrice(proto.PriceReference, rng));
+            if (!proto.IsLiquid) return new TradeOffer(proto, VaryPrice(proto.PriceReference, rng));
 
             var vessel = PickVesselFor(proto, rng);
             if (vessel == null) return null;                       // nothing to pour it into — skip
             int bundle = proto.PriceReference + vessel.PriceReference;
-            return new TradeOffer(proto, usedHalf ? Halved(bundle) : VaryPrice(bundle, rng), vessel);
+            return new TradeOffer(proto, VaryPrice(bundle, rng), vessel);
         })
         .Where(o => o != null)
         .Select(o => o!)
@@ -133,9 +128,6 @@ public sealed class NpcTradeCatalog
 
         return offers;
     }
-
-    /// <summary>Half, at least 1, clamped as any price is.</summary>
-    private static int Halved(int reference) => Math.Clamp(reference / 2, 1, 100);
 
     /// <summary>
     /// A vessel that will hold <paramref name="liquid"/>, chosen deterministically. Ordered by id

@@ -18,8 +18,8 @@ public class ActionEvaluationResult
     public NarrationNode CurrentNode { get; set; } = null!;
 
     /// <summary>
-    /// Witness context computed before the pipeline. Carried forward so
-    /// <see cref="ActionExecutionController.ExecuteDiceRollAsync"/> can resolve witness detection on
+    /// Witness context computed before the pipeline. Carried forward so the
+    /// resolution can settle witness detection on
     /// failure without needing the scene again.
     /// </summary>
     public Cathedral.Game.Scene.WitnessContext WitnessContext { get; set; }
@@ -27,7 +27,7 @@ public class ActionEvaluationResult
 
     /// <summary>
     /// Threat context computed before the pipeline (enemy proximity).
-    /// Carried forward so <see cref="ActionExecutionController.ExecuteDiceRollAsync"/>
+    /// Carried forward so the resolution
     /// can ask the under-threat opportunity question on failure.
     /// </summary>
     public Cathedral.Game.Scene.ThreatContext ThreatContext { get; set; }
@@ -62,29 +62,17 @@ public class ActionExecutionController
     /// operate on whoever is actually acting.
     /// </summary>
     public PartyMember ActingMember { get; set; }
-    private readonly WorldContext _worldContext;
-    private readonly int _locationId;
     private readonly Random _rng = GameRng.Stream("action-execution");
 
     /// <summary>Exposes the outcome narrator for item combination failure narration.</summary>
     public OutcomeNarrator OutcomeNarrator => _outcomeNarrator;
 
-    /// <summary>
-    /// A 1–10 difficulty level as the 0.0–1.0 score the outcome narrator is told: level 1 is 0,
-    /// level 10 is 1.
-    /// </summary>
-    public static double DifficultyLevelToScore(int level) => (Math.Clamp(level, 1, 10) - 1) / 9.0;
-
     public ActionExecutionController(
         OutcomeNarrator outcomeNarrator,
-        Protagonist protagonist,
-        WorldContext worldContext,
-        int locationId)
+        Protagonist protagonist)
     {
         _outcomeNarrator = outcomeNarrator;
         ActingMember = protagonist;
-        _worldContext = worldContext;
-        _locationId = locationId;
     }
 
     /// <summary>
@@ -104,14 +92,6 @@ public class ActionExecutionController
         Cathedral.Game.Scene.ThreatContext? threatContext = null,
         CancellationToken cancellationToken = default)
     {
-        // Debug: Show what we're searching for and what we have
-        Console.WriteLine($"DEBUG: Looking for action modusMentis ID: '{action.ActionModusMentisId}'");
-        Console.WriteLine($"DEBUG: Protagonist has {ActingMember.ModiMentis.Count} modiMentis:");
-        foreach (var modusMentis in ActingMember.ModiMentis)
-        {
-            Console.WriteLine($"  - {modusMentis.ModusMentisId} ({modusMentis.DisplayName})");
-        }
-        
         // Resolve action modusMentis. The action was assembled from the acting member's own
         // modiMentis during the thinking phase, so the id always resolves here — a miss would be a
         // programming error, not a gameplay outcome, so fail loud rather than manufacturing a
@@ -163,9 +143,7 @@ public class ActionExecutionController
         return await CreatePlausibilityFailureResultAsync(
             evalResult.Action,
             evalResult.ActionModusMentis,
-            evalResult.ThinkingModusMentis,
             evalResult.PlausibilityError!,
-            evalResult.CurrentNode,
             cancellationToken,
             preview);
     }
@@ -198,23 +176,18 @@ public class ActionExecutionController
             // "Thanks to this success I …" consequence clause.
             var allReports = new List<Outcome>(verbReports);
             string narration = await _outcomeNarrator.NarrateOutcomeAsync(
-                action, actionModusMentis, successOutcome, true, difficultyScore, ActingMember,
+                action, actionModusMentis, true,
                 cancellationToken, outcomeVerbatims: CollectVerbatims(allReports), preview: preview,
                 lessonVerbatims: CollectLessons(allReports));
             return new ActionExecutionResult
             {
                 Action = action,
                 ActionModusMentis = actionModusMentis,
-                ThinkingModusMentis = thinkingModusMentisUsed,
-                Difficulty = difficultyScore,
-                DifficultyLevel = difficultyLevel,
                 Succeeded = true,
                 ActualOutcome = successOutcome,
                 LlmDecidedReports = System.Array.Empty<Outcome>(),
                 OutcomeReports = allReports,
                 Narration = narration,
-                FailureWound = null,
-                IsPlausibilityFailure = false,
             };
         }
         else
@@ -239,7 +212,7 @@ public class ActionExecutionController
             allReports.AddRange(llmDecidedReports);
 
             string narration = await _outcomeNarrator.NarrateOutcomeAsync(
-                action, actionModusMentis, failureOutcome, false, difficultyScore, ActingMember,
+                action, actionModusMentis, false,
                 cancellationToken, outcomeVerbatims: CollectVerbatims(allReports), preview: preview,
                 lessonVerbatims: CollectLessons(allReports));
 
@@ -247,19 +220,13 @@ public class ActionExecutionController
             {
                 Action = action,
                 ActionModusMentis = actionModusMentis,
-                ThinkingModusMentis = thinkingModusMentisUsed,
-                Difficulty = difficultyScore,
-                DifficultyLevel = difficultyLevel,
                 Succeeded = false,
                 ActualOutcome = failureOutcome,
                 LlmDecidedReports = llmDecidedReports,
                 OutcomeReports = allReports,
                 Narration = narration,
-                FailureWound = failureWound,
-                IsPlausibilityFailure = false,
                 CaughtByWitness = consequences.CaughtBy,
                 FightWithEnemy  = consequences.FightWith,
-                NpcDrawnIn      = consequences.DrawnIn,
             };
         }
     }
@@ -281,7 +248,7 @@ public class ActionExecutionController
     /// social consequences can be set: they are three rungs of one ladder, not a set of flags.
     /// </summary>
     /// <param name="Penalty">
-    /// Drawn from the verb's <see cref="Verb.FailurePenalties"/>: a wound, the way lost, the hour wasted
+    /// Drawn from the verb's <c>Verb.FailurePenalties</c>: a wound, the way lost, the hour wasted
     /// or a noetic point gone. Null only when nothing in the table could take hold.
     /// </param>
     /// <param name="CaughtBy">A witness who <b>saw</b> it: the caught-red-handed confrontation.</param>
@@ -403,9 +370,7 @@ public class ActionExecutionController
     private async Task<ActionExecutionResult> CreatePlausibilityFailureResultAsync(
         ParsedNarrativeAction action,
         ModusMentis actionModusMentis,
-        ModusMentis thinkingModusMentis,
         string plausibilityError,
-        NarrationNode currentNode,
         CancellationToken cancellationToken,
         ILlmPreviewSink? preview = null)
     {
@@ -419,7 +384,6 @@ public class ActionExecutionController
             action,
             actionModusMentis,
             plausibilityError,
-            ActingMember,
             cancellationToken,
             preview);
         
@@ -427,14 +391,9 @@ public class ActionExecutionController
         {
             Action = action,
             ActionModusMentis = actionModusMentis,
-            ThinkingModusMentis = thinkingModusMentis,
-            Difficulty = 0,
-            DifficultyLevel = 0,
             Succeeded = false,
             ActualOutcome = failureOutcome,
             Narration = narration,
-            PlausibilityError = plausibilityError,
-            IsPlausibilityFailure = true
         };
     }
 }
@@ -446,9 +405,6 @@ public class ActionExecutionResult
 {
     public ParsedNarrativeAction Action { get; set; } = null!;
     public ModusMentis? ActionModusMentis { get; set; }
-    public ModusMentis ThinkingModusMentis { get; set; } = null!;
-    public double Difficulty { get; set; }
-    public int DifficultyLevel { get; set; }
     public bool Succeeded { get; set; }
     public INarratable ActualOutcome { get; set; } = null!;
 
@@ -471,21 +427,8 @@ public class ActionExecutionResult
 
     public string Narration { get; set; } = "";
     
-    /// <summary>
-    /// The wound inflicted on the protagonist if action failed with a physical injury (null otherwise).
-    /// </summary>
-    public WoundInstance? FailureWound { get; set; }
     
-    /// <summary>
-    /// The plausibility error message if action was rejected as implausible.
-    /// </summary>
-    public string? PlausibilityError { get; set; }
     
-    /// <summary>
-    /// True if this result is from a plausibility failure (not a dice roll failure).
-    /// Used to determine if player can retry with remaining noetic points.
-    /// </summary>
-    public bool IsPlausibilityFailure { get; set; }
 
 
     /// <summary>
@@ -499,9 +442,4 @@ public class ActionExecutionResult
     /// </summary>
     public Cathedral.Game.Npc.NpcEntity? FightWithEnemy { get; set; }
 
-    /// <summary>
-    /// Somebody a room away who <b>heard</b> a failed action and is coming to look. They move into
-    /// the area and open the next observation phase; the confrontation, if any, comes later.
-    /// </summary>
-    public Cathedral.Game.Npc.NpcEntity? NpcDrawnIn { get; set; }
 }

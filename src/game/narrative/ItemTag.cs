@@ -4,8 +4,8 @@ namespace Cathedral.Game.Narrative;
 /// Trade category tags for items. An item may carry several tags; an NPC's
 /// <c>SellTag</c> references a single tag to decide what it sells; what it buys is a matter of material (<c>BuysMaterials</c>).
 ///
-/// This is deliberately SEPARATE from <see cref="ItemType"/> (which mirrors equipment
-/// anchors — Headgear, Footwear, …). Tags are a free economic taxonomy, in two layers:
+/// This is deliberately SEPARATE from <see cref="EquipmentAnchor"/> (where a
+/// thing is worn or held). Tags are a free economic taxonomy, in two layers:
 /// <list type="bullet">
 /// <item>the <b>broad</b> tags (Tool … Pelt), which every tradeable item carries one of, and which
 ///       general dealers and buyers read — an innkeeper sells <see cref="Foodstuff"/>, a farmer buys

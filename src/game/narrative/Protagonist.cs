@@ -200,9 +200,7 @@ public class Protagonist : PartyMember
 
     /// <summary>
     /// Rolls a fresh gendered name from the procedural generator, matching the current gender
-    /// (from the "gender" derived stat, driven by the genitories organ score). Uses a fresh
-    /// <see cref="System.Random"/> so each reroll differs — the protagonist name is player-chosen,
-    /// so it need not be reproducible under <c>--seed</c>.
+    /// (from the "gender" derived stat, driven by the genitories organ score).
     /// </summary>
     public void RegenerateName()
     {

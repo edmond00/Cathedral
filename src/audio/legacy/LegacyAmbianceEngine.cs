@@ -1036,6 +1036,18 @@ internal sealed class LegacyAmbianceEngine : IMusicEngine
         // ── Filter task ────────────────────────────────────────────────────────────────────────────────
 
     /// <summary>
+    /// The brown-noise wash, playing, or null in a silent run: the one sound that does not come
+    /// through the MIDI device, so silence has to be asked for again here.
+    /// </summary>
+    private INoiseStream? StartWash()
+    {
+        if (Config.Debug.Silent) return null;
+        var noise = AudioOutput.CreateNoise(amplitude: 0.22f * _sfxVolume);
+        noise.Start();
+        return noise;
+    }
+
+    /// <summary>
     /// Runs a postprocess filter overlay until cancelled.
     /// Each filter has its own RNG and MIDI channel allocation so it never
     /// collides with the ambient track loops.
@@ -1056,11 +1068,7 @@ internal sealed class LegacyAmbianceEngine : IMusicEngine
                 // filter adds is the brown-noise wash that says "something is being computed".
                 // The interaction SFX (preview-text reveals, hovers, clicks) come from
                 // TriggerGameEvent / PlaySoundEffect and are untouched by this.
-                // The one sound that does NOT come through the MIDI device, so silence has to be
-                // asked for again here or a silent run still washes noise over every model call.
-                using var brownNoise = Config.Debug.Silent
-                    ? null : AudioOutput.CreateNoise(amplitude: 0.22f * _sfxVolume);
-                brownNoise?.Start();
+                using var brownNoise = StartWash();
 
                 // Nothing to sequence — hold until SetFilter cancels us, then the `using`
                 // above stops the noise on the way out.
@@ -1077,8 +1085,7 @@ internal sealed class LegacyAmbianceEngine : IMusicEngine
                 // the same PCM click used for hovers and preview-text updates. That one sound
                 // serves the whole UI, so the filter deliberately contributes no percussion of its
                 // own — a second, dice-only layer on top of it just muddied the roll.
-                using var brownNoise = AudioOutput.CreateNoise(amplitude: 0.22f * _sfxVolume);
-                brownNoise.Start();
+                using var brownNoise = StartWash();
 
                 await Task.Delay(Timeout.Infinite, ct);
             }
@@ -1092,8 +1099,7 @@ internal sealed class LegacyAmbianceEngine : IMusicEngine
                 //
                 // Scaled by the SFX volume (read at filter start), so the noise follows the SFX
                 // slider independently of the music volume.
-                using var brownNoise = AudioOutput.CreateNoise(amplitude: 0.22f * _sfxVolume);
-                brownNoise.Start();
+                using var brownNoise = StartWash();
 
                 // Footstep notes: Acoustic Bass Drum, Low Floor Tom, Low Tom
                 int[] footNotes = { 35, 41, 45 };

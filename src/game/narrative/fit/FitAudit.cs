@@ -36,10 +36,10 @@ public static partial class FitAudit
 
         CheckFaults(failures);
         CheckMinds(failures, notes, sb);
-        CheckElements(failures, notes, sb);
+        CheckElements(failures, sb);
         CheckItems(failures, notes, sb);
-        CheckVerbs(failures, notes, sb);
-        CheckReplies(failures, notes, sb);
+        CheckVerbs(failures, sb);
+        CheckReplies(failures, sb);
         if (failures.Count == 0 || only == "balance") CheckBalance(failures, notes, sb);
         else notes.Add("balance not measured while rows are missing or malformed");
 
@@ -147,7 +147,7 @@ public static partial class FitAudit
         typeof(SleepingNpcPointOfInterest),
     };
 
-    private static void CheckElements(List<string> failures, List<string> notes, StringBuilder sb)
+    private static void CheckElements(List<string> failures, StringBuilder sb)
     {
         var kinds = ConcreteTypes<Element>().Where(t => !NotAKind.Contains(t)).ToList();
         int have = 0;
@@ -207,7 +207,7 @@ public static partial class FitAudit
 
     // ── Verbs ────────────────────────────────────────────────────────────────────────────────
 
-    private static void CheckVerbs(List<string> failures, List<string> notes, StringBuilder sb)
+    private static void CheckVerbs(List<string> failures, StringBuilder sb)
     {
         var verbs = ConcreteTypes<Verb>();
         int have = 0;
@@ -259,7 +259,7 @@ public static partial class FitAudit
         }
     }
 
-    private static void CheckReplies(List<string> failures, List<string> notes, StringBuilder sb)
+    private static void CheckReplies(List<string> failures, StringBuilder sb)
     {
         int replies = 0, have = 0;
         foreach (var tree in AllTrees())

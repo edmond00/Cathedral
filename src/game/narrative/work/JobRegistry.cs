@@ -98,7 +98,7 @@ public sealed class JobRegistry
             J("ale_pourer",     "ale-pourer",     6f, "enterprise", "bargaining", "brewcraft"),
             J("cask_roller",    "cask-roller",    12f, "haulage", "steady_hand", "cellarcraft"));
 
-        // Field reeve pays in copper: one copper every 5–15 days.
+        // Field reeve pays in the smallest coin: one every 5–15 days.
         AddArchetype("reeve",
             J("plowman",        "plowman",        5f,  "tillage", "hard_labor", "beast_sense"),
             J("sower",          "sower",          6f,  "seed_lore", "fieldcraft", "peasantry"),
@@ -112,7 +112,7 @@ public sealed class JobRegistry
             J("stone_picker",   "stone-picker",   15f,  "stonework", "hard_labor", "obedience"),
             J("margin_watch",   "margin-watch",   7.5f,"hedgecraft", "vigilance", "fieldcraft"));
 
-        // Farm reeve pays in copper: one copper every 5–15 days.
+        // Farm reeve pays in the smallest coin: one every 5–15 days.
         AddArchetype("farmer",
             J("farmhand",       "farmhand",       10f,  "peasantry", "hard_labor", "husbandry"),
             J("shepherd",       "shepherd",       6f,  "husbandry", "beast_sense", "fieldcraft"),

@@ -297,7 +297,7 @@ public sealed class RecruitedOutcome : Outcome
 
     protected override void Apply(OutcomeContext ctx)
     {
-        if (ctx.Actor! is not Protagonist proto) return;
+        if (ctx.Leader is not { } proto) return;
         if (_npc.Entity is not NpcEntity npc) return;
 
         // The ceiling is checked in the verb gate too, so the action is not offered when the party is
@@ -415,8 +415,8 @@ public sealed class DialogueTriggerOutcome : Outcome
     public DialogueTree? Tree { get; init; }
 
     public DialogueTriggerOutcome(NpcEntity npc, string? treeId = null, DialogueTree? tree = null)
-        : base($"Conversation: {npc.DisplayName}", OutcomeSeverity.Neutral,
-               $"began speaking with {npc.DisplayName}")
+        : base($"Conversation: {NpcLabelResolver.ShortLabel(npc)}", OutcomeSeverity.Neutral,
+               $"began speaking with {NeutralNarration.NpcPhrase(npc)}")
     {
         Target = npc;
         TreeId = treeId;
@@ -436,8 +436,8 @@ public sealed class AffinityChangeOutcome : Outcome
     private readonly NpcEntity Target;
 
     public AffinityChangeOutcome(NpcEntity npc)
-        : base($"Appeasement: {npc.DisplayName} — hostile→suspicious", OutcomeSeverity.Positive,
-               $"calmed {npc.DisplayName}")
+        : base($"Appeasement: {NpcLabelResolver.ShortLabel(npc)} — hostile→suspicious", OutcomeSeverity.Positive,
+               $"calmed {NeutralNarration.NpcPhrase(npc)}")
     {
         Target = npc;
     }

@@ -80,11 +80,11 @@ public static class BuildingFactory
         // The hall is only furnished when we built it ourselves; a WorkshopSubfactory hall arrives
         // with its own anvil, millstone or oven already in place.
         if (spec.PublicHallBuilder == null)
-            BuildingRooms.Populate(hall, RoomRole.PublicHall, mat, rng);
+            BuildingRooms.Populate(hall, RoomRole.PublicHall, rng);
         foreach (var (room, role) in groundInner)
-            BuildingRooms.Populate(room, role, mat, rng);
+            BuildingRooms.Populate(room, role, rng);
         foreach (var (room, role, count) in sleeping)
-            BuildingRooms.Populate(room, role, mat, rng, count);
+            BuildingRooms.Populate(room, role, rng, count);
 
         // ── Privacy ───────────────────────────────────────────────────────────
         // A public hall is the one room outsiders may stand in without trespassing; everything else

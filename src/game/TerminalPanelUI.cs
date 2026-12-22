@@ -317,7 +317,7 @@ public abstract class TerminalPanelUI
         _terminal.Text((_layout.TERMINAL_WIDTH - 5) / 2, titleY, "ERROR",
             Config.NarrativeUI.ErrorColor, Config.NarrativeUI.BackgroundColor);
 
-        var lines = WrapText(errorMessage, _layout.CONTENT_WIDTH - 4);
+        var lines = TextWrap.Lines(errorMessage, _layout.CONTENT_WIDTH - 4);
         for (int i = 0; i < lines.Count && titleY + 2 + i < _layout.SEPARATOR_Y; i++)
         {
             string line = lines[i];
@@ -347,38 +347,6 @@ public abstract class TerminalPanelUI
     }
 
     // ── Text helpers ──────────────────────────────────────────────────────────
-
-    protected List<string> WrapText(string text, int maxWidth)
-    {
-        var lines = new List<string>();
-        if (string.IsNullOrEmpty(text)) return lines;
-
-        foreach (var paragraph in text.Split(new[] { '\n', '\r' }, StringSplitOptions.None))
-        {
-            if (string.IsNullOrWhiteSpace(paragraph)) { lines.Add(""); continue; }
-
-            var words   = paragraph.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            var current = new System.Text.StringBuilder();
-
-            foreach (var word in words)
-            {
-                string test = current.Length == 0 ? word : current + " " + word;
-                if (test.Length <= maxWidth)
-                {
-                    if (current.Length > 0) current.Append(' ');
-                    current.Append(word);
-                }
-                else
-                {
-                    if (current.Length > 0) { lines.Add(current.ToString()); current.Clear(); }
-                    if (word.Length > maxWidth) { lines.Add(word[..maxWidth]); current.Append(word[maxWidth..]); }
-                    else current.Append(word);
-                }
-            }
-            if (current.Length > 0) lines.Add(current.ToString());
-        }
-        return lines;
-    }
 
     // ── Footer exit button ────────────────────────────────────────────────────
 
@@ -529,7 +497,7 @@ public abstract class TerminalPanelUI
         // Wrap each segment to the box width.
         var lines = new List<string>();
         foreach (var seg in state.Segments)
-            lines.AddRange(WrapText(seg.Text, innerW));
+            lines.AddRange(TextWrap.Lines(seg.Text, innerW));
 
         // Auto-scroll: drop the oldest lines so the most recently streamed text stays visible; the
         // clip to maxRows keeps the blank row above the button intact even as the text grows.
@@ -566,7 +534,7 @@ public abstract class TerminalPanelUI
     public const int MindTextRows = 16;
 
     /// <summary>
-    /// The scene box: the picture of where the member stands at the hour (<see cref="ScenePicture"/>),
+    /// The scene box: the picture of where the member stands at the hour (<c>ScenePicture</c>),
     /// and under it the text a mind wrote of the whole place. Centred over the greyed content. The
     /// picture shows as many cells as it has revealed; while the text is <paramref name="writing"/>
     /// the dots run where the button will be, and with <paramref name="button"/> a CONTINUE is drawn
@@ -587,7 +555,7 @@ public abstract class TerminalPanelUI
         int width = artW + 4;
         int innerW = width - 4;
         var lines = new List<string>();
-        foreach (var seg in segments) lines.AddRange(WrapText(seg, innerW));
+        foreach (var seg in segments) lines.AddRange(TextWrap.Lines(seg, innerW));
         // A mind's box grows with a text longer than its rows, as far as the screen allows; the
         // scene box keeps its rows and the newest text in view.
         if (picture.IsMind)

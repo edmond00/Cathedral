@@ -178,7 +178,7 @@ public static class EdificeRooms
     // ── Default furniture ─────────────────────────────────────────────────────
 
     /// <summary>The default furniture of a room of <paramref name="role"/>: two or three pieces, rolled.</summary>
-    public static void Populate(EdificeRoom role, Area room, BuildingMaterial mat, Random rng)
+    public static void Populate(EdificeRoom role, Area room, Random rng)
     {
         var pois = room.PointsOfInterest;
         switch (role)

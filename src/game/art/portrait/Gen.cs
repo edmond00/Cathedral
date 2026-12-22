@@ -283,7 +283,7 @@ static class Gen
         b.FrameX = 0; b.FrameY = -1.35f; b.FrameHalf = 2.4f;
         b.HeadR = 2.05f;
         var v = new U(Stream(seed, 21));      // the variety: drawn apart, so the sitters above stay who they were
-        if (Variety >= 1) Vary1(b, v, g0, g1, side, E, kk);
+        if (Variety >= 1) Vary1(b, v, g0, g1);
         if (Given.Plate > 0) Plate(b);
         BuildPose(b, u);
         if (Given.Plate > 0) { b.Hands.Clear(); b.Arms.Clear(); }
@@ -459,7 +459,7 @@ static class Gen
         {
             case Trinket.Cross: b.Props.AddRange(Kit.Chain(b, w.F(0.4f, 1.0f), true)); break;
             case Trinket.Medallion: b.Props.AddRange(Kit.Chain(b, w.F(0.4f, 1.0f), false)); break;
-            case Trinket.Torc: b.Props.Add(Kit.Torc(b)); break;
+            case Trinket.Torc: b.Props.Add(Kit.Torc()); break;
             case Trinket.Earrings: b.Props.Add(Kit.Earrings(b)); break;
         }
     }
@@ -523,7 +523,7 @@ static class Gen
     }
 
     // ---------------------------------------------------------------- round 1: the body turned, the light, the frame
-    static void Vary1(Bust b, U v, float g0, float g1, int side, Emo E, float kk)
+    static void Vary1(Bust b, U v, float g0, float g1)
     {
         float turn = v.P(0.45) ? v.F(0.32f, 0.62f) * (v.P(0.5) ? 1 : -1) : v.F(-0.28f, 0.28f);
         b.Byaw = turn;
@@ -577,7 +577,7 @@ static class Gen
         switch (b.Collar)
         {
             case Neckline.Fur: b.Props.Add(Kit.FurMantle(b, v.F(0, 50), v.F(0, 1))); break;
-            case Neckline.High: b.Props.AddRange(Kit.HighCollar(b, v.F(0.25f, 0.5f), b.Gold)); break;
+            case Neckline.High: b.Props.AddRange(Kit.HighCollar(v.F(0.25f, 0.5f), b.Gold)); break;
             case Neckline.Orphrey: b.Props.Add(Kit.Band(b, false, v.F(0.15f, 0.24f))); break;
             case Neckline.Pallium: b.Props.Add(Kit.Band(b, true, v.F(0.1f, 0.14f))); break;
             case Neckline.Cloak: b.Props.AddRange(Kit.Cloak(b, v.F(0, 50), b.Gold)); break;

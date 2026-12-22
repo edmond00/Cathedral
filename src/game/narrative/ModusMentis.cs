@@ -89,7 +89,7 @@ public abstract class ModusMentis
     /// What this modus mentis wants to do — the declaration behind the <see cref="ModusMentisFunction.Will"/>
     /// function. Null by default. Rule R17 makes the two imply each other.
     ///
-    /// <para>A will observes and thinks, but only toward its target: <see cref="ActionPathPlanner"/>
+    /// <para>A will observes and thinks, but only toward its target: <c>ActionPathPlanner</c>
     /// finds the shortest path of actions from where the body stands to an action the target matches,
     /// and the will attends only to the object of the path's first step and proposes only that step.
     /// See <c>WillPriority</c> for every place this narrows a choice.</para>

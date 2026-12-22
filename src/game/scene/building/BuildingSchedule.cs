@@ -171,10 +171,10 @@ public static class BuildingSchedule
 /// </summary>
 public sealed class StaffingLocks : HashSet<(NpcSchedule Schedule, TimePeriod Period)>
 {
-    public StaffingLocks() : base(new Comparer()) { }
+    public StaffingLocks() : base(new ByReference()) { }
 
     // By reference for the schedule: two schedules with the same day are still two people.
-    private sealed class Comparer : IEqualityComparer<(NpcSchedule Schedule, TimePeriod Period)>
+    private sealed class ByReference : IEqualityComparer<(NpcSchedule Schedule, TimePeriod Period)>
     {
         public bool Equals((NpcSchedule Schedule, TimePeriod Period) x, (NpcSchedule Schedule, TimePeriod Period) y)
             => ReferenceEquals(x.Schedule, y.Schedule) && x.Period == y.Period;

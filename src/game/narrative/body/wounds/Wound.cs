@@ -93,7 +93,7 @@ public abstract class Wound
     /// <summary>Returns true if the given organ part is directly or transitively affected by this wound.
     /// Note: BodyPart-targeted wounds do NOT cascade down to organs/organ-parts.
     /// Wildcard (Low handicap) wounds never affect organs.</summary>
-    public bool AffectsOrganPart(string organPartId, string organId, string bodyPartId) =>
+    public bool AffectsOrganPart(string organPartId, string organId) =>
         TargetKind switch
         {
             WoundTargetKind.OrganPart => TargetId == organPartId,

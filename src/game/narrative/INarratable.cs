@@ -24,7 +24,7 @@ public interface INarratable
 ///
 /// <para>Two kinds, and the distinction is the whole of the narration loop. An
 /// <see cref="ObservationObject"/> is a thing you can look at — clicking its keyword focuses the
-/// next observation on it. An <see cref="Cathedral.Game.Scene.Action"/> is a verb in context —
+/// next observation on it. An <c>Cathedral.Game.Scene.Action</c> is a verb in context —
 /// choosing it runs the verb. Both live in the same lists (<c>SubOutcomes</c>,
 /// <c>PossibleOutcomes</c>) because the thinking phase draws from them together: "look closer at
 /// that" and "grab the flower" are both answers to "what do you want to do?".</para>

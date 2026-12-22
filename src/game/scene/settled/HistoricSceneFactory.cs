@@ -195,7 +195,7 @@ public sealed class HistoricSceneFactory : SettledSceneFactory
         // some of them have before it — so one castle has a tiltyard and kennels and the next an orchard
         // under the walls. The door is where the great building opens; the rest hang off it in a line or
         // round it, rolled.
-        var core = ApproachAreas(rng).ToList();
+        var core = ApproachAreas().ToList();
         var door = core[^1];
         var extras = ExtraGrounds(rng);
 
@@ -355,7 +355,7 @@ public sealed class HistoricSceneFactory : SettledSceneFactory
         _                   => "The forecourt and gardens before the temple doors",
     };
 
-    private IEnumerable<Area> ApproachAreas(Random rng)
+    private IEnumerable<Area> ApproachAreas()
     {
         Area Make(Func<string, string, string, List<string>, string[], Area> ctor, string name, string ctx, string text, string[] moods, params PointOfInterest[] pois)
         {

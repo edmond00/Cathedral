@@ -242,21 +242,20 @@ public class ManagementMenuRenderer
             ArtOffsetX = SepCol + 1,  // left boundary of the middle panel
             StatsStartRow = AnatomyStatsStartRow,
             ShowScoreEditControls = false,
-            ShowClickHints = false
         };
         _bodyViewer.ComputeLayout();
         // Apply initial centering for the protagonist (human art, full height → no-op offsets)
         _bodyViewer.ArtOffsetX = SepCol + 1;   // = 14 after layout updates
         _bodyViewer.ArtOffsetY = 0;
 
-        _memoryPanel = new MemoryPanelRenderer(terminal, popup);
+        _memoryPanel = new MemoryPanelRenderer(terminal);
         _mapsPanel = new MentalMapsPanelRenderer(terminal, popup);
         _mapsPanel.OnMapFocused = locId => OnMapLocationFocused?.Invoke(locId);
 
         _inventoryMenu = new InventoryMenuRenderer(terminal, _bodyViewer, _humanGearData, popup);
         _inventoryMenu.OnItemConsumed = () => { Render(); OnItemConsumed?.Invoke(); };
 
-        var humorArtData = HumorArtData.Load("assets/art/humors");
+        var humorArtData = LayeredArt.Load("assets/art/humors");
         var heparMap     = HumorQueuePositionMap.Load("assets/art/humors/hepar.txt",    "hepar");
         var paunchMap    = HumorQueuePositionMap.Load("assets/art/humors/paunch.txt",   "paunch");
         var pulmonesMap  = HumorQueuePositionMap.Load("assets/art/humors/pulmones.txt", "pulmones");

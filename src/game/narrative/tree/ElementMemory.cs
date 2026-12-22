@@ -10,7 +10,7 @@ namespace Cathedral.Game.Narrative.Tree;
 /// but it must still be observed to be thought about, since a tree lasts one visit and the mind that
 /// observed is part of every roll made on it.
 ///
-/// <para>Kept in <see cref="Scene.KnownElements"/>, which is the mental map's store, so it is
+/// <para>Kept in <c>Scene.KnownElements</c>, which is the mental map's store, so it is
 /// forgotten with the place. A way has no entry here: a way seen or gone by is already in the map's
 /// own stores (<see cref="AreaVisits"/>).</para>
 ///

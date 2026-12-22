@@ -411,7 +411,7 @@ public static class FightResolver
     public static Wound? PickWound(Fighter? attacker, Fighter defender, FightingSkill skill,
                                     string? playerChosenBodyPartId, Random rng)
     {
-        var wounds = GetWoundPool(defender, skill, playerChosenBodyPartId, rng);
+        var wounds = GetWoundPool(defender, skill, playerChosenBodyPartId);
         if (wounds.Count == 0) return null;
 
         if (attacker != null && attacker.ActiveEffects.Any(e => e.ForcesHighestSeverityWound))
@@ -566,7 +566,7 @@ public static class FightResolver
     /// let a blow that was charged trunk armour come down on the head instead.
     /// </summary>
     private static List<Wound> GetWoundPool(Fighter defender, FightingSkill skill,
-                                             string? resolvedLocationId, Random rng)
+                                             string? resolvedLocationId)
     {
         var anatomyWounds = BuildAnatomyWoundPool(defender);
         var generic = Wildcards(anatomyWounds, skill.DamageTypes);
@@ -675,7 +675,7 @@ public static class FightResolver
                     if (!result.Contains(w)) result.Add(w);
 
                 foreach (var part in organ.Parts)
-                    foreach (var w in wounds.Where(w => w.AffectsOrganPart(part.Id, organ.Id, targetId)))
+                    foreach (var w in wounds.Where(w => w.AffectsOrganPart(part.Id, organ.Id)))
                         if (!result.Contains(w)) result.Add(w);
             }
             return result;
@@ -692,7 +692,7 @@ public static class FightResolver
             var organ  = organParent.Organs.First(o => o.Id == targetId);
             var result = wounds.Where(w => w.AffectsOrgan(targetId, organParent.Id)).ToList();
             foreach (var part in organ.Parts)
-                foreach (var w in wounds.Where(w => w.AffectsOrganPart(part.Id, organ.Id, organParent.Id)))
+                foreach (var w in wounds.Where(w => w.AffectsOrganPart(part.Id, organ.Id)))
                     if (!result.Contains(w)) result.Add(w);
             return result;
         }
@@ -702,7 +702,7 @@ public static class FightResolver
             foreach (var org in bp.Organs)
                 foreach (var part in org.Parts)
                     if (part.Id == targetId)
-                        return wounds.Where(w => w.AffectsOrganPart(part.Id, org.Id, bp.Id)).ToList();
+                        return wounds.Where(w => w.AffectsOrganPart(part.Id, org.Id)).ToList();
 
         return new List<Wound>();
     }
@@ -746,7 +746,7 @@ public static class FightResolver
     /// Difficulty is the 1-based index of the skill in its medium skill list.
     /// Succeeds if sixes strictly exceed difficulty.
     /// </summary>
-    public static LearningResult AttemptSkillLearning(Fighter fighter, int difficulty, int[] diceValues)
+    public static LearningResult AttemptSkillLearning(int difficulty, int[] diceValues)
     {
         int sixes = diceValues.Count(v => v == 6);
         bool success = sixes > difficulty;

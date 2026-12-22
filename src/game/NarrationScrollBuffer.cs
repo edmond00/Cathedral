@@ -1,5 +1,4 @@
-﻿using System.Text;
-using Cathedral.Game.Narrative;
+﻿using Cathedral.Game.Narrative;
 
 namespace Cathedral.Game;
 
@@ -111,7 +110,7 @@ public class NarrationScrollBuffer
     /// <summary>
     /// Get the visible window of lines, starting at the buffer's current <see cref="ScrollOffset"/>.
     /// The buffer owns the scroll position — callers move it with
-    /// <see cref="ScrollUp"/>/<see cref="ScrollDown"/>/<see cref="SetScrollOffset"/>/<see cref="ScrollToBottom"/>.
+    /// <see cref="ScrollUp"/>/<see cref="ScrollDown"/>/<see cref="ScrollToBottom"/>.
     /// This matters because the narration and dialogue panels share one buffer and must therefore
     /// share one scroll position.
     /// </summary>
@@ -350,7 +349,7 @@ public class NarrationScrollBuffer
                     string optPrefix = $"> [{opt.SkillName} {levelDots}] ";
                     int firstLineWidth    = Math.Max(4, _maxWidth - optPrefix.Length);
                     int continuationWidth = Math.Max(4, _maxWidth - 4);
-                    var wrapped = WrapActionText($"“{opt.Text}”", firstLineWidth, continuationWidth);
+                    var wrapped = TextWrap.Lines($"“{opt.Text}”", firstLineWidth, continuationWidth);
                     for (int ln = 0; ln < wrapped.Count; ln++)
                     {
                         _renderedLines.Add(new RenderedLine(
@@ -365,7 +364,7 @@ public class NarrationScrollBuffer
             }
             else
             {
-                var wrappedLines = WrapText(block.Text, _maxWidth);
+                var wrappedLines = string.IsNullOrEmpty(block.Text) ? new List<string> { "" } : TextWrap.Lines(block.Text, _maxWidth);
                 foreach (var line in wrappedLines)
                 {
                     _renderedLines.Add(new RenderedLine(
@@ -417,132 +416,7 @@ public class NarrationScrollBuffer
         }
     }
 
-    /// <summary>
-    /// Wrap text at word boundaries.
-    /// </summary>
-    private List<string> WrapText(string text, int maxWidth)
-    {
-        var lines = new List<string>();
-        
-        if (string.IsNullOrEmpty(text))
-        {
-            lines.Add("");
-            return lines;
-        }
-
-        var paragraphs = text.Split(new[] { '\n', '\r' }, StringSplitOptions.None);
-
-        foreach (var paragraph in paragraphs)
-        {
-            if (string.IsNullOrWhiteSpace(paragraph))
-            {
-                lines.Add("");
-                continue;
-            }
-
-            var words = paragraph.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            var currentLine = new StringBuilder();
-
-            foreach (var word in words)
-            {
-                var testLine = currentLine.Length == 0 ? word : currentLine + " " + word;
-
-                if (testLine.Length <= maxWidth)
-                {
-                    if (currentLine.Length > 0)
-                        currentLine.Append(' ');
-                    currentLine.Append(word);
-                }
-                else
-                {
-                    // Line would be too long, start new line
-                    if (currentLine.Length > 0)
-                    {
-                        lines.Add(currentLine.ToString());
-                        currentLine.Clear();
-                    }
-
-                    // If single word is too long, force it on its own line
-                    if (word.Length > maxWidth)
-                    {
-                        lines.Add(word.Substring(0, maxWidth));
-                        currentLine.Append(word.Substring(maxWidth));
-                    }
-                    else
-                    {
-                        currentLine.Append(word);
-                    }
-                }
-            }
-
-            if (currentLine.Length > 0)
-            {
-                lines.Add(currentLine.ToString());
-            }
-        }
-
-        return lines;
-    }
     
-    /// <summary>
-    /// Wrap action text with different widths for first line and continuation lines.
-    /// Matches the wrapping logic in Phase6ObservationUI.
-    /// </summary>
-    private List<string> WrapActionText(string text, int firstLineWidth, int continuationWidth)
-    {
-        var lines = new List<string>();
-        
-        if (string.IsNullOrEmpty(text))
-        {
-            lines.Add("");
-            return lines;
-        }
-        
-        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var currentLine = new StringBuilder();
-        int currentMaxWidth = firstLineWidth;
-        
-        foreach (var word in words)
-        {
-            var testLine = currentLine.Length == 0 ? word : currentLine + " " + word;
-            
-            if (testLine.Length <= currentMaxWidth)
-            {
-                if (currentLine.Length > 0)
-                    currentLine.Append(' ');
-                currentLine.Append(word);
-            }
-            else
-            {
-                // Line would be too long, start new line
-                if (currentLine.Length > 0)
-                {
-                    lines.Add(currentLine.ToString());
-                    currentLine.Clear();
-                    currentMaxWidth = continuationWidth;
-                }
-                
-                // If single word is too long, force it on its own line
-                if (word.Length > currentMaxWidth)
-                {
-                    lines.Add(word.Substring(0, currentMaxWidth));
-                    currentLine.Append(word.Substring(currentMaxWidth));
-                }
-                else
-                {
-                    currentLine.Append(word);
-                }
-            }
-        }
-        
-        if (currentLine.Length > 0)
-        {
-            lines.Add(currentLine.ToString());
-        }
-        
-        return lines;
-    }
-
 }
 
 /// <summary>

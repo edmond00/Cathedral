@@ -159,7 +159,7 @@ sealed class BeastRender
                     R.Z[i] = float.NegativeInfinity;
                     continue;
                 }
-                Shade(b, i, Pw[i], N[i], part[i], grp[i], sh[i], ao[i], Hh, viewer, sdv, R);
+                Shade(b, i, Pw[i], N[i], part[i], grp[i], sh[i], ao[i], Hh, sdv, R);
                 R.Z[i] = Pw[i].Z; R.Fig[i] = 1;
             }
         });
@@ -187,7 +187,7 @@ sealed class BeastRender
         return R;
     }
 
-    static void Shade(Beast b, int i, Vector3 Pw, Vector3 N, byte part, int grp, float sh, float ao, Vector3 Hh, Vector3 viewer, Vector3 sdv, BeastRender R)
+    static void Shade(Beast b, int i, Vector3 Pw, Vector3 N, byte part, int grp, float sh, float ao, Vector3 Hh, Vector3 sdv, BeastRender R)
     {
         var sp = b.Sp; var nz = b.Nz;
         var g = grp == 0 ? b.Head : grp == 1 ? b.ManeG : b.Body;

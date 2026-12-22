@@ -196,7 +196,8 @@ internal sealed class Tape
         float flutD = (MathF.Pow(2f, FlutterCents / 1200f) - 1f) / (Dsp.TwoPi * flutRate) * Dsp.SampleRate;
         float hiss = Dsp.DbToGain(HissDb) * 4f;
         float drive = Drive, inv = 1f / MathF.Tanh(drive);
-        float centre = wowD + flutD + 8f;
+        // The drift wanders by up to 0.6 of the wow either way: the head never passes the tape.
+        float centre = 1.6f * wowD + flutD + 8f;
         for (int i = 0; i < n; i++)
         {
             _l.Write(l[i]);
@@ -301,6 +302,7 @@ internal sealed class Wear
     public void Process(float[] l, float[] r, int n)
     {
         if (!Enabled) return;
+        float q = MathF.Pow(2f, Bits - 1f);
         float ramp = 0.02f * Dsp.SampleRate, seam = 0.003f * Dsp.SampleRate, slow = 0.2f * Dsp.SampleRate;
         for (int i = 0; i < n; i++, _t++)
         {
@@ -359,7 +361,6 @@ internal sealed class Wear
             // The sampler: hold each value for a few samples, then quantise.
             if (_hold <= 0) { _hl = a; _hr = b; _hold = Hold; }
             _hold--;
-            float q = MathF.Pow(2f, Bits - 1f);
             // A cheap converter's smoothing filter: some of the mirrored highs stay, as sparkle.
             l[i] = _dacL.Low(MathF.Round(_hl * q) / q);
             r[i] = _dacR.Low(MathF.Round(_hr * q) / q);

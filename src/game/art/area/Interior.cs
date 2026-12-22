@@ -8,7 +8,7 @@ public static class Interior
     public static readonly string[] ClothRamp = { " ", ".", ":", "-", "~", "≈", "=" };
 
     /// <summary>Courses of brick drawn as an ASCII artist would: |___|___| staggered, one course a row.</summary>
-    public static void Brick(Canvas c, byte brick, byte mortar, Func<float, float, bool> where, Func<float, float, float> lum, float yT, float pT, float courseH = 1f, float brickW = 4f)
+    public static void Brick(Canvas c, byte brick, Func<float, float, bool> where, Func<float, float, float> lum, float yT, float pT, float courseH = 1f, float brickW = 4f)
     {
         c.Paint((float x, float y, ref Px p) =>
         {

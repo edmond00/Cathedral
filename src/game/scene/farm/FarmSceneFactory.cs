@@ -293,18 +293,6 @@ public class FarmSceneFactory : SceneFactory
             _locationState != null ? _locationState.AffinityFor : null);
     }
 
-    private static void SpawnShallow(Random rng, Scene scene, ShallowNpcArchetype archetype, Area home, int count)
-    {
-        for (int i = 0; i < count; i++)
-        {
-            var entity = archetype.Spawn(rng, home.DisplayName.ToLowerInvariant());
-            var sceneNpc = new SceneNpc(entity);
-            sceneNpc.Register(scene);
-            scene.Npcs.Add(sceneNpc);
-            scene.NpcSchedules[sceneNpc.Id] = NpcSchedule.Always(home);
-        }
-    }
-
     /// <summary>
     /// A farm worker's day. Night is always their own bed — see <see cref="BuildingSchedule"/> — and
     /// the day is spent across the outbuildings their role actually works, with the longhouse hall as

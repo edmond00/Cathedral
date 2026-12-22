@@ -413,7 +413,7 @@ public sealed partial class MapTreeOverlay
         foreach (var way in ways.Where(x => x.Root != null)) observed.Add(way.Key);
 
         int room = order.Count + tips.Count(t => t.Way != null && PortOf(t.Way) != null) - observed.Count(o => o is not string);
-        tips = FoldTips(card, ways, tips, Math.Max(1, room));
+        tips = FoldTips(tips, Math.Max(1, room));
         var present = tips.Select(SlotKey).Where(k => k != null).Concat(observed).ToHashSet();
         foreach (var gone in at.Keys.Where(k => !present.Contains(k)).ToList()) at.Remove(gone);
 
@@ -424,7 +424,7 @@ public sealed partial class MapTreeOverlay
             {
                 // Two ways on one line stand side by side along the frame.
                 var cell = taken.Contains(port) ? order.Where(c => !taken.Contains(c))
-                    .OrderBy(c => Math.Abs(c.X - port.X) + Math.Abs(c.Y - port.Y)).Cast<(int X, int Y)?>().FirstOrDefault() : port;
+                    .OrderBy(c => Math.Abs(c.X - port.X) + Math.Abs(c.Y - port.Y)).Select(c => ((int X, int Y)?)c).FirstOrDefault() : port;
                 if (cell is { } c0) { taken.Add(c0); at[key] = c0; }
                 return cell;
             }
@@ -656,7 +656,7 @@ public sealed partial class MapTreeOverlay
     /// as do those a mind refused, the fullest group first, as the tray folds them. What still does
     /// not fit is left off: the roots of the ways first keep their place.
     /// </summary>
-    private List<Tip> FoldTips(CardFrame card, List<WayFrame> ways, List<Tip> tips, int room)
+    private List<Tip> FoldTips(List<Tip> tips, int room)
     {
         while (tips.Count > room)
         {

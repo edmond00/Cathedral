@@ -36,7 +36,7 @@ public static class VerbLessonSweep
         var offered = new HashSet<string>(StringComparer.Ordinal);
         var actor   = Actor;
 
-        foreach (var (_, build) in Factories())
+        foreach (var (_, build, _) in VerbAudit.Factories())
         {
             for (int id = 0; id < SampleSize; id++)
             {
@@ -109,7 +109,7 @@ public static class VerbLessonSweep
             //
             // Asked twice: for a human body, and with no actor at all, which takes the head of the
             // list unconditionally and so covers the beast half of every beast/human pair.
-            foreach (var resolved in new[] { verb.ResolveLesson(ctx), verb.ResolveLesson(ctx with { Actor = null }) })
+            foreach (var resolved in new[] { verb.ResolveLesson(ctx), verb.ResolveLesson(ctx with { Actor = null! }) })
                 if (resolved != null) yield return resolved.ModusMentisId;
         }
     }
@@ -140,27 +140,5 @@ public static class VerbLessonSweep
         yield return (area, area);
         foreach (var reachable in scene.GetReachableAreas(area))
             yield return (reachable, reachable);
-    }
-
-    private static IEnumerable<(string Label, Func<int, Scene> Build)> Factories()
-    {
-        yield return ("PLAIN",    id => new Plain.PlainSceneFactory().Build(id));
-        yield return ("FOREST",   id => new Forest.ForestSceneFactory().Build(id));
-        yield return ("CAVE",     id => new Cave.CaveSceneFactory().Build(id));
-        yield return ("COAST",    id => new Coast.CoastSceneFactory().Build(id));
-        yield return ("MOUNTAIN", id => new Mountain.MountainSceneFactory().Build(id));
-        yield return ("PEAK",     id => new Peak.PeakSceneFactory().Build(id));
-        // The hot and cold country's factories, from their one list.
-        foreach (var e in Shared.ClimateSceneFactories.All)
-        {
-            var make = e.Create;
-            yield return (e.AuditLabel, id => make().Build(id));
-        }
-        // The settled country: farmland, stock, settlements, cities and history's places, from their one list.
-        foreach (var e in Settled.SettledSceneFactories.ForAudit)
-        {
-            var make = e.Create;
-            yield return (e.AuditLabel, id => make().Build(id));
-        }
     }
 }

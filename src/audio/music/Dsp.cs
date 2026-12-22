@@ -54,11 +54,9 @@ internal sealed class Wavetable
     public const int Size = 2048;
     private const int Mask = Size - 1;
     private readonly float[][] _levels;     // _levels[k] holds harmonics up to 2^k
-    private readonly int _maxHarmonic;
 
     public Wavetable(Func<int, float> amplitude, int maxHarmonic = 256, Func<int, float>? phase = null)
     {
-        _maxHarmonic = maxHarmonic;
         int nLevels = (int)Math.Ceiling(Math.Log2(maxHarmonic)) + 1;
         _levels = new float[nLevels][];
         float peak = 0f;
@@ -175,13 +173,13 @@ internal struct OnePole
 /// </summary>
 internal struct Envelope
 {
-    public float Attack, Decay, Sustain, Release;   // seconds, seconds, level, seconds
+    public float Sustain;   // level
     private float _level, _attInc, _decCoef, _relCoef;
     private int _stage;                             // 0 attack, 1 decay/sustain, 2 release, 3 done
 
     public Envelope(float a, float d, float s, float r)
     {
-        Attack = a; Decay = d; Sustain = s; Release = r;
+        Sustain = s;
         _level = 0; _stage = 0;
         _attInc = 1f / Math.Max(1f, a * Dsp.SampleRate);
         _decCoef = Dsp.Coef(d / 3f);

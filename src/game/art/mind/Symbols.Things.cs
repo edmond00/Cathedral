@@ -221,7 +221,7 @@ public static partial class Symbols
             {
                 float k = 0.866f * s;
                 (float x, float y) Tp = (cx, cy - s), Rp = (cx + k, cy - s / 2), Cp = (cx, cy), Lp = (cx - k, cy - s / 2),
-                    Bp = (cx, cy + s), BR = (cx + k, cy + s / 2), BL = (cx - k, cy + s / 2);
+                    Bp = (cx, cy + s), BL = (cx - k, cy + s / 2);
                 Sd Face((float x, float y) o, (float x, float y) e1, (float x, float y) e2)
                     => P(o.x, o.y, o.x + e1.x, o.y + e1.y, o.x + e1.x + e2.x, o.y + e1.y + e2.y, o.x + e2.x, o.y + e2.y).Turn(turn, cx, cy);
                 (float x, float y) Sub((float x, float y) a, (float x, float y) b) => (a.x - b.x, a.y - b.y);

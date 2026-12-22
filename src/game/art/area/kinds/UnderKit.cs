@@ -287,7 +287,7 @@ public sealed class Bore
             float Xw = ex * z, Yw = ey * z;
             if (Ho.IsFloor(x, y))
             {
-                FloorAt(x, y, ex, ey, z, fade, water, ref p);
+                FloorAt(x, y, ex, ey, z, fade, ref p);
                 return;
             }
             WallAt(x, y, Xw, Yw, z, fade, ref p);
@@ -368,7 +368,7 @@ public sealed class Bore
         p.L = l * tex * fade * shade * 0.75f + 0.01f; p.Y = ly; p.P = MathF.Max(lp, Walls == WallKind.Ice ? 0.35f : 0.05f);
     }
 
-    void FloorAt(float x, float y, float ex, float ey, float z, float fade, bool water, ref Px p)
+    void FloorAt(float x, float y, float ex, float ey, float z, float fade, ref Px p)
     {
         float Z = ey > 0.02f ? MathF.Min(z, 1 / ey) : z;
         float X = ex * Z;

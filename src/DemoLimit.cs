@@ -241,7 +241,7 @@ public sealed class DemoStore
     // ── Reconciling two copies ───────────────────────────────────────────────
 
     /// <summary>
-    /// The rules in <see cref="DemoLimit"/>'s comment, as a pure function. <paramref name="locked"/>
+    /// The rules in <see cref="DemoLimit"/>'s comment, as a pure function. <c>Locked</c>
     /// is set when the pair cannot be trusted; otherwise the result is the installation and its count,
     /// with an empty id meaning a fresh installation.
     /// </summary>

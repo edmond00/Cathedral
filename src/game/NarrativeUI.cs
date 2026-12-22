@@ -152,7 +152,7 @@ public class NarrativeUI : TerminalPanelUI
     {
         int width = _layout.CONTENT_END_X - _layout.CONTENT_START_X;
         int inner = width - 4;
-        var lines = WrapText(text, inner);
+        var lines = TextWrap.Lines(text, inner);
         int chipRows = chips?.Count ?? 0;
         int rows = Math.Min(lines.Count, Math.Max(1, _layout.NARRATIVE_HEIGHT / 3));
         int height = rows + (odds != null ? 1 : 0) + chipRows + (chipRows > 0 ? 1 : 0) + 2;
@@ -221,7 +221,7 @@ public class NarrativeUI : TerminalPanelUI
         // second; a long one wraps within the same bounds.
         int width = Math.Clamp(message.Length + 8, 40, Math.Min(72, _layout.CONTENT_WIDTH - 2));
         int inner = width - 8;
-        var lines = WrapText(message, inner);
+        var lines = TextWrap.Lines(message, inner);
         // Border, blank, the message, blank, a button a row with a blank between, blank, border.
         int height = lines.Count + buttons.Count * 2 + 4;
         int x = (_layout.TERMINAL_WIDTH - width) / 2;

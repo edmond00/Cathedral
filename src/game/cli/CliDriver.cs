@@ -2514,7 +2514,7 @@ public sealed class CliDriver
     /// transitions show nothing on screen — and it lets a test name an outcome by its stable id
     /// rather than by wording that is free to change.</para>
     ///
-    /// <para>Reads <see cref="Outcome.Applied"/>, appended by <c>Outcome.ApplyTo</c>, which is the
+    /// <para>Reads <c>Outcome.Applied</c>, appended by <c>Outcome.ApplyTo</c>, which is the
     /// only way an outcome can be carried out.</para>
     /// </summary>
     private void CmdExpectOutcome(string[] a, bool want)

@@ -1,5 +1,4 @@
 ﻿using System.Diagnostics;
-using System.Text;
 using OpenTK.Mathematics;
 using Cathedral.Terminal;
 using Cathedral.Terminal.Utils;
@@ -72,8 +71,6 @@ public class BodyArtViewer
     /// <summary>When true, ◄/► arrows are rendered next to each score for editing.</summary>
     public bool ShowScoreEditControls { get; set; } = false;
 
-    /// <summary>When true, hovered detail section shows click hint text.</summary>
-    public bool ShowClickHints { get; set; } = false;
 
     // ── Hover state (read by callers) ────────────────────────────
     public string? HoveredOrganPartName => _hoveredOrganPartName;
@@ -734,6 +731,7 @@ public class BodyArtViewer
         return info?.OrganPartName == zoneHint || info?.OrganName == zoneHint;
     }
 
+    /// <summary>
     /// Renders an HP bar in the black empty space at the top of the body art panel.
     /// One █ per HP point: DarkYellowGrey for remaining, DarkGray35 for lost.
     /// </summary>
@@ -1128,32 +1126,12 @@ public class BodyArtViewer
         _terminal.Text(PanelContentX, row, opInfo.Value.organDisplayName.ToUpper(), Config.Colors.MediumYellow, Config.Colors.Black);
         row += 2;
 
-        foreach (var line in WrapText(organ.Description, PanelContentW))
+        foreach (var line in TextWrap.Words(organ.Description, PanelContentW))
         {
             _terminal.Text(PanelContentX, row, line, Config.Colors.LightGray75, Config.Colors.Black);
             row++;
         }
         return row;
-    }
-
-    /// <summary>Greedy word-wrap of <paramref name="text"/> into lines no wider than <paramref name="maxWidth"/>.</summary>
-    private static IEnumerable<string> WrapText(string text, int maxWidth)
-    {
-        var sb = new StringBuilder();
-        foreach (var word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-        {
-            if (sb.Length == 0)
-                sb.Append(word);
-            else if (sb.Length + 1 + word.Length <= maxWidth)
-                sb.Append(' ').Append(word);
-            else
-            {
-                yield return sb.ToString();
-                sb.Clear();
-                sb.Append(word);
-            }
-        }
-        if (sb.Length > 0) yield return sb.ToString();
     }
 
     /// <summary>
@@ -1488,7 +1466,7 @@ public class BodyArtViewer
         _terminal.Text(PanelContentX, row, bodyPart.DisplayName.ToUpper(), Config.Colors.MediumYellow, Config.Colors.Black);
         row += 2;
         if (!string.IsNullOrWhiteSpace(bodyPart.Description))
-            foreach (var line in WrapText(bodyPart.Description, PanelContentW))
+            foreach (var line in TextWrap.Words(bodyPart.Description, PanelContentW))
             {
                 _terminal.Text(PanelContentX, row, line, Config.Colors.LightGray75, Config.Colors.Black);
                 row++;

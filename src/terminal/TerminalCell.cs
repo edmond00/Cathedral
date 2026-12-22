@@ -15,10 +15,6 @@ namespace Cathedral.Terminal
         private bool _fine;
         private bool _fineOver;
 
-        // Previous values for change detection
-        private char _lastCharacter;
-        private Vector4 _lastTextColor;
-        private Vector4 _lastBackgroundColor;
 
         public TerminalCell()
         {
@@ -27,9 +23,6 @@ namespace Cathedral.Terminal
             _backgroundColor = Utils.Colors.Black;
             _isDirty = true;
 
-            _lastCharacter = '\0'; // Force initial update
-            _lastTextColor = Vector4.Zero;
-            _lastBackgroundColor = Vector4.Zero;
         }
 
         /// <summary>
@@ -179,9 +172,6 @@ namespace Cathedral.Terminal
         internal void MarkClean()
         {
             _isDirty = false;
-            _lastCharacter = _character;
-            _lastTextColor = _textColor;
-            _lastBackgroundColor = _backgroundColor;
         }
 
         /// <summary>

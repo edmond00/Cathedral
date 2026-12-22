@@ -42,7 +42,7 @@ public static class CoinSystemGenerator
             coins.Add(CoinGenerator.Make(rng, names, $"{id}.{i}", materials[i], values[i], takenNames, icons,
                                          ruler: i == values.Count - 1 || rng.Next(4) == 0 ? ruler?.Name : null));
 
-        string name = SystemName(rng, realm, place, ruler, coins, takenSystemNames);
+        string name = SystemName(rng, place, ruler, coins, takenSystemNames);
         return new CoinSystem(id, name, coins);
     }
 
@@ -97,7 +97,7 @@ public static class CoinSystemGenerator
         return chosen.OrderBy(m => m.Rank()).ThenBy(m => (int)m).ToList();
     }
 
-    private static string SystemName(Random rng, Realm? realm, string place, HistoricFigure? ruler, List<Coin> coins,
+    private static string SystemName(Random rng, string place, HistoricFigure? ruler, List<Coin> coins,
                                      ISet<string> taken)
     {
         string top = coins[^1].Name;

@@ -33,7 +33,6 @@ public class NarrativeLayout
     
     // Scrollbar
     public int SCROLLBAR_TRACK_HEIGHT { get; }
-    public int SCROLLBAR_THUMB_MIN_HEIGHT { get; }
     
     // Scroll behavior
     public int SCROLL_BOTTOM_MARGIN { get; }
@@ -81,7 +80,6 @@ public class NarrativeLayout
         CONTENT_WIDTH = TERMINAL_WIDTH - LEFT_PADDING - RIGHT_PADDING - LEFT_MARGIN - RIGHT_MARGIN;
         
         SCROLLBAR_TRACK_HEIGHT = NARRATIVE_HEIGHT;
-        SCROLLBAR_THUMB_MIN_HEIGHT = 3;
         SCROLL_BOTTOM_MARGIN = 5;
     }
     

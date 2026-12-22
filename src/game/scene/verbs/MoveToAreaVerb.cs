@@ -14,7 +14,6 @@ public class MoveToAreaVerb : Verb
     /// belong — the ones that are about the person rather than about any particular craft.</summary>
     public override IEnumerable<ModusMentis> Lessons(LessonContext ctx)
     {
-        if (ctx.Target is HearthPointOfInterest) yield return Mm<HomingModusMentis>();
         if (ctx.IsPrivate) yield return Mm<TerritorialityModusMentis>();
         if (ctx.Target is TunnelArea or GalleryArea) yield return Mm<CuriosityModusMentis>();
         if (ctx.Hostile == ThreatLevel.Visual) yield return Mm<RecklessnessModusMentis>();

@@ -83,7 +83,7 @@ public static class CoinGenerator
         taken.Add(name);
 
         var color = material.Color();
-        glyph = icons.Claim(glyph, color, material, shapes.Select(s => s.Glyph).ToArray());
+        glyph = icons.Claim(glyph, color, shapes.Select(s => s.Glyph).ToArray());
         return new Coin(id, name, Coin.Pluralise(name), glyph, material, value, color);
     }
 
@@ -131,7 +131,7 @@ public sealed class WorldIcons
 
     public void Reserve(char glyph, Vector4 color) => _used.Add((glyph, color));
 
-    public char Claim(char preferred, Vector4 color, CoinMaterial material, char[] alternatives)
+    public char Claim(char preferred, Vector4 color, char[] alternatives)
     {
         if (_used.Add((preferred, color))) return preferred;
         foreach (var g in alternatives) if (_used.Add((g, color))) return g;

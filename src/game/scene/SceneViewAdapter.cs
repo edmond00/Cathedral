@@ -466,7 +466,7 @@ public class SyntheticNpcObservationObject : ObservationObject, INpcContextLabel
         // Named NPCs only — shallow wildlife has no affinity and keeps its current behavior.
         if (_npc.Entity is not NpcEntity named) return;
 
-        ContextLabel = NpcLabelResolver.Resolve(named, world, locationId, actingMember);
+        ContextLabel = NpcLabelResolver.Resolve(named, world, actingMember);
         foreach (var sub in SubOutcomes)
             if (sub is VerbAction v) v.ContextLabel = ContextLabel;
     }

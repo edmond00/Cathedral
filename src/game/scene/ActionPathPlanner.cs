@@ -362,7 +362,7 @@ public static class ActionPathPlanner
             }
         }
         return best is { } found
-            ? Unwind(scene, prev, found.At, found.Goal, wanted.Count > 0) with { Target = will[found.Index], Unarmed = unarmed }
+            ? Unwind(prev, found.At, found.Goal, wanted.Count > 0) with { Target = will[found.Index], Unarmed = unarmed }
             : null;
     }
 
@@ -514,7 +514,7 @@ public static class ActionPathPlanner
 
     private static readonly Dictionary<(Scene, Guid, TimePeriod), IReadOnlyList<Guid>> _reach = new();
 
-    private static ActionPath Unwind(Scene scene, Dictionary<State, (State From, VerbAction? Step)> prev, State at, VerbAction goal, bool toolWanted)
+    private static ActionPath Unwind(Dictionary<State, (State From, VerbAction? Step)> prev, State at, VerbAction goal, bool toolWanted)
     {
         var steps = new List<PathStep> { new(goal) };
         int toolStep = -1;

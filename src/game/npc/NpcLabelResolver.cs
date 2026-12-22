@@ -19,7 +19,7 @@ namespace Cathedral.Game.Npc;
 /// </summary>
 public static class NpcLabelResolver
 {
-    public static string Resolve(NpcEntity npc, WorldContext? world, int locationId, PartyMember? actingMember)
+    public static string Resolve(NpcEntity npc, WorldContext? world, PartyMember? actingMember)
     {
         // Affinity is keyed by the party member's display name ("Protagonist" for the protagonist),
         // matching MeetStrangerVerb / StrengthenRelationshipVerb / DialogueTreeController.

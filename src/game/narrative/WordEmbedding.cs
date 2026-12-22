@@ -30,7 +30,7 @@ public static class WordEmbedding
     private const int CentralityPoolSize = 20000;
 
     private static Dictionary<string, float[]>? _vectors;
-    /// <summary>Mean of the unit vectors of the centrality pool. See <see cref="Centrality"/>.</summary>
+    /// <summary>Mean of the unit vectors of the centrality pool.</summary>
     private static float[]? _poolCentroid;
     private static bool _initialized;
 

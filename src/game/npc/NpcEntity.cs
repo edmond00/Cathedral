@@ -250,8 +250,6 @@ public class NpcEntity : INpcEntity
         set { if (!value) _isSlain = true; else _isSlain = false; }
     }
 
-    /// <inheritdoc/>
-    public bool IsPersistent { get; }
 
     /// <inheritdoc/>
     /// <remarks>
@@ -270,7 +268,6 @@ public class NpcEntity : INpcEntity
         string              persistentId,
         EnemyCombatant      combatant,
         NamedNpcArchetype   archetype,
-        bool                isPersistent,
         Traits.NpcTextProfile text,
         bool                canSpeak                = false,
         AffinityTable?      affinityTable           = null,
@@ -281,7 +278,6 @@ public class NpcEntity : INpcEntity
         PersistentId               = persistentId;
         Combatant                  = combatant;
         Archetype                  = archetype;
-        IsPersistent               = isPersistent;
         Text                       = text;
         CanSpeak                   = canSpeak;
         AffinityTable              = affinityTable ?? new AffinityTable();

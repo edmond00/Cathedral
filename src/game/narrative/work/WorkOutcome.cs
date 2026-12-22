@@ -32,8 +32,6 @@ public sealed class WorkOutcome
     /// <summary>Days of work that earn the most-defining skill a single XP point.</summary>
     private const int DaysPerXp = 30;
 
-    public required Job      Job   { get; init; }
-    public required int      Days  { get; init; }
     public required Cathedral.Game.Economy.Coin Coin { get; init; }
     public required int  Coins { get; init; }
     public required List<WorkMmResult> Skills { get; init; }
@@ -126,8 +124,6 @@ public sealed class WorkOutcome
 
         return new WorkOutcome
         {
-            Job    = job,
-            Days   = days,
             Coin   = coin,
             Coins  = coins,
             Skills = skills,

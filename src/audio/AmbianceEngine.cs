@@ -187,6 +187,7 @@ public sealed class AmbianceEngine : IDisposable
     /// <summary>Asks again for everything a <see cref="Requested"/> carried.</summary>
     public void Restore(MusicRequest r)
     {
+        if (r == _asked) return;
         if (r.Mood is { } m) SetMood(m);
         SetNight(r.Night);
         SetConfronted(r.Confronted);

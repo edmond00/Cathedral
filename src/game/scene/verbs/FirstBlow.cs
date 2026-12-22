@@ -20,7 +20,7 @@ public sealed record FirstBlowAttack(FightingSkill Skill, FirstBlowMedium Medium
 /// the fight asks every turn ("which medium, which skill") has to be answerable outside it.
 ///
 /// <para><b>Read by two layers, which is the whole reason it is a class of its own.</b>
-/// <see cref="Rules.FirstBlowMediumRule"/> asks it <i>before</i> the dice, so a body with nothing to
+/// <c>Rules.FirstBlowMediumRule</c> asks it <i>before</i> the dice, so a body with nothing to
 /// strike with is refused by the coded rules rather than rolling and mysteriously achieving nothing;
 /// <c>FirstBlowOutcome</c> asks it <i>after</i>, to sample the blow that lands. Two copies of the
 /// gathering would mean the refusal and the blow could disagree about what the body can do.</para>
@@ -40,7 +40,7 @@ public static class FirstBlow
     /// to is what the tool combination is for.</para>
     ///
     /// <para>An implement that is not a weapon returns nothing at all, which never reaches a player:
-    /// <see cref="Rules.ToolCombinationRules.Resolve"/> refuses that combination before the action
+    /// <c>Rules.ToolCombinationRules.Resolve</c> refuses that combination before the action
     /// exists. It is answered here anyway so the two layers cannot disagree.</para>
     /// </summary>
     public static IReadOnlyList<FirstBlowMedium> MediumsFor(PartyMember actor, Item? tool)

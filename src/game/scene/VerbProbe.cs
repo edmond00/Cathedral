@@ -198,31 +198,12 @@ public static class VerbProbe
         _                           => "no sampled scene offered it",
     };
 
+    /// <summary>
+    /// The game's places and the test location, so --verb-probe can report which verbs that covers. It
+    /// is not real content: --verb-audit deliberately does NOT sweep it, so a verb reachable only there
+    /// still shows up as dead content.
+    /// </summary>
     private static IEnumerable<(string Label, Func<int, Scene> Build)> Factories()
-    {
-        yield return ("PLAIN",    id => new Plain.PlainSceneFactory().Build(id));
-        yield return ("FOREST",   id => new Forest.ForestSceneFactory().Build(id));
-        yield return ("CAVE",     id => new Cave.CaveSceneFactory().Build(id));
-        yield return ("MOUNTAIN", id => new Mountain.MountainSceneFactory().Build(id));
-        yield return ("PEAK",     id => new Peak.PeakSceneFactory().Build(id));
-        // Coast is registered by the game and was missing here, which is why `fish` and
-        // `swim_across` came back unreachable: nothing else in the sample has open water.
-        yield return ("COAST",    id => new Coast.CoastSceneFactory().Build(id));
-        // The hot and cold country's factories, from their one list.
-        foreach (var e in Shared.ClimateSceneFactories.All)
-        {
-            var make = e.Create;
-            yield return (e.AuditLabel, id => make().Build(id));
-        }
-        // The settled country: farmland, stock, settlements, cities and history's places, from their one list.
-        foreach (var e in Settled.SettledSceneFactories.ForAudit)
-        {
-            var make = e.Create;
-            yield return (e.AuditLabel, id => make().Build(id));
-        }
-        // The test location, so --verb-probe can report which verbs it covers. It is not real
-        // content: --verb-audit deliberately does NOT sweep it, so a verb reachable only here still
-        // shows up there as dead content.
-        yield return ("TEST",     id => new Test.TestSceneFactory().Build(id));
-    }
+        => VerbAudit.Factories().Select(f => (f.Label, f.Build))
+                    .Append(("TEST", id => new Test.TestSceneFactory().Build(id)));
 }

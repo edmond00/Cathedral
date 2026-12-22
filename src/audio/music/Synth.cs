@@ -116,7 +116,6 @@ internal sealed class Synth
         var v = Voice.Create(inst);
         v.Part = (int)part;
         v.Pan = Math.Clamp(pan, -1f, 1f) * _bus[(int)part].PanSpread;
-        v.StartSample = Sample;
         v.GateEnd = Sample + Math.Max(1, (long)(seconds * Dsp.SampleRate));
         v.Glide = glide;
         v.Init(midi, velocity, unchecked(_seed * 31 + ++_voiceSeed * 7919));

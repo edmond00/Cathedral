@@ -90,7 +90,7 @@ public partial class NarrativeController
     {
         // A frame being read checked them as it began, and nothing it reads moves until it ends.
         if (Reading) return;
-        var now = (_active, _pov.Where.Id, Period, Mind.AllNodes.Count(), Mind.Noetic, Mind.Proposals.Count,
+        var now = ((PartyMember?)_active, _pov.Where.Id, Period, Mind.AllNodes.Count(), Mind.Noetic, Mind.Proposals.Count,
                    Mind.RefusedLooks.Count, _active.GetAllItems().Count());
         if (now.Equals(_pairedFor)) return;
         _pairedFor = now;

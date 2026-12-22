@@ -18,13 +18,9 @@ namespace Cathedral.Game.Scene.GetUp;
 /// </summary>
 public sealed class SelfPointOfInterest : PointOfInterest
 {
-    /// <summary>What is said of it on the map, where an observation's text would be.</summary>
-    public string Note { get; }
 
-    /// <summary>What one of the things it holds is called before it is looked at: "a memory", "a sensation".</summary>
-    public string Holding { get; }
 
-    public SelfPointOfInterest(string note, string holding)
+    public SelfPointOfInterest()
         : base(
             displayName:    "Myself",
             referenceLemma: "self",
@@ -32,8 +28,6 @@ public sealed class SelfPointOfInterest : PointOfInterest
             items:          null,
             moods:          null)
     {
-        Note = note;
-        Holding = holding;
     }
 
     /// <summary>Whether <paramref name="element"/> is something "myself" holds rather than something standing around it.</summary>

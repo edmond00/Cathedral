@@ -60,7 +60,7 @@ public sealed class ReminescenceSceneFactory : SceneFactory
         // id alone, so it would shuffle every world the same way. "Myself" is not shown: the first
         // memory's fragments stand on the card, and each later memory's hang from the fragment
         // remembered before it, located through this one.
-        area.PointsOfInterest.Add(new SelfPointOfInterest("Myself, and what I was, coming back to me in pieces.", holding: "a memory"));
+        area.PointsOfInterest.Add(new SelfPointOfInterest());
 
         var order = GameRng.For($"reminescence-order:{_data.Id}");
         foreach (var fragment in _data.Fragments.OrderBy(_ => order.Next()))

@@ -48,13 +48,11 @@ public sealed class CitySceneFactory : SettledSceneFactory
     /// <summary>The chance a way takes a third door.</summary>
     private const double FifthDoorChance = 0.45;
 
-    private Shared.CityPlan _plan = null!;
-
     protected override void BuildPlace(Random rng, int locationId, Scene scene)
     {
         int size = rng.Next(1, 4);
         string name = Site?.Origin is { } origin ? $"Streets of {origin.Name}" : size >= 3 ? "City" : "Town";
-        _plan = BuildDenseTown(rng, scene, size, name);
+        BuildDenseTown(rng, scene, size, name);
         FinishTown(rng, scene);
         Console.WriteLine($"CitySceneFactory: Built {name} — biome={Biome}, size={size}, {scene.AllAreas.Count} areas");
     }
@@ -128,7 +126,7 @@ public sealed class CitySceneFactory : SettledSceneFactory
         }
     }
 
-    private Shared.CityPlan BuildDenseTown(Random rng, Scene scene, int size, string name)
+    private void BuildDenseTown(Random rng, Scene scene, int size, string name)
     {
         var plan = Shared.CityLayout.BuildDense(scene, rng, Biome, size, name);
         RegisterAll(scene, plan.Section);
@@ -289,8 +287,6 @@ public sealed class CitySceneFactory : SettledSceneFactory
                 },
                 new[] { house.Section }));
         }
-
-        return plan;
     }
 
     /// <summary>One of the people a city house is lived in by.</summary>

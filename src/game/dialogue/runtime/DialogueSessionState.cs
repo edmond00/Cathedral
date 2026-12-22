@@ -42,40 +42,23 @@ public class DialogueSessionState
 
     // ── Dice roll ─────────────────────────────────────────────────────────────
     public bool   IsDiceRollActive    { get; set; }
-    public int    DiceCount           { get; set; }
     public int    DiceDifficulty      { get; set; }
     public bool   IsDiceRolling       { get; set; }
-    public int[]? DiceFinalValues     { get; set; }
-    public bool   DiceSucceeded       { get; set; }
     public bool   IsContinueHovered   { get; set; }
 
     public void StartDiceRoll(int count, int difficulty)
     {
         IsDiceRollActive  = true;
-        DiceCount         = count;
         DiceDifficulty    = Math.Clamp(difficulty, 1, Math.Max(1, count));
         IsDiceRolling     = true;
-        DiceFinalValues   = null;
-        DiceSucceeded     = false;
         IsContinueHovered = false;
-    }
-
-    public void CompleteDiceRoll(int[] finalValues)
-    {
-        IsDiceRolling   = false;
-        DiceFinalValues = finalValues;
-        int sixes = System.Linq.Enumerable.Count(finalValues, v => v == 6);
-        DiceSucceeded = sixes >= DiceDifficulty;
     }
 
     public void ClearDiceRoll()
     {
         IsDiceRollActive  = false;
-        DiceCount         = 0;
         DiceDifficulty    = 1;
         IsDiceRolling     = false;
-        DiceFinalValues   = null;
-        DiceSucceeded     = false;
         IsContinueHovered = false;
     }
 
@@ -102,9 +85,6 @@ public class DialogueSessionState
     public bool RequestedExit     { get; set; }
     public string? ErrorMessage   { get; set; }
 
-    // ── Pending result (computed in parallel with dice animation) ─────────────
-    public bool?   PendingSucceeded     { get; set; }
-    public string? PendingNpcReaction   { get; set; }
 
     public void Clear()
     {
@@ -123,7 +103,5 @@ public class DialogueSessionState
         ConversationEnded   = false;
         RequestedExit       = false;
         ErrorMessage        = null;
-        PendingSucceeded    = null;
-        PendingNpcReaction  = null;
     }
 }

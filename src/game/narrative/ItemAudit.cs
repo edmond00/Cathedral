@@ -365,7 +365,7 @@ public static class ItemAudit
         {
             if (wound.AffectsOrgan(organ.Id, bodyPartId)) return true;
             foreach (var part in organ.Parts)
-                if (wound.AffectsOrganPart(part.Id, organ.Id, bodyPartId)) return true;
+                if (wound.AffectsOrganPart(part.Id, organ.Id)) return true;
         }
         return false;
     }

@@ -149,7 +149,7 @@ public abstract class DerivedStat
         {
             var organ = member.GetOrganById(organId);
             if (organ == null) return GetSourceScore(member) - penalty;
-            var (sum, allDown) = OrganRemainder(member, organ, bodyPartId ?? "", directOnly: true);
+            var (sum, allDown) = OrganRemainder(member, organ, directOnly: true);
             return allDown ? int.MinValue : sum - penalty;
         }
 
@@ -161,7 +161,7 @@ public abstract class DerivedStat
             bool allDown = true;
             foreach (var organ in region.Organs)
             {
-                var (rest, down) = OrganRemainder(member, organ, bodyPartId, directOnly: false);
+                var (rest, down) = OrganRemainder(member, organ, directOnly: false);
                 if (!down) { allDown = false; sum += Math.Max(0, rest); }
             }
             return allDown ? int.MinValue : sum - penalty;
@@ -178,7 +178,7 @@ public abstract class DerivedStat
     /// organ-sourced stat counts those itself. Region-aimed wounds are never counted here.
     /// Returns down = true when nothing of the organ remains usable.
     /// </summary>
-    private static (int Sum, bool Down) OrganRemainder(PartyMember member, Organ organ, string bodyPartId, bool directOnly)
+    private static (int Sum, bool Down) OrganRemainder(PartyMember member, Organ organ, bool directOnly)
     {
         bool AtOrgan(WoundInstance w) => w.TargetKind == WoundTargetKind.Organ && w.TargetId == organ.Id;
         if (!directOnly && member.Wounds.Any(w => w.Handicap == WoundHandicap.High && AtOrgan(w)))

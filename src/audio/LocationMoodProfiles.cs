@@ -33,7 +33,6 @@ public static class LocationMoodProfiles
         ["canyon"]      = new(new(0.20f, 0.15f, 0.50f), new(0.45f, 0.40f, 0.75f)),
         ["sea ice"]     = new(new(0.60f, 0.25f, 0.55f), new(0.85f, 0.50f, 0.80f)),
         ["glacier"]     = new(new(0.70f, 0.30f, 0.65f), new(0.95f, 0.55f, 0.90f)),
-        ["snowfield"]   = new(new(0.60f, 0.20f, 0.55f), new(0.85f, 0.45f, 0.80f)),
         ["cold steppe"] = new(new(0.50f, 0.15f, 0.40f), new(0.75f, 0.35f, 0.65f)),
 
         // --- location types ---

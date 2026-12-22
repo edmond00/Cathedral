@@ -46,7 +46,8 @@ public class TameVerb : Verb
         // The roster has a ceiling, and it is far better to not offer the action than to run the
         // whole thing and then refuse the animal at the door. The roster is the protagonist's — a
         // companion taming on their behalf is checked against the same one.
-        if (actor is Protagonist proto && proto.CompanionParty.Count >= MaxCompanions(proto)) return false;
+        if ((actor as Protagonist ?? JournalRecorder.Protagonist) is { } proto
+            && proto.CompanionParty.Count >= MaxCompanions(proto)) return false;
 
         return scene.GetNpcsAt(pov.Where, pov.When).Any(n => n.Id == sceneNpc.Id);
     }

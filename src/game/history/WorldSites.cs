@@ -12,17 +12,15 @@ namespace Cathedral.Game.History;
 public static class WorldSites
 {
     public static SettlementMap Map { get; private set; } = SettlementMap.Empty;
-    public static WorldHistory? History { get; private set; }
     private static Func<int, string?>? _biomeAt;
 
-    public static void Publish(SettlementMap map, WorldHistory? history, Func<int, string?>? biomeAt = null)
+    public static void Publish(SettlementMap map, Func<int, string?>? biomeAt = null)
     {
         Map = map;
-        History = history;
         _biomeAt = biomeAt;
     }
 
-    public static void Clear() => Publish(SettlementMap.Empty, null);
+    public static void Clear() => Publish(SettlementMap.Empty);
 
     /// <summary>
     /// The biome under <paramref name="vertex"/> — the ground a settled location stands on, which the

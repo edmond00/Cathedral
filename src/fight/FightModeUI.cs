@@ -561,7 +561,7 @@ public static class FightModeUI
     public enum LeftInfoKind { None, Move, EndTurn, Run, Skill, LearnableSkill }
 
     /// <summary>
-    /// Draw the bottom-half action-info box (rows <see cref="LeftSplitRow"/>..<see cref="BotStart"/>).
+    /// Draw the bottom-half action-info box (from row <see cref="BotStart"/>).
     /// Shows details for the hovered/selected action.
     /// </summary>
     public static void RenderLeftInfoPanel(TerminalHUD terminal,
@@ -871,7 +871,7 @@ public static class FightModeUI
     /// route hover detection to the correct fighter.
     /// </summary>
     public static IReadOnlyList<(int Y, Fighter Fighter)> RenderRightPanel(
-        TerminalHUD terminal, FightArea area, FightState state, int hoveredY)
+        TerminalHUD terminal, FightState state, int hoveredY)
     {
         int panelW = 100 - RightStart;
 
@@ -1020,7 +1020,6 @@ public static class FightModeUI
                                           IEnumerable<Fighter> fighters, Fighter? activeFighter,
                                           bool blinkOn,
                                           HashSet<(int X, int Y)>? highlightCells,
-                                          bool isAttackHighlight = false,
                                           IReadOnlyList<(int X, int Y)>? previewPath = null,
                                           HashSet<(int X, int Y)>? hoverCells = null,
                                           (int X, int Y)? attackPreviewCell = null,

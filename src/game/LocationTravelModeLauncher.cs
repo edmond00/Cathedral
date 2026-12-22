@@ -314,15 +314,9 @@ public static class LocationTravelModeLauncher
             }
             
             // Wire up game controller events
-            gameController.ModeChanged += (oldMode, newMode) =>
+            gameController!.ModeChanged += (oldMode, newMode) =>
             {
                 Console.WriteLine($"\n*** GAME MODE CHANGED: {oldMode} → {newMode} ***\n");
-            };
-            
-            gameController.LocationExited += (locationState) =>
-            {
-                Console.WriteLine($"\n*** EXITED LOCATION: {locationState} ***");
-                Console.WriteLine("You can now travel to another location\n");
             };
             
             gameController.TravelStarted += () =>
@@ -397,7 +391,7 @@ public static class LocationTravelModeLauncher
             Console.WriteLine("  - D to dump game state\n");
             
             // Show initial state
-            Console.WriteLine(gameController.GetDebugInfo());
+            Console.WriteLine(gameController!.GetDebugInfo());
         };
         
         // Handle ESC key for menu and location exit

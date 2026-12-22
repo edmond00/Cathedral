@@ -5,7 +5,7 @@ namespace Cathedral.Game.Npc.Naming;
 /// register — "Clarice → Klarice", "Francesco → Phrancesco", "Cassius → Cassiax".
 ///
 /// A modifier is a guard (<see cref="CanApply"/>) plus a transform (<see cref="Apply"/>).
-/// <see cref="FirstNameGenerator"/> filters the <see cref="All"/> list to the applicable ones for a
+/// <see cref="FirstNameGenerator"/> filters the <see cref="NameModifiers.All"/> list to the applicable ones for a
 /// given base, then applies one to three of them. The guard matters: "replace an 'a' with 'ae'"
 /// cannot fire on a name with no 'a'.
 /// </summary>

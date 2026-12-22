@@ -61,7 +61,6 @@ public partial class NarrativeController
     // The mind a script named for its next click, in place of the one paired with the symbol.
     private ModusMentis? _cliMind;
     private readonly GlyphSphereCore _core;
-    private readonly TerminalInputHandler _terminalInputHandler;
 
     // ── The place ────────────────────────────────────────────────────────────
     private readonly WorldContext _worldContext;
@@ -130,7 +129,6 @@ public partial class NarrativeController
         GlyphSphereCore core,
         LlamaServerManager llamaServer,
         ModusMentisSlotManager slotManager,
-        TerminalInputHandler terminalInputHandler,
         ThinkingExecutor thinkingExecutor,
         ActionExecutionController actionExecutor,
         Scene.Scene scene,
@@ -143,7 +141,6 @@ public partial class NarrativeController
         _ui                   = new NarrativeUI(terminal ?? throw new ArgumentNullException(nameof(terminal)));
         _popup                = popup ?? throw new ArgumentNullException(nameof(popup));
         _core                 = core ?? throw new ArgumentNullException(nameof(core));
-        _terminalInputHandler = terminalInputHandler ?? throw new ArgumentNullException(nameof(terminalInputHandler));
         _thinkingExecutor     = thinkingExecutor ?? throw new ArgumentNullException(nameof(thinkingExecutor));
         _actionExecutor       = actionExecutor ?? throw new ArgumentNullException(nameof(actionExecutor));
         _worldContext         = worldContext ?? throw new ArgumentNullException(nameof(worldContext));
@@ -189,7 +186,7 @@ public partial class NarrativeController
     {
         _scene        = scene;
         _seenBefore   = new HashSet<string>(scene.SeenPeriods.Keys);
-        _graph        = new SceneSyntheticGraphFactory(scene, _locationId, _protagonist).GenerateGraph(_locationId);
+        _graph        = new SceneSyntheticGraphFactory(scene, _protagonist).GenerateGraph(_locationId);
         _npcPlacement = new SceneNpcPlacement(scene, _graph.AllNodes.Values);
 
         // The area the graph opened on — the first the factory built, or the one --start-area names.
@@ -309,7 +306,7 @@ public partial class NarrativeController
     /// <summary>
     /// Opens the visit: everybody where the place is entered, at <paramref name="forcedPeriod"/>, else
     /// <c>--period</c>, else the place's own hour (<paramref name="arrivalPeriod"/>,
-    /// <see cref="Scene.ArrivalPeriod"/>), else a drawn one. The draw is made even when the arrival
+    /// <c>Scene.ArrivalPeriod</c>), else a drawn one. The draw is made even when the arrival
     /// hour wins and its result discarded, so every later roll of a seeded run is the roll it was
     /// before arrival hours existed.
     /// </summary>

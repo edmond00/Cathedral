@@ -23,7 +23,7 @@ public sealed class HumorMenuRenderer
 {
     // ── Dependencies ──────────────────────────────────────────────
     private readonly TerminalHUD _terminal;
-    private readonly HumorArtData _artData;
+    private readonly LayeredArt _artData;
     private readonly HumorQueuePositionMap _heparMap;
     private readonly HumorQueuePositionMap _paunchMap;
     private readonly HumorQueuePositionMap _pulmonesMap;
@@ -64,7 +64,7 @@ public sealed class HumorMenuRenderer
     // ── Constructor ───────────────────────────────────────────────
     public HumorMenuRenderer(
         TerminalHUD terminal,
-        HumorArtData artData,
+        LayeredArt artData,
         HumorQueuePositionMap heparMap,
         HumorQueuePositionMap paunchMap,
         HumorQueuePositionMap pulmonesMap,

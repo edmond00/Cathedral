@@ -31,7 +31,7 @@ public static class AffinityLevelExtensions
 
     /// <summary>
     /// First-person relation phrase used when building an NPC's contextual label for LLM prompts,
-    /// e.g. "my friend Godric Reeve". Distinct from <see cref="ToDisplayName"/> (second-person
+    /// e.g. "my friend Godric Reeve". Distinct from <see cref="ToShortLabel"/> (second-person
     /// "your …", used by the dialogue UI). Stranger is handled by the caller (name omitted), so it
     /// falls through to the bare name here.
     /// </summary>

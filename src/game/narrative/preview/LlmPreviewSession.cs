@@ -54,8 +54,8 @@ public sealed record PreviewVoice(IReadOnlyList<VoiceLine> Lines, bool Closed);
 /// Drives the live "text being generated" preview box shown over the narration/dialogue menu while an
 /// LLM streams a persona rewrite. One session is owned per generation flow (narration, dialogue).
 ///
-/// Producer side (the generation orchestrators, on a background task): call <see cref="BeginPart"/>
-/// (or <see cref="BeginDialoguePart"/>) per request, stream tokens into the returned part's sink,
+/// Producer side (the generation orchestrators, on a background task): call <see cref="BeginPart(string, System.Func{string, string}?)"/>
+/// per request, stream tokens into the returned part's sink,
 /// then <see cref="PreviewPart.AttachCommit"/> the buffer-append and <see cref="PreviewPart.MarkComplete"/>.
 /// Subsequent parts keep generating in the background ("generate ahead") and queue up.
 ///

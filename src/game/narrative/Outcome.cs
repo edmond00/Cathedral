@@ -6,7 +6,7 @@ public enum OutcomeSeverity { Positive, Negative, Neutral }
 
 /// <summary>
 /// A discrete outcome that both describes itself for UI display (chip below the narration block)
-/// and applies its own game-state change via <see cref="Apply"/>.
+/// and applies its own game-state change via <see cref="Outcome.Apply"/>.
 /// Concrete types live either here (narrative-only) or in Cathedral.Game.Scene (scene state).
 /// </summary>
 public readonly record struct OutcomeContext(
@@ -14,17 +14,22 @@ public readonly record struct OutcomeContext(
     Cathedral.Game.Scene.Scene?      Scene         = null,
     Cathedral.Game.Scene.PoV?        PoV           = null,
     Cathedral.Game.Npc.NpcEntity?    Npc           = null,
-    string?                          PartyMemberId = null)
+    string?                          PartyMemberId = null,
+    Protagonist?                     Leader        = null)
 {
-    /// <summary>Everything a scene-side consequence needs.</summary>
+    /// <summary>
+    /// Everything a scene-side consequence needs. <paramref name="leader"/> is whose party
+    /// <paramref name="actor"/> belongs to: what is shared — the purse, the roster — is theirs,
+    /// whichever member acted.
+    /// </summary>
     public static OutcomeContext For(PartyMember actor, Cathedral.Game.Scene.Scene? scene,
-                                     Cathedral.Game.Scene.PoV? pov)
-        => new(actor, scene, pov);
+                                     Cathedral.Game.Scene.PoV? pov, Protagonist? leader = null)
+        => new(actor, scene, pov, Leader: leader ?? actor as Protagonist);
 
     /// <summary>What a conversation's consequence needs: who was spoken to, and by whom.</summary>
     public static OutcomeContext ForDialogue(Cathedral.Game.Npc.NpcEntity npc, string partyMemberId,
                                              PartyMember? actor = null)
-        => new(actor, Npc: npc, PartyMemberId: partyMemberId);
+        => new(actor, Npc: npc, PartyMemberId: partyMemberId, Leader: actor as Protagonist);
 }
 
 public abstract class Outcome : INarratable
@@ -48,7 +53,7 @@ public abstract class Outcome : INarratable
     /// The chip's line of text, and how it is coloured. Settable by subclasses because a few reports
     /// only learn their final shape when they run — practising a modus mentis reads differently when
     /// the practice happened to level it. Every site that renders a chip does so <i>after</i>
-    /// <see cref="Apply"/>, so a report may safely rewrite these from there; nothing else may.
+    /// <see cref="Outcome.Apply"/>, so a report may safely rewrite these from there; nothing else may.
     /// </summary>
     public string Text { get; protected set; }
     public OutcomeSeverity Severity { get; protected set; }
@@ -89,7 +94,7 @@ public abstract class Outcome : INarratable
     protected virtual void Apply(OutcomeContext ctx) { }
 
     /// <summary>
-    /// Carries this outcome out. <b>The only way in</b> — <see cref="Apply"/> is protected precisely
+    /// Carries this outcome out. <b>The only way in</b> — <see cref="Outcome.Apply"/> is protected precisely
     /// so no call site can bypass the recording below.
     ///
     /// <para>What the recording buys: the CLI's <c>expect-outcome</c>. A chip proves what the player
@@ -209,7 +214,7 @@ public sealed class SkillAcquisitionOutcome : Outcome
 /// <see cref="ModusMentisXpAward.Describe"/>, the same formatter the chain and the fight log use. A
 /// modus mentis already at its organ-derived ceiling earns nothing, so it shows nothing — otherwise
 /// every action would end with a chip about how you cannot get any better at walking. The practice
-/// chips are decided in <see cref="Apply"/> rather than in the constructor, because until the XP is
+/// chips are decided in <see cref="Outcome.Apply"/> rather than in the constructor, because until the XP is
 /// awarded there is no telling which of the three it is.</para>
 ///
 /// <para>Only the learning case carries a <see cref="Outcome.Verbatim"/>. The narrator lists
@@ -221,7 +226,7 @@ public sealed class ModusMentisGrantOutcome : Outcome
     private readonly ModusMentis _template;
     private readonly bool        _alreadyKnown;
 
-    /// <summary>Set by <see cref="Apply"/> when practice actually moved the bar — see <see cref="ShowInUI"/>.</summary>
+    /// <summary>Set by <see cref="Outcome.Apply"/> when practice actually moved the bar — see <see cref="ShowInUI"/>.</summary>
     private bool _practiceLanded;
 
     private ModusMentisGrantOutcome(ModusMentis template, bool alreadyKnown)
@@ -325,7 +330,7 @@ public sealed class ModusMentisGrantOutcome : Outcome
 /// through a report means each one shows its own chip, worded by
 /// <see cref="ModusMentisXpAward.Describe"/> like every other experience message.</para>
 ///
-/// <para>The chip is decided in <see cref="Apply"/>, because until the XP is awarded there is no
+/// <para>The chip is decided in <see cref="Outcome.Apply"/>, because until the XP is awarded there is no
 /// telling whether it practised, levelled, or hit the ceiling and did nothing. Nothing is narrated:
 /// <see cref="Outcome.Verbatim"/> stays empty because "I gained a point of experience" is not
 /// a thing that happens in the fiction.</para>
@@ -408,10 +413,7 @@ public sealed class CoinGrantOutcome : Outcome
     }
 
     protected override void Apply(OutcomeContext ctx)
-    {
-        if (ctx.Actor! is Protagonist proto)
-            proto.Party.Add(_coin, _amount);
-    }
+        => ctx.Leader?.Party.Add(_coin, _amount);
 }
 
 /// <summary>

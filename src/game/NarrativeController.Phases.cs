@@ -301,7 +301,7 @@ public partial class NarrativeController
         try
         {
             text = await _actionExecutor.OutcomeNarrator.NarrateOutcomeAsync(
-                action, actionMind, forPrompt, succeeded: true, difficulty: 0.0, _protagonist,
+                action, actionMind, succeeded: true,
                 CancellationToken.None, neutralOverride: neutral, preview: part.Sink);
         }
         catch (Exception ex)
@@ -482,9 +482,7 @@ public partial class NarrativeController
             try
             {
                 narration = await _actionExecutor.OutcomeNarrator.NarrateOutcomeAsync(
-                    action, actionMind, forPrompt, succeeded,
-                    difficulty: ActionExecutionController.DifficultyLevelToScore(difficulty),
-                    _protagonist, CancellationToken.None, preview: part.Sink);
+                    action, actionMind, succeeded, CancellationToken.None, preview: part.Sink);
             }
             catch (Exception ex)
             {
@@ -501,9 +499,6 @@ public partial class NarrativeController
             {
                 Action              = action,
                 ActionModusMentis   = actionMind,
-                ThinkingModusMentis = action.ThinkingModusMentis ?? actionMind,
-                Difficulty          = ActionExecutionController.DifficultyLevelToScore(difficulty),
-                DifficultyLevel     = difficulty,
                 Succeeded           = succeeded,
                 ActualOutcome       = action.PreselectedOutcome,
                 Narration           = narration,

@@ -34,7 +34,7 @@ public enum Register
 /// ("a while"), <i>Father</i> is not <i>da</i> (a priest), <i>think</i> is not <i>reckon</i>
 /// ("think of") — only <i>I think it</i>, <i>I think that</i> and their like are. A noun may be
 /// replaced, and keeps its keyword: <see cref="LexiconBuilder.N"/> records the noun it stands for (<see cref="Lexicon.Entry.Lemma"/>),
-/// and <see cref="KeywordExtractor"/> reads the replacement as that noun.</para>
+/// and <c>KeywordExtractor</c> reads the replacement as that noun.</para>
 ///
 /// <para>No replacement may hold a forbidden form or be a <see cref="NameFaking"/> placeholder;
 /// <c>--forbidden-words-audit</c> checks both, and the sentences each register must produce.</para>

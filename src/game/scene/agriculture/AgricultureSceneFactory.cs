@@ -63,7 +63,7 @@ public sealed class AgricultureSceneFactory : SettledSceneFactory
         int rowCount = rng.Next(2, 4);
         var qualifiers = SampleUniqueIndices(rng, RowPrefixes.Length - 1, rowCount).Select(i => RowPrefixes[i + 1]).ToList();
         for (int i = 0; i < rowCount; i++) _rows.Add(BuildRows(i == 0 ? "" : qualifiers[i]));
-        _work.AddRange(BuildWorkAreas(rng));
+        _work.AddRange(BuildWorkAreas());
         _store = _work.FirstOrDefault(IsStore) ?? AddStore();
         // What some yards have beside the work the crop needs: a cart shed, a stackyard, a dovecote, a
         // well, a midden. Drawn after the store, so the store is always the crop's own.
@@ -377,7 +377,7 @@ public sealed class AgricultureSceneFactory : SettledSceneFactory
 
     // ── Where it is worked ────────────────────────────────────────────────────
 
-    private IEnumerable<Area> BuildWorkAreas(Random rng)
+    private IEnumerable<Area> BuildWorkAreas()
     {
         switch (_family)
         {

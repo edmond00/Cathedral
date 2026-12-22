@@ -14,15 +14,13 @@ namespace Cathedral.Game.Scene;
 public class SceneSyntheticGraphFactory : NarrationGraphFactory
 {
     private readonly Cathedral.Game.Scene.Scene _scene;
-    private readonly int _locationId;
     private readonly Dictionary<string, NarrationNode> _areaNodes = new();
     private readonly Protagonist? _protagonist;
 
-    public SceneSyntheticGraphFactory(Cathedral.Game.Scene.Scene scene, int locationId, Protagonist? protagonist = null)
+    public SceneSyntheticGraphFactory(Cathedral.Game.Scene.Scene scene, Protagonist? protagonist = null)
         : base(sessionPath: null)
     {
         _scene      = scene;
-        _locationId = locationId;
         _protagonist = protagonist;
     }
 
@@ -119,9 +117,7 @@ public class SceneSyntheticGraphFactory : NarrationGraphFactory
                 nodeId,
                 area.ContextDescription,
                 area.TransitionDescription,
-                area,
-                _protagonist,
-                data);
+                area);
         }
         else if (_scene.Phase == NarrationPhase.GetUp)
         {

@@ -118,7 +118,7 @@ public sealed class UseStationVerb : Verb
 /// <summary>
 /// ASK TO USE THE WORKSHOP — ask a master for the use of their equipment. Offered only to a body holding
 /// a crafting modus mentis for a station in a workshop the master owns, and only while that leave is not
-/// given; any other mind has no reason to ask. Opens <see cref="AskToUseWorkshopTree"/>, whose success
+/// given; any other mind has no reason to ask. Opens <c>AskToUseWorkshopTree</c>, whose success
 /// gives the leave for good.
 ///
 /// <para>To a crafting will this is <b>a step on the way</b>, never a target: the path planner reads the
@@ -163,10 +163,7 @@ public sealed class AskToUseWorkshopVerb : DialogueVerb
     /// </summary>
     private static IEnumerable<Section> Workshops(Scene scene, PoV pov, Element target, PartyMember? actor)
     {
-        if (target is not SceneNpc sceneNpc || sceneNpc.Entity is not NpcEntity npc) return Enumerable.Empty<Section>();
-        if (!npc.CanSpeak || !npc.IsAlive) return Enumerable.Empty<Section>();
-        if (SleeperGate.IsAsleep(scene, pov, target)) return Enumerable.Empty<Section>();
-        if (!scene.GetNpcsAt(pov.Where, pov.When).Exists(n => n.Id == sceneNpc.Id)) return Enumerable.Empty<Section>();
+        if (Listener(scene, pov, target) is not { } npc) return Enumerable.Empty<Section>();
         if (actor != null && npc.AffinityTable.IsEnemy(actor.AffinityKey)) return Enumerable.Empty<Section>();
         if (actor != null) return CraftingAccess.WorkshopsToAsk(scene, npc, actor).ToList();
         return scene.Sections

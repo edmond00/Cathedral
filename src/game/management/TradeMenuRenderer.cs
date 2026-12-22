@@ -882,7 +882,7 @@ public sealed class TradeMenuRenderer : BoxMenuRenderer
     }
 
     // ═══════════════════════════════════════════════════════════════
-    // Virtual inventory — mirrors PartyMember.TryAcquireItem placement priority
+    // Virtual inventory — mirrors PartyMember.AcquireItem placement priority
     // (preferred anchor → any compatible anchor → equipped container) against a
     // snapshot of free capacity, so multiple staged buys are validated together.
     // ═══════════════════════════════════════════════════════════════

@@ -92,8 +92,7 @@ public class MemoryPanelRenderer
     public bool IsHovering => _hoveredSlot.HasValue || _hoveredButton != null;
 
     // ── Constructor ──────────────────────────────────────────────
-    /// <param name="popup">Ignored — detail is shown inline. Kept for API compat.</param>
-    public MemoryPanelRenderer(TerminalHUD terminal, PopupTerminalHUD? popup = null)
+    public MemoryPanelRenderer(TerminalHUD terminal)
     {
         _terminal = terminal ?? throw new ArgumentNullException(nameof(terminal));
     }
@@ -348,7 +347,7 @@ public class MemoryPanelRenderer
         bool   broken   = _member?.IsModusMentisBroken(slot.ModusMentis!) == true;
         string lvl      = broken ? "BROKEN" : $"L{slot.ModusMentis!.Level}/{slotMax}";
         int    maxNameW = slotW - 2 - lvl.Length - 1;
-        string name     = slot.ModusMentis.DisplayName;
+        string name     = slot.ModusMentis!.DisplayName;
         if (name.Length > maxNameW) name = name.Length > 0 ? name[..Math.Max(0, maxNameW)] : "";
 
         _terminal.Text(x + 1, y + 1, name, textCol, slotBg);

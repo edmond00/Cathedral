@@ -997,7 +997,7 @@ public sealed class LocationMap
     private const float StripHereLight = 0.85f, StripAwayLight = 0.55f;
 
     /// <summary>
-    /// Whether <paramref name="area"/>'s picture may be drawn on its card: the narration answers
+    /// Whether an area's picture may be drawn on its card: the narration answers
     /// once the scene box has shown it whole. Unset, every visited card has its picture.
     /// </summary>
     public Func<Area, bool>? StripShown { get; set; }
@@ -1216,9 +1216,8 @@ public sealed class LocationMap
                : Array.Empty<(int, int)>();
 
         /// <summary>
-        /// Marks in <paramref name="mask"/> (a cell to an entry, row by row) every cell
-        /// <see cref="InStrip"/> or <see cref="IsLitLine"/> answers yes for: what a tint over the
-        /// whole canvas reads once rather than asks of every cell.
+        /// Marks in <paramref name="mask"/> (a cell to an entry, row by row) every cell of a
+        /// card's picture and of a lit line: what a tint over the whole canvas leaves alone.
         /// </summary>
         public void MarkStripsAndLitLines(bool[] mask)
         {

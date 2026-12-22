@@ -323,12 +323,12 @@ public abstract class Verb
 
     /// <summary>
     /// Whether an implement may be combined with this verb, and whether one is obligatory.
-    /// Default <see cref="Scene.Verbs.ToolUsage.Optional"/>.
+    /// Default <see cref="ToolUsage.Optional"/>.
     ///
     /// <para>The question is mechanical rather than aesthetic: a combined item joins the die chain as
     /// its leaf, so the test is "can holding a thing change how well this goes?". Where the answer is
     /// structurally no — speech, the senses, thought, waiting, walking on the flat — the verb is
-    /// <see cref="Scene.Verbs.ToolUsage.Excluded"/> and no implement is offered beside it.</para>
+    /// <see cref="ToolUsage.Excluded"/> and no implement is offered beside it.</para>
     ///
     /// <para>An implement may carry an exception for a particular excluded verb (see
     /// <c>Item.MadeForVerbIds</c>), which is what lets a glass be raised to the eye.</para>
@@ -337,7 +337,7 @@ public abstract class Verb
 
     /// <summary>
     /// The <c>ItemId</c>s of the tools this verb is normally done with. Read only when
-    /// <see cref="ToolUse"/> is <see cref="Scene.Verbs.ToolUsage.Required"/>, and mandatory there —
+    /// <see cref="ToolUse"/> is <see cref="ToolUsage.Required"/>, and mandatory there —
     /// <c>--verb-audit</c> fails a Required verb that names none.
     ///
     /// <para>A Required verb is <b>impossible without a combined item</b> — you cannot mine a seam by
@@ -395,7 +395,7 @@ public abstract class Verb
     /// have and it earns experience instead.
     ///
     /// <para>Override on every verb. The target may override the override by implementing
-    /// <see cref="IVerbModusMentisSource"/> — see <see cref="ResolveGrantedModusMentisId"/>, which is
+    /// <see cref="IVerbModusMentisSource"/> — see <see cref="Lessons"/>, which is
     /// what the execution pipeline actually calls. Ids are resolved against
     /// <c>ModusMentisRegistry</c> and a bad one grants nothing silently, so <c>--verb-audit</c>
     /// checks that every id declared here and in every target override resolves.</para>
@@ -404,7 +404,7 @@ public abstract class Verb
 
     /// <summary>
     /// Every lesson this verb could teach for <paramref name="target"/>, <b>most restrictive first</b>
-    /// — the ordered candidate list <see cref="ResolveGrantedModusMentisId"/> walks until it finds one
+    /// — the ordered candidate list <see cref="Lessons"/> walks until it finds one
     /// the acting body can hold. Defaults to the single <see cref="GrantedModusMentisId"/>.
     ///
     /// <para>This exists because climbing, digging, smelling, tracking and catching are done by both

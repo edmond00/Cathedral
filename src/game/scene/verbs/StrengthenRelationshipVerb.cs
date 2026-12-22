@@ -17,21 +17,11 @@ public class StrengthenRelationshipVerb : DialogueVerb
 
     protected override bool IsPossibleFor(Scene scene, PoV pov, Element target, PartyMember? actor = null)
     {
-        if (target is not SceneNpc sceneNpc) return false;
-        if (SleeperGate.IsAsleep(scene, pov, target)) return false;  // wake them first
-        if (sceneNpc.Entity is not NpcEntity npc) return false;
-        if (!npc.CanSpeak) return false;
-        if (!npc.IsAlive) return false;
-        if (!scene.GetNpcsAt(pov.Where, pov.When).Exists(n => n.Id == sceneNpc.Id)) return false;
+        if (Listener(scene, pov, target) is not { } npc) return false;
 
         // Only for known party members (non-strangers)
         var partyMemberId = actor?.AffinityKey ?? "Protagonist";
-        if (npc.AffinityTable.IsStranger(partyMemberId)) return false;
-
-        // Protagonist must have at least one speaking modus mentis
-        if (actor != null && ModusMentisRegistry.Instance.GetSpeakingModiMentis().Count == 0) return false;
-
-        return true;
+        return !npc.AffinityTable.IsStranger(partyMemberId);
     }
 
     // The NPC (and their affinity) is named once in the prompt's attention line; the verbatim

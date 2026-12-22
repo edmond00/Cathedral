@@ -156,15 +156,7 @@ static class BeastHollow
         {
             string p = part[i];
             if (p is null or "eye") continue;
-            int cy = i / N, cx = i % N; bool inner = true;
-            if (false)
-                for (int dy = -1; dy <= 1 && inner; dy++)
-                    for (int dx = -1; dx <= 1; dx++)
-                    {
-                        int yy = Math.Clamp(cy + dy, 0, N - 1), xx = Math.Clamp(cx + dx, 0, N - 1);
-                        if (part[yy * N + xx] != p) { inner = false; break; }
-                    }
-            if (!inner) continue;
+            int cy = i / N, cx = i % N;
             float m = mean[i]; char c;
             float bay = new[,] { { 0, 2 }, { 3, 1 } }[cy % 2, cx % 2] / 4f + 0.125f;
             float coh = MathF.Sqrt((Jxx[i] - Jyy[i]) * (Jxx[i] - Jyy[i]) + 4 * Jxy[i] * Jxy[i]) / (Jxx[i] + Jyy[i] + 1e-9f);

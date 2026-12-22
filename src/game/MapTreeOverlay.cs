@@ -264,9 +264,6 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
 
     public MapFrame Frame { get; set; } = null!;
 
-    // Set while a way's tree is drawn: it hangs in the open map, and stops at a card.
-    private bool _keepOffCards;
-
     // While somebody is confronted, the cells left lit: the framed cards, the trees under them and
     // whatever still answers a click. Everything else on the map goes into the shade.
     private readonly HashSet<(int X, int Y)> _lit = new();
@@ -639,17 +636,7 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
                 else Run(2 * x + 2, 2 * x + 3, y, StemInk, wiggle: false);
             }
             before = symbol;
-            char glyph = symbol switch
-            {
-                StubSymbol { Kind: StubKind.Think }             => Config.Symbols.MapThink,
-                StubSymbol                                      => Config.Symbols.MapSpeak,
-                MeansSymbol                                     => Config.Symbols.MapMeans,
-                ToolSymbol                                      => Config.Symbols.MapTool,
-                _                                               => Config.Symbols.MapContent,
-            };
-            var ink = !Frame.Enabled(symbol) ? DisabledInk
-                    : symbol is ContentSymbol ? Config.Colors.GoldYellow : Config.Colors.BrightYellow;
-            Symbol(canvas, x, y, glyph, ink, symbol);
+            PaintLeaf(canvas, symbol, x, y);
             last = x;
             x += 2 * dir;
         }
@@ -700,7 +687,6 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
     /// </summary>
     private void Symbol(LocationMap.MapCanvas canvas, int x, int y, char glyph, Vector4 ink, MapSymbol symbol)
     {
-        if (_keepOffCards && canvas.IsCard(x, y)) return;
         bool enabled = Frame.Enabled(symbol);
         // Whoever confronts a member beats with the frame round the card, whatever their own ink —
         // their symbol in the tray, their tree's root and the knot it is rooted at — on a ground of
@@ -748,7 +734,7 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
     private readonly HashSet<(int X, int Y)> _taken = new();
     private readonly List<(int Hx, int Hy, string Text, Vector4 Ink, bool Lit, int Max)> _notes = new();
 
-    private static Vector4 BranchInk(ThoughtNode node, bool live) => live ? StemInk : DoneStemInk;
+    private static Vector4 BranchInk(bool live) => live ? StemInk : DoneStemInk;
 
     private static int Hash(int a, int b, int c = 0)
     {
@@ -846,7 +832,6 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         {
             var cell = (hx >> 1, hy >> 1);
             if (_symbolCells.Contains(cell) || !canvas.InBounds(cell.Item1, cell.Item2)) continue;
-            if (_keepOffCards && canvas.IsCard(cell.Item1, cell.Item2)) continue;
             // Where a tree crosses a line of the map the branch is drawn over it: the line breaks
             // for the one cell, as a road does under a bridge. (The layout lets a stroke cross a
             // line only at right angles, never run along it, so the line reads on either side.)

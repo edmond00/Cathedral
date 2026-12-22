@@ -253,7 +253,7 @@ public sealed partial class MapTreeOverlay
                 ? (port != null ? c.Kind == ThoughtNodeKind.Element || LiveOf(c)
                    : fromElement ? LiveOf(c) || c.Kind == ThoughtNodeKind.Element : live)
                 : live;
-            var ink = item is ThoughtNode cn ? BranchInk(cn, childLive) : live ? StemInk : DoneStemInk;
+            var ink = item is ThoughtNode cn ? BranchInk(childLive) : live ? StemInk : DoneStemInk;
             var spot = new Spot
             {
                 Item = item, Live = childLive, Lit = lit, Ink = ink, Px = px, Py = py, Port = port,

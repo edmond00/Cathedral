@@ -94,7 +94,6 @@ internal abstract class Voice
     public int Part;
     public float Pan;
     public long GateEnd;           // sample at which the key is released
-    public long StartSample;
     public float Midi;
     protected float Amp;
     protected Envelope Env;
@@ -244,7 +243,6 @@ internal sealed class OrganVoice : Voice
     private float[] _t = Array.Empty<float>();
     private float _p1, _p2, _inc1, _inc2, _chiff;
     private Svf _chiffBp;
-    private float _wobble;
 
     public OrganVoice(Wavetable wt, float chiff) { _wt = wt; _chiffAmt = chiff; }
 
@@ -257,7 +255,7 @@ internal sealed class OrganVoice : Voice
         Env = new Envelope(0.035f, 0.12f, 0.9f, 0.22f);
         _chiffBp.Set(Math.Min(hz * 3f, 7000f), 4f);
         _chiff = _chiffAmt;
-        _wobble = Rng.Unit() * Dsp.TwoPi;
+        Rng.Unit();   // once a phase; still drawn, so the noise after it is what it always was
     }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
@@ -609,8 +607,8 @@ internal sealed class PluckVoice : Voice
             mean /= n;
             for (int i = 0; i < n; i++) _lines[s].Write(exc[i] - mean);
         }
-        // The strings carry their own decay; the envelope only says when the voice is finished.
-        Env = new Envelope(0.001f, 0.01f, 1f, 0.01f);
+        // The strings carry their own decay; the envelope only fades a stolen voice and says when one is finished.
+        Env = new Envelope(0f, 0.01f, 1f, 0.01f);
     }
 
     public override void NoteOff()
@@ -639,11 +637,10 @@ internal sealed class PluckVoice : Voice
                 sum += y * _mix[s];
             }
             energy += sum * sum;
-            buf[i] += _tone.Low(sum) * 0.9f * Amp;
+            buf[i] += _tone.Low(sum) * 0.9f * Amp * Env.Next();
         }
         // The voice is over when the strings have died away.
         if (energy / Math.Max(1, n) < 1e-9f) Env.Kill(0.001f);
-        Env.Next();
     }
 }
 

@@ -548,17 +548,10 @@ public static partial class VerbAudit
                     // What each verb is ever offered ON. A lesson names a type; if the verb's own
                     // gate never admits that type, the lesson cannot fire however much of the content
                     // the world contains — see AuditUnreachableLessons.
-                    // Each item's own offer is asked once, not once per verb offered on its holder:
-                    // a stocked shelf made that items x verbs x verbs x periods.
-                    var itemOffers = observable is PointOfInterest stocked
-                        ? stocked.Items.Select(item => OfferedVerbIds(scene, area, item, actor)).ToList()
-                        : new List<HashSet<string>>();
                     foreach (var verbId in offered)
                     {
                         Reachable(verbId).Add(observable.GetType());
                         Reachable(verbId).Add(area.GetType());
-                        if (itemOffers.Any(o => o.Contains(verbId)))
-                            Reachable(verbId).Add(observable.GetType());
                     }
 
                     counts.Add(offered.Count);

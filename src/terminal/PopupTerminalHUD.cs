@@ -13,9 +13,7 @@ namespace Cathedral.Terminal
         private readonly PopupRenderer _renderer;
         
         private bool _disposed;
-        private Vector2 _mousePosition;
     private bool _isFixedMode = false;
-    private (int minX, int minY, int maxX, int maxY)? _lastVisualBounds = null;
         /// <param name="width">Width in characters</param>
         /// <param name="height">Height in characters</param>
         /// <param name="cellSize">Cell size in pixels (should match main terminal)</param>
@@ -31,7 +29,7 @@ namespace Cathedral.Terminal
 
             // Initialize components
             _view = new TerminalView(width, height);
-            _renderer = new PopupRenderer(_view, atlas, cellSize, mainTerminalWidth, mainTerminalHeight);
+            _renderer = new PopupRenderer(_view, atlas, mainTerminalWidth, mainTerminalHeight);
             
             // Initialize with transparent cells
             Clear();
@@ -126,7 +124,6 @@ namespace Cathedral.Terminal
             if (_isFixedMode)
                 return; // Don't update position when fixed
                 
-            _mousePosition = position;
             _renderer.SetMousePosition(position);
         }
 
@@ -177,7 +174,6 @@ namespace Cathedral.Terminal
 
             // Calculate visual bounds and update renderer
             var visualBounds = CalculateVisualBounds();
-            _lastVisualBounds = visualBounds;
             _renderer.SetVisualBounds(visualBounds);
 
             // Create orthographic projection (top-left origin)

@@ -20,7 +20,7 @@ namespace Cathedral.Game.Narrative.Sanitizer;
 /// <i>aquilae, pearls, embers, scutes and pellets</i>, a real god the principium of its domain, a real conqueror
 /// Aqilon. Where the lore has no word, the plainest word of the period.</para>
 ///
-/// <para><b>Every form is listed.</b> <see cref="N"/> adds a noun's plural, <see cref="V"/> takes a
+/// <para><b>Every form is listed.</b> <c>N</c> adds a noun's plural, <c>V</c> takes a
 /// verb's forms side by side; anything irregular is spelled out. A replacement is never itself
 /// re-scanned, and the dictionary test asserts none contains a listed form.</para>
 /// </summary>

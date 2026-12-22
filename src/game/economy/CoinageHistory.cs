@@ -344,7 +344,7 @@ public sealed class CoinageHistory
                     c.Name = fresh;
                     c.Plural = Coin.Pluralise(fresh);
                 }
-                c.Glyph = icons.Claim(c.Glyph, c.Color, c.Material, CoinGenerator.GlyphsOf(c.Material));
+                c.Glyph = icons.Claim(c.Glyph, c.Color, CoinGenerator.GlyphsOf(c.Material));
             }
         }
     }

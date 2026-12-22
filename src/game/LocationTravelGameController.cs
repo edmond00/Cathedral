@@ -248,7 +248,6 @@ public class LocationTravelGameController : IDisposable
 
     // Events
     public event Action<GameMode, GameMode>? ModeChanged;
-    public event Action<LocationInstanceState>? LocationExited;
     public event System.Action? TravelStarted;
     public event System.Action? TravelCompleted;
 
@@ -883,8 +882,7 @@ public class LocationTravelGameController : IDisposable
     private List<string> CliCreationLines()
     {
         var r = _protagonistCreationRenderer;
-        if (_currentMode != GameMode.ProtagonistCreation || r == null) return new List<string> { "creation none" };
-        var p = _protagonist;
+        if (_currentMode != GameMode.ProtagonistCreation || r == null || _protagonist is not { } p) return new List<string> { "creation none" };
         var lines = new List<string>
         {
             $"creation step={r.Step.ToString().ToLowerInvariant()} species=\"{p.People?.Name ?? "-"}\" name=\"{p.DisplayName}\" "
@@ -1146,7 +1144,7 @@ public class LocationTravelGameController : IDisposable
 
     /// <summary>
     /// A face being made is heard: the wash a model call is heard under, while any face on screen is still
-    /// forming, and the hover's tick for each new frame of its making (<see cref="PortraitPictures.Pulse"/>).
+    /// forming, and the hover's tick for each new frame of its making (<c>PortraitPictures</c>).
     /// </summary>
     private bool _portraitForming;
     private int _portraitTicks;
@@ -1266,7 +1264,7 @@ public class LocationTravelGameController : IDisposable
                 _speciesSelection.Draw();
             else if (_worldSelectionRenderer != null)
             {
-                _worldSelectionRenderer.Draw(_selectedMoon, _hoveredMoon, _core.MoonCount, MoonHistorySummaryFor(_selectedMoon));
+                _worldSelectionRenderer.Draw(_selectedMoon, _core.MoonCount, MoonHistorySummaryFor(_selectedMoon));
                 _cameraArrowPad?.Draw();
             }
             UpdatePopupTerminal();
@@ -1566,7 +1564,6 @@ public class LocationTravelGameController : IDisposable
         _travelInfoRenderer.Erase();
         _travelInfoRenderer.Draw(
             waypointCount: _travelPlanner.Count,
-            maxWaypoints: _travelPlanner.MaxWaypoints,
             estimate: _plannedEstimate,
             destinationName: destinationName,
             destinationRegion: destinationRegion,
@@ -2607,8 +2604,7 @@ public class LocationTravelGameController : IDisposable
         _plannedEstimate = null;
 
         // Create the travel progress renderer once and initialise the trip
-        if (_travelProgressRenderer == null)
-            _travelProgressRenderer = new TravelProgressRenderer(_core.Terminal);
+        _travelProgressRenderer ??= new TravelProgressRenderer(_core.Terminal!);
         _travelProgressRenderer.StartTrip();
 
         // The journey is the journal's next passage: "on the road", from setting out to arrival.
@@ -3044,7 +3040,7 @@ public class LocationTravelGameController : IDisposable
             // are the only opaque things on screen, and everything else has to let a click reach the
             // sky behind it.
             SetTransparentWorldOverlay(clickPassthrough: true);
-            _worldSelectionRenderer.Draw(_selectedMoon, _hoveredMoon, _core.MoonCount, MoonHistorySummaryFor(_selectedMoon));
+            _worldSelectionRenderer.Draw(_selectedMoon, _core.MoonCount, MoonHistorySummaryFor(_selectedMoon));
             _cameraArrowPad?.Draw();
         }
 
@@ -3245,7 +3241,7 @@ public class LocationTravelGameController : IDisposable
         if (!StartNewRun(seed)) { SetMode(GameMode.MainMenu); return; }
 
         // The world just built published these very peoples (Peoples.Of keeps one list a seed).
-        _protagonist.BecomeOf(Cathedral.Game.Narrative.WorldPeoples.ById(people.Index) ?? people);
+        _protagonist!.BecomeOf(Cathedral.Game.Narrative.WorldPeoples.ById(people.Index) ?? people);
         SetMode(GameMode.ProtagonistCreation);
     }
 
@@ -3291,7 +3287,7 @@ public class LocationTravelGameController : IDisposable
         _speciesSelection = null;
         SetTransparentWorldOverlay(clickPassthrough: true);
         _core.SkySelectionEnabled = true;
-        _worldSelectionRenderer?.Draw(_selectedMoon, _hoveredMoon, _core.MoonCount, MoonHistorySummaryFor(_selectedMoon));
+        _worldSelectionRenderer?.Draw(_selectedMoon, _core.MoonCount, MoonHistorySummaryFor(_selectedMoon));
         _cameraArrowPad?.Draw();
     }
 
@@ -3883,6 +3879,11 @@ public class LocationTravelGameController : IDisposable
         //   inspect savefile — what is actually ON DISK
         // They differ exactly when the autosave has not fired since the last change.
         if (subject == "save")     return CliSaveDump();
+
+        // The roster outlives narration too; in a session the narration's own answer says more.
+        if (subject == "party" && _narrativeController == null)
+            return _protagonist!.CompanionParty
+                .Select(c => $"companion \"{c.DisplayName}\" species=\"{c.PartyDescription}\"").ToList();
 
         if (subject == "creation") return CliCreationLines();
 
@@ -4620,8 +4621,7 @@ public class LocationTravelGameController : IDisposable
         _ambianceEngine?.SetActiveTrackCount(0);
         _core.SetNarrationMode(true);
 
-        if (_deathScreenRenderer == null)
-            _deathScreenRenderer = new DeathScreenRenderer(_core.Terminal);
+        _deathScreenRenderer ??= new DeathScreenRenderer(_core.Terminal!);
 
         // Modal overlay over the world, like the encounter prompt and the companion-death notice.
         // Death arrives from a fight or a narration, both of which fill the whole terminal with
@@ -4908,13 +4908,10 @@ public class LocationTravelGameController : IDisposable
                 _core,
                 _llamaServer,
                 _modusMentisSlotManager,
-                inputHandler,
                 _thinkingExecutor,
                 new ActionExecutionController(
                     new OutcomeNarrator(_llamaServer, _modusMentisSlotManager),
-                    _protagonist,
-                    worldContext,
-                    locationId: 0),
+                    _protagonist),
                 buildScene(),
                 locationId: 0,
                 worldContext,
@@ -5041,9 +5038,7 @@ public class LocationTravelGameController : IDisposable
 
             var actionExecutor = new ActionExecutionController(
                 outcomeNarrator,
-                protagonist,
-                worldContext,
-                vertexIndex
+                protagonist
             );
 
             // Build via the shared helper (factory selection + per-location state get-or-create +
@@ -5067,7 +5062,6 @@ public class LocationTravelGameController : IDisposable
                 _core,
                 _llamaServer,
                 _modusMentisSlotManager,
-                inputHandler,
                 _thinkingExecutor,
                 actionExecutor,
                 scene,
@@ -5787,7 +5781,6 @@ public class LocationTravelGameController : IDisposable
                 }
                 break;
 
-            case ReturnToTravelTransition:
             default:
                 ReturnToWorldView();
                 break;
@@ -6273,7 +6266,7 @@ public class LocationTravelGameController : IDisposable
                 // not travel to — the map refuses a journey to the vertex underfoot.
                 if (_pendingArrivalVertex >= 0 && _stepOriginVertex >= 0)
                     _interface.ReturnAvatarTo(_stepOriginVertex);
-                JournalRecorder.Event($"{_protagonist.DisplayName} gave up the journey, short of the {JournalPlaceAt(_destinationVertex)}.");
+                JournalRecorder.Event($"{_protagonist!.DisplayName} gave up the journey, short of the {JournalPlaceAt(_destinationVertex)}.");
                 _pendingArrivalVertex = -1;
                 _interface.MovementPaused = true;
                 _interface.CancelTravel();
@@ -6469,7 +6462,7 @@ public class LocationTravelGameController : IDisposable
         // footer would otherwise bleed through into the narration frame.
         _core.Terminal?.Clear();
         SetMode(GameMode.LocationInteraction);
-        _narrativeController.ResumeNarration();
+        _narrativeController?.ResumeNarration();
     }
 
     /// <summary>

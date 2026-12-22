@@ -219,7 +219,7 @@ public static class PortraitPictures
 
     private static (string Key, Func<Action<Art>?, Func<bool>?, Art?> Draw) SampleRecipe(People people, bool male, float age01, uint seed)
     {
-        var a = ArgsOf(people, male, age01, seed, null);
+        var a = ArgsOf(people, male, age01, null);
         var plate = new Plate { Number = people.Index + 1, Caption = people.Name };
         return ($"plate|{plate.Number}|{plate.Caption}|" + KeyOf(a, seed), (f, g) => DrawHuman(a, seed, plate, f, g));
     }
@@ -247,7 +247,7 @@ public static class PortraitPictures
         double years = m.GetAgeDays() / LifetimeStat.DaysPerYear;
         float age01 = Age01Of(years);
         var role = RoleOf(m);
-        if (m.People != null) return ArgsOf(m.People, male, age01, m.PortraitSeed, role);
+        if (m.People != null) return ArgsOf(m.People, male, age01, role);
 
         // A person of no people (made with no world published): a look of their own, from the seed.
         var r = new Random(unchecked((int)m.PortraitSeed ^ 0x51A7E));
@@ -256,7 +256,7 @@ public static class PortraitPictures
                              Pick<HairShape>(), Pick<EyeShape>()) { Age01 = age01, Greying = true, Role = role };
     }
 
-    private static HumanArgs ArgsOf(People p, bool male, float age01, uint seed, Role? role)
+    private static HumanArgs ArgsOf(People p, bool male, float age01, Role? role)
         => new(male ? Sex.M : Sex.F, BandOf(age01), p.Skin, p.Eyes, p.Hair, p.HairShape, p.EyeShape) { Age01 = age01, Greying = true, Role = role };
 
     /// <summary>

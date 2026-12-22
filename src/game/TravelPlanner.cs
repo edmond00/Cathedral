@@ -33,14 +33,9 @@ namespace Cathedral.Game
     public sealed class TravelEstimate
     {
         public bool HasPath { get; init; }
-        public int CellCount { get; init; }
         public float TotalDurationDays { get; init; }
         public float TotalVitalHeat { get; init; }
         public float TotalEncounterChance { get; init; }
-        /// <summary>Sorted list of (creature, chance) entries — chance is "at least once".</summary>
-        public IReadOnlyList<(string Creature, float Chance)> EncounterBreakdown { get; init; }
-            = Array.Empty<(string, float)>();
-        public IReadOnlyList<string> CrossedBiomes { get; init; } = Array.Empty<string>();
         /// <summary>Whether the protagonist's current humor queues (no secretion) are
         /// insufficient to cover the full trip vital heat.</summary>
         public bool StarvationRisk { get; init; }
@@ -62,7 +57,6 @@ namespace Cathedral.Game
             _maxWaypoints = maxWaypoints;
         }
 
-        public int MaxWaypoints => _maxWaypoints;
         public IReadOnlyList<int> Waypoints => _waypoints;
         public bool HasWaypoints => _waypoints.Count > 0;
         public int Count => _waypoints.Count;
@@ -186,23 +180,17 @@ namespace Cathedral.Game
             double anyNoEncounter = breakdown.Aggregate(1.0, (acc, t) => acc * (1.0 - t.Chance));
             float totalChance = (float)(1.0 - anyNoEncounter);
 
-            // Starvation risk: use humor-queue model when protagonist is available,
-            // otherwise fall back to the legacy linear stub.
             bool starvation = protagonist != null && SimulateStarvation(heat, protagonist);
 
             return new TravelEstimate
             {
                 HasPath = true,
-                CellCount = path.Count - 1,
                 TotalDurationDays = duration,
                 TotalVitalHeat = heat,
                 TotalEncounterChance = totalChance,
-                EncounterBreakdown = breakdown,
-                CrossedBiomes = biomes,
                 StarvationRisk = starvation,
             };
         }
-
 
         /// <summary>
         /// Simulates the trip using only the current humor queues (no secretion).

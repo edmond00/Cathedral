@@ -250,7 +250,7 @@ public partial class NarrativeController
                     // A rule of the moment: said as the refusal on the click was.
                     refusalPart = _previewSession.BeginPart(means);
                     refusalText = await _actionExecutor.OutcomeNarrator.NarrateRefusalAsync(
-                        verdict.Probe, means, verdict.Rule.ErrorMessage ?? "", _active, CancellationToken.None,
+                        verdict.Probe, means, verdict.Rule.ErrorMessage ?? "", CancellationToken.None,
                         preview: refusalPart.Sink, neededTool: null);
                     if (string.IsNullOrWhiteSpace(refusalText)) refusalText = RawRefusal(verdict.Probe, verdict.Rule);
                 }
@@ -334,7 +334,7 @@ public partial class NarrativeController
         var rule = new RequiredToolRule().Check(BuildActionRuleContext(action, where));
         var part = _previewSession.BeginPart(means);
         string text = await _actionExecutor.OutcomeNarrator.NarrateRefusalAsync(
-            action, means, rule.ErrorMessage ?? "", _active, CancellationToken.None,
+            action, means, rule.ErrorMessage ?? "", CancellationToken.None,
             preview: part.Sink, neededTool: rule.NeededTool);
         if (string.IsNullOrWhiteSpace(text)) text = RawRefusal(action, rule);
         var refusal = new NarrationBlock(NarrationBlockType.Outcome, means, text, Actions: null, ChainOrigin: thought.Block);

@@ -986,7 +986,7 @@ card its tokens, its tray, its roots and strays, per line its way (`WayFrame`: t
 refusals to look at it), plus delegates for what only the controller knows
 (`ElementGlyph`, `IsHostile`, `Contents`, `Stubs`, `Enabled`). The overlay is a painter and decides
 nothing. It reaches the map through `LocationMap.IMapOverlay` and a `MapCanvas`
-(`CardOf`, `Put`, `Hit`, `TreeRows`), and every cell it draws is tagged with a `MapSymbol` record —
+(`CardOf`, `Put`, `Hit`), and every cell it draws is tagged with a `MapSymbol` record —
 `TraySymbol`, `ContentSymbol`, `StubSymbol`, `MeansSymbol`, `ToolSymbol`, `NodeSymbol`, `TokenSymbol`,
 `WaySymbol`, `ExitSymbol`, `HourSymbol`, `RoutineSymbol`. **The record is the hit
 tag, the hover key and what the CLI clicks**, compared by value, so there is no second table of
@@ -1082,7 +1082,7 @@ described in places below; their layout engine is the same, turned upward.
   branch down to the trunk, the trunk from that height down (`HoverStroke`), the root inside the card
   to that element's knot, and — for anything of a way's tree — the way's line to the next card
   (`LocationMap.LitWay`, set from a `WaySymbol` and from a node, stub, means, implement or content
-  of a way's tree). The violet tint does not take a lit line (`MapCanvas.IsLitLine`).
+  of a way's tree). The violet tint does not take a lit line (`MapCanvas.MarkStripsAndLitLines`).
   **The knot lights the whole branch of its observation** (`KnotSymbol`, `Lit.Whole`): pointed at,
   the `•` on the frame lights everything that grew from what was observed there — every node and
   every leaf of it, combs included — the trunk from where that branch leaves it, the root to the
@@ -1189,13 +1189,13 @@ Both are folded away with the rest by the avatar root. `cli/system/way_refused.c
 
 **An area's tree has a root of its own, and a click on it folds the whole tree** (now the avatar at
 the tree's foot, see "One tree is drawn" above; what follows describes the older `⨀`) (`RootSymbol`,
-`Config.Symbols.MapRoot` `⨀`, `MemberMind.FoldedAreas`). It is drawn **in the trunk's own ink
+`MemberMind.FoldedAreas`). It is drawn **in the trunk's own ink
 (`LineInk`) and on no lit ground** — the one clickable symbol without one (`Symbol`'s `RootSymbol`
 case): it is where the tree's lines start, not one more thing standing in the place. It was a gold
 `♣`, which read as a kind of element to learn; on the lit ground the line-coloured glyph was a
 brown square. The pointer still inverts it and its label says what a click does. It stands on the first row under a card
 that has anything observed, in the trunk's column, and the observed elements branch from under it —
-so the trees have ten rows and not eleven while exploring (`canvas.TreeRows - 1`). Folded, it is
+so the trees have ten rows and not eleven while exploring. Folded, it is
 drawn alone with `…` beside it and nothing of that area's tree is drawn or answers a click:
 `FoldedAway` asks `AreaFolded` after the element folds, which is what keeps `IsEnabled`, `CliActs`
 and `regions` in step with the screen. The area is the one the element stands in **now**
@@ -3146,7 +3146,7 @@ does), the decline is withheld and reluctance kept. An imposed refusal (High mor
 
 **A Speaking modus mentis puts conversation first** (`SpeakingPriority`, `rules/choice/SpeakingRules.cs`),
 at each stage it holds: observing, it never declines a person — asked about the people of an area, or
-about one of them by name, it attends (`ObservationController.ChooseAsync`: no decline when the whole
+about one of them by name, it attends (`ObservationController`: no decline when the whole
 pool is people; this too yields to `--refuse-focus` only where a decline is allowed, so not here);
 thinking, only the `DialogueVerb` goals are offered when any is (`SpeakingMindPrefersDialogueRule`,
 registered **after** `LowMoralityPrefersCrimeRule` so an unscrupulous speaker keeps its crimes); the
@@ -3497,7 +3497,7 @@ Three consequences worth knowing:
   declares `Handcraft` once.
 - **The gate reads the acting member, not the protagonist.** `RefreshSceneVerbs` passes
   `_active`, the member being played, and the actor parameter widened from `Protagonist?` to `PartyMember?`
-  throughout (`Scene.View`, `VerbRegistry.GetApplicable`, `IVerbRefreshable.RefreshVerbs`). The two
+  throughout (`Scene.View`, `IVerbRefreshable.RefreshVerbs`). The two
   places that genuinely need the protagonist — the `max_companions` ceiling in `TameVerb` and
   `propose_to_join` — do `actor as Protagonist`. The old routine replay engine passed
   `ActingMember as Protagonist`, i.e. **null** for every companion, skipping every actor-dependent gate.
@@ -3538,7 +3538,7 @@ are its mouth) is not governed. A new weapon's `Weight` is therefore also which 
 and `--item-audit` fails when the real weapons stop spreading over the three tiers.
 
 - **Every placement asks `PartyMember.CanPlace(anchor, item)`**, never `EquipmentAnchor.CanAccept`
-  alone: acquisition (`TryAcquireItem`, `CanAcquire`), the inventory's drag, move and drop, and the
+  alone: acquisition (`AcquireItem`, `CanAcquire`), the inventory's drag, move and drop, and the
   trade menu's room check. A heavy thing with no strong-enough hand and no container to take it is
   refused through `CanAcquire` exactly like a full pack (`InventoryCapacityRule`), worded for the
   weight. A container takes it whatever the arms.

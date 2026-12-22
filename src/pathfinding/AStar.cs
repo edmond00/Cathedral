@@ -8,7 +8,6 @@ namespace Cathedral.Pathfinding
     public class PathfindingException : Exception
     {
         public PathfindingException(string message) : base(message) { }
-        public PathfindingException(string message, Exception innerException) : base(message, innerException) { }
     }
 
     /// <summary>

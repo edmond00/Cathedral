@@ -86,7 +86,7 @@ public abstract class WeaponItem : Item, IWeaponItem
     };
 
     /// <summary>
-    /// Single weapon category key. Matches keys used in <see cref="Cathedral.Fight.FightingMedium.WeaponCategories"/>.
+    /// Single weapon category key. What a fighting skill names the weapons it is done with by.
     /// Each concrete weapon has exactly one category.
     /// </summary>
     public abstract string WeaponCategory { get; }

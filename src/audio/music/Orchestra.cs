@@ -51,7 +51,6 @@ internal sealed class Orchestration
     public bool OpenVoicing;             // pads in open fifths rather than triads
     public float Liveliness, Chant, Fall;
     public string Pole = "";
-    public Dance Dance;
 }
 
 /// <summary>
@@ -162,7 +161,7 @@ internal static class Orchestra
     /// a heart, and one cold voice — bowed glass most often — for the few notes there are. No tune
     /// to follow and nothing warm: what is left of the place is its key.
     /// </summary>
-    public static Orchestration ChooseStandoff(MusicMoodState m, Random rng)
+    public static Orchestration ChooseStandoff(Random rng)
     {
         Instrument Pick((Instrument i, double w)[] pool, Instrument? avoid = null)
         {

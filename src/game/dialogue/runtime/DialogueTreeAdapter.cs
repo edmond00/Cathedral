@@ -31,7 +31,6 @@ public class DialogueTreeAdapter
     private readonly DialogueTreeUI  _ui;
     private DialogueTreeController? _controller;
     private int                     _npcSlotId  = -1;
-    private bool                    _ready;
     private bool                    _failed;
     private string?                 _errorMessage;
 
@@ -139,7 +138,7 @@ public class DialogueTreeAdapter
             // reason: the verb knows and the adapter is where it is needed.
             var third   = _npc.PendingIntroductionTarget;
             var names   = DialogueNameTable.Build(_protagonist, _npc, third);
-            var context = new DialogueContext(_protagonist, _npc, _world, _locationId, names)
+            var context = new DialogueContext(_protagonist, _npc, _world, names)
             {
                 ThirdParty = third,
             };
@@ -173,7 +172,6 @@ public class DialogueTreeAdapter
                 buffer:      _buffer,
                 ambianceEngine: _ambianceEngine);
 
-            _ready = true;
             _controller.Start();
 
             Console.WriteLine(

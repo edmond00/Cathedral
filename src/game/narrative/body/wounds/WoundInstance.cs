@@ -72,7 +72,7 @@ public sealed class WoundInstance
     public string Description          => Template.Description;
 
     public bool AffectsOrganPart(string organPartId, string organId, string bodyPartId)
-        => Template.AffectsOrganPart(organPartId, organId, bodyPartId);
+        => Template.AffectsOrganPart(organPartId, organId);
     public bool AffectsOrgan(string organId, string bodyPartId)
         => Template.AffectsOrgan(organId, bodyPartId);
     public bool AffectsBodyPart(string bodyPartId)

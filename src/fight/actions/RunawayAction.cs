@@ -33,7 +33,6 @@ public class RunawayAction : IFightAction
         state.DiceSecondaryNumberOfDice = 0;
         state.DiceFinalValues       = null;
         state.DiceSecondaryFinalValues = null;
-        state.IsDiceRolling         = true;
         state.Phase                 = TurnPhase.AnimatingDice;
     }
 }

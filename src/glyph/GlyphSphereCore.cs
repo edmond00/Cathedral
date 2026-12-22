@@ -10,7 +10,6 @@ using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
 using SixLabors.ImageSharp.Drawing.Processing;
-using Cathedral.Pathfinding;
 using Cathedral.Engine;
 
 using Vector3 = OpenTK.Mathematics.Vector3;
@@ -49,7 +48,6 @@ namespace Cathedral.Glyph
         List<Vertex> vertices = new List<Vertex>();
         List<uint> indices = new List<uint>();
         GlyphInfo[] glyphInfos = null!;
-        int instanceCount = 0;
         int worldInstanceCount = 0;
         int uiInstanceCount = 0;
 
@@ -65,11 +63,8 @@ namespace Cathedral.Glyph
         private bool _worldInteractionsEnabled = true;
         private bool _isNarrationMode = false; // Track if in narration/location interaction mode
         
-        // Debug visualization
-        Vector3 debugCameraPos = Vector3.Zero;
         Vector3 debugRayOrigin = Vector3.Zero;
         Vector3 debugRayDirection = Vector3.Zero;
-        Vector3 debugIntersectionPoint = Vector3.Zero;
         OpenTK.Mathematics.Vector2 debugMousePos = OpenTK.Mathematics.Vector2.Zero;
         bool debugShowMarkers = false; // Toggle with 'M' key - enabled by default for protagonist debugging
         int debugProtagonistVertex = -1; // Track protagonist vertex for debug ray
@@ -618,7 +613,7 @@ namespace Cathedral.Glyph
             BuildSphere(Config.GlyphSphere.SphereSubdivisions, Config.GlyphSphere.SphereRadius);
             
             // Create background sphere (90% radius, opaque)
-            BuildBackgroundSphere(Config.GlyphSphere.SphereSubdivisions, 0, Config.GlyphSphere.SphereRadius * 0.98f);
+            BuildBackgroundSphere(Config.GlyphSphere.SphereSubdivisions, Config.GlyphSphere.SphereRadius * 0.98f);
 
             // Build glyph atlas with default glyph
             string defaultGlyphSet = Config.GlyphSphere.DefaultGlyph.ToString();
@@ -645,7 +640,6 @@ namespace Cathedral.Glyph
 
             // The viewport is in framebuffer pixels; everything else is in ClientSize units (see DrawSurface)
             GL.Viewport(0, 0, FramebufferSize.X, FramebufferSize.Y);
-            UpdateProjection();
 
             // For mouse click reading
             CursorState = CursorState.Normal;
@@ -1482,7 +1476,6 @@ namespace Cathedral.Glyph
                 };
             }
 
-            instanceCount = vertices.Count;
             Console.WriteLine($"Generated {vertices.Count} vertices with pathfinding noise (seed: {pathfindingSeed})");
         }
 
@@ -1505,7 +1498,7 @@ namespace Cathedral.Glyph
             indices.AddRange(triangles);
         }
 
-        private void BuildBackgroundSphere(int subdivisions, int unused, float radius)
+        private void BuildBackgroundSphere(int subdivisions, float radius)
         {
             var backgroundVertices = new List<Vector3>();
             var backgroundIndices = new List<uint>();
@@ -1781,7 +1774,6 @@ namespace Cathedral.Glyph
         {
             base.OnResize(e);
             GL.Viewport(0, 0, FramebufferSize.X, FramebufferSize.Y);
-            UpdateProjection();
 
             // Force terminal to recalculate its layout immediately
             if (_terminal != null)
@@ -1809,11 +1801,6 @@ namespace Cathedral.Glyph
             Console.WriteLine($"Framebuffer resized - {e.Width}x{e.Height} (client {ClientSize})");
         }
 
-        private void UpdateProjection()
-        {
-            // Implementation if needed
-        }
-
         // Debug methods and other utilities...
         private void SetupDebugRendering()
         {
@@ -1833,7 +1820,6 @@ namespace Cathedral.Glyph
 
         private void UpdateDebugInfo()
         {
-            debugCameraPos = _camera.GetCameraPosition();
 
             if (debugRayDirection != Vector3.Zero)
             {
@@ -1850,7 +1836,6 @@ namespace Cathedral.Glyph
                     float t = (t1 > 0) ? t1 : t2;
                     if (t > 0)
                     {
-                        debugIntersectionPoint = debugRayOrigin + debugRayDirection * t;
                     }
                 }
             }
@@ -2465,7 +2450,7 @@ void main() { FragColor = vec4(vColor, 1.0); }";
                 Vector3 protagonistPosition = GetVertexPosition(vertexIndex);
                 
                 // Use the camera's focus method to center on the glyph position
-                _camera.FocusOnPosition(protagonistPosition, true);
+                _camera.FocusOnPosition(protagonistPosition);
                 
                 // STEP 1: Position camera at protagonist position (this we know works)
                 // Calculate the direction from sphere center to protagonist

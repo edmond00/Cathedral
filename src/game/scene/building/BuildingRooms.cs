@@ -142,7 +142,7 @@ public static class BuildingRooms
     /// optional pool, so two kitchens in one village differ. <paramref name="bedCount"/> only applies
     /// to sleeping rooms and decides how many pallets go in.
     /// </summary>
-    public static void Populate(Area room, RoomRole role, BuildingMaterial mat, Random rng, int bedCount = 1)
+    public static void Populate(Area room, RoomRole role, Random rng, int bedCount = 1)
     {
         switch (role)
         {

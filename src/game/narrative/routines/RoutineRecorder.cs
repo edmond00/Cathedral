@@ -102,7 +102,7 @@ public class RoutineRecorder
     /// Called after a verb has SUCCEEDED and before its reports apply, so the item is still on its
     /// source. Learns a gathering routine when the verb takes something that grows back.
     /// </summary>
-    public void OnVerbSucceeded(ParsedNarrativeAction action, Scene.Scene scene, PoV pov)
+    public void OnVerbSucceeded(ParsedNarrativeAction action, PoV pov)
     {
         var verb   = action.Verb;
         var target = action.PreselectedOutcome.Target;

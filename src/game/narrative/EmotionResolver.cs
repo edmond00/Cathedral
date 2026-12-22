@@ -93,5 +93,5 @@ public static class EmotionResolver
     /// <c>ApplyTo</c> pushes the humors into the spleen.
     /// </summary>
     public static EmotionOutcome ToOutcome(this FeltEmotion felt)
-        => new(felt.ModusMentis, felt.Trigger.Humor, felt.Count);
+        => new(felt.Trigger.Humor, felt.Count);
 }

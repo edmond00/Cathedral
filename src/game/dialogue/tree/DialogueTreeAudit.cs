@@ -102,7 +102,7 @@ public static class DialogueTreeAudit
         {
             // A fixed seed keeps the report stable run to run; nothing here depends on the roll.
             var npc = archetype.Spawn(new Random(1));
-            var ctx = new DialogueContext(pc, npc, world: null, locationId: 0, DialogueNameTable.Build(pc, npc));
+            var ctx = new DialogueContext(pc, npc, world: null, DialogueNameTable.Build(pc, npc));
 
             // The job tokens only mean anything once the REQUEST_JOB verb has chosen a post, which is
             // exactly the state the request-job tree runs in — so reproduce it rather than reporting a
@@ -141,7 +141,7 @@ public static class DialogueTreeAudit
         {
             var npc = a.Spawn(new Random(1));
             npc.PendingJobOffer = JobRegistry.Instance.SampleJobs(npc.NpcId, a.ArchetypeId, 1).FirstOrDefault();
-            return (a.ArchetypeId, Ctx: new DialogueContext(pc, npc, world: null, locationId: 0, DialogueNameTable.Build(pc, npc)));
+            return (a.ArchetypeId, Ctx: new DialogueContext(pc, npc, world: null, DialogueNameTable.Build(pc, npc)));
         }).ToList();
 
         var lowerAfterStop = new Regex(@"[.!?]\s+[a-z]");

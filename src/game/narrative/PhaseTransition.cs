@@ -11,18 +11,13 @@ namespace Cathedral.Game.Narrative;
 /// </summary>
 public abstract class PhaseTransition { }
 
-/// <summary>Return to the world-travel view (no further phase).</summary>
-public sealed class ReturnToTravelTransition : PhaseTransition
-{
-}
-
 /// <summary>Start a fight against an NPC.</summary>
 public sealed class StartFightTransition : PhaseTransition
 {
     public NpcEntity Enemy { get; }
     public string Reason { get; }
 
-    /// <summary>When true the enemy has the initiative (surprise round) — see <see cref="FightTriggerOutcome.EnemyInitiative"/>.</summary>
+    /// <summary>When true the enemy has the initiative (surprise round) — see <c>FightTriggerOutcome.EnemyInitiative</c>.</summary>
     public bool EnemyInitiative { get; }
 
     public StartFightTransition(NpcEntity enemy, string reason, bool enemyInitiative = false)

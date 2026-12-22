@@ -260,7 +260,7 @@ public class DialogueTreeController
 
         if (!_state.IsLoadingOptions && !_preview.IsActive && !_state.IsDiceRollActive && !_state.ConversationEnded)
         {
-            int hovered = _ui.GetOptionIndexAt(mx, my);
+            int hovered = _ui.GetOptionIndexAt(my);
             if (hovered != _state.HoveredOptionIndex && hovered >= 0)
                 _ambianceEngine?.TriggerGameEvent(Cathedral.Audio.GameEventType.SmallInteraction);
             _state.HoveredOptionIndex = hovered;
@@ -328,7 +328,7 @@ public class DialogueTreeController
         if (_state.IsDiceRollActive || _state.IsLoadingNpcReplica
             || _state.IsLoadingOptions || _state.IsLoadingReaction || _preview.IsActive) return;
 
-        int idx = _ui.GetOptionIndexAt(mx, my);
+        int idx = _ui.GetOptionIndexAt(my);
         if (idx >= 0 && idx < _state.Options.Count)
             OnOptionSelected(idx);
     }
@@ -446,11 +446,11 @@ public class DialogueTreeController
     {
         for (int y = 0; y < Config.Terminal.MainHeight; y++)
             for (int x = 0; x < Config.Terminal.MainWidth; x++)
-                if (_ui.GetOptionIndexAt(x, y) == index)
+                if (_ui.GetOptionIndexAt(y) == index)
                 {
                     // Step a few cells in from the row's first hit, onto the text rather than its margin.
                     int x2 = x;
-                    while (x2 - x < 6 && _ui.GetOptionIndexAt(x2 + 1, y) == index) x2++;
+                    while (x2 - x < 6 && _ui.GetOptionIndexAt(y) == index) x2++;
                     return (x2, y);
                 }
         return null;
@@ -640,7 +640,6 @@ public class DialogueTreeController
         {
             var options = await _optionGenerator.GenerateAsync(
                 _currentNode, _protagonist, _context, _tree.Description,
-                previousNpcReplica: _lastNpcNeutralLine,
                 preview: _preview,
                 commit: CommitOptions);
 
@@ -661,6 +660,7 @@ public class DialogueTreeController
             Console.Error.WriteLine($"DialogueTreeController: Option generation failed: {ex.Message}");
             _preview.Reset();
             _state.Options = new List<PlayerReplicaOption>();
+            _state.ErrorMessage = ex.Message;   // nothing to choose from: CONTINUE leaves
         }
 
         _state.IsLoadingOptions = false;
@@ -761,7 +761,7 @@ public class DialogueTreeController
         {
             await Task.Delay(Config.Dice.AnimationDurationMs); // Let the animation play
             int[] values = RollResolution(diceCount, difficulty);
-            _state.CompleteDiceRoll(values);
+            _state.IsDiceRolling = false;
             _dice.Complete(values);
             // Same verdict cue as narration: a click so the reveal is heard even with no MIDI device,
             // then the success/failure sting. This roll previously settled in complete silence unless

@@ -200,7 +200,7 @@ public class VillageSceneFactory : SettledSceneFactory
         int nextWear = 0;
 
         // ── 3b. The great building, where the settlement has one ────────────
-        BuildGreatHalls(scene, rng, outdoorAreas);
+        BuildGreatHalls(scene, rng);
 
         foreach (var (workshop, master) in _workshops.ToList())
         {
@@ -332,7 +332,7 @@ public class VillageSceneFactory : SettledSceneFactory
     /// townlet's inn and merchant house, the fort's barracks and garrison. Each is a public hall with
     /// its own crew, built off the square.
     /// </summary>
-    private void BuildGreatHalls(Scene scene, Random rng, List<Area> outdoorAreas)
+    private void BuildGreatHalls(Scene scene, Random rng)
     {
         void Hall(string name, string noun, BuildingOccupancy occupancy, List<NamedNpcArchetype> roster)
         {

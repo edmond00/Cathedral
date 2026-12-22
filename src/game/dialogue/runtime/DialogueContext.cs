@@ -20,8 +20,6 @@ public class DialogueContext
     /// <summary>Where the conversation happens (may be null when unknown); drives <c>{npc:location}</c>.</summary>
     public WorldContext? World { get; }
 
-    /// <summary>Location vertex id, for world-context flavouring.</summary>
-    public int LocationId { get; }
 
     /// <summary>The party member's current affinity level with the NPC; drives <c>{npc:relation}</c>.</summary>
     public AffinityLevel Relation { get; }
@@ -41,12 +39,11 @@ public class DialogueContext
     /// </summary>
     public NpcEntity? ThirdParty { get; set; }
 
-    public DialogueContext(PartyMember pc, NpcEntity npc, WorldContext? world, int locationId, DialogueNameTable names)
+    public DialogueContext(PartyMember pc, NpcEntity npc, WorldContext? world, DialogueNameTable names)
     {
         Pc         = pc;
         Npc        = npc;
         World      = world;
-        LocationId = locationId;
         Names      = names;
         Relation   = npc.AffinityTable.GetLevel(pc.AffinityKey);
     }

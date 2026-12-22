@@ -65,7 +65,7 @@ public sealed class EncounterPromptRenderer
         _terminal.Visible = true;
 
         int innerW = BoxW - 4;
-        var flavor = Wrap(GetFlavor(creatureType), innerW);
+        var flavor = TextWrap.Words(GetFlavor(creatureType), innerW).ToList();
 
         // title, blank, name, blank, divider, blank, flavour…, blank, biome, button, blank — plus borders
         _boxH = 12 + flavor.Count;
@@ -137,27 +137,6 @@ public sealed class EncounterPromptRenderer
         "triceratops"   => "The ground shakes; a frill rises over the grass\nand three horns swing toward you.",
         _         => "Something dangerous crosses your path,\nblocking the way forward.",
     };
-
-    /// <summary>Word-wraps <paramref name="text"/> to <paramref name="width"/>, keeping its own line breaks.</summary>
-    private static List<string> Wrap(string text, int width)
-    {
-        var lines = new List<string>();
-        foreach (var para in text.Split('\n'))
-        {
-            var line = "";
-            foreach (var word in para.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-            {
-                if (line.Length > 0 && line.Length + 1 + word.Length > width)
-                {
-                    lines.Add(line);
-                    line = word;
-                }
-                else line = line.Length == 0 ? word : line + " " + word;
-            }
-            if (line.Length > 0) lines.Add(line);
-        }
-        return lines;
-    }
 
     private void DrawCentered(int row, string text, Vector4 color)
     {

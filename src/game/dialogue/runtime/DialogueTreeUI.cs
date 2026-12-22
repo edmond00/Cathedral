@@ -125,7 +125,7 @@ public class DialogueTreeUI : TerminalPanelUI
     }
 
     /// <summary>Returns the 0-based index of the option at the given cell row, or -1.</summary>
-    public int GetOptionIndexAt(int mx, int my)
+    public int GetOptionIndexAt(int my)
         => _optionRowToIndex.TryGetValue(my, out int idx) ? idx : -1;
 
     /// <summary>
@@ -285,7 +285,7 @@ public class DialogueTreeUI : TerminalPanelUI
         string said = string.Join(" ", System.Linq.Enumerable.Select(preview.Segments, seg => seg.Text)).Trim();
         int maxW = _scrollbarX - _layout.CONTENT_START_X;
         var rows = new List<(string, int)> { ("", 0) };
-        var wrapped = WrapText(label + said, maxW);
+        var wrapped = TextWrap.Lines(label + said, maxW);
         for (int i = 0; i < wrapped.Count; i++)
             rows.Add((wrapped[i], i == 0 ? Math.Min(label.Length, wrapped[i].Length) : 0));
         return rows;

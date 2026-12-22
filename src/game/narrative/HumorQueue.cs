@@ -137,9 +137,6 @@ public sealed class HumorQueue
     /// off the back, and how deep the black bile has stacked are all positional — so this takes the
     /// full <see cref="Capacity"/> and refuses anything else rather than padding a short list and
     /// silently shifting every position.</para>
-    ///
-    /// <para>Deliberately separate from <see cref="ForceSet"/>, which is a display-testing hook that
-    /// bypasses queue logic and is marked for removal. This is the documented load seam.</para>
     /// </summary>
     public void RestoreAll(IReadOnlyList<BodyHumor> humors)
     {

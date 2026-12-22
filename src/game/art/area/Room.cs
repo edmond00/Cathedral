@@ -11,7 +11,7 @@ public enum FloorKind { Boards, Flags, Earth, Straw, Tiles, Rock, Water, Sand }
 /// the picture's foot), larger and darker the nearer it is.
 ///
 /// <para>Light is one model for the whole room: the hour's light through the openings
-/// (<see cref="Light.Indoor"/>) plus every source added with <see cref="Fire"/>, <see cref="Candle"/>
+/// (<see cref="Light.Indoor"/>) plus every source added with <see cref="Hearth"/>, <see cref="Candle"/>
 /// or <see cref="Lamp"/>. Everything painted asks <see cref="LightAt"/>, so a stool beside the hearth
 /// is lit and one in the corner is not. Sources must therefore be placed before the furniture.</para>
 /// </summary>
@@ -190,7 +190,7 @@ public sealed class Room
         if (kind == WallKind.Brick && side == 0)
         {
             byte brick = M($"brick{side}", Ramps.Stone, Edge.None, 1);
-            Interior.Brick(C, brick, m, where, (x, y) => LightAt(x, y) * bright * 0.7f + 0.03f, WarmY * 0.6f, 0.08f, 1f, 4f * K);
+            Interior.Brick(C, brick, where, (x, y) => LightAt(x, y) * bright * 0.7f + 0.03f, WarmY * 0.6f, 0.08f, 1f, 4f * K);
         }
     }
 

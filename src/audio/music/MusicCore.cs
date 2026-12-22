@@ -198,7 +198,7 @@ internal sealed class MusicCore : IScoreObserver
             }
             if (_gate[p] <= 0.01f) continue;   // a layer the track count has silenced: not even composed into sound
             Synth.NoteOn(e.Part, e.Inst, e.Midi + e.Inflect, e.Vel, e.Dur, e.Pan, e.Glide);
-            Log?.Note(now, e);
+            Log?.Note(e);
             if (MidiClock != null) CaptureMidi(e);
         }
     }

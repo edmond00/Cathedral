@@ -25,7 +25,6 @@ public class Fighter
 
     // ── Turn state ───────────────────────────────────────────────
     public int CurrentCineticPoints { get; set; }
-    public bool HasActedThisTurn { get; set; }
     public int InitiativeRoll { get; set; }  // Set at fight start: rng.Next(1,7) + InitiativeValue
 
     // ── Status effects ────────────────────────────────────────────
@@ -146,7 +145,6 @@ public class Fighter
     public void StartTurn(FightState state, Random rng)
     {
         CurrentCineticPoints = Math.Max(1, MaxCineticPoints);
-        HasActedThisTurn     = false;
 
         // Process status effects (bleeding, knockdown expiry, etc.)
         for (int i = ActiveEffects.Count - 1; i >= 0; i--)

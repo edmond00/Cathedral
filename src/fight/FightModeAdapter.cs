@@ -54,7 +54,6 @@ public class FightModeAdapter
     // after a successful learn uses the same organ part the player picked.
     private string? _pendingLearnMediumKey;
     private HashSet<(int X, int Y)>? _highlightCells;
-    private bool _isAttackHighlight;
     private HashSet<(int X, int Y)>? _hoverSkillCells; // hover-preview blink on map
 
     // ── UI state ────────────────────────────────────────────────────
@@ -537,7 +536,6 @@ public class FightModeAdapter
                 {
                     _dice.Complete(finalValues);
                 }
-                _state.IsDiceRolling = false;
                 _state.Phase = TurnPhase.WaitingForDiceComplete;
             }
         }
@@ -674,7 +672,7 @@ public class FightModeAdapter
                         if (_state.IsActionUsed(active, row.MediumKey, skill.SkillId)) break;
                         if (skill.IsSelfTargeting)
                         {
-                            _state.MarkActionUsed(active, row.MediumKey, skill.SkillId);
+                            _state.MarkActionUsed(row.MediumKey, skill.SkillId);
                             // The tab's medium must be passed here too — dropping it made a
                             // multi-medium self skill compute its level off the primary medium.
                             ExecuteAction(new Actions.SkillAction(active, active, skill,
@@ -699,7 +697,7 @@ public class FightModeAdapter
                         if (skill.IsSelfTargeting)
                         {
                             _pendingLearnMediumKey = row.MediumKey;
-                            _state.MarkActionUsed(active, row.MediumKey, skill.SkillId);
+                            _state.MarkActionUsed(row.MediumKey, skill.SkillId);
                             StartLearningAttempt(active, null, skill);
                         }
                         else
@@ -733,7 +731,7 @@ public class FightModeAdapter
             string mediumKey = _selectedMediumKey ?? DefaultMediumKeyFor(skill);
             if (skill.IsSelfTargeting)
             {
-                _state.MarkActionUsed(active, mediumKey, skill.SkillId);
+                _state.MarkActionUsed(mediumKey, skill.SkillId);
                 ExecuteAction(new Actions.SkillAction(active, active, skill,
                     FightModeUI.OrganPartIdFromKey(mediumKey),
                     ActiveMediumFromKey(skill, mediumKey)));
@@ -746,14 +744,14 @@ public class FightModeAdapter
                          f.X == ax && f.Y == ay);
                 if (target != null)
                 {
-                    _state.MarkActionUsed(active, mediumKey, skill.SkillId);
+                    _state.MarkActionUsed(mediumKey, skill.SkillId);
                     TryUseSkillOnTarget(active, target, skill, mediumKey);
                 }
                 else
                 {
                     int cost = skill.CineticPointsCost;
                     active.CurrentCineticPoints = Math.Max(0, active.CurrentCineticPoints - cost);
-                    _state.MarkActionUsed(active, mediumKey, skill.SkillId);
+                    _state.MarkActionUsed(mediumKey, skill.SkillId);
                     _state.AddLog($"{active.DisplayName} uses {skill.DisplayName} — nothing there.  [-{cost} CP]", LogEntryType.Miss);
                     ContinueTurnOrEnd(active);
                 }
@@ -769,7 +767,7 @@ public class FightModeAdapter
             // dodge — waiting for an enemy click that their own targeting rules never highlight.
             if (skill.IsSelfTargeting)
             {
-                _state.MarkActionUsed(active, mediumKey, skill.SkillId);
+                _state.MarkActionUsed(mediumKey, skill.SkillId);
                 StartLearningAttempt(active, null, skill);
             }
             else
@@ -780,7 +778,7 @@ public class FightModeAdapter
                          f.X == ax && f.Y == ay);
                 if (target != null)
                 {
-                    _state.MarkActionUsed(active, mediumKey, skill.SkillId);
+                    _state.MarkActionUsed(mediumKey, skill.SkillId);
                     StartLearningAttempt(active, target, skill);
                 }
             }
@@ -971,7 +969,7 @@ public class FightModeAdapter
                     // highlight and demanded a click on their own symbol to get anywhere.
                     if (s.IsSelfTargeting)
                     {
-                        _state.MarkActionUsed(active, mk, s.SkillId);
+                        _state.MarkActionUsed(mk, s.SkillId);
                         ExecuteAction(new Actions.SkillAction(active, active, s,
                             FightModeUI.OrganPartIdFromKey(mk), ActiveMediumFromKey(s, mk)));
                     }
@@ -1035,7 +1033,6 @@ public class FightModeAdapter
         && (_state.Phase == TurnPhase.AnimatingDice
          || _state.Phase == TurnPhase.AnimatingMovement
          || _state.Phase == TurnPhase.AnimatingVitalHeat
-         || _state.Phase == TurnPhase.SkillLearningRoll
          || _state.Phase == TurnPhase.TurnEnding
          // An AI fighter holding the turn is about to move without any input from us.
          || (_state.Phase == TurnPhase.SelectingAction
@@ -1133,19 +1130,16 @@ public class FightModeAdapter
 
         if (_isMoveMode)
         {
-            _isAttackHighlight = false;
             _highlightCells = ComputeReachableCells(active);
         }
         else if (_selectedSkillIndex >= 0 && _selectedSkillIndex < _currentUnlockedSkills.Count)
         {
-            _isAttackHighlight = true;
             var skill = _currentUnlockedSkills[_selectedSkillIndex];
             _highlightCells = ComputeSkillTargetCells(active, skill);
         }
         else if (_selectedLearnableSkillIndex >= 0 && _selectedLearnableSkillIndex < _currentLearnableSkills.Count)
         {
             // Learnable skill: highlight the same targets as the skill would require (for starting the attempt)
-            _isAttackHighlight = true;
             var skill = _currentLearnableSkills[_selectedLearnableSkillIndex];
             _highlightCells = ComputeSkillTargetCells(active, skill);
         }
@@ -1301,7 +1295,7 @@ public class FightModeAdapter
                 onCancel: () =>
                 {
                     _localizationOverlay = null;
-                    _state.UnmarkActionUsed(attacker, usedKey, skill.SkillId);
+                    _state.UnmarkActionUsed(usedKey, skill.SkillId);
                     _state.PendingSkill = null;
                     _state.PendingTarget = null;
                     _state.PendingBodyPartId = null;
@@ -1334,7 +1328,7 @@ public class FightModeAdapter
             // LearningDifficulty is the count of sixes to BEAT (FightResolver.AttemptSkillLearning
             // succeeds on sixes > difficulty); the dice box wants the count NEEDED.
             _dice.Start(_state.DiceNumberOfDice, _state.LearningDifficulty + 1,
-                subtitle: subtitle, difficultyVerb: "to learn", accentColor: accent);
+                subtitle: subtitle, difficultyVerb: "to learn");
             primaryOwner = _state.ActiveFighter;
         }
         else if (_state.PendingRunaway)
@@ -1508,7 +1502,7 @@ public class FightModeAdapter
         var diceValues = _state.DiceFinalValues ?? Array.Empty<int>();
         int difficulty = _state.LearningDifficulty;
 
-        var result = FightResolver.AttemptSkillLearning(active, difficulty, diceValues);
+        var result = FightResolver.AttemptSkillLearning(difficulty, diceValues);
 
         if (result.Success)
         {
@@ -1630,16 +1624,17 @@ public class FightModeAdapter
         // The box closes on a blow landing, whoever struck it: the Continue that confirms a wound is
         // the loudest, hardest moment of the fight, a crash and a shattered frame for a fraction of
         // a second. A miss closes it as quietly as ever.
-        bool landed = result.IsHit && result.Wound != null;
+        var wound = result.IsHit ? result.Wound : null;
+        bool landed = wound != null;
         _sfx?.Invoke(landed ? GameEventType.Hit : GameEventType.NeutralOutcome);
 
         string blow = _state.PendingSkill.DisplayName.ToLowerInvariant();
-        if (landed)
+        if (wound != null)
         {
-            FightResolver.ApplyWound(_state.PendingTarget, result.Wound);
-            _state.AddLog($"HIT! {result.Wound.WoundName} on {_state.PendingTarget.DisplayName}. (atk {result.SixesCount} vs def {result.DefenseSixes})", LogEntryType.Wound);
+            FightResolver.ApplyWound(_state.PendingTarget, wound);
+            _state.AddLog($"HIT! {wound.WoundName} on {_state.PendingTarget.DisplayName}. (atk {result.SixesCount} vs def {result.DefenseSixes})", LogEntryType.Wound);
             JournalRecorder.Event($"{JournalName(active, capital: true)} struck {JournalName(_state.PendingTarget)} ({blow}): "
-                                + $"{result.Wound.WoundName.ToLowerInvariant()}.", active.Member);
+                                + $"{wound.WoundName.ToLowerInvariant()}.", active.Member);
             if (!_state.PendingTarget.IsAlive)
                 JournalRecorder.Event($"{JournalName(_state.PendingTarget, capital: true)} fell.", active.Member);
         }
@@ -1765,7 +1760,6 @@ public class FightModeAdapter
 
     private void EndTurn(Fighter active)
     {
-        active.HasActedThisTurn = true;
         // Turn-scoped buffs expire HERE, not at the departing fighter's next StartTurn — that pass
         // only comes round after everyone else has acted, which would stretch every "this turn"
         // buff across a full round.
@@ -1837,7 +1831,6 @@ public class FightModeAdapter
             _state.DiceSecondaryNumberOfDice = 0;
             _state.DiceFinalValues = null;
             _state.DiceSecondaryFinalValues = null;
-            _state.IsDiceRolling = true;
             _state.Phase = TurnPhase.AnimatingDice;
             BeginDiceRoll();
             return;
@@ -2083,7 +2076,7 @@ public class FightModeAdapter
                 return $"{learnable.DisplayName} costs more CP than remains";
 
             _pendingLearnMediumKey = learnKey;
-            _state.MarkActionUsed(active, learnKey, learnable.SkillId);
+            _state.MarkActionUsed(learnKey, learnable.SkillId);
             if (learnable.IsSelfTargeting) StartLearningAttempt(active, null, learnable);
             else                           SetLearnableSkillMode(learnIdx, learnKey);
             return null;
@@ -2096,7 +2089,7 @@ public class FightModeAdapter
 
         if (skill.IsSelfTargeting)
         {
-            _state.MarkActionUsed(active, key, skill.SkillId);
+            _state.MarkActionUsed(key, skill.SkillId);
             ExecuteAction(new Actions.SkillAction(active, active, skill,
                 FightModeUI.OrganPartIdFromKey(key), ActiveMediumFromKey(skill, key)));
         }
@@ -2312,7 +2305,7 @@ public class FightModeAdapter
         }
 
         FightModeUI.RenderCenterPanel(_terminal, _state.Area, _state.Fighters,
-            active, _blinkOn, _highlightCells, _isAttackHighlight, _previewPath, _hoverSkillCells,
+            active, _blinkOn, _highlightCells, _previewPath, _hoverSkillCells,
             _previewAttackCell, _hoveredFighter);
 
         // Localization picker is rendered via the overlay path below; nothing to do here.
@@ -2329,7 +2322,7 @@ public class FightModeAdapter
         int initHoverY = _hoveredFighter != null
             ? _rightPanelRows.FirstOrDefault(r => r.Fighter == _hoveredFighter).Y
             : -1;
-        _rightPanelRows = FightModeUI.RenderRightPanel(_terminal, _state.Area, _state, initHoverY);
+        _rightPanelRows = FightModeUI.RenderRightPanel(_terminal, _state, initHoverY);
         FightModeUI.RenderBottomPanel(_terminal, _state.ActionLog);
 
         if (_dice.IsVisible)

@@ -30,14 +30,8 @@ public abstract class SocialDialogueVerb : DialogueVerb
     /// <summary>The live, speaking, awake person behind a target who is present now, or null.</summary>
     protected NpcEntity? Available(Scene scene, PoV pov, Element target, PartyMember? actor = null)
     {
-        if (target is not SceneNpc sceneNpc) return null;
-        if (SleeperGate.IsAsleep(scene, pov, target)) return null;
-        if (sceneNpc.Entity is not NpcEntity npc) return null;
-        if (!npc.IsAlive || !npc.CanSpeak) return null;
-        if (RequiresAcquaintance && npc.AffinityTable.IsStranger(actor?.AffinityKey ?? "Protagonist"))
-            return null;
-
-        return scene.GetNpcsAt(pov.Where, pov.When).Any(n => n.Id == sceneNpc.Id) ? npc : null;
+        if (Listener(scene, pov, target) is not { } npc) return null;
+        return RequiresAcquaintance && npc.AffinityTable.IsStranger(actor?.AffinityKey ?? "Protagonist") ? null : npc;
     }
 }
 

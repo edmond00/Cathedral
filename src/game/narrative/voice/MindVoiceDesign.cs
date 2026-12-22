@@ -61,7 +61,7 @@ public enum RareVoice
 /// fixed thing like its picture, the same in every run:
 ///
 /// <list type="number">
-/// <item><b>A speaker of its own</b> (<see cref="Embedding"/>), written into the model's table of
+/// <item><b>A speaker of its own</b> (<c>Embedding</c>), written into the model's table of
 /// speakers in a row no mind is read by (<see cref="Row"/>). The organs, the morality and the temper
 /// place a target on five traits (<see cref="SpeakerSpace"/>): pitch, brightness, pace, liveliness,
 /// breath. The nearest few speakers of <see cref="MindVoices.Pool"/> are found and one taken by the

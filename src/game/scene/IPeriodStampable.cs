@@ -12,7 +12,7 @@ namespace Cathedral.Game.Scene;
 /// offered verbs can never disagree about what time it is: a door that reads "seems locked" always
 /// offers UNLOCK rather than OPEN.</para>
 ///
-/// Mirrors <see cref="INpcContextLabelStampable"/>, which pushes live NPC context in the same way.
+/// Mirrors <c>INpcContextLabelStampable</c>, which pushes live NPC context in the same way.
 /// </summary>
 public interface IPeriodStampable
 {

@@ -33,7 +33,7 @@ public enum ToolUsage
     /// <c>RequiredToolRule</c> refuses the attempt when nothing is combined, and a substitute for
     /// the named tool is scored by the fit like any other implement.
     ///
-    /// <para>Implies <see cref="AnatomyCapability.Handcraft"/> — see
+    /// <para>Implies <c>AnatomyCapability.Handcraft</c> — see
     /// <c>Verb.EffectiveCapabilities</c> — so a body that cannot hold a tool is never offered the
     /// verb rather than being charged for attempting it.</para>
     /// </summary>

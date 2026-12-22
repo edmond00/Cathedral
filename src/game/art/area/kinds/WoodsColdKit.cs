@@ -77,7 +77,7 @@ public static class WoodsColdKit
     public static void Vault(Land l, float vx, float open, float low, float spread = 0.45f, bool needles = false, float flecks = 0.25f)
         => Vault(l, x => open + (low - open) * MathF.Pow(Math.Clamp(MathF.Abs(x - vx) / (spread * l.W), 0, 1), 0.75f), MathF.Max(open, low), needles, flecks);
 
-    /// <summary>A roof of leaves down to <paramref name="edge"/>(x), ragged, almost black with flecks of lit leaf.</summary>
+    /// <summary>A roof of leaves down to <paramref name="edgeAt"/>(x), ragged, almost black with flecks of lit leaf.</summary>
     public static void Vault(Land l, Func<float, float> edgeAt, float lowest, bool needles = false, float flecks = 0.25f)
     {
         l.UnderTrees = true;

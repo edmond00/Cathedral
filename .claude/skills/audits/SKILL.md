@@ -24,7 +24,7 @@ It prints the catalogue, who produces each outcome, and the same table **per ver
 which is the direction somebody writing a test actually asks in ("what should my `success.cli`
 assert?"). The sweep covers a verb's whole surface, not just its successes: `FailureReports`,
 `FailurePenalties` (which is where `wound_infliction` hides — a wound is *sampled*, so nothing in the
-reports lists shows a verb can hurt you) and `ResolveGrantedModusMentisId` (the lesson every verb
+reports lists shows a verb can hurt you) and `Verb.Lessons` (the lesson every verb
 teaches, applied by `NarrativeController` rather than returned by the verb — the two most common
 outcomes in the game were missing from the table until it read this).
 

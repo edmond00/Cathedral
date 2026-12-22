@@ -395,6 +395,7 @@ internal sealed class GlyphVoice : IDisposable
     private short[] _samples = Array.Empty<short>();
     private nint _fmt, _hwo;
     private readonly nint[] _hdr = new nint[Buffers], _pcm = new nint[Buffers];
+    private readonly bool[] _stale = new bool[Buffers];   // still holding the tick as it was before a volume change
     private int _next;
     private bool _opened, _failed, _disposed;
 
@@ -424,6 +425,7 @@ internal sealed class GlyphVoice : IDisposable
                     uint flags = (uint)Marshal.ReadInt32(hdr, OFF_dwFlags);
                     if ((flags & WHDR_INQUEUE) != 0) continue;   // still sounding: the next one
                     if ((flags & WHDR_PREPARED) != 0) waveOutUnprepareHeader(_hwo, hdr, WAVEHDR_SIZE);
+                    if (_stale[i]) Write(i);
                     Marshal.WriteInt32(hdr, OFF_dwFlags, 0);
                     uint err = waveOutPrepareHeader(_hwo, hdr, WAVEHDR_SIZE);
                     if (err == 0) err = waveOutWrite(_hwo, hdr, WAVEHDR_SIZE);
@@ -476,7 +478,8 @@ internal sealed class GlyphVoice : IDisposable
 
     /// <summary>
     /// Gives every buffer the tick as it now is. A buffer is as long as the tick, which never changes
-    /// length (only its volume); one being played is left to finish on the samples it has.
+    /// length (only its volume); one being played finishes on the samples it has, and is rewritten
+    /// before it is played again.
     /// </summary>
     private void Fill()
     {
@@ -491,9 +494,16 @@ internal sealed class GlyphVoice : IDisposable
                 Marshal.WriteIntPtr(_hdr[i], OFF_lpData, _pcm[i]);
                 Marshal.WriteInt32(_hdr[i], OFF_dwBufferLength, bytes);
             }
-            else if ((Marshal.ReadInt32(_hdr[i], OFF_dwFlags) & WHDR_INQUEUE) != 0) continue;
-            for (int k = 0; k < _samples.Length; k++) Marshal.WriteInt16(_pcm[i], k * 2, _samples[k]);
+            else if ((Marshal.ReadInt32(_hdr[i], OFF_dwFlags) & WHDR_INQUEUE) != 0) { _stale[i] = true; continue; }
+            Write(i);
         }
+    }
+
+    /// <summary>Writes the tick as it now is into buffer <paramref name="i"/>, which is not being played.</summary>
+    private void Write(int i)
+    {
+        for (int k = 0; k < _samples.Length; k++) Marshal.WriteInt16(_pcm[i], k * 2, _samples[k]);
+        _stale[i] = false;
     }
 
     private void Close()
@@ -558,6 +568,7 @@ internal sealed class BrownNoiseStreamer : INoiseStream
     private readonly int  _blockBytes;
     private nint _hwo;
     private CancellationTokenSource? _cts;
+    private Task? _loop;
     private bool _disposed;
 
     public BrownNoiseStreamer(float amplitude = 1.0f)
@@ -602,13 +613,16 @@ internal sealed class BrownNoiseStreamer : INoiseStream
         waveOutWrite(_hwo, _hdr1, WAVEHDR_SIZE);
 
         _cts = new CancellationTokenSource();
-        _ = Task.Run(() => LoopAsync(_cts.Token));
+        var token = _cts.Token;
+        _loop = Task.Run(() => LoopAsync(token));
     }
 
     public void Stop()
     {
         _cts?.Cancel();
         if (_hwo == nint.Zero) return;
+        // The loop writes to the device and its buffers: it is out before they go.
+        try { _loop?.Wait(500); } catch (AggregateException) { }
         waveOutReset(_hwo);
         waveOutUnprepareHeader(_hwo, _hdr0, WAVEHDR_SIZE);
         waveOutUnprepareHeader(_hwo, _hdr1, WAVEHDR_SIZE);

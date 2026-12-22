@@ -34,7 +34,7 @@ public static partial class FitAudit
         CheckReach(failures, notes, sb, minds, things);
         CheckShadows(failures, notes, sb, minds, things, sample);
         CheckSample(failures, notes, sb, minds, sample);
-        CheckTools(failures, notes, sb);
+        CheckTools(failures, sb);
     }
 
     /// <summary>Everything a mind can be asked to look at, as the tables describe it: every kind, every archetype.</summary>
@@ -202,7 +202,7 @@ public static partial class FitAudit
 
     // ── Implements ───────────────────────────────────────────────────────────────────────────
 
-    private static void CheckTools(List<string> failures, List<string> notes, StringBuilder sb)
+    private static void CheckTools(List<string> failures, StringBuilder sb)
     {
         var implements = ItemRegistry.Instance.All.Where(Rules.ToolCombinationRules.IsCombinable).ToList();
         int verbs = 0;

@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-
-namespace Cathedral.Game.Narrative.Items;
+﻿namespace Cathedral.Game.Narrative.Items;
 
 public sealed class Torch : Item
 {

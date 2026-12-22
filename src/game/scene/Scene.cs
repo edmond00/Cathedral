@@ -7,7 +7,7 @@ namespace Cathedral.Game.Scene;
 /// <summary>
 /// The complete scene for a location: sections/areas/spots hierarchy,
 /// area connectivity graph, NPCs with schedules, applicable verbs, and state changes.
-/// Provides <see cref="View(PoV)"/> to produce a frontend-consumable snapshot
+/// Provides <see cref="View(PoV, PartyMember?)"/> to produce a frontend-consumable snapshot
 /// filtered to the current point of view.
 /// </summary>
 public class Scene

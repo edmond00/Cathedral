@@ -83,7 +83,7 @@ namespace Cathedral.Game
         /// their carrying limit: the message is shown in the box and TRAVEL is disabled until the
         /// player lightens the load.
         /// </summary>
-        public void Draw(int waypointCount, int maxWaypoints, TravelEstimate? estimate,
+        public void Draw(int waypointCount, TravelEstimate? estimate,
             string? destinationName, string? overloadWarning = null,
             string? destinationRegion = null, string? destinationRealm = null)
         {

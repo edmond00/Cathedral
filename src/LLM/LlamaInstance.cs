@@ -7,13 +7,11 @@ public class ServerStatusEventArgs : EventArgs
 {
     public bool IsReady { get; }
     public string Message { get; }
-    public DateTime Timestamp { get; }
     
     public ServerStatusEventArgs(bool isReady, string message)
     {
         IsReady = isReady;
         Message = message;
-        Timestamp = DateTime.Now;
     }
 }
 
@@ -26,14 +24,11 @@ public class LoadingProgressEventArgs : EventArgs
     public float Progress { get; }
     /// <summary>Human-readable status message describing the current loading stage.</summary>
     public string StatusMessage { get; }
-    /// <summary>Seconds elapsed since loading started.</summary>
-    public double ElapsedSeconds { get; }
 
-    public LoadingProgressEventArgs(float progress, string statusMessage, double elapsedSeconds)
+    public LoadingProgressEventArgs(float progress, string statusMessage)
     {
         Progress       = progress;
         StatusMessage  = statusMessage;
-        ElapsedSeconds = elapsedSeconds;
     }
 }
 
@@ -46,8 +41,6 @@ public class LlamaInstance
     public string SystemPrompt { get; }
     public List<object> ConversationHistory { get; private set; }
     public bool IsActive { get; internal set; }
-    public DateTime CreatedAt { get; }
-    public DateTime LastUsed { get; internal set; }
     public int MaxContextTokens { get; set; } = 4096; // Default context size
     public int RequestCount { get; internal set; } = 0; // Tracks number of requests made
     
@@ -60,8 +53,6 @@ public class LlamaInstance
             new { role = "system", content = systemPrompt }
         };
         IsActive = false;
-        CreatedAt = DateTime.Now;
-        LastUsed = DateTime.Now;
     }
     
     /// <summary>
@@ -70,7 +61,6 @@ public class LlamaInstance
     public void AddUserMessage(string message)
     {
         ConversationHistory.Add(new { role = "user", content = message });
-        LastUsed = DateTime.Now;
     }
     
     /// <summary>
@@ -79,7 +69,6 @@ public class LlamaInstance
     public void AddAssistantResponse(string response)
     {
         ConversationHistory.Add(new { role = "assistant", content = response });
-        LastUsed = DateTime.Now;
     }
     
     /// <summary>
@@ -89,7 +78,6 @@ public class LlamaInstance
     {
         ConversationHistory.Clear();
         ConversationHistory.Add(new { role = "system", content = SystemPrompt });
-        LastUsed = DateTime.Now;
     }
     
     /// <summary>
@@ -108,7 +96,6 @@ public class LlamaInstance
     {
         ConversationHistory.Clear();
         ConversationHistory.AddRange(snapshot);
-        LastUsed = DateTime.Now;
     }
 
     /// <summary>

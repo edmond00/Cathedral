@@ -5,7 +5,7 @@ namespace Cathedral.Audio.Voice;
 
 /// <summary>
 /// The speech model: a Piper voice (VITS, LibriTTS-R, 904 speakers) run by sherpa-onnx, on the CPU,
-/// from <c>models/voice/</c>. Loaded once, on first use or on <see cref="Warm"/>, and asked one
+/// from <c>models/voice/</c>. Loaded once, on first use or on <see cref="Voices.Warm"/>, and asked one
 /// sentence at a time, by the voice worker in play (<see cref="Voices"/>); a reading is held under a
 /// lock all the same (<see cref="ReadGate"/>), since the accent it is sounded with is written first.
 ///
@@ -257,7 +257,7 @@ internal static class VoiceModel
         var tts = noise is { } n && n != VoiceNoise.Piper ? Noisy(n) ?? _tts! : _tts!;
         if (_standIns != null && _standIns.TryGetValue(speaker, out int standIn)) speaker = standIn;
         int sid = Math.Clamp(speaker, 0, Math.Max(0, tts.NumSpeakers - 1));
-        if (!Accents) return tts.Generate(text, speed, sid).Samples;
+        if (!Accents) return Generate(tts, text, speed, sid);
         // The voice's file is written for this reading and read by it: nobody else may write it between.
         lock (ReadGate)
         {
@@ -265,10 +265,18 @@ internal static class VoiceModel
             try
             {
                 EspeakVoice.Use(accent);
-                return tts.Generate(text, speed, sid).Samples;
+                return Generate(tts, text, speed, sid);
             }
             finally { if (shared) EspeakVoice.Exit(); }
         }
+    }
+
+    /// <summary>One reading; the native buffer it was made in is freed at once, not when the collector gets to it.</summary>
+    private static float[] Generate(OfflineTts tts, string text, float speed, int sid)
+    {
+        var audio = tts.Generate(text, speed, sid);
+        try { return audio.Samples; }
+        finally { audio.Dispose(); }
     }
 
     /// <summary>The model read with <paramref name="noise"/>, loaded the first time; null where it would not load.</summary>

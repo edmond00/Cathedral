@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-
-namespace Cathedral.Game.Narrative.Items;
+﻿namespace Cathedral.Game.Narrative.Items;
 
 /// <summary>A flake of bark from a tree trunk. Shared by apple tree and pine tree.</summary>
 public sealed class Bark : Item

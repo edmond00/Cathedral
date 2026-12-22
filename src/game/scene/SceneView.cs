@@ -79,7 +79,7 @@ public class VerbAction : Cathedral.Game.Narrative.NarrativeAnchor
 }
 
 /// <summary>
-/// The "frontend view" produced by <see cref="Scene.View(PoV)"/>.
+/// The "frontend view" produced by <see cref="Scene.View(PoV, PartyMember?)"/>.
 /// Contains only the elements and verbs relevant to the current PoV,
 /// in a format the LLM pipeline and UI can consume.
 /// </summary>

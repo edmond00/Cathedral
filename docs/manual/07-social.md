@@ -75,7 +75,7 @@ The pool rolled at the resolution is the sum of four parts, kept between 1 and 1
 | Part | Dice |
 |---|---|
 | Affinity | the level's bonus dice (§1) |
-| Eloquence | the summed levels of the modi mentis behind every reply chosen along the branch |
+| Eloquence | the summed usable levels ([Chapter II §3](02-memory.md#3-level-and-maximum-level)) of the modi mentis behind every reply chosen along the branch |
 | Attire | 1 die per worn garment that flatters this person's social standing, up to 6 |
 | Countenance | the visage score ÷ 5, rounded down |
 

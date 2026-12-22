@@ -18,7 +18,7 @@ namespace Cathedral.Fight;
 /// <summary>
 /// Base for buffs that last until the end of the turn they were taken on.
 /// <para>
-/// Expiring in <see cref="OnTurnEnd"/> rather than <see cref="OnTurnStart"/> is the whole point:
+/// Expiring in <see cref="FightStatusEffect.OnTurnEnd"/> rather than <see cref="FightStatusEffect.OnTurnStart"/> is the whole point:
 /// the start-of-turn pass only comes round again after every other fighter has acted, which would
 /// silently stretch every "this turn" buff to a full round.
 /// </para>
@@ -33,10 +33,10 @@ public abstract class TurnScopedBuffEffect : FightStatusEffect
 /// on somebody <em>else's</em> turn — anything defensive.
 ///
 /// <para>
-/// The distinction is not pedantry. A guard expiring at <see cref="OnTurnEnd"/> is gone before the
+/// The distinction is not pedantry. A guard expiring at <see cref="FightStatusEffect.OnTurnEnd"/> is gone before the
 /// first enemy swings, which makes it literally unusable: you brace, your turn ends because bracing
 /// cost your last Cinetic Point, and the brace evaporates. These expire at the owner's next
-/// <see cref="OnTurnStart"/> instead — one full round, which is exactly the window in which blows
+/// <see cref="FightStatusEffect.OnTurnStart"/> instead — one full round, which is exactly the window in which blows
 /// arrive.
 /// </para>
 /// </summary>

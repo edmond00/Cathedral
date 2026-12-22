@@ -276,7 +276,6 @@ public abstract class NamedNpcArchetype : NpcArchetype
 
         return new NpcEntity(
             npcId, stableId, combatant, this,
-            DefaultPersistent,
             text,
             canSpeak:              CanSpeak,
             affinityTable:         affinityTable,

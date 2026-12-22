@@ -44,7 +44,7 @@ public sealed class Land
     public bool UnderTrees;
     bool _coverWall;
     public (float x, float y, float r, Sky.Daylight light) Sun = (-100, -100, 1, Sky.Daylight.Veil);
-    /// <summary>Whether the sky shows its jellyfish at this hour (<see cref="Sky.Jellyfish"/>).</summary>
+    /// <summary>Whether the sky shows its jellyfish at this hour (<see cref="Sky.JellyPlan"/>).</summary>
     public bool Jelly;
     public readonly List<string> Notes = new();
 
@@ -1087,7 +1087,7 @@ public sealed class Land
     }
 
     /// <summary>A fence running from (xa, da) to (xb, db): posts and rails.</summary>
-    public void Fence(float xa, float da, float xb, float db, int posts = 8, float height = 2.2f, bool rails = true, char post = '|')
+    public void Fence(float xa, float da, float xb, float db, int posts = 8, float height = 2.2f, bool rails = true)
     {
         Pre();
         byte rail = M($"rail{C.Mats.Count}", new[] { "." }, Edge.Linear, 9);

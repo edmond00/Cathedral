@@ -165,7 +165,7 @@ public sealed class BellicMenuRenderer
                 row++;
             }
             if (s.Note != null)
-                foreach (var line in Wrap(s.Note, ColW - 4))
+                foreach (var line in Fit(s.Note, ColW - 4))
                     _terminal.Text(x + 2, row++, line, NoteColor, Bg);
         }
         return row;
@@ -286,7 +286,7 @@ public sealed class BellicMenuRenderer
                 BellicProfile.Tone.Learn  => LearnColor,
                 _                         => LabelColor,
             };
-            foreach (var line in text.Length == 0 ? new[] { "" } : Wrap(text, DetailW))
+            foreach (var line in text.Length == 0 ? new[] { "" } : Fit(text, DetailW))
             {
                 if (y > DetailBottom) return;
                 if (bg != Bg) Band(LeftX, y, DetailW + 1, bg);
@@ -313,22 +313,10 @@ public sealed class BellicMenuRenderer
         return null;
     }
 
+    /// <summary>A line that fits is kept verbatim: the breakdown terms are padded into columns.</summary>
+    private static IEnumerable<string> Fit(string text, int width)
+        => text.Length <= width ? new[] { text } : TextWrap.Words(text, width);
+
     private static string Clip(string s, int w) => w <= 0 ? "" : s.Length <= w ? s : s[..Math.Max(0, w - 1)] + "…";
 
-    private static IEnumerable<string> Wrap(string text, int width)
-    {
-        // A line that fits is kept verbatim: the breakdown terms are padded into columns.
-        if (text.Length <= width) { yield return text; yield break; }
-        var line = "";
-        foreach (var word in text.Split(' '))
-        {
-            if (line.Length > 0 && line.Length + 1 + word.Length > width)
-            {
-                yield return line;
-                line = "";
-            }
-            line = line.Length == 0 ? word : line + " " + word;
-        }
-        if (line.Length > 0) yield return line;
-    }
 }

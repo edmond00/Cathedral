@@ -185,7 +185,7 @@ public partial class NarrativeController
             SpendPoint();
             if (DebugMode.IsActive)
                 DebugMode.PromptActionStrategy(action.ActionText,
-                    $"{action.PreselectedOutcome.GetType().Name} → {action.PreselectedOutcome.DisplayName}");
+                    $"{action.PreselectedOutcome?.GetType().Name} → {action.PreselectedOutcome?.DisplayName}");
 
             // === The coded rules: fast, deterministic, absolute ===
             var ruleCtx = BuildActionRuleContext(action, _pov.Where);
@@ -207,7 +207,7 @@ public partial class NarrativeController
                 _previewSession.Reset();
                 var part = refusalMind != null ? _previewSession.BeginPart(refusalMind) : null;
                 string text = refusalMind == null ? "" : await _actionExecutor.OutcomeNarrator.NarrateRefusalAsync(
-                    action, refusalMind, ruleResult.ErrorMessage ?? "", _active, CancellationToken.None,
+                    action, refusalMind, ruleResult.ErrorMessage ?? "", CancellationToken.None,
                     preview: part?.Sink, neededTool: ruleResult.NeededTool);
                 if (string.IsNullOrWhiteSpace(text)) text = RawRefusal(action, ruleResult);
 
@@ -414,7 +414,7 @@ public partial class NarrativeController
 
     /// <summary>
     /// Asks which period a successful wait lasts until, then plays the passage to it; the outcome is
-    /// narrated once the player presses Continue. The choice is <see cref="Scene.WaitUntil"/>, which
+    /// narrated once the player presses Continue. The choice is <c>Scene.WaitUntil</c>, which
     /// <see cref="SitAndWaitVerb"/> reads for its time shift.
     /// </summary>
     private void AskWaitUntil(ThoughtNode act, ActionEvaluationResult eval)
@@ -585,7 +585,7 @@ public partial class NarrativeController
             var chip = emotion.ToOutcome();
             part.AttachCommit(() =>
             {
-                chip.ApplyTo(OutcomeContext.For(_active, _scene, _pov));
+                chip.ApplyTo(OutcomeContext.For(_active, _scene, _pov, _protagonist));
                 var block = new NarrationBlock(NarrationBlockType.Emotion, emotion.ModusMentis, text, Actions: null,
                                                OutcomeReports: new List<Outcome> { chip });
                 Chronicle(block);
@@ -640,8 +640,8 @@ public partial class NarrativeController
     /// <summary>
     /// Applies a resolved act: the chain's practice, the outcome's reports, the outcome node, the
     /// hour and the walk the act moved, and whatever it set going — a fight, a conversation, a
-    /// crafting menu, the next memory. <paramref name="deferredCommit"/> also settles what only the
-    /// rolled path produced, the speculative branch's narration history.
+    /// crafting menu, the next memory. Also settles what only the rolled path
+    /// produced, the speculative branch's narration history.
     /// </summary>
     private void CommitOutcomeResult(ThoughtNode actNode, ActionExecutionResult result)
     {
@@ -670,13 +670,13 @@ public partial class NarrativeController
         // The recorder sees a successful verb before its reports apply: a gathering routine is
         // learned off the source while the item is still on it, from where the member stood to take it.
         if (result.Succeeded && action != null && result.ActualOutcome is VerbAction)
-            _recorder?.OnVerbSucceeded(action, _scene, _pov);
+            _recorder?.OnVerbSucceeded(action, _pov);
 
         // Where and when the member was before the reports apply: an act may move either.
         var areaBefore   = _pov.Where;
         var periodBefore = _pov.When;
         foreach (var report in reports)
-            report.ApplyTo(OutcomeContext.For(_active, _scene, _pov));
+            report.ApplyTo(OutcomeContext.For(_active, _scene, _pov, _protagonist));
 
         // The two failure penalties the scene cannot carry out itself, because what they change is
         // the narration's: the noetic pool, and whether the visit goes on.
@@ -948,7 +948,7 @@ public partial class NarrativeController
             {
                 var actPart = _previewSession.BeginAccumulatingPart(actionMind);
                 string worded = await _thinkingExecutor.ExecuteItemReformulationAsync(
-                    action, item, node, _protagonist, _worldContext, preview: actPart.NextSegment())
+                    action, item, preview: actPart.NextSegment())
                     ?? "";
                 if (string.IsNullOrWhiteSpace(worded)) worded = $"{action.DisplayText} with {item.WithArticle()}";
                 var withTool = CombinedAct(action, item, worded);
@@ -965,11 +965,11 @@ public partial class NarrativeController
             // Both the reasoning and the reworded act stream into one preview box.
             var part = _previewSession.BeginAccumulatingPart(actionMind);
             string reasoning = await _thinkingExecutor.ExecuteItemReasoningAsync(
-                action, item, node, _protagonist, _worldContext, preview: part.NextSegment())
+                action, item, preview: part.NextSegment())
                 ?? "";
             if (string.IsNullOrWhiteSpace(reasoning)) reasoning = $"I could use {item.WithArticle()} to help with this.";
             string reworded = await _thinkingExecutor.ExecuteItemReformulationAsync(
-                action, item, node, _protagonist, _worldContext, preview: part.NextSegment())
+                action, item, preview: part.NextSegment())
                 ?? "";
             if (string.IsNullOrWhiteSpace(reworded)) reworded = action.DisplayText;
 

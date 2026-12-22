@@ -62,7 +62,6 @@ public class DiceRollComponent
     public string  DifficultyVerb   { get; private set; } = "to hit";
     public string? PrimaryLabel     { get; private set; }
     public string? SecondaryLabel   { get; private set; }
-    public Vector4? AccentColor     { get; private set; }
 
     /// <summary>
     /// Fires every time at least one die visibly changes face during the rolling animation.
@@ -167,8 +166,7 @@ public class DiceRollComponent
     /// <summary>Begin a new single-dice animation (learning, narrative check).</summary>
     public void Start(int numberOfDice, int difficulty,
                        string? subtitle = null,
-                       string difficultyVerb = "to hit",
-                       Vector4? accentColor = null)
+                       string difficultyVerb = "to hit")
     {
         NumberOfDice          = Math.Max(1, numberOfDice);
         SecondaryNumberOfDice = 0;
@@ -185,7 +183,6 @@ public class DiceRollComponent
         DifficultyVerb        = difficultyVerb;
         PrimaryLabel          = null;
         SecondaryLabel        = null;
-        AccentColor           = accentColor;
 
         ResetHumorState();
         InitArrays(NumberOfDice, out _primaryFrames, out _primaryFaces, out _primaryCounters, out _primaryWaits);
@@ -203,7 +200,6 @@ public class DiceRollComponent
     public void StartDual(int primaryDice, int secondaryDice,
                            string primaryLabel, string secondaryLabel,
                            string? subtitle = null,
-                           Vector4? accentColor = null,
                            bool primaryWinsTies = false)
     {
         NumberOfDice          = Math.Max(0, primaryDice);
@@ -222,7 +218,6 @@ public class DiceRollComponent
         DifficultyVerb        = "to hit";
         PrimaryLabel          = primaryLabel;
         SecondaryLabel        = secondaryLabel;
-        AccentColor           = accentColor;
 
         ResetHumorState();
         InitArrays(NumberOfDice,          out _primaryFrames,    out _primaryFaces,    out _primaryCounters,    out _primaryWaits);
@@ -402,7 +397,7 @@ public class DiceRollComponent
         int diffY = centerY - 8;
         if (IsDual)
         {
-            string tieWinner = PrimaryWinsTies ? PrimaryLabel : SecondaryLabel;
+            string? tieWinner = PrimaryWinsTies ? PrimaryLabel : SecondaryLabel;
             string vsLine = $"{PrimaryLabel} vs {SecondaryLabel}  (more sixes wins, tie: {tieWinner})";
             terminal.Text(centerX - vsLine.Length / 2, diffY, vsLine, diffLineCol, Config.Colors.Black);
         }

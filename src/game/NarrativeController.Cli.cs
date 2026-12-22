@@ -596,7 +596,7 @@ public partial class NarrativeController
 
     /// <summary>
     /// Whether the preview box is up, its title, its text, and whether it is complete: written by the
-    /// model and shown whole, CONTINUE offered (<see cref="PreviewSnapshot.Ready"/>). Under plain
+    /// model and shown whole, CONTINUE offered (<c>PreviewSnapshot.Ready</c>). Under plain
     /// <c>--cli</c> that is the model's own completeness; under <c>--record</c> it waits for the
     /// picture and the text to be shown, as a player would.
     /// </summary>

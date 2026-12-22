@@ -223,7 +223,7 @@ public static class EdificeFactory
             foreach (var (room, role) in roomsAt[l])
             {
                 if (role is EdificeRoom.Dormitory or EdificeRoom.Cell) continue;
-                if (spec.Furnish?.Invoke(role, room, rng) != true) EdificeRooms.Populate(role, room, mat, rng);
+                if (spec.Furnish?.Invoke(role, room, rng) != true) EdificeRooms.Populate(role, room, rng);
             }
         foreach (var (room, count) in sleepRooms)
         {
@@ -232,9 +232,9 @@ public static class EdificeFactory
         }
         foreach (var (l, passage) in passages)
             if (spec.Furnish?.Invoke(l == 0 ? EdificeRoom.Entrance : EdificeRoom.Corridor, passage, rng) != true)
-                EdificeRooms.Populate(l == 0 ? EdificeRoom.Entrance : EdificeRoom.Corridor, passage, mat, rng);
+                EdificeRooms.Populate(l == 0 ? EdificeRoom.Entrance : EdificeRoom.Corridor, passage, rng);
         if (spec.Furnish?.Invoke(EdificeRoom.Battlements, battlements, rng) != true)
-            EdificeRooms.Populate(EdificeRoom.Battlements, battlements, mat, rng);
+            EdificeRooms.Populate(EdificeRoom.Battlements, battlements, rng);
 
         // ── Privacy ───────────────────────────────────────────────────────────
         // The passages are the building's own street, open while its great door is; the rooms off them

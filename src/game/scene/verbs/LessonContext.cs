@@ -81,14 +81,12 @@ public sealed record LessonContext(
     /// <summary>The thing being acted on is a person rather than an object or a beast.</summary>
     public bool TargetIsPerson => Target is SceneNpc { Entity: NpcEntity };
 
-    /// <summary>
-    /// There is deliberately no name-matching helper here any more. Every lesson condition names a
-    /// <b>type</b> — a <c>PointOfInterest</c> kind or an <c>Area</c> kind — so a condition about
-    /// content that does not exist fails to compile rather than matching nothing in silence.
-    ///
-    /// <para>The string version (<c>Named("withy")</c>) shipped six unreachable modi mentis and made
-    /// half the lesson conditions in the game point at furniture that had never been built. It also
-    /// went wrong in the other direction, since it matched substrings: "cross" found "Crossing" and
-    /// "barrow" found "narrow". If a condition wants a kind the world lacks, build the kind.</para>
-    /// </summary>
+    // There is deliberately no name-matching helper here any more. Every lesson condition names a
+    // type — a PointOfInterest kind or an Area kind — so a condition about
+    // content that does not exist fails to compile rather than matching nothing in silence.
+    //
+    // The string version (Named("withy")) shipped six unreachable modi mentis and made
+    // half the lesson conditions in the game point at furniture that had never been built. It also
+    // went wrong in the other direction, since it matched substrings: "cross" found "Crossing" and
+    // "barrow" found "narrow". If a condition wants a kind the world lacks, build the kind.
 }

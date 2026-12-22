@@ -45,7 +45,7 @@ static class Kit
     }
 
     /// <summary>A stiff standing collar, open at the throat, its edge in metal.</summary>
-    public static IEnumerable<Prop> HighCollar(Bust b, float h, bool goldEdge)
+    public static IEnumerable<Prop> HighCollar(float h, bool goldEdge)
     {
         const float ax = 0.66f, az = 0.62f, zc = -0.24f;
         float Top(Vector3 q) => -1.62f + h - 0.3f * Clamp((q.Z - zc) / az, 0, 1);
@@ -424,7 +424,7 @@ static class Kit
     }
 
     /// <summary>A torc: a thick twisted ring round the neck, open at the throat with two knobs.</summary>
-    public static Prop Torc(Bust b) => Piece("torc", Mat.Metal, V(0, -1.62f, -0.25f), 1.0f, q =>
+    public static Prop Torc() => Piece("torc", Mat.Metal, V(0, -1.62f, -0.25f), 1.0f, q =>
     {
         float zc = q.Z + 0.25f, a = MathF.Atan2(q.X, zc);
         float e = MathF.Sqrt(Sq(q.X / 0.6f) + Sq(zc / 0.62f)), rad = (e - 1) * 0.6f;

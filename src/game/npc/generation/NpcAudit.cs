@@ -206,7 +206,7 @@ public static class NpcAudit
                 var first  = archetype.Spawn(new Random(i));
                 var second = archetype.Spawn(new Random(i));
 
-                string difference = FirstDifference(first, second);
+                string? difference = FirstDifference(first, second);
                 if (difference != null)
                 {
                     repeatable = false;
@@ -296,7 +296,7 @@ public static class NpcAudit
                 var first  = archetype.Spawn(new Random(i));
                 var second = archetype.Spawn(new Random(i));
 
-                string difference = FirstDifference(first, second);
+                string? difference = FirstDifference(first, second);
                 if (difference != null)
                 {
                     repeatable = false;

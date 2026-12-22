@@ -23,8 +23,6 @@ public sealed class EmotionOutcome : Outcome
     /// <summary>The organ whose queue an emotion lands in. Emotions are a mind state, so: the spleen.</summary>
     public const string TargetOrganId = "spleen";
 
-    /// <summary>The modus mentis that felt it — the persona the narration was written in.</summary>
-    public ModusMentis Source { get; }
 
     /// <summary>A representative instance, for the chip and for <see cref="BodyHumor.FeelsLike"/>.</summary>
     public BodyHumor Humor { get; }
@@ -34,10 +32,9 @@ public sealed class EmotionOutcome : Outcome
 
     private readonly System.Func<BodyHumor> _factory;
 
-    public EmotionOutcome(ModusMentis source, System.Func<BodyHumor> humorFactory, int count)
+    public EmotionOutcome(System.Func<BodyHumor> humorFactory, int count)
         : base(Chip(humorFactory(), count), SeverityFor(humorFactory()), verbatim: string.Empty)
     {
-        Source   = source;
         _factory = humorFactory;
         Humor    = humorFactory();
         Count    = count;

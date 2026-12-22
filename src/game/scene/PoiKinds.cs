@@ -679,7 +679,7 @@ public class PegPointOfInterest : PointOfInterest
 public class GravePointOfInterest : DiggableGroundPointOfInterest
 {
     /// <summary>The lemma this kind answers to. Derived from the class name and fixed here.</summary>
-    public new const string Lemma = "grave";
+    public const string Lemma = "grave";
 
     public GravePointOfInterest(string displayName, List<string> descriptions,
                                 List<ItemElement>? items = null, string[]? moods = null)
@@ -961,7 +961,7 @@ public class MossPointOfInterest : DiggableGroundPointOfInterest
     public const string Lemma = "moss";
 
     public MossPointOfInterest(string displayName, List<string> descriptions, List<ItemElement>? items = null,
-                               string[]? moods = null, bool isNatural = true)
+                               string[]? moods = null)
         : base(displayName, Lemma, descriptions, items, moods) { }
 }
 

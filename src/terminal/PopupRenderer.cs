@@ -49,17 +49,15 @@ namespace Cathedral.Terminal
             set { if (_liftCells != value) { _liftCells = value; _instanceBufferDirty = true; } }
         }
         private float _liftCells;
-        private readonly int _cellPixelSize;
         private readonly int _mainTerminalWidth;
         private readonly int _mainTerminalHeight;
         private (int minX, int minY, int maxX, int maxY)? _visualBounds;
         private bool _disposed;
 
-        public PopupRenderer(TerminalView view, GlyphAtlas atlas, int cellPixelSize, int mainTerminalWidth, int mainTerminalHeight)
+        public PopupRenderer(TerminalView view, GlyphAtlas atlas, int mainTerminalWidth, int mainTerminalHeight)
         {
             _view = view ?? throw new ArgumentNullException(nameof(view));
             _atlas = atlas ?? throw new ArgumentNullException(nameof(atlas));
-            _cellPixelSize = cellPixelSize;
             _mainTerminalWidth = mainTerminalWidth;
             _mainTerminalHeight = mainTerminalHeight;
             
