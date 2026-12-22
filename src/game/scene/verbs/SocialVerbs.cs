@@ -302,7 +302,7 @@ public class PickpocketVerb : Verb
         {
             var pocket = named.PocketItems;
             if (pocket.Count > 0)
-                reports.Add(new ItemGrantOutcome(pocket[System.Math.Abs(npc.NpcId.GetHashCode()) % pocket.Count]()));
+                reports.Add(new ItemGrantOutcome(pocket[(int)(h % (uint)pocket.Count)]()));
         }
 
         return reports;

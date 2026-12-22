@@ -500,10 +500,9 @@ public sealed class InventoryMenuRenderer
              || _moveDestHits.Exists(h => h.Row == y)))
             return true;
 
-        _selectedAnchor  = null;
-        _selectedItemIdx = -1;
-        _selectedContentPath.Clear();
-        return true;
+        bool hadSelection = _selectedAnchor.HasValue;
+        ClearItemSelection();
+        return hadSelection;
     }
 
     /// <summary>
@@ -661,7 +660,7 @@ public sealed class InventoryMenuRenderer
             && sticky != _dragSourceContainer)
             target = sticky;
 
-        if (target != null && target != _dragItem && target.TryAdd(_dragItem))
+        if (target != null && !IsInside(target, _dragItem) && target.TryAdd(_dragItem))
         {
             RemoveDragItemFromSource();
             // Update selection to show the target container — but only when
@@ -785,6 +784,10 @@ public sealed class InventoryMenuRenderer
     /// <summary>Whether <paramref name="inner"/> lies somewhere inside <paramref name="outer"/>.</summary>
     private static bool Holds(Item outer, Item inner) =>
         outer is IContainer c && c.Contents.Any(i => ReferenceEquals(i, inner) || Holds(i, inner));
+
+    /// <summary>Whether <paramref name="container"/> is <paramref name="item"/> or lies somewhere inside it.</summary>
+    private static bool IsInside(IContainer container, Item item) =>
+        ReferenceEquals(container, item) || (container is Item c && Holds(item, c));
 
     /// <summary>
     /// Selects a carried item by display name so <c>--cli</c> can inspect the info panel, which is
@@ -1319,7 +1322,14 @@ public sealed class InventoryMenuRenderer
 
     private void RenderRightPanel(PartyMember member)
     {
-        _backRow = -1;
+        // Whatever this frame does not draw cannot be clicked.
+        _backRow           = -1;
+        _consumeButtonRow  = -1;
+        _throwButtonRow    = -1;
+        _moveButtonRow     = -1;
+        _moveButtonEnabled = false;
+        _moveDestHits.Clear();
+
         if (!_selectedAnchor.HasValue)
         {
             DrawInfoHint();
@@ -1554,9 +1564,7 @@ public sealed class InventoryMenuRenderer
     /// availability half of that check is irrelevant here, since the weapon in hand *is* the medium.
     /// </summary>
     private bool MemberKnowsSkill(Cathedral.Fight.FightingSkill skill) =>
-        _member != null && _member.LearnedModiMentis.Any(m =>
-            m.ModusMentisId == skill.RequiredModusMentisId ||
-            skill.SecondaryModusMentisIds.Contains(m.ModusMentisId));
+        _member != null && skill.IsKnownBy(_member);
 
     private int DrawItemInfo(Item item, int startRow, bool showBack)
     {
@@ -1694,11 +1702,6 @@ public sealed class InventoryMenuRenderer
         }
 
         // ── Throw-away / move-to buttons (available for every item) ─────
-        _throwButtonRow    = -1;
-        _moveButtonRow     = -1;
-        _moveButtonEnabled = false;
-        _moveDestHits.Clear();
-
         var loc = ResolveDisplayedItemLocation();
         if (_member != null && loc.HasValue && ReferenceEquals(loc.Value.item, item))
         {
@@ -1816,7 +1819,7 @@ public sealed class InventoryMenuRenderer
 
         bool canDrop = _dragItem != null && container.CanContain(_dragItem)
                        && _dragItem.SlotCount <= container.AvailableSlots
-                       && container != _dragItem;
+                       && !IsInside(container, _dragItem);
 
         int usedPreview = container.UsedSlots + (_dragItem != null && canDrop ? _dragItem.SlotCount : 0);
         DrawSep(y); y += 2;

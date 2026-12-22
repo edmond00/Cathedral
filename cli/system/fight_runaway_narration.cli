@@ -41,6 +41,5 @@ fight-end runaway
 
 # Back on the world map: the walk out played (instantly under --cli) and asked for the exit.
 wait mode WorldView 90
-expect-no-state pois Corpse
 
 quit

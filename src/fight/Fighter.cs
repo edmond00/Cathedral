@@ -180,13 +180,6 @@ public class Fighter
         }
     }
 
-    /// <summary>Parameterless overload for contexts without state/rng (legacy / init).</summary>
-    public void StartTurn()
-    {
-        CurrentCineticPoints = Math.Max(1, MaxCineticPoints);
-        HasActedThisTurn     = false;
-    }
-
     // ── Skill access ──────────────────────────────────────────────
     /// <summary>
     /// All fighting skills this fighter can currently use: they know it, the medium is available,
@@ -194,9 +187,13 @@ public class Fighter
     /// the window after a blow has been turned aside.
     /// </summary>
     public IEnumerable<FightingSkill> GetUnlockedSkills(FightingSkillRegistry registry) =>
-        registry.GetAll().Where(s => s.IsUnlocked(this)
-                                  && CurrentCineticPoints >= s.CineticPointsCost
-                                  && (!s.RequiresSuccessfulDefense || HasDefendedMeleeSinceOwnTurn));
+        registry.GetAll().Where(CanUse);
+
+    /// <summary>Whether <paramref name="skill"/> is one of <see cref="GetUnlockedSkills"/>.</summary>
+    public bool CanUse(FightingSkill skill) =>
+        skill.IsUnlocked(this)
+        && CurrentCineticPoints >= skill.CineticPointsCost
+        && (!skill.RequiresSuccessfulDefense || HasDefendedMeleeSinceOwnTurn);
 
     /// <summary>
     /// Fighting skills this fighter knows and has a limb for but cannot use right now — drawn greyed
@@ -243,9 +240,7 @@ public class Fighter
                 if (skill == null) continue;
                 if (CurrentCineticPoints < skill.CineticPointsCost) continue;
                 if (Member.IsModusMentisRejected(skill.RequiredModusMentisId)) continue; // ALWAYS REJECT
-                if (Member.LearnedModiMentis.Any(m =>
-                    m.ModusMentisId == skill.RequiredModusMentisId ||
-                    skill.SecondaryModusMentisIds.Contains(m.ModusMentisId)))
+                if (skill.IsKnownBy(Member))
                     continue; // at least one unlocking MM already known
                 if (seenOrganSkillIds.Add(skill.SkillId))
                     organLearnables.Add(skill);
@@ -266,9 +261,7 @@ public class Fighter
                 if (skill == null) continue;
                 if (CurrentCineticPoints < skill.CineticPointsCost) continue;
                 if (Member.IsModusMentisRejected(skill.RequiredModusMentisId)) continue; // ALWAYS REJECT
-                if (Member.LearnedModiMentis.Any(m =>
-                    m.ModusMentisId == skill.RequiredModusMentisId ||
-                    skill.SecondaryModusMentisIds.Contains(m.ModusMentisId)))
+                if (skill.IsKnownBy(Member))
                     continue;
                 if (seenBodyPartSkillIds.Add(skill.SkillId))
                     bodyPartLearnables.Add(skill);
@@ -292,9 +285,7 @@ public class Fighter
                 var skill = registry.GetById(skillId);
                 if (skill == null) continue;
                 if (Member.IsModusMentisRejected(skill.RequiredModusMentisId)) continue; // ALWAYS REJECT
-                if (Member.LearnedModiMentis.Any(m =>
-                    m.ModusMentisId == skill.RequiredModusMentisId ||
-                    skill.SecondaryModusMentisIds.Contains(m.ModusMentisId))) continue;
+                if (skill.IsKnownBy(Member)) continue;
                 if (CurrentCineticPoints < skill.CineticPointsCost) continue;
                 weaponLearnables.Add(skill);
                 break;

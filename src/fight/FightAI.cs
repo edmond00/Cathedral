@@ -63,8 +63,7 @@ public static class FightAI
         // ── Attack candidates ──────────────────────────────────────────
         foreach (var skill in registry.GetAttackSkills())
         {
-            if (!skill.IsUnlocked(ai)) continue;
-            if (ai.CurrentCineticPoints < skill.CineticPointsCost) continue;
+            if (!ai.CanUse(skill)) continue;
             string mediumKey = DefaultMediumKey(skill);
             if (state.IsActionUsed(ai, mediumKey, skill.SkillId)) continue;
 
@@ -92,8 +91,7 @@ public static class FightAI
         double incomingThreat = EstimateIncomingThreat(ai, partyFighters, state);
         foreach (var skill in registry.GetDefensiveSkills())
         {
-            if (!skill.IsUnlocked(ai)) continue;
-            if (ai.CurrentCineticPoints < skill.CineticPointsCost) continue;
+            if (!ai.CanUse(skill)) continue;
             string mediumKey = DefaultMediumKey(skill);
             if (state.IsActionUsed(ai, mediumKey, skill.SkillId)) continue;
 
@@ -106,8 +104,7 @@ public static class FightAI
         // ── Utility / viscera candidates (self-target) ─────────────────
         foreach (var skill in registry.GetUtilitySkills())
         {
-            if (!skill.IsUnlocked(ai)) continue;
-            if (ai.CurrentCineticPoints < skill.CineticPointsCost) continue;
+            if (!ai.CanUse(skill)) continue;
             string mediumKey = DefaultMediumKey(skill);
             if (state.IsActionUsed(ai, mediumKey, skill.SkillId)) continue;
 
@@ -385,16 +382,7 @@ public static class FightAI
         if (stopAt == 0) yield break;
 
         double budget = ai.CurrentCineticPoints * ai.EffectiveMoveSpeed;
-        double accCost = 0;
-        int px = ai.X, py = ai.Y;
-        int affordable = 0;
-        for (int i = 0; i < stopAt; i++)
-        {
-            double step = (fullPath[i].X != px && fullPath[i].Y != py) ? 1.5 : 1.0;
-            if (accCost + step > budget + 1e-9) break;
-            accCost += step; affordable++;
-            px = fullPath[i].X; py = fullPath[i].Y;
-        }
+        int affordable = Math.Min(stopAt, FightResolver.AffordableSteps(state.Area, ai.X, ai.Y, fullPath, budget));
         if (affordable == 0) yield break;
 
         // Sample a few path prefixes so the planner can choose between "rush in" and

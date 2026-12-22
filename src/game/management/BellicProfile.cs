@@ -227,10 +227,8 @@ public sealed class BellicProfile
         }
     }
 
-    /// <summary>Known through its primary or any secondary modus mentis — <c>FightingSkill</c>'s own test.</summary>
-    public bool Knows(FightingSkill skill) =>
-        Member.LearnedModiMentis.Any(m => m.ModusMentisId == skill.RequiredModusMentisId
-                                       || skill.SecondaryModusMentisIds.Contains(m.ModusMentisId));
+    /// <summary>Known through its primary or any secondary modus mentis.</summary>
+    public bool Knows(FightingSkill skill) => skill.IsKnownBy(Member);
 
     /// <summary>The medium a skill rolls through under this group — the fight resolves it the same way per tab.</summary>
     public static FightingMedium? ActiveMedium(FightingSkill skill, Group g) =>

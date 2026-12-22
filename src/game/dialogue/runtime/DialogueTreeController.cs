@@ -631,7 +631,7 @@ public class DialogueTreeController
                 Text: "",
                 Actions: null,
                 DialogueOptions: options
-                    .Select(o => new DialogueOptionItem(o.Skill.DisplayName, o.Skill.Level, o.ReplicaText))
+                    .Select(o => new DialogueOptionItem(o.Skill.DisplayName, DiceOf(o.Skill), o.ReplicaText))
                     .ToList());
             Append(_optionsBlock);
         }
@@ -666,6 +666,9 @@ public class DialogueTreeController
         _state.IsLoadingOptions = false;
     }
 
+    /// <summary>The dice a modus mentis lends: its usable level, capped by what wounds leave of its organs.</summary>
+    private int DiceOf(ModusMentis skill) => Math.Max(0, _protagonist.GetEffectiveModusMentisLevel(skill));
+
     // ── Phase: player selects a reply ─────────────────────────────────────────
 
     private void OnOptionSelected(int index)
@@ -682,7 +685,7 @@ public class DialogueTreeController
         Record.Said(option.ReplicaText);
 
         // This reply's Modus Mentis contributes its level to the branch dice pool.
-        _accumulatedDice += option.Skill.Level;
+        _accumulatedDice += DiceOf(option.Skill);
         _chosenMMs.Add(option.Skill);
         _state.Options.Clear();
 

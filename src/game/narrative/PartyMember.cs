@@ -996,22 +996,23 @@ public abstract class PartyMember
         string Label, int Contribution, List<WoundInstance> Wounds);
 
     /// <summary>
-    /// Wounds bearing on one organ or body-region id, matched exactly as
-    /// <see cref="DerivedStat.GetEffectiveScore"/> matches them, so the wounds named to the player
+    /// Wounds bearing on one organ or body-region id, its organs and their parts included, as
+    /// <see cref="DerivedStat.GetEffectiveScore"/> sums them, so the wounds named to the player
     /// are the wounds that caused the penalty.
     /// </summary>
     private List<WoundInstance> GetWoundsForSource(string id)
     {
-        var organ = GetOrganById(id);
-        if (organ != null)
-        {
-            string bodyPartId = _bodyParts.FirstOrDefault(bp => bp.Organs.Any(o => o.Id == id))?.Id ?? "";
-            return Wounds.Where(w => w.AffectsOrgan(id, bodyPartId)
-                                  && w.Handicap != WoundHandicap.Low).ToList();
-        }
-        return GetBodyPartById(id) != null
-            ? Wounds.Where(w => w.AffectsBodyPart(id) && w.Handicap != WoundHandicap.Low).ToList()
-            : new List<WoundInstance>();
+        bool Bears(WoundInstance w) =>
+            w.Handicap != WoundHandicap.Low
+            && _bodyParts.Any(bp => bp.Id == id
+                ? w.AffectsBodyPart(id) || bp.Organs.Any(o => OnOrgan(w, o, id))
+                : bp.Organs.Any(o => o.Id == id && OnOrgan(w, o, bp.Id)));
+
+        static bool OnOrgan(WoundInstance w, Organ organ, string bodyPartId) =>
+            w.AffectsOrgan(organ.Id, bodyPartId)
+            || organ.Parts.Any(p => w.AffectsOrganPart(p.Id, organ.Id, bodyPartId));
+
+        return Wounds.Where(Bears).ToList();
     }
 
     /// <summary>Max-level contribution of a single organ or body-region id (0 if none/absent).</summary>

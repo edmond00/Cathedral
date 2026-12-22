@@ -20,8 +20,8 @@ namespace Cathedral.Glyph.Microworld
         // Track vertices that need water animation (sea and ocean biomes without locations)
         private readonly HashSet<int> waterVertices = new HashSet<int>();
         
-        // Random generator for water animation (purely cosmetic — intentionally unseeded)
-        private readonly Random animationRandom = new Random();
+        // Random generator for water animation (purely cosmetic)
+        private readonly Random animationRandom = GameRng.Stream("water-animation");
 
         // Master-seed-derived offset added to every Perlin sample position, so a
         // different seed shifts the sampled noise field and yields a different world.
@@ -37,6 +37,7 @@ namespace Cathedral.Glyph.Microworld
         // Protagonist system
         private int _protagonistVertex = -1;
         private VertexWorldData? _originalProtagonistData;
+        private readonly Cathedral.Pathfinding.AStar _hoverAStar = new();
         private Cathedral.Pathfinding.Path? _currentPath;
         private Cathedral.Pathfinding.Path? _hoveredPath;
         private int _hoveredVertex = -1;
@@ -58,7 +59,8 @@ namespace Cathedral.Glyph.Microworld
         // Externally-controlled travel mode: when true, clicks do not auto-start
         // movement (the controller handles waypoint queuing and triggers movement
         // explicitly via BeginTravelAlongPath).
-        private bool _externalTravelControl;
+        /// <summary>The cell wearing the "forbidden" mark, or -1 — see <see cref="FlashForbiddenCell"/>.</summary>
+        private int _flashedVertex = -1;
 
         // Committed (post-waypoint) path drawn on top of the world while the player is
         // still planning. Stored as vertex ids; rendering uses these to know which
@@ -250,13 +252,6 @@ namespace Cathedral.Glyph.Microworld
         /// process per-frame humor consumption before allowing the next vertex step.
         /// </summary>
         public bool MovementPaused { get; set; } = false;
-
-        /// <summary>
-        /// When enabled, the interface stops auto-starting movement on world clicks.
-        /// The owning controller becomes responsible for queuing waypoints and calling
-        /// <see cref="BeginTravelAlongPath"/> once the player commits to a route.
-        /// </summary>
-        public void SetExternalTravelControl(bool enabled) => _externalTravelControl = enabled;
 
         /// <summary>
         /// True once a world has been generated into this interface.
@@ -605,7 +600,7 @@ namespace Cathedral.Glyph.Microworld
             // Generate a pseudo-random value based on position for consistency, mixed with
             // the master seed so the same vertex yields different locations across worlds.
             int seed = (int)(position.X * 1000 + position.Y * 2000 + position.Z * 3000);
-            var random = new Random(Math.Abs(unchecked(seed ^ GameRng.MasterSeed)));
+            var random = new Random(unchecked(seed ^ GameRng.MasterSeed));
             
             // Check if a location should spawn based on biome density
             if (random.NextDouble() > biome.Density)
@@ -680,6 +675,9 @@ namespace Cathedral.Glyph.Microworld
                     // Skip water animation if this vertex has the protagonist
                     if (vertexIndex == _protagonistVertex) continue;
                     
+                    // A cell showing why a click was refused keeps its mark until it is taken away
+                    if (vertexIndex == _flashedVertex) continue;
+
                     // Skip water animation if this vertex is part of the hover path
                     if (IsVertexInHoverPath(vertexIndex)) continue;
                     if (animationRandom.NextDouble() < 0.8) continue;
@@ -710,8 +708,8 @@ namespace Cathedral.Glyph.Microworld
                     updatedData.GlyphChar = newGlyph;
                     vertexData[vertexIndex] = updatedData;
                     
-                    // Update the visual representation with original biome size
-                    SetVertexGlyph(vertexIndex, newGlyph, TileColor(vertexIndex, data), data.Biome.Size);
+                    // Dimmed still when it lies out of range
+                    RestoreVertexData(vertexIndex, updatedData);
                 }
             }
         }
@@ -971,7 +969,12 @@ namespace Cathedral.Glyph.Microworld
             if (!_worldInteractionsEnabled)
                 return;
 
-            if (_protagonistVertex == -1 || vertexIndex == _protagonistVertex) return;
+            if (_protagonistVertex == -1) return;
+            if (vertexIndex == _protagonistVertex)
+            {
+                HandleVertexUnhovered();   // no way leads to where one stands
+                return;
+            }
 
             // Don't show hover paths while protagonist is moving
             if (IsAvatarMoving())
@@ -1000,31 +1003,27 @@ namespace Cathedral.Glyph.Microworld
             int origin = _hoverPathOrigin >= 0 ? _hoverPathOrigin : _protagonistVertex;
             if (origin == vertexIndex) return;
 
-            var pathfindingService = core.GetPathfindingService();
             var graph = GetTravelGraph();
+            if (graph == null) return;
 
-            if (pathfindingService != null && graph != null)
+            Task.Run(() =>
             {
-                Task.Run(async () =>
+                try
                 {
-                    try
-                    {
-                        var path = await pathfindingService.FindPathAsync(graph, origin, vertexIndex);
+                    var path = _hoverAStar.FindPath(graph, origin, vertexIndex);
 
-                        // Schedule path update on the main thread if still hovering the same vertex
-                        if (_hoveredVertex == vertexIndex)
-                        {
-                            // Store the path for main thread processing
-                            _pendingHoverPath = path;
-                            _pendingHoverVertex = vertexIndex;
-                        }
-                    }
-                    catch (Exception ex)
+                    // Schedule path update on the main thread if still hovering the same vertex
+                    if (_hoveredVertex == vertexIndex)
                     {
-                        Console.WriteLine($"Pathfinding error: {ex.Message}");
+                        _pendingHoverPath = path;
+                        _pendingHoverVertex = vertexIndex;
                     }
-                });
-            }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Pathfinding error: {ex.Message}");
+                }
+            });
         }
 
         public void HandleVertexUnhovered()
@@ -1095,38 +1094,6 @@ namespace Cathedral.Glyph.Microworld
             {
                 Console.WriteLine("Cannot handle click: protagonist is already moving");
                 return;
-            }
-
-            // When external travel control is enabled (waypoint mode), the controller
-            // queues waypoints and calls BeginTravelAlongPath() once committed; the
-            // interface no longer auto-starts movement on click.
-            if (_externalTravelControl)
-                return;
-
-            // Legacy direct-movement-on-click behaviour. Still useful when no waypoint
-            // planner is wired up (e.g. tests). Uses the constrained graph so sea/ocean
-            // travel is forbidden even on this path.
-            var pathfindingService = core.GetPathfindingService();
-            var graph = GetTravelGraph();
-
-            if (pathfindingService != null && graph != null)
-            {
-                Task.Run(async () =>
-                {
-                    try
-                    {
-                        var path = await pathfindingService.FindPathAsync(graph, _protagonistVertex, vertexIndex);
-
-                        if (path != null && path.Length > 1)
-                        {
-                            _pendingMovementPath = path;
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Movement pathfinding error: {ex.Message}");
-                    }
-                });
             }
         }
 
@@ -1206,6 +1173,7 @@ namespace Cathedral.Glyph.Microworld
         public void FlashForbiddenCell(int vertexIndex)
         {
             if (vertexIndex < 0 || !vertexData.ContainsKey(vertexIndex)) return;
+            _flashedVertex = vertexIndex;
             // alpha = 2.0 routes through the "water" branch of the world fragment
             // shader, producing a dark-purple rendering of the glyph. RGB is kept
             // bright so the shader's colorLuminance-modulated purple comes out vivid.
@@ -1218,6 +1186,7 @@ namespace Cathedral.Glyph.Microworld
         public void RestoreCellGlyph(int vertexIndex)
         {
             if (vertexIndex < 0) return;
+            if (vertexIndex == _flashedVertex) _flashedVertex = -1;
             RestoreCellAppearance(vertexIndex);
         }
 
@@ -1538,8 +1507,7 @@ namespace Cathedral.Glyph.Microworld
             _originalProtagonistData  = null;
             _outOfRangeVertices.Clear();
 
-            GenerateWorld();
-            InitializeProtagonist();
+            GenerateWorld();   // which places the protagonist too
             Console.WriteLine($"MicroworldInterface: world regenerated; protagonist at vertex {_protagonistVertex}");
         }
 

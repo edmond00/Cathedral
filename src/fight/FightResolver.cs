@@ -188,6 +188,21 @@ public static class FightResolver
         return cost;
     }
 
+    /// <summary>How many steps of <paramref name="path"/> a movement budget covers.</summary>
+    public static int AffordableSteps(FightArea area, int fromX, int fromY, IList<(int X, int Y)> path, double budget)
+    {
+        double cost = 0;
+        int steps = 0;
+        foreach (var (x, y) in path)
+        {
+            cost += MovementStepCost(area, fromX, fromY, x, y);
+            if (cost > budget + 1e-9) break;
+            steps++;
+            fromX = x; fromY = y;
+        }
+        return steps;
+    }
+
     /// <summary>
     /// Dijkstra shortest-cost path from (sx,sy) to (tx,ty).
     /// Cardinal steps cost 1.0, diagonal steps cost 1.5.

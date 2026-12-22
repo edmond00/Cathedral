@@ -3,6 +3,7 @@ using Cathedral.Game;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Npc;
 using Cathedral.Terminal;
+using OpenTK.Windowing.GraphicsLibraryFramework;
 
 namespace Cathedral.Fight;
 
@@ -252,7 +253,7 @@ public class FightModeAdapter
         // Who fights on the party's side: those handed in — the members standing where a fight broke
         // out in a place, the one who started it first — or, on the road, everybody.
         Party = party ?? new List<PartyMember> { protagonist }.Concat(protagonist.CompanionParty).ToList();
-        var fighters = BuildFighters(Party, targetNpc, _allies);
+        var fighters = BuildFighters(area, Party, targetNpc, _allies);
 
         // Roll initiative
         foreach (var f in fighters)
@@ -283,9 +284,10 @@ public class FightModeAdapter
         var first = _state.ActiveFighter;
         if (first != null)
         {
-            first.StartTurn();
-            if (!first.IsPlayerControlled)
-                _aiDelayFrames = AiDelay;
+            // A blow struck before the fight counts from its first turn: the bleeding it opened is
+            // drained and the fighter it felled has to get up, whoever acts first.
+            first.StartTurn(_state, _rng);
+            BeginTurn(first);
         }
 
         RefreshSkillList();
@@ -324,7 +326,7 @@ public class FightModeAdapter
         }
     }
 
-    private static List<Fighter> BuildFighters(IReadOnlyList<PartyMember> party, NpcEntity npc, IReadOnlyList<NpcEntity> allies)
+    private static List<Fighter> BuildFighters(FightArea area, IReadOnlyList<PartyMember> party, NpcEntity npc, IReadOnlyList<NpcEntity> allies)
     {
         var fighters = new List<Fighter>();
 
@@ -356,7 +358,35 @@ public class FightModeAdapter
             fighters.Add(allyFighter);
         }
 
+        SettlePositions(area, fighters);
         return fighters;
+    }
+
+    /// <summary>
+    /// Moves anyone whose place is rock, outside the arena, taken, or walled off to the nearest cell
+    /// that is not. Only the first row of each zone is cleared ground by construction, so a large party
+    /// or an enemy's allies could be set down inside a wall.
+    /// </summary>
+    private static void SettlePositions(FightArea area, List<Fighter> fighters)
+    {
+        // Everything that can be walked to from where the first fighter stands.
+        var open = new HashSet<(int X, int Y)> { (fighters[0].X, fighters[0].Y) };
+        var queue = new Queue<(int X, int Y)>(open);
+        while (queue.TryDequeue(out var c))
+            for (int dy = -1; dy <= 1; dy++)
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                var n = (X: c.X + dx, Y: c.Y + dy);
+                if (area.IsInBounds(n.X, n.Y) && area.GetCell(n.X, n.Y).Type != TerrainType.HardObstacle && open.Add(n))
+                    queue.Enqueue(n);
+            }
+
+        foreach (var f in fighters)
+        {
+            if (open.Remove((f.X, f.Y)) || open.Count == 0) continue;
+            (f.X, f.Y) = open.MinBy(c => (Math.Max(Math.Abs(c.X - f.X), Math.Abs(c.Y - f.Y)), c.Y, c.X));
+            open.Remove((f.X, f.Y));
+        }
     }
 
     /// <summary>
@@ -564,23 +594,7 @@ public class FightModeAdapter
         // applied but the turn mid-resolution.
         if (_state.Phase == TurnPhase.AnimatingVitalHeat) return;
 
-        // Terrain-interrupt popup is modal — any click dismisses it and ends the turn.
-        if (_terrainInterruptMsg != null)
-        {
-            var mover = _terrainInterruptMover;
-            _terrainInterruptMsg = null;
-            _terrainInterruptMover = null;
-            if (mover != null) EndTurn(mover);
-            return;
-        }
-
-        // Bleeding turn-start popup is modal — any click dismisses it; turn continues.
-        if (_bleedPopupActive)
-        {
-            _bleedPopupActive = false;
-            _bleedPopupFighter = null;
-            return;
-        }
+        if (DismissPopup()) return;
 
         var active = _state.ActiveFighter;
         if (active == null) return;
@@ -801,6 +815,34 @@ public class FightModeAdapter
     private static FightingMedium? ActiveMediumFromKey(FightingSkill skill, string? mediumKey)
         => FightModeUI.ActiveMediumFromKey(skill, mediumKey);
 
+    private bool PopupIsUp => _terrainInterruptMsg != null || _bleedPopupActive;
+
+    /// <summary>Closes the modal popup that is up, if one is. Returns whether there was one.</summary>
+    private bool DismissPopup()
+    {
+        // A slip cut the turn short: closing its popup ends the turn.
+        if (_terrainInterruptMsg != null)
+        {
+            var mover = _terrainInterruptMover;
+            _terrainInterruptMsg = null;
+            _terrainInterruptMover = null;
+            if (mover != null) EndTurn(mover);
+            return true;
+        }
+
+        // Bleeding at the start of a turn: the turn goes on, unless it killed the bleeder.
+        if (_bleedPopupActive)
+        {
+            var bled = _bleedPopupFighter;
+            _bleedPopupActive = false;
+            _bleedPopupFighter = null;
+            if (bled is { IsAlive: false } && bled == _state.ActiveFighter && !_state.IsOver) EndTurn(bled);
+            return true;
+        }
+
+        return false;
+    }
+
     /// <summary>Called by the game loop when a terminal cell is hovered.</summary>
     public void OnCellHovered(int x, int y)
     {
@@ -832,7 +874,7 @@ public class FightModeAdapter
             _dice.HandleHumorHover(x, y);
         }
 
-        bool canInteract = _state.Phase == TurnPhase.SelectingAction
+        bool canInteract = !PopupIsUp && _state.Phase == TurnPhase.SelectingAction
                         && _state.ActiveFighter?.IsPlayerControlled == true;
 
         Fighter? newFighter = null;
@@ -861,15 +903,7 @@ public class FightModeAdapter
                 if (path != null && path.Count > 0)
                 {
                     double budget = active.CurrentCineticPoints * (double)active.EffectiveMoveSpeed;
-                    int px = active.X, py = active.Y;
-                    double acc = 0;
-                    int affordable = 0;
-                    foreach (var (nx, ny) in path)
-                    {
-                        double step = FightResolver.MovementStepCost(_state.Area, px, py, nx, ny);
-                        if (acc + step > budget + 1e-9) break;
-                        acc += step; affordable++; px = nx; py = ny;
-                    }
+                    int affordable = FightResolver.AffordableSteps(_state.Area, active.X, active.Y, path, budget);
                     if (affordable > 0)
                         newPath = path.Take(affordable).ToList();
                 }
@@ -916,27 +950,16 @@ public class FightModeAdapter
     }
 
     /// <summary>Called by the game loop for keyboard input.</summary>
-    public void OnKeyPress(OpenTK.Windowing.GraphicsLibraryFramework.Keys key)
+    public void OnKeyPress(Keys key)
     {
         var active = _state.ActiveFighter;
         if (active == null || !active.IsPlayerControlled) return;
 
-        // When fight is over, Enter or Escape acknowledges the result
-        if (_state.IsOver)
-        {
-            if (key == OpenTK.Windowing.GraphicsLibraryFramework.Keys.Enter ||
-                key == OpenTK.Windowing.GraphicsLibraryFramework.Keys.Escape)
-            {
-                // Result already set in Update()
-            }
-            return;
-        }
-
-        if (_state.Phase != TurnPhase.SelectingAction) return;
+        if (_state.IsOver || PopupIsUp || _state.Phase != TurnPhase.SelectingAction) return;
 
         for (int i = 0; i < 9; i++)
         {
-            if (key == (OpenTK.Windowing.GraphicsLibraryFramework.Keys)((int)OpenTK.Windowing.GraphicsLibraryFramework.Keys.D1 + i))
+            if (key == Keys.D1 + i)
             {
                 if (i < _currentUnlockedSkills.Count)
                 {
@@ -961,13 +984,13 @@ public class FightModeAdapter
             }
         }
 
-        if (key == OpenTK.Windowing.GraphicsLibraryFramework.Keys.M) { SetMoveMode(); return; }
-        if (key == OpenTK.Windowing.GraphicsLibraryFramework.Keys.E)
+        if (key == Keys.M) { SetMoveMode(); return; }
+        if (key == Keys.E)
         {
             ExecuteAction(new Actions.EndTurnAction(active));
             return;
         }
-        if (key == OpenTK.Windowing.GraphicsLibraryFramework.Keys.R)
+        if (key == Keys.R)
         {
             TryRunaway(active);
             return;
@@ -1158,7 +1181,7 @@ public class FightModeAdapter
     {
         var result = new HashSet<(int, int)>();
         double budget = fighter.CurrentCineticPoints * (double)fighter.EffectiveMoveSpeed;
-        if (budget <= 0) return result;
+        if (budget <= 0 || fighter.IsImmobilized) return result;
 
         var dist = new Dictionary<(int, int), double>();
         var pq = new PriorityQueue<(int, int), double>();
@@ -1299,7 +1322,7 @@ public class FightModeAdapter
         _diceElapsed = 0;
 
         // Install the per-roll outcome callback (fires when dice settle, before player clicks Continue).
-        _dice.OnResultRevealed = MakeDiceOutcomeMapping();
+        _dice.OnResultRevealed = success => _sfx?.Invoke(success ? GameEventType.PositiveOutcome : GameEventType.NegativeOutcome);
 
         // Which fighter owns the PRIMARY dice group (the only group humor may modify)?
         Fighter? primaryOwner;
@@ -1362,7 +1385,8 @@ public class FightModeAdapter
         }
         else
         {
-            _dice.Start(_state.DiceNumberOfDice, _state.DiceDifficulty);
+            // A feint is measured against nobody: one six is enough to buy something.
+            _dice.Start(_state.DiceNumberOfDice, Math.Max(1, _state.DiceDifficulty));
             primaryOwner = _state.ActiveFighter;
         }
 
@@ -1383,37 +1407,6 @@ public class FightModeAdapter
         var member = owner.Member;
         int limit = member.DerivedStats.First(s => s.Name == "humor_modifier_limit").GetValue(member);
         if (limit > 0) _dice.EnableHumorModifiers(member.HumorQueues, limit);
-    }
-
-    /// <summary>
-    /// Build a player-POV outcome mapping for the in-flight dice roll based on what the
-    /// pending state says we're rolling for. Returns <c>null</c> when no SFX wiring is set up.
-    /// </summary>
-    private Action<bool>? MakeDiceOutcomeMapping()
-    {
-        if (_sfx == null) return null;
-        var active = _state.ActiveFighter;
-        // Learning + runaway are always player-driven and self-evaluating
-        if (_state.PendingLearnSkill != null && _state.PendingSkill == null)
-            return isSuccess => _sfx(isSuccess ? GameEventType.PositiveOutcome : GameEventType.NegativeOutcome);
-        if (_state.PendingRunaway)
-            return isSuccess => _sfx(isSuccess ? GameEventType.PositiveOutcome : GameEventType.NegativeOutcome);
-        // Attack: player POV depends on who's attacking
-        if (_state.PendingSkill != null && _state.PendingSkill.EffectType == FightingSkillEffect.Attack && active != null)
-        {
-            bool partyAttacking = active.Faction == FighterFaction.Party;
-            if (partyAttacking)
-            {
-                // Player attacks: primary=Attack, isSuccess = attack wins = good.
-                return isSuccess => _sfx(isSuccess ? GameEventType.PositiveOutcome : GameEventType.NegativeOutcome);
-            }
-            else
-            {
-                // Enemy attacks: primary=Defense (swapped), isSuccess = defense wins = good for player.
-                return isSuccess => _sfx(isSuccess ? GameEventType.PositiveOutcome : GameEventType.NegativeOutcome);
-            }
-        }
-        return null;
     }
 
     /// <summary>
@@ -1482,8 +1475,7 @@ public class FightModeAdapter
 
         if (sixes >= 1)
         {
-            var knock = active.ActiveEffects.OfType<KnockdownEffect>().FirstOrDefault();
-            if (knock != null) active.ActiveEffects.Remove(knock);
+            active.ActiveEffects.RemoveAll(e => e is KnockdownEffect);
             active.IsKnockedDown = false;
             _state.AddLog($"{active.DisplayName} recovers from knockdown ({sixes}/{diceValues.Length} sixes).",
                 LogEntryType.SpecialEffect);
@@ -1779,13 +1771,18 @@ public class FightModeAdapter
         // buff across a full round.
         active.EndTurn(_state, _rng);
         _state.AdvanceToNextFighter(_rng);
+        BeginTurn(_state.ActiveFighter);
+    }
+
+    /// <summary>What the start of a turn asks of the screen, once its states have been processed.</summary>
+    private void BeginTurn(Fighter? next)
+    {
         RefreshSkillList();
 
         // Check fight end immediately (bleeding-induced collapse during the new fighter's
         // StartTurn() may have set HP to 0 — let CheckFightEnd surface it before we route input).
         _state.CheckFightEnd();
 
-        var next = _state.ActiveFighter;
         if (next != null && !next.IsPlayerControlled)
             _aiDelayFrames = AiDelay;
 
@@ -1804,6 +1801,14 @@ public class FightModeAdapter
             }
         }
 
+        // Bled dry as the turn opened: there is no turn to take. The popup, when there is one, says so
+        // first and passes the turn on as it closes.
+        if (next is { IsAlive: false } && !_state.IsOver)
+        {
+            if (!_bleedPopupActive) EndTurn(next);
+            return;
+        }
+
         // Knockdown recovery — runs after bleed-popup capture so its dice flow takes priority.
         MaybeStartKnockdownRecovery(next);
     }
@@ -1816,8 +1821,7 @@ public class FightModeAdapter
     private void MaybeStartKnockdownRecovery(Fighter? fighter)
     {
         if (fighter == null || !fighter.IsKnockedDown) return;
-        var knock = fighter.ActiveEffects.OfType<KnockdownEffect>().FirstOrDefault();
-        if (knock == null) return;
+        if (!fighter.ActiveEffects.Any(e => e is KnockdownEffect)) return;
 
         int dice = fighter.KnockdownRecoveryDiceCount;
 
@@ -1846,10 +1850,7 @@ public class FightModeAdapter
         if (sixes >= 1)
         {
             fighter.IsKnockedDown = false;
-            knock.GetType(); // (keep reference to ensure we resolve below)
-            // Mark expired by removing from the list — there's no public setter, so re-create the
-            // status entry via Remove. Looping over ActiveEffects is safe here since we exit after.
-            fighter.ActiveEffects.Remove(knock);
+            fighter.ActiveEffects.RemoveAll(e => e is KnockdownEffect);
             _state.AddLog($"{fighter.DisplayName} recovers from knockdown ({sixes}/{dice} sixes).", LogEntryType.SpecialEffect);
         }
         else
@@ -2153,6 +2154,9 @@ public class FightModeAdapter
         var active = _state.ActiveFighter;
         if (active == null || !active.IsPlayerControlled) return "not the player's turn";
         if (_state.Phase != TurnPhase.SelectingAction) return $"busy (phase={_state.Phase})";
+        // A popup is read first, and may itself pass the turn on.
+        DismissPopup();
+        if (_state.ActiveFighter != active || _state.IsOver) return null;
         ExecuteAction(new Actions.EndTurnAction(active));
         return null;
     }

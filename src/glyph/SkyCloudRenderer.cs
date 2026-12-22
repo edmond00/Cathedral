@@ -326,9 +326,9 @@ namespace Cathedral.Glyph
 
         private void GenerateCloudVertices()
         {
-            var positions = BuildIcospherePositions(
+            var positions = IcosphereGeometry.Build(
                 Cathedral.Config.SkyCloud.CloudSubdivisions,
-                Cathedral.Config.SkyCloud.CloudSphereRadius);
+                Cathedral.Config.SkyCloud.CloudSphereRadius).Vertices;
 
             _cloudVertices.Clear();
             float radius = Cathedral.Config.SkyCloud.CloudSphereRadius;
@@ -376,9 +376,9 @@ namespace Cathedral.Glyph
 
         private void GenerateSkyVertices()
         {
-            var positions = BuildIcospherePositions(
+            var positions = IcosphereGeometry.Build(
                 Cathedral.Config.SkyCloud.SkySubdivisions,
-                Cathedral.Config.SkyCloud.SkySphereRadius);
+                Cathedral.Config.SkyCloud.SkySphereRadius).Vertices;
             // Not GameRng: the sky must be the same sky in every run, because a moon in it names a
             // world. See Config.SkyCloud.SkySeed.
             var rng = new Random(Cathedral.Config.SkyCloud.SkySeed);
@@ -445,10 +445,11 @@ namespace Cathedral.Glyph
                         Cathedral.Config.SkyCloud.SkyStarMaxSize * 0.4f,
                         Cathedral.Config.SkyCloud.SkyStarMaxSize * 0.7f,
                         (float)rng.NextDouble());
-                    float r = 0.5f + (float)rng.NextDouble() * 0.4f;
-                    float g = 0.5f + (float)rng.NextDouble() * 0.4f;
-                    float b = 0.5f + (float)rng.NextDouble() * 0.4f;
-                    color = new Vector4(r, g, b, 1.0f);
+                    // Greyish to yellow, never another hue. Three draws, so that no other star moves.
+                    float light  = 0.5f + (float)rng.NextDouble() * 0.4f;
+                    float warmth = (float)rng.NextDouble() * 0.05f;
+                    float yellow = (float)rng.NextDouble() * 0.4f;
+                    color = new Vector4(light, light - warmth, light * (1f - yellow), 1.0f);
                 }
                 else // Very rare (last char)
                 {
@@ -474,81 +475,14 @@ namespace Cathedral.Glyph
             _skyActiveCount = _skyVertices.Count;
         }
 
-        /// <summary>
-        /// Builds icosphere vertex positions (no indices needed for instanced rendering).
-        /// </summary>
-        private List<Vector3> BuildIcospherePositions(int subdivisions, float radius)
-        {
-            float t = (1.0f + MathF.Sqrt(5.0f)) / 2.0f;
-            float scale = radius / MathF.Sqrt(1 + t * t);
-
-            var verts = new List<Vector3>
-            {
-                new Vector3(-1,  t,  0) * scale, new Vector3( 1,  t,  0) * scale,
-                new Vector3(-1, -t,  0) * scale, new Vector3( 1, -t,  0) * scale,
-                new Vector3( 0, -1,  t) * scale, new Vector3( 0,  1,  t) * scale,
-                new Vector3( 0, -1, -t) * scale, new Vector3( 0,  1, -t) * scale,
-                new Vector3( t,  0, -1) * scale, new Vector3( t,  0,  1) * scale,
-                new Vector3(-t,  0, -1) * scale, new Vector3(-t,  0,  1) * scale
-            };
-
-            for (int i = 0; i < verts.Count; i++)
-                verts[i] = Vector3.Normalize(verts[i]) * radius;
-
-            var indices = new List<uint>
-            {
-                0,11,5, 0,5,1, 0,1,7, 0,7,10, 0,10,11,
-                1,5,9, 5,11,4, 11,10,2, 10,7,6, 7,1,8,
-                3,9,4, 3,4,2, 3,2,6, 3,6,8, 3,8,9,
-                4,9,5, 2,4,11, 6,2,10, 8,6,7, 9,8,1
-            };
-
-            for (int level = 0; level < subdivisions; level++)
-            {
-                var newVerts = new List<Vector3>(verts);
-                var newIdx = new List<uint>();
-                var cache = new Dictionary<(int, int), int>();
-
-                for (int i = 0; i < indices.Count; i += 3)
-                {
-                    uint i1 = indices[i], i2 = indices[i + 1], i3 = indices[i + 2];
-                    int a = Midpoint(i1, i2, verts, newVerts, cache, radius);
-                    int b = Midpoint(i2, i3, verts, newVerts, cache, radius);
-                    int c = Midpoint(i3, i1, verts, newVerts, cache, radius);
-                    newIdx.AddRange(new uint[] {
-                        i1, (uint)a, (uint)c,
-                        i2, (uint)b, (uint)a,
-                        i3, (uint)c, (uint)b,
-                        (uint)a, (uint)b, (uint)c
-                    });
-                }
-                verts = newVerts;
-                indices = newIdx;
-            }
-
-            return verts;
-        }
-
-        private int Midpoint(uint i1, uint i2, List<Vector3> old, List<Vector3> current,
-            Dictionary<(int, int), int> cache, float radius)
-        {
-            var key = i1 < i2 ? ((int)i1, (int)i2) : ((int)i2, (int)i1);
-            if (cache.TryGetValue(key, out int idx)) return idx;
-            var mid = Vector3.Normalize((old[(int)i1] + old[(int)i2]) / 2f) * radius;
-            int newIdx = current.Count;
-            current.Add(mid);
-            cache[key] = newIdx;
-            return newIdx;
-        }
-
         #endregion
 
         #region Instance Data
 
-        private float[] BuildInstanceData(List<DecorativeVertex> vertices, Matrix4 rotation, float quadSize = 0f)
+        private float[] BuildInstanceData(List<DecorativeVertex> vertices, Matrix4 rotation,
+                                          float quadSize = Cathedral.Config.GlyphSphere.QuadSize, float[]? into = null)
         {
-            if (quadSize <= 0f) quadSize = Cathedral.Config.GlyphSphere.QuadSize;
-            float[] data = new float[vertices.Count * 18];
+            float[] data = into ?? new float[vertices.Count * 18];
             for (int i = 0; i < vertices.Count; i++)
             {
                 var v = vertices[i];
@@ -582,6 +516,8 @@ namespace Cathedral.Glyph
             return data;
         }
 
+        private float[] _cloudData = Array.Empty<float>();
+
         private void UpdateCloudInstanceBuffer()
         {
             if (_cloudActiveCount == 0) return;
@@ -589,8 +525,10 @@ namespace Cathedral.Glyph
             var rot = Matrix4.CreateFromAxisAngle(_rotAxis1, MathHelper.DegreesToRadians(_rotAngle1))
                     * Matrix4.CreateFromAxisAngle(_rotAxis2, MathHelper.DegreesToRadians(_rotAngle2));
 
-            float[] data = BuildInstanceData(_cloudVertices, rot, Cathedral.Config.SkyCloud.CloudQuadSize);
-            UploadBufferData(_cloudInstanceVbo, data);
+            // The clouds drift every frame and their number is fixed: one array, refilled.
+            if (_cloudData.Length != _cloudVertices.Count * 18) _cloudData = new float[_cloudVertices.Count * 18];
+            BuildInstanceData(_cloudVertices, rot, Cathedral.Config.SkyCloud.CloudQuadSize, _cloudData);
+            UploadBufferData(_cloudInstanceVbo, _cloudData);
         }
 
         private void UploadBufferData(int vbo, float[] data)

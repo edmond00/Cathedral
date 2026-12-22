@@ -1185,7 +1185,7 @@ public class BodyArtViewer
                 wRow++;
                 if (!string.IsNullOrEmpty(hovered.TargetId))
                 {
-                    _terminal.Text(PanelContentX, wRow, $"Affects: {hovered.TargetId}", Config.Colors.MediumGray60, Config.Colors.Black);
+                    _terminal.Text(PanelContentX, wRow, $"Affects: {hovered.TargetId.Replace('_', ' ')}", Config.Colors.MediumGray60, Config.Colors.Black);
                     wRow++;
                 }
 
@@ -1315,8 +1315,7 @@ public class BodyArtViewer
                 {
                     var skill = FightingSkillRegistry.Instance.GetById(skillId);
                     if (skill == null) continue;
-                    bool isLearned = _protagonist.LearnedModiMentis
-                        .Any(m => m.ModusMentisId == skill.RequiredModusMentisId);
+                    bool isLearned = skill.IsKnownBy(_protagonist);
                     if (isLearned)
                     {
                         _terminal.Text(PanelContentX, row, $"    · {skill.DisplayName}", Config.Colors.LightGray75, Config.Colors.Black);
@@ -1528,7 +1527,7 @@ public class BodyArtViewer
             {
                 var skill = FightingSkillRegistry.Instance.GetById(skillId);
                 if (skill == null) continue;
-                bool isLearned = _protagonist.LearnedModiMentis.Any(m => m.ModusMentisId == skill.RequiredModusMentisId);
+                bool isLearned = skill.IsKnownBy(_protagonist);
                 if (isLearned)
                 {
                     _terminal.Text(PanelContentX, detailRow, $"    · {skill.DisplayName}", Config.Colors.LightGray75, Config.Colors.Black);

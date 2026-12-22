@@ -83,7 +83,6 @@ namespace Cathedral.Glyph
 
         // Pathfinding
         private GlyphSphereGraph? _graph;
-        private PathfindingService? _pathfindingService;
 
         // Decorative sky and cloud layers
         private SkyCloudRenderer? _skyCloudRenderer;
@@ -616,7 +615,7 @@ namespace Cathedral.Glyph
             GL.UseProgram(program);
             
             // Build sphere with default glyphs (green dots)
-            BuildSphere(Config.GlyphSphere.SphereSubdivisions, 0, Config.GlyphSphere.SphereRadius);
+            BuildSphere(Config.GlyphSphere.SphereSubdivisions, Config.GlyphSphere.SphereRadius);
             
             // Create background sphere (90% radius, opaque)
             BuildBackgroundSphere(Config.GlyphSphere.SphereSubdivisions, 0, Config.GlyphSphere.SphereRadius * 0.98f);
@@ -718,119 +717,6 @@ namespace Cathedral.Glyph
         #endregion
 
         #region Terminal Management
-        
-        // DEPRECATED: Old terminal demo setup - replaced by LocationTravelMode system
-        // Kept for reference but no longer called
-        /*
-        private void SetupTerminalDemo()
-        {
-            if (_terminal == null) return;
-            
-            // Clear terminal
-            _terminal.Clear();
-            
-            // Draw title box
-            _terminal.DrawBox(2, 2, 76, 5, Cathedral.Terminal.Utils.BoxStyle.Double, 
-                              Cathedral.Terminal.Utils.Colors.Cyan, Cathedral.Terminal.Utils.Colors.Black);
-            _terminal.CenteredText(3, "CATHEDRAL GLYPH SPHERE", Cathedral.Terminal.Utils.Colors.Yellow, Cathedral.Terminal.Utils.Colors.Black);
-            _terminal.CenteredText(4, "Terminal HUD Integration Demo", Cathedral.Terminal.Utils.Colors.White, Cathedral.Terminal.Utils.Colors.Black);
-            _terminal.CenteredText(5, "Click on terminal cells or sphere vertices to interact", Cathedral.Terminal.Utils.Colors.Gray, Cathedral.Terminal.Utils.Colors.Black);
-            
-            // Draw info panel
-            _terminal.DrawBox(2, 8, 35, 10, Cathedral.Terminal.Utils.BoxStyle.Single, 
-                              Cathedral.Terminal.Utils.Colors.Green, Cathedral.Terminal.Utils.Colors.Black);
-            _terminal.Text(3, 9, "Controls:", Cathedral.Terminal.Utils.Colors.Green, Cathedral.Terminal.Utils.Colors.Black);
-            _terminal.Text(3, 10, "• Mouse: Rotate camera", Cathedral.Terminal.Utils.Colors.White, Cathedral.Terminal.Utils.Colors.Black);
-            _terminal.Text(3, 11, "• Scroll: Zoom in/out", Cathedral.Terminal.Utils.Colors.White, Cathedral.Terminal.Utils.Colors.Black);
-            _terminal.Text(3, 12, "• Click: Select vertex", Cathedral.Terminal.Utils.Colors.White, Cathedral.Terminal.Utils.Colors.Black);
-            _terminal.Text(3, 13, "• M: Toggle debug markers", Cathedral.Terminal.Utils.Colors.White, Cathedral.Terminal.Utils.Colors.Black);
-            _terminal.Text(3, 14, "• D: Cycle debug shaders", Cathedral.Terminal.Utils.Colors.White, Cathedral.Terminal.Utils.Colors.Black);
-            _terminal.Text(3, 15, "• Space: Protagonist movement", Cathedral.Terminal.Utils.Colors.White, Cathedral.Terminal.Utils.Colors.Black);
-            _terminal.Text(3, 16, "• ESC: Exit application", Cathedral.Terminal.Utils.Colors.White, Cathedral.Terminal.Utils.Colors.Black);
-            
-            // Draw status panel
-            _terminal.DrawBox(40, 8, 38, 15, Cathedral.Terminal.Utils.BoxStyle.Single, 
-                              Cathedral.Terminal.Utils.Colors.Blue, Cathedral.Terminal.Utils.Colors.Black);
-            _terminal.Text(41, 9, "Status:", Cathedral.Terminal.Utils.Colors.Blue, Cathedral.Terminal.Utils.Colors.Black);
-            _terminal.Text(41, 10, "Vertices: " + vertices.Count.ToString(), Cathedral.Terminal.Utils.Colors.White, Cathedral.Terminal.Utils.Colors.Black);
-            _terminal.Text(41, 11, "Hovered: None", Cathedral.Terminal.Utils.Colors.White, Cathedral.Terminal.Utils.Colors.Black);
-            _terminal.Text(41, 12, "Selected: None", Cathedral.Terminal.Utils.Colors.White, Cathedral.Terminal.Utils.Colors.Black);
-            
-            // Add window information
-            _terminal.Text(41, 14, "Window Info:", Cathedral.Terminal.Utils.Colors.Blue, Cathedral.Terminal.Utils.Colors.Black);
-            _terminal.Text(41, 15, $"Client: {ClientSize.X}x{ClientSize.Y}", Cathedral.Terminal.Utils.Colors.White, Cathedral.Terminal.Utils.Colors.Black);
-            _terminal.Text(41, 16, $"Total: {Size.X}x{Size.Y}", Cathedral.Terminal.Utils.Colors.White, Cathedral.Terminal.Utils.Colors.Black);
-            
-            // Draw progress bar demo
-            _terminal.Text(3, 20, "System Status:", Cathedral.Terminal.Utils.Colors.Yellow, Cathedral.Terminal.Utils.Colors.Black);
-            _terminal.ProgressBar(3, 21, 30, 75.0f, Cathedral.Terminal.Utils.Colors.Green, Cathedral.Terminal.Utils.Colors.DarkGray, Cathedral.Terminal.Utils.Colors.Black);
-            _terminal.Text(35, 21, "75%", Cathedral.Terminal.Utils.Colors.White, Cathedral.Terminal.Utils.Colors.Black);
-            
-            // Footer
-            _terminal.CenteredText(23, "Terminal HUD is now active - hover and click to test interaction", 
-                                  Cathedral.Terminal.Utils.Colors.Gray, Cathedral.Terminal.Utils.Colors.Black);
-        }
-        */
-        
-        // DEPRECATED: Old terminal event handlers - replaced by game-specific handlers
-        /*
-        private void OnTerminalCellClicked(int x, int y)
-        {
-            Console.WriteLine($"Terminal: Cell clicked at ({x}, {y})");
-            // Example: Set a marker on the clicked cell
-            if (_terminal != null)
-            {
-                _terminal.SetCell(x, y, '@', Cathedral.Terminal.Utils.Colors.Yellow, Cathedral.Terminal.Utils.Colors.Red);
-                // Update click coordinates in status panel
-                _terminal.Text(41, 13, "Clicked: " + $"({x},{y})".PadRight(15), Cathedral.Terminal.Utils.Colors.White, Cathedral.Terminal.Utils.Colors.Black);
-            }
-        }
-        
-        private void OnTerminalCellHovered(int x, int y)
-        {
-            // Show coordinates in top-left corner
-            if (_terminal != null)
-            {
-                _terminal.Text(1, 1, $"Terminal: ({x:D2},{y:D2})", Cathedral.Terminal.Utils.Colors.Cyan, Cathedral.Terminal.Utils.Colors.Black);
-            }
-        }
-        
-        private void OnVertexHovered(int vertexIndex, OpenTK.Mathematics.Vector2 mousePos)
-        {
-            if (_terminal != null)
-            {
-                if (vertexIndex >= 0)
-                {
-                    _terminal.Text(41, 11, "Hovered: " + vertexIndex.ToString().PadRight(15), 
-                                  Cathedral.Terminal.Utils.Colors.White, Cathedral.Terminal.Utils.Colors.Black);
-                    _terminal.Text(1, 1, $"Sphere: Vertex {vertexIndex}", Cathedral.Terminal.Utils.Colors.Yellow, Cathedral.Terminal.Utils.Colors.Black);
-                }
-                else
-                {
-                    _terminal.Text(41, 11, "Hovered: None".PadRight(15), 
-                                  Cathedral.Terminal.Utils.Colors.White, Cathedral.Terminal.Utils.Colors.Black);
-                    _terminal.Text(1, 1, "Sphere: No vertex", Cathedral.Terminal.Utils.Colors.Gray, Cathedral.Terminal.Utils.Colors.Black);
-                }
-            }
-        }
-        
-        private void OnVertexClicked(int vertexIndex, OpenTK.Mathematics.Vector2 mousePos)
-        {
-            if (_terminal != null)
-            {
-                _terminal.Text(41, 12, "Selected: " + vertexIndex.ToString().PadRight(15), 
-                              Cathedral.Terminal.Utils.Colors.White, Cathedral.Terminal.Utils.Colors.Black);
-                
-                // Show vertex position information
-                if (vertexIndex >= 0 && vertexIndex < vertices.Count)
-                {
-                    var pos = vertices[vertexIndex].Position;
-                    _terminal.Text(41, 14, $"Pos: ({pos.X:F1},{pos.Y:F1},{pos.Z:F1})".PadRight(20), 
-                                  Cathedral.Terminal.Utils.Colors.Cyan, Cathedral.Terminal.Utils.Colors.Black);
-                }
-            }
-        }
-        */
         
         #endregion
 
@@ -1364,9 +1250,9 @@ namespace Cathedral.Glyph
                     VertexHovered?.Invoke(newHover, mouse);
                 }
             }
-            else if (!_worldInteractionsEnabled && hoveredVertexIndex != -1)
+            else if (hoveredVertexIndex != -1)
             {
-                // Clear hover state when interactions are disabled
+                // The pointer is over a panel, or interactions are disabled: nothing out there is hovered
                 hoveredVertexIndex = -1;
                 VertexHovered?.Invoke(-1, mouse);
             }
@@ -1528,9 +1414,13 @@ namespace Cathedral.Glyph
             
             float bestDist = float.MaxValue;
             int best = -1;
+            Vector3 eye = _camera.GetCameraPosition();
             
             for (int i = 0; i < vertices.Count; i++)
             {
+                // The far side of the sphere is behind the near one
+                if (Vector3.Dot(vertices[i].Position, eye - vertices[i].Position) < 0) continue;
+
                 var worldPos = new Vector4(vertices[i].Position, 1.0f);
                 var clipPos = worldPos * viewProj;
                 
@@ -1564,10 +1454,7 @@ namespace Cathedral.Glyph
             return (rayOrigin, rayDirection);
         }
 
-        // All sphere building, camera, and debug methods remain the same...
-        // [Include all the remaining methods from the original file]
-
-        private void BuildSphere(int subdivisions, int unused, float radius)
+        private void BuildSphere(int subdivisions, float radius)
         {
             vertices.Clear();
             indices.Clear();
@@ -2549,7 +2436,6 @@ void main() { FragColor = vec4(vColor, 1.0); }";
         // Pathfinding methods
         private void InitializePathfinding()
         {
-            _pathfindingService = new PathfindingService();
             _graph = new GlyphSphereGraph(this);
             
             var debugInfo = _graph.GetDebugInfo();
@@ -2560,11 +2446,6 @@ void main() { FragColor = vec4(vColor, 1.0); }";
         /// Gets the pathfinding graph for the sphere
         /// </summary>
         public GlyphSphereGraph? GetGraph() => _graph;
-
-        /// <summary>
-        /// Gets the pathfinding service
-        /// </summary>
-        public PathfindingService? GetPathfindingService() => _pathfindingService;
 
         /// <summary>
         /// Gets the triangle indices for the icosphere mesh
@@ -2637,7 +2518,6 @@ void main() { FragColor = vec4(vColor, 1.0); }";
         protected override void OnUnload()
         {
             _skyCloudRenderer?.Dispose();
-            _pathfindingService?.Dispose();
             _terminal?.Dispose();
             Cathedral.Audio.AmbianceEngine.GameEventFired -= _postProcess.TriggerPulse;
             _postProcess.Dispose();

@@ -224,9 +224,14 @@ public abstract class FightingSkill
     /// All known MMs (main + secondary) this fighter brings to the skill — used to award XP on a hit.
     /// </summary>
     public IEnumerable<ModusMentis> GetContributingModiMentis(Fighter f) =>
-        f.Member.LearnedModiMentis.Where(mm =>
-            mm.ModusMentisId == RequiredModusMentisId ||
-            SecondaryModusMentisIds.Contains(mm.ModusMentisId));
+        f.Member.LearnedModiMentis.Where(IsTaughtBy);
+
+    /// <summary>Whether <paramref name="mm"/> is the primary modus mentis or one of the secondary ones.</summary>
+    private bool IsTaughtBy(ModusMentis mm) =>
+        mm.ModusMentisId == RequiredModusMentisId || SecondaryModusMentisIds.Contains(mm.ModusMentisId);
+
+    /// <summary>Whether <paramref name="member"/> holds any modus mentis that unlocks this skill.</summary>
+    public bool IsKnownBy(PartyMember member) => member.LearnedModiMentis.Any(IsTaughtBy);
 
     /// <summary>
     /// Sum of levels from all known MMs (main + secondary) for this fighter.
@@ -238,16 +243,7 @@ public abstract class FightingSkill
     /// <see cref="IsBrokenFor"/> reads.</para>
     /// </summary>
     public int GetTotalMmLevel(Fighter f)
-    {
-        int total = 0;
-        foreach (var mm in f.Member.LearnedModiMentis)
-        {
-            if (mm.ModusMentisId == RequiredModusMentisId
-             || SecondaryModusMentisIds.Contains(mm.ModusMentisId))
-                total += f.Member.GetEffectiveModusMentisLevel(mm);
-        }
-        return total;
-    }
+        => GetContributingModiMentis(f).Sum(f.Member.GetEffectiveModusMentisLevel);
 
     /// <summary>
     /// Whether wounds have taken this skill out of the fighter's hands — the modi mentis behind it
@@ -269,10 +265,7 @@ public abstract class FightingSkill
     public bool IsBrokenFor(Fighter f) => GetTotalMmLevel(f) < 0;
 
     /// <summary>Whether this fighter knows the primary or any secondary modus mentis.</summary>
-    private bool IsAnyModusMentisKnown(Fighter f) =>
-        f.Member.LearnedModiMentis.Any(m =>
-            m.ModusMentisId == RequiredModusMentisId ||
-            SecondaryModusMentisIds.Contains(m.ModusMentisId));
+    private bool IsAnyModusMentisKnown(Fighter f) => IsKnownBy(f.Member);
 
     /// <summary>
     /// The itemised terms behind <see cref="TotalLevel"/>, so the info panel can show a player
@@ -306,10 +299,8 @@ public abstract class FightingSkill
                                             FightingMedium? activeMedium = null)
     {
         var medium = activeMedium ?? Medium;
-        var mms = f.Member.LearnedModiMentis
-            .Where(mm => mm.ModusMentisId == RequiredModusMentisId
-                      || SecondaryModusMentisIds.Contains(mm.ModusMentisId))
-            .Select(mm => (mm.ModusMentisId, mm.Level))
+        var mms = GetContributingModiMentis(f)
+            .Select(mm => (mm.ModusMentisId, f.Member.GetEffectiveModusMentisLevel(mm)))
             .ToList();
         return new LevelBreakdown(medium.DisplayName, medium.GetLevel(f, organPartId),
                                   MediumLevelMultiplicator, mms, SkillLevelMultiplicator);
@@ -331,11 +322,7 @@ public abstract class FightingSkill
     /// level lookup — used when a multi-medium skill is executed from a non-primary medium tab.
     /// </summary>
     public int TotalLevel(Fighter f, string? organPartId = null, FightingMedium? activeMedium = null)
-    {
-        int mediumLevel = (activeMedium ?? Medium).GetLevel(f, organPartId);
-        int mmLevel     = GetTotalMmLevel(f);
-        return mediumLevel * MediumLevelMultiplicator + mmLevel * SkillLevelMultiplicator;
-    }
+        => GetLevelBreakdown(f, organPartId, activeMedium).Total;
 
     /// <summary>
     /// Total dice for a given fighter: <c>BaseDice + <see cref="TotalLevel"/></c>.

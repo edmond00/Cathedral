@@ -180,8 +180,7 @@ public sealed class BleedingEffect : FightStatusEffect
 }
 
 /// <summary>
-/// Knockdown: the affected fighter cannot use attack skills on their next turn.
-/// Expires at the start of the affected turn (single-turn duration).
+/// Knockdown: the affected fighter loses their turns until a recovery roll puts them back up.
 /// </summary>
 public sealed class KnockdownEffect : FightStatusEffect
 {
@@ -206,7 +205,7 @@ public sealed class KnockdownEffect : FightStatusEffect
 
 /// <summary>
 /// Immobilize: the affected fighter cannot take movement actions on their next turn.
-/// Expires at the start of the affected turn (single-turn duration).
+/// Expires at the END of that turn: ending it at the start would lift it before it held anyone.
 /// </summary>
 public sealed class ImmobilizeEffect : FightStatusEffect
 {
@@ -214,7 +213,7 @@ public sealed class ImmobilizeEffect : FightStatusEffect
     public override string DisplayLabel  => "I";
     public override Vector4 DisplayColor => Config.Colors.Yellow;
     public override string DisplayName   => "Immobilized";
-    public override string Description   => "Cannot take movement actions next turn. Expires at the start of the affected turn.";
+    public override string Description   => "Cannot take movement actions next turn. Expires at the end of that turn.";
 
     public override void OnApply(Fighter target, Fighter source, FightState state, Random rng)
     {
@@ -222,7 +221,7 @@ public sealed class ImmobilizeEffect : FightStatusEffect
         state.AddLog($"{target.DisplayName} is immobilized!", LogEntryType.SpecialEffect);
     }
 
-    public override void OnTurnStart(Fighter owner, FightState state, Random rng)
+    public override void OnTurnEnd(Fighter owner, FightState state, Random rng)
     {
         owner.IsImmobilized = false;
         IsExpired = true;
@@ -251,9 +250,11 @@ public sealed class FallOverEffect : FightStatusEffect
 
     public override void OnTurnStart(Fighter owner, FightState state, Random rng)
     {
-        owner.IsKnockedDown = false;
+        // Someone also struck down stays down: that one is lifted by its own recovery roll.
+        owner.IsKnockedDown = owner.ActiveEffects.Any(e => e is KnockdownEffect);
         IsExpired = true;
-        state.AddLog($"{owner.DisplayName} gets back up.", LogEntryType.SpecialEffect);
+        if (!owner.IsKnockedDown)
+            state.AddLog($"{owner.DisplayName} gets back up.", LogEntryType.SpecialEffect);
     }
 }
 
@@ -294,7 +295,9 @@ public sealed class PushbackEffect : FightStatusEffect
             int ny = target.Y + ndy;
             if (!FightResolver.CanMoveTo(state.Area, nx, ny, state.Fighters, target))
             {
-                hitWall = true;
+                // Only rock hurts: being stopped by another body or the edge of the arena does not.
+                hitWall = state.Area.IsInBounds(nx, ny)
+                       && state.Area.GetCell(nx, ny).Type == TerrainType.HardObstacle;
                 break;
             }
             target.X = nx;

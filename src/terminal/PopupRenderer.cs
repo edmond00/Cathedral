@@ -410,6 +410,7 @@ namespace Cathedral.Terminal
         /// </summary>
         public void SetMousePosition(Vector2 position)
         {
+            if (_mousePosition == position) return;
             _mousePosition = position;
             _instanceBufferDirty = true;
         }
@@ -419,6 +420,7 @@ namespace Cathedral.Terminal
         /// </summary>
         public void SetVisualBounds((int minX, int minY, int maxX, int maxY)? bounds)
         {
+            if (_visualBounds == bounds) return;
             _visualBounds = bounds;
             _instanceBufferDirty = true;
         }

@@ -928,7 +928,7 @@ if (args.Length >= 2 && args[0] == "--img-to-txt")
             maxImageHeight = h;
             i++; // Skip next arg
         }
-        else if (args[i] == "--contrast" && i + 1 < args.Length && float.TryParse(args[i + 1], out float c))
+        else if (args[i] == "--contrast" && i + 1 < args.Length && float.TryParse(args[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float c))
         {
             manualContrast = c;
             i++; // Skip next arg

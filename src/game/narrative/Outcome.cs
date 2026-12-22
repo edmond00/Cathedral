@@ -383,7 +383,11 @@ public sealed class ItemGrantOutcome : Outcome
     }
 
     protected override void Apply(OutcomeContext ctx)
-        => ctx.Actor!.AcquireItem(_item);
+    {
+        if (ctx.Actor!.AcquireItem(_item)) return;
+        Text     = $"No room for {_item.WithArticle()}";
+        Severity = OutcomeSeverity.Negative;
+    }
 }
 
 /// <summary>

@@ -1094,7 +1094,6 @@ public class LocationTravelGameController : IDisposable
         // the waypoint queue + bottom UI.
         _interface.SetTravelConstraint(
             TravelConstraints.Land(v => _interface.GetBiomeNameAt(v)));
-        _interface.SetExternalTravelControl(true);
         _travelPlanner = new TravelPlanner(Config.GlyphSphere.MaxTravelWaypoints);
         _travelAStar = new Cathedral.Pathfinding.AStar();
 
