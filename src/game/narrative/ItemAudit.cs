@@ -737,11 +737,6 @@ public static class ItemAudit
     // ── Weapons ───────────────────────────────────────────────────────────
 
     /// <summary>
-    /// A weapon whose category matches no <see cref="WeaponMediumRegistry"/> entry grants no
-    /// fighting skills — it is a stick with a name. Also reports per-category counts, since a
-    /// category with one weapon gives the player no choice within that medium.
-    /// </summary>
-    /// <summary>
     /// The single-purpose implements — <see cref="Item.MadeForVerbIds"/>. Nothing about them reaches
     /// the player, which is the design and also why they need auditing: an id that resolves to no
     /// verb grants nothing and says nothing, exactly as a mistyped modus mentis id does.
@@ -796,6 +791,11 @@ public static class ItemAudit
         return warnings;
     }
 
+    /// <summary>
+    /// A weapon whose category matches no <see cref="WeaponMediumRegistry"/> entry grants no
+    /// fighting skills — it is a stick with a name. Also reports per-category counts, since a
+    /// category with one weapon gives the player no choice within that medium.
+    /// </summary>
     private static List<string> CheckWeapons(IReadOnlyList<Item> items, StringBuilder sb)
     {
         var warnings = new List<string>();

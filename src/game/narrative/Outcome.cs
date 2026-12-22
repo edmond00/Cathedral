@@ -80,7 +80,6 @@ public abstract class Outcome : INarratable
         Verbatim = verbatim ?? string.Empty;
     }
 
-    /// <summary>Apply the concrete game-state change carried by this report.</summary>
     /// <summary>
     /// Carries the consequence out. Everything an outcome could need arrives in one context, which
     /// is what let the conversation-side effects become ordinary outcomes: they wanted an NPC and a
@@ -112,11 +111,6 @@ public abstract class Outcome : INarratable
     public static readonly List<string> Applied = new();
 
     /// <summary>
-    /// True once <see cref="Report"/> has settled this outcome's wording — i.e. something observable
-    /// actually happened. Conversation outcomes used to signal that by returning null from Apply;
-    /// as ordinary outcomes they signal it by never reporting, and <see cref="ShowInUI"/> follows.
-    /// </summary>
-    /// <summary>
     /// Stable id for this kind of consequence, e.g. <c>item_acquisition</c>. Derived from the type
     /// name so a new outcome is catalogued the moment it is written — the same trick
     /// <c>ItemRegistry</c> uses, and the reason there is no list to keep in step. Override only if a
@@ -139,6 +133,11 @@ public abstract class Outcome : INarratable
         }
     }
 
+    /// <summary>
+    /// True once <see cref="Report"/> has settled this outcome's wording — i.e. something observable
+    /// actually happened. Conversation outcomes used to signal that by returning null from Apply;
+    /// as ordinary outcomes they signal it by never reporting, and <see cref="ShowInUI"/> follows.
+    /// </summary>
     protected bool Reported { get; private set; }
 
     /// <summary>Settles the chip text at Apply time, for outcomes whose wording depends on what changed.</summary>

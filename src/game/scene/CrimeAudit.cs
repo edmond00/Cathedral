@@ -668,22 +668,6 @@ public static class CrimeAudit
     // ── 5. Can a witness actually be caught in earshot? ──────────────────────
 
     /// <summary>
-    /// Counts, across every private area at every period, which tier of witness is reachable — and
-    /// then what each tier means for a non-discrete and a discrete modus mentis.
-    ///
-    /// <para>This measures the thing the whole crime system hangs on. <b>Visual</b> blocks a
-    /// non-discrete action outright and costs a discrete one the confrontation if it fails;
-    /// <b>Audio</b> is unheard by a discrete modus mentis and draws the witness into the room when a
-    /// non-discrete one fails. If either tier is empty everywhere, a whole branch of the design is
-    /// dead content and nothing at runtime would say so.</para>
-    ///
-    /// <para>The Audio tier is the one that has been empty before: earshot used to be read from the
-    /// <c>AreaGraph</c>, and gate connectors deliberately carry no graph edge (an edge would hand
-    /// <c>MoveToAreaVerb</c> a way around the gate, which <c>BuildingAudit</c> treats as a fault), so
-    /// two rooms joined by a door were not neighbours and nothing indoors could ever be overheard.
-    /// <see cref="SceneAdjacency"/> reads the section instead.</para>
-    /// </summary>
-    /// <summary>
     /// 4d. Found waiting: night brings the householder to a trespasser, the confrontation it makes
     /// opens found_waiting (and only for the waiting), and the leave it can win is leave to stand in
     /// the house — not to take from it, force its doors or learn a routine in it.
@@ -753,6 +737,22 @@ public static class CrimeAudit
         sb.AppendLine();
     }
 
+    /// <summary>
+    /// Counts, across every private area at every period, which tier of witness is reachable — and
+    /// then what each tier means for a non-discrete and a discrete modus mentis.
+    ///
+    /// <para>This measures the thing the whole crime system hangs on. <b>Visual</b> blocks a
+    /// non-discrete action outright and costs a discrete one the confrontation if it fails;
+    /// <b>Audio</b> is unheard by a discrete modus mentis and draws the witness into the room when a
+    /// non-discrete one fails. If either tier is empty everywhere, a whole branch of the design is
+    /// dead content and nothing at runtime would say so.</para>
+    ///
+    /// <para>The Audio tier is the one that has been empty before: earshot used to be read from the
+    /// <c>AreaGraph</c>, and gate connectors deliberately carry no graph edge (an edge would hand
+    /// <c>MoveToAreaVerb</c> a way around the gate, which <c>BuildingAudit</c> treats as a fault), so
+    /// two rooms joined by a door were not neighbours and nothing indoors could ever be overheard.
+    /// <see cref="SceneAdjacency"/> reads the section instead.</para>
+    /// </summary>
     private static void AuditWitnessReach(StringBuilder sb, List<string> failures)
     {
         sb.AppendLine("--- WITNESS REACH: which tier can occur in a private area ---");

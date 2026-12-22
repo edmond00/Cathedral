@@ -1,14 +1,14 @@
 namespace Cathedral.Audio.Music;
 
-/// <summary>Something the composer has decided will happen at a given moment.</summary>
+/// <summary>
+/// Something the composer has decided will happen at a given moment.
 /// <para><c>Ornament</c> marks a grace note (a cut, a roll's taps); <c>LogDur</c>, when set, is the length
 /// the score log records for a note sounded in pieces (a rolled note's first segment carries the
 /// whole note), so the harness reads the tune under the ornaments.</para>
-/// <summary>
-/// One thing the composer asks for. <c>Inflect</c> is a part of a semitone added when the note sounds
+/// <para>One thing the composer asks for. <c>Inflect</c> is a part of a semitone added when the note sounds
 /// (a far piece's neutral third) and kept out of <c>Midi</c>, so the score names the scale note;
 /// <c>Glide</c> is how far, in semitones, the note starts from its pitch and slides onto it (on the
-/// instruments that can bend).
+/// instruments that can bend).</para>
 /// </summary>
 internal readonly record struct ScoreEvent(double T, double Dur, Part Part, Instrument Inst, float Midi, float Vel, float Pan,
                                            bool IsGain = false, float FadeSeconds = 0f, bool Ornament = false, double LogDur = 0,
@@ -334,11 +334,6 @@ internal sealed class Composer
     }
 
     /// <summary>
-    /// A dance tune's material: the A part's motif and its answer, and a B part with its own, as
-    /// session tunes have (the B part is a new strain, usually higher, not the A turned over). The
-    /// world's theme is taken up as a jig or a reel figure when its note count fits one.
-    /// </summary>
-    /// <summary>
     /// A standoff's piece. Always Phrygian: the note a semitone over the tonic is the sound of it,
     /// in the low strings' creeping figure, in the chord that leans on the drone, in the cold voice's
     /// falling step. The tonic moves as any piece's does, so the key is still the place's neighbour.
@@ -479,6 +474,11 @@ internal sealed class Composer
         }
     }
 
+    /// <summary>
+    /// A dance tune's material: the A part's motif and its answer, and a B part with its own, as
+    /// session tunes have (the B part is a new strain, usually higher, not the A turned over). The
+    /// world's theme is taken up as a jig or a reel figure when its note count fits one.
+    /// </summary>
     private void ComposeDanceMotifs(Piece p, int index)
     {
         var o = p.Orch;
@@ -1119,7 +1119,6 @@ internal sealed class Composer
         return outLine;
     }
 
-    /// <summary>C: the motif at half speed, chant-like, over the drone.</summary>
     /// <summary>
     /// A line of plainchant, phrase by phrase (four bars each): an intonation rising by step from the
     /// final to the reciting tone, the recitation on it with a neighbour now and then, a cadence
@@ -1168,6 +1167,7 @@ internal sealed class Composer
         return line;
     }
 
+    /// <summary>C: the motif at half speed, chant-like, over the drone.</summary>
     private List<LineNote> Chant(Piece p, Section s, int lo, int hi)
     {
         if (!s.Layers.Contains(Part.Melody)) return new();
@@ -1583,7 +1583,6 @@ internal sealed class Composer
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    /// <summary>The pitch of a degree's pitch class at or above <paramref name="floor"/>, within an octave.</summary>
     /// <summary>
     /// The fight's martial ostinato, in the low register (the chord's root between about D2 and C#3):
     /// staccato strings, and brass stabs where a chord should ring. When the piece has a guitar, a
@@ -1806,6 +1805,7 @@ internal sealed class Composer
         }
     }
 
+    /// <summary>The pitch of a degree's pitch class at or above <paramref name="floor"/>, within an octave.</summary>
     private static int LowPitch(Key key, int degree, int floor)
     {
         int m = key.Pitch(degree);

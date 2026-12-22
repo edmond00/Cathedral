@@ -18,7 +18,6 @@ public class Protagonist : PartyMember
     /// </summary>
     public Journal Journal { get; set; } = new();
 
-    /// <summary>Named companions travelling with the protagonist.</summary>
     /// <summary>
     /// Named companions travelling with the protagonist.
     ///
@@ -187,16 +186,16 @@ public class Protagonist : PartyMember
     public override string DisplayName => CharacterName ?? "Protagonist";
 
     /// <summary>
-    /// Affinity key stays the fixed "Protagonist" constant regardless of the generated
-    /// <see cref="CharacterName"/>, so changing the display name never re-keys NPC affinity.
-    /// </summary>
-    /// <summary>
     /// The protagonist's affinity key, as a constant. Needed by name outside an instance — the
     /// debug affinity seeding runs when a location's store is created, before any protagonist is in
     /// scope — and a second literal "Protagonist" elsewhere would be a silent mismatch.
     /// </summary>
     public const string AffinityKeyConstant = "Protagonist";
 
+    /// <summary>
+    /// Affinity key stays the fixed "Protagonist" constant regardless of the generated
+    /// <see cref="CharacterName"/>, so changing the display name never re-keys NPC affinity.
+    /// </summary>
     public override string AffinityKey => AffinityKeyConstant;
 
     /// <summary>

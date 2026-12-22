@@ -205,17 +205,6 @@ namespace Cathedral.Game
 
 
         /// <summary>
-        /// Mean-field starvation risk estimate based on the protagonist's current humor
-        /// queue state and the trip's total vital-heat requirement.
-        ///
-        /// starvation = clamp(deficit / recoveryBudget, 0, 1)
-        ///
-        /// Where deficit = tripVH − vNetCurrent, recoveryBudget = capacity × effectiveMu,
-        /// capacity = Q / p_bb_avg (consumptions before all queues critical), and
-        /// effectiveMu = max(0.05, muAvg) floors recovery so sick organs don't hit 100%
-        /// instantly. Returns 0 when the current queue already covers the trip.
-        /// </summary>
-        /// <summary>
         /// Simulates the trip using only the current humor queues (no secretion).
         /// Returns true if the protagonist would starve (queues exhausted before trip VH is paid).
         /// </summary>

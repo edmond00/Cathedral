@@ -1439,13 +1439,6 @@ public sealed class CliDriver
     }
 
     /// <summary>
-    /// <c>point moon &lt;name|ordinal&gt;</c> — put the cursor on a moon without pressing.
-    ///
-    /// <para>Hovering and choosing are separate states on the world-selection screen, drawn
-    /// differently and held at the same time. <c>click moon</c> drives both at once, so this is the
-    /// only way a script can show that a choice survives the cursor wandering off it.</para>
-    /// </summary>
-    /// <summary>
     /// The map symbol a command names — <c>observe person [in &lt;area&gt;]</c>, <c>think &lt;name&gt;</c>,
     /// <c>act &lt;n|word&gt;</c>, <c>member &lt;name&gt;</c> — or null having already reported why not.
     /// Shared by <c>click</c> and <c>point</c>, so what is hovered is what would be clicked.
@@ -1495,6 +1488,13 @@ public sealed class CliDriver
         return (n, symbol, what, name, mind);
     }
 
+    /// <summary>
+    /// <c>point moon &lt;name|ordinal&gt;</c> — put the cursor on a moon without pressing.
+    ///
+    /// <para>Hovering and choosing are separate states on the world-selection screen, drawn
+    /// differently and held at the same time. <c>click moon</c> drives both at once, so this is the
+    /// only way a script can show that a choice survives the cursor wandering off it.</para>
+    /// </summary>
     private void CmdPoint(string[] a)
     {
         // A symbol of the narration's map, named as `click` names it: the pointer is put on it and
@@ -1758,10 +1758,6 @@ public sealed class CliDriver
                         : $"error: gather days <n>|start|continue|leave — '{string.Join(' ', a)}' did nothing here");
     }
 
-    /// <summary>
-    /// The trade menu. Only <c>leave</c>: what is bought and sold is clicked through the real menu,
-    /// but a script that only needs to get out of it — to see where closing it leads — says so.
-    /// </summary>
     /// <summary>
     /// The trade menu: <c>trade stage &lt;line&gt; &lt;n&gt;</c> puts n of a catalogue line in the basket
     /// (pressing + and − as a player would, so the same limits apply), <c>trade coin &lt;coin&gt; &lt;n&gt;</c>
@@ -2187,6 +2183,9 @@ public sealed class CliDriver
         Report(fight.CliWoundToDeath(who), $"wounded to death: {who}");
     }
 
+    /// <summary>The timeout an in-flight `advance` asked for, applied to each of its presses.</summary>
+    private TimeSpan _drainTimeout = DefaultWaitTimeout;
+
     /// <summary>
     /// Waits for the game to settle, then presses the preview box's CONTINUE until no box is left.
     ///
@@ -2196,9 +2195,6 @@ public sealed class CliDriver
     /// nothing explains why. This is the "press CONTINUE until the game gives me the actions back"
     /// loop a person does without thinking about it.</para>
     /// </summary>
-    /// <summary>The timeout an in-flight `advance` asked for, applied to each of its presses.</summary>
-    private TimeSpan _drainTimeout = DefaultWaitTimeout;
-
     private void CmdAdvance(string[] a)
     {
         int maxPresses = a.Length >= 1 && int.TryParse(a[0], out int n) ? Math.Max(1, n) : 8;
@@ -2282,14 +2278,6 @@ public sealed class CliDriver
     }
 
     /// <summary>
-    /// Asserts which verb the last executed action actually carried.
-    ///
-    /// <para>The assertion a verb test needs, and the one <c>expect SUCCESS</c> is not. "SUCCESS" is
-    /// the outcome banner of <i>any</i> action, so a script meant to test <c>break</c> that opened on
-    /// a path instead, followed the path, and succeeded, passed. Sixty of them did. This reads the
-    /// verb id off the action that ran, so a test can only pass on its own verb.</para>
-    /// </summary>
-    /// <summary>
     /// Declares that a narrowing flag is <i>expected</i> to match nothing, so its miss does not fail
     /// the run.
     ///
@@ -2308,18 +2296,6 @@ public sealed class CliDriver
     /// <summary>Flags whose misses this script has declared expected — see <see cref="CmdAllowFlagMiss"/>.</summary>
     private readonly HashSet<string> _allowedFlagMisses = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// The save system, in five subcommands.
-    ///
-    /// <para><c>roundtrip</c> is the one that earns its keep. The suite runs one script per launch, so
-    /// a real save-quit-relaunch test cannot be written in it; this does the whole cycle in memory —
-    /// capture, serialise, rebuild, re-capture, compare — and fails naming the first field that did not
-    /// survive. Append it to any script after doing something interesting.</para>
-    ///
-    /// <para><c>dump</c> summarises the LIVE run, <c>read</c> summarises what is ON DISK. They differ
-    /// exactly when the autosave has not fired since the last change, which is what makes them useful
-    /// as two separate assertions.</para>
-    /// </summary>
     /// <summary>
     /// Forces a crash report, so the reporter itself is testable.
     ///
@@ -2389,6 +2365,18 @@ public sealed class CliDriver
         CliMode.Emit($"ok: crash report preserved as {file} ({contents.Length} bytes, all sections present)");
     }
 
+    /// <summary>
+    /// The save system, in five subcommands.
+    ///
+    /// <para><c>roundtrip</c> is the one that earns its keep. The suite runs one script per launch, so
+    /// a real save-quit-relaunch test cannot be written in it; this does the whole cycle in memory —
+    /// capture, serialise, rebuild, re-capture, compare — and fails naming the first field that did not
+    /// survive. Append it to any script after doing something interesting.</para>
+    ///
+    /// <para><c>dump</c> summarises the LIVE run, <c>read</c> summarises what is ON DISK. They differ
+    /// exactly when the autosave has not fired since the last change, which is what makes them useful
+    /// as two separate assertions.</para>
+    /// </summary>
     private void CmdSave(string[] a)
     {
         string sub = a.Length > 0 ? a[0].ToLowerInvariant() : "dump";
@@ -2432,18 +2420,6 @@ public sealed class CliDriver
         }
     }
 
-    /// <summary>
-    /// Asserts that an outcome of the given id has (or has not) been applied this run.
-    ///
-    /// <para>The counterpart to <c>expect-verb</c>, one level down. <c>expect &lt;chip&gt;</c> proves
-    /// what the player was <i>told</i>; this proves what actually <i>ran</i>. That distinction is
-    /// what makes the four chip-less outcomes testable at all — <c>state_capture</c> and the phase
-    /// transitions show nothing on screen — and it lets a test name an outcome by its stable id
-    /// rather than by wording that is free to change.</para>
-    ///
-    /// <para>Reads <see cref="Outcome.Applied"/>, appended by <c>Outcome.ApplyTo</c>, which is the
-    /// only way an outcome can be carried out.</para>
-    /// </summary>
     /// <summary>
     /// Prints the game state an outcome can change: carried items, coins, where and when, the party,
     /// wounds, skills, the scene's NPCs and the area's points of interest.
@@ -2519,6 +2495,18 @@ public sealed class CliDriver
         CliMode.HasFailedAssertion = true;
     }
 
+    /// <summary>
+    /// Asserts that an outcome of the given id has (or has not) been applied this run.
+    ///
+    /// <para>The counterpart to <c>expect-verb</c>, one level down. <c>expect &lt;chip&gt;</c> proves
+    /// what the player was <i>told</i>; this proves what actually <i>ran</i>. That distinction is
+    /// what makes the four chip-less outcomes testable at all — <c>state_capture</c> and the phase
+    /// transitions show nothing on screen — and it lets a test name an outcome by its stable id
+    /// rather than by wording that is free to change.</para>
+    ///
+    /// <para>Reads <see cref="Outcome.Applied"/>, appended by <c>Outcome.ApplyTo</c>, which is the
+    /// only way an outcome can be carried out.</para>
+    /// </summary>
     private void CmdExpectOutcome(string[] a, bool want)
     {
         if (a.Length == 0)
@@ -2545,6 +2533,14 @@ public sealed class CliDriver
         CliMode.HasFailedAssertion = true;
     }
 
+    /// <summary>
+    /// Asserts which verb the last executed action actually carried.
+    ///
+    /// <para>The assertion a verb test needs, and the one <c>expect SUCCESS</c> is not. "SUCCESS" is
+    /// the outcome banner of <i>any</i> action, so a script meant to test <c>break</c> that opened on
+    /// a path instead, followed the path, and succeeded, passed. Sixty of them did. This reads the
+    /// verb id off the action that ran, so a test can only pass on its own verb.</para>
+    /// </summary>
     private void CmdExpectVerb(string[] a)
     {
         if (a.Length == 0) { CliMode.Emit("error: expect-verb <verb-id>"); return; }

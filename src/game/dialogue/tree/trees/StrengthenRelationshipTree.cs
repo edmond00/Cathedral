@@ -78,12 +78,10 @@ public partial class StrengthenRelationshipTree : DialogueTree
     /// A branch end. <paramref name="depth"/> is how many player replies reached it, which sets the
     /// difficulty (see <see cref="BranchDifficulty"/>) — the pool grows with depth, so the target
     /// must too.
-    /// </summary>
-    /// <summary>
-    /// One ending. <paramref name="lessons"/> is what <b>this branch</b> teaches, as modus mentis
+    /// <para><paramref name="lessons"/> is what <b>this branch</b> teaches, as modus mentis
     /// types — the branch knows what the conversation was about and the depth does not, which is why
     /// the lesson used to be inferred from <c>Difficulty</c> and came out the same for a talk about a
-    /// dying wife and a talk about the weather.
+    /// dying wife and a talk about the weather.</para>
     /// </summary>
     private static ResolutionNode End(string id, int depth,
                                       string success, string successIndirect,

@@ -857,20 +857,6 @@ public partial class NarrativeController
         => _active.GetAllItems().Where(ToolCombinationRules.IsCombinable).ToList();
 
     /// <summary>
-    /// Reaches for <paramref name="item"/> to do the act of <paramref name="actNode"/> with: whether
-    /// it serves these hands is read off what the thing can do and what the act needs
-    /// (<see cref="ToolVerdict"/>). Accepted, the acting modus mentis reasons how and rewords the
-    /// act, and both hang under the old act — the reasoning, and the new act with the implement as
-    /// its last link; refused, the refusal hangs there. A point either way: reaching for a thing is
-    /// a thought. A thing is reached for once.
-    ///
-    /// <para>Reached for from the refusal of an act that cannot be done bare-handed
-    /// (<see cref="ThoughtNode.IsAwaitingTool"/>), the same means answers in one text: the act,
-    /// reworded with the thing, under that refusal — the refusal is the link of the acting mind in
-    /// its chain, as the reasoning is otherwise — or a new refusal saying why the thing will not
-    /// serve.</para>
-    /// </summary>
-    /// <summary>
     /// <paramref name="action"/> done with <paramref name="item"/>, worded <paramref name="worded"/>.
     /// The chain's last link is the implement: a synthetic modus mentis carrying its name and its
     /// usage level, whole. The hands had their say already, and it was a harder one — the
@@ -892,6 +878,20 @@ public partial class NarrativeController
         DifficultyLevel           = action.DifficultyLevel,
     };
 
+    /// <summary>
+    /// Reaches for <paramref name="item"/> to do the act of <paramref name="actNode"/> with: whether
+    /// it serves these hands is read off what the thing can do and what the act needs
+    /// (<see cref="ToolVerdict"/>). Accepted, the acting modus mentis reasons how and rewords the
+    /// act, and both hang under the old act — the reasoning, and the new act with the implement as
+    /// its last link; refused, the refusal hangs there. A point either way: reaching for a thing is
+    /// a thought. A thing is reached for once.
+    ///
+    /// <para>Reached for from the refusal of an act that cannot be done bare-handed
+    /// (<see cref="ThoughtNode.IsAwaitingTool"/>), the same means answers in one text: the act,
+    /// reworded with the thing, under that refusal — the refusal is the link of the acting mind in
+    /// its chain, as the reasoning is otherwise — or a new refusal saying why the thing will not
+    /// serve.</para>
+    /// </summary>
     private async Task CombineItemAsync(ThoughtNode actNode, Item item)
     {
         var action = actNode.Action!;

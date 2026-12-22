@@ -93,6 +93,14 @@ public abstract class PartyMember
     private const double DefaultAgeDays = 25 * LifetimeStat.DaysPerYear;
 
     /// <summary>
+    /// Puts a saved birth time back verbatim. Distinct from <see cref="SetAgeAtCreation"/>, which is
+    /// age-relative — it computes a birth time from "this many days old *right now*" and clamps it
+    /// against the member's lifetime. Replaying that on load would re-derive the birth time against
+    /// the restored clock and quietly shift everyone's age.
+    /// </summary>
+    public void RestoreBirthTime(double birthTimeDays) => BirthTimeDays = birthTimeDays;
+
+    /// <summary>
     /// Stamps this member's birth time so that they are <paramref name="ageDays"/> old right now.
     /// Call at creation, after organ scores are settled (the age is clamped against the member's
     /// heart-derived lifetime, so it must be able to read that).
@@ -103,14 +111,6 @@ public abstract class PartyMember
     /// but dealt a weak heart would otherwise drop dead the moment they joined the party.
     /// </para>
     /// </summary>
-    /// <summary>
-    /// Puts a saved birth time back verbatim. Distinct from <see cref="SetAgeAtCreation"/>, which is
-    /// age-relative — it computes a birth time from "this many days old *right now*" and clamps it
-    /// against the member's lifetime. Replaying that on load would re-derive the birth time against
-    /// the restored clock and quietly shift everyone's age.
-    /// </summary>
-    public void RestoreBirthTime(double birthTimeDays) => BirthTimeDays = birthTimeDays;
-
     public void SetAgeAtCreation(double ageDays)
     {
         double capped = Math.Min(Math.Max(0, ageDays), GetLifetimeDays() * MaxFractionOfLifeAtCreation);
@@ -649,13 +649,6 @@ public abstract class PartyMember
         => DerivedStats.First(s => s.Name == name).GetValue(this);
 
     /// <summary>
-    /// Game-driven entrypoint for acquiring a new modusMentis at runtime.
-    /// The modusMentis is registered in <see cref="ModiMentis"/> and prepended to working memory
-    /// so it is immediately active. If working memory is full, the oldest modusMentis is evicted,
-    /// removed from <see cref="ModiMentis"/>, and returned so the caller can decide its fate
-    /// (e.g. discard, log, or push to Residual).
-    /// </summary>
-    /// <summary>
     /// A lesson worth a journal line — for a member of the party only (NPC generation comes through
     /// the same doors), and once per member and modus mentis, however often memory drops and relearns it.
     /// </summary>
@@ -667,6 +660,13 @@ public abstract class PartyMember
                                   $"mm:{AffinityKey}:{mm.ModusMentisId}", lesson: true);
     }
 
+    /// <summary>
+    /// Game-driven entrypoint for acquiring a new modusMentis at runtime.
+    /// The modusMentis is registered in <see cref="ModiMentis"/> and prepended to working memory
+    /// so it is immediately active. If working memory is full, the oldest modusMentis is evicted,
+    /// removed from <see cref="ModiMentis"/>, and returned so the caller can decide its fate
+    /// (e.g. discard, log, or push to Residual).
+    /// </summary>
     public ModusMentis? LearnModusMentis(ModusMentis modusMentis)
     {
         // Backstop for ALWAYS REJECT. Every lesson path checks the list before it gets here so that

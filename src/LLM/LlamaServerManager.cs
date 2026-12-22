@@ -1677,10 +1677,6 @@ public class LlamaServerManager : IDisposable
     }
     
     /// <summary>
-    /// Resolves the llama-server executable and the single configured model file, both located
-    /// under the project's <c>models</c> directory (found by walking up from the app base dir).
-    /// </summary>
-    /// <summary>
     /// Where the server executable and the model are. Both come from <see cref="LlamaRuntime"/>,
     /// which anchors on the application directory and bounds its search — this used to walk up
     /// from the base directory with no limit, which on a machine missing the folder does not stop

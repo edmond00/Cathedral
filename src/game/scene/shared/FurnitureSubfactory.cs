@@ -18,7 +18,6 @@ namespace Cathedral.Game.Scene.Shared;
 /// </summary>
 public static class FurnitureSubfactory
 {
-    /// <summary>Which flavour of furniture a location gets. Drives every pool below.</summary>
     /// <summary>
     /// Which flavour of furniture a location gets. Drives every pool below. The last three are the
     /// hot and cold country's (see <c>ClimateRule</c>): <see cref="Arid"/> for desert, hot steppe and

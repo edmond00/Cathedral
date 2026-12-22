@@ -35,8 +35,6 @@ public class ProvokeTree : DialogueTree
     /// <summary>What succeeding at this teaches: finding the words that cannot be ignored.</summary>
     public override string? GrantedModusMentisId => "invective";
 
-    /// <summary>The goad landed. They come at you, and they come alone.</summary>
-
     /// <summary>
     /// What the goading actually was. A hard provocation is the unsayable thing said to the face; an
     /// easy one is noise, and noise is a performance skill.
@@ -52,6 +50,7 @@ public class ProvokeTree : DialogueTree
     private static int Authority(NpcEntity npc)
         => (npc.Archetype as NamedNpcArchetype)?.AuthorityLevel ?? 0;
 
+    /// <summary>The goad landed. They come at you, and they come alone.</summary>
     public override IReadOnlyList<Outcome> SuccessOutcomes => new Outcome[]
     {
         new FightRequestOutcome(personal: true),

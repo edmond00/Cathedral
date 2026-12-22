@@ -802,7 +802,6 @@ public sealed class Land
         }, x - w - 2, b - h - 1, x + w + 2, b + 0.5f);
     }
 
-    /// <summary>A cairn at (x, d): flat stones piled into a cone, the top one smallest.</summary>
     /// <summary>Jumbled blocks of ice or rock: every block its own facet and tone, dark joints between,
     /// bigger towards the viewer. For seracs, pressure ridges, block fields. top(x) bounds them above.</summary>
     public void Blocks(Func<float, float> top, float bottom, float size, bool ice, float bright = 1f)
@@ -869,6 +868,7 @@ public sealed class Land
         }, x - hw - 1, b - h * 1.3f - 1, x + hw + 1, b + h);
     }
 
+    /// <summary>A cairn at (x, d): flat stones piled into a cone, the top one smallest.</summary>
     public void Cairn(float x, float d, float size = 1f)
     {
         Pre();
@@ -1106,7 +1106,6 @@ public sealed class Land
         }
     }
 
-    /// <summary>A track or path running from the horizon at fx to the foot at nx.</summary>
     /// <summary>
     /// Rows of a crop running to the vanishing point, painted as the crop field paints them: each row
     /// a band of <paramref name="ramp"/> over dark soil between, wider with nearness, the wind
@@ -1245,6 +1244,7 @@ public sealed class Land
     public void Hedge(float height = 2.5f, ReliefKind kind = ReliefKind.Treeline, float x0 = 0, float x1 = float.MaxValue)
         => Relief(kind, height, 1f, x0: x0, x1: x1);
 
+    /// <summary>A track or path running from the horizon at fx to the foot at nx.</summary>
     public void Track(float fx, float nx, float farW, float nearW, GroundKind g = GroundKind.Dust, float wiggle = 2f)
     {
         var on = River(fx, nx, farW, nearW, wiggle);

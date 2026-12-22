@@ -594,11 +594,6 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
     }
 
     /// <summary>
-    /// A shelf: one row, every symbol on it joined to the next by a line. An element's is what it
-    /// holds, then what it offers; a waiting act's is what may be done with it besides carrying it
-    /// out. Returns the cell of the last symbol.
-    /// </summary>
-    /// <summary>
     /// A node's leaves laid as a comb: a line out of the node along a row, and from it a short
     /// branch up to each leaf on the row above — each leaf on an end of its own, in two rows where
     /// a branch each would take a fan of them.
@@ -624,6 +619,11 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         Symbol(canvas, x, y, glyph, ink, symbol);
     }
 
+    /// <summary>
+    /// A shelf: one row, every symbol on it joined to the next by a line. An element's is what it
+    /// holds, then what it offers; a waiting act's is what may be done with it besides carrying it
+    /// out. Returns the cell of the last symbol.
+    /// </summary>
     private int PaintShelf(LocationMap.MapCanvas canvas, List<MapSymbol> shelf, int x, int y, int dir = 1)
     {
         MapSymbol? before = null;

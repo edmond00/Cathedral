@@ -355,16 +355,16 @@ public partial class NarrativeController
         Leave(_minds.Values.OrderBy(m => ReferenceEquals(m, Mind) ? 0 : 1).ToList());
     }
 
+    /// <summary>" by way of A > B" for a walk that crosses areas, nothing for one that crosses none.</summary>
+    private static string WayOf(IReadOnlyList<(Area To, string? Link)> way)
+        => way.Count == 0 ? "" : $" by way of {string.Join(" > ", way.Select(h => h.To.DisplayName))}";
+
     /// <summary>
     /// LEAVE: every member walks from where they stand to the area the place is entered by, and out.
     /// Those standing together go together. A walk out is stopped as any walk is: where somebody on
     /// the way would confront one of them they stand, confronted, the leaving ends there, and the
     /// view goes to whoever was stopped — the rest stay where they had got to.
     /// </summary>
-    /// <summary>" by way of A > B" for a walk that crosses areas, nothing for one that crosses none.</summary>
-    private static string WayOf(IReadOnlyList<(Area To, string? Link)> way)
-        => way.Count == 0 ? "" : $" by way of {string.Join(" > ", way.Select(h => h.To.DisplayName))}";
-
     private void Leave(List<MemberMind> remaining)
     {
         if (remaining.Count == 0)

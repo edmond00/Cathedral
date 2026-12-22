@@ -786,7 +786,6 @@ public sealed class InventoryMenuRenderer
     private static bool Holds(Item outer, Item inner) =>
         outer is IContainer c && c.Contents.Any(i => ReferenceEquals(i, inner) || Holds(i, inner));
 
-    /// <summary>Clear all hover / selection state (called when switching away from this tab).</summary>
     /// <summary>
     /// Selects a carried item by display name so <c>--cli</c> can inspect the info panel, which is
     /// otherwise reachable only by clicking a body-art box whose position depends on the art.
@@ -836,6 +835,7 @@ public sealed class InventoryMenuRenderer
         _member?.GetAllItems().Select(i => i.DisplayName).Distinct().ToList()
         ?? (IReadOnlyList<string>)Array.Empty<string>();
 
+    /// <summary>Clear all hover / selection state (called when switching away from this tab).</summary>
     public void ClearHover()
     {
         _hoveredAnchor      = null;

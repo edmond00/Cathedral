@@ -1296,10 +1296,6 @@ public sealed class LocationMap
         /// <summary>Whether the cell is drawn in half cells.</summary>
         public bool IsFine(int x, int y) => InBounds(x, y) && _map._fineOn[y * Width + x];
 
-        /// <summary>
-        /// Takes the map's own glyph off a cell — a line running through a tree — and leaves its
-        /// ground. Never a card's: a card is not something a tree is drawn over.
-        /// </summary>
         /// <summary>Whether the cell holds only a mark of the ground, which a tree may draw over.</summary>
         public bool IsGround(int x, int y) => InBounds(x, y) && _map._groundOn[y * Width + x];
 
@@ -2592,7 +2588,6 @@ public sealed class LocationMap
     private static (Guid, Guid) Key(Area a, Area b)
         => a.Id.CompareTo(b.Id) < 0 ? (a.Id, b.Id) : (b.Id, a.Id);
 
-    /// <summary>The letter on a connector's line, by its type; <see cref="KindName"/> says it in words.</summary>
     /// <summary>
     /// The letter a connector is known by on a map: D a door, S a stair, P a path, C a cliff, W a
     /// water crossing, X a crossing, ^ a scale, I a slip-in, V a view. The menu maps badge a line

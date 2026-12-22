@@ -43,14 +43,6 @@ public class ReconcileTree : DialogueTree
     public override string? GrantedModusMentisId => "empathy";
 
     /// <summary>
-    /// The affinity move comes FIRST, deliberately: it asks whether this was real hostility or mere
-    /// irritation, and the flag it reads is the one <see cref="ClearEnemyOutcome"/> then removes.
-    /// An enemy is talked down to the wary Suspicious; an annoyed acquaintance — who was never an
-    /// enemy — is stepped one rung up instead, since Suspicious grants fewer dice than the state
-    /// they were already in and a won conversation must not leave the player worse off.
-    /// </summary>
-
-    /// <summary>
     /// Talking somebody down. The negotiation is the skill; stopping short of what you were entitled
     /// to take is the other thing, and only the harder branches reach it.
     /// </summary>
@@ -66,6 +58,13 @@ public class ReconcileTree : DialogueTree
         try { return npc.AffinityTable.GetRawEnemies().Count > 0; } catch { return false; }
     }
 
+    /// <summary>
+    /// The affinity move comes FIRST, deliberately: it asks whether this was real hostility or mere
+    /// irritation, and the flag it reads is the one <see cref="ClearEnemyOutcome"/> then removes.
+    /// An enemy is talked down to the wary Suspicious; an annoyed acquaintance — who was never an
+    /// enemy — is stepped one rung up instead, since Suspicious grants fewer dice than the state
+    /// they were already in and a won conversation must not leave the player worse off.
+    /// </summary>
     public override IReadOnlyList<Outcome> SuccessOutcomes => new Outcome[]
     {
         new SuspiciousAffinityOutcome(onlyWhenHostile: true),

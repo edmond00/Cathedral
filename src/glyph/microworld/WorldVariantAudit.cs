@@ -136,10 +136,6 @@ namespace Cathedral.Glyph.Microworld
         }
 
         /// <summary>
-        /// The half that needs no terrain: is the table itself sound, does every variant class appear
-        /// in it, and does every variant get reached by some moon.
-        /// </summary>
-        /// <summary>
         /// Every biome and every location draws in a glyph of its own. Two kinds sharing one are two
         /// kinds the map cannot tell apart, and nothing else would ever notice.
         /// </summary>
@@ -158,6 +154,10 @@ namespace Cathedral.Glyph.Microworld
             sb.AppendLine();
         }
 
+        /// <summary>
+        /// The half that needs no terrain: is the table itself sound, does every variant class appear
+        /// in it, and does every variant get reached by some moon.
+        /// </summary>
         private static void CheckTable(StringBuilder sb, List<string> faults)
         {
             sb.AppendLine("TABLE");

@@ -30,8 +30,6 @@ public class BegForCoinTree : DialogueTree
     /// <summary>What succeeding at this teaches: picking the face that will stop, and asking it.</summary>
     public override string? GrantedModusMentisId => "beggary";
 
-    /// <summary>A couple of coppers, paid out by the controller once the conversation closes.</summary>
-
     /// <summary>
     /// Begging teaches two quite different things depending on how it is done: the persistence that
     /// makes giving cheaper than refusing, or the small-making that gets past a hard door.
@@ -42,6 +40,7 @@ public class BegForCoinTree : DialogueTree
     }
 
 
+    /// <summary>A couple of coppers, paid out by the controller once the conversation closes.</summary>
     public override IReadOnlyList<Outcome> SuccessOutcomes => new Outcome[]
     {
         new AlmsOutcome(2),

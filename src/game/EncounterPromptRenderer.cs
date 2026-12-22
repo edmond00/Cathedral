@@ -54,9 +54,6 @@ public sealed class EncounterPromptRenderer
     public (int X, int Y)? EngageButtonCell => _btnY > 0 ? (_btnX, _btnY) : null;
 
     /// <summary>
-    /// Draws the encounter prompt. Call again on hover change to refresh button highlight.
-    /// </summary>
-    /// <summary>
     /// Draws the encounter prompt.
     /// <paramref name="npcName"/> is shown as the subject title (matches the fight screen).
     /// <paramref name="creatureType"/> selects the flavor text (wolf/bear/bandit/brigand/…).

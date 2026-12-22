@@ -27,10 +27,10 @@ public static class VerbProbe
     private const int SampleSize   = 12;
     private const int ExamplesKept = 3;
 
-    /// <summary>One situation in which a verb was offered, as the flags that reproduce it.</summary>
     /// <summary>Whether this sweep pinned schedules — emitted into the flags so a test reproduces it.</summary>
     private static bool Pinned;
 
+    /// <summary>One situation in which a verb was offered, as the flags that reproduce it.</summary>
     private readonly record struct Situation(string Factory, string Area, string Period, string Target)
     {
         /// <summary>

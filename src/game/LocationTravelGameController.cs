@@ -915,10 +915,6 @@ public class LocationTravelGameController : IDisposable
     }
 
     /// <summary>
-    /// True when the game is settled: no LLM generation in flight, no travel animation running and
-    /// no dice mid-roll. The CLI <c>wait</c> command blocks on this.
-    /// </summary>
-    /// <summary>
     /// True while the game is waiting on the language model — the loading screen, or narration or a
     /// conversation generating. Narrower than <see cref="CliIsIdle"/>: dice, travel and fight animations
     /// are not counted. <c>--record</c> logs these spans so a cut can fast-forward through them.
@@ -934,6 +930,10 @@ public class LocationTravelGameController : IDisposable
         return _narrativeController != null && _narrativeController.CliSnapshot().Busy;
     }
 
+    /// <summary>
+    /// True when the game is settled: no LLM generation in flight, no travel animation running and
+    /// no dice mid-roll. The CLI <c>wait</c> command blocks on this.
+    /// </summary>
     public bool CliIsIdle()
     {
         // The companion-death notice is modal over every mode and nothing under it is ticked
@@ -1127,9 +1127,6 @@ public class LocationTravelGameController : IDisposable
     }
     
     /// <summary>
-    /// Updates the game controller (called every frame).
-    /// </summary>
-    /// <summary>
     /// Called from the ServerReady event (background thread) when the LLM model finishes loading.
     /// The actual mode transition happens on the next Update() tick (main thread).
     /// </summary>
@@ -1150,6 +1147,9 @@ public class LocationTravelGameController : IDisposable
         }
     }
 
+    /// <summary>
+    /// Updates the game controller (called every frame).
+    /// </summary>
     public void Update(float deltaTime = 0f)
     {
         UpdatePhase(deltaTime);
@@ -4408,28 +4408,6 @@ public class LocationTravelGameController : IDisposable
     }
 
     /// <summary>
-    /// Drops every companion who has died, leaves their body where the party is standing, and puts
-    /// the news on screen. Returns true when anyone fell — the caller's cue that a modal box now owns
-    /// the screen. Safe and free to call on any tick: it finds nobody once it has run.
-    ///
-    /// <para><b>One funnel for all three causes, because there was very nearly none.</b> Old age was
-    /// the only death a companion could actually suffer: <c>CompanionParty.Remove</c> was reached by
-    /// the age check and the heart-ceiling overflow and by nothing else, so a companion cut down in a
-    /// fight walked out of it at zero hit points and stayed in the party for ever — and one bled dry
-    /// was not even dead, since humor depletion lived on the discarded <c>Fighter</c> wrapper.
-    /// <see cref="PartyMember.CauseOfDeath"/> now answers all three from derived state, so this asks
-    /// one question instead of enumerating the ways it could have been asked.</para>
-    ///
-    /// <para><b>Never while a fight is running.</b> The fight holds its own <c>Fighter</c> wrappers
-    /// over these members; pulling one out of the party mid-swing would leave a fighter on the board
-    /// belonging to nobody. The sweep is gated on the mode in <see cref="Update"/> and runs the
-    /// instant the fight hands back.</para>
-    ///
-    /// <para>The body is only left when there is a scene to leave it in. A travel encounter and the
-    /// old-age check both happen on the world map, where there is no area and no observation graph —
-    /// there the box is the whole of the news, which is what it always was.</para>
-    /// </summary>
-    /// <summary>
     /// Ends the run if the protagonist is dead of <b>wounds</b> or of <b>spent humors</b>. Returns
     /// true when it did.
     ///
@@ -4462,6 +4440,28 @@ public class LocationTravelGameController : IDisposable
         return true;
     }
 
+    /// <summary>
+    /// Drops every companion who has died, leaves their body where the party is standing, and puts
+    /// the news on screen. Returns true when anyone fell — the caller's cue that a modal box now owns
+    /// the screen. Safe and free to call on any tick: it finds nobody once it has run.
+    ///
+    /// <para><b>One funnel for all three causes, because there was very nearly none.</b> Old age was
+    /// the only death a companion could actually suffer: <c>CompanionParty.Remove</c> was reached by
+    /// the age check and the heart-ceiling overflow and by nothing else, so a companion cut down in a
+    /// fight walked out of it at zero hit points and stayed in the party for ever — and one bled dry
+    /// was not even dead, since humor depletion lived on the discarded <c>Fighter</c> wrapper.
+    /// <see cref="PartyMember.CauseOfDeath"/> now answers all three from derived state, so this asks
+    /// one question instead of enumerating the ways it could have been asked.</para>
+    ///
+    /// <para><b>Never while a fight is running.</b> The fight holds its own <c>Fighter</c> wrappers
+    /// over these members; pulling one out of the party mid-swing would leave a fighter on the board
+    /// belonging to nobody. The sweep is gated on the mode in <see cref="Update"/> and runs the
+    /// instant the fight hands back.</para>
+    ///
+    /// <para>The body is only left when there is a scene to leave it in. A travel encounter and the
+    /// old-age check both happen on the world map, where there is no area and no observation graph —
+    /// there the box is the whole of the news, which is what it always was.</para>
+    /// </summary>
     private bool SettleCompanionDeaths()
     {
         if (_protagonist == null || _core.Terminal == null) return false;
@@ -4612,12 +4612,6 @@ public class LocationTravelGameController : IDisposable
     }
 
     /// <summary>
-    /// Whether the sky shows now: <c>off</c> when it is not drawn, <c>hidden</c> when it is but every
-    /// terminal cell is fully opaque, <c>shows</c> when some cell lets it through (the narration's
-    /// veiled ground) — with how many cells do. A line of its own in <c>inspect overlay</c>, read
-    /// for the present only, so a script asserts it without matching another mode's reading.
-    /// </summary>
-    /// <summary>
     /// How many terminal cells the half-cell layer shows through (a picture under
     /// every picture but under <c>--area-art-coarse</c>), as <c>fine cells=&lt;n&gt;</c>, and the cells it is drawn OVER, the art showing under it (the blood in the body art), as <c>over=&lt;n&gt;</c>. What `dump` reads there is each cell's
     /// own glyph, and a snap is a picture; this is the one assertable account of the layer.
@@ -4635,6 +4629,12 @@ public class LocationTravelGameController : IDisposable
         return $"fine cells={fine} over={over}";
     }
 
+    /// <summary>
+    /// Whether the sky shows now: <c>off</c> when it is not drawn, <c>hidden</c> when it is but every
+    /// terminal cell is fully opaque, <c>shows</c> when some cell lets it through (the narration's
+    /// veiled ground) — with how many cells do. A line of its own in <c>inspect overlay</c>, read
+    /// for the present only, so a script asserts it without matching another mode's reading.
+    /// </summary>
     private string CliSkyReading()
     {
         int through = 0;
@@ -4752,6 +4752,9 @@ public class LocationTravelGameController : IDisposable
     }
     
 
+    /// <summary>How many biomes have a scene factory. Reported once after registration.</summary>
+    public int SceneFactoryCount => _sceneFactories.Count;
+
     /// <summary>
     /// Registers a scene factory for a specific biome (Scene system, not graph-based).
     /// Takes precedence over the default PlainSceneFactory fallback.
@@ -4760,9 +4763,6 @@ public class LocationTravelGameController : IDisposable
     /// once per build so no factory's working state can leak into the next scene. See the note
     /// there.</para>
     /// </summary>
-    /// <summary>How many biomes have a scene factory. Reported once after registration.</summary>
-    public int SceneFactoryCount => _sceneFactories.Count;
-
     public void RegisterSceneFactory(string biomeName, Func<SceneFactory> factory)
     {
         _sceneFactories[biomeName.ToLowerInvariant()] = factory;
@@ -4771,9 +4771,6 @@ public class LocationTravelGameController : IDisposable
         Cathedral.GameLog.WriteToFileOnly($"LocationTravelGameController: Registered scene factory for biome '{biomeName}'");
     }
     
-    /// <summary>
-    /// Regenerates actions based on current state.
-    /// </summary>
     /// <summary>
     /// Gets debug information about current state.
     /// </summary>
@@ -4788,10 +4785,6 @@ public class LocationTravelGameController : IDisposable
         return info;
     }
     
-    /// <summary>
-    /// Gets the location name at the specified vertex index.
-    /// Returns null if no location exists or if vertex is invalid.
-    /// </summary>
     /// <summary>
     /// What the journal calls the place at a vertex: the location's kind, or the land it stands in,
     /// lower-cased ("village", "forest") — the same words the first-visit milestone uses.
@@ -4823,6 +4816,10 @@ public class LocationTravelGameController : IDisposable
         return $"{over}{who} reached the {dest} {time}.";
     }
 
+    /// <summary>
+    /// Gets the location name at the specified vertex index.
+    /// Returns null if no location exists or if vertex is invalid.
+    /// </summary>
     public string? GetLocationNameAtVertex(int vertexIndex)
     {
         if (vertexIndex < 0)
@@ -4885,11 +4882,6 @@ public class LocationTravelGameController : IDisposable
     }
     
     /// <summary>
-    /// Builds and runs the childhood reminescence narrative session immediately after
-    /// protagonist creation. Reuses the same NarrativeController pipeline as exploration but
-    /// with a Reminescence-phase scene.
-    /// </summary>
-    /// <summary>
     /// True when this phase is already running and the mode change is a <b>resume</b> from the pause
     /// menu rather than a start. Restores the display and leaves the live controller alone.
     ///
@@ -4909,6 +4901,11 @@ public class LocationTravelGameController : IDisposable
         return true;
     }
 
+    /// <summary>
+    /// Builds and runs the childhood reminescence narrative session immediately after
+    /// protagonist creation. Reuses the same NarrativeController pipeline as exploration but
+    /// with a Reminescence-phase scene.
+    /// </summary>
     private void OnEnterChildhoodReminescence()
     {
         Console.WriteLine("LocationTravelGameController: Entered ChildhoodReminescence mode");
@@ -5540,12 +5537,6 @@ public class LocationTravelGameController : IDisposable
         return true;
     }
 
-    /// <summary>
-    /// Snapshots the run. Called only from <see cref="EnterWorldViewInteractive"/>, which is the one
-    /// moment the player is choosing a destination and, crucially, <b>no scene is live</b> — so the
-    /// location states being serialised cannot be mutated underneath by a scene that still holds their
-    /// collections by reference.
-    /// </summary>
     /// <summary>Snapshots the run into a save record. Null when there is no run to snapshot.</summary>
     public Cathedral.Game.Save.SaveGame? CaptureSave()
     {
@@ -5562,6 +5553,12 @@ public class LocationTravelGameController : IDisposable
         };
     }
 
+    /// <summary>
+    /// Snapshots the run. Called only from <see cref="EnterWorldViewInteractive"/>, which is the one
+    /// moment the player is choosing a destination and, crucially, <b>no scene is live</b> — so the
+    /// location states being serialised cannot be mutated underneath by a scene that still holds their
+    /// collections by reference.
+    /// </summary>
     private void Autosave()
     {
         if (!_hasGameStarted || _protagonist == null) return;
@@ -5879,11 +5876,6 @@ public class LocationTravelGameController : IDisposable
             _core.Terminal.Visible = true;
     }
     
-    /// <summary>
-    /// Transitions from narrative mode into embedded fight mode.
-    /// Computes allies (brave NPCs in the same scene section as the player),
-    /// sets enemy affinity for all fighters, and passes allies to FightModeAdapter.
-    /// </summary>
     /// <summary>
     /// Triggers a fight encounter mid-travel. Does not require an active narrative session.
     /// Movement stays paused; on fight end the travel resumes or death is triggered.
@@ -6635,9 +6627,6 @@ public class LocationTravelGameController : IDisposable
     }
 
     /// <summary>
-    /// Transitions from narrative mode into the embedded buy/sell trade menu.
-    /// </summary>
-    /// <summary>
     /// Moves the player to wherever the newly-introduced person is standing, and focuses them.
     ///
     /// <para>Both halves matter. Moving is what saves the player hunting a village for somebody they
@@ -6747,6 +6736,9 @@ public class LocationTravelGameController : IDisposable
         ReturnFromRoutineMenu();
     }
 
+    /// <summary>
+    /// Transitions from narrative mode into the embedded buy/sell trade menu.
+    /// </summary>
     private void StartTradeMode(Cathedral.Game.Npc.NpcEntity npc, Cathedral.Game.Npc.Trade.TradeMode mode)
     {
         if (_core.Terminal == null || _narrativeController == null)
@@ -6890,10 +6882,6 @@ public class LocationTravelGameController : IDisposable
     }
     
     /// <summary>
-    /// Routes keyboard input to the active sub-mode (fight or dialogue adapter).
-    /// Called from the launcher's KeyDown handler.
-    /// </summary>
-    /// <summary>
     /// Flips the window between windowed and borderless fullscreen and persists the choice. The one
     /// implementation behind all three ways in: the F11 key, the Settings row, and the CLI's
     /// <c>key F11</c>. Returns the new state.
@@ -6920,6 +6908,10 @@ public class LocationTravelGameController : IDisposable
         return now;
     }
 
+    /// <summary>
+    /// Routes keyboard input to the active sub-mode (fight or dialogue adapter).
+    /// Called from the launcher's KeyDown handler.
+    /// </summary>
     public void OnKeyDown(OpenTK.Windowing.GraphicsLibraryFramework.Keys key)
     {
         // Mode-independent, and handled before the per-mode dispatch: fullscreen belongs to the

@@ -162,6 +162,19 @@ public class FightModeAdapter
     }
 
     /// <summary>
+    /// A fighter as the journal names them: a party member by name, anybody else the way the player
+    /// knows them ("the wolf", "the reeve") — the fighter's own name is the generated one, which the
+    /// player may never have been told.
+    /// </summary>
+    private string JournalName(Fighter f, bool capital = false)
+    {
+        if (f.Faction == FighterFaction.Party) return f.DisplayName;
+        var npc = AllEnemyNpcs.FirstOrDefault(n => ReferenceEquals(n.Combatant, f.Member));
+        if (npc == null) return f.DisplayName;
+        return capital ? NpcLabelResolver.ShortLabelCapitalized(npc, _protagonist) : NpcLabelResolver.ShortLabel(npc, _protagonist);
+    }
+
+    /// <summary>
     /// Carry the fight's verdict on who died back onto the NPCs themselves, once, as the fight ends.
     ///
     /// <para><b>There are two ways to die in a fight and only one of them leaves a mark.</b>
@@ -187,19 +200,6 @@ public class FightModeAdapter
     /// nothing removes a combat-dead companion at all. That is one gap, not two, and it wants a
     /// decision about what a companion's death should do rather than a line in this method.</para>
     /// </summary>
-    /// <summary>
-    /// A fighter as the journal names them: a party member by name, anybody else the way the player
-    /// knows them ("the wolf", "the reeve") — the fighter's own name is the generated one, which the
-    /// player may never have been told.
-    /// </summary>
-    private string JournalName(Fighter f, bool capital = false)
-    {
-        if (f.Faction == FighterFaction.Party) return f.DisplayName;
-        var npc = AllEnemyNpcs.FirstOrDefault(n => ReferenceEquals(n.Combatant, f.Member));
-        if (npc == null) return f.DisplayName;
-        return capital ? NpcLabelResolver.ShortLabelCapitalized(npc, _protagonist) : NpcLabelResolver.ShortLabel(npc, _protagonist);
-    }
-
     private void SettleEnemyDeaths()
     {
         foreach (var npc in AllEnemyNpcs)
@@ -1441,11 +1441,6 @@ public class FightModeAdapter
     }
 
     /// <summary>
-    /// Resolves the dice result of a skill-learning attempt.
-    /// On success: adds the skill's ModusMentis to the fighter and refreshes the skill list.
-    /// On failure: ends the turn.
-    /// </summary>
-    /// <summary>
     /// Resolves a runaway dice roll. Success on at least one six.
     /// On success, sets <see cref="FightResult.PartyFled"/> so the controller exits the fight.
     /// On failure, returns to action selection (or auto-ends turn if no CP left).
@@ -1503,6 +1498,11 @@ public class FightModeAdapter
         }
     }
 
+    /// <summary>
+    /// Resolves the dice result of a skill-learning attempt.
+    /// On success: adds the skill's ModusMentis to the fighter and refreshes the skill list.
+    /// On failure: ends the turn.
+    /// </summary>
     /// <param name="silent">The roll was made without the dice box (an AI's check), so there is no
     /// box to close and no closing sound to play.</param>
     private void FinishLearningRoll(Fighter active, bool silent = false)

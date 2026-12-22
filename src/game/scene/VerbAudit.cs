@@ -164,17 +164,6 @@ public static partial class VerbAudit
     private static HashSet<string> Granted(string verbId)
         => GrantedMm.TryGetValue(verbId, out var set) ? set : GrantedMm[verbId] = new HashSet<string>(StringComparer.Ordinal);
 
-    /// <summary>
-    /// A verb's own default that <b>never wins</b>. <c>Lessons</c> yields candidates in order and the
-    /// first the body can hold is granted, so a branch matching everything the verb is ever offered
-    /// on hides the default completely — the verb still declares it, both audits still report it as
-    /// reachable, and no player ever learns it.
-    ///
-    /// <para>Reported separately from the reachability check because the fault is the opposite shape:
-    /// there the lesson named content the verb never meets, here it names content the verb
-    /// <i>always</i> meets. BREAK is only ever offered on breakables, so a branch testing for one
-    /// leaves <c>brute_force</c> dead.</para>
-    /// </summary>
     /// <summary>Every (verb, declared lesson) an object was seen to declare, with one object's name.</summary>
     private static readonly Dictionary<(string Verb, string Mm), string> DeclaredSeen = new();
 
@@ -203,6 +192,17 @@ public static partial class VerbAudit
         }
     }
 
+    /// <summary>
+    /// A verb's own default that <b>never wins</b>. <c>Lessons</c> yields candidates in order and the
+    /// first the body can hold is granted, so a branch matching everything the verb is ever offered
+    /// on hides the default completely — the verb still declares it, both audits still report it as
+    /// reachable, and no player ever learns it.
+    ///
+    /// <para>Reported separately from the reachability check because the fault is the opposite shape:
+    /// there the lesson named content the verb never meets, here it names content the verb
+    /// <i>always</i> meets. BREAK is only ever offered on breakables, so a branch testing for one
+    /// leaves <c>brute_force</c> dead.</para>
+    /// </summary>
     private static void CheckDefaultsCanWin(List<string> warnings)
     {
         foreach (var verb in VerbRegistry.Instance.GetAll())
@@ -597,11 +597,6 @@ public static partial class VerbAudit
     }
 
     /// <summary>
-    /// Everything in an area a player can put a keyword on: its points of interest and the NPCs
-    /// scheduled anywhere in it. Items are deliberately left out — they are never standalone
-    /// observations, their verbs fold into the parent PoI.
-    /// </summary>
-    /// <summary>
     /// Why an observable ended up with no verb, when the answer is structural rather than a content
     /// gap. Empty for a plain point of interest with nothing to do to it — that is the finding this
     /// warning was written for, and it needs no elaboration.
@@ -642,6 +637,11 @@ public static partial class VerbAudit
         => string.Join("; ", Enum.GetValues<TimePeriod>()
             .Select(p => $"{p}={schedule.GetArea(p)?.DisplayName ?? "-"}"));
 
+    /// <summary>
+    /// Everything in an area a player can put a keyword on: its points of interest and the NPCs
+    /// scheduled anywhere in it. Items are deliberately left out — they are never standalone
+    /// observations, their verbs fold into the parent PoI.
+    /// </summary>
     private static IEnumerable<Element> Observables(Area area, Scene scene)
     {
         foreach (var poi in area.PointsOfInterest) yield return poi;

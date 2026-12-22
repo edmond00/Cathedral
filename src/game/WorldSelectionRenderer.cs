@@ -10,6 +10,12 @@ using Cathedral.Terminal.Utils;
 namespace Cathedral.Game
 {
     /// <summary>
+    /// What the box says about the chosen moon's past: its relation to the empire, and how many realms,
+    /// faiths and factions it has today. Null while the history is still being built.
+    /// </summary>
+    public sealed record MoonHistorySummary(string Empire, string Realms, string Faiths, string Factions);
+
+    /// <summary>
     /// The terminal half of the world-selection screen.
     ///
     /// <para>The screen has two halves and they are deliberately separate: the sky is 3D and belongs
@@ -18,12 +24,6 @@ namespace Cathedral.Game
     /// buttons. Neither half knows about the other; the controller holds the selected ordinal and
     /// tells both.</para>
     /// </summary>
-    /// <summary>
-    /// What the box says about the chosen moon's past: its relation to the empire, and how many realms,
-    /// faiths and factions it has today. Null while the history is still being built.
-    /// </summary>
-    public sealed record MoonHistorySummary(string Empire, string Realms, string Faiths, string Factions);
-
     public sealed class WorldSelectionRenderer
     {
         private readonly TerminalHUD _terminal;

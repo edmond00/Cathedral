@@ -450,7 +450,6 @@ public static class NpcAudit
         => values.Count == 0 ? "-" : values.Min() == values.Max() ? $"{values.Min()}" : $"{values.Min()}-{values.Max()}";
 
     /// <summary>
-    /// <summary>
     /// Every speaking archetype must declare a <see cref="NamedNpcArchetype.Social"/>, or the
     /// dialogue bonus from worn garments silently does nothing when talking to them — which looks
     /// exactly like the feature not existing.
@@ -483,11 +482,6 @@ public static class NpcAudit
     }
 
     /// <summary>
-    /// One instance of every archetype whose NPCs go through the full generation path. Beasts are
-    /// deliberately absent: they have no traits, no loadout and no dialogue (see the design note in
-    /// <see cref="NpcContentGenerator"/>).
-    /// </summary>
-    /// <summary>
     /// The anatomy behind an archetype id, or null when no archetype claims it. Discovered by
     /// reflection rather than listed, so beast archetypes (which never appear in
     /// <see cref="SpeakingArchetypes"/>) are covered too — they are exactly the ones whose traits are
@@ -507,6 +501,11 @@ public static class NpcAudit
 
     private static Dictionary<string, AnatomyType>? _anatomyByArchetype;
 
+    /// <summary>
+    /// One instance of every archetype whose NPCs go through the full generation path. Beasts are
+    /// deliberately absent: they have no traits, no loadout and no dialogue (see the design note in
+    /// <see cref="NpcContentGenerator"/>).
+    /// </summary>
     private static IEnumerable<NamedNpcArchetype> SpeakingArchetypes() => new NamedNpcArchetype[]
     {
         new BlacksmithArchetype(), new BakerArchetype(),   new BrewerArchetype(),

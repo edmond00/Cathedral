@@ -250,11 +250,6 @@ public class VillageSceneFactory : SettledSceneFactory
 }
 
     /// <summary>
-    /// The ways that can lead off the square. A village draws 1–3 without replacement, so both how
-    /// many streets it has and which ones vary. Deliberately no "market": business is done at a
-    /// workshop counter, and a place called the market end implied trade happened there.
-    /// </summary>
-    /// <summary>
     /// The outdoor ways a village may roll. Each entry carries its own <b>constructor</b> rather than
     /// a lemma string: the kind of way is what a lesson asks about, and a table of strings put that
     /// one indirection away from the compiler.
@@ -296,11 +291,6 @@ public class VillageSceneFactory : SettledSceneFactory
         _         => "A cluster of workshops and houses around an open square",
     };
 
-    /// <summary>
-    /// The building a settlement is known by, when it has one: the burg's longhall and its lord, the
-    /// townlet's inn and merchant house, the fort's barracks and garrison. Each is a public hall with
-    /// its own crew, built off the square.
-    /// </summary>
     /// <summary>The commons a settlement may have, each one area with its own furniture.</summary>
     private static readonly Func<Area>[] Commons =
     {
@@ -337,6 +327,11 @@ public class VillageSceneFactory : SettledSceneFactory
         return a;
     }
 
+    /// <summary>
+    /// The building a settlement is known by, when it has one: the burg's longhall and its lord, the
+    /// townlet's inn and merchant house, the fort's barracks and garrison. Each is a public hall with
+    /// its own crew, built off the square.
+    /// </summary>
     private void BuildGreatHalls(Scene scene, Random rng, List<Area> outdoorAreas)
     {
         void Hall(string name, string noun, BuildingOccupancy occupancy, List<NamedNpcArchetype> roster)

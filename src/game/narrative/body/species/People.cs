@@ -163,6 +163,15 @@ public static class Peoples
     }
 
     /// <summary>
+    /// The least a region's leaning may be, as a share of the most (before it is squared): how lopsided a people
+    /// may be. At 0.15 seven peoples in ten were too short somewhere to give each organ of a region a first point;
+    /// at 0.48, with 56 points dealt by parts, about one in four. With 50 dealt by capacity 0.7 leaves about one in
+    /// three short, mostly in a limb (the developer's choice, after the distributions were plotted);
+    /// <c>--portrait-art-audit</c> counts them.
+    /// </summary>
+    public const double LeanFloor = 0.7;
+
+    /// <summary>
     /// Deals <see cref="TotalPoints"/> over the regions: one each first, then the rest a point at a
     /// time, each region drawn in proportion to a leaning of its own (so a people is lopsided rather
     /// than even) times its capacity (every organ of it at its full score), and never past
@@ -175,15 +184,6 @@ public static class Peoples
     /// would have given every people after the first another look, name and accent, and every person
     /// of every place another name.</para>
     /// </summary>
-    /// <summary>
-    /// The least a region's leaning may be, as a share of the most (before it is squared): how lopsided a people
-    /// may be. At 0.15 seven peoples in ten were too short somewhere to give each organ of a region a first point;
-    /// at 0.48, with 56 points dealt by parts, about one in four. With 50 dealt by capacity 0.7 leaves about one in
-    /// three short, mostly in a limb (the developer's choice, after the distributions were plotted);
-    /// <c>--portrait-art-audit</c> counts them.
-    /// </summary>
-    public const double LeanFloor = 0.7;
-
     internal static int[] DrawPools(Random rng, Random more)
     {
         int n = Regions.Length;

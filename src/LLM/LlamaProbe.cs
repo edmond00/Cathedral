@@ -115,12 +115,6 @@ public static class LlamaProbe
     private const double RequiredGpuSpeedup = 1.25;
 
     /// <summary>
-    /// Runs the probe if the persisted result is missing or was measured against a different model,
-    /// and writes the outcome to <see cref="UserSettings"/>. Returns null when nothing was done.
-    /// <para>Blocking and slow by nature — call it from the server startup path, which is already
-    /// asynchronous and already behind a loading screen.</para>
-    /// </summary>
-    /// <summary>
     /// Whether <see cref="EnsureProbed"/> would actually measure anything, answered without
     /// measuring. Cheap: a file length and a timestamp against the persisted signature.
     /// <para>The caller that matters is the server manager, which holds the probe back until the
@@ -137,6 +131,12 @@ public static class LlamaProbe
         return signature != null && UserSettings.LlmProbeSignature != signature;
     }
 
+    /// <summary>
+    /// Runs the probe if the persisted result is missing or was measured against a different model,
+    /// and writes the outcome to <see cref="UserSettings"/>. Returns null when nothing was done.
+    /// <para>Blocking and slow by nature — call it from the server startup path, which is already
+    /// asynchronous and already behind a loading screen.</para>
+    /// </summary>
     /// <param name="onStatus">
     /// Optional running commentary — one short line per stage, called from whatever thread the probe
     /// is on. The loading screen shows it, because a first run spends minutes here and a screen that

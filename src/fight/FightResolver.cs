@@ -712,11 +712,6 @@ public static class FightResolver
     public record LearningResult(bool Success, int[] DiceValues, int Difficulty, int SixesCount);
 
     /// <summary>
-    /// Roll to learn an unknown fighting skill in combat.
-    /// Difficulty is the 1-based index of the skill in its medium skill list.
-    /// Succeeds if sixes strictly exceed difficulty.
-    /// </summary>
-    /// <summary>
     /// How many sixes a learning check for <paramref name="skill"/> must beat: its position in the
     /// medium it is attempted through, less one — so the first skill an organ offers is the easiest.
     /// A key naming no organ or body part (a weapon, or none) falls back to the skill's best position.
@@ -731,6 +726,11 @@ public static class FightResolver
         return Math.Max(0, position - 1);
     }
 
+    /// <summary>
+    /// Roll to learn an unknown fighting skill in combat.
+    /// Difficulty is the 1-based index of the skill in its medium skill list.
+    /// Succeeds if sixes strictly exceed difficulty.
+    /// </summary>
     public static LearningResult AttemptSkillLearning(Fighter fighter, int difficulty, int[] diceValues)
     {
         int sixes = diceValues.Count(v => v == 6);

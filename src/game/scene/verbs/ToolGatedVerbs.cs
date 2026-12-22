@@ -121,7 +121,6 @@ public class MineVerb : ExtractionVerb
 
     public override IReadOnlyList<string> ReferenceToolIds => new[] { "pick" };
 
-    /// <summary>What a success teaches: how rock breaks, and where to hit it.</summary>
     /// <summary>
     /// What a success teaches: which way the metal runs. Not <c>stonework</c>, which is the mason's
     /// lesson and is already paid in by four separate jobs - working a seam for ore and cutting

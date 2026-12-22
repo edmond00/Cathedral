@@ -136,9 +136,11 @@ static class Film
         return MathF.Pow(Math.Clamp(F(MathF.Max(x, 0), black, soft) / F(1, black, soft), 0, 1), gamma);
     }
 
-    /// <summary>Pushed three stops: the shadows crushed by a toe, then the film's matter with grainless blacks.</summary>
-    /// <summary>With a second generator, the grain, the flicker and the dust come from it and the rest (scratches,
-    /// hairs, gate, leak) from the first: a loading animation changes its grain every frame and keeps its damage.</summary>
+    /// <summary>
+    /// Pushed three stops: the shadows crushed by a toe, then the film's matter with grainless blacks.
+    /// <para>With a second generator, the grain, the flicker and the dust come from it and the rest (scratches,
+    /// hairs, gate, leak) from the first: a loading animation changes its grain every frame and keeps its damage.</para>
+    /// </summary>
     public static void Push3(float[] L, float[] Y, float[] P, int W, int H, Rng rng, Rng grainRng = null, float[] calm = null, Stock stock = null)
     {
         for (int i = 0; i < L.Length; i++) L[i] = Toe(L[i] * 1.05f, 0.24f, 0.03f, 0.75f);

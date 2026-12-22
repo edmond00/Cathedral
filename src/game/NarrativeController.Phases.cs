@@ -188,10 +188,6 @@ public partial class NarrativeController
     // ── The member played ────────────────────────────────────────────────────
 
     /// <summary>
-    /// Plays <paramref name="member"/> from now on: their trees are the ones shown, they observe,
-    /// think and act. Free, and nothing is said — which is the whole difference from speaking to them.
-    /// </summary>
-    /// <summary>
     /// A click on a member's token: the switch is shown first — the tree goes back into its base, the
     /// glyph of the member played goes out to their token, the clicked member's comes from theirs to
     /// the middle of their card — and made once that is over (<see cref="AdvanceSwap"/>). At once
@@ -219,6 +215,10 @@ public partial class NarrativeController
         if (ReferenceEquals(_active, swap.From)) Switch(swap.To);
     }
 
+    /// <summary>
+    /// Plays <paramref name="member"/> from now on: their trees are the ones shown, they observe,
+    /// think and act. Free, and nothing is said — which is the whole difference from speaking to them.
+    /// </summary>
     private void Switch(PartyMember member)
     {
         if (ReferenceEquals(member, _active) || !_minds.ContainsKey(member)) return;

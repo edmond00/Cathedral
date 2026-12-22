@@ -227,11 +227,6 @@ public static class DialogueTreeAudit
     }
 
     /// <summary>
-    /// One instance of every archetype whose NPCs can hold a conversation. Listed explicitly: the
-    /// archetypes are plain classes with no registry, and an audit that silently skipped a new one
-    /// would be worse than no audit.
-    /// </summary>
-    /// <summary>
     /// Every modus mentis a tree teaches must resolve. A tree's lesson is a bare string id, and an
     /// unresolvable one teaches nothing at all while the conversation still reads as a success — the
     /// same silent failure a mistyped trait id makes, and until this existed nothing looked for it on
@@ -281,6 +276,11 @@ public static class DialogueTreeAudit
         }
     }
 
+    /// <summary>
+    /// One instance of every archetype whose NPCs can hold a conversation. Listed explicitly: the
+    /// archetypes are plain classes with no registry, and an audit that silently skipped a new one
+    /// would be worse than no audit.
+    /// </summary>
     private static IEnumerable<NamedNpcArchetype> SpeakingArchetypes() => new NamedNpcArchetype[]
     {
         // Workshop crafts

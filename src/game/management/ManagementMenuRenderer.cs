@@ -547,7 +547,6 @@ public class ManagementMenuRenderer
         return tick;
     }
 
-    /// <summary>Handle left click at terminal coordinates.</summary>
     /// <summary>
     /// Selects a tab by name for <c>--cli</c>, which cannot click the tab strip. Returns false for
     /// an unknown or disabled tab. Mirrors the click path in <see cref="OnMouseClick"/>, including

@@ -355,7 +355,6 @@ public sealed class BrokenFootRightWound : Wound
 
 // ─── Wildcard (Low handicap: -1 HP only, no organ effect) ─────────────────────────────────
 
-/// <summary>Base class for wildcard wounds that can appear anywhere on the body art.</summary>
 /// <summary>
 /// Pierced Heart — the wound a bolt aimed at the heart actually causes.
 ///

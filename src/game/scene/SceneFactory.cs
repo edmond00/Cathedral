@@ -605,20 +605,6 @@ public abstract class SceneFactory
     // ── Landmarks and horizons ────────────────────────────────────────────────
 
     /// <summary>
-    /// Hangs a <see cref="LandscapePointOfInterest"/> in <paramref name="viewpoint"/> for each of
-    /// <paramref name="destinations"/> — one distant place seen from a high one, and the road to it.
-    ///
-    /// <para>Deliberate, not automatic. This replaced a pass that found its own high ground (the top
-    /// of any cliff or scale point) and named the first area of each section as a landmark. It was
-    /// tidy and it was wrong: a cave's entrance hall is the top of the mineshaft ladder, so every
-    /// cave in the game reported that "the country opens out below", and the places it named from a
-    /// mountain were whichever areas happened to be built first. A view over a location is a
-    /// statement about that location, so a factory makes it.</para>
-    ///
-    /// <para>The viewpoint itself is skipped, and so is any duplicate: a road to where you are
-    /// standing is not a road.</para>
-    /// </summary>
-    /// <summary>
     /// Hangs a landscape on every building roof in the scene, one per outdoor ground area.
     ///
     /// <para>Call at the end of a factory that builds buildings. Shared rather than copied per
@@ -645,6 +631,20 @@ public abstract class SceneFactory
     }
 
 
+    /// <summary>
+    /// Hangs a <see cref="LandscapePointOfInterest"/> in <paramref name="viewpoint"/> for each of
+    /// <paramref name="destinations"/> — one distant place seen from a high one, and the road to it.
+    ///
+    /// <para>Deliberate, not automatic. This replaced a pass that found its own high ground (the top
+    /// of any cliff or scale point) and named the first area of each section as a landmark. It was
+    /// tidy and it was wrong: a cave's entrance hall is the top of the mineshaft ladder, so every
+    /// cave in the game reported that "the country opens out below", and the places it named from a
+    /// mountain were whichever areas happened to be built first. A view over a location is a
+    /// statement about that location, so a factory makes it.</para>
+    ///
+    /// <para>The viewpoint itself is skipped, and so is any duplicate: a road to where you are
+    /// standing is not a road.</para>
+    /// </summary>
     protected static void AddLandscapes(Scene scene, Area viewpoint, IEnumerable<Area> destinations)
     {
         foreach (var destination in destinations.Distinct())

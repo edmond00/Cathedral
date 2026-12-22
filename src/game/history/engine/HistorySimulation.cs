@@ -3,6 +3,12 @@ using Cathedral.Game.History.Generation;
 namespace Cathedral.Game.History.Engine;
 
 /// <summary>
+/// A seed of the world's library (books, expeditions, their people): it sprouts on the library's own
+/// random stream, so it never shifts what the world's other seeds draw.
+/// </summary>
+public interface ILibrarySeed { }
+
+/// <summary>
 /// A thing that must happen on a world's timeline, sown before anyone knows exactly how.
 ///
 /// <para>Sowing is a promise ("this world's realms will be founded", "the empire will come for it");
@@ -11,12 +17,6 @@ namespace Cathedral.Game.History.Engine;
 /// is skipped. A seed that sprouts changes the world, records events at the current round, and may sow
 /// further seeds in the future, never in the past.</para>
 /// </summary>
-/// <summary>
-/// A seed of the world's library (books, expeditions, their people): it sprouts on the library's own
-/// random stream, so it never shifts what the world's other seeds draw.
-/// </summary>
-public interface ILibrarySeed { }
-
 public abstract class HistorySeed
 {
     protected HistorySeed(int due) => Due = due;

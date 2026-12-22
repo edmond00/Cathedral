@@ -142,7 +142,6 @@ namespace Cathedral.Glyph.Microworld
         // Placed by history (its places) and by the settlement sprawl around them, never drawn per
         // vertex: their AllowedBiomes are empty so DetermineLocation cannot pick them.
 
-        /// <summary>The map glyph of each agriculture layout family.</summary>
         /// <summary>
         /// One glyph per settled location, never shared: the map must tell a radish field from a turnip
         /// field at a glance. Glyphs that look alike mark locations that are alike - farmland is

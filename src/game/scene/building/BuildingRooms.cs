@@ -286,11 +286,6 @@ public static class BuildingRooms
     }
 
     /// <summary>
-    /// Lays out <paramref name="beds"/> pallets, each with its own chest, then a shared extra or two.
-    /// One pallet per sleeper is the rule the whole roster/bed pairing rests on — a room with fewer
-    /// pallets than occupants is exactly the anonymous-dormitory problem this replaces.
-    /// </summary>
-    /// <summary>
     /// A cradle. Households of this period had them and this one did not, which left midwifery — a
     /// modus mentis the game has always shipped — keyed to furniture that was never built.
     /// </summary>
@@ -312,6 +307,11 @@ public static class BuildingRooms
     ) { Senses = SensoryProfile.Beautiful,
         VerbModiMentis = new Dictionary<string, string> { ["examine"] = "decipher", ["contemplate"] = "piety" } };
 
+    /// <summary>
+    /// Lays out <paramref name="beds"/> pallets, each with its own chest, then a shared extra or two.
+    /// One pallet per sleeper is the rule the whole roster/bed pairing rests on — a room with fewer
+    /// pallets than occupants is exactly the anonymous-dormitory problem this replaces.
+    /// </summary>
     private static void PopulateSleeping(Area area, Random rng, int beds)
     {
         for (int i = 0; i < Math.Max(1, beds); i++)

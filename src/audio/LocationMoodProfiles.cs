@@ -213,6 +213,9 @@ public static class LocationMoodProfiles
     /// </summary>
     private const float ColdnessFloor = 0.32f;
 
+    /// <summary>Every kind of place that has a profile, for the census.</summary>
+    public static IEnumerable<string> Kinds => Profiles.Keys;
+
     /// <summary>
     /// Returns a deterministic mood for a given location type and vertex/location id.
     /// The mood is sampled uniformly from the predefined min–max range so each
@@ -221,9 +224,6 @@ public static class LocationMoodProfiles
     /// Intensity is always sampled in the upper half (0.70–1.0) so all locations play
     /// with reasonably full layering.
     /// </summary>
-    /// <summary>Every kind of place that has a profile, for the census.</summary>
-    public static IEnumerable<string> Kinds => Profiles.Keys;
-
     public static MusicMoodState SampleMood(string locationType, int locationId)
     {
         var rng = new Random(locationId ^ 0x3F7A2C1);   // XOR salt to avoid seed 0 collapse

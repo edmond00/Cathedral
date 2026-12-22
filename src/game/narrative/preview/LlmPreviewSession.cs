@@ -35,10 +35,6 @@ public readonly record struct PreviewSnapshot(bool Active, string Title, IReadOn
 }
 
 /// <summary>
-/// The voice of the segment a preview box is showing, as the CLI reads it: its clauses' lines (see
-/// <see cref="SpokenSegment"/>) and whether the model has finished it.
-/// </summary>
-/// <summary>
 /// Who says a part's text aloud: the voice it is read with, and who it is for <see cref="VoiceLine.Who"/>
 /// (a mind's id, or <c>npc:&lt;archetype&gt;</c> for a person of a place).
 /// </summary>
@@ -48,6 +44,10 @@ public sealed record SpokenVoice(VoiceProfile Profile, string Who)
     public static SpokenVoice Of(ModusMentis mind) => new(MindVoices.For(mind), mind.ModusMentisId);
 }
 
+/// <summary>
+/// The voice of the segment a preview box is showing, as the CLI reads it: its clauses' lines (see
+/// <see cref="SpokenSegment"/>) and whether the model has finished it.
+/// </summary>
 public sealed record PreviewVoice(IReadOnlyList<VoiceLine> Lines, bool Closed);
 
 /// <summary>
