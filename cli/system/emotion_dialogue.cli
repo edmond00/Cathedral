@@ -46,16 +46,20 @@ click continue
 advance 12 180
 
 # The tree is live. `advance` drains whichever preview box is up — the NPC's greeting, then each
-# reply option, which are generated as their own stack.
+# mind asked to speak writes its reply in a box that closes by itself.
 wait mode Dialogue 60
 advance 20 180
 expect Good day
 regions
 
 # Walk a branch to its resolution. Two replies is the shortest route through this tree.
-click option 2  # "My name is …": every branch is voiced, in tree order
+click mind 2  # "My name is …": every branch is voiced, in tree order
+advance 20 180
+click option 2
 advance 20 180
 regions
+click mind 0
+advance 20 180
 click option 0
 advance 20 180
 

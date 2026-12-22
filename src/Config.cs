@@ -1577,6 +1577,9 @@ public static class Config
         /// </summary>
         public const long RevealStepMs = 50;
 
+        /// <summary>How long a conversation's reply, written whole, stays in its box before the box closes by itself.</summary>
+        public const int ReplyBoxHoldMs = 600;
+
         /// <summary>
         /// How many times faster the rest of a picture is drawn once what is to be written under it is
         /// ready: its first clause said aloud, or, where nothing is said, its first words written by
@@ -1654,6 +1657,8 @@ public static class Config
         public static readonly Vector4 ContinueButtonColor = Colors.Black; // Black text for better visibility
         public static readonly Vector4 ContinueButtonBackgroundColor = Colors.LightGray85; // Light grey background for visibility over text
         public static readonly Vector4 ContinueButtonHoverColor = Colors.Black; // Black text on hover
+        public static readonly Vector4 MindButtonColor = Colors.BrightYellow; // A mind that may answer in a conversation, not asked yet
+        public static readonly Vector4 MindButtonBackgroundColor = new(0.22f, 0.20f, 0.04f, 1.0f); // Near-black with a gold cast
         public static readonly Vector4 ContinueButtonHoverBackgroundColor = Colors.BrightYellow; // Yellow background on hover
         public static readonly Vector4 HistoryColor = Colors.DarkGray20; // Darker grey for history text (better contrast)
         public static readonly Vector4 SeparatorColor = Colors.DarkGray35; // Dark grey for separator lines

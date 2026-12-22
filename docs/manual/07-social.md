@@ -67,6 +67,9 @@ Each reply is supplied by a **speaking modus mentis** (a modus mentis with the S
 10. The best-rated pairing of a modus mentis with an answer not yet offered is settled first, and so on until every answer is offered; each modus mentis left over then voices the answer it rated highest.
 11. So when there are at least as many replies as possible answers, every answer is offered; when there are fewer, every reply is a different answer.
 12. Reason for rule 10: left to its own taste, every modus mentis can favour the same answer, and the other answers would never be offered.
+13. Each modus mentis offers itself by name and level first. Its reply is heard only when the character lets it speak.
+14. The character can let one, several or all of them speak, one at a time, before saying a reply. This costs nothing.
+15. A reply must be heard before it can be said. Only the modus mentis whose reply is said adds its level to the dice pool.
 
 ### The dice pool
 

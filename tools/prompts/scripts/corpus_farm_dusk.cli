@@ -22,9 +22,15 @@ click continue
 advance 12 1500
 wait 30
 advance 20 1500
+click mind 0
+advance 20 1500
 click option 0
 advance 20 1500
+click mind 1
+advance 20 1500
 click option 1
+advance 20 1500
+click mind 0
 advance 20 1500
 click option 0
 advance 20 1500
@@ -53,9 +59,15 @@ click continue
 advance 12 1500
 wait 30
 advance 20 1500
+click mind 0
+advance 20 1500
 click option 0
 advance 20 1500
+click mind 1
+advance 20 1500
 click option 1
+advance 20 1500
+click mind 0
 advance 20 1500
 click option 0
 advance 20 1500
@@ -81,9 +93,15 @@ click continue
 advance 12 1500
 wait 30
 advance 20 1500
+click mind 0
+advance 20 1500
 click option 0
 advance 20 1500
+click mind 1
+advance 20 1500
 click option 1
+advance 20 1500
+click mind 0
 advance 20 1500
 click option 0
 advance 20 1500

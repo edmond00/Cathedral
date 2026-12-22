@@ -6,7 +6,10 @@ namespace Cathedral.Game.Dialogue.Runtime;
 
 // ── Player option ─────────────────────────────────────────────────────────────
 
-/// <summary>One generated player reply option shown during option-selection phase.</summary>
+/// <summary>
+/// One reply the player may give: a mind that offers to answer, and, once the player has asked it to
+/// speak, the line it wrote. Until then only the mind's name is shown.
+/// </summary>
 public class PlayerReplicaOption
 {
     /// <summary>The Modus Mentis that voiced this option; its level feeds the branch dice pool.</summary>
@@ -15,14 +18,16 @@ public class PlayerReplicaOption
     /// <summary>The authored option chosen; <see cref="PlayerOption.Next"/> is where selecting it leads.</summary>
     public PlayerOption Option      { get; }
 
-    /// <summary>The persona-rewritten line shown to the player (real names restored).</summary>
-    public string       ReplicaText { get; }
+    /// <summary>The persona-rewritten line (real names restored), or null while the mind has not been asked to speak.</summary>
+    public string?      ReplicaText { get; set; }
 
-    public PlayerReplicaOption(ModusMentis skill, PlayerOption option, string replicaText)
+    /// <summary>Whether the mind has spoken: the reply can be said. Otherwise a click asks it to speak.</summary>
+    public bool         IsVoiced    => ReplicaText != null;
+
+    public PlayerReplicaOption(ModusMentis skill, PlayerOption option)
     {
-        Skill       = skill;
-        Option      = option;
-        ReplicaText = replicaText;
+        Skill  = skill;
+        Option = option;
     }
 }
 
@@ -36,10 +41,9 @@ public class DialogueSessionState
 {
     // ── Loading flags ─────────────────────────────────────────────────────────
     public bool IsLoadingNpcReplica  { get; set; }
-    public bool IsLoadingOptions     { get; set; }
+    /// <summary>A mind asked to speak is writing its reply, or the box is still showing it.</summary>
+    public bool IsLoadingReply       { get; set; }
     public bool IsLoadingReaction    { get; set; }
-    public int  OptionsLoaded        { get; set; }
-    public int  OptionsTotal         { get; set; }
 
     // ── Dice roll ─────────────────────────────────────────────────────────────
     public bool   IsDiceRollActive    { get; set; }
@@ -110,10 +114,8 @@ public class DialogueSessionState
     public void Clear()
     {
         IsLoadingNpcReplica = false;
-        IsLoadingOptions    = false;
+        IsLoadingReply      = false;
         IsLoadingReaction   = false;
-        OptionsLoaded       = 0;
-        OptionsTotal        = 0;
         ClearDiceRoll();
         Options.Clear();
         HoveredOptionIndex  = -1;

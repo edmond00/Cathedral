@@ -245,9 +245,7 @@ nothing while the audits or a suite hold the cores.
 ## Where it is shown
 
 `LlmPreviewSession.BeginPart(ModusMentis)` / `BeginAccumulatingPart(ModusMentis)` begin a part
-titled with the mind and headed by its picture (`ScenePicture` with `Mind` set);
-`PreviewPart.NextSegment(ModusMentis)` turns the title and the picture to another mind (the
-conversation's replies, each in its own voice). A part with a string title has no picture: a line
+titled with the mind and headed by its picture (`ScenePicture` with `Mind` set). A part with a string title has no picture: a line
 a person says, an outcome no mind narrates. `TerminalPanelUI.RenderSceneBox` draws both boxes; a
 mind's has `MindTextRows` (16) of text at least and grows with a longer text, where the scene box
 keeps `SceneTextRows` (9). The picture is revealed in steps with a tick each, as the scene's, the rest twice as fast once the text under it is ready; the

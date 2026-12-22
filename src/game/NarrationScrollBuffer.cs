@@ -144,6 +144,15 @@ public class NarrationScrollBuffer
     }
 
     /// <summary>
+    /// Lays the lines out again after a block already added has changed (a reply written in the place
+    /// of a mind's name, a reply chosen). The view stays where it was, or at the end if it was there.
+    /// </summary>
+    public void Refresh()
+    {
+        lock (_gate) RegenerateRenderedLines();
+    }
+
+    /// <summary>
     /// Scroll up by specified number of lines.
     /// </summary>
     public void ScrollUp(int lines = 1)
@@ -372,13 +381,31 @@ public class NarrationScrollBuffer
             // Dialogue options: no prose to wrap — render each selectable reply like a
             // thinking-block action line ("> [Skill ▪▪] “text”", continuations indented 4) and tag
             // every wrapped line with its option index so the dialogue panel can hit-test and
-            // restyle it (hover / selected / greyed) without regenerating the buffer.
+            // restyle it (hover / selected / greyed) without regenerating the buffer. A mind not yet
+            // asked to speak is its tag alone, "> [Skill ▪▪]", a button its reply will follow; once a reply
+            // is chosen the ones never asked are left out. A blank row sets each apart.
             if (block.Type == NarrationBlockType.DialogueOptions)
             {
+                bool first = true;
                 for (int i = 0; block.DialogueOptions != null && i < block.DialogueOptions.Count; i++)
                 {
                     var opt = block.DialogueOptions[i];
                     string levelDots = new string(Config.Symbols.ModusMentisLevelIndicator, opt.SkillLevel);
+                    if (opt.Text == null && block.SelectedDialogueOptionIndex >= 0) continue;
+                    if (!first)
+                        _renderedLines.Add(new RenderedLine("", LineType.Empty, block.Type, SourceBlock: block));
+                    first = false;
+                    if (opt.Text == null)
+                    {
+                        _renderedLines.Add(new RenderedLine(
+                            Text: $"> [{opt.SkillName} {levelDots}]",
+                            Type: LineType.DialogueOption,
+                            BlockType: block.Type,
+                            IsHistory: false,
+                            SourceBlock: block,
+                            DialogueOptionIndex: i));
+                        continue;
+                    }
                     string optPrefix = $"> [{opt.SkillName} {levelDots}] ";
                     int firstLineWidth    = Math.Max(4, _maxWidth - optPrefix.Length);
                     int continuationWidth = Math.Max(4, _maxWidth - 4);

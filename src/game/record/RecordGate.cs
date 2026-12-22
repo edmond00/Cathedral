@@ -331,10 +331,11 @@ public sealed class RecordGate
             case "exit":
                 return narration?.CliExitCell() is { } xc ? At(xc, narration.CliExitLabel ?? "exit") : Fail("no way out on screen");
 
+            case "mind":
             case "option":
-                if (!int.TryParse(arg, out int oi)) return Fail("click option <n>");
+                if (!int.TryParse(arg, out int oi)) return Fail($"click {what} <n>");
                 return dialogue?.CliOptionCell(oi) is { } oc
-                    ? At(oc, dialogue.CliOptions().FirstOrDefault(o => o.Index == oi).Text ?? $"option {oi}")
+                    ? At(oc, dialogue.CliOptions().FirstOrDefault(o => o.Index == oi).Text ?? $"{what} {oi}")
                     : Fail($"no reply {oi} on screen");
 
             case "skill":
