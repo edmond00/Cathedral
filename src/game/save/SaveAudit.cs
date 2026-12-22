@@ -77,7 +77,6 @@ public static class SaveAudit
             ["MaxNoeticPoints"]= "from the encephalon score",
             ["MaxCarryWeight"] = "from the backbone score",
             ["CurrentWeight"]  = "summed from what is carried",
-            ["RemainingWeight"]= "capacity less current",
             ["ExcessWeight"]   = "current less capacity",
             ["IsOverloaded"]   = "current against capacity",
             ["WoundHealDurationDays"] = "from the viscera score",
@@ -98,7 +97,6 @@ public static class SaveAudit
         [typeof(Party)] = new() { ["TotalValue"] = "the counts, each at its coin's worth" },
         [typeof(ChildhoodHistory)] = new()
         {
-            ["IsEmpty"] = "whether anything was recorded",
         },
         [typeof(WoundInstance)] = new()
         {
@@ -128,6 +126,7 @@ public static class SaveAudit
             ["PersonaReminder"] = "content",
             ["PersonaReminder2"]= "content",
             ["StyleInstruction"]= "content",
+            ["Likeness"]        = "content: whose picture it is drawn with",
             ["CanObserve"]      = "content: read off Functions",
             ["CanThink"]        = "content: read off Functions",
             ["IsWill"]          = "content: read off Will",
@@ -177,9 +176,9 @@ public static class SaveAudit
                         + $"{persisted.Count} persisted, {derived.Count} derived");
 
         foreach (var m in unclassified)
-            Console.WriteLine($"   ! UNCLASSIFIED  {type.Name}.{m} — persist it, or record why it is derived");
+            Console.WriteLine($"   ✗ UNCLASSIFIED  {type.Name}.{m} — persist it, or record why it is derived");
         foreach (var m in stale)
-            Console.WriteLine($"   ! STALE ENTRY   {type.Name}.{m} is listed here but no longer exists");
+            Console.WriteLine($"   ✗ STALE ENTRY   {type.Name}.{m} is listed here but no longer exists");
 
         return unclassified.Count + stale.Count;
     }
@@ -213,7 +212,7 @@ public static class SaveAudit
             {
                 string key = $"{type.Name}.{f.Name}";
                 if (known.Contains(key)) continue;
-                Console.WriteLine($"   ! ITEM STATE    {key} is mutable per-instance state — "
+                Console.WriteLine($"   ✗ ITEM STATE    {key} is mutable per-instance state — "
                                 + "an item is saved as its id alone, so this would be lost on load");
                 problems++;
             }
