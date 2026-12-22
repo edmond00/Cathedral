@@ -234,7 +234,7 @@ public sealed class WorldHistoryWindow : Form
             {
                 new("Name", 300, f => f.Name), new("Founded", 90, f => f.Founded.ToString()), new("Ended", 90, f => f.Dissolved.ToString()),
                 new("Founder", 220, f => f.Founder?.FullName ?? ""),
-            }, f => $"{f.Name}\r\n{f.Description}\r\n\r\nFounded {f.Founded}, ended {f.Dissolved}.\r\nFounder: {f.Founder?.FullName ?? "unknown"}\r\n\r\n{Events(f.Events)}",
+            }, f => $"{f.Name}\r\n{f.Description}\r\n\r\nFounded {f.Founded}, ended {f.Dissolved}.\r\nFounder: {f.Founder?.FullName ?? "unknown"}\r\n\r\n{EventLines(f.Events)}",
             f => f.Events.Cast<object>().Concat(Opt(f.Founder)), _empireSubTabs);
         AddList<Religion>("Faiths", e.Religions.ToList(),
             new Col<Religion>[]
@@ -244,11 +244,11 @@ public sealed class WorldHistoryWindow : Form
             }, r => FaithDetails(null, r), r => r.Events.Cast<object>().Concat(Opt(r.Parent)), _empireSubTabs);
         AddList<WorldInfo>("Worlds", e.Worlds.ToList(),
             new Col<WorldInfo>[] { new("World", 200, w => w.Name), new("Status", 100, w => w.Status.ToString()), new("Description", 700, w => w.Description) },
-            w => $"{w.Name} ({w.Status})\r\n\r\n{w.Description}\r\n\r\n{Events(w.Events)}", w => w.Events.Cast<object>(), _empireSubTabs);
+            w => $"{w.Name} ({w.Status})\r\n\r\n{w.Description}\r\n\r\n{EventLines(w.Events)}", w => w.Events.Cast<object>(), _empireSubTabs);
         AddList<Place>("Places", e.Places.ToList(),
             new Col<Place>[] { new("Place", 260, p => p.Name), new("Kind", 100, p => p.Kind.ToString()), new("World", 100, p => p.World?.Name ?? ""),
                                new("Founded", 80, p => p.Founded.ToString()), new("Ruined", 80, p => p.Ruined.ToString()) },
-            p => $"{p.Name} ({p.Kind}) on {p.World?.Name}\r\n{p.Description}\r\n\r\nFounded {p.Founded}, ruined {p.Ruined}.\r\n\r\n{Events(p.Events)}",
+            p => $"{p.Name} ({p.Kind}) on {p.World?.Name}\r\n{p.Description}\r\n\r\nFounded {p.Founded}, ruined {p.Ruined}.\r\n\r\n{EventLines(p.Events)}",
             p => p.Events.Cast<object>(), _empireSubTabs);
     }
 
@@ -281,7 +281,7 @@ public sealed class WorldHistoryWindow : Form
     private static string RegionName(WorldHistory h, int region)
         => region >= 0 && region < h.RegionNames.Length ? $"{h.RegionNames[region]} ({region})" : "";
 
-    private static string Events(IEnumerable<HistoricEvent> events)
+    private static string EventLines(IEnumerable<HistoricEvent> events)
     {
         var list = events.OrderBy(e => e.Date.Round).ToList();
         if (list.Count == 0) return "";
@@ -391,7 +391,7 @@ public sealed class WorldHistoryWindow : Form
         if (f.Parents.Count > 0) sb.Append($"\r\nParents: {string.Join(", ", f.Parents.Select(p => p.FullName))}\r\n");
         if (f.Spouses.Count > 0) sb.Append($"Spouses: {string.Join(", ", f.Spouses.Select(p => p.FullName))}\r\n");
         if (f.Children.Count > 0) sb.Append($"Children: {string.Join(", ", f.Children.Select(p => p.FullName))}\r\n");
-        sb.Append($"\r\n{Events(f.Events)}");
+        sb.Append($"\r\n{EventLines(f.Events)}");
         return sb.ToString();
     }
 
@@ -410,7 +410,7 @@ public sealed class WorldHistoryWindow : Form
         sb.Append("\r\nRULERS\r\n");
         foreach (var a in r.Events.OfType<AccessionEvent>())
             sb.Append($"  {a.Date,-12} {a.Title} {a.Figure.FullName}  (born {a.Figure.Born}, died {a.Figure.Died})\r\n");
-        sb.Append($"\r\n{Events(r.Events.Where(e => e is not AccessionEvent))}");
+        sb.Append($"\r\n{EventLines(r.Events.Where(e => e is not AccessionEvent))}");
         return sb.ToString();
     }
 
@@ -440,7 +440,7 @@ public sealed class WorldHistoryWindow : Form
                 foreach (var e in adoptions) sb.Append($"  {e.Date,-12} {e.Describe()}\r\n");
             }
         }
-        sb.Append($"\r\n{Events(r.Events)}");
+        sb.Append($"\r\n{EventLines(r.Events)}");
         return sb.ToString();
     }
 
@@ -450,7 +450,7 @@ public sealed class WorldHistoryWindow : Form
         sb.Append($"{p.Name}\r\n{p.Kind} in {RegionName(h, p.Region)}, founded {p.Founded}");
         sb.Append(p.Ruined.IsKnown ? $", ruined {p.Ruined}.\r\n" : ", standing today.\r\n");
         if (p.Builder != null) sb.Append($"Built by {p.Builder.Name}.\r\n");
-        sb.Append($"The region is held today by {h.OwnerOf(p.Region)?.Name ?? "no one"}.\r\n\r\n{Events(p.Events)}");
+        sb.Append($"The region is held today by {h.OwnerOf(p.Region)?.Name ?? "no one"}.\r\n\r\n{EventLines(p.Events)}");
         return sb.ToString();
     }
 
@@ -464,13 +464,13 @@ public sealed class WorldHistoryWindow : Form
         if (o.Patron != null) sb.Append($"Patron: {o.Patron.Name}.\r\n");
         if (o.Faith != null) sb.Append($"Serves: {o.Faith.Name}.\r\n");
         if (o.ImperialCounterpart != null) sb.Append($"A branch, cell or heir of {o.ImperialCounterpart.Name}.\r\n");
-        sb.Append($"\r\n{Events(o.Events)}");
+        sb.Append($"\r\n{EventLines(o.Events)}");
         return sb.ToString();
     }
 
     private static string WarDetails(War w)
         => $"{w.Name}\r\n{w.Started} to {w.Ended}: {w.Outcome}.\r\n\r\nAttackers: {string.Join(", ", w.Attackers.Select(a => a.Name))}\r\n"
-         + $"Defenders: {string.Join(", ", w.Defenders.Select(d => d.Name))}\r\n\r\n{Events(w.Events)}";
+         + $"Defenders: {string.Join(", ", w.Defenders.Select(d => d.Name))}\r\n\r\n{EventLines(w.Events)}";
 
     private static string RegionDetails(WorldHistory h, RegionProfile r)
     {
