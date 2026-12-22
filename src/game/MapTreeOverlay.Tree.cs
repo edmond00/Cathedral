@@ -8,9 +8,6 @@
 // player, a cell at a time, with a tick.
 
 #nullable enable
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using OpenTK.Mathematics;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Tree;

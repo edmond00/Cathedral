@@ -1,4 +1,3 @@
-using System;
 using System.Diagnostics;
 using OpenTK.Mathematics;
 using Cathedral.Terminal;

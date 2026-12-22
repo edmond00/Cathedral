@@ -24,10 +24,6 @@
 //
 // Everything here is a pure function of the generated world: no RNG, no clock, no ordering that
 // depends on a hash table's enumeration. The same world always divides the same way.
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using OpenTK.Mathematics;
 
 using Vector3 = OpenTK.Mathematics.Vector3;
 

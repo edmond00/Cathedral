@@ -3,9 +3,6 @@
 // protagonist walks by known ways to where the routine's hour was waited for, the hours pass, the
 // walk goes on to the routine's area, and its menu opens over the map. Closing the menu leaves the
 // party there, at that hour, and the tree grows again.
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Routines;
 using Cathedral.Game.Scene;

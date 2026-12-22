@@ -1,5 +1,3 @@
-using System;
-using System.Threading;
 using Cathedral.Audio;
 using OpenTK.Graphics.OpenGL4;
 

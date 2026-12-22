@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Cathedral.Game.Dialogue.Affinity;
 
 namespace Cathedral.Game.Narrative;

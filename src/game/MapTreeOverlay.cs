@@ -1,9 +1,6 @@
 // MapTreeOverlay.cs — what the narration draws over the location map: on each card the party's
 // tokens and a symbol for everything not yet observed there, and under it the thought trees of the
 // member being played.
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using OpenTK.Mathematics;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Tree;

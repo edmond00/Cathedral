@@ -1,11 +1,6 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
 using System.Text;
 using Cathedral.Game.Dialogue.Tree;
 using Cathedral.Game.Scene;
-using Cathedral.Game.Scene.Verbs;
 
 namespace Cathedral.Game.Narrative;
 

@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace Cathedral.Audio.Music;
 
 /// <summary>One note of a planned line: when (beats from the start of its section), how long, which degree.</summary>

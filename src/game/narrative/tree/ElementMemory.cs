@@ -1,4 +1,3 @@
-using System.Linq;
 using Cathedral.Game.Scene;
 using Cathedral.Game.Scene.Building;
 

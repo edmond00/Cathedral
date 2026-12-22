@@ -1,5 +1,3 @@
-using Cathedral.Game.Narrative;
-using System.Collections.Generic;
 using Cathedral.Game.Npc;
 
 namespace Cathedral.Game.Narrative.Items;

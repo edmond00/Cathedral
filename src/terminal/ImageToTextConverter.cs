@@ -1,10 +1,8 @@
-using System;
 using System.Globalization;
 using System.Text;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
-using OpenTK.Mathematics;
 
 namespace Cathedral.Terminal
 {

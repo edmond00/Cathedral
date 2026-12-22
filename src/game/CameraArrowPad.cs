@@ -1,6 +1,5 @@
 // CameraArrowPad.cs — the compass rose in the top-right corner, by which the camera is turned with
 // the mouse alone. Drawn over the world map and over the world-selection sky.
-using System;
 using OpenTK.Mathematics;
 using Cathedral.Terminal;
 using Cathedral.Terminal.Utils;

@@ -1,8 +1,5 @@
 // SpeciesSelectionRenderer.cs — the box a new run's second choice is made in: which of the chosen
 // world's human species to be born one of. Drawn over the sky of the world-selection screen.
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using OpenTK.Mathematics;
 using Cathedral.Game.AreaArt;
 using Cathedral.Game.Narrative;

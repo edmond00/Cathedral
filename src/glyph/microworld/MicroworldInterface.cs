@@ -1,9 +1,5 @@
 ﻿// MicroworldInterface.cs - Concrete implementation for microworld biome generation
 // Implements the specific biome and location logic for the microworld system
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using OpenTK.Mathematics;
 using static Cathedral.Glyph.Microworld.BiomeDatabase;
 using Cathedral.Pathfinding;

@@ -1,9 +1,6 @@
 // LocationMap.cs — the map of a location: every area as a card, every section as a panel round its
 // areas, every way between them as a routed line. The narration is played on it; the Chorography
 // tab shows it too.
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using OpenTK.Mathematics;
 using Cathedral.Terminal;
 using Cathedral.Game.Narrative;

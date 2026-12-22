@@ -1,6 +1,4 @@
 // BiomeTravelConstraint.cs - Travel constraints driven by per-vertex biome lookups.
-using System;
-using System.Collections.Generic;
 using Cathedral.Pathfinding;
 
 namespace Cathedral.Glyph.Microworld

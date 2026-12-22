@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using Cathedral.Game.Npc;
 using Cathedral.Game.Scene;
 

@@ -1,5 +1,3 @@
-using System;
-
 namespace Cathedral.Audio;
 
 /// <summary>What the game asks of a music engine. Two exist; <see cref="AmbianceEngine"/> picks one.</summary>

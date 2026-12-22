@@ -1,8 +1,5 @@
-using System;
-using System.Collections.Generic;
 using OpenTK.Mathematics;
 using Cathedral.Game.Dialogue.Affinity;
-using Cathedral.Game.Dialogue.Tree;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Preview;
 using Cathedral.Game.Npc;

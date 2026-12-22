@@ -1,7 +1,4 @@
 ﻿// WorldVariants.cs — the twenty kinds of world a moon can turn out to be.
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using OpenTK.Mathematics;
 
 namespace Cathedral.Glyph.Microworld

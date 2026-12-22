@@ -1,9 +1,5 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Cathedral.Game.Narrative.Rules.Choice;
 using Cathedral.Game.Scene;
-using Cathedral.Game.Scene.Verbs;
 
 namespace Cathedral.Game.Narrative.Fit;
 

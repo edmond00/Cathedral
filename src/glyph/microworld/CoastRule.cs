@@ -1,6 +1,4 @@
 // CoastRule.cs — the rule that a shore has to be on one.
-using System;
-using System.Collections.Generic;
 
 namespace Cathedral.Glyph.Microworld
 {

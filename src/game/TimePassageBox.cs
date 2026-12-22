@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Cathedral.Game.AreaArt;
 using Cathedral.Game.Narrative;
 using Cathedral.Terminal;

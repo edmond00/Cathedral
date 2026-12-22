@@ -1,4 +1,3 @@
-using System.Linq;
 using Cathedral.Game.Dialogue.Runtime;
 
 namespace Cathedral.Game.Narrative.Rules;

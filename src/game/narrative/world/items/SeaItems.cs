@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using Cathedral.Game.Narrative;
-
 namespace Cathedral.Game.Narrative.World.Items;
 
 public sealed class Herring : SeaFoodItem

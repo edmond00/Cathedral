@@ -1,8 +1,6 @@
 // BiomeTravelData.cs - Per-biome travel parameters (duration, vital-heat cost, encounters)
 // used by the world-map travel system. Locations are not represented here: when a cell
 // holds a location, look at its underlying biome to determine travel info.
-using System;
-using System.Collections.Generic;
 using Cathedral.Pathfinding;
 
 namespace Cathedral.Glyph.Microworld

@@ -1,8 +1,5 @@
 ﻿// WorldVariantAudit.cs — generates every world variant, headless, and says whether it is a world
 // anyone could be dropped into.
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Globalization;
 using System.Reflection;
 using System.Text;

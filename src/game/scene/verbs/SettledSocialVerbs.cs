@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Npc;
 using Cathedral.Game.Npc.Archetypes;

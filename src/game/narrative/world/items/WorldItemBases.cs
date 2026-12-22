@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using Cathedral.Game.Narrative;
-
 namespace Cathedral.Game.Narrative.World.Items;
 
 // ── Foraged / produce ───────────────────────────────────────────────────────

@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using Cathedral.Game.Dialogue.Affinity;
 using Cathedral.Game.Npc;
 
 using Cathedral.Game.Narrative;

@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 namespace Cathedral.Audio.Voice;
 
 /// <summary>What a voice's colour does to it: one of the small effects a mind's organs lend it.</summary>

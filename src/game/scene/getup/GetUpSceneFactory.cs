@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Scene.Verbs;
 using Cathedral.Fight.Generators;

@@ -1,8 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.Globalization;
-using System.Linq;
 using OpenTK.Mathematics;
 using Cathedral.Terminal;
 using Cathedral.Game.Narrative;
@@ -11,7 +7,6 @@ using Cathedral.Game.Narrative.Work;
 using Cathedral.Game.Npc.Trade;
 using Cathedral.Game.Creation;
 using Cathedral.Game.Dialogue.Affinity;
-using Cathedral.Game.Scene;
 
 namespace Cathedral.Game.Management;
 

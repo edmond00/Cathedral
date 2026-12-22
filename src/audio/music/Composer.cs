@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace Cathedral.Audio.Music;
 
 /// <summary>Something the composer has decided will happen at a given moment.</summary>

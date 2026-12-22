@@ -1,6 +1,3 @@
-using System;
-using Cathedral.Game.Narrative;
-using System.Collections.Generic;
 using Cathedral.Fight;
 
 namespace Cathedral.Game.Narrative.Items;

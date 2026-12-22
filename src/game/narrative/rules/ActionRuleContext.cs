@@ -1,4 +1,3 @@
-using System.Linq;
 using Cathedral.Game.Scene;
 
 namespace Cathedral.Game.Narrative.Rules;

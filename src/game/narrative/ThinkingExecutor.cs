@@ -1,10 +1,6 @@
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 using Cathedral.LLM;
 using Cathedral.Game.Npc;
 using Cathedral.Game.Scene;
-using Cathedral.Game.Scene.Verbs;
 using Cathedral.Game.Narrative.Preview;
 
 namespace Cathedral.Game.Narrative;

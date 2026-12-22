@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using Cathedral.Game.Narrative;
-
 namespace Cathedral.Game.Narrative.Items;
 
 // Variants of the weapons already in the game: other weights, levels and prices in the same categories,

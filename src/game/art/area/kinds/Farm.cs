@@ -1,5 +1,4 @@
 #nullable disable
-using System.Linq;
 namespace Cathedral.Game.AreaArt;
 
 // Fields, gardens and the beasts' grounds.

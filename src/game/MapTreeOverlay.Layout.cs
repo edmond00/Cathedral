@@ -6,9 +6,6 @@
 // one, and never covers anything another tree or the map holds.
 
 #nullable enable
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using OpenTK.Mathematics;
 using Cathedral.Game.Narrative.Tree;
 

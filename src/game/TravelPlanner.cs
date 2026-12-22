@@ -1,9 +1,6 @@
 // TravelPlanner.cs - Maintains the waypoint queue and computes aggregate travel info
 // (duration, vital-heat consumption, encounter chances) by inspecting the biomes
 // crossed along the resolved path.
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Cathedral.Glyph.Microworld;
 using Cathedral.Game.Narrative;
 using Cathedral.Pathfinding;

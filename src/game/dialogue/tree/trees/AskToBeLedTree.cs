@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using Cathedral.Game.Dialogue.Affinity;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.ModiMentis;
 using Cathedral.Game.Npc;

@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace Cathedral.Game.Narrative;
+﻿namespace Cathedral.Game.Narrative;
 
 /// <summary>
 /// Represents a dice-roll modification that can be applied when a humor's transmuting virtue

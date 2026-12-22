@@ -1,12 +1,7 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using OpenTK.Mathematics;
 using Cathedral.Audio;
 using Cathedral.Game;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Npc;
-using Cathedral.Fight.Generators;
 using Cathedral.Terminal;
 
 namespace Cathedral.Fight;

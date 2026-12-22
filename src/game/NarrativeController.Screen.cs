@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Cathedral.Audio;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Preview;
@@ -8,8 +5,6 @@ using Cathedral.Game.Narrative.Tree;
 using Cathedral.Game.Npc;
 using Cathedral.Game.Scene;
 using Cathedral.Game.Scene.Building;
-using Cathedral.Game.Scene.Verbs;
-using OpenTK.Mathematics;
 
 namespace Cathedral.Game;
 

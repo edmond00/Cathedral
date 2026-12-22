@@ -1,6 +1,5 @@
 using Cathedral.Game.Dialogue.Affinity;
 using Cathedral.Game.Narrative;
-using Cathedral.Game.Npc;
 
 namespace Cathedral.Game.Dialogue.Tree;
 

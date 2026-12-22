@@ -1,5 +1,4 @@
 #nullable disable
-using System.Linq;
 namespace Cathedral.Game.AreaArt;
 
 /// <summary>How a <see cref="PlainsBKit.Field"/> lays its two materials on the ground.</summary>

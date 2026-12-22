@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-using Cathedral.Game;
-using Cathedral.Game.Narrative.Preview;
+﻿using Cathedral.Game.Narrative.Preview;
 
 namespace Cathedral.Game.Narrative;
 

@@ -1,8 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-
 namespace Cathedral.Audio.Voice;
 
 /// <summary>A speaker written into the model's table: its row, the row's 512 numbers, and the real speaker it was made from.</summary>

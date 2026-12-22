@@ -1,11 +1,7 @@
-using System;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
 using System.Text;
 using Cathedral.Game.MindArt;
 using Cathedral.Game.Narrative;
-using Cathedral.Game.Narrative.Preview;
 
 namespace Cathedral.Game.AreaArt;
 

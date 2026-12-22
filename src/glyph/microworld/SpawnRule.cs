@@ -1,7 +1,4 @@
 // SpawnRule.cs — where a run may begin.
-using System;
-using System.Collections.Generic;
-using System.Linq;
 
 namespace Cathedral.Glyph.Microworld
 {

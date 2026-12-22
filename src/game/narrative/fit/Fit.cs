@@ -1,4 +1,3 @@
-using System;
 using Cathedral.Game.Scene.Verbs;
 
 namespace Cathedral.Game.Narrative.Fit;

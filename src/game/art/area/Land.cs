@@ -1,5 +1,4 @@
 #nullable disable
-using System.Linq;
 namespace Cathedral.Game.AreaArt;
 
 /// <summary>What a ground is made of: picks a ramp, a texture and a tint.</summary>

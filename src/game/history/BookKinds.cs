@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace Cathedral.Game.History;
 
 /// <summary>Whose side an author is on when they write: the realm they live under, its faith, their order.</summary>

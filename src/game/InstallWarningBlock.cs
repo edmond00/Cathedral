@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Cathedral.LLM;
 using Cathedral.Terminal;
 

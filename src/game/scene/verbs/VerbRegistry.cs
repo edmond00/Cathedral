@@ -1,8 +1,4 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
-using Cathedral.Game.Narrative;
 
 namespace Cathedral.Game.Scene.Verbs;
 

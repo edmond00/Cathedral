@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 namespace Cathedral.Game.Narrative.Items;
 
 /// <summary>Open-topped: it holds a drink while you sit with it, but will not travel full.</summary>

@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 namespace Cathedral.Game.Narrative.Items;
 
 /// <summary>

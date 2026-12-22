@@ -1,8 +1,5 @@
-using System.Collections.Generic;
-using System;
 using OpenTK.Mathematics;
 using Cathedral.Audio;
-using Cathedral.Game;
 using Cathedral.Game.Creation;
 using Cathedral.Game.Narrative;
 using Cathedral.Terminal;

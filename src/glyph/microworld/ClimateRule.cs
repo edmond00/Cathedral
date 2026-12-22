@@ -1,6 +1,4 @@
 // ClimateRule.cs — what heat and cold make of the ground the other three layers proposed.
-using System;
-using System.Collections.Generic;
 using static Cathedral.Glyph.Microworld.BiomeDatabase;
 
 namespace Cathedral.Glyph.Microworld

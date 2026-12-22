@@ -1,5 +1,3 @@
-using System;
-using OpenTK.Mathematics;
 using Cathedral.Terminal;
 
 namespace Cathedral.Game;

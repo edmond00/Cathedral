@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
-
 namespace Cathedral.Game.Narrative;
 
 /// <summary>What a container is built to hold — the subcategory of <see cref="ItemCategory.Container"/>.</summary>

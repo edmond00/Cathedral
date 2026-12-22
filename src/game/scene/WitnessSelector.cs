@@ -1,5 +1,3 @@
-using System;
-using System.Linq;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Npc;
 

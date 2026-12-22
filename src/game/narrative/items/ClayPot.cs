@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 namespace Cathedral.Game.Narrative.Items;
 
 /// <summary>Sealed with wax, so it carries what is in it — a vessel rather than cookware.</summary>

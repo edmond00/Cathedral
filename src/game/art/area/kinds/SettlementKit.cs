@@ -1,5 +1,4 @@
 #nullable disable
-using System.Linq;
 namespace Cathedral.Game.AreaArt;
 
 /// <summary>What stands along one side of a street, as <see cref="SettlementKit.Fronts"/> paints it.</summary>

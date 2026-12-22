@@ -1,4 +1,3 @@
-using System;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Reminescence;
 

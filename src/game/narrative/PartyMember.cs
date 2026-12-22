@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using Cathedral.Game.Narrative.Memory;
+﻿using Cathedral.Game.Narrative.Memory;
 
 namespace Cathedral.Game.Narrative;
 

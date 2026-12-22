@@ -1,8 +1,4 @@
-﻿using System.Linq;
-using Cathedral.LLM;
-using Cathedral.Game;
-
-// A shipped build is compiled WinExe and owns no console. If it was launched from a terminal
+﻿// A shipped build is compiled WinExe and owns no console. If it was launched from a terminal
 // anyway — which is the only way --cli is driven against a packaged build — join that terminal so
 // the diagnostic stream and the CLI driver have somewhere to talk. No-op in a console build, and
 // no-op when double-clicked. Touches no game state, so it may precede the seed.

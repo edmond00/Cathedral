@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using Cathedral.Game.Narrative;
-
-namespace Cathedral.Game.Narrative.Memory;
+﻿namespace Cathedral.Game.Narrative.Memory;
 
 /// <summary>
 /// Identifies which of the five memory modules a slot belongs to.

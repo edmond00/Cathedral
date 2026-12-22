@@ -1,14 +1,9 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text;
 using Cathedral.Fight;
 using Cathedral.Game.Dialogue.Tree;
-using Cathedral.Game.Dialogue.Tree.Trees;
 using Cathedral.Game.Narrative.Reminescence;
 using Cathedral.Game.Narrative.Work;
 using Cathedral.Game.Npc;
-using Cathedral.Game.Scene;
 
 namespace Cathedral.Game.Narrative;
 

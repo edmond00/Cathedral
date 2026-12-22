@@ -1,16 +1,11 @@
-﻿using System;
-using System.Threading.Tasks;
-using OpenTK.Mathematics;
+﻿using OpenTK.Mathematics;
 using OpenTK.Windowing.Common;
 using OpenTK.Windowing.Desktop;
 using Cathedral.Audio;
 using Cathedral.Glyph;
 using Cathedral.Glyph.Microworld;
-using Cathedral.Game;
-using Cathedral.Game.Scene.Farm;
 using Cathedral.Game.Scene.Plain;
 using Cathedral.Game.Scene.Forest;
-using Cathedral.Game.Scene.Village;
 using Cathedral.Game.Scene.Cave;
 using Cathedral.Game.Scene.Mountain;
 using Cathedral.Game.Scene.Peak;

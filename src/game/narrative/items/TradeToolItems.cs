@@ -1,6 +1,3 @@
-using Cathedral.Game.Narrative;
-using System.Collections.Generic;
-
 namespace Cathedral.Game.Narrative.Items;
 
 // The working tools of the village trades â€” what an NPC of each archetype is actually holding or has
@@ -166,7 +163,7 @@ public sealed class TallyStick : Item
     public override List<ItemTag> Tags => new() { ItemTag.Tool, ItemTag.Wood, ItemTag.Woodwork };
 }
 
-/// <summary>A pail's whole purpose is what is in it — a vessel, not a tool you swing.</summary>
+/// <summary>A pail's whole purpose is what is in it ï¿½ a vessel, not a tool you swing.</summary>
 public sealed class MilkPail : ContainerItem
 {
     public override string ItemId      => "milk_pail";

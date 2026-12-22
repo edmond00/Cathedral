@@ -1,5 +1,4 @@
 using Cathedral.Game.Narrative.Memory;
-using Cathedral.Game.Scene;
 using Cathedral.Game.Dialogue.Tree;
 
 namespace Cathedral.Game.Narrative.ModiMentis;

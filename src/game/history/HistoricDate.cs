@@ -1,5 +1,3 @@
-using System;
-
 namespace Cathedral.Game.History;
 
 /// <summary>How much a date is worth: known to the round, known roughly, or not known at all.</summary>

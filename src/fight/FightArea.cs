@@ -1,5 +1,3 @@
-using System;
-
 namespace Cathedral.Fight
 {
     public class FightArea

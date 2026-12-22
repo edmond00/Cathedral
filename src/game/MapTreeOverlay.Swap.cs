@@ -4,8 +4,6 @@
 // grows from it. Presentation only: the controller switches once it is over (SwapDone).
 
 #nullable enable
-using System;
-using System.Linq;
 using OpenTK.Mathematics;
 using Cathedral.Game.Narrative;
 

@@ -1,5 +1,3 @@
-using System.Linq;
-
 namespace Cathedral.Game.History.Lore;
 
 // The empire's library: the named texts of lore/11_texts_and_sources.md ("3. Named texts"), each with

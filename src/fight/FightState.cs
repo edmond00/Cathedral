@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using Cathedral.Fight.Actions;
 using Cathedral.Game.Narrative;
 
 namespace Cathedral.Fight;

@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Cathedral.Glyph.Microworld;
 
 namespace Cathedral.Game.Scene.Shared;

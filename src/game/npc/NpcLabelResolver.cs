@@ -1,4 +1,3 @@
-using System.Linq;
 using Cathedral.Game.Dialogue.Affinity;
 using Cathedral.Game.Narrative;
 

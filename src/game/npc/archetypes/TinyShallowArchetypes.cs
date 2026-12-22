@@ -1,9 +1,6 @@
-using System;
-using System.Collections.Generic;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Items;
 using Cathedral.Game.Narrative.World.Items;   // Shell — the snail leaves the same object the tideline does
-using Cathedral.Game.Npc.Corpse;
 using Cathedral.Game.Scene;
 
 namespace Cathedral.Game.Npc.Archetypes;

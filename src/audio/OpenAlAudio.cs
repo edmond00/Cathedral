@@ -1,5 +1,3 @@
-using System;
-using System.Threading;
 using MeltySynth;
 using Melanchall.DryWetMidi.Core;
 using OpenTK.Audio.OpenAL;

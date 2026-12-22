@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Cathedral.Game.Scene;
 
 namespace Cathedral.Game.Npc.Corpse;

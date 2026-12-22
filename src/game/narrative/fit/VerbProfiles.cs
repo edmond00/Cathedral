@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Cathedral.Game.Scene.Verbs;
 using static Cathedral.Game.Narrative.Fit.Aspect;
 using static Cathedral.Game.Narrative.Fit.Affordance;

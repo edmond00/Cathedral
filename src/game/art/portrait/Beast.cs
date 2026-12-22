@@ -4,7 +4,6 @@
 // distance field the bench's camera can march, light, shadow and occlude; then cut by the hollow look's rules.
 // The only inputs are the kind and the seed; with no kind the seed draws one.
 using System.Numerics;
-using static Cathedral.Game.PortraitArt.Sdf;
 
 namespace Cathedral.Game.PortraitArt.Bestiary;
 

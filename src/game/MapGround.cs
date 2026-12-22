@@ -1,7 +1,5 @@
 // MapGround.cs — the old map under the narration's thought trees: a sparse texture of the ground
 // round every card the party has stood in, drawn in half cells and fading out from the card.
-using System;
-using System.Linq;
 using OpenTK.Mathematics;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Scene;

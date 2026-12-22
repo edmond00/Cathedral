@@ -1,4 +1,3 @@
-using System;
 using Cathedral.Terminal;
 using OpenTK.Mathematics;
 

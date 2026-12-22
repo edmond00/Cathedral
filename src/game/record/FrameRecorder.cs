@@ -1,8 +1,5 @@
-using System;
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using System.IO;
-using System.Threading;
 using Cathedral.Glyph;
 using OpenTK.Graphics.OpenGL4;
 

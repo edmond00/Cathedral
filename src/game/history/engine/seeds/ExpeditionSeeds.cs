@@ -1,8 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using Cathedral.Game.History.Generation;
-
 namespace Cathedral.Game.History.Engine.Seeds;
 
 // The ships from Pyr. The first contact is the first expedition; after it, a pulse brings more until

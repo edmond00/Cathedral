@@ -1,11 +1,5 @@
-﻿using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
+﻿using System.Collections.Concurrent;
 using System.Text;
-using System.Threading;
-using Cathedral.Terminal;
 using OpenTK.Windowing.GraphicsLibraryFramework;
 
 namespace Cathedral.Game.Cli;

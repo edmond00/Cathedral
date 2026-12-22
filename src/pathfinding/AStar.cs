@@ -1,7 +1,4 @@
 // AStar.cs - A* pathfinding algorithm implementation
-using System;
-using System.Collections.Generic;
-using System.Linq;
 
 namespace Cathedral.Pathfinding
 {

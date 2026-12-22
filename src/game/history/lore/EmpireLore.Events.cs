@@ -1,5 +1,3 @@
-using System.Linq;
-
 namespace Cathedral.Game.History.Lore;
 
 // The dated history of the empire, from lore/01_chronology.md. Births and deaths are not written here:

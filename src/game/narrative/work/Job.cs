@@ -1,5 +1,3 @@
-using System;
-using System.Linq;
 using Cathedral.Game.Economy;
 
 namespace Cathedral.Game.Narrative.Work;

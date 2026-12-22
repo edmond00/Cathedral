@@ -1,9 +1,5 @@
 ﻿// GlyphSphereCore.cs - Core rendering engine for the glyph sphere
 // Contains OpenGL functionality, shaders, mesh generation, camera controls, and mouse collision detection
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Numerics;
 using OpenTK.Graphics.OpenGL4;
 using OpenTK.Mathematics;
 using OpenTK.Windowing.Common;

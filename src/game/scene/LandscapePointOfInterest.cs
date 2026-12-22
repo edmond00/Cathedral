@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using Cathedral.Game.Narrative;
 using Cathedral.Game.Scene.Building;
 
 namespace Cathedral.Game.Scene;

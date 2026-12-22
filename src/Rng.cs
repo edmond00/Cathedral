@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-
-namespace Cathedral;
+﻿namespace Cathedral;
 
 /// <summary>
 /// Central deterministic randomness source for a single playthrough.

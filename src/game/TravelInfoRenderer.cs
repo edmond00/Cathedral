@@ -1,7 +1,6 @@
 // TravelInfoRenderer.cs - Renders the compact travel info box, the TRAVEL action
 // and CLEAR cancellation button shown above the bottom of the screen during
 // WorldView when waypoints are set.
-using System;
 using OpenTK.Mathematics;
 using Cathedral.Terminal;
 using Cathedral.Terminal.Utils;

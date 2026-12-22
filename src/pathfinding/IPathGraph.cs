@@ -1,6 +1,4 @@
 // IPathGraph.cs - Interface for pathfinding graphs
-using System;
-using System.Collections.Generic;
 using System.Numerics;
 
 namespace Cathedral.Pathfinding

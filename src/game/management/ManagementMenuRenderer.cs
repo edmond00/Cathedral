@@ -1,9 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using OpenTK.Mathematics;
+﻿using OpenTK.Mathematics;
 using Cathedral.Terminal;
 using Cathedral.Game.Narrative;
-using Cathedral.Game.Narrative.Memory;
 using Cathedral.Game.Narrative.Routines;
 using Cathedral.Game.Creation;
 

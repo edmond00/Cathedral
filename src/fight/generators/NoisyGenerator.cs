@@ -1,4 +1,3 @@
-using System;
 using Cathedral.Glyph;
 
 namespace Cathedral.Fight.Generators

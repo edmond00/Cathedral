@@ -1,8 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using SixLabors.Fonts;
-using SixLabors.Fonts.Unicode;
 using Font = SixLabors.Fonts.Font;
 
 namespace Cathedral.Terminal

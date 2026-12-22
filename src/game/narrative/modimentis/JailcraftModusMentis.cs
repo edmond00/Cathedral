@@ -1,4 +1,3 @@
-using System.Linq;
 using Cathedral.Game.Scene.Verbs;
 using Cathedral.Game.Narrative.Memory;
 

@@ -1,4 +1,3 @@
-using System;
 #nullable disable
 namespace Cathedral.Game.AreaArt;
 

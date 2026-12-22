@@ -1,6 +1,3 @@
-using System;
-using System.Linq;
-
 namespace Cathedral.Game.Narrative;
 
 /// <summary>

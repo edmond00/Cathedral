@@ -2,8 +2,6 @@
 // nothing: one symbol for each hour the area is known at, at the foot of its card, and the passage
 // a click on one plays — the tree goes back in, the hours pass over the place's picture, and the
 // tree grows again at the new hour.
-using System;
-using System.Linq;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Scene;
 

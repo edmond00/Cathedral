@@ -1,10 +1,6 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Cathedral.Debug;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Tree;
-using Cathedral.Game.Npc.Corpse;
 using Cathedral.Game.Scene;
 using Cathedral.Game.Scene.Building;
 using Cathedral.Game.Scene.GetUp;

@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Cathedral.Game.Npc;
 using Cathedral.Game.Scene;
 using static Cathedral.Game.Narrative.Fit.Aspect;

@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 using Cathedral.Glyph;
 using Cathedral.Glyph.Microworld;
 using OpenTK.Mathematics;

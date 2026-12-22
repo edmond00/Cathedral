@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Cathedral.Audio.Voice;
 
 namespace Cathedral.Game.Narrative.Preview;

@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
-
 namespace Cathedral.Game.History;
 
 /// <summary>How far an event's news is local: one place, one region, one realm, or the whole world.</summary>

@@ -1,10 +1,7 @@
-﻿using System.Collections.Generic;
-using System.Linq;
-using Cathedral.Game.Narrative;
+﻿using Cathedral.Game.Narrative;
 using Cathedral.Game.Npc;
 using Cathedral.Game.Scene.Building;
 
-using Cathedral.Game.Narrative.ModiMentis;
 
 namespace Cathedral.Game.Scene.Verbs;
 

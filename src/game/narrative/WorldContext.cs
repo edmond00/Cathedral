@@ -1,4 +1,3 @@
-using System;
 using Cathedral.Glyph.Microworld;
 
 namespace Cathedral.Game.Narrative;

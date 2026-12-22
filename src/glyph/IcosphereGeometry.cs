@@ -1,6 +1,4 @@
 // IcosphereGeometry.cs — the sphere's mesh, on its own, with no OpenGL anywhere near it.
-using System;
-using System.Collections.Generic;
 using OpenTK.Mathematics;
 
 namespace Cathedral.Glyph

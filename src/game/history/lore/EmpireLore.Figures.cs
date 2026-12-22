@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 namespace Cathedral.Game.History.Lore;
 
 // The people of the lore, from lore/05_figures.md and lore/06_lineages.md. Every Ban carries the

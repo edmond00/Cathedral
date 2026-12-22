@@ -1,7 +1,4 @@
-using System;
-using System.Linq;
 using OpenTK.Mathematics;
-using Cathedral.Game.Narrative;
 
 namespace Cathedral.Fight;
 

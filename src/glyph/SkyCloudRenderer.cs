@@ -2,9 +2,6 @@
 // Cloud sphere: slightly larger than the world, rotates slowly with Perlin noise patterns
 // Sky sphere: much larger, contains stars/planets/moons as scattered glyphs
 // Purely visual - no gameplay interaction
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using OpenTK.Graphics.OpenGL4;
 using OpenTK.Mathematics;
 using SixLabors.Fonts;

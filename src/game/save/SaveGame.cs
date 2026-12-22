@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-
-namespace Cathedral.Game.Save;
+﻿namespace Cathedral.Game.Save;
 
 /// <summary>
 /// One saved run, whole. Six facts, and the survey that produced this list found nothing else that

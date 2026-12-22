@@ -1,7 +1,3 @@
-using Cathedral.Game.Narrative;
-using System;
-using System.Collections.Generic;
-
 namespace Cathedral.Game.Narrative.Items;
 
 public sealed class DriedPeas : ConsumableItem

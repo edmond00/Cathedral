@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace Cathedral.Audio.Music;
 
 /// <summary>How the counter voice relates to the melody, chosen per section.</summary>

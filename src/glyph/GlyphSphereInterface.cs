@@ -1,7 +1,5 @@
 // IGlyphSphereInterface.cs - Abstract base class for glyph sphere interfaces
 // Defines the contract that any interface implementation must follow
-using System;
-using OpenTK.Mathematics;
 
 using Vector3 = OpenTK.Mathematics.Vector3;
 using Vector4 = OpenTK.Mathematics.Vector4;

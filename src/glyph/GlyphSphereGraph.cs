@@ -1,6 +1,4 @@
 // GlyphSphereGraph.cs - Graph representation of the glyph sphere for pathfinding
-using System;
-using System.Collections.Generic;
 using System.Numerics;
 using Cathedral.Pathfinding;
 

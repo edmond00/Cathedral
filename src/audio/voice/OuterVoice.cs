@@ -1,4 +1,3 @@
-using System;
 using Cathedral.Audio.Music;
 
 namespace Cathedral.Audio.Voice;

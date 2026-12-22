@@ -1,5 +1,4 @@
 #nullable disable
-using System.Linq;
 namespace Cathedral.Game.AreaArt;
 
 /// <summary>

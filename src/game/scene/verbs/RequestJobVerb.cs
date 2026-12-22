@@ -1,9 +1,7 @@
-using System.Collections.Generic;
 using Cathedral.Game.Dialogue.Tree;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Work;
 using Cathedral.Game.Npc;
-using Cathedral.Game.Npc.Archetypes;
 
 namespace Cathedral.Game.Scene.Verbs;
 

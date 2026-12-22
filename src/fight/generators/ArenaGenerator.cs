@@ -1,5 +1,3 @@
-using System;
-
 namespace Cathedral.Fight.Generators
 {
     /// <summary>

@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using Cathedral;
 using OpenTK.Graphics.OpenGL4;
 using OpenTK.Mathematics;
 using Cathedral.Terminal.Utils;

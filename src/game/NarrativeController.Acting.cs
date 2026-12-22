@@ -1,15 +1,9 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using Cathedral.Audio;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Fit;
 using Cathedral.Game.Narrative.Preview;
 using Cathedral.Game.Narrative.Rules;
 using Cathedral.Game.Narrative.Tree;
-using Cathedral.Game.Npc;
 using Cathedral.Game.Scene;
 using Cathedral.Game.Scene.Verbs;
 

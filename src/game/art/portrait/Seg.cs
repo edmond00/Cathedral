@@ -2,7 +2,6 @@
 // What the sculpture knows about its own picture: a segmentation map (which part of the sitter each pixel shows) and
 // the pixel positions of the face's features, found on the map itself so that a hidden feature has no position.
 using System.Numerics;
-using System.Text.Json;
 using static Cathedral.Game.PortraitArt.Sdf;
 
 namespace Cathedral.Game.PortraitArt;

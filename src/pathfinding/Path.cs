@@ -1,5 +1,4 @@
 // Path.cs - Represents a path through the graph
-using System.Collections.Generic;
 using System.Numerics;
 
 namespace Cathedral.Pathfinding

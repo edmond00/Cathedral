@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using Cathedral.Game.Narrative;
-
 namespace Cathedral.Game.Narrative.Items;
 
 // Bags and bundles: a carrying place for every anchor the body has, and a few to stand on the ground.

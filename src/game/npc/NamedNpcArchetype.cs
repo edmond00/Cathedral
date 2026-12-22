@@ -1,5 +1,3 @@
-using System;
-using Cathedral;
 using Cathedral.Game.Dialogue.Affinity;
 using Cathedral.Game.Narrative;
 

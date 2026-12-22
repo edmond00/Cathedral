@@ -1,6 +1,4 @@
 // ConstrainedPathGraph.cs - Wraps an IPathGraph with an ITravelConstraint
-using System;
-using System.Collections.Generic;
 using System.Numerics;
 
 namespace Cathedral.Pathfinding

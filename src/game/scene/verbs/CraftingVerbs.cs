@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
-using Cathedral.Game.Dialogue.Tree;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Crafting;
 using Cathedral.Game.Npc;

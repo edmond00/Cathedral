@@ -1,7 +1,3 @@
-using System.Text;
-using System.Text.Json;
-using System.Linq;
-
 namespace Cathedral.LLM.JsonConstraints;
 
 /// <summary>

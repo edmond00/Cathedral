@@ -1,7 +1,4 @@
 // SettlementTable.cs — what people make of each kind of livable ground.
-using System;
-using System.Collections.Generic;
-using System.Linq;
 
 namespace Cathedral.Glyph.Microworld
 {

@@ -1,6 +1,3 @@
-using System;
-using System.IO;
-
 namespace Cathedral.Audio.Music;
 
 /// <summary>16-bit stereo PCM WAV, written as it is rendered so a long render needs no buffer.</summary>

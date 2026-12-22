@@ -1,8 +1,5 @@
-using System;
-using System.Collections.Generic;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Items;
-using Cathedral.Game.Narrative.World.Items;
 using Cathedral.Game.Npc.Corpse;
 using Cathedral.Game.Scene;
 

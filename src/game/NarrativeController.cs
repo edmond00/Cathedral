@@ -1,6 +1,3 @@
-using System;
-using System.Linq;
-using System.Collections.Generic;
 using Cathedral.Audio;
 using Cathedral.Debug;
 using Cathedral.Game.Narrative;
@@ -9,7 +6,6 @@ using Cathedral.Game.Narrative.Routines;
 using Cathedral.Game.Narrative.Tree;
 using Cathedral.Game.Npc;
 using Cathedral.Game.Scene;
-using Cathedral.Game.Scene.Verbs;
 using Cathedral.LLM;
 using Cathedral.Terminal;
 using Cathedral.Glyph;

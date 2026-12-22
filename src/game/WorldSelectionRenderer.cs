@@ -1,7 +1,6 @@
 ﻿// WorldSelectionRenderer.cs — the screen a new run opens on: the bare sky, and a moon to pick out
 // of it. Draws the title, the hint and the confirmation box; the moons themselves are lit in the
 // sky by the sky renderer, not here.
-using System;
 using OpenTK.Mathematics;
 using Cathedral.Glyph;
 using Cathedral.Glyph.Microworld;

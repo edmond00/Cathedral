@@ -6,7 +6,6 @@
 // Based on the original implementation by Ken Perlin
 // http://mrl.nyu.edu/~perlin/noise/
 //
-using System;
 using OpenTK.Mathematics;
 
 namespace Cathedral.Glyph

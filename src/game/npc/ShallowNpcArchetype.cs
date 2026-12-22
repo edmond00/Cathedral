@@ -1,7 +1,4 @@
-using System;
 using System.Text;
-using Cathedral;
-using Cathedral.Game.Npc.Corpse;
 using Cathedral.Game.Scene;
 
 namespace Cathedral.Game.Npc;
