@@ -208,13 +208,17 @@ public sealed class RealmSplitEvent : HistoricEvent
 public sealed class TerritoryEvent : HistoricEvent
 {
     public TerritoryEvent(HistoricDate date, HistoryScope scope, Realm gainer, Realm? loser,
-                          IReadOnlyList<int> regions, string how) : base(date, scope)
+                          IReadOnlyList<int> regions, string how, IReadOnlyList<string>? regionNames = null) : base(date, scope)
     {
         Gainer = gainer;
         Loser = loser;
         Regions = regions;
         How = how;
+        RegionNames = regionNames ?? regions.Select(r => $"region {r}").ToArray();
     }
+
+    /// <summary>The names of <see cref="Regions"/>, in the same order, as the world called them.</summary>
+    public IReadOnlyList<string> RegionNames { get; }
 
     public Realm Gainer { get; }
     public Realm? Loser { get; }
@@ -226,7 +230,7 @@ public sealed class TerritoryEvent : HistoricEvent
 
     public override string Describe()
     {
-        string what = Regions.Count == 1 ? $"region {Regions[0]}" : $"{Regions.Count} regions";
+        string what = Names.List(RegionNames);
         return Loser == null
             ? $"{Gainer.Name} takes {what} ({How})."
             : $"{Gainer.Name} takes {what} from {Loser.Name} ({How}).";
@@ -423,11 +427,16 @@ public sealed class OrganisationEvent : HistoricEvent
 
 public sealed class PlaceFoundedEvent : HistoricEvent
 {
-    public PlaceFoundedEvent(HistoricDate date, HistoryScope scope, Place place, HistoricFaction? by) : base(date, scope)
+    public PlaceFoundedEvent(HistoricDate date, HistoryScope scope, Place place, HistoricFaction? by,
+                             string? regionName = null) : base(date, scope)
     {
         Place = place;
         By = by;
+        RegionName = regionName;
     }
+
+    /// <summary>The name of the region it is founded in, or null for an empire place.</summary>
+    public string? RegionName { get; }
 
     public Place Place { get; }
     public HistoricFaction? By { get; }
@@ -437,7 +446,7 @@ public sealed class PlaceFoundedEvent : HistoricEvent
 
     public override string Describe()
     {
-        string where = Place.Region >= 0 ? $" in region {Place.Region}" : "";
+        string where = RegionName != null ? $" in {RegionName}" : Place.Region >= 0 ? $" in region {Place.Region}" : "";
         string by = By == null ? "" : $" by {By.Name}";
         return $"{Place.Name} ({Place.Kind.ToString().ToLowerInvariant()}) is founded{where}{by}.";
     }
@@ -531,13 +540,17 @@ public sealed class ChronicleEvent : HistoricEvent
 public sealed class ResidenceEvent : HistoricEvent
 {
     public ResidenceEvent(HistoricDate date, HistoryScope scope, HistoricFigure figure, Place? place, int region,
-                          Place? from) : base(date, scope)
+                          Place? from, string? regionName = null) : base(date, scope)
     {
         Figure = figure;
         Place = place;
         Region = region;
         From = from;
+        RegionName = regionName;
     }
+
+    /// <summary>The name of <see cref="Region"/>.</summary>
+    public string? RegionName { get; }
 
     public HistoricFigure Figure { get; }
     public Place? Place { get; }
@@ -556,8 +569,9 @@ public sealed class ResidenceEvent : HistoricEvent
 
     public override string Describe()
     {
-        string where = Place?.Name ?? $"region {Region}";
-        return From == null ? $"{Figure.FullName} settles at {where}." : $"{Figure.FullName} leaves {From.Name} for {where}.";
+        string where = Place != null ? $"at {Place.Name}" : $"in {RegionName ?? $"region {Region}"}";
+        string to = Place?.Name ?? RegionName ?? $"region {Region}";
+        return From == null ? $"{Figure.FullName} settles {where}." : $"{Figure.FullName} leaves {From.Name} for {to}.";
     }
 }
 
@@ -578,10 +592,17 @@ public sealed class BookWrittenEvent : HistoricEvent
 /// <summary>An imperial expedition comes down the vortex and lands.</summary>
 public sealed class ExpeditionArrivedEvent : HistoricEvent
 {
-    public ExpeditionArrivedEvent(HistoricDate date, HistoryScope scope, Expedition expedition) : base(date, scope)
-        => Expedition = expedition;
+    public ExpeditionArrivedEvent(HistoricDate date, HistoryScope scope, Expedition expedition, string? regionName = null)
+        : base(date, scope)
+    {
+        Expedition = expedition;
+        RegionName = regionName;
+    }
 
     public Expedition Expedition { get; }
+
+    /// <summary>The name of the region it landed in.</summary>
+    public string? RegionName { get; }
 
     public override IEnumerable<HistoricInfo> Involved
     {
@@ -597,8 +618,19 @@ public sealed class ExpeditionArrivedEvent : HistoricEvent
     public override string Describe()
     {
         string by = Expedition.Leader == null ? "" : $" under {Expedition.Leader.Name}";
-        string where = Expedition.Landing?.Name ?? $"region {Expedition.Region}";
-        string books = Expedition.Cargo.Count == 0 ? "" : $", carrying {string.Join(", ", Expedition.Cargo.Select(b => b.Name))}";
-        return $"{Expedition.Name}{by} lands at {where}{books}.";
+        string where = Expedition.Landing != null ? $"at {Expedition.Landing.Name}" : $"in {RegionName ?? $"region {Expedition.Region}"}";
+        string books = Expedition.Cargo.Count == 0 ? "" : $", carrying {Names.List(Expedition.Cargo.Select(b => b.Name).ToList())}";
+        return $"{Expedition.Name}{by} lands {where}{books}.";
     }
+}
+
+/// <summary>Joining names into a sentence: "A", "A and B", "A, B and C".</summary>
+internal static class Names
+{
+    public static string List(IReadOnlyList<string> names) => names.Count switch
+    {
+        0 => "nothing",
+        1 => names[0],
+        _ => string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1],
+    };
 }
