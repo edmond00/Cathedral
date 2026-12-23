@@ -38,7 +38,7 @@ public class SleepingNpcPointOfInterest : PointOfInterest
         => $"{Npc.NpcLabelResolver.ShortLabel(Sleeper.Entity, actor)}, asleep";
 
     // The title and the description are fixed when the sleeper lies down, so they are worded then
-    // as the protagonist may name them: this is what the prompts and the judges read. What the map
+    // as the protagonist may name them: this is what the prompts read. What the map
     // says under the pointer is asked afresh, for whoever is played (Label).
     public SleepingNpcPointOfInterest(SceneNpc sleeper, PointOfInterest bed)
         : base($"{Npc.NpcLabelResolver.ShortLabelCapitalized(sleeper.Entity)}, asleep",

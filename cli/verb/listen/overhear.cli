@@ -21,11 +21,11 @@ strategy succeed
 goal listen
 advance 12 180
 
-click observe "brewer"
-choose childhood_memory
+click observe "brewer" with childhood_memory
 advance 12 180
-click think "brewer"
-choose ripelore
+click think "brewer" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 expect-state trees "talking with"

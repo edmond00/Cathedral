@@ -5,7 +5,7 @@ description: Maintain the models/ folder — the LLM, the GloVe vectors and the 
 
 # Maintaining models/
 
-`models/` holds ~2.5 GB of third-party binaries that are **deliberately not in git**, so nothing
+`models/` holds ~5.5 GB of third-party binaries that are **deliberately not in git**, so nothing
 propagates them between machines and nothing notices when one falls behind.
 
 **Read `models/README.md` first — it is the source of truth** for what each file is, its
@@ -19,7 +19,7 @@ whether a difference *matters*.
     ./tools/verify_models.ps1 -Fix     # also prints the repair commands
 
 Exit code is the number of problems, so it gates a release. It downloads and modifies nothing —
-a 2 GB fetch is not a verifier's decision to make.
+a 5 GB fetch is not a verifier's decision to make.
 
 **The check that matters most is drift.** `BUILD.txt` is *tracked*; the binaries beside it are
 *not*. A `git pull` moves the declaration and leaves the reality behind, so a stale machine reads
@@ -44,8 +44,8 @@ was learned by getting it wrong first.
 
 **1. Is the size delta exactly the line count?** Then it is line endings, and it is inert.
 `core.autocrlf=true` gives one machine CRLF and another LF. `en_scowl_40.txt` is 452,974 bytes as
-LF and 502,767 as CRLF — a difference of exactly its 49,793 lines. `CommonWordLexicon` calls
-`line.Trim()` and `\r` is whitespace in .NET, so the terminator never reaches the word list.
+LF and 502,767 as CRLF — a difference of exactly its 49,793 lines. Nothing reads it since the
+sanitizer's layer 2 went (its reader, `CommonWordLexicon`, trimmed each line anyway).
 Confirm with `cmp <(tr -d '\r' < a) <(tr -d '\r' < b)`.
 
 **2. Is one file a byte-exact prefix of the other?** `cmp` reports `EOF on <file>` with no earlier
@@ -111,7 +111,10 @@ no version resource, so nothing can catch it by reading them.
    fetches upstream's Ubuntu build, prunes it to its `ldd` closure and rewrites
    `models/llama-linux/BUILD.txt` (and the Vulkan pack's) deterministically. So set the expected
    build first, then run it, then commit what it wrote.
-7. Commit the `BUILD.txt` files (toolchains and backend packs) and `LlamaInstallCheck.cs`
+7. Point `LLAMA` in `tools/notices/make_notices.py` at the new tag, run it, and commit
+   `THIRD-PARTY-NOTICES.txt` with the rest: the shipped notices name the build whose licences
+   they reproduce, and `package.ps1` checks only NuGet packages, not the toolchains.
+8. Commit the `BUILD.txt` files (toolchains and backend packs) and `LlamaInstallCheck.cs`
    together. Every other machine then warns until its own `models/` is upgraded — which is the
    point.
 
@@ -122,28 +125,27 @@ After swapping, update the provenance table in `models/README.md` (size, SHA-256
 expectations at the top of `tools/verify_models.ps1`, and `LlamaInstallCheck.ExpectedModelName` /
 `ExpectedModelBytes` (the GGUF `general.name` and the exact byte size). All three are duplicated
 on purpose: a verifier that reads its expectations from the prose it is checking can only agree
-with itself. A swap made only to experiment needs none of this — the game warns and runs anyway.
+with itself. Then rewrite the model's (or the voice's) entry in `COMPONENTS` in
+`tools/notices/make_notices.py` — its name, licence and credit — and regenerate
+`THIRD-PARTY-NOTICES.txt`, which ships in every package. A swap made only to experiment needs none
+of this — the game warns and runs anyway.
 
 The compute probe re-runs automatically, because its cache is keyed on the model's size and
 timestamp. Note the sampling constants in `Config.LLM` were tuned on a 3B model and are not
 model-independent.
 
-**So are the choice judge's and the item critic's.** `ChoiceJudge`'s thresholds (`GoalDeclineLogOdds`,
-`AssentLogOdds`, `EagerYesLogOdds`, `UnwillingLogOdds`) and its `BaselineWeight` were all measured on the
-shipped 3B, and none of them carries over. Measured on Qwen2.5-7B-Instruct (Q4_K_M) with the same
-labelled cases: develop's prompts scored 362 of 386, but every Goal error was a missed decline (the
-decline threshold is too high for it) and the willingness reading never said "unwilling"; the onlooker
-that gains 8 on the 3B lost 4 on the 7B. Before shipping a new model, run `tools/judge/judge_bench.py
---out` and `tools/prompts/critic_bench.py` against it and re-tune from the recorded scores — or set
-`BaselineWeight = 0` if the onlooker no longer pays for its second call. The `choice-judge` skill has
-the numbers. `Species.JudgeNoun` is the exception: plain nouns cost nothing and did no harm on the 7B.
+Nothing else in play is tuned to the model: it writes the texts and decides nothing. Which mind
+looks, thinks, acts and speaks, and whether an implement serves, are computed from the fit tables
+(`src/game/narrative/fit/`, the `fit-data` skill), so there is no judge threshold to re-measure on a
+swap. What a new model does change is the voice: run `tools/prompts/persona_probe.py` on a handful
+of modi mentis and read the answers.
 
 ## What must never go in git
 
 The binaries — **including under Git LFS**. `models/README.md` records the full reasoning; the
 short version is that none of it is authored here, LFS does not delta-compress so every upgrade
-is a permanent full copy, `model.gguf` sits at 98% of GitHub's 2 GiB per-file limit, and every
-clone would pull 2.5 GB. Checksums give the same reproducibility for no bytes.
+is a permanent full copy, `model.gguf` is over GitHub's 2 GiB per-file limit, and every
+clone would pull 5.5 GB. Checksums give the same reproducibility for no bytes.
 
 Tracked under `models/`: `README.md`, `en_scowl_40.txt`, each toolchain's `BUILD.txt` (`llama/`,
 `llama-arm64/`, `llama-linux/`),

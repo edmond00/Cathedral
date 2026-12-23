@@ -914,7 +914,10 @@ public class FightModeAdapter
         _topPanelFighter = newFighter;
 
         // Hover-tick: play SmallInteraction once when entering a new hoverable target.
+        // The action menu's scrollbar is lit under the pointer and used to tick only when a menu row
+        // happened to share its line.
         object? hoverKey =
+            canInteract && IsOnActionScrollbar(x, y) ? (object)"scrollbar" :
             newButton >= 0                          ? (object)("btn:" + newButton) :
             _previewAttackCell.HasValue              ? (object)("atk:" + _previewAttackCell.Value) :
             (newPath != null && newPath.Count > 0)   ? (object)("mov:" + newPath[^1]) :

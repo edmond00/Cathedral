@@ -28,11 +28,11 @@ goal appease
 # The beast confronts whoever walks in, and so is on the map already observed.
 # The beast stands over me, but nothing is thought about before it has been looked at: it is
 # the hostile symbol on the card until a mind observes it.
-click observe hostile
-choose childhood_memory
+click observe hostile with childhood_memory
 advance 12 180
-click think "wolf"
-choose ripelore
+click think "wolf" with ripelore
+advance 12 180
+click means
 advance 12 180
 click act 0
 advance 12 180
@@ -50,8 +50,9 @@ expect-state trees wolf
 # Difficulty 4 off a three-modus-mentis chain: `strategy succeed` asks for more sixes
 # than there are dice, which used to hang the game outright (NarrativeController caps it).
 goal tame
-click think "wolf"
-choose beast_sense
+click think "wolf" with beast_sense
+advance 12 180
+click means
 advance 12 180
 click act 0
 advance 12 180

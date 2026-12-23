@@ -6,6 +6,7 @@ using Cathedral.Game.Npc;
 using Cathedral.Game.Npc.Archetypes;
 
 namespace Cathedral.Game.Dialogue.Tree.Trees;
+using static Cathedral.Game.Narrative.Fit.Aspect;
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  The conversations of the settled country: what a stranger can ask of a priest, a lord, a soldier,
@@ -59,7 +60,7 @@ public class AskBlessingTree : DialogueTree
                     "I bless them and tell them the way will be found.",
                     "Then come back when you know what you are asking for.",
                     "I tell them to come back when they know what they ask.",
-                    typeof(VigilModusMentis), typeof(AuguryModusMentis))),
+                    typeof(VigilModusMentis), typeof(AuguryModusMentis))).As((Candor, 3), (Passage, 2)),
 
             new PlayerOption("road_far", "name somewhere far and grand",
                 "To the great cities, and further.",
@@ -69,7 +70,7 @@ public class AskBlessingTree : DialogueTree
                     "I bless them and warn them to walk humbly.",
                     "That is pride talking, and pride needs no blessing of mine.",
                     "I tell them it is pride talking and I will not bless it.",
-                    typeof(HomesicknessModusMentis), typeof(ChantModusMentis))));
+                    typeof(HomesicknessModusMentis), typeof(ChantModusMentis))).As((Pride, 3), (Passage, 2)));
 
     private static readonly NpcLineNode ForSin = new(
         nodeId:          "for_sin_pressed",
@@ -85,7 +86,7 @@ public class AskBlessingTree : DialogueTree
                     "I bless them and tell them the weight is lighter than they think.",
                     "A thing carried that long wants more than words. Come back when you are ready.",
                     "I tell them it wants more than words, and to come back ready.",
-                    typeof(ContritionModusMentis), typeof(MortificationModusMentis))),
+                    typeof(ContritionModusMentis), typeof(MortificationModusMentis))).As((Sorrow, 3), (Sacred, 2)),
 
             new PlayerOption("sin_pardon", "ask for the pardon instead",
                 "Then the pardon, if you will give it.",
@@ -95,7 +96,7 @@ public class AskBlessingTree : DialogueTree
                     "I have them kneel, and I give it.",
                     "Pardon is not given at a street corner. Come to the temple.",
                     "I tell them pardon is not given at a street corner.",
-                    typeof(AbsolutionModusMentis), typeof(DevotionModusMentis))));
+                    typeof(AbsolutionModusMentis), typeof(DevotionModusMentis))).As((Plea, 3), (Sacred, 2)));
 
     private static readonly NpcLineNode ForDead = new(
         nodeId:          "for_dead_pressed",
@@ -111,7 +112,7 @@ public class AskBlessingTree : DialogueTree
                     "I say the words for the dead that were not said at the end.",
                     "Grief asks more than I can give on a doorstep. Come to the evening office.",
                     "I tell them grief asks more than I can give here.",
-                    typeof(MourningModusMentis), typeof(ObsequiesModusMentis))),
+                    typeof(MourningModusMentis), typeof(ObsequiesModusMentis))).As((Sorrow, 3), (Death, 2)),
 
             new PlayerOption("dead_stranger", "say I barely knew them",
                 "Nobody. I found them on the road.",
@@ -121,7 +122,7 @@ public class AskBlessingTree : DialogueTree
                     "I bless the stranger and the one who asked.",
                     "Then leave the stranger to the gods who knew them.",
                     "I tell them to leave the stranger to the gods.",
-                    typeof(VigilModusMentis), typeof(ContritionModusMentis))));
+                    typeof(VigilModusMentis), typeof(ContritionModusMentis))).As((Candor, 3), (Death, 2), (Passage, 1)));
 
     private static readonly NpcLineNode Approach = new(
         nodeId:          "approach",
@@ -132,17 +133,17 @@ public class AskBlessingTree : DialogueTree
         new PlayerOption("for_road", "ask a blessing for the road ahead",
             "Bless me for the road. I have far to go.",
             "I ask them to bless me for the long road ahead.",
-            ForRoad),
+            ForRoad).As((Plea, 3), (Sacred, 2), (Passage, 1)),
 
         new PlayerOption("for_sin", "ask a blessing to lighten something I carry",
             "Bless me. I carry something I would rather not.",
             "I ask them to bless me, because I carry something heavy.",
-            ForSin),
+            ForSin).As((Sorrow, 3), (Sacred, 2)),
 
         new PlayerOption("for_dead", "ask a blessing for someone dead",
             "Bless someone for me. They cannot ask for themselves now.",
             "I ask them to bless someone who is dead.",
-            ForDead));
+            ForDead).As((Plea, 3), (Death, 2), (Sacred, 1)));
 
     public override NpcLineNode EntryNode => Approach;
 
@@ -195,7 +196,7 @@ public class ConfessTree : DialogueTree
                     "I tell them their sorrow now is the beginning of the cure.",
                     "Then you have not come to confess. You have come to be told it was fine.",
                     "I tell them they came to be told it was fine.",
-                    typeof(ContritionModusMentis), typeof(AbsolutionModusMentis))),
+                    typeof(ContritionModusMentis), typeof(AbsolutionModusMentis))).As((Candor, 3), (Cathedral.Game.Narrative.Fit.Aspect.Violence, 2)),
 
             new PlayerOption("violence_let", "say I let myself",
                 "I let myself. It was easier than stopping.",
@@ -205,7 +206,7 @@ public class ConfessTree : DialogueTree
                     "I tell them it is the truest thing I have heard this eleven-day.",
                     "Easier. Everyone says easier.",
                     "I tell them everyone says easier.",
-                    typeof(MortificationModusMentis), typeof(TheologyModusMentis))));
+                    typeof(MortificationModusMentis), typeof(TheologyModusMentis))).As((Sorrow, 3), (Cathedral.Game.Narrative.Fit.Aspect.Violence, 2)));
 
     private static readonly NpcLineNode Greed = new(
         nodeId:          "greed_pressed",
@@ -221,7 +222,7 @@ public class ConfessTree : DialogueTree
                     "I tell them they hardly need me and to go and do it.",
                     "Saying will is cheap here. Come back when it is done.",
                     "I tell them to come back when it is done.",
-                    typeof(AbsolutionModusMentis), typeof(AlmsgivingModusMentis))),
+                    typeof(AbsolutionModusMentis), typeof(AlmsgivingModusMentis))).As((Candor, 3), (Wealth, 2), (Theft, 1)),
 
             new PlayerOption("greed_gone", "say it is spent and gone",
                 "It is spent. Long gone.",
@@ -231,7 +232,7 @@ public class ConfessTree : DialogueTree
                     "I set them the penance of giving to others.",
                     "Then there is nothing to confess but the fact you would do it again.",
                     "I tell them they would do it again.",
-                    typeof(TithingModusMentis), typeof(HomilyModusMentis), typeof(SimonyModusMentis))));
+                    typeof(TithingModusMentis), typeof(HomilyModusMentis), typeof(SimonyModusMentis))).As((Sorrow, 3), (Wealth, 2), (Past, 1)));
 
     private static readonly NpcLineNode Doubt = new(
         nodeId:          "doubt_pressed",
@@ -247,7 +248,7 @@ public class ConfessTree : DialogueTree
                     "I tell them my own doubts, and that both are prayer.",
                     "Then why are you here, talking to me?",
                     "I ask why they are here talking to me.",
-                    typeof(TheologyModusMentis), typeof(MysticismModusMentis))),
+                    typeof(TheologyModusMentis), typeof(MysticismModusMentis))).As((Sorrow, 3), (Sacred, 2)),
 
             new PlayerOption("doubt_priests", "say I doubt the priests",
                 "Not the gods. You. All of you.",
@@ -257,7 +258,7 @@ public class ConfessTree : DialogueTree
                     "I tell them to doubt us and keep the gods.",
                     "Then you have come to the wrong door.",
                     "I tell them they have come to the wrong door.",
-                    typeof(HeresyModusMentis), typeof(ZealModusMentis))));
+                    typeof(HeresyModusMentis), typeof(ZealModusMentis))).As((Wrath, 3), (Sacred, 2)));
 
     private static readonly NpcLineNode Approach = new(
         nodeId:          "approach",
@@ -268,17 +269,17 @@ public class ConfessTree : DialogueTree
         new PlayerOption("violence", "confess to having hurt someone",
             "I have hurt someone. More than I meant to.",
             "I confess I hurt someone more than I meant to.",
-            Violence),
+            Violence).As((Candor, 3), (Cathedral.Game.Narrative.Fit.Aspect.Violence, 2)),
 
         new PlayerOption("greed", "confess to having taken what was not mine",
             "I took what was not mine.",
             "I confess I took what was not mine.",
-            Greed),
+            Greed).As((Candor, 3), (Theft, 2)),
 
         new PlayerOption("doubt", "confess to doubting the gods",
             "I doubt. All of it.",
             "I confess I doubt all of it.",
-            Doubt));
+            Doubt).As((Candor, 3), (Sacred, 2)));
 
     public override NpcLineNode EntryNode => Approach;
 
@@ -331,7 +332,7 @@ public class PetitionTree : DialogueTree
                     "I tell them the law will be kept.",
                     "The law is plain to everyone who has not read it.",
                     "I tell them the law is plain only to those who have not read it.",
-                    typeof(JurisprudenceModusMentis), typeof(RankModusMentis))),
+                    typeof(JurisprudenceModusMentis), typeof(RankModusMentis))).As((Candor, 3), (Rule, 3)),
 
             new PlayerOption("justice_mercy", "appeal to their sense of fairness",
                 "No proof. Only that you are known to be fair.",
@@ -341,7 +342,7 @@ public class PetitionTree : DialogueTree
                     "I tell them I will look into it.",
                     "Fairness without proof is favour. I do not grant favours to strangers.",
                     "I tell them I do not grant favours to strangers.",
-                    typeof(FlatteryModusMentis), typeof(DiplomacyModusMentis))));
+                    typeof(FlatteryModusMentis), typeof(DiplomacyModusMentis))).As((Charm, 3), (Rule, 2), (Noble, 1)));
 
     private static readonly NpcLineNode Favour = new(
         nodeId:          "favour_pressed",
@@ -357,7 +358,7 @@ public class PetitionTree : DialogueTree
                     "I grant them the letter.",
                     "Small things add up. No.",
                     "I refuse; small things add up.",
-                    typeof(PetitioningModusMentis), typeof(PrecedenceModusMentis))),
+                    typeof(PetitioningModusMentis), typeof(PrecedenceModusMentis))).As((Plea, 3), (Passage, 2), (Letters, 1)),
 
             new PlayerOption("favour_large", "ask for something large",
                 "A place in your household.",
@@ -367,7 +368,7 @@ public class PetitionTree : DialogueTree
                     "I tell them I like boldness, once.",
                     "You forget yourself.",
                     "I tell them they forget themselves.",
-                    typeof(AmbitionModusMentis), typeof(DisdainModusMentis))));
+                    typeof(AmbitionModusMentis), typeof(DisdainModusMentis))).As((Pride, 3), (Noble, 2)));
 
     private static readonly NpcLineNode Tribute = new(
         nodeId:          "tribute_pressed",
@@ -383,7 +384,7 @@ public class PetitionTree : DialogueTree
                     "I tell them the news is worth more than coin.",
                     "Gossip. I have a steward for gossip.",
                     "I tell them I have a steward for gossip.",
-                    typeof(IntrigueModusMentis), typeof(StatecraftModusMentis))),
+                    typeof(IntrigueModusMentis), typeof(StatecraftModusMentis))).As((Passage, 3), (Secret, 2)),
 
             new PlayerOption("tribute_coin", "offer coin",
                 "Coin. Not much, but it is yours.",
@@ -393,7 +394,7 @@ public class PetitionTree : DialogueTree
                     "I tell them it is honest, and to ask.",
                     "You insult me with that.",
                     "I tell them they insult me.",
-                    typeof(LargesseModusMentis), typeof(BriberyModusMentis))));
+                    typeof(LargesseModusMentis), typeof(BriberyModusMentis))).As((Wealth, 3), (Plea, 2)));
 
     private static readonly NpcLineNode Approach = new(
         nodeId:          "approach",
@@ -404,17 +405,17 @@ public class PetitionTree : DialogueTree
         new PlayerOption("justice", "ask for justice against someone",
             "I ask for justice. I was wronged.",
             "I ask them for justice, because I was wronged.",
-            Justice),
+            Justice).As((Plea, 3), (Rule, 3)),
 
         new PlayerOption("favour", "ask for a favour",
             "I ask a favour of my lord's generosity.",
             "I ask a favour of their generosity.",
-            Favour),
+            Favour).As((Charm, 3), (Noble, 2)),
 
         new PlayerOption("tribute", "offer something first and then ask",
             "I bring something, and then I ask.",
             "I offer something first and then ask.",
-            Tribute));
+            Tribute).As((Trade, 3), (Plea, 2)));
 
     public override NpcLineNode EntryNode => Approach;
 
@@ -467,7 +468,7 @@ public class TalkSoldieringTree : DialogueTree
                     "I promise to tell them the rest over a pot.",
                     "You heard. You weren't there. Leave it.",
                     "I tell them to leave it.",
-                    typeof(WarWearinessModusMentis), typeof(ComradeshipModusMentis))),
+                    typeof(WarWearinessModusMentis), typeof(ComradeshipModusMentis))).As((Comfort, 3), (War, 2)),
 
             new PlayerOption("campaign_glory", "say I heard it was glorious",
                 "I heard it was glorious.",
@@ -477,7 +478,7 @@ public class TalkSoldieringTree : DialogueTree
                     "I laugh and tell them it was glorious for an hour.",
                     "Glorious. Somebody's been reading broadsheets.",
                     "I scoff at the broadsheets.",
-                    typeof(ValorModusMentis), typeof(BarrackWitModusMentis))));
+                    typeof(ValorModusMentis), typeof(BarrackWitModusMentis))).As((Charm, 3), (War, 2)));
 
     private static readonly NpcLineNode Officers = new(
         nodeId:          "officers_pressed",
@@ -493,7 +494,7 @@ public class TalkSoldieringTree : DialogueTree
                     "I tell them they have served, all right.",
                     "Careful. Walls have ears and so do sergeants.",
                     "I warn them that sergeants have ears.",
-                    typeof(RankModusMentis), typeof(BarrackWitModusMentis))),
+                    typeof(RankModusMentis), typeof(BarrackWitModusMentis))).As((Mirth, 3), (Rule, 2)),
 
             new PlayerOption("officers_defend", "defend the officer",
                 "Someone has to give the orders.",
@@ -503,7 +504,7 @@ public class TalkSoldieringTree : DialogueTree
                     "I allow that a fool is better than nobody.",
                     "Spoken like an officer's dog.",
                     "I call them an officer's dog.",
-                    typeof(MusterModusMentis), typeof(DisciplineModusMentis))));
+                    typeof(MusterModusMentis), typeof(DisciplineModusMentis))).As((Candor, 3), (Rule, 2)));
 
     private static readonly NpcLineNode Drill = new(
         nodeId:          "drill_pressed",
@@ -519,7 +520,7 @@ public class TalkSoldieringTree : DialogueTree
                     "I tell them silence comes first.",
                     "For trouble. What else?",
                     "I tell them trouble, what else.",
-                    typeof(PatrolModusMentis), typeof(BastionEyeModusMentis))),
+                    typeof(PatrolModusMentis), typeof(BastionEyeModusMentis))).As((Inquiry, 3), (Sound, 2), (War, 1)),
 
             new PlayerOption("drill_ground", "ask where they stand",
                 "And where do you stand?",
@@ -529,7 +530,7 @@ public class TalkSoldieringTree : DialogueTree
                     "I tell them wall at the back, door in the eye.",
                     "Where I'm told.",
                     "I tell them where I'm told.",
-                    typeof(BastionEyeModusMentis), typeof(DrillModusMentis))));
+                    typeof(BastionEyeModusMentis), typeof(DrillModusMentis))).As((Inquiry, 3), (War, 2), (Stillness, 1)));
 
     private static readonly NpcLineNode Approach = new(
         nodeId:          "approach",
@@ -540,17 +541,17 @@ public class TalkSoldieringTree : DialogueTree
         new PlayerOption("campaign", "ask about their campaigns",
             "Where have you served?",
             "I ask them where they have served.",
-            Campaign),
+            Campaign).As((Inquiry, 3), (War, 2), (Past, 1)),
 
         new PlayerOption("officers", "grumble about officers",
             "Officers. Who'd have them?",
             "I grumble about officers.",
-            Officers),
+            Officers).As((Mirth, 3), (Rule, 2), (War, 1)),
 
         new PlayerOption("drill", "ask how they keep the watch",
             "How do you keep awake on the dead watch?",
             "I ask how they keep awake on the dead watch.",
-            Drill));
+            Drill).As((Inquiry, 3), (Stillness, 2), (Dark, 1)));
 
     public override NpcLineNode EntryNode => Approach;
 
@@ -603,7 +604,7 @@ public class TalkOfFarPlacesTree : DialogueTree
                     "I tell them sleeping afraid is a skill.",
                     "Afraid? Don't be soft.",
                     "I tell them not to be soft.",
-                    typeof(SeaLegsModusMentis), typeof(NavigationModusMentis))),
+                    typeof(SeaLegsModusMentis), typeof(NavigationModusMentis))).As((Inquiry, 3), (Danger, 2), (Cathedral.Game.Narrative.Fit.Aspect.Sea, 1)),
 
             new PlayerOption("sea_work", "ask what the work is",
                 "What did you do, all that time?",
@@ -613,7 +614,7 @@ public class TalkOfFarPlacesTree : DialogueTree
                     "I tell them about hauling and splicing and mending.",
                     "Worked. What do you think?",
                     "I tell them we worked.",
-                    typeof(RiggingModusMentis), typeof(SailmakingModusMentis))));
+                    typeof(RiggingModusMentis), typeof(SailmakingModusMentis))).As((Inquiry, 3), (Cathedral.Game.Narrative.Fit.Aspect.Sea, 2), (Craft, 1)));
 
     private static readonly NpcLineNode Ports = new(
         nodeId:          "ports_pressed",
@@ -629,7 +630,7 @@ public class TalkOfFarPlacesTree : DialogueTree
                     "I show them how to bargain with words and fingers.",
                     "You don't. You point and shout.",
                     "I tell them you point and shout.",
-                    typeof(PidginModusMentis), typeof(WorldlinessModusMentis))),
+                    typeof(PidginModusMentis), typeof(WorldlinessModusMentis))).As((Inquiry, 3), (Folk, 2), (Trade, 1)),
 
             new PlayerOption("ports_wealth", "ask where the money is",
                 "Where's the money, out there?",
@@ -639,7 +640,7 @@ public class TalkOfFarPlacesTree : DialogueTree
                     "I tell them spice and lending are where the money is.",
                     "If I knew that I'd not be standing here.",
                     "I tell them if I knew I'd not be here.",
-                    typeof(CovetousnessModusMentis), typeof(UsuryModusMentis))));
+                    typeof(CovetousnessModusMentis), typeof(UsuryModusMentis))).As((Inquiry, 3), (Wealth, 2), (Trade, 1)));
 
     private static readonly NpcLineNode Home = new(
         nodeId:          "home_pressed",
@@ -655,7 +656,7 @@ public class TalkOfFarPlacesTree : DialogueTree
                     "I tell them I miss the first every day.",
                     "Don't. Ask me something else.",
                     "I ask them to ask something else.",
-                    typeof(HomesicknessModusMentis), typeof(ElegyModusMentis))),
+                    typeof(HomesicknessModusMentis), typeof(ElegyModusMentis))).As((Inquiry, 3), (Past, 2), (Cathedral.Game.Narrative.Fit.Aspect.Home, 1)),
 
             new PlayerOption("home_none", "say perhaps home is the road",
                 "Perhaps the road is home.",
@@ -665,7 +666,7 @@ public class TalkOfFarPlacesTree : DialogueTree
                     "I agree the road is home.",
                     "Spoken by someone who's never been far.",
                     "I tell them they've never been far.",
-                    typeof(WanderlustModusMentis), typeof(WorldlinessModusMentis))));
+                    typeof(WanderlustModusMentis), typeof(WorldlinessModusMentis))).As((Passage, 3), (Cathedral.Game.Narrative.Fit.Aspect.Home, 2), (Comfort, 1)));
 
     private static readonly NpcLineNode Approach = new(
         nodeId:          "approach",
@@ -676,17 +677,17 @@ public class TalkOfFarPlacesTree : DialogueTree
         new PlayerOption("sea", "ask about the sea",
             "What is it like, out of sight of land?",
             "I ask what it is like out of sight of land.",
-            Sea),
+            Sea).As((Inquiry, 3), (Cathedral.Game.Narrative.Fit.Aspect.Sea, 3)),
 
         new PlayerOption("ports", "ask about foreign ports",
             "Tell me about the ports.",
             "I ask about the foreign ports.",
-            Ports),
+            Ports).As((Inquiry, 3), (Trade, 2), (Passage, 1)),
 
         new PlayerOption("home", "ask if they miss home",
             "Do you miss home, out there?",
             "I ask if they miss home.",
-            Home));
+            Home).As((Inquiry, 3), (Cathedral.Game.Narrative.Fit.Aspect.Home, 2)));
 
     public override NpcLineNode EntryNode => Approach;
 
@@ -739,7 +740,7 @@ public class OfferBribeTree : DialogueTree
                     "I pick it up and stop looking.",
                     "Pick that up and get out of my sight.",
                     "I tell them to pick it up and get out.",
-                    typeof(BriberyModusMentis), typeof(AnonymityModusMentis))),
+                    typeof(BriberyModusMentis), typeof(AnonymityModusMentis))).As((Deceit, 3), (Wealth, 2)),
 
             new PlayerOption("blind_threat", "hint at what I know about them",
                 "Because I know what you did last market day.",
@@ -749,7 +750,7 @@ public class OfferBribeTree : DialogueTree
                     "I let them go, quickly.",
                     "Threaten me? Guard!",
                     "I call for the guard.",
-                    typeof(ExtortionModusMentis), typeof(IntrigueModusMentis))));
+                    typeof(ExtortionModusMentis), typeof(IntrigueModusMentis))).As((Threat, 3), (Secret, 2)));
 
     private static readonly NpcLineNode Papers = new(
         nodeId:          "papers_pressed",
@@ -765,7 +766,7 @@ public class OfferBribeTree : DialogueTree
                     "I find on a second look they are in order.",
                     "There is no fee for that, and there never will be.",
                     "I tell them there is no such fee.",
-                    typeof(ReceivingModusMentis), typeof(BriberyModusMentis))),
+                    typeof(ReceivingModusMentis), typeof(BriberyModusMentis))).As((Wealth, 3), (Letters, 2), (Deceit, 1)),
 
             new PlayerOption("papers_friend", "drop the name of someone important",
                 "The steward knows me. He'd vouch.",
@@ -775,7 +776,7 @@ public class OfferBribeTree : DialogueTree
                     "I decide not to trouble the steward.",
                     "Then fetch him, and he can vouch to my face.",
                     "I tell them to fetch the man.",
-                    typeof(PrecedenceModusMentis), typeof(SelfPreservationModusMentis))));
+                    typeof(PrecedenceModusMentis), typeof(SelfPreservationModusMentis))).As((Pride, 3), (Rule, 2)));
 
     private static readonly NpcLineNode Cargo = new(
         nodeId:          "cargo_pressed",
@@ -791,7 +792,7 @@ public class OfferBribeTree : DialogueTree
                     "I write down turnips.",
                     "Open it.",
                     "I tell them to open it.",
-                    typeof(SmugglingModusMentis), typeof(BriberyModusMentis))),
+                    typeof(SmugglingModusMentis), typeof(BriberyModusMentis))).As((Deceit, 3), (Wealth, 2), (Secret, 1)),
 
             new PlayerOption("cargo_truth", "tell them the truth",
                 "Salt. Untaxed.",
@@ -801,7 +802,7 @@ public class OfferBribeTree : DialogueTree
                     "I take half the tax for myself.",
                     "Then it's the Crown's salt now.",
                     "I seize the salt for the Crown.",
-                    typeof(SmugglingModusMentis), typeof(ReceivingModusMentis))));
+                    typeof(SmugglingModusMentis), typeof(ReceivingModusMentis))).As((Candor, 3), (Trade, 2), (Rule, 1)));
 
     private static readonly NpcLineNode Approach = new(
         nodeId:          "approach",
@@ -812,17 +813,17 @@ public class OfferBribeTree : DialogueTree
         new PlayerOption("blind_eye", "ask them to look the other way",
             "Just for a moment, look the other way.",
             "I ask them to look the other way for a moment.",
-            BlindEye),
+            BlindEye).As((Plea, 3), (Stealth, 2)),
 
         new PlayerOption("papers", "ask for papers to be found in order",
             "My papers. I'd like them found in order.",
             "I ask that my papers be found in order.",
-            Papers),
+            Papers).As((Letters, 3), (Rule, 2), (Deceit, 1)),
 
         new PlayerOption("cargo", "ask that a load not be looked at",
             "There's a cart. I'd rather it not be opened.",
             "I ask that a cart not be opened.",
-            Cargo));
+            Cargo).As((Secret, 3), (Stores, 2)));
 
     public override NpcLineNode EntryNode => Approach;
 
@@ -875,7 +876,7 @@ public class AskTeachingTree : DialogueTree
                     "I show them how everything turns around the pole.",
                     "Then you know enough to get home. That is all most need.",
                     "I tell them that is all most need.",
-                    typeof(AstronomyModusMentis), typeof(NavigationModusMentis))),
+                    typeof(AstronomyModusMentis), typeof(NavigationModusMentis))).As((Sky, 3), (Passage, 2)),
 
             new PlayerOption("heavens_no", "admit I cannot",
                 "No.",
@@ -885,7 +886,7 @@ public class AskTeachingTree : DialogueTree
                     "I begin at the beginning with them.",
                     "Then learn that first and come back.",
                     "I tell them to learn that first.",
-                    typeof(AstronomyModusMentis), typeof(EnciphermentModusMentis))));
+                    typeof(AstronomyModusMentis), typeof(EnciphermentModusMentis))).As((Candor, 3), (Sky, 2)));
 
     private static readonly NpcLineNode Body = new(
         nodeId:          "body_pressed",
@@ -901,7 +902,7 @@ public class AskTeachingTree : DialogueTree
                     "I show them how to press, bind and set a bone.",
                     "Then find a physician before you need one.",
                     "I tell them to find a physician.",
-                    typeof(BonesettingModusMentis), typeof(SurgeryModusMentis))),
+                    typeof(BonesettingModusMentis), typeof(SurgeryModusMentis))).As((Candor, 3), (Cathedral.Game.Narrative.Fit.Aspect.Body, 2), (Danger, 1)),
 
             new PlayerOption("body_physician", "say the physic",
                 "The physic. All of it.",
@@ -911,7 +912,7 @@ public class AskTeachingTree : DialogueTree
                     "I begin with the parts and where they lie.",
                     "That is rounds, not an afternoon.",
                     "I tell them that is rounds.",
-                    typeof(AnatomyLoreModusMentis), typeof(DiagnosisModusMentis))));
+                    typeof(AnatomyLoreModusMentis), typeof(DiagnosisModusMentis))).As((Inquiry, 3), (Remedy, 2), (Cathedral.Game.Narrative.Fit.Aspect.Body, 1)));
 
     private static readonly NpcLineNode Law = new(
         nodeId:          "law_pressed",
@@ -927,7 +928,7 @@ public class AskTeachingTree : DialogueTree
                     "I teach them that law turns on witnesses.",
                     "Then go to a lawyer and pay him.",
                     "I tell them to pay a lawyer.",
-                    typeof(JurisprudenceModusMentis), typeof(ClerkshipModusMentis))),
+                    typeof(JurisprudenceModusMentis), typeof(ClerkshipModusMentis))).As((Rule, 3), (Letters, 2)),
 
             new PlayerOption("law_truth", "say the truth",
                 "The truth.",
@@ -937,7 +938,7 @@ public class AskTeachingTree : DialogueTree
                     "I show them how the texts disagree.",
                     "Then you are in the wrong building.",
                     "I tell them they are in the wrong building.",
-                    typeof(TheologyModusMentis), typeof(AlchemyModusMentis))));
+                    typeof(TheologyModusMentis), typeof(AlchemyModusMentis))).As((Inquiry, 3), (Letters, 2), (Past, 1)));
 
     private static readonly NpcLineNode Approach = new(
         nodeId:          "approach",
@@ -948,17 +949,17 @@ public class AskTeachingTree : DialogueTree
         new PlayerOption("heavens", "ask about the embers",
             "The embers. What they are, how they move.",
             "I ask about the embers.",
-            Heavens),
+            Heavens).As((Inquiry, 3), (Sky, 3)),
 
         new PlayerOption("body", "ask about the body and its healing",
             "How the body is made. How it mends.",
             "I ask how the body is made and mends.",
-            Body),
+            Body).As((Inquiry, 3), (Cathedral.Game.Narrative.Fit.Aspect.Body, 2), (Remedy, 1)),
 
         new PlayerOption("law", "ask about the law and the old texts",
             "The law. And the old books it comes from.",
             "I ask about the law and the old books.",
-            Law));
+            Law).As((Inquiry, 3), (Rule, 2), (Letters, 1)));
 
     public override NpcLineNode EntryNode => Approach;
 
@@ -1011,7 +1012,7 @@ public class SingAlongTree : DialogueTree
                     "I tell them they have done this before.",
                     "Late on the beat. Never mind.",
                     "I tell them they were late on the beat.",
-                    typeof(ShantyModusMentis), typeof(HarvestJoyModusMentis))),
+                    typeof(ShantyModusMentis), typeof(HarvestJoyModusMentis))).As((Mirth, 3), (Sound, 2), (Might, 1)),
 
             new PlayerOption("work_steady", "keep the beat quietly",
                 "I hum the beat and keep it.",
@@ -1021,7 +1022,7 @@ public class SingAlongTree : DialogueTree
                     "I tell them steady is better than loud.",
                     "You'll have to open your mouth sometime.",
                     "I tell them to open their mouth.",
-                    typeof(ShantyModusMentis), typeof(BuskingModusMentis))));
+                    typeof(ShantyModusMentis), typeof(BuskingModusMentis))).As((Sound, 3), (Stillness, 2)));
 
     private static readonly NpcLineNode Old = new(
         nodeId:          "old_pressed",
@@ -1037,7 +1038,7 @@ public class SingAlongTree : DialogueTree
                     "I tell them it is theirs too now.",
                     "It's not one you learn in an afternoon.",
                     "I tell them it takes more than an afternoon.",
-                    typeof(ChantModusMentis), typeof(HomesicknessModusMentis))),
+                    typeof(ChantModusMentis), typeof(HomesicknessModusMentis))).As((Inquiry, 3), (Sound, 2), (Past, 1)),
 
             new PlayerOption("old_harmony", "sing a harmony under it",
                 "I find a line under yours.",
@@ -1047,7 +1048,7 @@ public class SingAlongTree : DialogueTree
                     "I ask them to do it again.",
                     "Just the tune. Leave it as she sang it.",
                     "I ask them to leave it as she sang it.",
-                    typeof(LutePlayingModusMentis), typeof(SolfegeModusMentis))));
+                    typeof(LutePlayingModusMentis), typeof(SolfegeModusMentis))).As((Beauty, 3), (Sound, 2)));
 
     private static readonly NpcLineNode Town = new(
         nodeId:          "town_pressed",
@@ -1063,7 +1064,7 @@ public class SingAlongTree : DialogueTree
                     "I have them stand up for it.",
                     "Not with strangers listening.",
                     "I refuse with strangers listening.",
-                    typeof(CivicPrideModusMentis), typeof(ChantModusMentis))),
+                    typeof(CivicPrideModusMentis), typeof(ChantModusMentis))).As((Pride, 3), (Sound, 2)),
 
             new PlayerOption("town_rude", "ask for the rude one",
                 "The rude one.",
@@ -1073,7 +1074,7 @@ public class SingAlongTree : DialogueTree
                     "I sing them the rude one.",
                     "Not in here. Not if you want to stay in here.",
                     "I refuse; not in here.",
-                    typeof(BuskingModusMentis), typeof(BarrackWitModusMentis))));
+                    typeof(BuskingModusMentis), typeof(BarrackWitModusMentis))).As((Mirth, 3), (Sound, 2)));
 
     private static readonly NpcLineNode Approach = new(
         nodeId:          "approach",
@@ -1084,17 +1085,17 @@ public class SingAlongTree : DialogueTree
         new PlayerOption("work", "ask for a work song",
             "Give me one to work to.",
             "I ask for a song to work to.",
-            Work),
+            Work).As((Sound, 3), (Might, 2)),
 
         new PlayerOption("old", "ask for an old song",
             "Something old. From before.",
             "I ask for something old.",
-            Old),
+            Old).As((Sound, 3), (Past, 2)),
 
         new PlayerOption("town", "ask for a song about this place",
             "Is there a song about this place?",
             "I ask whether there is a song about this place.",
-            Town));
+            Town).As((Inquiry, 3), (Sound, 2), (Folk, 1)));
 
     public override NpcLineNode EntryNode => Approach;
 

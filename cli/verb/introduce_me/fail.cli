@@ -24,11 +24,11 @@ strategy fail-dice
 goal introduce_me
 advance 12 180
 
-click observe "plowman"
-choose childhood_memory
+click observe "plowman" with childhood_memory
 advance 12 180
-click think "plowman"
-choose ripelore
+click think "plowman" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 

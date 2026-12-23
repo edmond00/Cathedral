@@ -1,7 +1,7 @@
-# The pause menu plays its own music (neutral, no tracks), and a phase resumed from it is not
-# entered afresh, so nothing set the music again: after one visit to the menu the tune stayed off
-# until the next place. The menu now hands back what it took. Settings opened from the menu in
-# between must not make it forget. (Escape closes the menu through the same ResumeFromMenu as
+# Over a run, the pause menu keeps the phase's music playing and lowers it (menu-duck), as the
+# protagonist's tabs opened by their letter do: it used to stop it (no tracks) while S kept it
+# playing. Resuming lifts the duck and hands back what the menu took. Settings opened from the
+# menu in between must not make it forget. (Escape closes the menu through the same ResumeFromMenu as
 # Continue; a script cannot press it there, since `pause` over the menu only reports it open.)
 #
 # FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --silent --no-save --location-type test --location-id 0 --npc-static --start-area "Test Yard" --period noon
@@ -16,16 +16,29 @@ expect-state music tracks=4
 travel here
 wait mode LocationInteraction 60
 expect-state music tracks=4 filter=None
+expect-state music menu-duck=no
 
 pause
 wait mode MainMenu 20
-expect-state music tracks=0
+expect-state music tracks=4 filter=None
+expect-state music menu-duck=yes
 click menu Settings
 wait mode Settings 20
+expect-state music menu-duck=yes
 pause
 wait mode MainMenu 20
 click menu Continue
 wait mode LocationInteraction 30
 expect-state music tracks=4 filter=None
+expect-state music menu-duck=no
+
+key s
+wait mode ProtagonistManagement 20
+expect-state music tracks=4 filter=None
+expect-state music menu-duck=yes
+pause
+wait mode LocationInteraction 30
+expect-state music tracks=4 filter=None
+expect-state music menu-duck=no
 
 quit

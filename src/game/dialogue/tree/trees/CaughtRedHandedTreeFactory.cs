@@ -7,6 +7,7 @@ using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.ModiMentis;
 
 namespace Cathedral.Game.Dialogue.Tree.Trees;
+using static Cathedral.Game.Narrative.Fit.Aspect;
 
 /// <summary>
 /// Builds a "caught red-handed" dialogue tree at runtime, parameterized by the crime the party
@@ -210,11 +211,11 @@ public static class CaughtRedHandedTreeFactory
                 new PlayerOption("apology_nothing_left", "say there wasn't one — that you had run out",
                     "I have none. I had run out of everything, and this is what was left.",
                     "I tell {npc:name} I had run out of everything and this is what was left.",
-                    apologyNothingLeftResult),
+                    apologyNothingLeftResult).As((Sorrow, 3), (Outcast, 2)),
                 new PlayerOption("apology_no_defence", "decline to defend yourself at all",
                     "Then I have nothing to give you. Do what you think is right.",
                     "I tell {npc:name} I have nothing to give them, and to do what they think is right.",
-                    apologyNoDefenceResult));
+                    apologyNoDefenceResult).As((Pride, 3), (Rule, 2)));
 
             var apologyWhy = new NpcLineNode(
                 nodeId:          "apology_why",
@@ -224,11 +225,11 @@ public static class CaughtRedHandedTreeFactory
                 new PlayerOption("apology_need", "admit you needed it",
                     "Because I needed it, and I had no better idea.",
                     "I tell {npc:name} I needed it and had no better idea.",
-                    apologyWeighing),
+                    apologyWeighing).As((Plea, 3), (Outcast, 2)),
                 new PlayerOption("apology_no_excuse", "offer no excuse at all",
                     "There is no reason worth your hearing. I did it. That is all.",
                     "I tell {npc:name} there is no reason worth their hearing, and that I did it.",
-                    apologyNoExcuseResult));
+                    apologyNoExcuseResult).As((Candor, 3), (Rule, 2)));
 
             var apologyOwn = new NpcLineNode(
                 nodeId:          "apology_own",
@@ -238,15 +239,15 @@ public static class CaughtRedHandedTreeFactory
                 new PlayerOption("apology_own_it", "own it flatly, without softening",
                     $"I will not deny it. You saw me {act}. It was my choice and I chose wrong.",
                     $"I tell {{npc:name}} I will not deny {act}, and that I chose wrong.",
-                    apologyOwnItResult),
+                    apologyOwnItResult).As((Candor, 3), (Rule, 2)),
                 new PlayerOption("apology_restore", "offer to put it right this instant",
                     "Then let me put it right now, in front of you, before anything else.",
                     "I offer {npc:name} to put it right now, in front of them.",
-                    apologyRestoreResult),
+                    apologyRestoreResult).As((Plea, 3), (Wealth, 2)),
                 new PlayerOption("apology_why", "ask them to hear why before they decide",
                     "Hear why first. Then decide what to do with me.",
                     "I ask {npc:name} to hear why before deciding what to do with me.",
-                    apologyWhy));
+                    apologyWhy).As((Plea, 3), (Rule, 2)));
 
             // ══════════════════════════════════════════════════════════════
             //  B — lie your way out (rich)
@@ -294,11 +295,11 @@ public static class CaughtRedHandedTreeFactory
                 new PlayerOption("lie_detail", "give a detailed, plausible account",
                     "Here is the whole of it, and it accounts for everything you saw.",
                     "I give {npc:name} the whole of it, accounting for everything they saw.",
-                    lieDetailResult),
+                    lieDetailResult).As((Deceit, 3), (Sight, 2)),
                 new PlayerOption("lie_confident", "hold their eye and give a short flat answer",
                     "It was not what you think. That is all, and it is the truth.",
                     "I tell {npc:name} flatly it was not what they think.",
-                    lieConfidentResult));
+                    lieConfidentResult).As((Deceit, 3), (Body, 2)));
 
             var lieBlameSight = new NpcLineNode(
                 nodeId:          "lie_blame_sight",
@@ -308,11 +309,11 @@ public static class CaughtRedHandedTreeFactory
                 new PlayerOption("lie_mistaken", "insist the light was against them",
                     "In that light, at that distance, anyone would have read it wrong.",
                     "I tell {npc:name} anyone would have read it wrong in that light.",
-                    lieMistakenResult),
+                    lieMistakenResult).As((Deceit, 3), (Dark, 2), (Sight, 1)),
                 new PlayerOption("lie_someone_else", "suggest they saw somebody else",
                     "Someone was here. It was not me. Look properly. Do I match what you saw?",
                     "I tell {npc:name} someone was here but not me, and ask whether I match what they saw.",
-                    lieSomeoneElseResult));
+                    lieSomeoneElseResult).As((Deceit, 3), (Folk, 2), (Sight, 1)));
 
             var lieOpening = new NpcLineNode(
                 nodeId:          "lie_opening",
@@ -322,15 +323,15 @@ public static class CaughtRedHandedTreeFactory
                 new PlayerOption("lie_details", "commit to the story and fill it in",
                     "Then let me lay it out properly, because you have it wrong.",
                     "I offer to lay it out properly for {npc:name}, who has it wrong.",
-                    lieDetails),
+                    lieDetails).As((Deceit, 3), (Sight, 2)),
                 new PlayerOption("lie_blame_sight", "cast doubt on what they actually saw",
                     "How close were you? And in this light?",
                     "I ask {npc:name} how close they were, and in what light.",
-                    lieBlameSight),
+                    lieBlameSight).As((Inquiry, 3), (Sight, 2), (Dark, 1)),
                 new PlayerOption("lie_result", "keep it short and let it stand",
                     "You have it wrong. It is not what it looked like. That is all I will say.",
                     "I tell {npc:name} it is not what it looked like, and that is all I will say.",
-                    lieResult));
+                    lieResult).As((Deceit, 3), (Secret, 2)));
 
             // ══════════════════════════════════════════════════════════════
             //  C — shift the blame (short)
@@ -364,11 +365,11 @@ public static class CaughtRedHandedTreeFactory
                 new PlayerOption("deflect_sent", "say you were sent by someone else",
                     "I was sent. I will not name them here, but it was not my idea and not my gain.",
                     "I tell {npc:name} I was sent, that it was not my idea, and that I will not name them.",
-                    deflectSentResult),
+                    deflectSentResult).As((Deceit, 3), (Secret, 2), (Rule, 1)),
                 new PlayerOption("deflect_permission", "claim you thought you had leave",
                     "I was told I had leave to. If I was lied to, that is on whoever told me.",
                     "I tell {npc:name} I was told I had leave, and that it is on whoever told me.",
-                    deflectPermissionResult));
+                    deflectPermissionResult).As((Deceit, 3), (Rule, 2), (Folk, 1)));
 
             var deflectOpening = new NpcLineNode(
                 nodeId:          "deflect_opening",
@@ -378,11 +379,11 @@ public static class CaughtRedHandedTreeFactory
                 new PlayerOption("deflect_result", "keep it vague and let the doubt do the work",
                     "There have been others about this place. I would look wider than me.",
                     "I tell {npc:name} there have been others about, and that I would look wider.",
-                    deflectResult),
+                    deflectResult).As((Deceit, 3), (Folk, 2)),
                 new PlayerOption("deflect_explain", "give them somebody to be angry at instead",
                     "It was not my doing, and I can tell you enough to prove it.",
                     "I tell {npc:name} it was not my doing, and that I can prove it.",
-                    deflectExplain),
+                    deflectExplain).As((Deceit, 3), (Rule, 2)),
                 new PlayerOption("deflect_admit_anyway", "give it up and admit it after all",
                     "No. That is a lie and you would see through it. It was me.",
                     "I take it back and admit to {npc:name} that it was me.",
@@ -391,7 +392,7 @@ public static class CaughtRedHandedTreeFactory
                         "I tell {you:name} that catching themselves out before I had to is worth something.",
                         "You admit it and expect that to save you. Stand and answer.",
                         "I tell {you:name} that admitting it will not save them, and to stand and answer.",
-                    typeof(BearingModusMentis))));
+                    typeof(BearingModusMentis))).As((Candor, 3), (Rule, 2)));
 
             // ══════════════════════════════════════════════════════════════
             //  D — provoke them (every end forced to failure)
@@ -425,11 +426,11 @@ public static class CaughtRedHandedTreeFactory
                 new PlayerOption("provoke_dare", "dare them to do something about it",
                     "Then do something about it instead of standing there talking.",
                     "I dare {npc:name} to do something instead of standing there talking.",
-                    provokeDareResult),
+                    provokeDareResult).As((Wrath, 3), (Violence, 3)),
                 new PlayerOption("provoke_mock", "laugh in their face",
                     "You have been shouting a while. Was there a point coming?",
                     "I ask {npc:name} whether there was a point coming to all this shouting.",
-                    provokeMockResult));
+                    provokeMockResult).As((Mirth, 3), (Danger, 2)));
 
             var provokeOpening = new NpcLineNode(
                 nodeId:          "provoke_opening",
@@ -439,19 +440,19 @@ public static class CaughtRedHandedTreeFactory
                 new PlayerOption("provoke_threat", "threaten them outright",
                     "Try it and see how it goes for you.",
                     "I tell {npc:name} to try it and see how it goes for them.",
-                    provokeThreatResult),
+                    provokeThreatResult).As((Threat, 3), (Violence, 2), (Danger, 1)),
                 new PlayerOption("provoke_sneer", "look them up and down and dismiss them",
                     "You? I do not think you will do anything at all.",
                     "I tell {npc:name} I do not think they will do anything at all.",
-                    provokeSneerResult),
+                    provokeSneerResult).As((Wrath, 3), (Body, 2)),
                 new PlayerOption("provoke_escalate", "keep pushing",
                     "Go on, then. I will wait here.",
                     "I tell {npc:name} to go on, and that I will wait here.",
-                    provokeEscalate),
+                    provokeEscalate).As((Wrath, 3), (Danger, 2), (Stillness, 1)),
                 new PlayerOption("provoke_result", "leave the taunt where it stands",
                     "Nothing, I expect.",
                     "I tell {npc:name} I expect they will do nothing.",
-                    provokeResult));
+                    provokeResult).As((Mirth, 3), (Danger, 2)));
 
             // ══════════════════════════════════════════════════════════════
             //  Entry: the witness confronts the player
@@ -465,19 +466,19 @@ public static class CaughtRedHandedTreeFactory
                 new PlayerOption("apologize", "apologise and explain yourself",
                     "I am sorry. Let me explain myself.",
                     "I apologise to {npc:name} and ask to explain myself.",
-                    apologyOwn),
+                    apologyOwn).As((Plea, 3), (Rule, 2)),
                 new PlayerOption("lie", "talk your way out with a story",
                     "You have it wrong. It is not what it looked like.",
                     "I tell {npc:name} they have it wrong and it is not what it looked like.",
-                    lieOpening),
+                    lieOpening).As((Deceit, 3), (Sight, 2)),
                 new PlayerOption("deflect", "put the blame on somebody else",
                     "Whatever you saw, it was not my doing.",
                     "I tell {npc:name} that whatever they saw, it was not my doing.",
-                    deflectOpening),
+                    deflectOpening).As((Deceit, 3), (Folk, 2)),
                 new PlayerOption("provoke", "provoke them into a fight",
                     "And what do you mean to do about it?",
                     "I ask {npc:name} what they mean to do about it.",
-                    provokeOpening));
+                    provokeOpening).As((Wrath, 3), (Violence, 2), (Danger, 1)));
         }
 
         // The tree is triggered programmatically — IsAvailable is never checked.

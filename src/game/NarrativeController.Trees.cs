@@ -33,6 +33,13 @@ public partial class NarrativeController
     /// </summary>
     private (NarrativeAnchor Anchor, Area Where)? Locate(ThoughtNode element)
     {
+        if (!Reading) return LocateNow(element);
+        if (_readLocated.TryGetValue(element, out var kept)) return kept;
+        return _readLocated[element] = LocateNow(element);
+    }
+
+    private (NarrativeAnchor Anchor, Area Where)? LocateNow(ThoughtNode element)
+    {
         // What holds the memory at hand is where the remembering is done, whatever scene its own
         // element was of: the fragment last remembered belongs to a memory that has closed.
         if (ReferenceEquals(element, MemoryHolder))
@@ -66,12 +73,12 @@ public partial class NarrativeController
 
             // A fragment of a memory already remembered is of a scene that is gone: its area is not
             // in this one.
-            case PointOfInterest poi when element.SeenFrom is { } from && _scene.AllAreas.Contains(from):
+            case PointOfInterest poi when element.SeenFrom is { } from && InScene(from):
                 var thing = NodeForArea(from).PossibleOutcomes.OfType<SyntheticObservationObject>()
                                 .FirstOrDefault(o => ReferenceEquals(o.PointOfInterest, poi));
                 return thing == null ? null : (thing, from);
 
-            case Area area when element.SeenFrom is { } from && _scene.AllAreas.Contains(from):
+            case Area area when element.SeenFrom is { } from && InScene(from):
                 var neighbour = NodeForArea(from).PossibleOutcomes.OfType<SyntheticAreaObservationObject>()
                                     .FirstOrDefault(o => ReferenceEquals(o.Area, area));
                 return neighbour == null ? null : (neighbour, from);
@@ -115,7 +122,14 @@ public partial class NarrativeController
         => connector is LandscapePointOfInterest || connector.AreaA.Id == connector.AreaB.Id ? null : Drawn(connector.StableKey);
 
     /// <summary>The key of the line an observed element is drawn on, or null when it hangs under a card.</summary>
-    private string? WayKeyOf(ThoughtNode element) => element.Element switch
+    private string? WayKeyOf(ThoughtNode element)
+    {
+        if (!Reading) return WayKeyOfNow(element);
+        if (_readWayKeys.TryGetValue(element, out var kept)) return kept;
+        return _readWayKeys[element] = WayKeyOfNow(element);
+    }
+
+    private string? WayKeyOfNow(ThoughtNode element) => element.Element switch
     {
         Area far when element.SeenFrom is { } near => Drawn(AreaVisits.LinkKey(near, far)),
         ConnectorPointOfInterest c when element.SeenFrom != null => WayKeyOf(c),
@@ -139,7 +153,7 @@ public partial class NarrativeController
     /// <summary>The observation object of the way of <paramref name="element"/> as seen from <paramref name="from"/>, one of its ends.</summary>
     private NarrativeAnchor? WayAnchor(ThoughtNode element, Area from)
     {
-        if (!_scene.AllAreas.Contains(from)) return null;
+        if (!InScene(from)) return null;
         return element.Element switch
         {
             ConnectorPointOfInterest c => WayAnchor(from, c.Other(from), c),
@@ -185,22 +199,24 @@ public partial class NarrativeController
     /// What stands in <paramref name="area"/> that the played member has not observed and that is
     /// shown on its card: each with its kind, and whether it is remembered — named, and a click's to
     /// choose — or anonymous. The ways drawn as lines are not among them (<see cref="WaySide"/>).
+    /// With <paramref name="all"/>, what the member has observed there is listed too: minds are
+    /// paired with everything in a place at once, so that looking at one thing does not change
+    /// which mind stands on the next (<see cref="PairLooks"/>).
     /// </summary>
-    private IEnumerable<(NarrativeAnchor Anchor, ElementKind Kind, bool Known)> Unobserved(Area area)
+    private IEnumerable<(NarrativeAnchor Anchor, ElementKind Kind, bool Known)> Unobserved(Area area, bool all = false)
     {
         foreach (var anchor in NodeForArea(area).PossibleOutcomes.OfType<ObservationObject>())
         {
             if (ElementKinds.ElementOf(anchor) is not { } element) continue;
             // A way drawn as a line has its symbol there.
             if (WayKeyOf(area, anchor) != null) continue;
-            if (Mind.NodeOf(element, area) != null) continue;
-            // What "myself" holds — a memory's fragments, the body's exhaustion — is looked at from
-            // there (ContentsOf).
-            if (SelfPointOfInterest.Holds(element)) continue;
-            // "Myself" is looked at once in a childhood: every memory's scene has one, and the one
-            // on the tree is all of them.
-            if (element is SelfPointOfInterest && _scene.Phase == NarrationPhase.ChildhoodReminescence
-                && Mind.Roots.Any(r => r.Element is SelfPointOfInterest)) continue;
+            if (!all && ObservedNode(element, area) != null) continue;
+            // What "myself" holds — the body's exhaustion, a later memory's fragments — is looked at
+            // from what holds it (ContentsOf). The first memory's fragments stand on the card.
+            bool childhood = _scene.Phase == NarrationPhase.ChildhoodReminescence;
+            if (SelfPointOfInterest.Holds(element) && (!childhood || MemoryHolder != null)) continue;
+            // In the childhood "myself" is where the remembering is done, never a thing to look at.
+            if (element is SelfPointOfInterest && childhood) continue;
             // The plain way to ground already stood on is walked on the map and offers nothing to
             // look at: its line is drawn, and a click on the card goes there.
             if (anchor is SyntheticAreaObservationObject { Area: var to } && AreaVisits.IsWayBack(_scene, area, to, Period)) continue;
@@ -211,19 +227,43 @@ public partial class NarrativeController
     /// <summary>What an observed container holds that the played member has not observed in its turn.</summary>
     private IReadOnlyList<NarrativeAnchor> ContentsOf(ThoughtNode element)
     {
+        if (!Reading) return ContentsOfNow(element);
+        if (_readContents.TryGetValue(element, out var kept)) return kept;
+        return _readContents[element] = ContentsOfNow(element);
+    }
+
+    private IReadOnlyList<NarrativeAnchor> ContentsOfNow(ThoughtNode element)
+    {
+        if (Locate(element) is not { } held) return Array.Empty<NarrativeAnchor>();
+        // A memory's fragments come after its figure, as a place's things come after its picture.
+        if (ReferenceEquals(element, MemoryHolder) && SceneOpensBySelf && !StripShown(held.Where))
+            return Array.Empty<NarrativeAnchor>();
+        return AllContentsOf(element).Where(part => part switch
+        {
+            SyntheticItemObservationObject item
+                => !element.Children.Any(c => c.Kind == ThoughtNodeKind.Element && ReferenceEquals(c.Element, item.Item)),
+            SyntheticObservationObject thing => ObservedNode(thing.PointOfInterest, held.Where) == null,
+            _ => true,
+        }).ToList();
+    }
+
+    /// <summary>
+    /// Everything an observed container holds, looked at already or not: minds are paired with
+    /// the whole of it at once (<see cref="PairLooks"/>).
+    /// </summary>
+    private IReadOnlyList<NarrativeAnchor> AllContentsOf(ThoughtNode element)
+    {
         if (Locate(element) is not { Anchor: SyntheticObservationObject container } held) return Array.Empty<NarrativeAnchor>();
         // "Myself" holds what its phase is about, as a chest holds what is in it — and in the
-        // childhood, whatever now holds the memory at hand does. An older holder holds nothing more.
+        // childhood, the fragment last remembered holds the memory at hand. An older one holds
+        // nothing more, and the first memory's fragments are held by nothing: they are the card's.
         if (_scene.Phase == NarrationPhase.ChildhoodReminescence && !ReferenceEquals(element, MemoryHolder))
             return Array.Empty<NarrativeAnchor>();
         if (element.Element is SelfPointOfInterest || ReferenceEquals(element, MemoryHolder))
             return NodeForArea(held.Where).PossibleOutcomes.OfType<SyntheticObservationObject>()
-                .Where(o => SelfPointOfInterest.Holds(o.PointOfInterest) && Mind.NodeOf(o.PointOfInterest, held.Where) == null)
+                .Where(o => SelfPointOfInterest.Holds(o.PointOfInterest))
                 .ToList<NarrativeAnchor>();
-        return container.Parts
-            .Where(p => p is SyntheticItemObservationObject item
-                     && !element.Children.Any(c => c.Kind == ThoughtNodeKind.Element && ReferenceEquals(c.Element, item.Item)))
-            .ToList();
+        return container.Parts.Where(p => p is SyntheticItemObservationObject).ToList();
     }
 
     /// <summary>The acts <paramref name="anchor"/> affords as the world now stands.</summary>
@@ -280,8 +320,8 @@ public partial class NarrativeController
     ///
     /// <para>The scene is the truth and the trees are an account of it, so nothing here decides
     /// anything about the world: a person killed loses their tree, a body made in front of a member
-    /// is on their map already observed, somebody who came at a noise is noticed without being looked
-    /// for, and an act that the world no longer allows is no longer offered. A tree whose element is
+    /// and somebody who came at a noise are queued to be looked at for nothing once the screen is
+    /// free, and an act that the world no longer allows is no longer offered. A tree whose element is
     /// only out of sight is kept and not drawn (<see cref="Locate"/>): a person walks back in with
     /// everything thought about them.</para>
     /// </summary>
@@ -293,79 +333,77 @@ public partial class NarrativeController
         _npcPlacement.PlaceForPeriod(Period);
         // What the world now allows is planned afresh: a will's path was found in the scene as it was.
         ActionPathPlanner.Forget();
+        // And so is whether each routine of the place can be played.
+        ForgetRoutineChecks();
         RefreshSceneVerbs();
-
-        // A will's refusal was its course through the place as it stood: it may be asked again.
-        foreach (var mind in _minds.Values) mind.ForgetWillRefusals();
 
         foreach (var mind in _minds.Values)
             foreach (var dead in mind.Roots.Where(r => r.Element is SceneNpc { IsAlive: false }).ToList())
             {
-                foreach (var act in dead.SelfAndDescendants().Where(n => n.IsWaitingAct))
-                    mind.Proposals.Withdraw(act.Action!.PreselectedOutcome);
+                foreach (var node in dead.SelfAndDescendants())
+                {
+                    if (node.IsWaitingAct || node.IsAwaitingTool) mind.Proposals.Withdraw(node.Action!.PreselectedOutcome);
+                    if (node.About != null) mind.Proposals.Withdraw(node.About);
+                }
                 mind.Roots.Remove(dead);
             }
 
         // Acts are checked for the member played only: every verb list was just expanded for them.
-        foreach (var act in Mind.WaitingActs.ToList())
+        // So is an act still waiting for an implement in the refusal that asked for one.
+        foreach (var act in Mind.AllNodes.Where(n => n.IsWaitingAct || n.IsAwaitingTool).ToList())
         {
             if (LocateAct(act) is not { } at) continue;
             var goal = act.Action!.PreselectedOutcome;
             var identity = ActionProposalLedger.IdentityOf(goal);
             if (GoalsOf(at.Anchor).Any(g => ActionProposalLedger.IdentityOf(g).Equals(identity))) continue;
             act.State = ActState.Lapsed;
-            Mind.Proposals.Withdraw(goal);
+            CloseThought(act, Mind);
             Console.WriteLine($"NarrativeController: '{act.Action.ActionText}' is no longer possible — withdrawn");
         }
 
-        AdoptCorpses();
-        AdoptArrivals();
+        // And so are the thoughts still waiting for a means: one about an act the world no longer
+        // allows is done with, and the act may be thought of afresh when it comes back. A thought
+        // about something only out of sight is kept, like its tree.
+        foreach (var thought in Mind.AllNodes.Where(n => n.Kind == ThoughtNodeKind.Thought && n.About != null && !n.Closed).ToList())
+        {
+            if (Locate(thought.ElementNode) == null || ActOf(thought) != null) continue;
+            thought.Closed = true;
+            Mind.Proposals.Withdraw(thought.About!);
+        }
+        ForgetPairings();
+
+        NoticeCorpses();
+        NoticeArrivals();
         SceneDebugManager.UpdatePoV(_pov);
     }
 
     /// <summary>
-    /// The bodies made since the trees were last reconciled are on the map already observed, for
-    /// every member standing where they fell: nobody has to look for what they have just killed. No
-    /// mind observed them, so none is counted in a roll made on them.
+    /// The bodies made since the trees were last reconciled come into their area: the first time the
+    /// screen is free, the member played who stands there looks at one of them, for nothing
+    /// (<see cref="SettleAppearance"/>). Nobody has to look for what they have just killed — and what
+    /// they killed is still looked at, by a mind, before anything is thought of it.
     /// </summary>
-    private void AdoptCorpses()
+    private void NoticeCorpses()
     {
         var corpses = _scene.PendingCorpseObservations.ToList();
         _scene.PendingCorpseObservations.Clear();
         foreach (var corpse in corpses)
-        {
-            if (_scene.AllAreas.FirstOrDefault(a => a.PointsOfInterest.Contains(corpse)) is not { } area) continue;
-            var anchor = NodeForArea(area).PossibleOutcomes.OfType<SyntheticObservationObject>()
-                             .FirstOrDefault(o => ReferenceEquals(o.PointOfInterest, corpse));
-            if (anchor == null) continue;
-            foreach (var mind in _minds.Values.Where(m => m.Pov.Where.Id == area.Id))
-                if (mind.NodeOf(corpse, area) == null)
-                    Root(mind, anchor, area, text: null, note: $"{NeutralNarration.NounPhrase(corpse.DisplayName.ToLowerInvariant())}, where it fell");
-        }
+            if (_scene.AllAreas.FirstOrDefault(a => a.PointsOfInterest.Contains(corpse)) is { } area)
+                NoteAppearance(corpse, area, Came.Fell);
     }
 
     /// <summary>
-    /// Somebody who heard an act go wrong and has walked in is noticed by every member standing
-    /// there, as a body is: they are the one thing in the room that will not wait to be looked at.
+    /// Somebody who heard an act go wrong and has walked in — or a householder who came in at night
+    /// and found a member waiting — comes into their area as a body does: they are the one thing in
+    /// the room that will not wait to be looked at.
     /// </summary>
-    private void AdoptArrivals()
+    private void NoticeArrivals()
     {
         var arrivals = _scene.PendingArrivalObservations.ToList();
         _scene.PendingArrivalObservations.Clear();
         foreach (var arrival in arrivals.Where(a => a.IsAlive))
-        {
-            if (_scene.GetAreaOf(arrival, Period) is not { } area) continue;
-            var anchor = NodeForArea(area).PossibleOutcomes.OfType<SyntheticNpcObservationObject>()
-                             .FirstOrDefault(o => ReferenceEquals(o.SceneNpc, arrival));
-            if (anchor == null) continue;
-            foreach (var mind in _minds.Values.Where(m => m.Pov.Where.Id == area.Id))
-            {
-                if (mind.NodeOf(arrival, null) != null) continue;
-                bool enemy = ElementKinds.IsHostile(arrival, mind.Member);
-                Root(mind, anchor, area, text: null,
-                     note: enemy ? NeutralNarration.ArrivalEnemyCaution() : NeutralNarration.ArrivalWitnessNotice());
-            }
-        }
+            if (_scene.GetAreaOf(arrival, Period) is { } area)
+                NoteAppearance(arrival, area, Came.ForMe);
     }
 
     /// <summary>

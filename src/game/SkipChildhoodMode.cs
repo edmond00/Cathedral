@@ -73,7 +73,7 @@ public static class SkipChildhoodMode
                 protagonist.AcquireItem(itemFactory());
 
             foreach (var (coinType, amount) in outcome.Coins)
-                protagonist.Party.Add(coinType, amount);
+                protagonist.Party.Add(Cathedral.Game.Economy.Money.LocalSystem.AtRank(coinType), amount);
 
             if (outcome.SetChildhoodLocation != null)
                 protagonist.ChildhoodHistory.Location = outcome.SetChildhoodLocation;

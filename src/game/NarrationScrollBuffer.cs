@@ -22,6 +22,29 @@ public class NarrationScrollBuffer
     private readonly NarrativeLayout _layout;
 
     /// <summary>
+    /// The rows at the foot of the window left empty when the text is scrolled to its end, so the
+    /// last line does not stand against whatever is drawn under the window.
+    /// </summary>
+    public const int BottomMargin = 3;
+
+    /// <summary>
+    /// The rows the text was last shown in (<see cref="GetVisibleLines"/>), which the scroll range is
+    /// measured against; 0 until it is first drawn, when the layout's height stands in. Only the panel
+    /// drawing the buffer knows it: the conversation's log stands under the two portraits, and is
+    /// shorter still while a line is said under it. The range used to be the layout's alone, and the
+    /// layout is the whole panel's, 76 rows against the log's 45, so the last 26 lines of a
+    /// conversation could never be scrolled into view (the replies among them).
+    /// </summary>
+    private int _windowRows;
+
+    /// <summary>
+    /// Whether the view follows the end: set by <see cref="ScrollToBottom"/> and by scrolling down to
+    /// the end, cleared by scrolling back. A window that shrinks under a view at the end keeps the
+    /// last lines in sight rather than the offset it had.
+    /// </summary>
+    private bool _atEnd = true;
+
+    /// <summary>
     /// Guards every read/write of the line lists. Blocks are appended from LLM continuations on
     /// background tasks while the render thread reads the visible window every frame, and
     /// <see cref="RegenerateRenderedLines"/> clears-then-refills <see cref="_renderedLines"/> —
@@ -30,6 +53,14 @@ public class NarrationScrollBuffer
     private readonly object _gate = new();
 
     public int ScrollOffset => _scrollOffset;
+
+    /// <summary>The rows the text was last shown in; the layout's height until it is first drawn.</summary>
+    public int WindowRows { get { lock (_gate) return Window; } }
+
+    /// <summary>The furthest the text scrolls: its end, with <see cref="BottomMargin"/> rows after it.</summary>
+    public int MaxScroll { get { lock (_gate) return MaxScrollOffset(); } }
+
+    private int Window => _windowRows > 0 ? _windowRows : _layout.NARRATIVE_HEIGHT;
 
     /// <summary>
     /// Raised after a block is committed to the narration — the moment the player is shown it. The
@@ -92,6 +123,13 @@ public class NarrationScrollBuffer
     {
         lock (_gate)
         {
+            // The window this is shown in is the one the range is measured against: a view at the
+            // end stays at the end of it, any other is kept inside it.
+            _windowRows = Math.Max(1, visibleCount);
+            int max = MaxScrollOffset();
+            _scrollOffset = _atEnd ? max : Math.Min(_scrollOffset, max);
+            if (_scrollOffset >= max) _atEnd = true;
+
             if (_renderedLines.Count == 0)
                 return new List<RenderedLine>();
 
@@ -106,14 +144,27 @@ public class NarrationScrollBuffer
     }
 
     /// <summary>
+    /// Lays the lines out again after a block already added has changed (a reply written in the place
+    /// of a mind's name, a reply chosen). The view stays where it was, or at the end if it was there.
+    /// </summary>
+    public void Refresh()
+    {
+        lock (_gate) RegenerateRenderedLines();
+    }
+
+    /// <summary>
     /// Scroll up by specified number of lines.
     /// </summary>
     public void ScrollUp(int lines = 1)
     {
-        if (_scrollOffset <= 0)
-            return;
+        lock (_gate)
+        {
+            if (_scrollOffset <= 0)
+                return;
 
-        _scrollOffset = Math.Max(0, _scrollOffset - lines);
+            _scrollOffset = Math.Max(0, _scrollOffset - lines);
+            _atEnd = _scrollOffset >= MaxScrollOffset();
+        }
     }
 
     /// <summary>
@@ -121,11 +172,12 @@ public class NarrationScrollBuffer
     /// </summary>
     public void ScrollDown(int lines = 1)
     {
-        int maxScroll = MaxScrollOffset();
-        if (_scrollOffset >= maxScroll)
-            return;
-
-        _scrollOffset = Math.Min(maxScroll, _scrollOffset + lines);
+        lock (_gate)
+        {
+            int maxScroll = MaxScrollOffset();
+            _scrollOffset = Math.Min(maxScroll, _scrollOffset + lines);
+            _atEnd = _scrollOffset >= maxScroll;
+        }
     }
 
     /// <summary>
@@ -133,7 +185,11 @@ public class NarrationScrollBuffer
     /// </summary>
     public void ScrollToBottom()
     {
-        _scrollOffset = MaxScrollOffset();
+        lock (_gate)
+        {
+            _scrollOffset = MaxScrollOffset();
+            _atEnd = true;
+        }
     }
 
     /// <summary>
@@ -141,13 +197,18 @@ public class NarrationScrollBuffer
     /// </summary>
     public void SetScrollOffset(int offset)
     {
-        _scrollOffset = Math.Clamp(offset, 0, MaxScrollOffset());
+        lock (_gate)
+        {
+            int maxScroll = MaxScrollOffset();
+            _scrollOffset = Math.Clamp(offset, 0, maxScroll);
+            _atEnd = _scrollOffset >= maxScroll;
+        }
     }
 
     private int MaxScrollOffset()
     {
         lock (_gate)
-            return Math.Max(0, _layout.CalculateMaxScrollOffset(_renderedLines.Count));
+            return Math.Max(0, _renderedLines.Count - Window + BottomMargin);
     }
 
     /// <summary>
@@ -161,6 +222,7 @@ public class NarrationScrollBuffer
             _renderedLines.Clear();
             _historyLines.Clear();
             _scrollOffset = 0;
+            _atEnd = true;
         }
     }
 
@@ -224,7 +286,7 @@ public class NarrationScrollBuffer
         }
 
         // Park at the tail so the new segment's content appears at the bottom. Uses the shared
-        // clamp so SCROLL_BOTTOM_MARGIN is respected exactly like every other scroll path.
+        // clamp so BottomMargin is respected exactly like every other scroll path.
         ScrollToBottom();
     }
 
@@ -319,13 +381,31 @@ public class NarrationScrollBuffer
             // Dialogue options: no prose to wrap — render each selectable reply like a
             // thinking-block action line ("> [Skill ▪▪] “text”", continuations indented 4) and tag
             // every wrapped line with its option index so the dialogue panel can hit-test and
-            // restyle it (hover / selected / greyed) without regenerating the buffer.
+            // restyle it (hover / selected / greyed) without regenerating the buffer. A mind not yet
+            // asked to speak is its tag alone, "> [Skill ▪▪]", a button its reply will follow; once a reply
+            // is chosen the ones never asked are left out. A blank row sets each apart.
             if (block.Type == NarrationBlockType.DialogueOptions)
             {
+                bool first = true;
                 for (int i = 0; block.DialogueOptions != null && i < block.DialogueOptions.Count; i++)
                 {
                     var opt = block.DialogueOptions[i];
                     string levelDots = new string(Config.Symbols.ModusMentisLevelIndicator, opt.SkillLevel);
+                    if (opt.Text == null && block.SelectedDialogueOptionIndex >= 0) continue;
+                    if (!first)
+                        _renderedLines.Add(new RenderedLine("", LineType.Empty, block.Type, SourceBlock: block));
+                    first = false;
+                    if (opt.Text == null)
+                    {
+                        _renderedLines.Add(new RenderedLine(
+                            Text: $"> [{opt.SkillName} {levelDots}]",
+                            Type: LineType.DialogueOption,
+                            BlockType: block.Type,
+                            IsHistory: false,
+                            SourceBlock: block,
+                            DialogueOptionIndex: i));
+                        continue;
+                    }
                     string optPrefix = $"> [{opt.SkillName} {levelDots}] ";
                     int firstLineWidth    = Math.Max(4, _maxWidth - optPrefix.Length);
                     int continuationWidth = Math.Max(4, _maxWidth - 4);

@@ -8,10 +8,7 @@
 #     nothing, and names the man it would strike by his label, never the verb's bare "him": said of
 #     somebody else, "attack him" names the wrong man.
 #   winnowing — wants grain to winnow, and the test location grows none: no path exists in this place
-#     at all, so observing refuses the focus and thinking proposes nothing, both saying that only
-#     leaving offers it. (Butchery held this part until a will learned to plan a tool-required goal
-#     bare-handed: carrying the hairpin, which the critic may judge for any act, it now plans to slay
-#     the goat.)
+#     at all, so observing refuses the focus, saying that only leaving offers it.
 #
 # FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --grant-mm lockpicking,winnowing,pugilitas --grant-item hairpin --location-type test --location-id 0 --start-area "Test Field" --period dawn --organs encephalon=2
 
@@ -28,34 +25,28 @@ expect-state will "will lockpicking steps=2"
 expect-state will "will winnowing steps=none"
 
 # Not this way: no action, and the way named.
-click observe "Test Berry Bush"
-choose childhood_memory
+click observe "Test Berry Bush" with childhood_memory
 advance 12 180
-click think "Test Berry Bush"
-choose lockpicking
+click think "Test Berry Bush" with lockpicking
 advance 12 180
 expect-state texts "I want to pick a lock: to unlock"
 expect-state texts "but that does nothing for it, and I leave it be"
 expect-no-state texts "to get there"
 
-# The refusal hangs under the bush as one, and the will is not asked the same again: it is greyed
-# in the popup until something in the place changes, and picking it spends nothing.
+# The refusal hangs under the bush as one, and costs the point the asking cost. A will has no `?`
+# on a thing that offers it nothing, so only a script reaches this, by naming the will.
 expect-state trees refusal mind=lockpicking
-expect-state noetic points=6/8
+expect-state noetic points=7/9
 
 # Not this way, with a person at the end of it: named, not pronounced.
-click think "Test Berry Bush"
-expect-state popup lockpicking(refused)
-choose lockpicking
-expect-state noetic points=6/8
-choose pugilitas
+click think "Test Berry Bush" with pugilitas
 advance 12 180
+expect-state noetic points=6/9
 expect-state texts ": to attack the"
 expect-no-state texts "attack him"
 
 # Not in this place: the focus is refused, and why.
-click observe thing
-choose winnowing
+click observe thing with winnowing
 advance 12 180
 expect-state texts "have to leave it"
 quit

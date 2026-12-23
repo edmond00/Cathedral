@@ -131,7 +131,7 @@ public static class SaveRoundTrip
             $"save locations={save.Locations.Count}",
             $"save companions={p.Companions.Count}",
             $"save name={p.CharacterName}",
-            $"save coins={p.Gold}g/{p.Silver}s/{p.Copper}c",
+            $"save coins={(p.Coins.Count == 0 ? "none" : string.Join(",", p.Coins.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => $"{kv.Key}:{kv.Value}")))}",
             $"save modimentis={mm}",
             $"save memoryslots={slots}",
             $"save items={items}",

@@ -91,6 +91,9 @@ public class DialogueTreeAdapter
         // The UI is created up front so the setup phase can already render the standard
         // bordered panel — avoids a black flash when transitioning from narration.
         _ui = new DialogueTreeUI(terminal, npc, protagonist, scrollBuffer);
+        // The two faces over the conversation are drawn off the main thread: begun now, they are
+        // most often ready by the time the slot is.
+        Cathedral.Game.AreaArt.PortraitPictures.Warm(new PartyMember[] { protagonist, npc.Combatant });
     }
 
     // ── Public API ──────────────────────────────────────────────────────────────
@@ -153,8 +156,8 @@ public class DialogueTreeAdapter
             string systemPrompt = names.ToPlaceholder(rawPrompt);
 
             // Playground: no server, so no slot. This was the ONE place in the dialogue path that
-            // still reached for the LLM directly — everything downstream (PersonaRewriter,
-            // PersonaChoiceSelector) already answers with neutral text under playground and never
+            // still reached for the LLM directly — everything downstream (PersonaRewriter)
+            // already answers with neutral text under playground and never
             // touches the slot id. Asking for one threw "Server is not ready", the catch below logged
             // to stderr, and the conversation "completed" instantly: no greeting, no replies, no
             // resolution roll, no outcomes. Every dialogue tree in the game was unreachable under

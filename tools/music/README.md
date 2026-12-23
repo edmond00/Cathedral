@@ -21,6 +21,8 @@ the tavern without its festivity, and `Battle` is rendered as a fight (the fight
 | `… --music-census [n]` | every kind of place sampled n times (200): which pole leads how often (comfy, melancholy, dark, fear, festive, sacred, far), where a distant choir may come in and where a stranger may sit in. No audio |
 | `… --export-music out.mid --seconds n --mood m` | real time, MIDI: what `--record` captures |
 | `… --music-engine legacy` | in the game: the first engine, for comparison |
+| `… --music-clean` | in the game or a render: the music without its wear (the reduced rate and bits, the tape's faults: warble, skip, drag, ghost); the Settings screen's WORN row does the same in play |
+| `… --render-music … --wear-bits 7 --wear-hold 3` | the wear's grain for one render (bits, and samples held: 3 is a third of the rate), to tune it by ear |
 
 The score JSON carries what MIDI cannot: each note's part and instrument, the pieces (mode, tonic,
 tempo, metre, form, palette, theme), the sections and their layers, the chords, each part's stem

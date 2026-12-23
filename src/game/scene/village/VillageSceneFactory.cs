@@ -44,6 +44,11 @@ namespace Cathedral.Game.Scene.Village;
 /// </summary>
 public class VillageSceneFactory : SettledSceneFactory
 {
+    protected override AreaArt.Landmark ArtLandmark
+        => IsFort ? AreaArt.Landmark.Fortress
+         : IsBurg || IsTownlet ? AreaArt.Landmark.Town
+         : AreaArt.Landmark.Village;
+
     private readonly string _key;
 
     /// <summary>A village of the plain. Takes no session path: a lone string here is a settlement key.</summary>

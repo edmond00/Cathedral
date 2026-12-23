@@ -9,8 +9,8 @@ namespace Cathedral.Game.Narrative.Rules;
 ///
 /// <para>Whether the item the player <i>did</i> combine is good enough is a different question and a
 /// far less clear-cut one — a rock hammer for a pickaxe, a cloak for a net — so it is left to the
-/// item-use critic (<c>CriticTrees.BuildToolSubstitutionTree</c>). This rule only catches the case
-/// where there is nothing to judge.</para>
+/// tool fit (<c>ToolCombinationRules.Resolve</c>, <c>ToolFit</c>). This rule only catches the case
+/// where there is nothing to score.</para>
 ///
 /// <para>The refusal names the tools by display name rather than by id, because it is re-voiced in
 /// the acting modus mentis and read by the player as their own thought.</para>

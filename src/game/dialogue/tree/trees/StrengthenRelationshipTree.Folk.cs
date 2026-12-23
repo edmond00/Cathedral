@@ -1,6 +1,7 @@
 using Cathedral.Game.Narrative.ModiMentis;
 
 namespace Cathedral.Game.Dialogue.Tree.Trees;
+using static Cathedral.Game.Narrative.Fit.Aspect;
 
 /// <summary>
 /// Small-talk subjects about work and the world around it: their trade, the beasts, the wild country
@@ -29,17 +30,17 @@ public partial class StrengthenRelationshipTree
                 "I tell {you:name} few say so without wanting something, and bid them good day.",
                 "Everyone praises work they would never do themselves.",
                 "I tell {you:name} everyone praises work they would never do.",
-                typeof(JourneymanEyeModusMentis))),
+                typeof(JourneymanEyeModusMentis))).As((Candor, 3), (Craft, 3)),
 
         new PlayerOption("work_ask_hardest", "ask what the hardest part of it is",
             "What is the worst part of it, honestly?",
             "I ask {npc:name} what the worst part of it is.",
-            WorkHardest()),
+            WorkHardest()).As((Inquiry, 3), (Craft, 2), (Might, 1)),
 
         new PlayerOption("work_ask_pride", "ask what part of it they are proudest of",
             "What part of it are you proudest of?",
             "I ask {npc:name} what part of it they are proudest of.",
-            WorkPride()));
+            WorkPride()).As((Inquiry, 3), (Craft, 2), (Beauty, 1)));
 
     private static NpcLineNode WorkHardest() => new(
         nodeId:          "work_hardest",
@@ -55,7 +56,7 @@ public partial class StrengthenRelationshipTree
                 "I admit I do every winter, and that come spring my hands start before I have decided anything.",
                 "And do what? That is a question for people with choices.",
                 "I ask {you:name} what else I would do, since that is a question for people with choices.",
-                typeof(DiligenceModusMentis))),
+                typeof(DiligenceModusMentis))).As((Inquiry, 3), (Craft, 3)),
 
         new PlayerOption("work_say_seen", "say you had not thought about it that way",
             "I had not thought of the not-ending as the hard part.",
@@ -64,7 +65,7 @@ public partial class StrengthenRelationshipTree
                 "Most do not. They see the sweat and think that is all of it. You listened properly.",
                 "I tell {you:name} most see the sweat and think that is all of it, and that they listened properly.",
                 "Well, now you have. There is your lesson for the day.",
-                "I tell {you:name} that is their lesson for the day.")));
+                "I tell {you:name} that is their lesson for the day.")).As((Candor, 3), (Craft, 2), (Might, 1)));
 
     private static NpcLineNode WorkPride() => new(
         nodeId:          "work_pride",
@@ -80,7 +81,7 @@ public partial class StrengthenRelationshipTree
                 "I tell {you:name} to come by {npc:workplace}, and that nobody has ever asked before.",
                 "It is not for showing off. Look about you and you will walk past it.",
                 "I tell {you:name} it is not for showing off, and they will walk past it.",
-                typeof(HardLaborModusMentis))),
+                typeof(HardLaborModusMentis))).As((Inquiry, 3), (Craft, 2), (Sight, 1)),
 
         new PlayerOption("work_ask_taught", "ask who taught them",
             "Who taught you to do it that well?",
@@ -90,7 +91,7 @@ public partial class StrengthenRelationshipTree
                 "I tell {you:name} it was someone dead now who never had a kind word for my work.",
                 "That is mine. I will not hand it over for the asking.",
                 "I tell {you:name} that is mine and I will not hand it over for the asking.",
-                typeof(ObedienceModusMentis))));
+                typeof(ObedienceModusMentis))).As((Inquiry, 3), (Craft, 2), (Past, 1)));
 
     // ══════════════════════════════════════════════════════════════════════════
     //  Beasts — rich
@@ -110,17 +111,17 @@ public partial class StrengthenRelationshipTree
                 "I tell {you:name} I think we will get on.",
                 "They bite, they kick and they run off. Do not make them into something they are not.",
                 "I tell {you:name} they bite and kick and run off, and not to make them into something else.",
-                typeof(BeastSenseModusMentis))),
+                typeof(BeastSenseModusMentis))).As((Candor, 3), (Livestock, 2), (Folk, 1)),
 
         new PlayerOption("beasts_ask_favourite", "ask whether there is one they are fond of",
             "Is there one of them you are fond of? There usually is.",
             "I ask {npc:name} whether there is one of them they are fond of.",
-            BeastsFavourite()),
+            BeastsFavourite()).As((Inquiry, 3), (Livestock, 2), (Care, 1)),
 
         new PlayerOption("beasts_ask_trouble", "ask what trouble the beasts give them",
             "What trouble do they give you?",
             "I ask {npc:name} what trouble the animals give them.",
-            BeastsTrouble()));
+            BeastsTrouble()).As((Inquiry, 3), (Livestock, 3)));
 
     private static NpcLineNode BeastsFavourite() => new(
         nodeId:          "beasts_favourite",
@@ -136,7 +137,7 @@ public partial class StrengthenRelationshipTree
                 "I tell {you:name} it is the old one that should have died last winter, kept going out of stubbornness.",
                 "No. Some things stay mine.",
                 "I tell {you:name} some things stay mine.",
-                typeof(HusbandryModusMentis))),
+                typeof(HusbandryModusMentis))).As((Charm, 3), (Secret, 2), (Livestock, 1)),
 
         new PlayerOption("beasts_let_be", "let them keep it to themselves",
             "Then I will not ask which. Some things are yours.",
@@ -146,7 +147,7 @@ public partial class StrengthenRelationshipTree
                 "I tell {you:name} they are the first to leave a thing alone when I asked.",
                 "Then there is nothing more to say.",
                 "I tell {you:name} there is nothing more to say, then.",
-                typeof(FellowFeelingModusMentis))));
+                typeof(FellowFeelingModusMentis))).As((Comfort, 3), (Secret, 2), (Stillness, 1)));
 
     private static NpcLineNode BeastsTrouble() => new(
         nodeId:          "beasts_trouble",
@@ -162,7 +163,7 @@ public partial class StrengthenRelationshipTree
                 "I tell {you:name} forty rounds on they are still ahead of me, and that it is good to laugh about it.",
                 "It is not a joke when it is your round they are ruining.",
                 "I tell {you:name} it is not a joke when it is your round they are ruining.",
-                typeof(CreatureLoreModusMentis))),
+                typeof(CreatureLoreModusMentis))).As((Mirth, 3), (Livestock, 2)),
 
         new PlayerOption("beasts_ask_loss", "ask whether they have lost many",
             "Have you lost many of them over the rounds?",
@@ -172,7 +173,7 @@ public partial class StrengthenRelationshipTree
                 "I tell {you:name} I stopped naming them, then started again because it did not help.",
                 "That is a cold thing to ask. Every one of them cost me.",
                 "I tell {you:name} that is a cold thing to ask, and every one of them cost me.",
-                typeof(ElegyModusMentis))));
+                typeof(ElegyModusMentis))).As((Inquiry, 3), (Livestock, 2), (Death, 1)));
 
     // ══════════════════════════════════════════════════════════════════════════
     //  Wilds — deep
@@ -192,17 +193,17 @@ public partial class StrengthenRelationshipTree
                 "I tell {you:name} most here have never gone and never wondered, but they wondered.",
                 "It is trees and weather. You are making more of it than there is.",
                 "I tell {you:name} it is trees and weather.",
-                typeof(BushcraftModusMentis))),
+                typeof(BushcraftModusMentis))).As((Candor, 3), (Waste, 2), (Uncanny, 1)),
 
         new PlayerOption("wilds_ask_far", "ask how far out they have been",
             "How far out have you actually gone?",
             "I ask {npc:name} how far out they have gone.",
-            WildsFar()),
+            WildsFar()).As((Inquiry, 3), (Passage, 2), (Waste, 1)),
 
         new PlayerOption("wilds_ask_stories", "ask what is said about what lives out there",
             "What do people here say lives out there?",
             "I ask {npc:name} what people here say lives out there.",
-            WildsStories()));
+            WildsStories()).As((Inquiry, 3), (Uncanny, 2), (Beasts, 1)));
 
     private static NpcLineNode WildsFar() => new(
         nodeId:          "wilds_far",
@@ -218,7 +219,7 @@ public partial class StrengthenRelationshipTree
                 "I tell {you:name} both times I came home wanting to go further, and that I have a household.",
                 "Because I am not a fool. I had hoped you were not either.",
                 "I tell {you:name} it is because I am not a fool, and I had hoped they were not either.",
-                typeof(DreadModusMentis))),
+                typeof(DreadModusMentis))).As((Inquiry, 3), (Danger, 2), (Uncanny, 1)),
 
         new PlayerOption("wilds_offer_go", "offer to walk out that way together sometime",
             "Then walk out that way with me sometime. Two can go further than one.",
@@ -228,7 +229,7 @@ public partial class StrengthenRelationshipTree
                 "I tell {you:name} to ask again when the work is slack, and that I might say yes.",
                 "With you? I have known you five moments.",
                 "I tell {you:name} I have known them five moments.",
-                typeof(SurvivalismModusMentis))));
+                typeof(SurvivalismModusMentis))).As((Charm, 3), (Passage, 2), (Waste, 1)));
 
     private static NpcLineNode WildsStories() => new(
         nodeId:          "wilds_stories",
@@ -244,12 +245,12 @@ public partial class StrengthenRelationshipTree
                 "I tell {you:name} there is a track out there older than any village that goes where nobody living has been.",
                 "You will get none of them from me. Ask the children, they will tell you anything.",
                 "I tell {you:name} to ask the children, who will tell them anything.",
-                typeof(CautionModusMentis))),
+                typeof(CautionModusMentis))).As((Inquiry, 3), (Past, 2), (Uncanny, 1)),
 
         new PlayerOption("wilds_ask_night", "ask for one of the ones told after dark",
             "And the ones nobody tells in daylight?",
             "I ask {npc:name} for one of the ones nobody tells in daylight.",
-            WildsNight()));
+            WildsNight()).As((Inquiry, 3), (Uncanny, 2), (Secret, 1)));
 
     private static NpcLineNode WildsNight() => new(
         nodeId:          "wilds_night",
@@ -265,7 +266,7 @@ public partial class StrengthenRelationshipTree
                 "I tell {you:name} to come after dark, and that they would be the third person to hear what my father saw.",
                 "Everyone says that, and then it is round the village by the eleven-day's end.",
                 "I tell {you:name} it would be round the village by the eleven-day's end.",
-                typeof(SuperstitionModusMentis))),
+                typeof(SuperstitionModusMentis))).As((Candor, 3), (Uncanny, 2), (Secret, 1)),
 
         new PlayerOption("wilds_wait", "say you will wait until they trust you enough",
             "Then I will wait until you trust me. It will keep.",
@@ -275,7 +276,7 @@ public partial class StrengthenRelationshipTree
                 "I tell {you:name} that was the right answer, and that they will hear it, though not today.",
                 "You will be waiting a long time.",
                 "I tell {you:name} they will be waiting a long time.",
-                typeof(InstinctModusMentis))));
+                typeof(InstinctModusMentis))).As((Plea, 3), (Stillness, 3)));
 
     // ══════════════════════════════════════════════════════════════════════════
     //  Neighbours — short
@@ -295,12 +296,12 @@ public partial class StrengthenRelationshipTree
                 "I tell {you:name} people are people wherever you put them, and bid them farewell.",
                 "Then you have not been paying attention. This place is not like others.",
                 "I tell {you:name} they have not been paying attention.",
-                typeof(StreetwiseModusMentis))),
+                typeof(StreetwiseModusMentis))).As((Candor, 3), (Folk, 2), (Passage, 1)),
 
         new PlayerOption("neighbours_ask_quarrel", "ask whether there is a quarrel running",
             "Is there a quarrel running that I should know about?",
             "I ask {npc:name} whether there is a quarrel running I should know about.",
-            NeighboursQuarrel()),
+            NeighboursQuarrel()).As((Inquiry, 3), (Folk, 3)),
 
         new PlayerOption("neighbours_refuse_gossip", "say you would rather not hear tales about people",
             "On second thought, I would rather not hear tales about people behind their backs.",
@@ -310,7 +311,7 @@ public partial class StrengthenRelationshipTree
                 "I tell {you:name} that is a rarer answer than they would think, and that I will remember it.",
                 "Then why did you ask?",
                 "I ask {you:name} why they asked, then.",
-                typeof(CourtesyModusMentis))));
+                typeof(CourtesyModusMentis))).As((Candor, 3), (Secret, 2), (Folk, 1)));
 
     private static NpcLineNode NeighboursQuarrel() => new(
         nodeId:          "neighbours_quarrel",
@@ -326,7 +327,7 @@ public partial class StrengthenRelationshipTree
                 "I tell {you:name} it is neither aloud and both depending who asks, and that this is how a person survives here.",
                 "That is exactly the question that starts a third quarrel. No.",
                 "I tell {you:name} that is the question that starts a third quarrel.",
-                typeof(GrudgekeepingModusMentis))),
+                typeof(GrudgekeepingModusMentis))).As((Inquiry, 3), (Folk, 2), (Secret, 1)),
 
         new PlayerOption("neighbours_ask_mend", "ask whether it could be mended",
             "Could it be mended, do you think? By someone from outside it?",
@@ -336,5 +337,5 @@ public partial class StrengthenRelationshipTree
                 "I tell {you:name} nobody has tried in twenty rounds, and it would take someone with nothing to lose.",
                 "By an outsider? That is the fastest way to make it worse. Leave it alone.",
                 "I tell {you:name} an outsider is the fastest way to make it worse.",
-                typeof(IntercessionModusMentis))));
+                typeof(IntercessionModusMentis))).As((Comfort, 3), (Folk, 3)));
 }

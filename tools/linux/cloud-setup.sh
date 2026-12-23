@@ -17,7 +17,7 @@
 #   - llama.cpp's Ubuntu x64 CPU build, at the version LlamaInstallCheck.ExpectedBuild names,
 #     into models/llama-linux/
 #
-# What it does NOT fetch: the 2 GB model and the 347 MB GloVe vectors. Those are on demand, see
+# What it does NOT fetch: the 5 GB model and the 347 MB GloVe vectors. Those are on demand, see
 # tools/linux/fetch-assets.sh. --playground runs need no model, and only --mm-audit's persona lint
 # reads the vectors (it says so and checks less without them).
 #

@@ -34,11 +34,17 @@ internal sealed class UiSfxPlayer : IUiSfx
     private GCHandle _hoverHandle;
     private GCHandle _clickHandle;
     private GCHandle _transitionHandle;
+    private GCHandle _glyphHandle;
+    private GCHandle _heartHandle;
+    private nint _heartPtr;
+    private readonly GlyphVoice _heartVoice = new();
     private nint _hoverPtr;
     private nint _clickPtr;
     private nint _transitionPtr;
+    private nint _glyphPtr;
     private float _volume = 1f;
     private bool _disposed;
+    private readonly GlyphVoice _glyphVoice = new();
 
     public UiSfxPlayer()
     {
@@ -64,6 +70,8 @@ internal sealed class UiSfxPlayer : IUiSfx
         if (_hoverHandle.IsAllocated) _hoverHandle.Free();
         if (_clickHandle.IsAllocated) _clickHandle.Free();
         if (_transitionHandle.IsAllocated) _transitionHandle.Free();
+        if (_glyphHandle.IsAllocated) _glyphHandle.Free();
+        if (_heartHandle.IsAllocated) _heartHandle.Free();
 
         var hoverWav = BuildHoverWav(_volume);
         var clickWav = BuildClickWav(_volume);
@@ -74,6 +82,12 @@ internal sealed class UiSfxPlayer : IUiSfx
         _hoverPtr    = _hoverHandle.AddrOfPinnedObject();
         _clickPtr    = _clickHandle.AddrOfPinnedObject();
         _transitionPtr = _transitionHandle.AddrOfPinnedObject();
+        _glyphHandle = GCHandle.Alloc(BuildWav(GlyphSamples(_volume), SfxSampleRate), GCHandleType.Pinned);
+        _glyphPtr = _glyphHandle.AddrOfPinnedObject();
+        _glyphVoice.SetSamples(GlyphSamples(_volume));
+        _heartHandle = GCHandle.Alloc(BuildWav(HeartbeatSamples(_volume), SfxSampleRate), GCHandleType.Pinned);
+        _heartPtr = _heartHandle.AddrOfPinnedObject();
+        _heartVoice.SetSamples(HeartbeatSamples(_volume));
     }
 
     // Both ticks go through WinMM rather than the MIDI device, so --silent (which works by opening no
@@ -105,7 +119,33 @@ internal sealed class UiSfxPlayer : IUiSfx
     }
 
     /// <summary>
-    /// Writes the UI sounds as WAV files (<c>hover.wav</c>, <c>click.wav</c>, <c>transition.wav</c>) — <c>--export-sfx</c>, which
+    /// Play the glyph tick, on a waveOut voice of its own (<see cref="GlyphVoice"/>). It went through
+    /// PlaySound like the others, which plays one sound at a time: every hover and click cut the
+    /// ticks off, and every tick the hover or the click before it, and a tick asked for while the
+    /// last was still queued was dropped. A picture drawn or a text written in steps of 50 ms, a tick
+    /// each, came out as a few ticks here and there. PlaySound only when no voice can be opened.
+    /// </summary>
+    public void PlayGlyph()
+    {
+        if (Cathedral.Config.Debug.Silent) return;
+        if (_glyphVoice.Play()) return;
+        PlaySound(_glyphPtr, nint.Zero, SND_ASYNC | SND_NODEFAULT | SND_MEMORY);
+    }
+
+    /// <summary>
+    /// Play the heartbeat under the body art, on a waveOut voice of its own as the glyph tick is
+    /// (a hover over an organ must not cut it off, nor it the hover). PlaySound only when no voice
+    /// can be opened.
+    /// </summary>
+    public void PlayHeartbeat()
+    {
+        if (Cathedral.Config.Debug.Silent) return;
+        if (_heartVoice.Play()) return;
+        PlaySound(_heartPtr, nint.Zero, SND_ASYNC | SND_NODEFAULT | SND_MEMORY);
+    }
+
+    /// <summary>
+    /// Writes the UI sounds as WAV files (<c>hover.wav</c>, <c>click.wav</c>, <c>transition.wav</c>, <c>glyph.wav</c>, <c>heartbeat.wav</c>) — <c>--export-sfx</c>, which
     /// is where tools/video gets the click it lays under a recording's cursor. The very bytes the game
     /// plays, so the video's click is the game's click.
     /// </summary>
@@ -115,6 +155,8 @@ internal sealed class UiSfxPlayer : IUiSfx
         File.WriteAllBytes(Path.Combine(directory, "hover.wav"), BuildHoverWav());
         File.WriteAllBytes(Path.Combine(directory, "click.wav"), BuildClickWav());
         File.WriteAllBytes(Path.Combine(directory, "transition.wav"), BuildTransitionWav());
+        File.WriteAllBytes(Path.Combine(directory, "glyph.wav"), BuildWav(GlyphSamples(), SfxSampleRate));
+        File.WriteAllBytes(Path.Combine(directory, "heartbeat.wav"), BuildWav(HeartbeatSamples(), SfxSampleRate));
     }
 
     // ── PCM generation ────────────────────────────────────────────────────────
@@ -219,6 +261,68 @@ internal sealed class UiSfxPlayer : IUiSfx
         return samples;
     }
 
+    /// <summary>
+    /// The glyph tick as 16-bit mono PCM at <see cref="SfxSampleRate"/>: the hover's own tick, played
+    /// at every step of a picture being drawn and every word of a text being written. It was a tick of
+    /// its own, 7 ms at a third and then half the hover's level, "a needle on a page" — 11.6 dB under
+    /// the hover in energy, and under the music and the loading wash it was not heard at all: the
+    /// only tick a player ever heard from a box was the hover, played when the streamed text changed.
+    /// </summary>
+    internal static short[] GlyphSamples(float amplitude = 1f) => HoverSamples(amplitude);
+
+    /// <summary>
+    /// How long after the lub the dub comes, in seconds. The body art's heart draws its two pulses
+    /// the same distance apart (<c>BodyVessels</c>), so the sound and the picture beat together.
+    /// </summary>
+    internal const float HeartbeatDub = 0.146f;
+
+    /// <summary>
+    /// The heartbeat as 16-bit mono PCM at <see cref="SfxSampleRate"/>: a muffled lub-dub, as heard
+    /// through a chest. Two thumps, each a sine gliding down (lub 78 to 48 Hz, dub 95 to 60 Hz, the
+    /// dub shorter and softer) with two quiet harmonics so it is heard on small speakers, and a short
+    /// low-passed knock of noise at its onset; the whole through a low-pass at 900 Hz. Nothing above
+    /// a low murmur: it sounds every 0.86 s for as long as the body is looked at, so it is quieter
+    /// than the hover. Deterministic (a fixed xorshift), as the other ticks are.
+    /// </summary>
+    internal static short[] HeartbeatSamples(float amplitude = 1f)
+    {
+        const int sampleRate = SfxSampleRate;
+        const float seconds = 0.38f;
+        int n = (int)(sampleRate * seconds);
+        var mix = new float[n];
+        Thump(0f, 78f, 48f, 1.00f, 0.050f);
+        Thump(HeartbeatDub, 95f, 60f, 0.62f, 0.036f);
+
+        var samples = new short[n];
+        float lp = 0f, lpCoeff = 1f - MathF.Exp(-2f * MathF.PI * 900f / sampleRate);
+        for (int i = 0; i < n; i++)
+        {
+            lp += (mix[i] - lp) * lpCoeff;
+            float tail = i > n - 400 ? (n - i) / 400f : 1f;   // never ends on a click
+            samples[i] = (short)Math.Clamp(lp * tail * 6000f * amplitude, short.MinValue, short.MaxValue);
+        }
+        return samples;
+
+        void Thump(float start, float f0, float f1, float gain, float decay)
+        {
+            uint noise = 0x2545F491u ^ (uint)(start * 1000);
+            float phase = 0f, knock = 0f;
+            float knockCoeff = 1f - MathF.Exp(-2f * MathF.PI * 260f / sampleRate);
+            for (int i = (int)(start * sampleRate); i < n; i++)
+            {
+                float t = i / (float)sampleRate - start;
+                float freq = f0 * MathF.Pow(f1 / f0, MathF.Min(1f, t / 0.12f));
+                phase += 2f * MathF.PI * freq / sampleRate;
+                float env = (1f - MathF.Exp(-t / 0.004f)) * MathF.Exp(-t / decay);
+                float tone = MathF.Sin(phase) + 0.35f * MathF.Sin(2f * phase) + 0.15f * MathF.Sin(3f * phase);
+                noise ^= noise << 13; noise ^= noise >> 17; noise ^= noise << 5;
+                float white = (noise & 0xFFFF) / 32767.5f - 1f;
+                knock += (white - knock) * knockCoeff;
+                mix[i] += gain * (tone * env + 2.2f * knock * MathF.Exp(-t / 0.010f));
+            }
+        }
+    }
+
     private static byte[] BuildWav(short[] samples, int sampleRate)
     {
         int byteCount = samples.Length * 2;
@@ -243,9 +347,184 @@ internal sealed class UiSfxPlayer : IUiSfx
         if (_disposed) return;
         _disposed = true;
         PlaySound(nint.Zero, nint.Zero, 0); // stop any pending async sound
+        _glyphVoice.Dispose();
+        _heartVoice.Dispose();
+        if (_heartHandle.IsAllocated) _heartHandle.Free();
         if (_hoverHandle.IsAllocated) _hoverHandle.Free();
         if (_clickHandle.IsAllocated) _clickHandle.Free();
         if (_transitionHandle.IsAllocated) _transitionHandle.Free();
+        if (_glyphHandle.IsAllocated) _glyphHandle.Free();
+    }
+}
+
+/// <summary>
+/// The glyph tick's own voice: a waveOut device opened for it alone, on the first tick, with a few
+/// buffers in rotation, each holding its own copy of the tick. A tick goes to a buffer that is not
+/// queued, so ticks never cut each other off and nothing PlaySound plays (the hover, the click, the
+/// swish) cuts them off either; the wash has a device of its own already (<see cref="BrownNoiseStreamer"/>).
+/// Windows mixes the devices.
+///
+/// <para>Fails closed: if the device cannot be opened, or a call into WinMM fails, <see cref="Play"/>
+/// answers false for good and the caller plays the tick through PlaySound as before. Not on other
+/// systems, where WinMM does not exist (the OpenAL backend has voices of its own).</para>
+///
+/// WAVEHDR field offsets are those of <see cref="BrownNoiseStreamer"/> (x64).
+/// </summary>
+internal sealed class GlyphVoice : IDisposable
+{
+    [DllImport("winmm.dll")] private static extern uint waveOutOpen(out nint hwo, uint devId, nint fmt, nint cb, nint inst, uint flags);
+    [DllImport("winmm.dll")] private static extern uint waveOutPrepareHeader(nint hwo, nint hdr, uint sz);
+    [DllImport("winmm.dll")] private static extern uint waveOutUnprepareHeader(nint hwo, nint hdr, uint sz);
+    [DllImport("winmm.dll")] private static extern uint waveOutWrite(nint hwo, nint hdr, uint sz);
+    [DllImport("winmm.dll")] private static extern uint waveOutReset(nint hwo);
+    [DllImport("winmm.dll")] private static extern uint waveOutClose(nint hwo);
+
+    private const uint WAVE_MAPPER   = 0xFFFF_FFFFu;
+    private const uint CALLBACK_NULL = 0;
+    private const uint WHDR_PREPARED = 0x00000002;
+    private const uint WHDR_INQUEUE  = 0x00000010;
+
+    private const int OFF_lpData         = 0;
+    private const int OFF_dwBufferLength = 8;
+    private const int OFF_dwFlags        = 24;
+    private const int WAVEHDR_SIZE       = 48;
+    private const int WAVEFORMATEX_SIZE  = 18;
+
+    /// <summary>How many ticks may sound at once: far more than a tick of 7 ms every 50 ms needs.</summary>
+    private const int Buffers = 4;
+
+    private readonly object _lock = new();
+    private short[] _samples = Array.Empty<short>();
+    private nint _fmt, _hwo;
+    private readonly nint[] _hdr = new nint[Buffers], _pcm = new nint[Buffers];
+    private int _next;
+    private bool _opened, _failed, _disposed;
+
+    /// <summary>The tick to play, at the volume it is played at: written into every buffer.</summary>
+    public void SetSamples(short[] samples)
+    {
+        lock (_lock)
+        {
+            _samples = samples;
+            if (_opened) Fill();
+        }
+    }
+
+    /// <summary>Plays one tick. False when this voice cannot play (not Windows, no device, a failure).</summary>
+    public bool Play()
+    {
+        lock (_lock)
+        {
+            if (_failed || _disposed || !OperatingSystem.IsWindows()) return false;
+            try
+            {
+                if (!_opened && !Open()) { _failed = true; return false; }
+                for (int k = 0; k < Buffers; k++)
+                {
+                    int i = (_next + k) % Buffers;
+                    nint hdr = _hdr[i];
+                    uint flags = (uint)Marshal.ReadInt32(hdr, OFF_dwFlags);
+                    if ((flags & WHDR_INQUEUE) != 0) continue;   // still sounding: the next one
+                    if ((flags & WHDR_PREPARED) != 0) waveOutUnprepareHeader(_hwo, hdr, WAVEHDR_SIZE);
+                    Marshal.WriteInt32(hdr, OFF_dwFlags, 0);
+                    uint err = waveOutPrepareHeader(_hwo, hdr, WAVEHDR_SIZE);
+                    if (err == 0) err = waveOutWrite(_hwo, hdr, WAVEHDR_SIZE);
+                    if (err != 0)
+                    {
+                        Console.WriteLine($"[sfx] glyph tick: waveOut failed ({err}), ticks go through PlaySound from now on");
+                        Close();
+                        _failed = true;
+                        return false;
+                    }
+                    _next = (i + 1) % Buffers;
+                    return true;
+                }
+                return true;   // every buffer sounding: this tick is lost in the others
+            }
+            catch (Exception e)
+            {
+                // A missing entry point or the like: never again, and PlaySound from now on.
+                Console.WriteLine($"[sfx] glyph tick: {e.GetType().Name} ({e.Message}), ticks go through PlaySound");
+                _failed = true;
+                return false;
+            }
+        }
+    }
+
+    private bool Open()
+    {
+        _fmt = Marshal.AllocHGlobal(WAVEFORMATEX_SIZE);
+        for (int i = 0; i < WAVEFORMATEX_SIZE; i++) Marshal.WriteByte(_fmt, i, 0);
+        Marshal.WriteInt16(_fmt,  0, 1);                                   // PCM
+        Marshal.WriteInt16(_fmt,  2, 1);                                   // mono
+        Marshal.WriteInt32(_fmt,  4, UiSfxPlayer.SfxSampleRate);
+        Marshal.WriteInt32(_fmt,  8, UiSfxPlayer.SfxSampleRate * 2);
+        Marshal.WriteInt16(_fmt, 12, 2);
+        Marshal.WriteInt16(_fmt, 14, 16);
+        uint err = waveOutOpen(out _hwo, WAVE_MAPPER, _fmt, nint.Zero, nint.Zero, CALLBACK_NULL);
+        if (err != 0)
+        {
+            _hwo = nint.Zero;
+            Marshal.FreeHGlobal(_fmt);
+            _fmt = nint.Zero;
+            Console.WriteLine($"[sfx] glyph tick: waveOutOpen failed ({err}), ticks go through PlaySound");
+            return false;
+        }
+        _opened = true;
+        Fill();
+        Console.WriteLine($"[sfx] glyph tick: its own waveOut voice, {Buffers} buffers of {_samples.Length} samples");
+        return true;
+    }
+
+    /// <summary>
+    /// Gives every buffer the tick as it now is. A buffer is as long as the tick, which never changes
+    /// length (only its volume); one being played is left to finish on the samples it has.
+    /// </summary>
+    private void Fill()
+    {
+        int bytes = _samples.Length * 2;
+        for (int i = 0; i < Buffers; i++)
+        {
+            if (_pcm[i] == nint.Zero)
+            {
+                _pcm[i] = Marshal.AllocHGlobal(Math.Max(2, bytes));
+                _hdr[i] = Marshal.AllocHGlobal(WAVEHDR_SIZE + 8);
+                for (int b = 0; b < WAVEHDR_SIZE + 8; b++) Marshal.WriteByte(_hdr[i], b, 0);
+                Marshal.WriteIntPtr(_hdr[i], OFF_lpData, _pcm[i]);
+                Marshal.WriteInt32(_hdr[i], OFF_dwBufferLength, bytes);
+            }
+            else if ((Marshal.ReadInt32(_hdr[i], OFF_dwFlags) & WHDR_INQUEUE) != 0) continue;
+            for (int k = 0; k < _samples.Length; k++) Marshal.WriteInt16(_pcm[i], k * 2, _samples[k]);
+        }
+    }
+
+    private void Close()
+    {
+        if (_hwo == nint.Zero) return;
+        waveOutReset(_hwo);
+        for (int i = 0; i < Buffers; i++)
+            if (_hdr[i] != nint.Zero && ((uint)Marshal.ReadInt32(_hdr[i], OFF_dwFlags) & WHDR_PREPARED) != 0)
+                waveOutUnprepareHeader(_hwo, _hdr[i], WAVEHDR_SIZE);
+        waveOutClose(_hwo);
+        _hwo = nint.Zero;
+    }
+
+    public void Dispose()
+    {
+        lock (_lock)
+        {
+            if (_disposed) return;
+            _disposed = true;
+            try { Close(); } catch (Exception) { }
+            for (int i = 0; i < Buffers; i++)
+            {
+                if (_hdr[i] != nint.Zero) Marshal.FreeHGlobal(_hdr[i]);
+                if (_pcm[i] != nint.Zero) Marshal.FreeHGlobal(_pcm[i]);
+                _hdr[i] = _pcm[i] = nint.Zero;
+            }
+            if (_fmt != nint.Zero) Marshal.FreeHGlobal(_fmt);
+            _fmt = nint.Zero;
+        }
     }
 }
 

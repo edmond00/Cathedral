@@ -24,11 +24,11 @@ strategy fail-dice
 goal open_door
 advance 12 180
 
-click observe "Test Door"
-choose childhood_memory
+click observe "Test Door" with childhood_memory
 advance 12 180
-click think "Test Door"
-choose ripelore
+click think "Test Door" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 

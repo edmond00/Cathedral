@@ -29,6 +29,9 @@ expect-state world-preview state=ready
 expect-no-state world-preview Prunil
 
 click world confirm
+# CONFIRM opens the box of the world's peoples; the first is taken as it stands.
+wait
+click species confirm
 wait mode ProtagonistCreation 20
 click continue
 wait mode WorldView 60

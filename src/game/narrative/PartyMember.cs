@@ -170,6 +170,19 @@ public abstract class PartyMember
     /// <summary>The species of this party member (determines anatomy type and art folder).</summary>
     public Species Species { get; }
 
+    /// <summary>
+    /// Which of the world's human species this member is (see <see cref="Narrative.People"/>): their
+    /// look, the accent of their name, and for the protagonist the pools their organs were raised
+    /// from. Null for a beast, and for a person made while no world was published (the audits).
+    /// </summary>
+    public People? People { get; set; }
+
+    /// <summary>
+    /// The seed of this member's face (<c>PortraitPictures</c>): one seed, one face, at every age. A
+    /// person of a place takes it from their identity, the protagonist from a reroll at creation.
+    /// </summary>
+    public uint PortraitSeed { get; set; }
+
     /// <summary>Shortcut to the anatomy type used by this member's species.</summary>
     public AnatomyType AnatomyType => Species.AnatomyType;
 
@@ -1220,7 +1233,7 @@ public abstract class PartyMember
 
     /// <summary>
     /// Maximum noetic points, derived from the encephalon body part score by <see cref="NoeticPointsStat"/>
-    /// (encephalon / 2 + 3). This is the per-node pool of thinking attempts.
+    /// (encephalon / 2 + 4). This is the per-node pool of thinking attempts.
     /// </summary>
     public int MaxNoeticPoints
     {
@@ -1229,7 +1242,7 @@ public abstract class PartyMember
             var stat = DerivedStats.FirstOrDefault(s => s.Name == "noetic_points");
             return stat != null
                 ? stat.GetRawValue(this)
-                : Math.Max(3, (_bodyParts.FirstOrDefault(bp => bp.Id == "encephalon")?.Score ?? 0) / 2 + 3);
+                : Math.Max(4, (_bodyParts.FirstOrDefault(bp => bp.Id == "encephalon")?.Score ?? 0) / 2 + 4);
         }
     }
 

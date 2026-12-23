@@ -16,17 +16,17 @@ wait mode LocationInteraction 60
 
 # --- before ---
 inspect coins
-expect-state coins copper=0
+expect-state coins value=0
 
 strategy succeed
 goal pickpocket
 advance 12 180
 
-click observe "brewer"
-choose childhood_memory
+click observe "brewer" with childhood_memory
 advance 12 180
-click think "brewer"
-choose ripelore
+click think "brewer" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 
@@ -41,5 +41,5 @@ expect-outcome coin_grant
 
 # --- after: the world moved ---
 inspect coins
-expect-no-state coins copper=0
+expect-no-state coins value=0
 quit

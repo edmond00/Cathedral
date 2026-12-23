@@ -1,0 +1,70 @@
+# Protagonist creation's BACK on both steps and the anatomy step's RANDOM.
+#
+# RANDOM deals every point still left, each pool to its end; pressed again with nothing left, it deals
+# the whole body again. BACK on the portrait step goes back to the organs as they were left; BACK on
+# the anatomy step lets the run go unplayed and reopens the peoples box of the same moon, the same
+# people chosen. Confirming it again opens the body bare, and the run is still the moon's world.
+#
+# Runs WITHOUT --seed, which skips the moons and the peoples box (BACK then goes to the main menu).
+#
+# FLAGS: --playground --skip-childhood --debug --no-encounters --location-type test --location-id 0 --npc-static --period noon
+
+wait
+click menu New
+wait mode WorldSelection 20
+click moon Armoth
+wait
+click world confirm
+wait
+click species 3
+wait
+click species confirm
+wait mode ProtagonistCreation 20
+expect-state creation step=anatomy
+expect-state creation pool encephalon spent=0 pool=5 left=5
+expect RANDOM
+expect BACK
+
+# RANDOM: every pool spent to its end.
+click creation random
+wait
+inspect creation
+expect-state creation pool encephalon spent=5 pool=5 left=0
+expect-state creation pool visage spent=15 pool=15 left=0
+expect-state creation pool lower_limbs spent=5 pool=5 left=0
+expect Points: 0/50
+
+# Again, with nothing left: the body dealt anew, every pool still spent.
+click creation random
+wait
+inspect creation
+expect-state creation pool trunk spent=18 pool=18 left=0
+
+# The portrait step's BACK keeps the organs as they were.
+click creation next
+wait
+expect-state creation step=portrait
+expect BACK
+click creation back
+wait
+expect-state creation step=anatomy
+expect-state creation pool visage spent=15 pool=15 left=0
+
+# The anatomy step's BACK: the peoples box of the same moon, the same people chosen.
+click creation back
+wait mode WorldSelection 20
+wait
+expect THE PEOPLES OF ARMOTH
+inspect species
+expect-state species box world=Armoth count=4 selected=Griawvyw
+
+# Confirmed again: the body opens bare, and the run is Armoth's world.
+click species confirm
+wait mode ProtagonistCreation 20
+expect-state creation step=anatomy
+expect-state creation pool visage spent=0 pool=15 left=15
+click continue
+wait mode WorldView 60
+expect-state save seed=-209322086
+
+quit

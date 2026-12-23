@@ -262,6 +262,15 @@ namespace Cathedral.Terminal
             if (_font == null)
                 return;
 
+            // The middle dots of a braille cell are the map's vignettes, a quarter of a cell each:
+            // drawn as round dots, one centred in each quarter (MiddleDots.Diameter keeps them apart), not the font's, which are a third of its size
+            // and sit above its middle.
+            if (MiddleDots.IsDots(glyph))
+            {
+                RenderDots(atlas, glyph, x, y);
+                return;
+            }
+
             // Nothing to draw: half an emoji, a zero-width character. An empty cell, not a box.
             if (!GlyphFonts.IsDrawable(glyph))
                 return;
@@ -307,6 +316,24 @@ namespace Cathedral.Terminal
                     ctx.DrawText(textOptions, glyph.ToString(), Brushes.Solid(Color.White), Pens.Solid(Color.White, strokeWidth));
                 else
                     ctx.DrawText(textOptions, glyph.ToString(), Color.White);
+            });
+        }
+
+        /// <summary>The four dots of a <see cref="MiddleDots"/> glyph, each centred in its quarter of the cell.</summary>
+        private void RenderDots(Image<Rgba32> atlas, char glyph, int x, int y)
+        {
+            int bits = MiddleDots.BitsOf(glyph);
+            float c = _cellSize;
+            float r = c * MiddleDots.Diameter / 2f;
+            atlas.Mutate(ctx =>
+            {
+                for (int q = 0; q < 4; q++)
+                {
+                    if ((bits >> q & 1) == 0) continue;
+                    float cx = x + c * (q % 2 == 0 ? MiddleDots.Near : MiddleDots.Far);
+                    float cy = y + c * (q < 2 ? MiddleDots.Near : MiddleDots.Far);
+                    ctx.Fill(Color.White, new SixLabors.ImageSharp.Drawing.EllipsePolygon(cx, cy, r));
+                }
             });
         }
 

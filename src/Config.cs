@@ -99,7 +99,7 @@ public static class Config
         /// recover from.</para>
         ///
         /// <para><b>Escape is not gated</b> and never should be. It opens the pause menu and closes
-        /// narration popups; without it a player has no way out of a scene.</para>
+        /// a reopened scene box; without it a player has no way out of a scene.</para>
         ///
         /// <para>Settable so a development run can turn them on (<c>--developer-keys</c>). In a SHIP
         /// build the handlers are still compiled in, but nothing turns it on.</para>
@@ -300,6 +300,12 @@ public static class Config
         public static Cathedral.Audio.MusicEngineKind MusicEngine { get; set; } = Cathedral.Audio.MusicEngineKind.Synth;
 
         /// <summary>
+        /// <c>--music-clean</c>: the synthesiser without its wear (the reduced rate and bits and the
+        /// rare faults, <see cref="Cathedral.Audio.Music.Wear"/>), for comparison.
+        /// </summary>
+        public static bool MusicClean { get; set; } = false;
+
+        /// <summary>
         /// Opens the game window but never shows it. Set by <c>--hidden</c>; <c>run_tests.sh</c>
         /// passes it on every script, for the same reason it passes <c>--silent</c>: a full run
         /// launches the game a hundred-odd times, and each launch otherwise puts a window on screen
@@ -377,11 +383,12 @@ public static class Config
         /// "pig". Set by <c>--observe-only &lt;name&gt;</c>. Null (the default) offers the whole scene,
         /// exactly as before.
         ///
-        /// <para>Which object a phase observes is a persona choice, and a phase opens on ONE object out
-        /// of a dozen — so a script that wants to act on a particular thing is at the mercy of that
-        /// choice, and re-rolling seeds until the right one comes up first is not a test. This pins it.
-        /// Ignored for a phase where nothing matches (the persona chooses freely again), so an area
-        /// without the named object still narrates instead of falling silent.</para>
+        /// <para>A script's click on a KIND of thing (<c>click observe person</c>) lands on the first
+        /// anonymous symbol of that kind, one out of a dozen — so a script that wants to act on a
+        /// particular thing would hang on their order. This puts the one named first. Ignored where
+        /// nothing of the kind matches (the first of the kind is taken again), so an area without the
+        /// named object still answers. Read by the script driver only: a click by hand is on one
+        /// symbol and is not narrowed.</para>
         /// </summary>
         public static string? ObserveOnly { get; set; } = null;
 
@@ -515,75 +522,106 @@ public static class Config
         public static string? SpawnBeast { get; set; } = null;
 
         /// <summary>
-        /// Verb id the playground's goal choice must land on, e.g. "tame". Set by
+        /// Verb id of the act a thought must come to, e.g. "tame". Set by
         /// <c>--goal-only &lt;verb-id&gt;</c> and by the CLI's <c>goal</c> command, which is what a
-        /// script uses when the goal has to change between steps. Null (the default) leaves the
-        /// choice to the RNG, exactly as before.
+        /// script uses when the goal has to change between steps. Null (the default) leaves a
+        /// thinking mind its best-fitting offer.
         ///
-        /// <para><c>--playground</c> replaces the persona's "what do you want to do?" with a uniform
-        /// draw over every goal the observed object offers, so a script that means to appease — and
-        /// then to tame — a beast offering a dozen goals is not testing anything it can name. Ignored
-        /// for a thinking phase where no goal matches, which then draws as usual.</para>
-        ///
-        /// <para>Without <c>--playground</c> it narrows the list the goal judge chooses from the same
-        /// way, so a script on the real model can reach the verb it is about — the item critic's
-        /// prompts, for one, are only sent for a verb that admits a tool.</para>
+        /// <para>A click on a <c>?</c> takes that mind's best offer, so a script that means to
+        /// appease — and then to tame — a beast affording a dozen acts would get whichever the mind is
+        /// most drawn to. With the pin the thought is of the named verb: the mind's own offer of it,
+        /// another mind's, or any act of that verb the element affords
+        /// (<c>NarrativeController.PickOffer</c>). When the element affords none the best offer is
+        /// taken and the miss is recorded (<c>DebugFlagAudit</c>).</para>
         /// </summary>
         public static string? GoalOnly { get; set; } = null;
 
         /// <summary>
-        /// Modus mentis id the playground's choice of MEANS must land on — the action modus mentis that
-        /// carries the goal out. Set by <c>--means-only &lt;mm-id&gt;</c> and the CLI's <c>means</c>
-        /// command. Null (the default) leaves it to the RNG.
+        /// Modus mentis id of the one MEANS that stands beside a thought — the action modus mentis
+        /// asked to carry the act out. Set by <c>--means-only &lt;mm-id&gt;</c> and the CLI's
+        /// <c>means</c> command. Null (the default) leaves the three best fitted
+        /// (<c>NarrativeController.RankMeans</c>).
         ///
-        /// <para>Needed once willingness rules began to refuse by kind of mind: examining is refused by
+        /// <para>Needed because willingness rules refuse by kind of mind: examining is refused by
         /// any action modus mentis without the Observation function, so a script that means to examine
-        /// is otherwise at the mercy of which of the kit's action modi mentis the draw picks.</para>
+        /// is otherwise at the mercy of which of the kit's action modi mentis ranks first.</para>
         /// </summary>
         public static string? MeansOnly { get; set; } = null;
 
         /// <summary>
-        /// Every focus observation's modus mentis turns away from the clicked object, as if the choice
-        /// judge had answered "turn elsewhere". Set by <c>--refuse-focus</c>. False (the default) asks
-        /// the judge.
+        /// The mind paired with a symbol turns away from what it is asked to look at, as if it fitted
+        /// the thing too poorly. Set by <c>--refuse-focus</c>. False (the default) leaves the answer to
+        /// the fit (<c>NarrativeController.DecideLook</c>). A will and a speaking mind asked about a
+        /// person are not touched by it.
         ///
-        /// <para><c>--playground</c> never declines a choice, so without this the turned-away branch —
-        /// the dismissal rewritten together with the object it turned to — cannot be reached by a
-        /// script at all.</para>
+        /// <para><c>--playground</c> without <c>--fit</c> takes every step asked, so without this the
+        /// turned-away branch — the refusal, final for the visit — cannot be reached by such a
+        /// script.</para>
         /// </summary>
         public static bool RefuseFocus { get; set; } = false;
 
         /// <summary>
-        /// How many willingness questions still answer "unwilling" under <c>--playground</c>, counted down
-        /// as they are asked (only those that offer a refusal at all). Set by <c>--refuse-means &lt;n&gt;</c>.
-        /// Zero (the default) leaves the playground answering "willing" every time.
+        /// Whether the scene box opens by itself — on arrival, on the first stand in an area at an
+        /// hour, on a change of hour (<c>NarrativeController.Scenery</c>). On for a player. Under
+        /// <c>--cli</c> it is off unless <c>--scene-observation</c> is passed, as saving is: every
+        /// script written before it would otherwise meet a box at its first click and sit out its
+        /// timeout. The scene can still be opened again from the eye before the area's name whether or not it opened.
+        /// </summary>
+        public static bool SceneObservation { get; set; } = true;
+
+        /// <summary><c>--scene-observation</c>: open the scene box under <c>--cli</c> too.</summary>
+        public static bool SceneObservationForced { get; set; } = false;
+
+        /// <summary>
+        /// <c>--tree-growth</c>: grow the tree of thoughts a cell at a time under <c>--cli</c> too,
+        /// as a player sees it. Under <c>--cli</c> it is otherwise whole at once, as a walk is.
+        /// </summary>
+        public static bool TreeGrowthForced { get; set; } = false;
+
+        /// <summary>
+        /// <c>--picture-reveal</c>: draw a box's picture (a place's or a mind's) a step at a time under
+        /// <c>--cli</c> too, as a player sees it. Under <c>--cli</c> it is otherwise whole at once.
+        /// </summary>
+        public static bool PictureRevealForced { get; set; } = false;
+
+        /// <summary>
+        /// <c>--portrait-frames</c>: film a face being made under <c>--cli</c> too, its loading frames shown as a
+        /// player sees them. Under <c>--cli</c> a face is otherwise drawn without them (a third less work), and
+        /// only the finished picture is ever shown: a script waits for it in any case.
+        /// </summary>
+        public static bool PortraitFramesForced { get; set; } = false;
+
+        /// <summary>
+        /// How many means asked to carry an act out still answer "unwilling", counted down as they are
+        /// asked (only those a refusal is left to). Set by <c>--refuse-means &lt;n&gt;</c>.
+        /// Zero (the default) leaves the answer to the fit, or to "willing" where the fit does not decide.
         ///
-        /// <para>The playground never refuses, so without this an action modus mentis's refusal — and the
-        /// retries of iterative thinking that follow one (<c>ModusMentis.Doubt</c>) — cannot be
-        /// reached by a script at all. A count rather than a switch, because a retry of the same goal is
-        /// not asked whether it would rather not, and a test wants to see the chain end.</para>
+        /// <para>The playground without <c>--fit</c> never refuses, so without this an action modus
+        /// mentis's refusal cannot be reached by such a script. A count rather than a switch, because
+        /// a test wants the next means asked to take the act on.</para>
         /// </summary>
         public static int RefuseMeans { get; set; } = 0;
 
         /// <summary>
-        /// What the playground's willingness stand-in answers in place of "willing": eager (−1 difficulty)
+        /// Under <c>--playground</c>, lets the fit decide as it does in play: a mind may turn from a
+        /// thing, an act may go unthought, a means may be unwilling. Set by <c>--fit</c>. False (the
+        /// default) has the playground take every step asked of it, so a script's course does not
+        /// hang on which minds a seed dealt. Which mind stands on which symbol is the fit's either
+        /// way, and so is every coded rule.
+        /// </summary>
+        public static bool FitDecides { get; set; } = false;
+
+        /// <summary>
+        /// How a means that takes an act on takes it, in place of what the fit says: eager (−1 difficulty)
         /// or reluctant (+1). Set by <c>--willingness &lt;eager|willing|reluctant&gt;</c>; null (the default)
-        /// answers "willing" every time. Narrowed like a real answer to the stances the rules leave on offer,
-        /// and <c>--refuse-means</c> still answers first.
+        /// leaves it to the fit, or to "willing" where the fit does not decide. The coded rules and
+        /// <c>--refuse-means</c> still answer first.
         ///
         /// <para>The difficulty of an action is the verb's base plus this modifier, and difficulty 0 rolls
         /// no dice, so this is how a script reaches both ends of it: an eager means taking a difficulty-1 act
         /// to 0 (no roll), and a reluctant one raising a difficulty-0 act to 1 (rolled, and so able to fail).</para>
         /// </summary>
         public static Cathedral.Game.Narrative.Willingness? WillingnessOverride { get; set; } = null;
-
-        /// <summary>
-        /// Every thinking modus mentis's <see cref="Cathedral.Game.Narrative.DoubtLevel"/>, in place of
-        /// the one it declares. Set by <c>--doubt &lt;low|medium|high&gt;</c>. Null (the default) leaves
-        /// each mind its own. A script about iterative thinking or doubt pins it, so that which mind the
-        /// player happens to pick does not decide how many tries there are.
-        /// </summary>
-        public static Cathedral.Game.Narrative.DoubtLevel? DoubtOverride { get; set; } = null;
 
         /// <summary>
         /// The kind of failure penalty a failed act must draw: <c>wound</c>, <c>get_lost</c>,
@@ -617,8 +655,8 @@ public static class Config
             "Proscribed Palimpsest";
 #endif
 
-        public const string Chapter = "Volume 7";
-        public const string ChapterSubtitle = "Cuir Bouilli and Pattern Welding";
+        public const string Chapter = "Volume 9";
+        public const string ChapterSubtitle = "Of Golden Pigment in the Skin";
     }
 
     /// <summary>
@@ -976,12 +1014,6 @@ public static class Config
         public const char PathWaypointChar = '.'; // Dot for waypoints
         public const char PathDestinationChar = '+'; // Plus for destination
         public const char ForbiddenDestinationChar = '⨯'; // Cross for impassable tiles (sea/ocean on foot)
-
-        /// <summary>How much larger the place a will's search is reading is drawn than its own glyph.</summary>
-        public const float SearchedCellScale = 2.2f;
-
-        /// <summary>The searched place's glyph beats between these multiples of its size, this many times a second.</summary>
-        public const float SearchedCellPulseMin = 0.8f, SearchedCellPulseMax = 1.25f, SearchedCellPulseHz = 3f;
 
         // Numbered glyphs used to mark waypoints in click-order on the world map.
         // Falls back to PathDestinationChar past the array length.
@@ -1463,8 +1495,8 @@ public static class Config
         public const char MapContent  = '◇';   // what a container holds, disclosed and not yet observed
         public const char MapThink    = '?';   // think about this
         public const char MapSpeak    = '❝';   // speak of this to a companion; and what was said
-        public const char MapTool     = '⚒';   // beside a waiting act: reach for an implement
-        public const char MapReconsider = '↺'; // beside a waiting act: think it over again
+        public const char MapTool     = '⚒';   // beside a waiting act: something carried that would serve it
+        public const char MapMeans    = '⟐';   // beside the thought of an act: a mind that would carry it out
         public const char MapThought  = '¶';   // a text a mind wrote: three thin bars read as a grey block at this size
         public const char MapRefusal  = '⊘';   // a refusal, whoever refused and whatever was asked
         public const char MapFolded   = '…';   // beside an element whose tree is folded away: there is more
@@ -1473,11 +1505,23 @@ public static class Config
         public const char MapSuccess  = '✓';   // an act that succeeded
         public const char MapEmotion  = '♥';   // what it stirred
         public const char MapDialogue = '«';   // a conversation held: what was said and what it came to
+        public const char MapScene    = 'ʘ';   // before the name of where the member stands: the scene told there
 
-        // Coin denomination glyphs (gold ≈ horse, silver ≈ sword, copper ≈ egg)
-        public const char GoldCoinSymbol   = '⎊'; // yellow
-        public const char SilverCoinSymbol = '◉'; // grey
-        public const char CopperCoinSymbol = '⊚'; // dark yellow
+        /// <summary>
+        /// An hour of the day at the foot of the card where the member stands, one for each hour the
+        /// area has been stood in at: the sun's half on the side it lights from, the dark rising
+        /// from the ground at evening and from below the horizon at dawn, most of the disc dark at
+        /// night and least at noon.
+        /// </summary>
+        public static char MapPeriod(Cathedral.Game.Narrative.TimePeriod period) => period switch
+        {
+            Cathedral.Game.Narrative.TimePeriod.Dawn      => '◓',
+            Cathedral.Game.Narrative.TimePeriod.Morning   => '◐',
+            Cathedral.Game.Narrative.TimePeriod.Noon      => '◔',
+            Cathedral.Game.Narrative.TimePeriod.Afternoon => '◑',
+            Cathedral.Game.Narrative.TimePeriod.Evening   => '◒',
+            _                                             => '◕',
+        };
 
         /// <summary>
         /// Color for a difficulty level on the 1-10 scale:
@@ -1514,8 +1558,42 @@ public static class Config
     
     public static class NarrativeUI
     {
+        /// <summary>The frame round an area's picture, in the ring of cells the box leaves round it.</summary>
+        public static readonly Vector4 PictureFrameColor = Colors.LightGray75;
+
+        /// <summary>
+        /// The narration's empty ground: black and opaque. The sky is drawn behind the terminal and
+        /// shows in the window's margins beside it, never through the map.
+        /// </summary>
+        public static readonly Vector4 SkyVeil = new(0.0f, 0.0f, 0.0f, 1f);
+
         /// <summary>Half the beat of a confrontation's frame and of the confronter's symbol, in milliseconds: lit, then dark.</summary>
         public const long ConfrontationBeatMs = 450;
+
+        /// <summary>
+        /// The beat a picture is drawn at in a box (a place's or a mind's): every step shows the next
+        /// stretch of glyphs, with a tick. Wide enough that every tick is heard whole, and the
+        /// shortest gap between two words of the text written under it.
+        /// </summary>
+        public const long RevealStepMs = 50;
+
+        /// <summary>How long a conversation's reply, written whole, stays in its box before the box closes by itself.</summary>
+        public const int ReplyBoxHoldMs = 600;
+
+        /// <summary>
+        /// How many times faster the rest of a picture is drawn once what is to be written under it is
+        /// ready: its first clause said aloud, or, where nothing is said, its first words written by
+        /// the model (<see cref="Game.AreaArt.ScenePicture.Hasten"/>). The picture is the wait for the
+        /// text; once the text is there it is not kept waiting the whole 2.5 s.
+        /// </summary>
+        public const double PictureHaste = 2;
+
+        /// <summary>
+        /// The fastest a text is written in a box, in characters a second, whatever the model's pace:
+        /// a fast machine still shows it written, a word at a time, each word a tick. A slower model
+        /// is shown as fast as it writes.
+        /// </summary>
+        public const double TextMaxCharsPerSecond = 60;
 
         // Layout padding - transparent lines/columns at edges for menu size control
         public const int TopPadding = 10;    // Number of transparent lines above header
@@ -1579,6 +1657,8 @@ public static class Config
         public static readonly Vector4 ContinueButtonColor = Colors.Black; // Black text for better visibility
         public static readonly Vector4 ContinueButtonBackgroundColor = Colors.LightGray85; // Light grey background for visibility over text
         public static readonly Vector4 ContinueButtonHoverColor = Colors.Black; // Black text on hover
+        public static readonly Vector4 MindButtonColor = Colors.BrightYellow; // A mind that may answer in a conversation, not asked yet
+        public static readonly Vector4 MindButtonBackgroundColor = new(0.22f, 0.20f, 0.04f, 1.0f); // Near-black with a gold cast
         public static readonly Vector4 ContinueButtonHoverBackgroundColor = Colors.BrightYellow; // Yellow background on hover
         public static readonly Vector4 HistoryColor = Colors.DarkGray20; // Darker grey for history text (better contrast)
         public static readonly Vector4 SeparatorColor = Colors.DarkGray35; // Dark grey for separator lines
@@ -1592,7 +1672,90 @@ public static class Config
         public static readonly Vector4 OutcomeReportNegativeBackground = Colors.DarkPurple;   // dark purple — wound / combat
         public static readonly Vector4 OutcomeReportNeutralBackground  = Colors.DarkGray40;   // mid grey — location / conversation
     }
-    
+
+    /// <summary>
+    /// The minds' voices: every text a modus mentis writes is said aloud in a voice of its own
+    /// (<see cref="Cathedral.Audio.Voice.Voices"/>), and the box writes it as the voice says it.
+    /// </summary>
+    public static class Voice
+    {
+        /// <summary>
+        /// Whether the minds speak. On in play when <c>models/voice/</c> is there; off under
+        /// <c>--cli</c> (a script would wait on audio it cannot hear) unless <c>--voice</c> asks for it,
+        /// and off for any run with <c>--no-voice</c>. Set once, in Program.cs, from the flags. The
+        /// player's own switch is <see cref="UserSettings.VoiceEnabled"/> (Settings, VOICE).
+        /// </summary>
+        public static bool Enabled { get; set; } = true;
+
+        /// <summary>
+        /// <c>--voice</c> was passed: the minds speak for this run whatever the player's VOICE switch
+        /// says, so a script asking for voices gets them on a machine where they were turned off.
+        /// </summary>
+        public static bool Forced { get; set; }
+
+        /// <summary>
+        /// The level a voice is played at with the VOICE slider at full (<see cref="UserSettings.VoiceVolume"/>
+        /// scales it): under the clip's own, which sat over the music even ducked. A voice inside the
+        /// head is heard close, not loud.
+        /// </summary>
+        public const float BaseGain = 0.6f;
+
+        /// <summary>
+        /// How much faster than the model's own pace every mind is heard, on top of its own speed
+        /// (<c>MindVoices</c>: a procedural mind brisker, a sensory one slower): a text is said in two
+        /// thirds of the time. The pauses between phrases and between clauses are divided by it; the
+        /// reading itself is asked of the model at <see cref="ModelSpeed"/>.
+        /// </summary>
+        public const float Tempo = 1.5f;
+
+        /// <summary>
+        /// The speed the model is asked to read at for <see cref="Tempo"/>. Piper's speed is not its
+        /// pace: every phoneme keeps a floor of one frame, so asking 1.5 shortens a phrase to 0.73 of
+        /// its length, 1.8 to 0.67 and nothing past about 2.1 shortens it further (measured on four
+        /// speakers and four phrases). Word accuracy read back by a recogniser: 0.95 at 1, 0.89 at 1.5
+        /// and 1.8, 0.82 at 2.1, 0.79 at 2.4. Change the two together.
+        /// </summary>
+        public const float ModelSpeed = 1.8f;
+
+        /// <summary>
+        /// How strong the shared inner-voice bus is (<c>MindVoices</c>, <c>InnerVoice</c>), 0 to 3:
+        /// 0 is the bus as it first was, the whispered double and the closed space sinking with the
+        /// echo while the voice spoke; as it rises they are kept under the words, louder, the space
+        /// smaller, the voice toned as the skull carries it, and three layers heard on one speaker as
+        /// well as two come in: breath in the voice, a swell into each word, a ghost an octave down.
+        /// 1.6 was a first try still heard as the voice in the room; 3 costs a third of the words a
+        /// recogniser hears. Each mind hears it times how far inside the head its persona sits
+        /// (<c>MindVoiceDesign.Inward</c>, 1 to 1.5): 1.75 for every mind was heard as right, and was
+        /// lowered for the words, a persona of the unearthly or the hidden keeping it or more.
+        /// <c>--voice-inner &lt;x&gt;</c> sets it for one run.
+        /// </summary>
+        public static float Inner { get; set; } = 1.5f;
+
+        /// <summary>CPU threads the speech model reads with. Two read a line in about a twentieth of its length.</summary>
+        public static int Threads { get; set; } = 2;
+
+        /// <summary>The music's volume while a voice speaks, against what the player set it to.</summary>
+        public const float MusicDuck = 0.35f;
+
+        /// <summary>How long the voices are quiet before the music comes back up: two lines said one after another keep it down.</summary>
+        public const double DuckHoldSeconds = 0.8;
+
+        /// <summary>
+        /// The music's volume while the menu is open over a run (the pause menu, Settings, the
+        /// protagonist's tabs), against what the player set it to: the piece goes on, quieter, and
+        /// comes back up as the phase resumes.
+        /// </summary>
+        public const float MenuDuck = 0.4f;
+
+        /// <summary>
+        /// How much of a person's mood is heard when what they say is read aloud (<c>NpcVoices</c>), 0
+        /// to 1: the pace, pauses, pitch and throat of the mood their traits stand them in, times its
+        /// strength. Tried at 0.3, 0.6 and 0.9 on a proposals page; the developer chose 0.9, which cost
+        /// a recogniser nothing it did not cost at 0.6 (0.84 of the words, 0.82 at 0.6, 0.88 at 0.3).
+        /// </summary>
+        public const float NpcFeeling = 0.9f;
+    }
+
     #endregion
     
     #region Location UI
@@ -1616,26 +1779,6 @@ public static class Config
         public static readonly Vector4 BackgroundColor = Colors.Black; // Black background
         public static readonly Vector4 SuccessColor = Colors.White; // White for success messages
         public static readonly Vector4 FailureColor = Colors.DarkYellow; // Dark yellow for failure messages
-    }
-    
-    #endregion
-    
-    #region Thinking ModusMentis Popup
-    
-    public static class ThinkingModusMentisPopup
-    {
-        public static readonly Vector4 ModusMentisNormalColor = Colors.White; // White for interactive modiMentis
-        /// <summary>
-        /// A will, where a general mind is white: a pale straw, the same brightness with a little
-        /// of the blue taken out. Only a shade apart on purpose — a will is offered and picked like
-        /// any other mind; what differs is that it looks and thinks only toward what it wants, and
-        /// the list should let that be seen without sorting the minds into two kinds.
-        /// </summary>
-        public static readonly Vector4 ModusMentisWillColor = new(1.0f, 0.93f, 0.68f, 1.0f);
-        public static readonly Vector4 ModusMentisHoverColor = Colors.BrightYellow; // Yellow text on hover
-        public static readonly Vector4 ModusMentisHoverBackgroundColor = Colors.DarkYellow; // Dark yellow background on hover
-        public static readonly Vector4 BackgroundColor = new(0.0f, 0.0f, 0.0f, 0.9f); // Semi-transparent black
-        public static readonly Vector4 TransparentColor = new(0.0f, 0.0f, 0.0f, 0.0f);
     }
     
     #endregion
@@ -1668,19 +1811,6 @@ public static class Config
 
         /// <summary>How long a transient world-map notice stays on screen.</summary>
         public const double NoticeSeconds = 4.0;
-
-        /// <summary>
-        /// A will's search (the Memory tab's "Wants" rows) reads at most one place per this many
-        /// seconds, however quickly the places are read, so the place under check can be seen beating
-        /// on the sphere. Nothing under <c>--playground</c> (<see cref="AnimationsAreInstant"/>).
-        /// </summary>
-        public const double WillSearchMinSecondsPerPlace = 0.08;
-
-        /// <summary>How long the box holds on the place found before the trip to it is planned.</summary>
-        public const double WillSearchFoundHoldSeconds = 0.8;
-
-        /// <summary>Milliseconds a frame may spend reading places for a will's search (at least one a frame).</summary>
-        public const int WillSearchFrameBudgetMs = 12;
 
         // Colors
         public static readonly Vector4 BorderColor      = Colors.DarkYellowGrey;
@@ -1805,13 +1935,6 @@ public static class Config
         /// </summary>
         public const int MaxNarrativeTextLength = 800;
 
-        /// <summary>
-        /// The longest path of actions, the goal included, a will accepts from an object it is asked to
-        /// think about, when the path is not the shortest this place offers (see
-        /// <c>ActionPathPlanner.WaysThrough</c>). The shortest path is accepted however long it is.
-        /// </summary>
-        public const int WillMaxPathSteps = 3;
-
         /// <summary>Length clause used for single-sentence rewrites (the default).</summary>
         private const string OneSentenceClause = "Answer in one short sentence and stop.";
 
@@ -1823,8 +1946,13 @@ public static class Config
         /// </summary>
         private const string ShortTextClause = "Write a short text: one to three sentences at most.";
 
-        /// <summary>Grounding clause appended after the length clause; keeps the rewrite faithful.</summary>
-        private const string GroundingClause = "Keep every literal fact from the given information and invent no new facts, names, objects or events.";
+        /// <summary>
+        /// Grounding clause, the first of the answer instruction: keeps the rewrite faithful, and asks
+        /// for words a reader can picture. The second half is for the current model, which follows a
+        /// persona's taste for haze to the letter: the childhood's memories came back as "a ripple of
+        /// mirth echoing from where the beasts were kept" for "the laugh of my father at the stable".
+        /// </summary>
+        private const string GroundingClause = "Keep every fact and name it gives and add none; say it plainly enough to be pictured at once.";
 
         /// <summary>
         /// Fallback styling clause used when no per-modusMentis <c>StyleInstruction</c> is supplied
@@ -1876,12 +2004,11 @@ public static class Config
             string character = personaReminder2 != null ? $"Stay in the character of {personaReminder2}." : "Stay in character.";
             var parts = new[]
             {
-                includeLengthClause ? OneSentenceClause : null,
                 GroundingClause,
                 style,
-                // The kinds that drop the one-sentence clause still get a ceiling, right before the
-                // closing character reminder.
-                includeLengthClause ? null : ShortTextClause,
+                // The length clause stands right before the closing character reminder: a one-sentence
+                // kind (action, emotion) gets the one-sentence clause, the others a ceiling of three.
+                includeLengthClause ? OneSentenceClause : ShortTextClause,
                 character,
                 SettingReminder,
             };

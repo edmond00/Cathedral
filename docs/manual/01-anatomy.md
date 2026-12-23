@@ -10,7 +10,7 @@ game is computed from one of those scores.
 3. A Low wound costs 1 health point. A Medium wound also takes 1 from the score of what it hits. A High wound switches what it hits off, and every value drawn from it falls to its worst value.
 4. Current health is Health Points minus the number of wounds. The character dies when it reaches 0.
 5. Humans can speak, use their hands finely and think abstractly. Beasts and reptiles can do none of these.
-6. A protagonist starts with every organ part at 1 and spends 25 more points among them.
+6. A protagonist is one of its world's human peoples. Every point of every organ part, the first one included, comes from five pools its people sets, one per region: 50 points in all.
 
 ## 1. Regions, organs and organ parts
 
@@ -127,6 +127,23 @@ A **species** names one anatomy and can change the maximum score of individual o
 6. A two-legged reptile is not another anatomy. It is the reptilian body with its forelegs at a maximum of 1.
 7. **Values are scaled against the body's own maximum, not a fixed number.** A creature whose heart maximum is lower than a human's still reaches the full range its heart allows. Its bar is shorter, not impossible to fill.
 
+### Human peoples
+
+Humans are divided into **peoples**. A people is not a species: every people has the human anatomy and the human maximums.
+
+1. Every world has its own peoples, between 4 and 12 of them.
+2. They are generated from the world's number (see [Chapter V §1](05-travel.md#1-choosing-a-world)), so the same world always has the same peoples.
+3. A people has a name, a look and five **pools**: one number of points for each region of the body.
+4. The look is skin colour, eye colour, eye shape, hair colour and hair shape. It changes no value.
+5. The pools are spent when a protagonist of that people is made (§9). They change nothing else.
+6. No two peoples of a world share a name, or look alike in all five features.
+7. The world map is divided into regions of neighbouring cells (not to be confused with the regions of the body). Each holds 1 to 3 peoples, each with a share in whole percent.
+8. Neighbouring regions of the map have similar shares, so a people's country fades out over several regions rather than ending at a line.
+9. A people with less than 8% of a region is not counted there.
+10. Every people lives somewhere. A people that leads in no region is given one of its own, with the regions around it.
+11. A person met in a place is of one of the peoples of the map region it stands in, chosen by their shares.
+12. Beasts and reptiles have no people.
+
 ## 5. Capabilities
 
 A **capability** is something an anatomy can do that its organs alone do not settle.
@@ -166,7 +183,7 @@ The last column gives the full range for a human, from a score of 0 to the sourc
 
 | Derived value | Source | Formula | Human range |
 |---|---|---|---|
-| **Noetic Points** | encephalon (region) | score ÷ 2 + 3 | 3 to 14 |
+| **Noetic Points** | encephalon (region) | score ÷ 2 + 4 | 4 to 15 |
 | **Working Memory** | encephalon (region) | score + 2, between 1 and 25 | 2 to 25 |
 | **Countenance** | visage (region) | score ÷ 5, in dice | 0 to 4 dice |
 | **Health Points** | trunk (region) | score ÷ 3 + 1 (minimum 1) | 1 to 10 |
@@ -356,17 +373,39 @@ Age is measured in days of the world calendar.
 
 ## 9. Creating a protagonist
 
-A protagonist is created by spending a budget of points on the organ parts of the human body.
+A protagonist is created by choosing one of the world's peoples (§4), then spending that people's five pools of points on the organ parts of the human body.
 
 **Rules**
 
-1. Every organ part starts at 1.
-2. The budget is **25 points**. Each point raises one organ part by 1.
-3. No part can be raised past its maximum.
-4. The 28 parts have 65 points of room above 1 between them, so the budget buys less than half of the possible maximum. Creating a protagonist is a choice of what to give up.
-5. When creation ends, the memory is built with the sizes the final scores give (see [Chapter II](02-memory.md)). Later changes do not rebuild it.
-6. When creation ends, the humor queues are filled by production from the final scores of the four sanguific organs, with no black bile. Then a share of the places equal to Youthfulness is replaced with the humor of youth (see [Chapter III](03-humors.md)).
-7. A protagonist starts with exactly one modus mentis, childhood recollection, at level 1. Everything else is learned in play.
+1. A protagonist belongs to one people, chosen from those of its world before the body is made.
+2. A part's score is the number of points spent on it. Every point comes out of a pool, the first one included.
+3. Each region of the body has its own pool, set by the people. Each point raises one organ part of that region by 1.
+4. A pool's points can only be spent in its own region. A region whose pool is empty cannot be raised, whatever the other pools hold.
+5. A part can be lowered to 0. This adds 1 point back to its region's pool.
+6. No part can be raised past its maximum.
+7. The five pools add up to **50 points**.
+8. Each pool holds at least 1 point, and at most 1 point less than raising every part of its region to its maximum (see the table).
+9. On average each region gets the same share of its room, a little over half: about 12 points for the encephalon, 12 for the visage, 15 for the trunk and 6 for each pair of limbs. A people departs from that average in some regions, and makes up for it in others.
+10. A pool can hold fewer points than its region has parts. Some of those parts then stay at 0.
+11. Every part of the body begins at 0, and every pool begins whole: all 50 points are placed during creation.
+12. The 28 parts have 93 points of room between them, so the pools buy 50 of the 93. Creating a protagonist is a choice of what to give up.
+13. A people is strong in one region only by being weak in another, since the total is always 50.
+14. The genitories set the sex: male above 0, female at 0 (Gender, §6).
+15. The name and the face are drawn at random for the people and the sex, and can be drawn again. Neither changes any value.
+16. When creation ends, the memory is built with the sizes the final scores give (see [Chapter II](02-memory.md)). Later changes do not rebuild it.
+17. When creation ends, the humor queues are filled by production from the final scores of the four sanguific organs, with no black bile. Then a share of the places equal to Youthfulness is replaced with the humor of youth (see [Chapter III](03-humors.md)).
+18. A protagonist starts with exactly one modus mentis, childhood recollection, at level 1. Everything else is learned in play.
+
+| Region | Organ parts | Room (every part at its maximum) | Smallest pool | Largest pool |
+|---|---|---|---|---|
+| Encephalon | 5 | 23 | 1 | 22 |
+| Visage | 7 | 22 | 1 | 21 |
+| Trunk | 8 | 28 | 1 | 27 |
+| Upper limbs | 4 | 10 | 1 | 9 |
+| Lower limbs | 4 | 10 | 1 | 9 |
+| **All** | 28 | 93 | | |
+
+**Example.** A people's pools are 3 · 16 · 18 · 8 · 5 (encephalon, visage, trunk, upper limbs, lower limbs). Its trunk pool gives all 8 trunk parts 1 point, raises the heart and the viscera from 1 to 5 each, and still has 2 points left. Its encephalon pool cannot give its 5 parts 1 point each: at most 3 of them can be raised above 0.
 
 ## Terms
 
@@ -383,6 +422,8 @@ A protagonist is created by spending a budget of points on the organ parts of th
 | Worst value | What a derived value falls to when its source is missing or switched off |
 | Anatomy | The layout of a body: human, bestial or reptilian |
 | Species | A kind of creature: one anatomy plus its own maximums |
+| People | One of a world's human groups: a name, a look and five pools of creation points |
+| Pool | The points a people gives one region of the body at creation |
 | Capability | Speech, handcraft or abstraction: what an anatomy can do beyond its organs |
 | Modus mentis (plural modi mentis) | A learned ability held in memory; see [Chapter II](02-memory.md) |
 | Discipline | The body panel's word for an organ's modi mentis |

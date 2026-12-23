@@ -30,6 +30,9 @@ expect-state where confronted=Enemy:wolf exit=RUNAWAY
 # beats), and the music is asked for the place's standoff.
 expect ╔═
 expect ╚
+# The frame runs round the symbols standing on it, and the wolf's beats with it: it used to be
+# painted over by the frame, so what caused the confrontation could not be seen at all.
+expect ☹
 expect-state music confronted=yes
 expect-no-state trees wolf
 inspect symbols
@@ -46,22 +49,21 @@ expect-state where area=Test Den
 
 # Something other than the wolf is looked at, and thought about: a discreet means is held, so the
 # acts it affords are still offered.
-click observe "Test Wood"
-choose childhood_memory
+click observe "Test Wood" with childhood_memory
 advance 12 180
 expect-state trees element "the way to Test Wood" kind=way
 expect-state symbols click think the way to Test Wood
 expect-no-state symbols click think the way to Test Wood (disabled)
 
 # The wolf, now: a look first, then the thought.
-click observe hostile
-choose childhood_memory
+click observe hostile with childhood_memory
 advance 12 180
 expect-state trees wolf
 strategy succeed
 goal appease
-click think "wolf"
-choose ripelore
+click think "wolf" with ripelore
+advance 12 180
+click means
 advance 12 180
 expect-state trees act state=waiting verb=appease
 quit

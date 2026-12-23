@@ -4,9 +4,6 @@ using Cathedral.Game.Scene;
 
 namespace Cathedral.Game.Narrative.Tree;
 
-/// <summary>What a mind is asked to do from the popup: the offices a refusal is remembered by.</summary>
-public enum MindOffice { Observe, Think, Reconsider, Speak }
-
 /// <summary>
 /// What one party member carries through a visit: where they stand, the noetic points they have
 /// left, and their thought trees. Everything here is private to the member — a companion's trees are
@@ -31,8 +28,7 @@ public sealed class MemberMind
 
     /// <summary>
     /// The areas whose whole tree the player has folded away: only the tree's root symbol is drawn
-    /// under those cards. The screen's and not the game's, like an element's own
-    /// <see cref="ThoughtNode.Folded"/>: nothing under it is lost or changed.
+    /// under those cards. The screen's and not the game's: nothing under it is lost or changed.
     /// </summary>
     public HashSet<System.Guid> FoldedAreas { get; } = new();
 
@@ -58,13 +54,20 @@ public sealed class MemberMind
     /// <summary>What this member's acts waiting on the trees already cover, and what its minds refused.</summary>
     public ActionProposalLedger Proposals { get; } = new();
 
-    // A thing is declined once: asked about it again, whichever mind is asked must attend (the
-    // player insisting). The mind that declined is not asked again at all (_refused).
-    private readonly HashSet<object> _declined = new();
+    /// <summary>
+    /// What a mind refused to look at, with the mind that refused: its symbol stays where it
+    /// stands, spent, and is not asked again while the place is not left. Keyed by the element —
+    /// or, for a way, by the key of its line, since a way is one way from either end.
+    /// </summary>
+    public Dictionary<object, ModusMentis> RefusedLooks { get; } = new(ReferenceOrValue.Instance);
 
-    // The minds that refused a thing asked of them, by what was asked: they are greyed in the
-    // popup the next time the same is asked about the same thing.
-    private readonly HashSet<(ModusMentis Mind, MindOffice Office, object About)> _refused = new();
+    /// <summary>Elements by identity, a way's key by its text.</summary>
+    private sealed class ReferenceOrValue : IEqualityComparer<object>
+    {
+        public static readonly ReferenceOrValue Instance = new();
+        public new bool Equals(object? a, object? b) => a is string x && b is string y ? x == y : ReferenceEquals(a, b);
+        public int GetHashCode(object o) => o is string s ? s.GetHashCode() : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(o);
+    }
 
     public MemberMind(PartyMember member, PoV pov)
     {
@@ -73,37 +76,11 @@ public sealed class MemberMind
         Noetic = member.MaxNoeticPoints;
     }
 
-    /// <summary>Whether a mind has already declined <paramref name="about"/> (an element, a way, or a kind in an area).</summary>
-    public bool HasDeclined(object about) => _declined.Contains(about);
-
-    public void Decline(object about) => _declined.Add(about);
-
     /// <summary>
-    /// <paramref name="mind"/> refused <paramref name="office"/> about <paramref name="about"/>: a
-    /// decline, a will with no way through it, a faculty the body can no longer carry. Asking the
-    /// same mind the same thing again would spend a point to hear it twice.
+    /// The pool comes back full: one of the member's acts succeeded, or they are back from a fight,
+    /// a conversation or a menu. What was refused stays refused — a refusal lasts the visit.
     /// </summary>
-    public void Refuse(ModusMentis mind, MindOffice office, object about) => _refused.Add((mind, office, about));
-
-    public bool HasRefused(ModusMentis mind, MindOffice office, object about) => _refused.Contains((mind, office, about));
-
-    /// <summary>
-    /// The world changed: a will's refusal was its course through the place as it stood, and is asked
-    /// again. Any other mind's stands until the pool refills.
-    /// </summary>
-    public void ForgetWillRefusals() => _refused.RemoveWhere(r => r.Mind.IsWill);
-
-    /// <summary>
-    /// The pool back to its full, and with it everything a mind refused or declined: the member
-    /// starts over with every mind willing to be asked. Acts still waiting on the trees stay proposed.
-    /// </summary>
-    public void Refill()
-    {
-        Noetic = Member.MaxNoeticPoints;
-        _declined.Clear();
-        _refused.Clear();
-        Proposals.ForgetRefusals();
-    }
+    public void Refill() => Noetic = Member.MaxNoeticPoints;
 
     /// <summary>Every element node of this member's trees, containers before their contents.</summary>
     public IEnumerable<ThoughtNode> ElementNodes

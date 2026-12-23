@@ -5,6 +5,7 @@ using Cathedral.Game.Npc;
 using Cathedral.Game.Narrative;
 
 namespace Cathedral.Game.Dialogue.Tree.Trees;
+using static Cathedral.Game.Narrative.Fit.Aspect;
 
 /// <summary>
 /// "Wake" — the only conversation a sleeping person will have, and the only way to open any other.
@@ -75,7 +76,7 @@ public class WakeUpTree : DialogueTree
                 "All right. All right. You could have knocked.",
                 "I tell them it is all right, and that they could have knocked.",
                 "Get back. Get back from me.",
-                "I tell them to get back from me.")),
+                "I tell them to get back from me.")).As((Candor, 3), (Sight, 2), (Body, 1)),
 
         new PlayerOption($"{prefix}_stay_still", "stay exactly where I am and keep talking",
             "I will not come closer. Only listen.",
@@ -84,7 +85,7 @@ public class WakeUpTree : DialogueTree
                 "Say it then. Quickly.",
                 "I tell them to say it, and to be quick.",
                 "You are in my house and you will not move? Get out.",
-                "I tell them they are in my house and order them out.")));
+                "I tell them they are in my house and order them out.")).As((Plea, 3), (Stillness, 2), (Sound, 1)));
 
     // ── Branch: apologise first ───────────────────────────────────────────────
 
@@ -101,7 +102,7 @@ public class WakeUpTree : DialogueTree
                 "A moment. Then you go.",
                 "I give them a moment, and tell them to go after it.",
                 "You will go now, or I will make you.",
-                "I tell them to go now or be made to.")),
+                "I tell them to go now or be made to.")).As((Plea, 3), (Stillness, 1), (Passage, 1)),
 
         new PlayerOption($"{prefix}_explain_urgency", "tell them it could not wait until morning",
             "It could not wait for morning. It would not have kept.",
@@ -110,7 +111,7 @@ public class WakeUpTree : DialogueTree
                 "Then it had better be worth the waking. Speak.",
                 "I tell them it had better be worth the waking, and to speak.",
                 "Nothing keeps me from my bed. Nothing you have.",
-                "I tell them nothing they have is worth my bed.")));
+                "I tell them nothing they have is worth my bed.")).As((Candor, 3), (Dark, 2)));
 
     // ── Entry ─────────────────────────────────────────────────────────────────
 
@@ -123,22 +124,22 @@ public class WakeUpTree : DialogueTree
         new PlayerOption("speak_softly", "speak softly and keep still",
             "It is only me. Be easy.",
             "I speak softly and tell them to be easy.",
-            Named("soft")),
+            Named("soft")).As((Comfort, 3), (Sound, 2), (Stillness, 1)),
 
         new PlayerOption("give_name", "give my name straight away",
             "My name is {you:name}. I am not here to harm you.",
             "I give them my name and tell them I am not here to harm them.",
-            Named("name")),
+            Named("name")).As((Candor, 3), (Folk, 1), (Danger, 1)),
 
         new PlayerOption("apologise", "apologise for the hour",
             "Forgive the hour. I would not have come otherwise.",
             "I apologise for the hour and say I would not have come otherwise.",
-            Apology("sorry")),
+            Apology("sorry")).As((Plea, 3), (Dark, 2)),
 
         new PlayerOption("shake_awake", "shake them properly awake",
             "Up. Wake up.",
             "I tell them to wake up.",
-            Apology("shake")));
+            Apology("shake")).As((Threat, 3), (Body, 2)));
 
     public override NpcLineNode EntryNode => Stirring;
 

@@ -11,13 +11,12 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 public class SandCastlesModusMentis : ModusMentis
 {
     public override string ModusMentisId    => "sand_castles";
-    public override string DisplayName      => "Castles in the Sand";
+    public override string DisplayName      => "Sandcastle Building";
     public override IReadOnlyList<Sanitizer.Register> Registers => new[] { Sanitizer.Register.Childish };
     public override string MenuDescription =>
         "Sees castles in heaps: the tower a mound of wet sand could be, the wall in a bank, the moat a ditch would make, and builds them. Inclines toward making something out of what lies to hand, for the pleasure of the making.";
     public override string SkillMeans       => "building a castle of wet sand with towers and a moat";
     public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
-    public override DoubtLevel? Doubt => DoubtLevel.Low;
     public override string[] Organs        => new[] { "hands", "pineal_gland" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Semantic;
 
@@ -30,7 +29,7 @@ public class SandCastlesModusMentis : ModusMentis
     public override string StyleInstruction =>
         "Absorbed and fanciful - see in whatever is in front of you the grand thing it could be built into.";
 
-    public override string PersonaPrompt => @"You are the inner voice of CASTLES IN THE SAND, the builder's fancy that never needed stone.
+    public override string PersonaPrompt => @"You are the inner voice of SANDCASTLE BUILDING, the builder's fancy that never needed stone.
 
 Give you wet sand and an afternoon and there will be a keep with four towers, a curtain wall, a gatehouse with a stick for a portcullis and a moat dug down to where the water seeps in. It will not last the tide. That was never the point. The point is the hour spent with the whole of your attention on a wall's batter and a tower's crown.
 

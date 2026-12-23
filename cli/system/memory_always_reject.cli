@@ -25,11 +25,11 @@ goal examine
 advance 12 180
 expect-no-state skills skill gut_feeling
 
-click observe "Test Giant Tree"
-choose childhood_memory
+click observe "Test Giant Tree" with childhood_memory
 advance 12 180
-click think "Test Giant Tree"
-choose ripelore
+click think "Test Giant Tree" with ripelore
+advance 12 180
+click means
 advance 12 180
 click act 0
 advance 12 180
@@ -53,8 +53,9 @@ advance 12 180
 regions
 
 # The same act again teaches nothing: no chip is shown, and gut_feeling stays unlearned.
-click think "Test Giant Tree"
-choose ripelore
+click think "Test Giant Tree" with ripelore
+advance 12 180
+click means
 advance 12 180
 click act 0
 advance 12 180

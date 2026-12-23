@@ -340,13 +340,9 @@ public abstract class Verb
     /// <para>The question is mechanical rather than aesthetic: a combined item joins the die chain as
     /// its leaf, so the test is "can holding a thing change how well this goes?". Where the answer is
     /// structurally no — speech, the senses, thought, waiting, walking on the flat — the verb is
-    /// <see cref="Scene.Verbs.ToolUsage.Excluded"/> and any combination attempted against it fails
-    /// without troubling the critic.</para>
+    /// <see cref="Scene.Verbs.ToolUsage.Excluded"/> and no implement is offered beside it.</para>
     ///
-    /// <para>Excluded is <b>not</b> the same as unofferable. The "Use Tool" row is greyed only when
-    /// nothing combinable is carried at all, so the attempt is always available and always costs a
-    /// noetic point when it fails. Choosing sensibly is the player's part of the bargain — and an
-    /// implement may carry an exception for a particular excluded verb (see
+    /// <para>An implement may carry an exception for a particular excluded verb (see
     /// <c>Item.MadeForVerbIds</c>), which is what lets a glass be raised to the eye.</para>
     /// </summary>
     public virtual ToolUsage ToolUse => ToolUsage.Optional;
@@ -357,9 +353,9 @@ public abstract class Verb
     /// <c>--verb-audit</c> fails a Required verb that names none.
     ///
     /// <para>A Required verb is <b>impossible without a combined item</b> — you cannot mine a seam by
-    /// hand — and an item that is not one of these is put to the item-use critic, which decides
-    /// whether it could stand in. Listing several ids means any of them serves outright (a rod or a
-    /// net will both catch fish). An item named here needs no critic call at all: it is the tool.</para>
+    /// hand — and an item that is not one of these is scored by the fit (<c>ToolFit</c>), which
+    /// decides how well it could stand in. Listing several ids means any of them serves outright (a
+    /// rod or a net will both catch fish). An item named here is not scored at all: it is the tool.</para>
     ///
     /// <para>Ids are matched against <c>ItemRegistry</c>; <c>--verb-audit</c> resolves every one, since
     /// a typo here makes the verb permanently impossible rather than merely wrong.</para>
@@ -378,9 +374,8 @@ public abstract class Verb
     /// <summary>
     /// Whether this verb is struck with a <b>fighting medium</b> — an organ or a weapon — rather than
     /// worked at with an implement. Only <c>attack</c> is, and what it changes is the whole tool
-    /// question: for such a verb a weapon is accepted without a critic call (a sword is what one
-    /// attacks with; asking an LLM to confirm it is a request spent to be told the obvious) and
-    /// anything that is not a weapon is refused without one either, however clever the case for it.
+    /// question: for such a verb a weapon is accepted without being scored (a sword is what one
+    /// attacks with) and anything that is not a weapon is not offered, however clever the case for it.
     ///
     /// <para>Declared here rather than tested by <see cref="VerbId"/> in each place that cares,
     /// because three layers read it: <c>ToolCombinationRules.Resolve</c> for the two gates above,

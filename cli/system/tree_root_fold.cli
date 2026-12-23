@@ -26,14 +26,13 @@ expect-no-state symbols click root
 # Two things of the yard are looked at, and one is thought into an act.
 strategy succeed
 goal examine
-click observe thing
-choose childhood_memory
+click observe thing with childhood_memory
 advance 12 180
-click observe thing
-choose childhood_memory
+click observe "Test Rack" with childhood_memory
 advance 12 180
-click think last
-choose ripelore
+click think "Test Rack" with ripelore
+advance 12 180
+click means
 advance 12 180
 expect-state symbols click root "Test Yard"
 expect-no-state symbols click root "Test Yard" (folded)
@@ -43,7 +42,7 @@ expect-state symbols click act 0
 point root "Test Yard"
 wait
 expect-state pointer-label ground=yellow
-expect-state pointer-label all I made of the test yard · fold
+expect-state pointer-label text=fold all
 
 # Folded: the elements, their marks and the waiting act are put away, and still there.
 click root "Test Yard"
@@ -56,7 +55,7 @@ expect-state trees act state=waiting
 click act 0
 point root "Test Yard"
 wait
-expect-state pointer-label · unfold
+expect-state pointer-label text=unfold all
 
 # What is not yet observed is not part of the tree: the card's own symbols still answer.
 expect-state symbols click observe thing in "Test Yard"

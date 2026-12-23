@@ -29,7 +29,7 @@ set -uo pipefail
 cd "$(dirname "$0")"
 
 # Slowest first, so the verb audit is not the last thing still running.
-AUDITS=(verb will will-lesson building biome crime mm play dialogue npc item outcome save world-variant history demo forbidden-words craft)
+AUDITS=(portrait-art verb fit will will-lesson building biome area-art mind-art crime mm play dialogue npc item outcome save world-variant history demo forbidden-words craft voice)
 # Overridable from the environment for slow machines (Mesa's software GL under Xvfb, a CI runner):
 # `CLI_TIMEOUT=400 ./run_tests.sh cli`. The default is what a developer's machine needs.
 CLI_TIMEOUT="${CLI_TIMEOUT:-200}"
@@ -193,6 +193,12 @@ run_script() { # script, flags
     # gets into a location with `travel here`, and the spawn vertex is the only one it can name
     # without knowing what the seed generated. No script is testing that refusal.
     #
+    # --organs all=1 comes BEFORE the script's own flags, which go over it (a second --organs is
+    # applied after the first). It is the body every script stands on: every organ at 1. The
+    # creation screen opens on the people's pools, every point counted from 0, and a region whose
+    # pool is short of its organs opens at 0 — seed 42's protagonist opens with both limbs at 0 —
+    # so a script that accepts the screen as it opens would stand on whatever its people was dealt.
+    #
     # --log-file gives the run a log of its own: log.txt is opened for exclusive writing, so with
     # several instances at once all but one would run unlogged — and the developer's own log.txt
     # would be overwritten by whichever test happened to start first.
@@ -200,7 +206,7 @@ run_script() { # script, flags
     # The game is run directly, not through `dotnet run`: that re-evaluated the project on every
     # launch, and it put a wrapper between `timeout` and the game, so a timed-out script left its
     # Cathedral.exe running.
-    timeout -k 10 $((CLI_TIMEOUT + 60)) "$GAME" "${argv[@]}" --silent --hidden --allow-reentry \
+    timeout -k 10 $((CLI_TIMEOUT + 60)) "$GAME" --organs all=1 "${argv[@]}" --silent --hidden --allow-reentry \
         --log-file "$LOG_DIR/game/$name.txt" \
         ${CLI_EXTRA[@]+"${CLI_EXTRA[@]}"} --cli-timeout "$CLI_TIMEOUT" --cli-script "$s" > "$log" 2>&1
     local code=$?

@@ -36,7 +36,18 @@ public class BodyArtViewer
     private const int HealBarWidth = 10;
 
     // ── Creation point budget ─────────────────────────────────────
-    public const int PointBudget = 25;
+    /// <summary>
+    /// The one budget of a protagonist of no people (no world published): the whole body's, counted
+    /// from 0 as a people's pools are (<see cref="Peoples.TotalPoints"/>).
+    /// </summary>
+    public static int PointBudget => Peoples.TotalPoints;
+
+    /// <summary>
+    /// The pools the creation screen spends, one per region of the body (<see cref="People.Pools"/>):
+    /// every point of every organ there comes out of that region's pool, the first one too, and a point
+    /// lowered goes back to it. Null: one budget for the whole body (<see cref="PointBudget"/>).
+    /// </summary>
+    public IReadOnlyList<int>? RegionPools { get; set; }
 
     // ── Configuration ────────────────────────────────────────────
     /// <summary>Horizontal offset for the body art (default 0, increase to shift art right).</summary>
@@ -53,6 +64,13 @@ public class BodyArtViewer
 
     /// <summary>When true, the age / remaining-lifetime readout is rendered (body submenu only).</summary>
     public bool ShowAge { get; set; } = false;
+
+    /// <summary>
+    /// When true, the blood is drawn over the art: a vessel network grown from the art at run time
+    /// and the blood moving in it, in the half cells over the art (<see cref="BodyVessels"/>).
+    /// Decoration only; call <see cref="AnimateVessels"/> every frame to keep it moving.
+    /// </summary>
+    public bool ShowVessels { get; set; } = false;
 
     /// <summary>When true, ◄/► arrows are rendered next to each score for editing.</summary>
     public bool ShowScoreEditControls { get; set; } = false;
@@ -464,6 +482,11 @@ public class BodyArtViewer
             }
         }
 
+        // The blood, over the art as it now stands. Whatever is drawn on a cell after this (the
+        // hover box, a wound, the HP bar, the arrows) takes its mark away and hides it there.
+        _vesselBrightness = brightness;
+        if (ShowVessels) PaintVessels(mark: true);
+
         // Draw body part bounding box if hovering
         if (hoveredBounds != null && _hoveredBodyPartId != null)
         {
@@ -532,6 +555,82 @@ public class BodyArtViewer
 
         // Connector arrows
         RenderArrows();
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // The blood
+    // ═══════════════════════════════════════════════════════════════
+
+    private static readonly Stopwatch VesselClock = Stopwatch.StartNew();
+    private double _lastVesselPaint = double.NegativeInfinity;
+    private float _vesselBrightness = 1f;
+    private long _lastBeat = -1;
+    private bool _beatDue;
+
+    /// <summary>
+    /// Whether the heart drawn has begun a beat since the last ask, once: the caller plays the
+    /// heartbeat (<c>SoundEffectType.Heartbeat</c>). Only while the blood is shown and moving.
+    /// </summary>
+    public bool TakeHeartbeat()
+    {
+        bool due = _beatDue && ShowVessels;
+        _beatDue = false;
+        return due;
+    }
+    private const double VesselFrame = 1.0 / 30.0;
+
+    /// <summary>The art's network, grown from the subject's heart (found by type) on first ask.</summary>
+    private BodyVessels Vessels()
+    {
+        var heart = new List<(int x, int y)>();
+        foreach (var bp in _protagonist.BodyParts)
+            foreach (var organ in bp.Organs)
+                if (organ is HeartOrgan)
+                    foreach (var part in organ.Parts)
+                        if (_organPartNameToChar.TryGetValue(part.Id, out char c))
+                            heart.AddRange(_artData.GetOrganPartCells(c));
+        return BodyVessels.For(_artData, heart);
+    }
+
+    /// <summary>
+    /// Draws the blood. With <paramref name="mark"/> the art cells it runs over are marked first,
+    /// each only while it still holds the art's own glyph on the plain ground (not lit by the
+    /// hover), so a highlight or anything drawn there is never covered.
+    /// </summary>
+    private void PaintVessels(bool mark)
+    {
+        var vessels = Vessels();
+        if (mark)
+        {
+            foreach (var (ax, ay) in vessels.Cells)
+            {
+                int tx = ArtOffsetX + ax, ty = ArtOffsetY + ay;
+                if (tx < 0 || ty < 0 || tx >= PanelX - 1 || ty >= _terminal.Height) continue;
+                var cell = _terminal.View[tx, ty];
+                if (cell.Character == _artData.ArtGrid[ax, ay] && cell.BackgroundColor == Config.Colors.Black)
+                    _terminal.MarkFineOver(tx, ty);
+            }
+        }
+        _lastVesselPaint = VesselClock.Elapsed.TotalSeconds;
+        long beat = (long)Math.Floor(_lastVesselPaint / BodyVessels.BeatSeconds);
+        if (beat != _lastBeat)
+        {
+            if (_lastBeat >= 0) _beatDue = true;   // not on the first paint: a beat is not an opening sound
+            _lastBeat = beat;
+        }
+        vessels.Paint(_terminal, ArtOffsetX, ArtOffsetY, _lastVesselPaint, _vesselBrightness,
+            (ax, ay) => _terminal.IsFineOver(ArtOffsetX + ax, ArtOffsetY + ay));
+    }
+
+    /// <summary>
+    /// Moves the blood on, at most thirty times a second, over the cells still marked since the
+    /// last <see cref="RenderBodyArt"/>. Writes only the half cells, never the art. Call every frame.
+    /// </summary>
+    public void AnimateVessels()
+    {
+        if (!ShowVessels) return;
+        if (VesselClock.Elapsed.TotalSeconds - _lastVesselPaint < VesselFrame) return;
+        PaintVessels(mark: false);
     }
 
     /// <summary>
@@ -864,7 +963,12 @@ public class BodyArtViewer
             }
 
             string header = $"▸ {bp.DisplayName.ToUpper()}";
-            string scoreStr = $"[{bp.Score}]";
+            // At creation a region's header says what its pool has left: what a click there may spend.
+            string scoreStr = ShowScoreEditControls && RegionPools != null && Peoples.RegionIndex(bp) >= 0
+                ? $"{GetRemainingPoints(bp)}/{RegionPools[Peoples.RegionIndex(bp)]} pts"
+                : $"[{bp.Score}]";
+            if (ShowScoreEditControls && RegionPools != null && Peoples.RegionIndex(bp) >= 0 && !isHoveredBP)
+                headerScoreColor = GetRemainingPoints(bp) > 0 ? Config.Colors.BrightYellow : Config.Colors.DarkGray35;
             _terminal.Text(PanelContentX, row, header, headerColor, headerBg);
             _terminal.Text(PanelContentX + PanelContentW - scoreStr.Length, row, scoreStr,
                 headerScoreColor, headerBg);
@@ -1519,7 +1623,7 @@ public class BodyArtViewer
             .FirstOrDefault(p => p.Id == organPartName);
 
         if (organPart == null) return;
-        if (delta > 0 && GetRemainingPoints() <= 0) return;
+        if (delta > 0 && RemainingFor(organPart) <= 0) return;
         organPart.Score = Math.Clamp(organPart.Score + delta, 0, organPart.MaxScore);
     }
 
@@ -1536,8 +1640,23 @@ public class BodyArtViewer
 
         if (organPart == null) return;
         if (organPart.Score >= organPart.MaxScore) return;  // already at max, do nothing
-        if (GetRemainingPoints() > 0)
+        if (RemainingFor(organPart) > 0)
             organPart.Score++;             // spend one point
+    }
+
+    /// <summary>
+    /// Deals every point still left, one at a time, each to an organ part drawn uniformly among those
+    /// below their full score whose pool has a point left. Points already placed stay where they are.
+    /// </summary>
+    public void FillRandomly(Random rng)
+    {
+        var parts = _protagonist.BodyParts.SelectMany(bp => bp.Organs).SelectMany(o => o.Parts).ToList();
+        while (true)
+        {
+            var open = parts.Where(p => p.Score < p.MaxScore && RemainingFor(p) > 0).ToList();
+            if (open.Count == 0) return;
+            open[rng.Next(open.Count)].Score++;
+        }
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -1554,15 +1673,29 @@ public class BodyArtViewer
     }
 
     /// <summary>
-    /// Points remaining in the creation budget (each organ starts at 1; budget covers extras).
+    /// Points remaining in the creation budget, every point of every organ counted from 0: with region
+    /// pools, what every region has left together.
     /// </summary>
     public int GetRemainingPoints()
     {
-        int organCount = _protagonist.BodyParts
-            .SelectMany(bp => bp.Organs)
-            .SelectMany(o => o.Parts)
-            .Count();
-        return PointBudget - (GetTotalScore() - organCount);
+        if (RegionPools != null)
+            return _protagonist.BodyParts.Where(bp => Peoples.RegionIndex(bp) >= 0).Sum(GetRemainingPoints);
+        return PointBudget - GetTotalScore();
+    }
+
+    /// <summary>What region <paramref name="bp"/>'s pool has left: its pool less what its organs hold.</summary>
+    public int GetRemainingPoints(BodyPart bp)
+    {
+        int r = Peoples.RegionIndex(bp);
+        if (RegionPools == null || r < 0) return GetRemainingPoints();
+        return RegionPools[r] - bp.Organs.SelectMany(o => o.Parts).Sum(p => p.Score);
+    }
+
+    // What the pool a raise of this part would come out of has left.
+    private int RemainingFor(OrganPart part)
+    {
+        var bp = _protagonist.BodyParts.FirstOrDefault(b => b.Organs.Any(o => o.Parts.Contains(part)));
+        return bp != null ? GetRemainingPoints(bp) : GetRemainingPoints();
     }
 
     /// <summary>Finds organ part info by its string id.</summary>

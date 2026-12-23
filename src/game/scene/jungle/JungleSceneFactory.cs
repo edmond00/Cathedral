@@ -25,6 +25,8 @@ public class JungleSceneFactory : WildSceneFactory
 {
     public JungleSceneFactory(string? sessionPath = null) : base(sessionPath) { }
 
+    public override Cathedral.Game.AreaArt.Cover Cover => Cathedral.Game.AreaArt.Cover.Jungle;
+
     private enum Identity { Lowland, Swamp, Ruined }
 
     private Identity _identity;

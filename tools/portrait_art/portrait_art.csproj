@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The gallery and timing harness for the portraits. The kit lives in the game (src/game/art/portrait)
+       and paints with the area pictures' canvas and converter (src/game/art/area); this tool compiles both. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Optimize>true</Optimize>
+    <RootNamespace>PortraitArtTool</RootNamespace>
+    <NoWarn>CS0219;CS0168;CS0414</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/game/art/area/**/*.cs" />
+    <Compile Include="../../src/game/art/portrait/**/*.cs" />
+  </ItemGroup>
+</Project>

@@ -15,10 +15,11 @@ wait mode LocationInteraction 60
 expect-state where "period=Night"
 expect-state music festivity=0.00 night=yes
 
-# The pause menu gives the night back, not the day.
+# The pause menu keeps the night playing, lowered, and gives it back, not the day.
 pause
 wait mode MainMenu 20
-expect-state music night=no
+expect-state music night=yes
+expect-state music menu-duck=yes
 click menu Continue
 wait mode LocationInteraction 30
 expect-state music night=yes
@@ -26,11 +27,11 @@ expect-state music night=yes
 strategy succeed
 goal sit_and_wait
 advance 12 180
-click observe "Test Bench"
-choose childhood_memory
+click observe "Test Bench" with childhood_memory
 advance 12 180
-click think "Test Bench"
-choose ripelore
+click think "Test Bench" with ripelore
+advance 12 180
+click means
 advance 12 180
 click act 0
 # sit_and_wait is difficulty 0: no dice box, the time box asks at once. `wait`, not `advance`,

@@ -18,9 +18,13 @@ namespace Cathedral.Game.Narrative.Routines;
 /// <item><b>Gather</b> — a successful gather, dig, mine, fish or cut-wood, on its source.</item>
 /// <item><b>Buy / Sell</b> — a merchant agreeing to trade.</item>
 /// <item><b>Work</b> — a master agreeing to take the player on.</item>
-/// <item><b>Go to</b> — walking into an area other than the one the session opened in (each one,
-/// at the hour of arrival), and the area the location is left from.</item>
+/// <item><b>Craft</b> — a USE won at a station the player may use.</item>
 /// </list>
+///
+/// <para>Walking somewhere teaches nothing: a walk by known ways is free on the map, and the hours
+/// once stood through in an area are a click away on its card. The recorder notes one more thing for
+/// every routine, though: where the protagonist stood when the hour turned to the routine's
+/// (<see cref="OnHourTurned"/>), which is where a routine played from another hour waits.</para>
 ///
 /// <para><b>One rule decides whether anything is learned: <see cref="IsRecordable"/>.</b> Nothing is
 /// learned where the player has no business standing — a private area — because a routine there
@@ -35,14 +39,26 @@ public class RoutineRecorder
     private readonly Protagonist _protagonist;
     private readonly int _locationId;
     private readonly string _locationName;
-    private readonly Area? _openedAt;
 
-    public RoutineRecorder(Protagonist protagonist, int locationId, string locationName, Area? openedAt)
+    /// <summary>Where the protagonist stood when the hour last turned this visit, and to what; null before it ever did.</summary>
+    private Area? _hourTurnedIn;
+    private TimePeriod _hourTurnedTo;
+
+    public RoutineRecorder(Protagonist protagonist, int locationId, string locationName)
     {
         _protagonist  = protagonist;
         _locationId   = locationId;
         _locationName = locationName;
-        _openedAt     = openedAt;
+    }
+
+    /// <summary>
+    /// The hour has turned, the protagonist standing at <paramref name="pov"/>: a routine learned at
+    /// this hour was waited for there.
+    /// </summary>
+    public void OnHourTurned(PoV pov)
+    {
+        _hourTurnedIn = pov.Where;
+        _hourTurnedTo = pov.When;
     }
 
     /// <summary>
@@ -129,15 +145,19 @@ public class RoutineRecorder
     /// <summary>A merchant agreed to trade.</summary>
     public void OnTrade(PoV pov, NpcEntity npc, TradeMode mode)
     {
-        // BuyCatalog is what the NPC sells — what the player BUYS — as in TradeMenuRenderer. This was
-        // the other way round, so a buy routine listed what the merchant would buy.
-        var catalog = mode == TradeMode.Buy ? npc.BuyCatalog : npc.SellCatalog;
         var routine = Person(new TradeRoutine { Mode = mode }, npc,
             mode == TradeMode.Sell ? $"Sell to {npc.DisplayName}" : $"Buy from {npc.DisplayName}");
-        if (catalog != null)
+        // BuyCatalog is what the NPC sells — what the player BUYS — as in TradeMenuRenderer. Selling to
+        // them there is no catalogue: they buy by material, whatever the player happens to carry.
+        if (mode == TradeMode.Buy && npc.BuyCatalog is { } catalog)
             routine.Catalogue = catalog.Offers
-                .Select(o => new TradeLine { Name = o.DisplayName, Price = o.UnitPrice, Coin = o.Coin })
+                .Select(o => new TradeLine { Name = o.DisplayName, Price = o.UnitPrice })
                 .ToList();
+        if (mode == TradeMode.Sell && npc.Buying is { } buying)
+        {
+            routine.Materials = buying.Materials.ToList();
+            routine.OwnLine   = buying.OwnLine;
+        }
         Record(routine, pov);
     }
 
@@ -145,31 +165,6 @@ public class RoutineRecorder
     public void OnWork(PoV pov, NpcEntity npc, Job job)
         => Record(Person(new WorkRoutine { JobId = job.Id, JobTitle = job.Title }, npc,
                          $"Work as {job.Title} for {npc.DisplayName}"), pov);
-
-    /// <summary>
-    /// The player has just walked into an area. Every area reached on foot, other than the one the
-    /// session opened in, is a place worth going back to — a walk across the tundra to the thaw lake
-    /// teaches the way to both, not only to the last. Learned at the hour of arrival.
-    /// </summary>
-    public void OnAreaEntered(PoV pov)
-    {
-        if (_openedAt != null && pov.Where.Id == _openedAt.Id) return;
-        if (_wentTo.Add(pov.Where.Id))
-            Record(new GoToRoutine { Name = $"Go to {pov.Where.DisplayName}" }, pov);
-    }
-
-    /// <summary>The areas a go-to has been learned for this session, so each is learned once.</summary>
-    private readonly HashSet<Guid> _wentTo = new();
-
-    /// <summary>
-    /// The session is ending. The area left from is a go-to like any other — and the only one when
-    /// the session reached it some way other than an act of walking.
-    /// </summary>
-    public void FinalizeAtNarrationEnd(PoV? pov)
-    {
-        if (pov == null) return;
-        OnAreaEntered(pov);
-    }
 
     // ── Plumbing ──────────────────────────────────────────────────────────────
 
@@ -206,6 +201,8 @@ public class RoutineRecorder
         routine.LocationName  = _locationName;
         routine.AreaName      = pov.Where.DisplayName;
         routine.Time          = pov.When;
+        // Waited for where the hour turned; at the hour the visit opened at, nowhere.
+        routine.WaitAreaName  = _hourTurnedIn != null && _hourTurnedTo == pov.When ? _hourTurnedIn.DisplayName : "";
         routine.RecordedOnDay = GameClock.Days;
 
         if (_protagonist.RecordRoutine(routine))

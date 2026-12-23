@@ -7,6 +7,7 @@ using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.ModiMentis;
 
 namespace Cathedral.Game.Dialogue.Tree.Trees;
+using static Cathedral.Game.Narrative.Fit.Aspect;
 
 /// <summary>
 /// "Meet Stranger" — available only before any dialogue has occurred (Stranger affinity).
@@ -109,17 +110,17 @@ public class MeetStrangerTree : DialogueTree
                 "I wish them safe travelling.",
                 "You stopped to bother me on your way. Good day.",
                 "I tell them they stopped to bother me on their way.",
-                typeof(CourtesyModusMentis))),
+                typeof(CourtesyModusMentis))).As((Candor, 3), (Passage, 2)),
 
         new PlayerOption("stopping_awhile", "say you mean to stop a while and would like to know the place",
             "Stopping, at least long enough to learn the place.",
             "I tell them I am stopping long enough to learn the place.",
-            WarmStopping()),
+            WarmStopping()).As((Charm, 3), (Folk, 2)),
 
         new PlayerOption("ask_their_day", "ask what has been keeping them busy",
             "What has kept you busy today?",
             "I ask them what has kept them busy today.",
-            WarmTheirDay()));
+            WarmTheirDay()).As((Inquiry, 3), (Craft, 2), (Folk, 1)));
 
     private static NpcLineNode WarmStopping() => new(
         nodeId:          "warm_stopping",
@@ -135,7 +136,7 @@ public class MeetStrangerTree : DialogueTree
                 "I tell them to come back and I will name the others.",
                 "You are sizing the place up already. I will keep my list to myself.",
                 "I tell them they are sizing the place up already.",
-                typeof(StreetwiseModusMentis))),
+                typeof(StreetwiseModusMentis))).As((Inquiry, 3), (Folk, 2)),
 
         new PlayerOption("offer_hands", "offer that you are willing to work while you are here",
             "I can work, if there is work needing doing.",
@@ -145,7 +146,7 @@ public class MeetStrangerTree : DialogueTree
                 "I tell them willing workers are wanted here more than fine names.",
                 "Everyone says that on the first day. I do not believe it yet.",
                 "I tell them everyone says that on the first day.",
-                typeof(HardLaborModusMentis))));
+                typeof(HardLaborModusMentis))).As((Candor, 3), (Might, 2), (Craft, 1)));
 
     private static NpcLineNode WarmTheirDay() => new(
         nodeId:          "warm_their_day",
@@ -161,12 +162,12 @@ public class MeetStrangerTree : DialogueTree
                 "I tell them few people say so, and thank them.",
                 "Do not pity me. I have done it thirty rounds and will do thirty more.",
                 "I tell them not to pity me, since I have done it thirty rounds.",
-                typeof(DiligenceModusMentis))),
+                typeof(DiligenceModusMentis))).As((Comfort, 3), (Might, 2)),
 
         new PlayerOption("ask_about_craft", "ask them to tell you more about their trade",
             "I know little about {npc:craft}. Tell me about it.",
             "I ask them to tell me about {npc:craft}, which I know little about.",
-            WarmAboutCraft()));
+            WarmAboutCraft()).As((Inquiry, 3), (Craft, 2)));
 
     private static NpcLineNode WarmAboutCraft() => new(
         nodeId:          "warm_about_craft",
@@ -182,7 +183,7 @@ public class MeetStrangerTree : DialogueTree
                 "I tell them I learned it badly for rounds until one day it was not badly.",
                 "That is a long story, and I do not know you well enough to tell it.",
                 "I tell them it is a long story and I do not know them well enough to tell it.",
-                typeof(RoteModusMentis))),
+                typeof(RoteModusMentis))).As((Inquiry, 3), (Past, 2), (Craft, 1)),
 
         new PlayerOption("admire_plainly", "say plainly that it is a skill worth having",
             "That is a skill worth having. Few could do it.",
@@ -192,7 +193,7 @@ public class MeetStrangerTree : DialogueTree
                 "I tell them they put that well and I am glad we met.",
                 "Keep it. Praise from a stranger is worth nothing.",
                 "I tell them praise from a stranger is worth nothing.",
-                typeof(JourneymanEyeModusMentis))));
+                typeof(JourneymanEyeModusMentis))).As((Charm, 3), (Craft, 2)));
 
     // ══════════════════════════════════════════════════════════════════════════
     //  B — asked who they are
@@ -207,7 +208,7 @@ public class MeetStrangerTree : DialogueTree
         new PlayerOption("give_name", "give your own name in return",
             "My name is {you:name}.",
             "I tell them my name is {you:name}.",
-            NamesExchanged()),
+            NamesExchanged()).As((Candor, 3), (Folk, 2)),
 
         new PlayerOption("stay_vague", "answer without giving much away",
             "No one important. Someone travelling through.",
@@ -217,7 +218,7 @@ public class MeetStrangerTree : DialogueTree
                 "I tell them half the people here will not give a name either.",
                 "You will not say. Then we have nothing more to discuss.",
                 "I tell them that since they will not say, we have nothing more to discuss.",
-                typeof(MasqueradeModusMentis))));
+                typeof(MasqueradeModusMentis))).As((Secret, 3), (Deceit, 1), (Passage, 1)));
 
     private static NpcLineNode NamesExchanged() => new(
         nodeId:          "names_exchanged",
@@ -233,7 +234,7 @@ public class MeetStrangerTree : DialogueTree
                 "I tell {you:name} I am {npc:job}, and to find me at {npc:workplace} most days.",
                 "You ask a great many questions for someone who arrived an hour ago.",
                 "I tell {you:name} they ask a great many questions for someone who arrived an hour ago.",
-                typeof(BearingModusMentis))),
+                typeof(BearingModusMentis))).As((Inquiry, 3), (Craft, 2)),
 
         new PlayerOption("say_glad", "say you are glad to have met them",
             "I am glad to have met you properly.",
@@ -243,7 +244,7 @@ public class MeetStrangerTree : DialogueTree
                 "I tell {you:name} a new face is an event in a place this small.",
                 "We will see whether either of us stays glad about it.",
                 "I tell {you:name} we will see whether either of us stays glad about it.",
-                typeof(GregariousnessModusMentis))));
+                typeof(GregariousnessModusMentis))).As((Charm, 3), (Folk, 2)));
 
     // ══════════════════════════════════════════════════════════════════════════
     //  C — introduced yourself first
@@ -263,12 +264,12 @@ public class MeetStrangerTree : DialogueTree
                 "I tell {you:name} that knowing when to stop is rare.",
                 "Then keep walking.",
                 "I tell {you:name} to keep walking.",
-                typeof(ComelinessModusMentis))),
+                typeof(ComelinessModusMentis))).As((Charm, 3), (Folk, 2)),
 
         new PlayerOption("ask_how_long", "ask how long they have been here",
             "How long have you done that?",
             "I ask {npc:name} how long they have done that.",
-            IntroHowLong()));
+            IntroHowLong()).As((Inquiry, 3), (Past, 2)));
 
     private static NpcLineNode IntroHowLong() => new(
         nodeId:          "intro_how_long",
@@ -284,7 +285,7 @@ public class MeetStrangerTree : DialogueTree
                 "I tell {you:name} that is a kind way to put it, since most would say stuck.",
                 "Settled is a polite word for it, and I do not care for polite words.",
                 "I tell {you:name} that settled is a polite word for it, and I dislike polite words.",
-                typeof(HomingModusMentis))),
+                typeof(HomingModusMentis))).As((Charm, 3), (Home, 2)),
 
         new PlayerOption("say_envy", "admit you envy having a place of your own",
             "I have never had a place of my own that long. I envy it.",
@@ -294,7 +295,7 @@ public class MeetStrangerTree : DialogueTree
                 "I tell {you:name} not to envy it too much, and to come and talk again.",
                 "Envy it if you like. That does not make us friends.",
                 "I tell {you:name} that envying it does not make us friends.",
-                typeof(VanitasModusMentis))));
+                typeof(VanitasModusMentis))).As((Candor, 3), (Home, 2)));
 
     // ══════════════════════════════════════════════════════════════════════════
     //  D — asked about the place
@@ -314,12 +315,12 @@ public class MeetStrangerTree : DialogueTree
                 "I tell them of my neighbours that {npc:opinion_neighbours}, and that they will get on if they do not give themselves airs.",
                 "You will find out. I will not form your opinion for you.",
                 "I tell them they will find out, and that I will not form their opinion for them.",
-                typeof(GossipModusMentis))),
+                typeof(GossipModusMentis))).As((Inquiry, 3), (Folk, 2)),
 
         new PlayerOption("ask_the_road", "ask about the road and who comes down it",
             "Do many people come down that road?",
             "I ask them whether many people come down that road.",
-            PlaceTheRoad()),
+            PlaceTheRoad()).As((Inquiry, 3), (Passage, 2)),
 
         new PlayerOption("ask_dangers", "ask whether there is anything to watch out for",
             "Is there anything a newcomer should watch out for?",
@@ -329,7 +330,7 @@ public class MeetStrangerTree : DialogueTree
                 "I tell them nothing, so long as they take nothing that is not theirs.",
                 "A newcomer asking what is worth watching. Move along.",
                 "I tell them to move along.",
-                typeof(CautionModusMentis))));
+                typeof(CautionModusMentis))).As((Inquiry, 3), (Danger, 2)));
 
     private static NpcLineNode PlaceTheRoad() => new(
         nodeId:          "place_the_road",
@@ -345,7 +346,7 @@ public class MeetStrangerTree : DialogueTree
                 "I tell them a stranger's word is worth little, but that they gave it plainly.",
                 "Everyone says that.",
                 "I tell them everyone says that.",
-                typeof(PlainDealingModusMentis))),
+                typeof(PlainDealingModusMentis))).As((Candor, 3), (Outcast, 2)),
 
         new PlayerOption("ask_news", "ask what news the road has brought lately",
             "What news have they brought lately?",
@@ -355,7 +356,7 @@ public class MeetStrangerTree : DialogueTree
                 "I tell them it is little and half invented, and invite them to sit with me for the true half.",
                 "I share news with people I know. Come back when you are one.",
                 "I tell them I share news with people I know.",
-                typeof(VagabondageModusMentis))));
+                typeof(VagabondageModusMentis))).As((Inquiry, 3), (Passage, 2), (Folk, 1)));
 
     // ══════════════════════════════════════════════════════════════════════════
     //  E — kept your distance
@@ -375,12 +376,12 @@ public class MeetStrangerTree : DialogueTree
                 "I tell them I am the same, and wish them a safe road.",
                 "I am quick with strangers, and I am done.",
                 "I tell them I am quick with strangers, and that I am done.",
-                typeof(HumilityModusMentis))),
+                typeof(HumilityModusMentis))).As((Plea, 3), (Folk, 2)),
 
         new PlayerOption("state_business", "state your business plainly instead",
             "Then I will be plain. I am new here and taking the measure of the place.",
             "I tell them I am new here and taking the measure of the place.",
-            GuardedBusiness()));
+            GuardedBusiness()).As((Candor, 3), (Sight, 2)));
 
     private static NpcLineNode GuardedBusiness() => new(
         nodeId:          "guarded_business",
@@ -396,7 +397,7 @@ public class MeetStrangerTree : DialogueTree
                 "I tell them to measure it by whether people look them in the eye, and that here they mostly do.",
                 "I am not you, and I will not think for you.",
                 "I tell them I will not think for them.",
-                typeof(PhysiognomyModusMentis))),
+                typeof(PhysiognomyModusMentis))).As((Inquiry, 3), (Folk, 1), (Sight, 1)),
 
         new PlayerOption("leave_it_there", "say you have taken enough of their time",
             "I have taken enough of your day. Thank you for talking.",
@@ -406,7 +407,7 @@ public class MeetStrangerTree : DialogueTree
                 "I tell them that is good manners, and to come by again when I have more time.",
                 "You took too much of it a while ago. Go on.",
                 "I tell them they took too much of it a while ago.",
-                typeof(MisanthropyModusMentis))));
+                typeof(MisanthropyModusMentis))).As((Charm, 3), (Folk, 1)));
 
     // ══════════════════════════════════════════════════════════════════════════
     //  Entry
@@ -421,27 +422,27 @@ public class MeetStrangerTree : DialogueTree
         new PlayerOption("greet_warmly", "greet them warmly",
             "Good day to you.",
             "I greet them warmly in return.",
-            WarmOpening()),
+            WarmOpening()).As((Charm, 3), (Folk, 2)),
 
         new PlayerOption("ask_who", "ask who they are",
             "Who are you?",
             "I ask them who they are.",
-            WhoAreYou()),
+            WhoAreYou()).As((Inquiry, 3), (Folk, 2)),
 
         new PlayerOption("introduce", "introduce yourself first",
             "My name is {you:name}.",
             "I tell them my name is {you:name}.",
-            IntroOpening()),
+            IntroOpening()).As((Candor, 3), (Folk, 2)),
 
         new PlayerOption("ask_place", "ask about this place instead of about them",
             "I am new here. What sort of place is this?",
             "I tell them I am new here, and ask what sort of place this is.",
-            AboutPlace()),
+            AboutPlace()).As((Inquiry, 3), (Passage, 2)),
 
         new PlayerOption("keep_distance", "answer briefly and keep your distance",
             "No, we have not.",
             "I answer briefly that we have not met.",
-            Guarded()));
+            Guarded()).As((Stillness, 3), (Candor, 2)));
 
     public override NpcLineNode EntryNode => Greeting;
 

@@ -24,11 +24,11 @@ expect-state where "trespass=yes confronted=none"
 strategy succeed
 goal sit_and_wait
 advance 12 180
-click observe "Storage"
-choose childhood_memory
+click observe "Storage" with childhood_memory
 advance 12 180
-click think "Storage"
-choose ripelore
+click think "Storage" with ripelore
+advance 12 180
+click means
 advance 12 180
 click act 0
 advance 12 180
@@ -46,8 +46,9 @@ click continue
 advance 12 180
 goal explain_myself
 regions
-click think "apprentice"
-choose ripelore
+click think "apprentice" with ripelore
+advance 12 180
+click means
 advance 12 180
 click act 0
 advance 12 180
@@ -59,7 +60,11 @@ wait mode Dialogue 60
 expect-state dialogue "last=found_waiting"
 strategy fail-dice
 advance 20 180
+click mind 0
+advance 20 180
 click option 0
+advance 20 180
+click mind 0
 advance 20 180
 click option 0
 advance 20 180

@@ -56,6 +56,28 @@ public class Scene
     /// </summary>
     public Narrative.TimePeriod ArrivalPeriod { get; set; } = Narrative.TimePeriod.Morning;
 
+    /// <summary>What grows over the country the place stands in, from its factory
+    /// (<see cref="SceneFactory.Cover"/>): read by the area pictures, which know only the area's
+    /// kind otherwise.</summary>
+    public Cathedral.Game.AreaArt.Cover Cover { get; set; }
+
+    /// <summary>
+    /// What this location's pictures are drawn against: its country, the great thing it is built round
+    /// and what a ruin used to be (<see cref="AreaArt.Surround"/>). Set by <see cref="SceneFactory.Build(int)"/>
+    /// from the factory's own account of itself; <c>AreaPictures.Describe</c> adds to it what is particular
+    /// to one area. Not saved: it is a function of the location, like the rest of the scene.
+    /// </summary>
+    public AreaArt.Surround Surround { get; set; } = AreaArt.Surround.None;
+
+    /// <summary>
+    /// What each area's picture is drawn against, by area id: <see cref="Surround"/> with what is
+    /// particular to the area added (how near the landmark, what stands there, which of its kind it
+    /// is). Settled once, as the scene is built (<c>AreaPictures.Describe</c>), so that nothing done
+    /// during the visit redraws a place. An area missing from it (one spawned later) is drawn against
+    /// <see cref="Surround"/> alone.
+    /// </summary>
+    public IReadOnlyDictionary<Guid, AreaArt.Surround> AreaSurrounds { get; set; } = new Dictionary<Guid, AreaArt.Surround>();
+
     /// <summary>Verbs applicable in this scene (subset from global VerbRegistry).</summary>
     public List<Verb> Verbs { get; } = new();
 
@@ -93,12 +115,10 @@ public class Scene
     public HashSet<string> TakenLinks { get; set; } = new();
 
     /// <summary>
-    /// Areas and ways an observation has taken in (<see cref="AreaVisits.See"/>). Shared with the
+    /// Ways an observation has taken in (<see cref="AreaVisits.See"/>), by the key of
+    /// <see cref="TakenLinks"/>: known as ways, never the areas at their far ends. Shared with the
     /// protagonist's <c>MentalMap</c>, as <see cref="VisitedAreas"/>.
     /// </summary>
-    public HashSet<string> SeenAreas { get; set; } = new();
-
-    /// <inheritdoc cref="SeenAreas"/>
     public HashSet<string> SeenLinks { get; set; } = new();
 
     /// <summary>
@@ -106,6 +126,36 @@ public class Scene
     /// protagonist's <c>MentalMap</c>, as <see cref="VisitedAreas"/>.
     /// </summary>
     public HashSet<string> KnownElements { get; set; } = new();
+
+    /// <summary>
+    /// The hour each area was last seen at, by <see cref="Element.StableKey"/>: written when its
+    /// scene is told (or stood in, where the scene box does not open by itself). Shared with the
+    /// protagonist's <c>MentalMap</c>, as <see cref="VisitedAreas"/>.
+    /// </summary>
+    public Dictionary<string, TimePeriod> SeenPeriods { get; set; } = new();
+
+    /// <summary>
+    /// Every hour each area has been stood in at, as <c>StableKey@Period</c> (<see cref="HourKey"/>).
+    /// A member standing in an area may pass the time to any of its known hours for nothing — its
+    /// card carries one symbol for each. Shared with the protagonist's <c>MentalMap</c>, as
+    /// <see cref="VisitedAreas"/>.
+    /// </summary>
+    public HashSet<string> KnownHours { get; set; } = new();
+
+    /// <summary>The entry of <see cref="KnownHours"/> for an area at an hour.</summary>
+    public static string HourKey(Area area, TimePeriod period) => $"{area.StableKey}@{period}";
+
+    /// <summary>
+    /// The hours <paramref name="area"/> is known at, in the order of the day: every hour it was stood
+    /// in at, and the hour its scene was last told at.
+    /// </summary>
+    public IEnumerable<TimePeriod> KnownHoursOf(Area area)
+    {
+        foreach (TimePeriod period in Enum.GetValues(typeof(TimePeriod)))
+            if (KnownHours.Contains(HourKey(area, period))
+                || SeenPeriods.TryGetValue(area.StableKey, out var last) && last == period)
+                yield return period;
+    }
 
     /// <summary>
     /// Which narration phase this scene belongs to. Defaults to <see cref="NarrationPhase.Exploration"/>.
@@ -515,15 +565,6 @@ public class Scene
     /// <see cref="NarrativeController"/> after the action's reports apply.
     /// </summary>
     public int PendingFocusLoss { get; set; }
-
-    /// <summary>
-    /// The will this visit was made for: a trip a will's search on the world map proposed, and the
-    /// party walked. The will (by id) wants that target (by its description, since a will builds its
-    /// targets afresh on every read) first while the visit lasts — see
-    /// <see cref="Cathedral.Game.Narrative.Rules.Choice.WillPriority.TargetsOf"/>. Null for every
-    /// other visit. One visit's business, like everything set on a scene.
-    /// </summary>
-    public (string ModusMentisId, string TargetKey)? WillPursuit { get; set; }
 }
 
 /// <summary>

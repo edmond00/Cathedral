@@ -44,6 +44,8 @@ internal sealed class Synth
     private readonly Chorus _chorus = new();
     private readonly Tape _tape;
     private readonly Limiter _limiter = new();
+    /// <summary>The worn copy after the tape (<see cref="Music.Wear"/>); off with <c>--music-clean</c>.</summary>
+    public readonly Wear Wear;
     private int _voiceSeed;
     // Per-part energy, for the harness: how loud each layer is while it plays (its "stem" level).
     private readonly double[] _stemEnergy = new double[PartCount];
@@ -68,6 +70,7 @@ internal sealed class Synth
     {
         _seed = seed;
         _tape = new Tape(seed);
+        Wear = new Wear(seed) { Enabled = !Config.Debug.MusicClean };
         _bus = new Bus[PartCount];
         for (int i = 0; i < PartCount; i++) _bus[i] = new Bus();
         // Defaults per layer; the composer's orchestration overrides them per section.
@@ -229,6 +232,7 @@ internal sealed class Synth
             _dryR[s] = (_dryR[s] + _choInR[s] * ReverbReturn + _sfxR[s]) * PreGain;
         }
         _tape.Process(_dryL, _dryR, n);
+        Wear.Process(_dryL, _dryR, n);
         _limiter.Process(_dryL, _dryR, n);
         Sample += n;
     }

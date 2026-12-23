@@ -1,0 +1,84 @@
+# A conversation's log scrolls to its last line, and the replies standing there can be clicked.
+#
+# The log stands under the two portraits, and the history buffer measured how far it scrolls against
+# the panel's whole height instead (76 rows against the log's 45): the last 26 lines of a long
+# conversation could never be scrolled into view, and the replies were among them. The buffer now
+# measures against the window it was last drawn in.
+#
+# Two conversations in one visit, since they share one history: the first meets the brewer, the
+# second (strengthen_relationship, reached by having met him) is long enough to overflow the window.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --location-type test --location-id 0 --npc-static --start-area "Test Hall" --period noon --observe-only "brewer"
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+
+# The first conversation: meeting the brewer, won.
+strategy succeed
+goal meet_stranger
+click observe "brewer" with childhood_memory
+advance 12 180
+click think "brewer" with ripelore
+advance 12 180
+click means
+advance 12 180
+click act 0
+advance 12 180
+click continue
+advance 12 180
+wait mode Dialogue 60
+advance 20 180
+click mind 2
+advance 20 180
+click option 2
+advance 20 180
+click mind 0
+advance 20 180
+click option 0
+advance 20 180
+click continue
+advance 20 180
+click button
+wait mode LocationInteraction 60
+
+# The second: the brewer known now, a longer tree, under the first in the same history.
+goal strengthen_relationship
+click think "brewer" with ripelore
+advance 12 180
+click means
+advance 12 180
+click act strengthen
+advance 12 180
+click continue
+advance 12 180
+wait mode Dialogue 60
+advance 20 180
+
+# The twelve minds that may answer overflow the window (51 lines in 45 rows), and the view follows to
+# the end, where the last of them stand. Measured against the panel's height the end was 0, and the
+# lines under the 45th could not be reached.
+expect-state dialogue-log lines=51 window=45 offset=9 max=9 end=yes last-shown=yes replies-shown=12/12 voiced=0/12
+
+# Scrolled back (a wheel step is three lines), the last line and the last minds are out of sight;
+# scrolled down again, they are back.
+scroll up 3
+wait
+expect-state dialogue-log offset=0 max=9 end=no last-shown=no replies-shown=9/12
+scroll down 3
+wait
+expect-state dialogue-log offset=9 max=9 end=yes last-shown=yes replies-shown=12/12
+
+# One of them asked, its reply said: the eleven never asked leave the log, which is short enough
+# again to be shown whole, with the next three under it.
+click mind 7
+advance 20 180
+expect-state dialogue-log lines=51 window=45 offset=9 max=9 end=yes last-shown=yes replies-shown=12/12 voiced=1/12
+click option 7
+advance 20 180
+expect-state dialogue-log lines=38 window=45 offset=0 max=0 end=yes last-shown=yes replies-shown=3/3 voiced=0/3
+quit

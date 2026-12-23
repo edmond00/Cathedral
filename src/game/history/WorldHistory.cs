@@ -108,6 +108,12 @@ public sealed class WorldHistory
     /// </summary>
     public int Hash { get; internal set; }
 
+    /// <summary>
+    /// The world's money: its coinages and who reckons in which (<see cref="Economy.CoinageHistory"/>),
+    /// told from the finished chronology. Null only while the simulation runs.
+    /// </summary>
+    public Economy.WorldCoinage? Coinage { get; internal set; }
+
     /// <summary>How long generation took. Reported by the audit and the log, never part of the hash.</summary>
     public long GenerationMilliseconds { get; internal set; }
 
@@ -131,6 +137,13 @@ public sealed class WorldHistory
             for (int r = 0; r < history._owner.Length; r++) Mix(history._owner[r]?.Name ?? "-");
             foreach (var hold in history.Holdings)
                 Mix($"{hold.Book.Name}@{hold.Place?.Name ?? hold.Region.ToString()}/{hold.Since}/{hold.Book.References.Count}");
+            // The coins a save names by id must come out the same, so the coinage is part of the fingerprint.
+            if (history.Coinage != null)
+            {
+                foreach (var system in history.Coinage.AllSystems)
+                    foreach (var coin in system.Coins) Mix($"{coin.Id}={coin.Name}/{coin.Value}");
+                foreach (var e in history.Coinage.Events) Mix($"{e.Date.Round}:{e.Describe()}");
+            }
             return (int)h;
         }
     }

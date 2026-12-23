@@ -25,23 +25,22 @@ strategy fail-dice
 goal slay
 advance 12 180
 
-click observe "brewer"
-choose childhood_memory
+click observe "brewer" with childhood_memory
 advance 12 180
-click think "brewer"
-choose ripelore
+click think "brewer" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 
-click tool 0
+click tool
 regions
-choose 0
 advance 12 180
 
 # Combining does not execute: it rewrites the action to include the tool and offers THAT as a new
 # act. Executing the reformulated one is what puts CombinedItem on the action.
 regions
-click act 1
+click act slay
 advance 12 180
 click continue
 advance 12 180

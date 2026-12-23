@@ -175,6 +175,12 @@ public sealed class CraftingMenuRenderer
         set { _dice.OnDiceTick = value; _dice.OnButtonHover = value; }
     }
 
+    /// <summary>The click of a humor button or a die on the dice box, which was silent here alone.</summary>
+    public Action? OnClick
+    {
+        set => _dice.OnButtonClick = value;
+    }
+
     /// <summary>The dice box while a make is on it, for the CLI and <c>--record</c>; null otherwise.</summary>
     public DiceRollComponent? CliDice => _dice.IsVisible ? _dice : null;
 
@@ -261,11 +267,14 @@ public sealed class CraftingMenuRenderer
     {
         if (_dice.IsVisible) return OnDiceContinue(x, y) ? "craft:dice-continue" : null;
         if (y == _buttonsRow && x >= _leaveX0 && x < _leaveX1) return "craft:leave";
-        if (y == _pagerRow && (Near(x, _prevX) || Near(x, _nextX))) return Near(x, _prevX) ? "craft:prev" : "craft:next";
+        // Only what a click would act on ticks: a pager arrow at its end and a thing that cannot be
+        // made are drawn dim and are silent too.
+        if (y == _pagerRow && Near(x, _prevX)) return _page > 0 ? "craft:prev" : null;
+        if (y == _pagerRow && Near(x, _nextX)) return _page < Pages() - 1 ? "craft:next" : null;
         if (RowAt(y) is { } row)
         {
             if (row.Left != null && x >= _boxX + LeftOff && x < _boxX + LeftOff + ColW) return $"craft:break:{row.Index}";
-            if (row.Right != null && x >= _boxX + RightOff && x < _boxX + RightOff + ColW) return $"craft:make:{row.Index}";
+            if (row.Right != null && x >= _boxX + RightOff && x < _boxX + RightOff + ColW && CanMake(row.Right)) return $"craft:make:{row.Index}";
         }
         return null;
     }
@@ -362,9 +371,13 @@ public sealed class CraftingMenuRenderer
         if (pages > 1)
         {
             _prevX = _boxX + LeftOff; _nextX = _prevX + 10;
-            _terminal.Text(_prevX, y, "[<]", _page > 0 ? Value : Disabled, Bg);
+            // Lit under the pointer when a click would turn the page; they ticked and did not.
+            bool canPrev = _page > 0, canNext = _page < pages - 1;
+            bool hovPrev = canPrev && _hoverY == y && Near(_hoverX, _prevX);
+            bool hovNext = canNext && _hoverY == y && Near(_hoverX, _nextX);
+            _terminal.Text(_prevX, y, "[<]", hovPrev ? BtnHovFg : canPrev ? Value : Disabled, hovPrev ? BtnHovBg : Bg);
             _terminal.Text(_prevX + 4, y, $"{_page + 1}/{pages}", Label, Bg);
-            _terminal.Text(_nextX, y, "[>]", _page < pages - 1 ? Value : Disabled, Bg);
+            _terminal.Text(_nextX, y, "[>]", hovNext ? BtnHovFg : canNext ? Value : Disabled, hovNext ? BtnHovBg : Bg);
         }
         else { _prevX = _nextX = int.MinValue; }
         y++;

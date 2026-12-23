@@ -23,11 +23,11 @@ goal wake_up
 advance 12 180
 regions
 
-click observe "weaver"
-choose childhood_memory
+click observe "weaver" with childhood_memory
 advance 12 180
-click think "weaver"
-choose ripelore
+click think "weaver" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 

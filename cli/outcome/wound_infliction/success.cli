@@ -25,11 +25,11 @@ strategy fail-dice
 goal climb_up
 advance 12 180
 
-click observe "Test Cliff"
-choose childhood_memory
+click observe "Test Cliff" with childhood_memory
 advance 12 180
-click think "Test Cliff"
-choose ripelore
+click think "Test Cliff" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 

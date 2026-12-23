@@ -21,11 +21,11 @@ strategy fail-dice
 goal smell
 advance 12 180
 
-click observe "Test Peat Cut"
-choose childhood_memory
+click observe "Test Peat Cut" with childhood_memory
 advance 12 180
-click think "Test Peat Cut"
-choose ripelore
+click think "Test Peat Cut" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 

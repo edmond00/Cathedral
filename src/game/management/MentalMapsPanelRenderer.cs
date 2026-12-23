@@ -42,7 +42,7 @@ public class MentalMapsPanelRenderer
 {
     private readonly TerminalHUD _terminal;
     private readonly PopupTerminalHUD? _popup;
-    private readonly LocationMap _map = new();
+    private readonly LocationMap _map = new() { Pictures = true };
 
     // Top: the map, across the centre and the right column both.
     private const int MapLeft = 17;
@@ -338,6 +338,7 @@ public class MentalMapsPanelRenderer
         var selected = SelectedRoutine(map);
         var focus = (scene == null ? null : selected?.FindArea(scene))
                   ?? scene?.AllAreas.FirstOrDefault(a => map.VisitedAreas.Contains(a.StableKey));
+        _map.LocationId = map.LocationId;
         _map.Render(_terminal, scene, here: null, period: selected?.Time ?? TimePeriod.Noon,
                     MapLeft, MapTop, MapWidth, lastRow - MapTop + 1,
                     icons: icons, hoveredIcon: _map.IconAt(_hover.X, _hover.Y), selectedIcon: selected?.Id,
@@ -426,7 +427,7 @@ public class MentalMapsPanelRenderer
         if (r == null)
         {
             CenterText(x, row++, map.LocationName, Config.Colors.BrightYellow);
-            CenterText(x, row++, $"{map.VisitedAreas.Count} areas visited · {map.SeenAreas.Count} seen · "
+            CenterText(x, row++, $"{map.VisitedAreas.Count} areas visited · "
                                + $"{map.Routines.Count} routine{(map.Routines.Count == 1 ? "" : "s")}", Config.Colors.LightGray75);
             row++;
             CenterText(x, row, "No routine learned here.", Config.Colors.DarkGray35);
@@ -438,24 +439,59 @@ public class MentalMapsPanelRenderer
         row++;
 
         int last = _terminal.Height - 2;
-        foreach (var (text, fg, coin) in DetailLines(r, p))
+        foreach (var (text, fg) in DetailLines(r, p))
         {
             if (row > last) break;
             CenterText(x, row, text, fg);
-            // A price's coin keeps its own metal colour, as in the trade menu: the glyph is the line's
-            // last character, so it is repainted over the plain text.
-            if (coin is { } c && text.Length > 0 && text.Length <= CenterWidth)
-                _terminal.SetCell(x + text.Length - 1, row, CoinGlyph(c), CoinColor(c), Config.Colors.Black);
             row++;
         }
     }
 
-    private IEnumerable<(string Text, Vector4 Fg, CoinType? Coin)> DetailLines(Routine r, Protagonist p)
+    private IEnumerable<(string Text, Vector4 Fg)> DetailLines(Routine r, Protagonist p)
     {
-        foreach (var (text, fg) in PlainDetailLines(r, p)) yield return (text, fg, null);
-        if (r is TradeRoutine trade)
+        foreach (var line in PlainDetailLines(r, p)) yield return line;
+        if (r is TradeRoutine { Mode: TradeMode.Buy } trade)
             foreach (var line in trade.Catalogue)
-                yield return (CatalogueLine(line), Config.Colors.MediumGray60, line.Coin);
+                yield return (CatalogueLine(line), Config.Colors.MediumGray60);
+    }
+
+    /// <summary>
+    /// What a sell routine's trader buys: things of their materials, their own shelf at half, and then
+    /// what the protagonist carries now that they would take, with the share of it they want — the
+    /// same reading the sell menu will make, so the routine says whether it is worth walking.
+    /// </summary>
+    private static IEnumerable<(string Text, Vector4 Fg)> BuyingLines(TradeRoutine trade, Protagonist p)
+    {
+        var plain = Config.Colors.MediumGray60;
+        var faint = Config.Colors.DarkGray35;
+        if (trade.Materials.Count == 0)
+        {
+            yield return ("  · nothing", faint);
+            yield break;
+        }
+        yield return ($"  · anything of {TradeMaterials.Join(trade.Materials, "or")}", plain);
+        yield return ("  · less for what is partly of other stuff", faint);
+        if (trade.OwnLine is { } own)
+            yield return ($"  · their own {own.Label()} at half", faint);
+        yield return ("", plain);
+
+        var buying = new NpcBuying(trade.NpcId, trade.Materials, trade.OwnLine);
+        var offers = buying.OffersFor(p);
+        yield return ("FROM YOUR PACK", Config.Colors.White);
+        if (offers.Count == 0)
+        {
+            yield return ("  · nothing you carry", faint);
+            yield break;
+        }
+        foreach (var o in offers)
+        {
+            const int width = 40;
+            string share = TradeMaterials.ShareLabel(o.Share);
+            string name  = o.DisplayName;
+            int room = width - 6 - share.Length;
+            if (name.Length > room) name = name[..(room - 1)] + "…";
+            yield return ($"  · {name} — {share}", o.Share >= 1 ? plain : faint);
+        }
     }
 
     private IEnumerable<(string, Vector4)> PlainDetailLines(Routine r, Protagonist p)
@@ -464,15 +500,16 @@ public class MentalMapsPanelRenderer
         var head  = Config.Colors.White;
         switch (r)
         {
-            case GoToRoutine:
-                yield return ("Opens your narration there, at that hour.", plain);
-                break;
-
             case TradeRoutine trade:
                 yield return ($"{trade.NpcName}, {trade.NpcDescription}", head);
                 yield return (RelationText(trade), plain);
                 yield return ("", plain);
                 yield return (trade.Mode == TradeMode.Sell ? "WHAT THEY BUY" : "WHAT THEY SELL", head);
+                if (trade.Mode == TradeMode.Sell)
+                {
+                    foreach (var line in BuyingLines(trade, p)) yield return line;
+                    break;
+                }
                 if (trade.Catalogue.Count == 0)
                     yield return ("  · nothing", Config.Colors.DarkGray35);
                 break;   // the catalogue lines follow, coloured — see DetailLines
@@ -484,7 +521,7 @@ public class MentalMapsPanelRenderer
                 if (JobRegistry.Instance.GetById(work.JobId) is { } job)
                 {
                     yield return ($"As {job.WithArticle()}", head);
-                    yield return ($"  · pay: one {CoinName(job.PayCoin)} every {job.DaysPerCoin.ToString("0.#", CultureInfo.InvariantCulture)} days", plain);
+                    yield return ($"  · pay: {job.PayPhrase(Cathedral.Game.Economy.Money.SystemAt(work.LocationId))}", plain);
                     var trains = job.ModusMentisIds
                         .Select(id => ModusMentisRegistry.Instance.GetModusMentis(id)?.DisplayName ?? id);
                     yield return ($"  · trains: {string.Join(", ", trains)}", plain);
@@ -523,34 +560,16 @@ public class MentalMapsPanelRenderer
         return $"  · relation: {known.Level.ToShortLabel()}";
     }
 
+    /// <summary>
+    /// One remembered ware. The price is in base coins, which are never shown, so the line is the
+    /// name alone: what a merchant asks is read off the trade menu's offer scale, not a figure.
+    /// </summary>
     private static string CatalogueLine(TradeLine line)
     {
-        string price = $"{line.Price}{CoinGlyph(line.Coin)}";
         const int width = 40;
-        string name = line.Name.Length > width - price.Length - 5 ? line.Name[..(width - price.Length - 6)] + "…" : line.Name;
-        return $"  · {name} {new string('.', Math.Max(1, width - 5 - name.Length - price.Length))} {price}";
+        string name = line.Name.Length > width - 4 ? line.Name[..(width - 5)] + "…" : line.Name;
+        return $"  · {name}";
     }
-
-    private static char CoinGlyph(CoinType c) => c switch
-    {
-        CoinType.Gold   => Config.Symbols.GoldCoinSymbol,
-        CoinType.Silver => Config.Symbols.SilverCoinSymbol,
-        _               => Config.Symbols.CopperCoinSymbol,
-    };
-
-    private static Vector4 CoinColor(CoinType c) => c switch
-    {
-        CoinType.Gold   => Config.Colors.CoinGold,
-        CoinType.Silver => Config.Colors.CoinSilver,
-        _               => Config.Colors.CoinCopper,
-    };
-
-    private static string CoinName(CoinType c) => c switch
-    {
-        CoinType.Gold   => "gold",
-        CoinType.Silver => "silver",
-        _               => "copper",
-    };
 
     // ═══════════════════════════════════════════════════════════════
     // Input

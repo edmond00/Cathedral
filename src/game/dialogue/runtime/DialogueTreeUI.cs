@@ -7,6 +7,8 @@ using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.Preview;
 using Cathedral.Game.Npc;
 using Cathedral.Terminal;
+using Cathedral.Terminal.Utils;
+using Cathedral.Game.AreaArt;
 
 namespace Cathedral.Game.Dialogue.Runtime;
 
@@ -14,9 +16,16 @@ namespace Cathedral.Game.Dialogue.Runtime;
 /// Renders a dialogue tree session onto the terminal HUD.
 ///
 /// Visual structure:
+///   Portraits   : a window over the narration's map, the speaker's face at its top left and the
+///                 person spoken to at its top right (<see cref="PortraitPictures"/>), each framed,
+///                 its name on the frame's foot. Whoever is not the one to act is in the dark: the
+///                 speaker while the other talks, the other while the speaker chooses a reply, both
+///                 while a mind writes (its box stands over the whole window) or the dice roll
 ///   Header row  : NPC name (left) | affinity label (centre) | affinity pips (right)
 ///   Separator
-///   Scrollable log  : NPC speech, selectable player replies, system messages — the replies are
+///   Scrollable log  : NPC speech, selectable player replies, system messages. What the person
+///                     spoken to says is written straight into the log as it is said, in their
+///                     voice, with the CONTINUE on the footer's row — never in a box. The replies are
 ///                     ordinary buffer lines (like narration action lines), so they scroll with
 ///                     the conversation; after a pick the chosen one stays highlighted and the
 ///                     rest grey out
@@ -45,6 +54,28 @@ public class DialogueTreeUI : TerminalPanelUI
     /// <summary>Rows reserved at the bottom of the content area for the footer exit button.</summary>
     private const int FooterRows = 2;
 
+    // ── The portraits' window, above the log ───────────────────────────────────
+    // A box over the narration's map from row BandTop to BandBottom, holding two framed faces of
+    // PortraitPictures.CellsW x CellsH cells; the panel proper (header, log, footer) starts under it.
+    private const int BandTop     = 1;
+    private const int FrameTop    = BandTop + 1;
+    private const int FaceY       = FrameTop + 1;
+    private const int FrameBottom = FaceY + PortraitPictures.CellsH;
+    private const int BandBottom  = FrameBottom + 1;
+    private const int FrameW      = PortraitPictures.CellsW + 2;
+    private const int PcFrameX    = 3;
+    private const int NpcFrameX   = 100 - 1 - 2 - FrameW;   // as far from the right edge as the speaker's from the left
+
+    /// <summary>The paddings the panel is laid out with: the portraits' window takes the top.</summary>
+    private const int PanelTop = BandBottom + 2, PanelBottom = 3, PanelSide = 1;
+
+    /// <summary>How dark a face in the dark is drawn.</summary>
+    private const float Shade = 0.22f;
+
+    /// <summary>Who is in the light at the last render, for <c>inspect portraits</c>.</summary>
+    private (bool Pc, bool Npc) _lit;
+    private bool _pcShown, _npcShown, _inlineLine;
+
     // Row → option index mapping, rebuilt every Render call
     private readonly Dictionary<int, int> _optionRowToIndex = new();
 
@@ -53,7 +84,7 @@ public class DialogueTreeUI : TerminalPanelUI
         NpcEntity             npc,
         PartyMember           speaker,
         NarrationScrollBuffer scrollBuffer)
-        : base(terminal)
+        : base(terminal, PanelTop, PanelBottom, PanelSide, PanelSide)
     {
         _npc           = npc;
         _speaker       = speaker;
@@ -61,7 +92,35 @@ public class DialogueTreeUI : TerminalPanelUI
         _buffer        = scrollBuffer;
     }
 
+    /// <summary>The overlay boxes stand over the whole window, the portraits included.</summary>
+    protected override (int Top, int Height) BoxArea => (BandTop, _layout.STATUS_BAR_Y - BandTop);
+
     // ── Public API ─────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// What a script reads of the portraits: who is in the light, whether each face is drawn yet, and
+    /// whether a line is being said straight into the log.
+    /// </summary>
+    public bool CliFacesPending => !(_pcShown && _npcShown);
+
+    public string CliPortraits =>
+        $"portraits pc={(_lit.Pc ? "lit" : "dark")} npc={(_lit.Npc ? "lit" : "dark")} "
+        + $"faces={(_pcShown && _npcShown ? "shown" : "pending")} npc-line={(_inlineLine ? "inline" : "none")}";
+
+    /// <summary>
+    /// What a script reads of the log as last drawn: its lines, the window it is shown in, where it is
+    /// scrolled to and how far it can go, whether its last line is in sight, and how many of the live
+    /// replies stand on a row a click reaches, and of how many the mind has spoken
+    /// (<c>inspect dialogue-log</c>).
+    /// </summary>
+    public string CliLog(int replies, int voiced)
+    {
+        int lines = _buffer.TotalLines, window = _buffer.WindowRows, offset = _buffer.ScrollOffset, max = _buffer.MaxScroll;
+        bool lastShown = lines == 0 || lines - 1 < offset + window;
+        return $"dialogue-log lines={lines} window={window} offset={offset} max={max} "
+             + $"end={(offset >= max ? "yes" : "no")} last-shown={(lastShown ? "yes" : "no")} "
+             + $"replies-shown={_optionRowToIndex.Values.Distinct().Count()}/{replies} voiced={voiced}/{replies}";
+    }
 
     /// <summary>Returns the 0-based index of the option at the given cell row, or -1.</summary>
     public int GetOptionIndexAt(int mx, int my)
@@ -75,6 +134,7 @@ public class DialogueTreeUI : TerminalPanelUI
     public void RenderSetupFrame(string message, string? error = null)
     {
         Clear();
+        RenderPortraits(pcLit: false, npcLit: false);
         RenderHeader();
         DrawHorizontalLine(_layout.TOP_PADDING + 1);
 
@@ -110,6 +170,24 @@ public class DialogueTreeUI : TerminalPanelUI
         // Header: NPC name/affinity. Always rendered — while the LLM is generating it's
         // greyed out along with the rest of the panel (see below) rather than replaced.
         string? generating = state.ErrorMessage == null ? BuildGeneratingText(state) : null;
+
+        // Who is in the light: the one whose turn it is. What the person spoken to says is the one
+        // preview with no mind's picture, and it is written into the log, not over it.
+        bool npcLine = preview.Active && preview.Picture == null;
+        bool pcLit, npcLit;
+        if (state.ErrorMessage != null || state.IsDiceRollActive || (preview.Active && !npcLine))
+            (pcLit, npcLit) = (false, false);                       // a mind writes, the dice roll
+        else if (npcLine || state.IsLoadingNpcReplica || state.IsLoadingReaction)
+            (pcLit, npcLit) = (false, true);                        // they speak
+        else if (state.ConversationEnded)
+            (pcLit, npcLit) = (true, true);
+        else if (state.IsLoadingReply)
+            (pcLit, npcLit) = (false, false);                       // the mind asked is about to write
+        else
+            (pcLit, npcLit) = (true, false);                        // the speaker chooses
+        _inlineLine = npcLine;
+        RenderPortraits(pcLit, npcLit);
+
         RenderHeader();
         DrawHorizontalLine(_layout.TOP_PADDING + 1);
 
@@ -118,6 +196,35 @@ public class DialogueTreeUI : TerminalPanelUI
             ShowError(state.ErrorMessage);
             state.ExitButtonRegion = RenderExitButton("END", state.IsExitButtonHovered);
             DrawStatusBar("Error — end to exit.");
+            return;
+        }
+
+        // What the person spoken to says, as it is said: under the log's last line, the log giving it
+        // the rows it needs, and its CONTINUE where the footer button stands once the line is whole.
+        if (npcLine)
+        {
+            var said = NpcLineRows(preview);
+            int rows = Math.Max(1, _layout.NARRATIVE_HEIGHT - FooterRows - said.Count);
+            int y = RenderLog(rows, state);
+            foreach (var (text, label) in said)
+            {
+                if (y > _layout.CONTENT_END_Y - FooterRows) break;
+                int lx = _layout.CONTENT_START_X;
+                if (label > 0)
+                {
+                    _terminal.Text(lx, y, text[..label], Config.NarrativeUI.HeaderColor, Config.NarrativeUI.BackgroundColor);
+                    _terminal.Text(lx + label, y, text[label..], Config.NarrativeUI.ActionNormalColor, Config.NarrativeUI.BackgroundColor);
+                }
+                else _terminal.Text(lx, y, text, Config.NarrativeUI.ActionNormalColor, Config.NarrativeUI.BackgroundColor);
+                y++;
+            }
+            if (preview.Ready)
+            {
+                var b = RenderExitButton("CONTINUE", previewHovered);
+                state.PreviewContinueRegion = (b.X, b.Y, b.Width);
+                RenderFooter();
+            }
+            else RenderWaitingStatus($"{Cathedral.Game.Npc.NpcLabelResolver.ShortLabelCapitalized(_npc)} speaks…");
             return;
         }
 
@@ -136,13 +243,13 @@ public class DialogueTreeUI : TerminalPanelUI
             return;
         }
 
-        // Reply-generation preview box (streams the player replies being written). Shown for the whole
+        // A mind's box (the reply it was asked for, the emotion at the end). Shown for the whole
         // life of the preview session, so it precedes the plain generating branch below.
         if (preview.Active)
         {
             var region = RenderPreviewBox(preview, previewHovered);
             state.PreviewContinueRegion = region.Present ? (region.X, region.Y, region.Width) : default;
-            RenderWaitingStatus(generating ?? "Thinking of replies…");
+            RenderWaitingStatus(generating ?? "A mind speaks…");
             return;
         }
 
@@ -165,14 +272,89 @@ public class DialogueTreeUI : TerminalPanelUI
         RenderFooter();
     }
 
+    /// <summary>
+    /// The line being said, wrapped to the log: a blank row, then "Label: text" as the log will keep
+    /// it once CONTINUE commits it, each row with the length of the label it opens with (0 after the
+    /// first).
+    /// </summary>
+    private List<(string Text, int Label)> NpcLineRows(PreviewSnapshot preview)
+    {
+        string label = $"{Cathedral.Game.Npc.NpcLabelResolver.ShortLabelCapitalized(_npc)}: ";
+        string said = string.Join(" ", System.Linq.Enumerable.Select(preview.Segments, seg => seg.Text)).Trim();
+        int maxW = _scrollbarX - _layout.CONTENT_START_X;
+        var rows = new List<(string, int)> { ("", 0) };
+        var wrapped = WrapText(label + said, maxW);
+        for (int i = 0; i < wrapped.Count; i++)
+            rows.Add((wrapped[i], i == 0 ? Math.Min(label.Length, wrapped[i].Length) : 0));
+        return rows;
+    }
+
+    // ── The portraits ──────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// The window above the log: the speaker's face at the top left, the person spoken to at the top
+    /// right, each in a double frame with its name on the frame's foot, and between them a thin rule
+    /// with a lozenge. A face in the dark is drawn at <see cref="Shade"/> of its light and its frame
+    /// in grey. Drawn in the panel's top padding, which no dimming reaches: the light is this
+    /// method's alone. The faces are the half cells of the terminal's fine layer, so they are drawn
+    /// before any box, which then hides what it covers of them.
+    /// </summary>
+    private void RenderPortraits(bool pcLit, bool npcLit)
+    {
+        _lit = (pcLit, npcLit);
+        Vector4 ground = Config.NarrativeUI.BackgroundColor;
+        int left = _layout.LEFT_PADDING, width = _layout.TERMINAL_WIDTH - _layout.LEFT_PADDING - _layout.RIGHT_PADDING;
+        _terminal.FillRect(left, BandTop, width, BandBottom - BandTop + 1, ' ', Config.Colors.White, Config.Colors.Black);
+        _terminal.DrawBox(left, BandTop, width, BandBottom - BandTop + 1, BoxStyle.Single, Config.NarrativeUI.SeparatorColor, Config.Colors.Black);
+
+        // The rule between the two frames, and the lozenge at its middle.
+        int mid = (PcFrameX + FrameW + NpcFrameX) / 2;
+        int midY = (FaceY + FrameBottom) / 2;
+        for (int y = FaceY + 1; y < FrameBottom - 1; y++)
+        {
+            if (y == midY - 1 || y == midY) continue;
+            _terminal.SetCell(mid - 1, y, '▕', Config.Colors.DarkGray20, Config.Colors.Black);
+            _terminal.SetCell(mid, y, '▏', Config.Colors.DarkGray20, Config.Colors.Black);
+        }
+        Vector4 gem = pcLit || npcLit ? Config.Colors.DarkYellowGrey : Config.Colors.DarkGray35;
+        _terminal.SetCell(mid - 1, midY - 1, '◢', gem, Config.Colors.Black);
+        _terminal.SetCell(mid,     midY - 1, '◣', gem, Config.Colors.Black);
+        _terminal.SetCell(mid - 1, midY,     '◥', gem, Config.Colors.Black);
+        _terminal.SetCell(mid,     midY,     '◤', gem, Config.Colors.Black);
+
+        _pcShown  = Face(_speaker, PcFrameX, pcLit, _speaker.DisplayName);
+        _npcShown = Face(_npc.Combatant, NpcFrameX, npcLit, Cathedral.Game.Npc.NpcLabelResolver.ShortLabelCapitalized(_npc));
+    }
+
+    /// <summary>One framed face; true when the face itself is drawn, false while it is being made.</summary>
+    private bool Face(PartyMember who, int frameX, bool lit, string name)
+    {
+        Vector4 frame = lit ? Config.Colors.MediumYellow : Config.Colors.DarkGray35;
+        _terminal.DrawBox(frameX, FrameTop, FrameW, FrameBottom - FrameTop + 1, BoxStyle.Double, frame, Config.Colors.Black);
+        string title = $" {name} ";
+        if (title.Length > FrameW - 4) title = title[..(FrameW - 5)] + "… ";
+        _terminal.Text(frameX + (FrameW - title.Length) / 2, FrameBottom, title,
+            lit ? Config.Colors.BrightYellow : Config.Colors.DarkGray40, Config.Colors.Black);
+
+        // Until the face is done, the latest frame of its making; the panel is drawn every frame, so it moves.
+        var face = PortraitPictures.Show(who);
+        if (face.Art == null)
+        {
+            _terminal.Text(frameX + 1 + (PortraitPictures.CellsW - 15) / 2, FaceY + PortraitPictures.CellsH / 2,
+                "a face forms...", Config.Colors.DarkGray40, Config.Colors.Black);
+            return false;
+        }
+        PictureCells.DrawHalves(_terminal, face.Art, frameX + 1, FaceY,
+            lit ? c => c : c => new Vector4(c.X * Shade, c.Y * Shade, c.Z * Shade, c.W));
+        return face.Done;
+    }
+
     /// <summary>The generating-status message for the current loading state, or null when idle.</summary>
     private string? BuildGeneratingText(DialogueSessionState state)
     {
         if (state.IsLoadingReaction)   return $"{Cathedral.Game.Npc.NpcLabelResolver.ShortLabelCapitalized(_npc)} reacts…";
         if (state.IsLoadingNpcReplica) return $"{Cathedral.Game.Npc.NpcLabelResolver.ShortLabelCapitalized(_npc)} is thinking…";
-        if (state.IsLoadingOptions)    return state.OptionsTotal > 0
-            ? $"Thinking of replies… ({state.OptionsLoaded}/{state.OptionsTotal})"
-            : "Thinking of replies…";
+        if (state.IsLoadingReply)      return "A mind speaks…";
         return null;
     }
 
@@ -269,14 +451,15 @@ public class DialogueTreeUI : TerminalPanelUI
             screenY++;
         }
 
-        // Scrollbar (reflects position in the whole shared history)
-        RenderScrollbar(_buffer.TotalLines, _buffer.ScrollOffset, false);
+        // Scrollbar (reflects position in the whole shared history, measured against the log's own
+        // window, the one the buffer scrolls in)
+        RenderScrollbar(_buffer.TotalLines, _buffer.ScrollOffset, false, _buffer.WindowRows, _buffer.MaxScroll);
         return screenY;
     }
 
     /// <summary>
-    /// One wrapped line of a selectable reply, straight from the scroll buffer. Three visual
-    /// states, driven by the source block's <c>SelectedDialogueOptionIndex</c>: still choosing
+    /// One wrapped line of a selectable reply, straight from the scroll buffer: a button with the
+    /// mind's name until the mind has spoken, then its reply. The reply has three visual states, driven by the source block's <c>SelectedDialogueOptionIndex</c>: still choosing
     /// (clickable, hover-highlit, skill bracket coloured like narration action lines), the chosen
     /// reply after a pick (player colour), and its rejected siblings (greyed out).
     /// </summary>
@@ -302,6 +485,22 @@ public class DialogueTreeUI : TerminalPanelUI
         Vector4 bg        = hovered ? Config.NarrativeUI.ActionHoverBackgroundColor : Config.NarrativeUI.BackgroundColor;
         Vector4 textFg    = hovered ? Config.NarrativeUI.ActionHoverColor           : Config.NarrativeUI.ActionNormalColor;
         Vector4 bracketFg = hovered ? Config.NarrativeUI.ActionHoverColor           : Config.Colors.DarkYellowGrey;
+
+        // A mind not asked yet: its tag as a button, where the reply's own tag will stand, and beside
+        // it what pressing it does while it is hovered.
+        if (line.SourceBlock?.DialogueOptions?[idx].Text == null)
+        {
+            _terminal.Text(x, y, "> ", Config.NarrativeUI.NarrativeColor, Config.NarrativeUI.BackgroundColor);
+            _terminal.Text(x + 2, y, text[2..],
+                hovered ? Config.NarrativeUI.ContinueButtonHoverColor           : Config.NarrativeUI.MindButtonColor,
+                hovered ? Config.NarrativeUI.ContinueButtonHoverBackgroundColor : Config.NarrativeUI.MindButtonBackgroundColor);
+            string note = hovered ? " let it speak" : " …";
+            if (text.Length + note.Length <= maxW)
+                _terminal.Text(x + text.Length, y, note,
+                    hovered ? Config.NarrativeUI.ActionHoverColor : Config.NarrativeUI.DimmedContentColor,
+                    Config.NarrativeUI.BackgroundColor);
+            return;
+        }
 
         // First lines read "> [Skill ▪▪] “…”"; continuation lines are plain indented text.
         int close = text.StartsWith("> [") ? text.IndexOf(']') : -1;

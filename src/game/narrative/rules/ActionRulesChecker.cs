@@ -49,13 +49,13 @@ public static class ActionRulesChecker
 
     /// <summary>
     /// The same rules asked ahead of the click — before the act exists as a button, and so before any
-    /// implement can have been combined with it. Used by Reconsider, which looks for the means that
-    /// would pass on the click (a discreet one where a witness would catch any other), not only the
-    /// ones the rules of choice allow.
+    /// implement can have been combined with it. Used when a thought's means are ranked, to put a
+    /// means that would pass on the click (a discreet one where a witness would catch any other)
+    /// ahead of one the rules of action would refuse, not only ahead of those the rules of choice bar.
     ///
     /// <para>The rules that read the combined item are left out, since none has been combined yet and
     /// combining one is how the player answers them: <see cref="RequiredToolRule"/> (the act stays
-    /// standing for "Use Tool") and <see cref="FirstBlowMediumRule"/> (a weapon in hand changes the
+    /// standing for an implement) and <see cref="FirstBlowMediumRule"/> (a weapon in hand changes the
     /// medium). Nothing here has side effects; the click still runs <see cref="Check"/> in full.</para>
     /// </summary>
     public static ActionRuleResult Probe(ActionRuleContext ctx)

@@ -41,7 +41,9 @@ public class SensoryGoalNeedsObservationRule : IGoalChoiceRule
         var kept = offered.Where(o => !ObservationGoals.IsSensory(o)).ToList();
         if (kept.Count == offered.Count) return offered;
 
-        Console.WriteLine($"ChoiceRules: [{ctx.ModusMentis.DisplayName}] does not observe — withholding "
+        if (!ctx.Probe)
+
+            Console.WriteLine($"ChoiceRules: [{ctx.ModusMentis.DisplayName}] does not observe — withholding "
                           + "the goals of the senses.");
         return kept;
     }

@@ -81,7 +81,6 @@ public sealed class Seaweed : ConsumableItem
     public override string DisplayName => "Seaweed";
     public override string Description => "A heavy strand of brown seaweed, cool and slick";
     public override List<ItemTag> Tags => new() { ItemTag.Fish };
-    public override CoinType PriceCoin => CoinType.Copper;
     public override ItemSize Size => ItemSize.Small;
     public override WeightClass    Weight => WeightClass.Light;
     public override ConsumableType ConsumableType => ConsumableType.Food;

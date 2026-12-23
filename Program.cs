@@ -106,6 +106,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
         Console.WriteLine("  --gpu                              Run the language model on the GPU, overriding detection");
         Console.WriteLine("  --no-llm-probe                     Skip hardware detection at startup");
         Console.WriteLine("  --silent                           Start with no audio device opened");
+        Console.WriteLine("  --no-voice                         The minds do not speak their texts aloud");
         Console.WriteLine("  --help, -h                         Show this help message");
         Console.WriteLine();
         Console.WriteLine("Everything else is configured in the game's Settings screen.");
@@ -135,7 +136,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("    --record-fps <n>                 Footage frame rate (default 30)");
     Console.WriteLine("    --record-ffmpeg <exe>            ffmpeg to encode with (default: tools/video's, CATHEDRAL_FFMPEG, PATH)");
     Console.WriteLine("    --record-cursor-speed <px/s>     How fast the drawn cursor travels (default 1500)");
-    Console.WriteLine("  --export-sfx <dir>                 Write the UI click and hover sounds as WAV files and exit");
+    Console.WriteLine("  --export-sfx <dir>                 Write the UI sounds (click, hover, swish, the glyph tick) as WAV files and exit");
     Console.WriteLine("  --export-music <out.mid> [--seconds n] [--mood m] [--tracks n]  Compose with the game's music engine (silently, in real time) and write MIDI");
     Console.WriteLine("  --render-music <out.wav> [--seconds n] [--mood m] [--seed n] [--tracks n] [--journey j.json]  Render the music faster than real time, with its score (tools/music)");
     Console.WriteLine("  --music-audition <dir>             Every instrument of the music synthesiser alone, one WAV each");
@@ -146,8 +147,21 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --dialogue-audit                   Print the dialogue-tree shape report (reply counts, branch lengths, bad tokens) and exit");
     Console.WriteLine("  --npc-audit                        Print the NPC generation report (determinism, trait resolution, body/skill/inventory shape) and exit");
     Console.WriteLine("  --item-audit                       Print the item catalogue report (identity, reachability, weights, trade coverage) and exit");
+    Console.WriteLine("  --area-art-audit                   Every area kind has a scene picture, and every picture draws (sizes, hues) and exit");
+    Console.WriteLine("  --portrait-art-audit               Every portrait draws (sizes, hues, the same twice), every species has one, and the worlds' human species keep their rules, and exit");
+    Console.WriteLine("  --mind-art-audit                   Every modus mentis has a picture, and every picture draws (sizes, hues, one per mind) and exit");
+    Console.WriteLine("  --voice-audit                      Every organ a modus mentis names has a voice, the people's voices fit; list every mind's voice and exit");
+    Console.WriteLine("  --voice-render <out.wav|dir> [--voice-mind id|all] [--voice-text t]  Read a text in a mind's voice to a WAV, with its timings; exit");
+    Console.WriteLine("  --voice-render-npc <dir> <sample.tsv> [--voice-dry] [--voice-people <world> | --voice-accents <ids>]  Read people's lines in their voices to WAVs; exit");
+    Console.WriteLine("  --voice / --no-voice               The minds speak (default in play) / do not (default under --cli and --record)");
+    Console.WriteLine("  --voice-threads <n>                CPU threads the speech model reads with (default 2)");
+    Console.WriteLine("  --voice-inner <x>                  How much of the shared inner-voice bus is kept under the words (0-3, default 1.75; 0 = as first made)");
+    Console.WriteLine("  --area-art-tour <out.json> [filter] [ids] [hours] [all]");
+    Console.WriteLine("                                     Build every kind of location and draw its outdoor areas' pictures against");
+    Console.WriteLine("                                     their real surroundings, as the gallery's JSON (and <out>.spec.jsonl); exit");
     Console.WriteLine("  --building-audit                   Print the building/schedule report (section partition, locks, beds, hall staffing) and exit");
     Console.WriteLine("  --world-variant-audit              Print the world-variant report (land, fields, spawns, marooned spawns, regions) and exit");
+    Console.WriteLine("  --coinage-audit [n] [out.json]     Generate n worlds' histories and report their coinages (3 to 10 a world, one for every realm); exit");
     Console.WriteLine("  --history-audit                    Check the empire's lore history and generate world histories (lore worlds + a sample), report faults and exit");
     Console.WriteLine("  --playground                       Replace all LLM calls with instant placeholders (no server needed)");
     Console.WriteLine("  --skip-childhood                   Skip the childhood reminescence + get-up phases; randomly fill starting skills/items as if they had run");
@@ -170,6 +184,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --audio <winmm|openal>             Audio path: WinMM + system MIDI (Windows default) or OpenAL + SoundFont (elsewhere)");
     Console.WriteLine("  --soundfont <file>                 With the OpenAL path: play music with <file> instead of assets/audio/soundfont.sf2");
     Console.WriteLine("  --music-engine <synth|legacy>      Music: the composer and synthesiser (default) or the first engine via MIDI, for comparison");
+    Console.WriteLine("  --music-clean                      Music without its wear (reduced rate and bits, rare tape faults), for comparison");
     Console.WriteLine("  --log-file <path>                  DEBUG: write the run's log to <path> instead of log.txt. Used by the test suite.");
     Console.WriteLine("  --hidden                           DEBUG: create the window without showing it — no window on screen, no focus");
     Console.WriteLine("                                     taken. The GL context and every mode still run. Used by the test suite.");
@@ -179,6 +194,8 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("                                     A scene is a pure function of its id, so this is what makes --verb-probe's");
     Console.WriteLine("                                     reported rooms and objects actually exist in the run");
     Console.WriteLine("  --grant-item <id[,id…]>            DEBUG: put named items in the starting pack (e.g. axe, pick, shovel, fishing_rod).");
+    Console.WriteLine("  --empty-pack                       DEBUG: with --skip-childhood, take the random starting kit away (--grant-item still given), so a script knows what is carried.");
+    Console.WriteLine("  --grant-coins <coin=n[,…]>         DEBUG: put coins in the purse: low|middle|high of the local coinage, or a coin's name.");
     Console.WriteLine("                                     Five verbs are tool-gated and refused outright without one, and the starting");
     Console.WriteLine("                                     kit is random — so their success test is unwritable without this");
     Console.WriteLine("  --fill-party                       DEBUG: after the childhood phase, fill the party to max_companions with generated");
@@ -204,8 +221,8 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --start-area <name>                DEBUG: open narration in the first area of the location matching <name>");
     Console.WriteLine("                                     (e.g. pigsty, smithy). --start-at picks the location, this picks the room:");
     Console.WriteLine("                                     without it a script lands in whichever area was built first and has to walk");
-    Console.WriteLine("  --observe-only <name>              DEBUG: an observation phase may only look at objects matching <name> (e.g. pig).");
-    Console.WriteLine("                                     Which object a phase opens on is otherwise a persona choice out of a dozen,");
+    Console.WriteLine("  --observe-only <name>              DEBUG: a script's `click observe <kind>` lands on the element matching <name> (e.g. pig).");
+    Console.WriteLine("                                     It otherwise lands on the first symbol of that kind out of a dozen,");
     Console.WriteLine("                                     so a script that wants to act on one thing cannot count on reaching it");
     Console.WriteLine("  --period <name>                    DEBUG: arrive at every location at this time of day (dawn…night) instead of a random one");
     Console.WriteLine("  --dither [mode[:levels[:scale]]]   Retune the final full-screen dither layer (mode off|bayer|mono|noise).");
@@ -234,21 +251,31 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("                                     beasts, or a great reptile such as crocodile or stegosaurus) in the opening");
     Console.WriteLine("                                     area of every scene, at every period. A wilderness factory only rolls one in");
     Console.WriteLine("                                     10-40% of the time and then lets it roam, so appease/tame are otherwise luck");
-    Console.WriteLine("  --goal-only <verb-id>              DEBUG: the playground's goal choice must land on this verb (e.g. tame). Without");
-    Console.WriteLine("                                     it --playground draws uniformly over every goal the observed object offers.");
-    Console.WriteLine("                                     Without --playground it narrows the goal judge's list the same way.");
+    Console.WriteLine("  --goal-only <verb-id>              DEBUG: the act a thought comes to must be of this verb (e.g. tame). Without");
+    Console.WriteLine("                                     it a thinking mind takes the act it is most drawn to among those the");
+    Console.WriteLine("                                     observed object affords.");
     Console.WriteLine("                                     The CLI's `goal` command sets the same thing, for a script that needs to change it");
-    Console.WriteLine("  --means-only <mm-id>               DEBUG: the playground's choice of means (which action modus mentis carries the");
-    Console.WriteLine("                                     goal out) must land on this one. Examining is refused by any action modus mentis");
+    Console.WriteLine("  --means-only <mm-id>               DEBUG: the one means left beside a thought (the action modus mentis asked to");
+    Console.WriteLine("                                     carry the act out) is this one. Examining is refused by any action modus mentis");
     Console.WriteLine("                                     without Observation, so an examine script names one. CLI twin: `means`");
-    Console.WriteLine("  --refuse-focus                     DEBUG: every focus observation's modus mentis turns away from the clicked object");
-    Console.WriteLine("  --refuse-means <n>                 DEBUG: under --playground, the first n willingness questions answer \"unwilling\"");
-    Console.WriteLine("                                     and observes another instead. --playground never declines, so this is the only");
-    Console.WriteLine("                                     way a script reaches that branch");
-    Console.WriteLine("  --willingness <eager|reluctant>    DEBUG: under --playground, willingness answers this instead of \"willing\" (difficulty");
+    Console.WriteLine("  --scene-observation                DEBUG: under --cli, open the scene box (picture and overall observation) on arrival,");
+    Console.WriteLine("                                     on a new area or a new hour, as a player sees it. Off under --cli by default");
+    Console.WriteLine("  --tree-growth                      DEBUG: under --cli, grow the tree of thoughts a cell at a time as a player sees it,");
+    Console.WriteLine("                                     instead of whole at once (`wait for` between snaps to catch it growing)");
+    Console.WriteLine("  --picture-reveal                   DEBUG: under --cli, draw a box's picture (a place's, a mind's) step by step as a");
+    Console.WriteLine("                                     player sees it, instead of whole at once");
+    Console.WriteLine("  --portrait-frames                  DEBUG: under --cli, film a face being made (its loading frames), as in play");
+    Console.WriteLine("  --area-art-size <WxH>              DEBUG: give the area pictures this room on screen instead of 80x40 cells (e.g. 60x30)");
+    Console.WriteLine("  --area-art-coarse                  DEBUG: draw the area pictures in the terminal's own cells (80x40) instead of half cells (160x80)");
+    Console.WriteLine("  --fit                              DEBUG: under --playground, let the fit decide as in play: a mind may turn from");
+    Console.WriteLine("                                     a thing, an act may go unthought, a means may be unwilling. Without it the");
+    Console.WriteLine("                                     playground takes every step asked (which mind is paired with what is the fit's either way)");
+    Console.WriteLine("  --refuse-focus                     DEBUG: every mind turns from what it is asked to look at (but a will from its");
+    Console.WriteLine("                                     course, and a speaker from a person). The thing is then not looked at again this visit");
+    Console.WriteLine("  --refuse-means <n>                 DEBUG: the first n means asked to carry an act out answer \"unwilling\"");
+    Console.WriteLine("                                     (only those a refusal is left to)");
+    Console.WriteLine("  --willingness <eager|reluctant>    DEBUG: a means takes an act on this way instead of as the fit says (difficulty");
     Console.WriteLine("                                     -1 / +1). Eager takes a difficulty-1 act to 0, which rolls no dice; reluctant raises 0 to 1");
-    Console.WriteLine("  --doubt <low|medium|high>          DEBUG: every thinking modus mentis thinks at this level of doubt instead of its");
-    Console.WriteLine("                                     own: low takes no retry and never doubts, medium one, high two");
     Console.WriteLine("  --penalty-only <kind>              DEBUG: a failed act draws only this kind of penalty from its verb's table:");
     Console.WriteLine("                                     wound, get_lost, waste_time or lose_focus. The draw is otherwise uniform,");
     Console.WriteLine("                                     so this is how a script reaches one. A table with none of it is a miss");
@@ -265,7 +292,8 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --grant-mm <id[:lvl][,id[:lvl]…]>  DEBUG: grant modi mentis, each at its own level (default 1), into free memory slots.");
     Console.WriteLine("                                     The older 'a,b:3' still means every id at level 3");
     Console.WriteLine("  --organs <part|organ|all>=<n>[,…] DEBUG: set organ part scores on accepting the protagonist (ignores the point budget),");
-    Console.WriteLine("                                     e.g. all=3,encephalon=5,viscera=5. Memory, noetic points and humors follow from them");
+    Console.WriteLine("                                     e.g. all=3,encephalon=5,viscera=5. Memory, noetic points and humors follow from them.");
+    Console.WriteLine("                                     Given twice, the second is applied after the first");
     Console.WriteLine("  --humors <humor>[,…] | <queue>=<humor>[,…]  DEBUG: fill humor queues (paunch, hepar, spleen, pulmones, or all)");
     Console.WriteLine("                                     with these humors, e.g. voluptas or hepar=juvenescence,spleen=laetitia");
     Console.WriteLine("  --craft-audit [out.json]           Print the crafting audit (materials, trades, stations, supply) and exit");
@@ -332,6 +360,26 @@ if (args.Any(a => a == "--npc-static")) Cathedral.Config.Debug.NpcStatic = true;
 // --silent: open no audio device. The test suite passes this on every script.
 if (args.Any(a => a == "--silent")) Cathedral.Config.Debug.Silent = true;
 
+// --voice / --no-voice: whether the minds speak their texts aloud (models/voice/, src/audio/voice/).
+// On in play; off for a script (--cli, --cli-script, --record), which would otherwise wait on every
+// voice to be read and said, unless --voice asks for it. --no-voice wins, and a shipped build keeps it.
+// --voice-threads n: the CPU threads the speech model reads with (default 2).
+// --voice-inner x: how strong the shared inner-voice bus is (0-3, default 1.75), for trials.
+{
+    bool scripted = args.Any(a => a is "--cli" or "--cli-script" or "--record");
+    Cathedral.Config.Voice.Enabled = !args.Contains("--no-voice") && (!scripted || args.Contains("--voice"));
+    Cathedral.Config.Voice.Forced = args.Contains("--voice") && !args.Contains("--no-voice");
+    int vt = Array.IndexOf(args, "--voice-threads");
+    if (vt >= 0 && vt + 1 < args.Length && int.TryParse(args[vt + 1], out int threads))
+        Cathedral.Config.Voice.Threads = Math.Clamp(threads, 1, 8);
+    int vi = Array.IndexOf(args, "--voice-inner");
+    if (vi >= 0 && vi + 1 < args.Length && float.TryParse(args[vi + 1], System.Globalization.NumberStyles.Float,
+                                                          System.Globalization.CultureInfo.InvariantCulture, out float inner))
+        Cathedral.Config.Voice.Inner = Math.Clamp(inner, 0f, 3f);
+    // Every mind's own speaker is written into the model's table as it loads (MindVoiceDesign).
+    Cathedral.Game.Narrative.MindVoices.Install();
+}
+
 // --audio <winmm|openal>: which audio path. Default is the platform's own (WinMM on Windows, OpenAL
 // elsewhere); naming openal on Windows is how the cross-platform path is compared with it.
 {
@@ -349,6 +397,9 @@ if (args.Any(a => a == "--silent")) Cathedral.Config.Debug.Silent = true;
     int i = Array.IndexOf(args, "--soundfont");
     if (i >= 0 && i + 1 < args.Length) Cathedral.Config.Debug.SoundFontPath = args[i + 1];
 }
+
+// --music-clean: the music without its wear (reduced rate and bits, rare tape faults), for comparison.
+if (args.Contains("--music-clean")) Cathedral.Config.Debug.MusicClean = true;
 
 // --music-engine <synth|legacy>: which music engine plays. The legacy engine (MIDI to the system
 // synth, or a SoundFont off Windows) is kept for comparison with the new one.
@@ -462,6 +513,27 @@ if (args.Length >= 1 && args[0] == "--craft-audit")
     return;
 }
 
+// Fit audit: every mind, kind, archetype, implement, verb and dialogue reply has a row in the fit
+// tables, every row keeps its rules, and the rows are balanced. Headless.
+if (args.Length >= 1 && args[0] == "--fit-audit")
+{
+    Console.WriteLine(Cathedral.Game.Narrative.Fit.FitAudit.BuildReport(
+        args.Length >= 2 && !args[1].StartsWith("--") ? args[1] : null));
+    return;
+}
+
+// Fit sample: the decisions the fit makes in real places, as JSON lines, to be read by eye (the
+// fit-data skill has the procedure). Headless.
+if (args.Length >= 1 && args[0] == "--fit-sample")
+{
+    string path = args.Length >= 2 && !args[1].StartsWith("--") ? args[1] : "fit_sample.jsonl";
+    var sample = Cathedral.Game.Narrative.Fit.FitSample.Draw(
+        perFactory: args.Length >= 3 && int.TryParse(args[2], out int per) ? per : 2);
+    Cathedral.Game.Narrative.Fit.FitSample.Write(sample, path);
+    Console.WriteLine($"{sample.Decisions.Count} decisions and {sample.Questions.Count} questions from {sample.Scenes} places written to {path}");
+    return;
+}
+
 if (args.Length >= 1 && args[0] == "--item-audit")
 {
     Console.WriteLine(Cathedral.Game.Narrative.ItemAudit.BuildReport());
@@ -474,6 +546,66 @@ if (args.Length >= 1 && args[0] == "--item-audit")
 if (args.Length >= 1 && args[0] == "--building-audit")
 {
     Console.WriteLine(Cathedral.Game.Scene.Building.BuildingAudit.BuildReport());
+    return;
+}
+
+// Area art audit: every concrete area kind has a picture generator, and every generator draws at every
+// light without throwing, at the right size, in the three hues. Headless.
+if (args.Length >= 1 && args[0] == "--area-art-audit")
+{
+    Console.WriteLine(Cathedral.Game.AreaArt.AreaArtAudit.BuildReport());
+    return;
+}
+
+// Mind art audit: every modus mentis has a picture (drawn by hand or a sigil of the table), and every
+// picture draws, the same twice, at the right size, in the three hues. Headless.
+if (args.Length >= 1 && args[0] == "--mind-art-audit")
+{
+    Console.WriteLine(Cathedral.Game.AreaArt.MindArtAudit.BuildReport());
+    return;
+}
+
+// Portrait art audit: every face draws (every value of every argument, every beast), the same twice,
+// at the right size, in the three hues; every species a member can be has one; and the human species
+// of fifty worlds keep their rules (count, pools, names). Headless.
+if (args.Length >= 1 && args[0] == "--portrait-art-audit")
+{
+    Console.WriteLine(Cathedral.Game.AreaArt.PortraitArtAudit.BuildReport());
+    return;
+}
+
+// Voice audit: every organ a modus mentis names has a voice (a family that places it, colours it
+// lends), and every mind's voice is listed. Headless; needs no model.
+if (args.Length >= 1 && args[0] == "--voice-audit")
+{
+    Environment.ExitCode = Cathedral.Game.Narrative.VoiceTool.Audit();
+    return;
+}
+
+// --voice-render <out.wav|dir> [--voice-mind <id>|all] [--voice-text "..."]: a mind's voice, read
+// offline into a WAV (stereo, 32 kHz) with its timings; `all` writes one per mind into a folder.
+// --voice-render-npc <dir> <sample.tsv> [--voice-dry] [--voice-people <world>]: people's lines read in
+// their voices, as a stranger (and dry beside it), or in the accent of each people of a world; the
+// sample's format is on VoiceTool.RenderNpcs.
+if (args.Length >= 3 && args[0] == "--voice-render-npc")
+{
+    Environment.ExitCode = Cathedral.Game.Narrative.VoiceTool.RenderNpcs(args);
+    return;
+}
+
+if (args.Length >= 2 && args[0] == "--voice-render")
+{
+    Environment.ExitCode = Cathedral.Game.Narrative.VoiceTool.Render(args);
+    return;
+}
+
+// Area art tour: build every kind of location and draw its areas' pictures as a visit would, against
+// the surroundings the build gives them, in the gallery's JSON format. Headless; a tool, not an audit.
+if (args.Length >= 2 && args[0] == "--area-art-tour")
+{
+    Console.WriteLine(Cathedral.Game.AreaArt.AreaArtTour.Run(args[1],
+        args.Length > 2 ? args[2] : ".", args.Length > 3 ? args[3] : "11", args.Length > 4 ? args[4] : "day",
+        args.Length > 5 && args[5] == "all"));
     return;
 }
 
@@ -501,6 +633,18 @@ if (args.Length >= 1 && args[0] == "--world-variant-audit")
 // then generate the history of every lore world and a sample of the rest, twice each, and check them
 // for what fails silently - nondeterminism, a crowned corpse, a landlocked port, a realm holding
 // nothing, a lore beat that never sprouted. Headless: builds worlds through HeadlessWorld.
+// Coinage audit: the money of a sample of worlds - coinages per world, coins per coinage, what
+// they are made of - and every rule it must keep (3 to 10 coinages, a coinage for every realm).
+if (args.Length >= 1 && args[0] == "--coinage-audit")
+{
+    int count = args.Length >= 2 && int.TryParse(args[1], out var n) ? n : 40;
+    string? json = args.Length >= 3 ? args[2] : null;
+    string report = Cathedral.Game.Economy.CoinageAudit.BuildReport(count, json);
+    Console.WriteLine(report);
+    if (report.Contains("✗")) Environment.ExitCode = 1;
+    return;
+}
+
 if (args.Length >= 1 && args[0] == "--history-audit")
 {
     Console.WriteLine(Cathedral.Game.History.HistoryAudit.BuildReport());
@@ -839,7 +983,7 @@ if (args.Any(a => a == "--debug"))
     if (args.Any(a => a == "--cli" || a == "--cli-script"))
         Console.WriteLine("Combined with --cli: outcomes follow the preset `strategy` (no console prompts).");
     else
-        Console.WriteLine("LLM critic decisions and dice rolls will prompt for manual override via console.");
+        Console.WriteLine("Dice rolls will prompt for manual override via console.");
     Console.ResetColor();
     Console.WriteLine();
 }
@@ -916,6 +1060,21 @@ if (args.Any(a => a == "--fill-party"))
 // --npc-static: pin every NPC to one area all day, so a test can name the room they are in.
 // --grant-item <id[,id…]>: seed the starting pack. What makes a tool-gated verb's success test
 // writable at all — see GrantItemMode.
+// --grant-coins <coin=n[,…]>: seed the purse, by rank of the local coinage (low|middle|high) or by name.
+for (int i = 0; i < args.Length - 1; i++)
+{
+    if (args[i] != "--grant-coins") continue;
+    var grants = new List<(string, int)>();
+    foreach (var part in args[i + 1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+    {
+        var kv = part.Split('=', 2);
+        if (kv.Length == 2 && int.TryParse(kv[1], out int n)) grants.Add((kv[0], n));
+        else Console.Error.WriteLine($"[debug] --grant-coins: '{part}' is not coin=n — skipped.");
+    }
+    Cathedral.Game.GrantCoinsMode.Grants = grants;
+    break;
+}
+
 for (int i = 0; i < args.Length - 1; i++)
 {
     if (args[i] != "--grant-item") continue;
@@ -923,6 +1082,9 @@ for (int i = 0; i < args.Length - 1; i++)
         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     break;
 }
+
+if (args.Any(a => a == "--empty-pack"))
+    Cathedral.Game.GrantItemMode.EmptyPack = true;
 
 if (args.Any(a => a == "--weapons"))
 {
@@ -1042,6 +1204,34 @@ for (int i = 0; i < args.Length; i++)
     if (args[i] == "--refuse-focus")
         Cathedral.Config.Debug.RefuseFocus = true;
 
+    if (args[i] == "--scene-observation")
+        Cathedral.Config.Debug.SceneObservationForced = true;
+
+    if (args[i] == "--tree-growth")
+        Cathedral.Config.Debug.TreeGrowthForced = true;
+
+    if (args[i] == "--picture-reveal")
+        Cathedral.Config.Debug.PictureRevealForced = true;
+
+    if (args[i] == "--portrait-frames")
+        Cathedral.Config.Debug.PortraitFramesForced = true;
+
+    if (args[i] == "--area-art-coarse")
+        Cathedral.Game.AreaArt.AreaPictures.Scale = 1;
+
+    if (args[i] == "--area-art-size" && i + 1 < args.Length && !args[i + 1].StartsWith("--"))
+    {
+        var wh = args[i + 1].Split('x', 'X');
+        if (wh.Length == 2 && int.TryParse(wh[0], out var artW) && int.TryParse(wh[1], out var artH)
+            && artW is >= 20 and <= 90 && artH is >= 10 and <= 45)
+        {
+            Cathedral.Game.AreaArt.AreaPictures.CellsW = artW;
+            Cathedral.Game.AreaArt.AreaPictures.CellsH = artH;
+        }
+        else
+            Console.Error.WriteLine($"--area-art-size: expected WxH within 20x10..90x45, got '{args[i + 1]}'");
+    }
+
     if (args[i] == "--penalty-only" && i + 1 < args.Length && !args[i + 1].StartsWith("--"))
     {
         if (Cathedral.Game.Scene.FailurePenalty.ParseKind(args[i + 1]) != null)
@@ -1062,14 +1252,8 @@ for (int i = 0; i < args.Length; i++)
             Console.Error.WriteLine($"--willingness: unknown stance '{args[i + 1]}' (eager, willing, reluctant; a refusal is --refuse-means)");
     }
 
-    if (args[i] == "--doubt" && i + 1 < args.Length && !args[i + 1].StartsWith("--"))
-    {
-        if (Enum.TryParse<Cathedral.Game.Narrative.DoubtLevel>(args[i + 1], ignoreCase: true, out var doubt)
-            && Enum.IsDefined(doubt))
-            Cathedral.Config.Debug.DoubtOverride = doubt;
-        else
-            Console.Error.WriteLine($"--doubt: unknown level '{args[i + 1]}' (low, medium, high)");
-    }
+    if (args[i] == "--fit")
+        Cathedral.Config.Debug.FitDecides = true;
 
     if (args[i] == "--advance-days" && i + 1 < args.Length &&
         double.TryParse(args[i + 1], System.Globalization.NumberStyles.Float,
@@ -1097,12 +1281,15 @@ for (int i = 0; i < args.Length; i++)
             Cathedral.Config.Debug.GrantModiMentis = tokens.Select(t => (t.Id, t.Level ?? shared)).ToArray();
     }
 
-    // --organs <part|organ|all>=<n>[,…]
+    // --organs <part|organ|all>=<n>[,…]. Given twice, the second is applied after the first: the
+    // test runner puts every script on a body of every organ at 1, and a script's own scores go
+    // over it.
     if (args[i] == "--organs" && i + 1 < args.Length)
     {
-        Cathedral.Config.Debug.Organs = args[i + 1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        var organs = args[i + 1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(t => t.Split('=')).Where(p => p.Length == 2 && int.TryParse(p[1], out _))
-            .Select(p => (p[0].ToLowerInvariant(), int.Parse(p[1]))).ToArray();
+            .Select(p => (p[0].ToLowerInvariant(), int.Parse(p[1])));
+        Cathedral.Config.Debug.Organs = (Cathedral.Config.Debug.Organs ?? Array.Empty<(string, int)>()).Concat(organs).ToArray();
     }
 
     // --humors <humor>[,…] | <queue>=<humor>[,…]
@@ -1112,7 +1299,6 @@ for (int i = 0; i < args.Length; i++)
             .Select(t => t.Split('=') is var p && p.Length == 2 ? (p[0].ToLowerInvariant(), p[1]) : ("all", t)).ToArray();
     }
 }
-
 // Check for --dither [mode[:levels[:scale]]] — turns on the final full-screen shader layer.
 // Bare --dither is bayer:4:2; F/G/H retune it live once the window is up.
 for (int i = 0; i < args.Length; i++)

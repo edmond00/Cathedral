@@ -5,6 +5,7 @@ using Cathedral.Game.Narrative.ModiMentis;
 using Cathedral.Game.Npc;
 
 namespace Cathedral.Game.Dialogue.Tree.Trees;
+using static Cathedral.Game.Narrative.Fit.Aspect;
 
 /// <summary>
 /// "Ask to Be Led" — asking a trader met away from their premises to take you there.
@@ -64,7 +65,7 @@ public class AskToBeLedTree : DialogueTree
                     "I tell them to come along and keep up.",
                     "Everyone needs everything today. Come by yourself when you find the way.",
                     "I tell them to find the way by themselves.",
-                    typeof(PatienceModusMentis), typeof(WayfaringModusMentis))),
+                    typeof(PatienceModusMentis), typeof(WayfaringModusMentis))).As((Candor, 3), (Trade, 2)),
 
             new PlayerOption("now_carry", "offer to carry something on the way",
                 "I will carry that for you while we walk.",
@@ -74,7 +75,7 @@ public class AskToBeLedTree : DialogueTree
                     "I hand them one end of my load.",
                     "I carry my own things. Nobody touches them but me.",
                     "I tell them nobody carries my things but me.",
-                    typeof(CourtesyModusMentis), typeof(DeferenceModusMentis))));
+                    typeof(CourtesyModusMentis), typeof(DeferenceModusMentis))).As((Charm, 3), (Might, 2), (Passage, 1)));
 
     private static readonly NpcLineNode ForPraise = new(
         nodeId:          "praise_pressed",
@@ -90,7 +91,7 @@ public class AskToBeLedTree : DialogueTree
                     "I agree to show them the way.",
                     "My neighbours speak of nothing but their own troubles. Try another.",
                     "I tell them my neighbours speak of nothing but their troubles.",
-                    typeof(FlatteryModusMentis), typeof(StreetwiseModusMentis))),
+                    typeof(FlatteryModusMentis), typeof(StreetwiseModusMentis))).As((Charm, 3), (Folk, 3)),
 
             new PlayerOption("praise_look", "say it shows in how they carry themselves",
                 "Nobody told me. It shows in the way you carry yourself.",
@@ -100,7 +101,7 @@ public class AskToBeLedTree : DialogueTree
                     "I tell them to come and see.",
                     "Sweet words cost nothing. My wares cost coin.",
                     "I tell them sweet words cost nothing.",
-                    typeof(AppraisalModusMentis), typeof(BanterModusMentis))));
+                    typeof(AppraisalModusMentis), typeof(BanterModusMentis))).As((Charm, 3), (Body, 2), (Sight, 1)));
 
     private static readonly NpcLineNode ForCoin = new(
         nodeId:          "coin_pressed",
@@ -116,7 +117,7 @@ public class AskToBeLedTree : DialogueTree
                     "I tell them to follow me and keep the purse hidden.",
                     "That? That buys a nail. Come back when it is heavier.",
                     "I tell them the purse is too light.",
-                    typeof(BargainingModusMentis), typeof(EnterpriseModusMentis))),
+                    typeof(BargainingModusMentis), typeof(EnterpriseModusMentis))).As((Candor, 3), (Wealth, 3)),
 
             new PlayerOption("coin_depends", "say it depends on the goods",
                 "Enough, if what you have is worth it.",
@@ -126,7 +127,7 @@ public class AskToBeLedTree : DialogueTree
                     "I tell them to come and judge for themselves.",
                     "Everything I make is worth it. If you doubt it, buy elsewhere.",
                     "I tell them to buy elsewhere if they doubt me.",
-                    typeof(BargainingModusMentis), typeof(CuriosityModusMentis))));
+                    typeof(BargainingModusMentis), typeof(CuriosityModusMentis))).As((Pride, 3), (Trade, 2), (Wealth, 1)));
 
     private static readonly NpcLineNode Approach = new(
         nodeId:          "approach",
@@ -137,17 +138,17 @@ public class AskToBeLedTree : DialogueTree
         new PlayerOption("for_now", "ask them to take me there now",
             "Will you take me there now?",
             "I ask them to take me there now.",
-            ForNow),
+            ForNow).As((Plea, 3), (Passage, 3)),
 
         new PlayerOption("for_praise", "say I heard theirs is the best work hereabouts",
             "I have heard yours is the best work hereabouts.",
             "I tell them I have heard theirs is the best work hereabouts.",
-            ForPraise),
+            ForPraise).As((Charm, 3), (Craft, 2)),
 
         new PlayerOption("for_coin", "say I have coin to spend with them",
             "I have coin to spend, and I would spend it with you.",
             "I tell them I have coin to spend with them.",
-            ForCoin));
+            ForCoin).As((Trade, 3), (Wealth, 3)));
 
     public override NpcLineNode EntryNode => Approach;
 }

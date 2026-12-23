@@ -6,6 +6,7 @@ using Cathedral.Game.Npc;
 using Cathedral.Game.Narrative;
 
 namespace Cathedral.Game.Dialogue.Tree.Trees;
+using static Cathedral.Game.Narrative.Fit.Aspect;
 
 /// <summary>
 /// "Ask what they know" — getting somebody to tell you something worth knowing.
@@ -116,7 +117,7 @@ public class GatherKnowledgeTree : DialogueTree
                 "The waiting. Everyone thinks it is the doing. Let me show you.",
                 "I tell them it is the waiting, not the doing, and show them what I mean.",
                 "You would not follow it if I told you.",
-                "I tell them they would not follow it if I explained.")),
+                "I tell them they would not follow it if I explained.")).As((Inquiry, 3), (Craft, 2), (Secret, 1)),
 
         new PlayerOption("trade_ask_learned", "ask how they learned it",
             "Who taught you, and how long did it take?",
@@ -125,7 +126,7 @@ public class GatherKnowledgeTree : DialogueTree
                 "Seven rounds, and I still get it wrong. Here is what I would tell a beginner.",
                 "I tell them it took seven rounds, that I still get it wrong, and what I would tell a beginner.",
                 "Long enough that I will not hand it to you over a fence.",
-                "I tell them it took long enough that I will not hand it over a fence.")));
+                "I tell them it took long enough that I will not hand it over a fence.")).As((Inquiry, 3), (Craft, 2), (Past, 1)));
 
     // ── This place ────────────────────────────────────────────────────────────
 
@@ -142,7 +143,7 @@ public class GatherKnowledgeTree : DialogueTree
                 "That way for the water, that way for the high ground. I will walk you through it.",
                 "I tell them which way the water and the high ground lie, and walk them through it.",
                 "You have eyes. Use them.",
-                "I tell them they have eyes and can use them.")),
+                "I tell them they have eyes and can use them.")).As((Inquiry, 3), (Passage, 2), (Sight, 1)),
 
         new PlayerOption("place_ask_avoid", "ask what a stranger should keep away from",
             "What would you tell a stranger to keep away from?",
@@ -151,7 +152,7 @@ public class GatherKnowledgeTree : DialogueTree
                 "Two things, and you would not guess either. Listen.",
                 "I tell them there are two things they would not guess, and to listen.",
                 "Keep away from asking that, for one.",
-                "I tell them to keep away from asking that, for a start.")));
+                "I tell them to keep away from asking that, for a start.")).As((Inquiry, 3), (Danger, 2), (Passage, 1)));
 
     // ── The people here ───────────────────────────────────────────────────────
 
@@ -168,7 +169,7 @@ public class GatherKnowledgeTree : DialogueTree
                 "Not the one you would think. I will tell you how it really runs.",
                 "I tell them it is not who they would think, and explain how it really runs.",
                 "Whoever it is, it is not my business to say.",
-                "I tell them it is not my business to say.")),
+                "I tell them it is not my business to say.")).As((Inquiry, 3), (Rule, 2), (Folk, 1)),
 
         new PlayerOption("people_ask_trust", "ask who is worth trusting",
             "Who here would you take at their word?",
@@ -177,7 +178,7 @@ public class GatherKnowledgeTree : DialogueTree
                 "Two of them. And I will tell you which two to watch instead.",
                 "I name two, and tell them which two to watch instead.",
                 "I would take myself at my word. Beyond that, find out.",
-                "I tell them to find that out for themselves.")));
+                "I tell them to find that out for themselves.")).As((Inquiry, 3), (Folk, 3)));
 
     // ── Entry ─────────────────────────────────────────────────────────────────
 
@@ -190,17 +191,17 @@ public class GatherKnowledgeTree : DialogueTree
         new PlayerOption("about_trade", "ask about their work",
             "Tell me about your work.",
             "I ask them to tell me about their work.",
-            Trade()),
+            Trade()).As((Inquiry, 3), (Craft, 3)),
 
         new PlayerOption("about_place", "ask about this place",
             "Tell me about this place.",
             "I ask them to tell me about this place.",
-            Place()),
+            Place()).As((Inquiry, 3), (Passage, 2)),
 
         new PlayerOption("about_people", "ask about the people here",
             "Tell me about the people here.",
             "I ask them to tell me about the people here.",
-            People()));
+            People()).As((Inquiry, 3), (Folk, 3)));
 
     public override NpcLineNode EntryNode => Opening;
 

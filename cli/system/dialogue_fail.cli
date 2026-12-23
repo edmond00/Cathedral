@@ -30,11 +30,11 @@ wait mode LocationInteraction 60
 strategy succeed
 goal meet_stranger
 advance 12 180
-click observe "brewer"
-choose childhood_memory
+click observe "brewer" with childhood_memory
 advance 12 180
-click think "brewer"
-choose ripelore
+click think "brewer" with ripelore
+advance 12 180
+click means
 advance 12 180
 click act 0
 advance 12 180
@@ -42,7 +42,7 @@ click continue
 advance 12 180
 
 # The tree is live. `advance` drains whichever preview box is up — the NPC's greeting, then each
-# reply option, which are generated as their own stack.
+# mind asked to speak writes its reply in a box that closes by itself.
 wait mode Dialogue 60
 
 # NOW switch the preset: the conversation is open, and the roll under test is its resolution.
@@ -53,9 +53,13 @@ expect Good day
 regions
 
 # Walk a branch to its resolution. Two replies is the shortest route through this tree.
-click option 0
+click mind 2  # "My name is …": every branch is voiced, in tree order
+advance 20 180
+click option 2
 advance 20 180
 regions
+click mind 0
+advance 20 180
 click option 0
 advance 20 180
 

@@ -23,6 +23,29 @@ namespace Cathedral.Game.Scene.Settled;
 /// </summary>
 public sealed class RuinSceneFactory : SettledSceneFactory
 {
+    protected override AreaArt.Landmark ArtLandmark => AreaArt.Landmark.Ruin;
+
+    protected override AreaArt.Landmark ArtWas => _was switch
+    {
+        PlaceKind.Castle or PlaceKind.Citadel => AreaArt.Landmark.Castle,
+        PlaceKind.Fortress => AreaArt.Landmark.Fortress,
+        PlaceKind.Commandery => AreaArt.Landmark.StarFort,
+        PlaceKind.Temple or PlaceKind.ImperialTemple => AreaArt.Landmark.Temple,
+        PlaceKind.Sanctuary => AreaArt.Landmark.Sanctuary,
+        PlaceKind.Monastery => AreaArt.Landmark.Monastery,
+        PlaceKind.Palace => AreaArt.Landmark.Palace,
+        PlaceKind.ImperialSchool => AreaArt.Landmark.School,
+        PlaceKind.Port => AreaArt.Landmark.Town,
+        PlaceKind.Mine => AreaArt.Landmark.Mine,
+        PlaceKind.Pyramid => AreaArt.Landmark.Pyramid,
+        PlaceKind.BurialField => AreaArt.Landmark.BurialField,
+        null => AreaArt.Landmark.None,
+        _ => AreaArt.Landmark.Village,
+    };
+
+    // A ruin is its landmark everywhere: there is no door to be near.
+    protected override List<Section>? ArtLandmarkSections(Scene scene) => new();
+
     private readonly List<Area> _areas = new();
     private PlaceKind? _was;
 

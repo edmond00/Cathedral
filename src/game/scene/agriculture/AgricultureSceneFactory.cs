@@ -32,6 +32,8 @@ namespace Cathedral.Game.Scene.Agriculture;
 /// </summary>
 public sealed class AgricultureSceneFactory : SettledSceneFactory
 {
+    protected override AreaArt.Landmark ArtLandmark => AreaArt.Landmark.Farm;
+
     private readonly string _key;
     private readonly Family _family;
     private readonly Crop   _crop;

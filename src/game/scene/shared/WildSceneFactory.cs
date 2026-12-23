@@ -33,6 +33,26 @@ namespace Cathedral.Game.Scene.Shared;
 /// </summary>
 public abstract class WildSceneFactory : SceneFactory
 {
+    /// <summary>A wild factory is its own country, whatever the world's biome reads at the cell.</summary>
+    protected override AreaArt.Terrain ArtTerrainFor(int locationId) => this switch
+    {
+        ColdSteppe.ColdSteppeSceneFactory => AreaArt.Terrain.ColdSteppe,
+        SeaIce.SeaIceSceneFactory => AreaArt.Terrain.SeaIce,
+        Mountain.MountainSceneFactory => AreaArt.Terrain.Mountain,
+        HotSteppe.HotSteppeSceneFactory => AreaArt.Terrain.HotSteppe,
+        Glacier.GlacierSceneFactory => AreaArt.Terrain.Glacier,
+        Jungle.JungleSceneFactory => AreaArt.Terrain.Jungle,
+        Canyon.CanyonSceneFactory => AreaArt.Terrain.Canyon,
+        Desert.DesertSceneFactory => AreaArt.Terrain.Desert,
+        Coast.CoastSceneFactory => AreaArt.Terrain.Coast,
+        Peak.PeakSceneFactory => AreaArt.Terrain.Peak,
+        Cave.CaveSceneFactory => AreaArt.Terrain.Cave,
+        Snowfield.SnowfieldSceneFactory => AreaArt.Terrain.Snowfield,
+        Plain.PlainSceneFactory => AreaArt.Terrain.Plain,
+        Forest.ForestSceneFactory => AreaArt.Terrain.Forest,
+        _ => base.ArtTerrainFor(locationId),
+    };
+
     /// <summary>Wilderness: its open ground is nobody's (see <see cref="AreaTenure.Wild"/>).</summary>
     protected override bool IsWilderness => true;
 

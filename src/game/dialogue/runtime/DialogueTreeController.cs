@@ -14,7 +14,8 @@ namespace Cathedral.Game.Dialogue.Runtime;
 
 /// <summary>
 /// Orchestrates a full dialogue tree session.
-/// Flow: NPC speaks a line → sampled Modi Mentis grade + voice the player replies → player picks →
+/// Flow: NPC speaks a line → sampled Modi Mentis offer to answer, by name alone → the player asks one
+/// to speak (its reply takes the place of its name; the others may be asked too) → player says one →
 /// (advance to the next NPC line, or, at a <see cref="ResolutionNode"/>, roll the single accumulated
 /// dice check) → the NPC speaks its success/failure line and outcomes fire.
 ///
@@ -54,7 +55,11 @@ public class DialogueTreeController
 
     // Streams the player replies being generated into a preview box, gated by CONTINUE.
     private readonly LlmPreviewSession        _preview = new();
-    private string                            _lastPreviewText = ""; // last rendered preview text, to tick on change
+
+    /// <summary>The reply being written in the box, or null: the box then closes by itself (<see cref="CloseReplyBox"/>).</summary>
+    private PlayerReplicaOption?              _writing;
+    /// <summary>When the reply in the box was first whole (<see cref="Environment.TickCount64"/>), or null.</summary>
+    private long?                             _wholeSince;
 
     private NpcLineNode                       _currentNode;
     private readonly Random                   _rng = GameRng.Stream("dialogue-tree");
@@ -68,24 +73,12 @@ public class DialogueTreeController
     private ResolutionNode?                   _pendingResolution;
 
     /// <summary>
-    /// The buffer block holding the current node's selectable replies. Options live inside the
-    /// shared scroll buffer (so they scroll with the conversation); on selection the block is marked
-    /// with the chosen index and stays in the log — selected highlighted, the rest greyed.
+    /// The buffer block holding the current node's replies, a mind's name standing for each until it
+    /// has spoken. Options live inside the shared scroll buffer (so they scroll with the
+    /// conversation); on selection the block is marked with the chosen index and stays in the log —
+    /// selected highlighted, the rest greyed, the minds never asked gone.
     /// </summary>
     private NarrationBlock?                   _optionsBlock;
-
-    // ── Last spoken line on each side (for rewrite-prompt grounding) ───────────
-    // Holds the authored HEARD report (template-expanded, placeholder names) — "{npc} tells me that…" —
-    // not the persona's spoken version the player read. That rendering is one persona's ornamented
-    // take: "What oxen do ye tend to in this field? Is 't only those that till the soil…?" for a line
-    // reporting "asks what I farm". Handing it on gives the next prompt a second persona's voice to
-    // imitate and every flourish as a fact of the exchange.
-    //
-    // There is no player-side counterpart, because only one prompt is told what was just said: the one
-    // grading which reply to offer. The rewrite that turns a description into speech is given nothing
-    // but its own description (see PersonaRewriter.BuildDialoguePrompt).
-    /// <summary>Report of the NPC's most recent line, from the player's side, or null before the first.</summary>
-    private string?                           _lastNpcNeutralLine;
 
     /// <summary>
     /// The resolution dice, honouring <c>--debug</c>'s <c>strategy</c> preset.
@@ -180,10 +173,11 @@ public class DialogueTreeController
         _state.Clear();
         _accumulatedDice = 0;
         _chosenMMs.Clear();
+        _writing = null;
+        _wholeSince = null;
         Record = new DialogueRecord(_npc);
         _pendingResolution = null;
         _optionsBlock = null;
-        _lastNpcNeutralLine = null;
         BeginNpcSpeakPhase();
     }
 
@@ -191,17 +185,28 @@ public class DialogueTreeController
     {
         if (_state.IsDiceRollActive) _dice.Advance();
         var preview = _preview.Snapshot();
-        // Play the hover tick whenever new preview text streams in (typewriter feedback).
-        if (preview.Active && preview.DisplayText != _lastPreviewText)
-        {
-            _ambianceEngine?.TriggerGameEvent(Cathedral.Audio.GameEventType.SmallInteraction);
-            _lastPreviewText = preview.DisplayText;
-        }
-        else if (!preview.Active)
-        {
-            _lastPreviewText = "";
-        }
-        _ui.Render(_state, _dice, preview, _state.IsPreviewHovered);
+        // A glyph tick for each step of the mind's picture being drawn over its reply, and for each
+        // word of the reply written under it once it is whole: the text waits for its picture, so the
+        // two never tick together.
+        bool drawn = preview.Picture is { } picture && picture.TickDue();
+        bool written = preview.Reveal is { } reveal && reveal.TickDue();
+        if (drawn || written)
+            _ambianceEngine?.PlaySoundEffect(Cathedral.Audio.SoundEffectType.GlyphTick);
+        // A reply's box offers no CONTINUE: it closes by itself, and the reply is read again in the log.
+        _ui.Render(_state, _dice, _writing != null ? preview with { Complete = false } : preview, _state.IsPreviewHovered);
+        CloseReplyBox(preview);
+    }
+
+    /// <summary>
+    /// A reply written, shown and said whole takes its mind's place in the log: the box closes by
+    /// itself a moment after, with no CONTINUE to press between asking a mind and saying its line.
+    /// </summary>
+    private void CloseReplyBox(PreviewSnapshot preview)
+    {
+        if (_writing == null || !preview.Ready) { _wholeSince = null; return; }
+        _wholeSince ??= Environment.TickCount64;
+        int hold = Config.AnimationsAreInstant ? 0 : Config.NarrativeUI.ReplyBoxHoldMs;
+        if (Environment.TickCount64 - _wholeSince >= hold) _preview.TryContinue();
     }
 
     public void OnMouseMove(int mx, int my)
@@ -235,7 +240,7 @@ public class DialogueTreeController
             if (overExit) _ambianceEngine?.TriggerGameEvent(Cathedral.Audio.GameEventType.SmallInteraction);
         }
 
-        if (!_state.IsLoadingOptions && !_preview.IsActive && !_state.IsDiceRollActive && !_state.ConversationEnded)
+        if (!_state.IsLoadingReply && !_preview.IsActive && !_state.IsDiceRollActive && !_state.ConversationEnded)
         {
             int hovered = _ui.GetOptionIndexAt(mx, my);
             if (hovered != _state.HoveredOptionIndex && hovered >= 0)
@@ -247,6 +252,14 @@ public class DialogueTreeController
     public void OnMouseClick(int mx, int my)
     {
         if (_state.RequestedExit) return;
+
+        // A mind's picture still appearing over the replies, or a reply still being written under
+        // it: the press shows it whole.
+        if (_preview.FinishShowing())
+        {
+            _ambianceEngine?.TriggerGameEvent(Cathedral.Audio.GameEventType.StrongInteraction);
+            return;
+        }
 
         // Footer exit button: LEAVE (normal exit after the tree ends, or on error)
         // or INTERRUPT (early exit mid-conversation, with consequences).
@@ -294,12 +307,17 @@ public class DialogueTreeController
             _dice.HandleHumorClick(mx, my);
             return;
         }
+        // A reply written whole and about to close: the press closes it now.
+        if (_writing != null && _preview.TryContinue()) return;
+
         if (_state.IsDiceRollActive || _state.IsLoadingNpcReplica
-            || _state.IsLoadingOptions || _state.IsLoadingReaction || _preview.IsActive) return;
+            || _state.IsLoadingReply || _state.IsLoadingReaction || _preview.IsActive) return;
 
         int idx = _ui.GetOptionIndexAt(mx, my);
-        if (idx >= 0 && idx < _state.Options.Count)
-            OnOptionSelected(idx);
+        if (idx < 0 || idx >= _state.Options.Count) return;
+        _ambianceEngine?.TriggerGameEvent(Cathedral.Audio.GameEventType.StrongInteraction);
+        if (_state.Options[idx].IsVoiced) OnOptionSelected(idx);
+        else                              AskToSpeak(idx);
     }
 
     public void OnMouseWheel(float delta)
@@ -350,25 +368,45 @@ public class DialogueTreeController
     /// <summary>Snapshot of the conversation state a --cli `state` command reports.</summary>
     public (bool Loading, bool DiceActive, bool DiceRolling, bool Ended, string? Error, int OptionCount)
         CliSnapshot() => (
-            _state.IsLoadingNpcReplica || _state.IsLoadingOptions || _state.IsLoadingReaction,
+            _state.IsLoadingNpcReplica || _state.IsLoadingReply || _state.IsLoadingReaction,
             _state.IsDiceRollActive,
             _state.IsDiceRolling,
             _state.ConversationEnded,
             _state.ErrorMessage,
             _state.Options.Count);
 
-    /// <summary>The selectable replies, as (index, skill, text).</summary>
-    public IReadOnlyList<(int Index, string Skill, string Text)> CliOptions()
+    /// <summary>The replies, as (index, skill, text): the text is null while the mind has not been asked to speak.</summary>
+    public IReadOnlyList<(int Index, string Skill, string? Text)> CliOptions()
         => _state.Options.Select((o, i) => (i, o.Skill.DisplayName, o.ReplicaText)).ToList();
 
-    /// <summary>Pick a reply by index. Returns an error string, or null on success.</summary>
+    /// <summary>Say a reply by index. Returns an error string, or null on success.</summary>
     public string? CliSelectOption(int index)
+    {
+        if (CliOptionError(index) is { } error) return error;
+        if (!_state.Options[index].IsVoiced)
+            return $"{_state.Options[index].Skill.DisplayName} has not spoken yet: `click mind {index}` first";
+        OnOptionSelected(index);
+        return null;
+    }
+
+    /// <summary>Ask a mind to speak, by the index of its reply. Returns an error string, or null on success.</summary>
+    public string? CliAskMind(int index)
+    {
+        if (CliOptionError(index) is { } error) return error;
+        if (_state.Options[index].IsVoiced) return $"{_state.Options[index].Skill.DisplayName} has spoken already";
+        // Through the click handler at the button's own cell, as the preview's CONTINUE is.
+        if (CliOptionCell(index) is not { } cell) return $"mind {index} is not on screen";
+        OnMouseClick(cell.X, cell.Y);
+        return null;
+    }
+
+    private string? CliOptionError(int index)
     {
         if (_state.IsDiceRollActive)    return "a dice roll is in progress";
         if (_state.ConversationEnded)   return "the conversation has ended";
+        if (_state.IsLoadingReply)      return "a mind is speaking";
         if (index < 0 || index >= _state.Options.Count)
             return $"option {index} out of range (have {_state.Options.Count})";
-        OnOptionSelected(index);
         return null;
     }
 
@@ -425,18 +463,33 @@ public class DialogueTreeController
         return null;
     }
 
-    /// <summary>Whether the reply-generation preview box is up, its title, text and completeness.</summary>
+    /// <summary>
+    /// Whether the reply-generation preview box is up, its title, text and completeness: written and
+    /// shown whole, CONTINUE offered (<see cref="PreviewSnapshot.Ready"/>).
+    /// </summary>
     public (bool Active, string Title, string Text, bool Complete) CliPreview()
     {
         var s = _preview.Snapshot();
-        return (s.Active, s.Title, s.DisplayText, s.Complete);
+        return (s.Active, s.Title, s.DisplayText, s.Ready);
     }
+
+    /// <summary>The log as last drawn: its window, its scroll and the replies in sight (<c>inspect dialogue-log</c>).</summary>
+    public string CliLog => _ui.CliLog(_state.Options.Count, _state.Options.Count(o => o.IsVoiced));
+
+    /// <summary>The faces over the conversation: who is in the light (<c>inspect portraits</c>).</summary>
+    public string CliPortraits => _ui.CliPortraits;
+
+    /// <summary>Whether a face over the conversation is still being drawn: `wait` outlasts it.</summary>
+    public bool CliFacesPending => _ui.CliFacesPending;
+
+    /// <summary>The preview box as the renderer reads it: its picture among the rest (<c>inspect picture</c>).</summary>
+    public PreviewSnapshot CliPreviewSnapshot() => _preview.Snapshot();
 
     /// <summary>Press the preview box [ CONTINUE ] (commits the replies). Returns an error, or null.</summary>
     public string? CliPreviewContinue()
     {
         if (!_preview.IsActive)          return "no preview is active";
-        if (!_preview.Snapshot().Complete) return "replies are still generating";
+        if (!_preview.Snapshot().Ready) return "replies are still generating";
         // Through the click handler at the button's own cell, not straight to the preview: calling
         // TryContinue here once skipped a guard the mouse path applied, and a CONTINUE that did
         // nothing for a player passed in every script.
@@ -502,13 +555,20 @@ public class DialogueTreeController
         _ = Task.Run(NpcSpeakAsync);
     }
 
+    /// <summary>
+    /// The voice the person spoken to says their lines in (<see cref="NpcVoices"/>): theirs for the
+    /// rest of the process, heard outside the head, a few steps away.
+    /// </summary>
+    private SpokenVoice NpcVoice => _npcVoice ??= new SpokenVoice(NpcVoices.For(_npc), NpcVoices.WhoOf(_npc));
+    private SpokenVoice? _npcVoice;
+
     private async Task NpcSpeakAsync()
     {
         _preview.Reset();
         // The NPC's line streams into a preview box titled with the NPC name; on CONTINUE it is added
-        // to the log and the player-reply generation begins (which shows its own preview box). The
+        // to the log and the minds that may answer are offered under it. The
         // transform restores real names (the rewrite streams the simpler placeholder names).
-        var part = _preview.BeginPart(_npc.DisplayName.ToUpper(), _context.Names.ToReal);
+        var part = _preview.BeginPart(_npc.DisplayName.ToUpper(), NpcVoice, _context.Names.ToReal);
         try
         {
             string text = await _replicaWriter.WriteAsync(
@@ -519,8 +579,6 @@ public class DialogueTreeController
 
             void CommitNpcLine()
             {
-                // The heard report, not `text`: what this line sounds like from the player's side.
-                _lastNpcNeutralLine = DialogueTemplate.Expand(_currentNode.ReplicaHeard, _context);
                 AppendNpcLine(text);
                 BeginOptionsPhase();
             }
@@ -537,80 +595,77 @@ public class DialogueTreeController
         }
     }
 
-    // ── Phase: generate player options ────────────────────────────────────────
+    // ── Phase: the minds offer to answer, and speak when asked ───────────────
 
+    /// <summary>
+    /// The minds that may answer, by name alone, under the line just heard. Nothing is written until
+    /// the player asks one of them to speak: which mind would voice which answer is the fit's, at once.
+    /// </summary>
     private void BeginOptionsPhase()
     {
-        if (_currentNode.Options.Count == 0)
+        _state.Options = _optionGenerator.Offer(_currentNode, _protagonist, _context);
+        if (_state.Options.Count == 0)
         {
-            // Malformed node (no replies) — nothing the player can say; end gracefully.
+            // Nobody has anything to say (or a malformed node with no replies): end gracefully.
             EndConversation();
             return;
         }
+        Cathedral.Game.AreaArt.MindPictures.Warm(_state.Options.Select(o => o.Skill));
 
-        int expected = Math.Min(
-            DialogueOptionGenerator.SpeechFluency(_protagonist),
-            _protagonist.GetUsableSpeakingModiMentis().Count);
-
-        _state.IsLoadingOptions = true;
-        _state.OptionsLoaded    = 0;
-        _state.OptionsTotal     = Math.Max(1, expected);
-        _state.Options.Clear();
-
-        _ = Task.Run(GenerateOptionsAsync);
+        // Appended to the shared scroll buffer as clickable lines — they flow with the conversation
+        // text (and scroll with it) instead of floating over the log.
+        _optionsBlock = new NarrationBlock(
+            Type: NarrationBlockType.DialogueOptions,
+            ModusMentis: null!,
+            Text: "",
+            Actions: null,
+            DialogueOptions: _state.Options
+                .Select(o => new DialogueOptionItem(o.Skill.DisplayName, o.Skill.Level))
+                .ToList());
+        Append(_optionsBlock);
     }
 
-    private async Task GenerateOptionsAsync()
+    /// <summary>
+    /// The mind of reply <paramref name="index"/> writes it, in the box under its own picture. Once
+    /// whole the box closes (<see cref="CloseReplyBox"/>) and the reply stands where the name did.
+    /// </summary>
+    private void AskToSpeak(int index)
     {
+        var option = _state.Options[index];
+        var line   = _optionsBlock!.DialogueOptions![index];
+        _writing = option;
+        _state.HoveredOptionIndex = -1;
+        _state.IsLoadingReply = true;
+        // Begun here and not on the task: the box is up on the very frame of the click.
         _preview.Reset();
+        var part = _preview.BeginPart(option.Skill, _context.Names.ToReal);
+        _ = Task.Run(() => VoiceReplyAsync(option, line, part));
+    }
 
-        // Deferred commit: the replies become visible and selectable only when the player presses
-        // CONTINUE on the preview box (once every reply has finished streaming).
-        void CommitOptions(List<PlayerReplicaOption> options)
-        {
-            _state.Options = options;
-
-            // Append the replies to the shared scroll buffer as clickable lines — they flow with
-            // the conversation text (and scroll with it) instead of floating over the log.
-            _optionsBlock = new NarrationBlock(
-                Type: NarrationBlockType.DialogueOptions,
-                ModusMentis: null!,
-                Text: "",
-                Actions: null,
-                DialogueOptions: options
-                    .Select(o => new DialogueOptionItem(o.Skill.DisplayName, o.Skill.Level, o.ReplicaText))
-                    .ToList());
-            Append(_optionsBlock);
-        }
-
+    private async Task VoiceReplyAsync(PlayerReplicaOption option, DialogueOptionItem line, PreviewPart part)
+    {
         try
         {
-            var options = await _optionGenerator.GenerateAsync(
-                _currentNode, _protagonist, _context, _tree.Description,
-                previousNpcReplica: _lastNpcNeutralLine,
-                preview: _preview,
-                commit: CommitOptions);
-
-            _state.OptionsLoaded = options.Count;
-
-            // If no MM had anything to say, there is nothing to choose — end the conversation.
-            // (When options exist, they are committed on CONTINUE, not here.)
-            if (options.Count == 0)
+            string text = await _optionGenerator.VoiceAsync(option, _context, _tree.Description, part.Sink);
+            part.AttachCommit(() =>
             {
-                _preview.Reset();
-                _state.IsLoadingOptions = false;
-                EndConversation();
-                return;
-            }
+                option.ReplicaText = text;
+                line.Text = text;
+                _buffer.Refresh();
+                _writing = null;
+                _state.IsLoadingReply = false;
+            });
+            part.MarkComplete();
+            _preview.EndProduction();
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"DialogueTreeController: Option generation failed: {ex.Message}");
+            // The mind keeps its place by name: it can be asked again, or another can.
+            Console.Error.WriteLine($"DialogueTreeController: {option.Skill.DisplayName} could not speak: {ex.Message}");
             _preview.Reset();
-            _state.Options = new List<PlayerReplicaOption>();
+            _writing = null;
+            _state.IsLoadingReply = false;
         }
-
-        _state.IsLoadingOptions = false;
     }
 
     // ── Phase: player selects a reply ─────────────────────────────────────────
@@ -622,11 +677,16 @@ public class DialogueTreeController
         // The chosen reply stays visible inside the options group in the log: mark the block and
         // the renderer highlights the selected line (player colour) and greys out the others.
         // No separate "You: …" block — that would repeat the same text right below the group.
-        if (_optionsBlock != null) _optionsBlock.SelectedDialogueOptionIndex = index;
+        // The minds never asked to speak leave the log with it: they said nothing.
+        if (_optionsBlock != null)
+        {
+            _optionsBlock.SelectedDialogueOptionIndex = index;
+            _buffer.Refresh();
+        }
         _optionsBlock = null;
         // The one reply spoken; the options left unpicked never reach the journal.
-        JournalRecorder.Line(_protagonist.DisplayName, option.ReplicaText);
-        Record.Said(option.ReplicaText);
+        JournalRecorder.Line(_protagonist.DisplayName, option.ReplicaText!);
+        Record.Said(option.ReplicaText!);
 
         // This reply's Modus Mentis contributes its level to the branch dice pool.
         _accumulatedDice += option.Skill.Level;
@@ -737,7 +797,7 @@ public class DialogueTreeController
             _preview.Reset();
             // The NPC's closing line streams into a preview box titled with the NPC name, just like its
             // opening lines; XP, outcomes and the conversation end commit on the preview CONTINUE.
-            var part = _preview.BeginPart(_npc.DisplayName.ToUpper(), _context.Names.ToReal);
+            var part = _preview.BeginPart(_npc.DisplayName.ToUpper(), NpcVoice, _context.Names.ToReal);
 
             // The NPC's closing line — one of the node's two authored replicas.
             string neutral = succeeded ? resolution.SuccessReplica : resolution.FailureReplica;
@@ -890,7 +950,7 @@ public class DialogueTreeController
 
         try
         {
-            var part = _preview.BeginPart(PreviewTitles.For(emotion.ModusMentis));
+            var part = _preview.BeginPart(emotion.ModusMentis);
             string text = await _outcomeNarrator.NarrateEmotionAsync(
                 emotion, System.Threading.CancellationToken.None, part.Sink);
 

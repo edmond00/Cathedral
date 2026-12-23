@@ -1,7 +1,7 @@
-llama.cpp build: b11515
-commit:          3d65c90d0
-toolchain:       Clang 20.1.8, Windows arm64
-upstream zip:    llama-b11515-bin-win-cpu-arm64.zip
+llama.cpp build: b13494
+commit:          22089e2be
+toolchain:       Clang 22.1.8, Windows arm64
+upstream zip:    llama-b13494-bin-win-cpu-arm64.zip
 license:         MIT (https://github.com/ggml-org/llama.cpp/blob/master/LICENSE)
 
 This file is READ BY THE GAME, so keep the "llama.cpp build: bNNNN" format on the first line.
@@ -25,8 +25,8 @@ shipped 3B model, native beats the same machine running the x64 build under emul
     prompt read    76.1 tok/s native  vs  13.6 emulated   (5.6x)
     generation     13.8 tok/s native  vs   5.4 emulated   (2.6x)
 
-Those figures were measured on b8746; this folder is now b11515 and has not been re-measured on
-ARM hardware.
+Those figures were measured on b8746 against the old 3B model; this folder is now b13494, serving
+Gemma 4 E4B, and has not been re-measured on ARM hardware.
 
 The build number may differ from ../llama's (it currently does not). That is fine and not the hazard the
 backends README warns about: each toolchain carries its own complete set of ggml libraries, so

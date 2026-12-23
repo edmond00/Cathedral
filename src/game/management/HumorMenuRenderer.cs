@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using OpenTK.Mathematics;
 using Cathedral.Terminal;
 using Cathedral.Game.Narrative;
@@ -54,6 +55,13 @@ public sealed class HumorMenuRenderer
 
     public bool IsHovering => _hoveredOrganId != null;
 
+    // ── The flow over the spirals (decoration, see HumorFlow) ─────
+    private readonly HumorFlow _flow;
+    private PartyMember? _flowMember;
+    private static readonly Stopwatch FlowClock = Stopwatch.StartNew();
+    private double _lastFlowPaint = double.NegativeInfinity;
+    private const double FlowFrame = 1.0 / 30.0;
+
     // ── Constructor ───────────────────────────────────────────────
     public HumorMenuRenderer(
         TerminalHUD terminal,
@@ -69,6 +77,7 @@ public sealed class HumorMenuRenderer
         _paunchMap  = paunchMap;
         _pulmonesMap = pulmonesMap;
         _spleenMap  = spleenMap;
+        _flow = new HumorFlow(new[] { heparMap, paunchMap, pulmonesMap, spleenMap });
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -83,6 +92,41 @@ public sealed class HumorMenuRenderer
         RenderBaseArt();
         RenderHumorOverlay(member);
         RenderInfoPanel(member);
+        _flowMember = member;
+        PaintFlow(mark: true);
+    }
+
+    /// <summary>
+    /// Moves the flow on, at most thirty times a second, over the cells still marked since the
+    /// last <see cref="Render"/>. Writes only the half cells. Call every frame the tab is shown.
+    /// </summary>
+    public void Animate()
+    {
+        if (_flowMember == null) return;
+        if (FlowClock.Elapsed.TotalSeconds - _lastFlowPaint < FlowFrame) return;
+        PaintFlow(mark: false);
+    }
+
+    /// <summary>
+    /// Draws the flow. With <paramref name="mark"/> each queue cell is marked first, only while it
+    /// stands on the plain ground: the hovered symbol, drawn inverted, is never covered.
+    /// </summary>
+    private void PaintFlow(bool mark)
+    {
+        if (_flowMember == null) return;
+        if (mark)
+        {
+            foreach (var (ax, ay) in _flow.Cells)
+            {
+                int tx = ArtOffsetX + ax, ty = ArtOffsetY + ay;
+                if (tx < 0 || ty < 0 || tx >= Config.Terminal.MainWidth || ty >= Config.Terminal.MainHeight) continue;
+                if (_terminal.View[tx, ty].BackgroundColor == BgColor)
+                    _terminal.MarkFineOver(tx, ty);
+            }
+        }
+        _lastFlowPaint = FlowClock.Elapsed.TotalSeconds;
+        _flow.Paint(_terminal, ArtOffsetX, ArtOffsetY, _lastFlowPaint, _flowMember.HumorQueues,
+            (ax, ay) => _terminal.IsFineOver(ArtOffsetX + ax, ArtOffsetY + ay));
     }
 
     /// <summary>
@@ -106,6 +150,21 @@ public sealed class HumorMenuRenderer
         _hoveredOrganId    = newOrgan;
         _hoveredQueueIndex = newIdx;
         return true;
+    }
+
+    /// <summary>
+    /// The screen cell of one place of a queue (0 = the entry), by organ id; null when the art
+    /// draws no such place. For the CLI's <c>point humor</c>.
+    /// </summary>
+    public (int X, int Y)? CliCellOf(string organId, int index)
+    {
+        var map = organId.ToLowerInvariant() switch
+        {
+            "hepar" => _heparMap, "paunch" => _paunchMap, "pulmones" => _pulmonesMap, "spleen" => _spleenMap,
+            _ => null,
+        };
+        if (map == null || !map.TryGetPosition(index, out int ax, out int ay)) return null;
+        return (ArtOffsetX + ax, ArtOffsetY + ay);
     }
 
     /// <summary>Clear hover state.</summary>
@@ -253,7 +312,10 @@ public sealed class HumorMenuRenderer
 
         // Header: ORGAN / position tag
         string organLabel = char.ToUpper(_hoveredOrganId[0]) + _hoveredOrganId[1..];
-        string headerLine = $"{organLabel.ToUpper()}  ·  Position {idx + 1} / {HumorQueue.Capacity}";
+        string place = idx == 0 ? "  ·  entry, newest"
+                     : idx == HumorQueue.Capacity - 1 ? "  ·  end, oldest"
+                     : "";
+        string headerLine = $"{organLabel.ToUpper()}  ·  Position {idx + 1} / {HumorQueue.Capacity}{place}";
         _terminal.Text(19, row, headerLine, HeaderColor, PanelBg);
         row++;
 

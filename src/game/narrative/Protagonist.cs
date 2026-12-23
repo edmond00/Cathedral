@@ -138,10 +138,13 @@ public class Protagonist : PartyMember
     /// </summary>
     public MentalMap EnterMentalMap(int locationId, string locationName)
     {
+        // A visit built again without being left — a routine's long stay come back to its area —
+        // keeps the map it was holding without room for it.
+        var held = _unheldMap?.LocationId == locationId ? _unheldMap : null;
         _unheldMap = null;
         var map = MentalMaps.FirstOrDefault(m => m.LocationId == locationId);
         if (map != null) MentalMaps.Remove(map);
-        else map = new MentalMap { LocationId = locationId, LocationName = locationName };
+        else map = held ?? new MentalMap { LocationId = locationId, LocationName = locationName };
         map.LastVisitedDay = GameClock.Days;
         if (locationName.Length > 0) map.LocationName = locationName;
 
@@ -213,7 +216,38 @@ public class Protagonist : PartyMember
         bool male = DerivedStats.First(s => s.Name == "gender").GetValue(this) > 0;
         // A stream, not a per-call generator: this rerolls whenever gender changes, and a fresh
         // generator seeded the same way would hand back the same name every time.
-        CharacterName = Cathedral.Game.Npc.Naming.NameGenerator.GenerateHuman(male, GameRng.Stream("protagonist-name"));
+        CharacterName = Cathedral.Game.Npc.Naming.NameGenerator.GenerateHuman(male, GameRng.Stream("protagonist-name"), People);
+    }
+
+    /// <summary>
+    /// Draws a new face: the creation screen's NEW PORTRAIT. A stream for the same reason as the
+    /// name's, and saved for the same reason (<see cref="PartyMember.PortraitSeed"/>).
+    /// </summary>
+    public void RegeneratePortrait()
+        => PortraitSeed = (uint)GameRng.Stream("protagonist-portrait").Next();
+
+    /// <summary>
+    /// Makes the protagonist one of <paramref name="people"/>: the species chosen over the sky. The body
+    /// is opened again, bare (<see cref="OpenBody"/>), for the creation screen to fill out of that people's
+    /// pools, and the name drawn again in their way.
+    /// </summary>
+    public void BecomeOf(People? people)
+    {
+        People = people;
+        OpenBody();
+        RegenerateName();
+    }
+
+    /// <summary>
+    /// The body the creation screen opens on: every organ at 0, every point of it the player's to place out
+    /// of its region's pool, the first one too. With no people (no world published: the audits) every organ
+    /// stands at 1, the body a protagonist built for an audit has always had.
+    /// </summary>
+    public void OpenBody()
+    {
+        int score = People == null ? 1 : 0;
+        foreach (var part in BodyParts.SelectMany(bp => bp.Organs).SelectMany(o => o.Parts))
+            part.Score = System.Math.Min(score, part.MaxScore);
     }
 
     // ── Starting age ─────────────────────────────────────────────
@@ -241,8 +275,17 @@ public class Protagonist : PartyMember
         var rng = GameRng.For("protagonist_birth");
         SetAgeAtCreation(StartAgeDays + rng.Next(-StartAgeJitterDays, StartAgeJitterDays + 1));
 
-        // Roll an initial name. Organ scores were just randomised to 1 (genitories = 1 → male), so
-        // this starts as a male name matching the default body; it rerolls when gender changes.
+        // One of the people most of the country the run starts in is; the species chosen over the sky
+        // replaces it (BecomeOf). With no world published (the audits) there is none.
+        People = WorldPeoples.MostCommonAt(WorldPeoples.AvatarVertex);
+        OpenBody();
+        // --organs, before anything is handed out (--weapons and --grant-item place what they give by the
+        // arms) and before the name, so it is drawn for the sex the flag sets. Applied again at acceptance.
+        StartingBodyMode.ApplyOrgans(this, announce: false);
+        RegeneratePortrait();
+
+        // Roll an initial name, for the sex the body opened on (genitories above 0 → male); it rerolls
+        // when the sex changes.
         RegenerateName();
     }
 

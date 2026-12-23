@@ -24,6 +24,7 @@ internal interface IMusicEngine : IDisposable
     void PlaySoundEffect(SoundEffectType sfx);
     void SetMasterMusicVolume(float v01);
     void SetMasterSfxVolume(float v01);
+    void SetMusicWear(bool on);
 }
 
 /// <summary>Which composer and instrument play the music (<c>--music-engine</c>).</summary>
@@ -55,6 +56,44 @@ public sealed class AmbianceEngine : IDisposable
     private readonly IMusicEngine _engine = Config.Debug.MusicEngine == MusicEngineKind.Legacy
         ? new LegacyAmbianceEngine()
         : new Music.SynthMusicEngine();
+
+    public AmbianceEngine()
+    {
+        Voice.VoiceOut.SpeakingChanged += OnVoiceSpeaking;
+    }
+
+    // The player's music volume, and whether a mind's voice is speaking over it: the music is set
+    // to the first, lowered by Config.Voice.MusicDuck while the second holds (see VoiceOut).
+    private float _musicVolume = 1f;
+    private volatile bool _voiceDucked;
+
+    private volatile bool _menuDucked;
+
+    private float EffectiveMusicVolume => _musicVolume
+        * (_voiceDucked ? Config.Voice.MusicDuck : 1f)
+        * (_menuDucked ? Config.Voice.MenuDuck : 1f);
+
+    private void OnVoiceSpeaking(bool speaking)
+    {
+        _voiceDucked = speaking;
+        _engine.SetMasterMusicVolume(EffectiveMusicVolume);
+    }
+
+    /// <summary>Whether the music is lowered for a voice now: <c>inspect music</c>'s <c>voice-duck=</c>.</summary>
+    public bool VoiceDucked => _voiceDucked;
+
+    /// <summary>
+    /// Lowers the music, without changing it, while a menu is open over a run: the pause menu and
+    /// the protagonist's tabs alike. <c>inspect music</c>'s <c>menu-duck=</c>.
+    /// </summary>
+    public void SetMenuDucked(bool ducked)
+    {
+        if (_menuDucked == ducked) return;
+        _menuDucked = ducked;
+        _engine.SetMasterMusicVolume(EffectiveMusicVolume);
+    }
+
+    public bool MenuDucked => _menuDucked;
 
     /// <summary>
     /// Raised by every <see cref="TriggerGameEvent"/> call, before any audio work and
@@ -193,10 +232,64 @@ public sealed class AmbianceEngine : IDisposable
     public void PlaySoundEffect(SoundEffectType sfx) => _engine.PlaySoundEffect(sfx);
 
     /// <summary>Sets the master music volume (0..1).</summary>
-    public void SetMasterMusicVolume(float v01) => _engine.SetMasterMusicVolume(v01);
+    public void SetMasterMusicVolume(float v01)
+    {
+        _musicVolume = Math.Clamp(v01, 0f, 1f);
+        _engine.SetMasterMusicVolume(EffectiveMusicVolume);
+    }
 
     /// <summary>Sets the master sound-effects volume (0..1): the stings and the UI ticks.</summary>
-    public void SetMasterSfxVolume(float v01) => _engine.SetMasterSfxVolume(v01);
+    public void SetMasterSfxVolume(float v01)
+    {
+        _sfxVolume = Math.Clamp(v01, 0f, 1f);
+        _engine.SetMasterSfxVolume(v01);
+        lock (_washLock) { _wash?.Dispose(); _wash = null; _washOn = false; }      // made again at the new volume
+    }
 
-    public void Dispose() => _engine.Dispose();
+    // The wash under a portrait being made: the brown noise a model call is heard under, a stream of its own
+    // beside the filter's, since a face forms over screens whose filter is somebody else's to set (a
+    // conversation's, the narration's). Silent while the filter's own wash plays, so the two never double.
+    private readonly object _washLock = new();
+    private INoiseStream? _wash;
+    private bool _washOn;
+    private float _sfxVolume = 1f;
+
+    /// <summary>
+    /// Whether a face on screen is still being made (<c>PortraitPictures.Pulse</c>): asked every tick, acted on
+    /// when it changes. The same wash as a model call's, at the same level.
+    /// </summary>
+    public void SetPortraitWash(bool forming)
+    {
+        bool on = forming && !Config.Debug.Silent && _engine.IsDeviceOpen
+                  && ActiveFilter is not (MusicFilter.Loading or MusicFilter.DiceRoll or MusicFilter.Traveling);
+        lock (_washLock)
+        {
+            if (on == _washOn) return;
+            _washOn = on;
+            _wash?.Dispose(); _wash = null;
+            if (!on) return;
+            try { _wash = AudioOutput.CreateNoise(amplitude: 0.22f * _sfxVolume); _wash.Start(); }
+            catch (Exception ex) { Console.Error.WriteLine($"[audio] portrait wash: {ex.Message}"); _wash = null; }
+        }
+    }
+
+    /// <summary>Whether the portrait wash plays now: <c>inspect music</c>'s <c>portrait-wash=</c>.</summary>
+    public bool PortraitWash { get { lock (_washLock) return _washOn; } }
+
+    /// <summary>
+    /// The music as a worn copy (reduced rate and bits, rare tape faults: <see cref="Music.Wear"/>)
+    /// or clean. Applies at once. The Settings screen's WORN row; <c>--music-clean</c> for a run.
+    /// </summary>
+    public void SetMusicWear(bool on) { MusicWear = on; _engine.SetMusicWear(on); }
+
+    /// <summary>Whether the music is worn now: what the Settings row shows.</summary>
+    public bool MusicWear { get; private set; } = !Config.Debug.MusicClean;
+
+    public void Dispose()
+    {
+        Voice.VoiceOut.SpeakingChanged -= OnVoiceSpeaking;
+        Voice.VoiceOut.Shutdown();
+        lock (_washLock) { _wash?.Dispose(); _wash = null; }
+        _engine.Dispose();
+    }
 }

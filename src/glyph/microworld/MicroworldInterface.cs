@@ -387,6 +387,10 @@ namespace Cathedral.Glyph.Microworld
             // and never before it: there is nothing to grow from until history has built.
             BuildSettlement();
 
+            // Who lives where: the world's human species (a function of the seed alone) laid over its
+            // regions. Before the protagonist, who is one of whoever lives where they wake.
+            BuildPeoples();
+
             // Initialize protagonist at a random suitable location
             InitializeProtagonist();
 
@@ -858,6 +862,26 @@ namespace Cathedral.Glyph.Microworld
         public Cathedral.Game.History.SettlementMap Settlement { get; private set; } = Cathedral.Game.History.SettlementMap.Empty;
 
         /// <summary>
+        /// Publishes the world's peoples and the share each has of every region (see
+        /// <see cref="Cathedral.Game.Narrative.PeopleGeography"/>), read live against the avatar's
+        /// vertex as the coinage is.
+        /// </summary>
+        private void BuildPeoples()
+        {
+            Cathedral.Game.Narrative.WorldPeoples.Clear();
+            if (Regions == null) return;
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var peoples = Cathedral.Game.Narrative.Peoples.Of(GameRng.MasterSeed);
+            var shares = Cathedral.Game.Narrative.PeopleGeography.Build(peoples, GameRng.MasterSeed, Regions,
+                VertexCount, v => { var q = GetVertexPosition(v); return new System.Numerics.Vector3(q.X, q.Y, q.Z); });
+            Cathedral.Game.Narrative.WorldPeoples.Publish(peoples, shares,
+                v => v >= 0 && Regions != null ? Regions.RegionAt(v) : -1, () => _protagonistVertex);
+            Console.WriteLine($"[Peoples] {peoples.Count} human species: "
+                            + string.Join(", ", peoples.Select(p => $"{p.Name} ({Cathedral.Game.Narrative.WorldPeoples.RegionsOf(p)} regions)"))
+                            + $", in {sw.ElapsedMilliseconds} ms.");
+        }
+
+        /// <summary>
         /// Lays the settled country onto the map: each settled cell takes its location, glyph and
         /// colour. A cave the noise put on a cell a historical place stands on gives way to the place;
         /// no sprawl takes a cell a cave holds.
@@ -865,6 +889,7 @@ namespace Cathedral.Glyph.Microworld
         private void BuildSettlement()
         {
             Cathedral.Game.History.WorldSites.Clear();
+            Cathedral.Game.Economy.Money.Clear();
             if (History == null) return;
 
             var map = Cathedral.Game.History.SettlementSprawl.Build(
@@ -892,6 +917,10 @@ namespace Cathedral.Glyph.Microworld
             Settlement = map;
             Cathedral.Game.History.WorldSites.Publish(map, History,
                 v => vertexData.TryGetValue(v, out var d) ? d.Biome.Name : null);
+            // The money spoken where the avatar stands is its region's holder's: read live, since the
+            // avatar moves and the coinage follows it.
+            Cathedral.Game.Economy.Money.Publish(History.Coinage,
+                v => v >= 0 && Regions != null ? Regions.RegionAt(v) : -1, () => _protagonistVertex);
             Console.WriteLine($"[Settlement] {map.Count(Cathedral.Game.History.SiteRole.Historic)} place(s), "
                             + $"{map.Count(Cathedral.Game.History.SiteRole.Ruin)} ruin(s), {map.Count(Cathedral.Game.History.SiteRole.City)} city(ies), "
                             + $"{map.Count(Cathedral.Game.History.SiteRole.Agriculture)} farmland, {map.Count(Cathedral.Game.History.SiteRole.Settlement)} settlement(s), "
@@ -1187,20 +1216,6 @@ namespace Cathedral.Glyph.Microworld
             var purple = new Vector4(1.0f, 1.0f, 1.0f, 2.0f);
             SetVertexGlyph(vertexIndex, Config.GlyphSphere.ForbiddenDestinationChar,
                 purple, 1.5f);
-        }
-
-        /// <summary>
-        /// Marks the cell a will's search is reading: its own glyph (the location or biome icon),
-        /// lit like the avatar whatever the range darkening, and enlarged (times <paramref name="pulse"/>,
-        /// which the caller swings to make it beat).
-        /// <see cref="RestoreCellGlyph"/> puts it back.
-        /// </summary>
-        public void HighlightSearchedCell(int vertexIndex, float pulse = 1f)
-        {
-            if (vertexIndex < 0 || vertexIndex == _protagonistVertex
-                || !vertexData.TryGetValue(vertexIndex, out var data)) return;
-            float size = (data.Location?.Size ?? data.Biome.Size) * Config.GlyphSphere.SearchedCellScale * pulse;
-            core.SetVertexGlyph(vertexIndex, data.GlyphChar, new Vector4(1f, 1f, 1f, 1f), size, isUIElement: true);
         }
 
         /// <summary>Restores a cell previously decorated by <see cref="FlashForbiddenCell"/>.</summary>

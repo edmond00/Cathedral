@@ -1,0 +1,58 @@
+# failed_talk_thought_again — a conversation lost leaves its act undone, so it may be thought of again
+#
+# Opening a conversation only meets somebody and cannot fail, so the act reads SUCCESS on the tree
+# whatever was said next. What counts is the conversation hung under it: lost, the same act is
+# still to be had; won, it is not (cli/system/success_not_thought_again.cli).
+#
+# FLAGS: --playground --fit --willingness willing --skip-childhood --debug --seed 42 --no-encounters --npc-affinity DistantAcquaintance --grant-mm physiognomy --organs encephalon=6 --location-type test --location-id 0 --npc-static --start-area "Test Hall" --period noon --observe-only "brewer"
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+
+strategy succeed
+goal strengthen_relationship
+advance 12 180
+click observe "brewer" with childhood_memory
+advance 12 180
+click think "brewer" with physiognomy
+advance 12 180
+click means
+advance 12 180
+click act strengthen_relationship
+advance 12 180
+click continue
+advance 12 180
+wait mode Dialogue 60
+
+# Any reply, until the conversation is settled: it is lost whatever is said.
+strategy fail-dice
+advance 20 180
+regions
+when Dialogue click mind 0
+advance 20 180
+when Dialogue click option 0
+advance 20 180
+regions
+when Dialogue click mind 0
+advance 20 180
+when Dialogue click option 0
+advance 20 180
+regions
+when Dialogue click continue
+advance 20 180
+regions
+click button
+wait mode LocationInteraction 60
+expect-state trees dialogue with=brewer ending=failure
+
+goal none
+click think "brewer" with physiognomy
+advance 12 180
+inspect symbols
+expect-state symbols for talk with him to grow closer
+quit

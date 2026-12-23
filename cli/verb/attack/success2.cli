@@ -26,11 +26,11 @@ strategy succeed
 goal attack
 advance 12 180
 
-click observe "chicken"
-choose childhood_memory
+click observe "chicken" with childhood_memory
 advance 12 180
-click think "chicken"
-choose ripelore
+click think "chicken" with ripelore
+advance 12 180
+click means
 advance 12 180
 regions
 

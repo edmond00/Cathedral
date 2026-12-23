@@ -1,6 +1,6 @@
 ---
 name: audits
-description: The eighteen headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit and --forbidden-words-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, the Layer 1 forbidden-word list, or a batch of scene content, and to find out which audit covers a change.
+description: The twenty-four headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --fit-audit, --fit-sample, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit, --forbidden-words-audit, --area-art-audit, --mind-art-audit, --portrait-art-audit and --voice-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a row of the fit tables (or anything that needs one: a mind, a kind of point of interest or area, an archetype, a combinable item, a verb, a dialogue reply), a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, the Layer 1 forbidden-word list, an area kind or its picture generator, a mind's picture (its sigil, a symbol, a ground, a frame), the portrait kit or the human peoples (their count, looks or organ pools), a mind's organs or the voice tables, a personality trait's voice, or a batch of scene content, and to find out which audit covers a change.
 ---
 
 # The audits
@@ -158,7 +158,8 @@ Two things differ for an animal and are handled rather than warned about: a beas
 trait pool of its own, so it is dealt the global draw alone (the trait-count check reads the pool
 size rather than a constant), and it carries nothing, so the table drops the items column.
 
-Run it after touching `NpcContentGenerator`, any archetype's generation block, or any trait.
+Run it after touching `NpcContentGenerator`, any archetype's generation block, or any trait (and
+`--voice-audit` after a trait's `Voice`, or a trait granting other minds).
 
 ### Checking the modi mentis
 
@@ -210,10 +211,78 @@ The **persona wording** section (`PersonaLint`) fails (✗) on a `StyleInstructi
 ("images of", "narrate the"). It loads the GloVe vectors to tell a concrete noun, so this audit takes
 a few seconds more than it did — when `models/embeddings/glove.6B.100d.txt` is there. The file is
 optional now (nothing in a played game reads a word vector any more): without it the section says so
-and checks only the props phrase. The rules and why are in the `choice-judge` skill ("Writing the
+and checks only the props phrase. The rules and why are in the `fit-data` skill ("Writing the
 voice"); `tools/prompts/persona_lint.py --text "…"` checks a wording before it goes in.
 
-Run it after adding or editing a modus mentis, a fighting skill, an organ, or a body region.
+Run it after adding or editing a modus mentis, a fighting skill, an organ, or a body region. A new
+modus mentis also needs its picture: a line in `tools/mind_art/sigils.tsv` and `--mind-art-audit`
+(below; the `mind-art` skill).
+
+### Checking the fit tables
+
+No language model decides anything in play: which mind looks at a thing, thinks of an act, carries
+it out, how willingly, with what implement and which reply it voices are computed from hand-written
+tables (`src/game/narrative/fit/`, "How a mind is paired with what it attends to: the fit" in
+`src/game/CLAUDE.md`). Two headless commands check them; the **`fit-data` skill** says how the rows
+are written.
+
+```bash
+dotnet run -- --fit-audit            # rows, then balance
+dotnet run -- --fit-audit balance    # measure the balance even while rows are faulty
+dotnet run -- --fit-sample [out.jsonl] [places-per-factory]
+```
+
+**`--fit-audit` has two halves** (`FitAudit.cs`, `FitAudit.Balance.cs`). Every `✗` fails it.
+
+*Rows* — that everything a mind can be paired with has one, written to its rules:
+
+- every modus mentis in the registry has a `MindAffinities` row: positive weights summing to 12
+  over five to eight aspects with one to three 3s, or, for a broad mind, to 7 over three to five
+  with at most one 3; no weight of 0, an aversion at −2 or −3, two aversions at most; and no more
+  than one mind in five broad;
+- every concrete `Element` kind and every `NpcArchetype` has an `ElementAspects` row (two to four
+  aspects, the first at 3, a whole of 4 to 8, no more than one manner of speaking), and every
+  `ItemKind` is described;
+- every combinable item (`ToolCombinationRules.IsCombinable`) has an `ItemAffordances` row;
+- every verb has a `VerbProfiles` row (plainness 0 to 2, needs weighing 1 to 3); a verb that
+  excludes implements names no need, and one that takes an implement optionally names at least one
+  unless it is struck with a fighting medium;
+- every reply of every dialogue tree, the per-crime and found-waiting trees included, says what it
+  is (`PlayerOption.As`: two or three aspects, a whole of 4 to 6), and no two replies under one NPC
+  line are written the same;
+- a table fault, such as a type written twice.
+
+*Balance* — what the rows together come to. It runs only when the rows are clean (or when
+`balance` is passed), over the tables themselves and over a sample of real places (`FitSample.Draw`:
+bodies of 13 random minds stood in areas of every kind of location):
+
+| line | fails when |
+|---|---|
+| `reach` | a mind of one province fits more than 45% of every kind of thing: no province |
+| `shadows` | a mind is outdone by another of its office (looking, thinking, speaking; three others for carrying out) on every one of the things it fits, with twelve or more such things — under twelve it is a note |
+| `looking` | the best mind held refuses under 3% or over 25% of looks |
+| `thinking` | over 5% of the things that afford a plain act are thought about by no mind held |
+| `carrying out` | over 12% of acts thought of are refused by every means offered, or under 3% of means are eager |
+| `implements` | a verb that takes an implement has no apt or proper one in the catalogue, or more than 60% of all implements serve it |
+
+The bands were set from what the tables came to when first filled. A rate outside one says the
+rows, the thresholds or the content moved together in one direction — read which minds and kinds
+the notes name before touching a threshold. The notes (a mind no kind of thing is its own, general
+minds paired with nothing in the sample, the mind paired most often) warn and do not fail.
+
+**`--fit-sample`** writes the same sample out, one JSON line a decision — `look`, `think`, `means`,
+`reply` or `tool`, with where, the thing, the act, the mind paired, its fit, its answer, its
+standing and the minds that came next — followed by the same choices as lists of options with
+their scores. It defaults to `fit_sample.jsonl` in the working directory and two places a factory.
+It checks nothing: it is for reading. A table lookup has no opinion of its own, so an inconsistency
+(a mind paired with what it plainly should not be, a refusal that reads wrong) is found by reading
+what was decided, and fixed in the rows.
+
+Run `--fit-audit` after adding or editing a modus mentis, a kind of point of interest or area, an
+NPC archetype, an item that can be combined, a verb or a dialogue reply — a missing row is the
+commonest fault and is silent in play: a kind with no row is about nothing, and every mind of one
+province turns from it. Run `--fit-sample` after a batch of row changes, or when a pairing seen in
+play looks wrong.
 
 ### Checking where wills have something to do
 
@@ -453,8 +522,8 @@ table of prompt-read rate, generation rate and the derived cost of one represent
 the verdict and the margin. When the CPU wins despite a GPU generating faster, it says so explicitly.
 
 **Both rates matter, and the game is prompt-heavy.** Cathedral answers several-hundred-token prompts
-with a handful of tokens — a persona choice is 4, a critic 20–60 — so prompt processing is most of
-the wait. `LlamaProbe` scores candidates on `WorkloadPromptTokens`/`WorkloadGenTokens` (400/80)
+with a short text — the model writes the narration and decides nothing — so prompt processing is
+most of the wait. `LlamaProbe` scores candidates on `WorkloadPromptTokens`/`WorkloadGenTokens` (400/80)
 rather than on either rate alone, and a GPU must beat the CPU by `RequiredGpuSpeedup` to be chosen at
 all, because the GPU path has strictly more ways to fail.
 
@@ -593,6 +662,22 @@ best-stocked place, and a sample of Belune's lore beats.
 Run it after touching anything under `src/game/history/`, the lore catalogue, `LoreMoons`, the region
 division, or a world variant a lore moon is forced to.
 
+**The coinages are checked with it.** Every world it builds also goes through `CoinageAudit.Check`
+(`src/game/economy/`): every standing realm has a coinage that is among today's, the world holds
+between 3 and 10, every coinage has 2 to 6 coins ordered by value, a generated one's smallest coin is
+worth 1 to 5, and no coin id or name is used twice. For the shape of the money rather than its
+faults, run the report on its own:
+
+```bash
+dotnet run -- --coinage-audit [n] [out.json]    # the first n moons (default 60)
+```
+
+It prints one row per world (realms, regions, coinages today, imperial coinage still used, coinage
+events), then the distributions — coinages per world, coins per coinage, realms per coinage, the
+smallest coin, materials, how realms came by their money — and the same FAULTS block. The JSON holds
+every coinage with its coins and realms, and each world's coinage chronicle. Run it after touching
+`src/game/economy/` or the history passes it reads (founding, rulers, the empire's chapter).
+
 ### Checking the wilderness: diversity, layout and exploration
 
 ```bash
@@ -626,6 +711,170 @@ place, not reweighting, because larger places drawn from the same pool overlap m
 Before the overhaul the wilderness averaged 5% diversity (ten biomes at 0%) with two sections each;
 after, 70%, every profile honoured. Run it after touching a wilderness factory, `WildSceneFactory`, a
 wild area kind, or `OutdoorLayout`.
+
+### Checking the area pictures
+
+```bash
+dotnet run -- --area-art-audit
+```
+
+Every kind of area has a picture in the scene box (see the `area-art` skill), looked up by type in
+`src/game/art/AreaPictures.cs`. A kind with no entry, or a generator that throws, opens the box with
+no picture and says so only on stderr, so this fails (✗):
+
+- a concrete `Area` subclass with no entry in `AreaPictures.Generators` — **adding an area kind
+  means adding its generator**;
+- a generator that throws, draws another size than 160x80 (`AreaPictures.Width`/`Height`, the room of 80x40 in half cells), or draws almost nothing, at any of the
+  four lights and three seeds;
+- a cell of a fourth hue: every foreground and background colour is read against the root
+  CLAUDE.md's three shapes (grey, yellow, purple). The palette makes this hold by construction, so a
+  failure means a generator found a way round `Palette.Color`.
+
+It notes the generator classes nothing registers and prints the five slowest draws. It draws the
+generators in parallel and takes about three minutes on a debug build at 160x80 (it took
+fifteen seconds at 80x40); its "slowest" times are inflated by drawing in parallel.
+
+### Checking the mind pictures
+
+```bash
+dotnet run -- --mind-art-audit
+```
+
+Every modus mentis has a picture over the texts it writes (see the `mind-art` skill): drawn by hand in
+`src/game/art/mind/Bespoke.cs`, or a sigil in `Table.cs`, which `tools/mind_art/draft_table.py`
+writes from `tools/mind_art/sigils.tsv`. A mind with neither is drawn from a sigil made up from its
+id and a drawing that throws leaves the box without a picture, both saying so only on stderr, so this
+fails (✗):
+
+- a modus mentis with no drawing and no sigil — **adding a mind means adding its line to
+  `sigils.tsv`** and running `draft_table.py` — and a drawing or a sigil whose id no mind has (one
+  renamed or removed), or a mind with both;
+- a sigil naming a symbol nothing draws, a crossed pair that is not two long things, two sigils of
+  one symbol (or one pair) in one frame, a `look=` the frame does not have, two minds drawn alike;
+- a picture that throws, draws another size than 80x60 (`MindPictures.Width`/`Height`, the room of
+  40x30 in half cells), draws almost nothing, has a cell of a fourth hue, or **comes out differently
+  when drawn twice**: one mind is one picture in every run, and a drawing that differs means some
+  state of the kit is not seeded from the mind's id (or is shared between threads: it draws every
+  mind in parallel, twice);
+- a title (the name and ten level marks) wider than the box the picture makes;
+- a later version of a mind (`ModusMentis.Likeness`, which `childhood_memory` overrides to wear
+  `childhood_reminescence`'s picture and voice) whose likeness is not a registered mind of the same
+  name, or that has a drawing or a sigil of its own, which would never be drawn.
+
+It reads the registry's minds and the one built from a run's state (`ChildhoodMemoryModusMentis`,
+listed as a version and drawn as its likeness), notes the symbols no sigil uses, counts the minds of
+each frame and prints the five slowest draws.
+About twenty seconds on a debug build; its times are inflated by drawing in parallel.
+
+### Checking the portraits and the human peoples
+
+```bash
+dotnet run -- --portrait-art-audit
+```
+
+A face is drawn by the kit in `src/game/art/portrait/` (`Sitters` for a person, `Beasts` for a beast
+or a reptile), off the main thread, the first time a screen asks (`PortraitPictures`). One that throws
+is drawn as nothing and logs `[portrait-art]`, and a face that changes between two draws is somebody
+else every time a conversation opens — nothing else notices either. So this fails (✗):
+
+- a person's portrait, for every value of every argument (sex, age, skin, eyes, hair, its shape, the
+  eyes' shape) and across the age range, that throws, is not 80x80 (`PortraitPictures.Width`/`Height`,
+  the room of 40x40 in half cells), is almost blank, has a cell of a fourth hue, or **comes out
+  differently drawn twice** (it draws them in parallel, so state shared between threads shows here);
+- the same for every beast and reptile kind, each walk of life (`Role`) and the ethnographic plate;
+- **a walk of life with too thin a wardrobe** (`Wardrobe.Outfits`: under six headgears, nine poses,
+  three collars or three jewels a role, counted after the sex filter) or a `SocialCategory` with no
+  `Role` to draw it in;
+- **a loading film that lies**: a soldier and a wolf are drawn with their frames recorded; fewer than
+  three frames, a frame of another size or a fourth hue, or a final picture other than the one drawn
+  without frames fails;
+- a species the game can make a party member of with no portrait (`PortraitPictures.KindOf`);
+- **the human peoples of fifty worlds** (`Peoples.Of`): not four to twelve a world, a pool breaking
+  one of the three rules (`Peoples.Fault`: the five pools add up to raising every organ from 1 to 2,
+  each holds at least one point, none more than one short of its region full), two peoples of a world
+  sharing a name or looking alike in all five, or a name that is not ASCII.
+
+It prints each role's wardrobe, the peoples of the first moon's world, the pool sizes and the five
+slowest draws. **About a minute on four cores**: a face is a 640x640 render, and it draws some sixty of them,
+two at a time.
+Run it after touching the kit, `People`/`Peoples` or `PortraitPictures.KindOf` — and after
+adding a species a member can be. Where each people lives (`PeopleGeography`) is not audited: read it
+with `inspect peoples` in a run.
+
+### Checking the minds' voices
+
+```bash
+dotnet run -- --voice-audit
+```
+
+Every mind's voice is derived from its organs, its moral level, its memory type, its temper (its
+`MindAffinities` row) and what it is written to feel (`src/game/narrative/voice/MindVoices.cs`,
+`MindVoiceDesign.cs`): each organ belongs to a family that places the voice (deep beast to high
+spirit) and lends it colours (a growl, a whisper, a crackle); the temper aims its own speaker and
+gives it a delivery; the persona gives it a standing mood. An organ in no table is placed nowhere
+and coloured by nothing, which reads as the plain voice and says so nowhere, so this fails (✗) an
+organ some modus mentis names that has no family or no colours, and a table key no mind names (an
+organ renamed or removed). It fails more minds than the speakers' table has free rows (698: a mind
+past them is read by its base speaker, a voice another mind may share), and — when `models/voice/`
+is there — a written row with a number that is not finite, a row of the screened pool overwritten,
+or two minds' rows nearer than 1.0 (one voice). It lists every mind's voice — its row, base, strangeness,
+target on the five traits, speed, pitch, mood and its strength, the noise it is read with, how
+broken it is and how far inward, its rare voice, pace, pauses, drift, the bend at a sentence's end, colours, echo —
+then how the moods are shared out, the noises (each a copy of the model), the broken and rare minds and the
+spread of `Inward`, and how far the rows lie from their bases and from each other. It fails a mind
+that stutters or drops out without being one of `MindVoiceDesign.BrokenMinds`. The rare voices
+(`MindVoiceDesign.RareMinds`: backwards, chant, many voices, possession, worn tape, underground,
+whisper only) are a few minds' each, and it fails a rare or broken type that is no mind of the
+registry, a mind both rare and broken, a reverse, chant or wear colour on any mind but its rare
+voice's (or missing from one), a chant that is not the first colour, many voices with fewer than two
+speakers, and a possessor missing, on another mind, or itself rare or broken; each line says
+`rare=`. Headless, a few seconds. A new organ needs a row in
+`MindVoices.Families` and `MindVoices.OrganColours`; a new mind needs nothing (its row of the fit
+tables is its temper).
+
+**The people's voices** (`NpcVoices`, a person spoken to in a conversation) are checked in the same
+run. It fails the pool (`NpcVoices.Pool`, written by `tools/voice/npc_pool.py`) empty, a speaker in
+it twice, out of the model or of the wrong sex for its pitch, fewer than three of a sex; **the
+minds and the people's copied speakers needing more rows than are free** (minds from the start of
+`MindVoiceDesign.FreeRows`, copies from the end: 556 + 115 of 698), a copy into a mind's row or a
+pool speaker's, a speaker read in place whose row a mind writes, two copies in one row; and, with
+`models/voice/`, a copy that is not the speaker as shipped. It spawns twenty of every archetype one
+speaks with, prints the moods of each (`npc-voice <archetype>: …`) and of all
+(`npc-voices: … moods …; pool …, rows free n`), and gives each twenty's archetypes their voices as
+one place: two people of a place on one speaker (while the pool of their sex lasts), a person heard
+inside the head, or read by a row not their speaker's, fails. A trait's `Voice` (`TraitVoice`) fails
+with a weight outside 0..1.5, a mood without a weight or a weight without a mood, a push past 1.5
+deviations, or nothing at all. A mood count that moves when no trait's voice did means a mind's mood
+moved under an archetype's trait.
+
+**The peoples' accents** (`PeopleAccents`, a person's people's accent) are checked in the same run.
+It fails the catalogue (a base or a change twice, a change that is not an espeak `replace` of flags
+and two phonemes, a change's cost outside 0.01 to `Budget`, a base's outside 0 to under it, a base
+no change fits beside, a change redundant on a base that is not one), and, drawn for the worlds 0 to
+199, 42, 7 and 1234: two peoples of a world on one accent, bases dealt unevenly (more than one
+apart), an accent on no base or with no change or an unknown one, one sound changed twice, an accent
+over the budget, a change its base already makes (no h on the West Midlands, -in on the Lancastrian);
+a mind with an accent; and, with `models/voice/`, a base that is not a voice of espeak's data, or a
+mind's voice file that is not espeak's `en-US` line for line (a mind must read exactly as with the
+shipped model). It prints a census (`accents: n peoples of 201 worlds; bases …; cost mean …, most …;
+changes …`) and the accents of worlds 42, 7 and 1234 (`accents of world 42: Zhae=north:ai=oi,…`).
+A cost is what a base or a change was measured to take from the words a recogniser heard: re-measure
+with `--voice-render-npc <dir> tools/voice/npc_sample.tsv --voice-accents "plain;us:;…;us:th=t;…"`
+(one line of the sample per accent named) and the recogniser, before moving one.
+
+`SpeakerSpace.cs` is generated: `python tools/voice/speaker_space.py fit` then `emit` (needs
+`pip install numpy onnx`; `survey` re-measures every speaker, which also needs `piper-tts pyworld`,
+and takes about forty minutes on four cores). Only a new voice model calls for it.
+
+To hear one, `--voice-render <out.wav> --voice-mind <id>` (or `all`, or ids joined by commas, into a folder) reads a text in
+that mind's voice through the same code the game plays, a clause at a time as play says it, with its
+timings; that needs `models/voice/`, and writes the model's copy with the minds' speakers (see
+`models/README.md`) the first time.
+`--voice-inner <x>` beside it renders with another strength of the shared inner-voice bus
+(`Config.Voice.Inner`, 0 to 3, 1.5 by default, times each mind's `Inward`), which is how a change to that bus is heard and
+measured. Piper reads a line a little differently each time, so compare several renders of each
+mind, not one, and judge a change on one speaker as well as two: a layer heard only as width is lost
+on a laptop's speakers.
 
 ### Checking buildings, scenes and NPC schedules
 

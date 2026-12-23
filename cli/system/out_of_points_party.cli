@@ -15,62 +15,56 @@ wait mode WorldView 60
 travel here
 wait mode LocationInteraction 60
 advance 12 180
-expect [KENRYC GREYGATE]
+expect [CYNEWULPH FAIRBOURNE]
 inspect party
 
-# --- the protagonist's three points (the smallest pool: --organs encephalon=0) go on three looks ---
-click observe "Test Field"
-choose childhood_memory
+# --- the protagonist's four points (the smallest pool: --organs encephalon=0) go on four looks ---
+click observe "Test Field" with childhood_memory
 advance 12 180
-click observe "Test Rock"
-choose childhood_memory
+click observe "Test Rock" with childhood_memory
 advance 12 180
-click observe thing
-choose childhood_memory
+click observe thing with childhood_memory
+advance 12 180
+click observe thing with childhood_memory
 advance 12 180
 wait
 
 # --- the view has gone to the companion, and no box is up ---
 expect [BRINDLETAIL]
 expect-not NO NOETIC POINT LEFT
-expect-state party member Kenryc Greygate area=Test Yard noetic=0/3 played=no
+expect-state party member Cynewulph Fairbourne area=Test Yard noetic=0/4 played=no
 expect-state where out_of_points=no
 
 # --- the member with nothing left cannot be played ---
-click member Kenryc
+click member Cynewulph
 wait
 expect [BRINDLETAIL]
-point member Kenryc
+point member Cynewulph
 wait
-expect-state pointer-label no noetic point left
+expect-state pointer-label Cynewulph Fairbourne · no noetic
 
-# --- the companion's seven points go the same way ---
-click observe thing
-choose birdsong
+# --- the companion's eight points go the same way ---
+click observe way with birdsong
 advance 12 180
-click observe thing
-choose birdsong
+click observe thing with birdsong
 advance 12 180
-click observe thing
-choose birdsong
+click observe thing with birdsong
 advance 12 180
-click observe thing
-choose birdsong
+click observe thing with birdsong
 advance 12 180
-click observe person
-choose birdsong
+click observe thing with birdsong
 advance 12 180
-click observe person
-choose birdsong
+click observe person with birdsong
+advance 12 180
+click observe person with birdsong
 advance 12 180
 expect-state where out_of_points=no
-click observe person
-choose birdsong
+click observe person with birdsong
 advance 12 180
 wait
 
 # --- nobody has a point: the box, on the member played last, and the party leaves together ---
-expect-state party member Brindletail area=Test Yard noetic=0/7 played=yes
+expect-state party member Brindletail area=Test Yard noetic=0/8 played=yes
 expect-state where exit=LEAVE out_of_points=yes
 expect NO NOETIC POINT LEFT
 expect I am out of ideas here
