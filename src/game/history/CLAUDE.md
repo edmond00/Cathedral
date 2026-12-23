@@ -64,7 +64,7 @@ action at a date. Lore profiles are mostly made of these.
 
 ## The viewer
 
-With viewers on (`--view`, or `--debug` without `--hidden`) the world-selection screen opens the
+With viewers on (`--debug` without `--hidden`) the world-selection screen opens the
 **world history viewer** (`src/debug/WorldHistoryWindow.cs`): tabs for an overview, the chronology
 (filters by era and kind, can merge the empire's own events), realms, figures, faiths, places, wars,
 regions and the empire's lore, each a searchable list with a details pane whose linked entries jump

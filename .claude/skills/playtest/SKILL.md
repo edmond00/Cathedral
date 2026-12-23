@@ -17,7 +17,7 @@ when the user says they want to try it.
 ## The baseline command
 
 ```bash
-dotnet run -- --skip-childhood --view --mm --seed 43 --fill-party --cpu
+dotnet run -- --skip-childhood --mm --seed 43 --fill-party --cpu
 ```
 
 This is the user's habitual run and the default. Do not shorten it without a reason.
@@ -25,7 +25,6 @@ This is the user's habitual run and the default. Do not shorten it without a rea
 | Flag | Why it is in the baseline |
 |---|---|
 | `--skip-childhood` | Skips the childhood reminescence and get-up phases, filling starting skills and items from the seed. Those phases are several minutes of LLM narration before the game proper starts. |
-| `--view` | Opens the LLM and scene viewers, without `--debug`'s console prompting for every decision. This is what makes a hand-played run legible — you can see what the model was asked and what it answered. |
 | `--mm` | Fills every empty memory slot with random unheld modi mentis, so verbs gated behind a modus mentis are actually offered. |
 | `--seed 43` | Same world, same spawn, same kit every time — the user recognises where they are, and a second run reproduces the first. It also skips the moon-selection screen. |
 | `--fill-party` | Fills the party to max_companions (last slot a beast). Anything about companions, party narration or the acting member needs bodies in the party. |
@@ -91,6 +90,9 @@ should not have to walk to the feature.
 | A particular kind of world (more sea, more mountains, more farms) | `--world-variant <id>` — one of `temperate`, `drowned`, `continental`, `insular`, `montane`, `eroded`, `sylvan`, `arable`, `desolate`, `littoral`. Only one seed in ten names any given variant, so hunting the sky for one is exactly the lucky-seed hunt this table exists to avoid. Pair it with **R** to see how the regions fall in that shape. **A save written under this flag will not continue without it**, so do not leave it on across a session meant to be resumed. |
 | A save-format change | `--save-path <file>` against a scratch file. Never let a playtest write the real save while a format change is in flight. |
 | The developer shortcuts | `--developer-keys` — D/M/F/G/H/J, R/K, C/V and W/S are off by default, as in a shipped build. Several of these letters are also the management screen's tab keys, so with the flag on, pressing them there does both. |
+
+To read what the model was asked and what it answered, add `--debug`: it opens the LLM, scene and
+world-history windows (Windows only), and it also asks on the console how each roll should fall.
 
 `dotnet run -- --help` is the full list and is authoritative; the table above is what tends to
 matter for a hands-on look.

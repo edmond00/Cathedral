@@ -33,14 +33,14 @@ step; open questions for the developer are collected at the end.
   `EnableUnsafeBinaryFormatterSerialization` (it exists for GViewer), an explicit `WINDOWS` define
   (the SDK already sets it for `-windows` TFMs), and `EnableWindowsTargeting` so Linux can build
   `-r win-x64`. `Microsoft.Msagl` / `.Drawing` stay on both: they are netstandard and harmless.
-- `src/debug/*Window.cs` are wrapped whole in `#if WINDOWS`. The four managers
+- `src/debug/*Window.cs` are wrapped whole in `#if WINDOWS`. The three managers
   (`LlmMonitorDebugManager`, `SceneDebugManager`,
   `WorldHistoryViewerManager`) keep their Windows body under `#if WINDOWS` and get an `#else` stub
   with the same public methods; off Windows, asking for a window prints once per window per process
   (`src/debug/PlatformNotice.cs`, itself `#if !WINDOWS`):
-  `[debug] The dialogue viewer is not available on this platform: it is a WinForms window, Windows only. --dialogue-audit prints the text report.`
+  `[debug] The scene debug is not available on this platform: it is a WinForms window, Windows only.`
   No developer key opens these windows; they open automatically when
-  viewers are on (`--view`, `--debug` without `--hidden`).
+  viewers are on (`--debug` without `--hidden`).
 - **A RID build must name the project**: `dotnet build Cathedral.csproj -r linux-x64`. The SDK
   refuses `-r` on a solution (NETSDK1134), and the folder holds `Cathedral.sln`. A bare
   `dotnet build` still goes through the solution as before.
@@ -280,7 +280,7 @@ Found while making it work here:
 1. **`dotnet build` with no arguments** still produces `bin/Debug/net8.0-windows/Cathedral.exe` and
    the game runs as before. (Here: the evaluation was simulated with `-p:CathedralWindows=true`, and
    `-r win-x64` builds clean — but nothing has run on Windows.)
-2. **The debug windows**: `--view` / `--debug` opening the scene, LLM monitor
+2. **The debug windows**: `--debug` opening the scene, LLM monitor
    and world-history viewers. Their code is unchanged inside `#if WINDOWS`, but confirm they open.
 3. **Audio, default path**: music, hover/click ticks, and the brown-noise wash under a model call,
    a dice roll and a journey — all through `AudioOutput` now, with the same WinMM/GS classes.

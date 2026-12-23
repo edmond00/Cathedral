@@ -9,7 +9,7 @@ namespace Cathedral.Debug;
 
 /// <summary>
 /// The world history viewer's lifecycle, on its own STA thread like the other viewers. Opened on the
-/// world-selection screen when viewers are on (<c>--view</c>, or <c>--debug</c> without
+/// world-selection screen when viewers are on (<c>--debug</c> without
 /// <c>--hidden</c>). Every method is safe from the game thread, and the latest content is kept so a
 /// window still being created shows it the moment it exists.
 /// </summary>

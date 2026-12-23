@@ -127,8 +127,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --render-music <out.wav> [--seconds n] [--mood m] [--seed n] [--tracks n] [--journey j.json]  Render the music faster than real time, with its score (tools/music)");
     Console.WriteLine("  --music-audition <dir>             Every instrument of the music synthesiser alone, one WAV each");
     Console.WriteLine("  --scene-export <key> [--biome b] [--ids a-b] [--out f]  Write a settled factory's scenes (areas, paths, doors, people) as JSON and exit");
-    Console.WriteLine("  --debug                            Enable debug mode (override LLM/RNG decisions via console) + viewers");
-    Console.WriteLine("  --view                             Show the LLM, scene and world-history viewers without console decision overriding");
+    Console.WriteLine("  --debug                            Enable debug mode (override LLM/RNG decisions via console) + LLM, scene and world-history viewers");
     Console.WriteLine("  --dialogue-audit                   Print the dialogue-tree shape report (reply counts, branch lengths, bad tokens) and exit");
     Console.WriteLine("  --npc-audit                        Print the NPC generation report (determinism, trait resolution, body/skill/inventory shape) and exit");
     Console.WriteLine("  --item-audit                       Print the item catalogue report (identity, reachability, weights, trade coverage) and exit");
@@ -402,7 +401,7 @@ if (args.Contains("--music-clean")) Cathedral.Config.Debug.MusicClean = true;
 if (args.Any(a => a == "--hidden")) Cathedral.Config.Debug.HiddenWindow = true;
 
 // --record <dir>: film a CLI-driven run (see Cathedral.Game.Record.RecordMode). Parsed here, beside
-// --silent and --hidden, because it sets both — and --debug/--view below read HiddenWindow.
+// --silent and --hidden, because it sets both — and --debug below reads HiddenWindow.
 for (int i = 0; i < args.Length; i++)
 {
     if (args[i] != "--record") continue;
@@ -906,21 +905,6 @@ if (args.Any(a => a == "--cli") || args.Any(a => a == "--cli-script") || Cathedr
     Console.WriteLine("The game is driven from stdin. Type `help` for the command list.");
     if (Cathedral.Game.Cli.CliMode.ScriptPath != null)
         Console.WriteLine($"Script: {Cathedral.Game.Cli.CliMode.ScriptPath}");
-    Console.ResetColor();
-    Console.WriteLine();
-}
-
-// Check for --view flag: viewers only, no console overriding
-if (args.Any(a => a == "--view"))
-{
-    // --hidden wins: asking for both is contradictory, and the one that says "put nothing on screen"
-    // is the more specific instruction. Said out loud, because a silently ignored --view is worse.
-    Cathedral.Game.DebugMode.ShowViewers = !Cathedral.Config.Debug.HiddenWindow;
-    Console.ForegroundColor = ConsoleColor.Cyan;
-    Console.WriteLine("*** VIEW MODE ACTIVE ***");
-    Console.WriteLine(Cathedral.Config.Debug.HiddenWindow
-        ? "Viewers suppressed by --hidden, which overrides --view."
-        : "LLM and scene viewers will open. No console decision overriding.");
     Console.ResetColor();
     Console.WriteLine();
 }
