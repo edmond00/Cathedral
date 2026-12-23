@@ -28,6 +28,22 @@ public abstract class HistoricEvent
     /// </summary>
     public EventWhere? Where { get; internal set; }
 
+    /// <summary>
+    /// How art shows it (<see cref="History.Iconography"/>): written by hand for the lore's events
+    /// that books tell, filled from the templates on first ask for everything else.
+    /// </summary>
+    public List<Depiction> Iconography { get; } = new();
+
+    /// <summary>
+    /// What kind of subject art takes it for, where its type does not say: the lore's chronicle
+    /// entries (the Salt Mound is a death, the Quelling a battle), set from
+    /// <c>lore/14_iconography.md</c>. Null for everything else.
+    /// </summary>
+    public SubjectKind? DepictedAs { get; set; }
+
+    /// <summary>The title its art bears, where its own name is a sentence ("Josu reaches Belune"); null to title it from its name.</summary>
+    public string? ArtTitle { get; set; }
+
     /// <summary>Every info this event is about, most important first.</summary>
     public abstract IEnumerable<HistoricInfo> Involved { get; }
 

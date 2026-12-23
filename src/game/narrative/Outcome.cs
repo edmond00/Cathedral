@@ -248,8 +248,18 @@ public sealed class ModusMentisGrantOutcome : Outcome
     public static ModusMentisGrantOutcome? For(PartyMember actor, string? modusMentisId)
     {
         if (string.IsNullOrWhiteSpace(modusMentisId)) return null;
+        return For(actor, ModusMentisRegistry.Instance.GetModusMentis(modusMentisId), modusMentisId);
+    }
 
-        var template = ModusMentisRegistry.Instance.GetModusMentis(modusMentisId);
+    /// <summary>
+    /// Builds the grant of <paramref name="lesson"/> itself: the registry's template when it has one,
+    /// else the mind as it was made (an iconography, which the registry never holds).
+    /// </summary>
+    public static ModusMentisGrantOutcome? For(PartyMember actor, ModusMentis? lesson)
+        => lesson == null ? null : For(actor, ModusMentisRegistry.Instance.GetModusMentis(lesson.ModusMentisId) ?? lesson, lesson.ModusMentisId);
+
+    private static ModusMentisGrantOutcome? For(PartyMember actor, ModusMentis? template, string modusMentisId)
+    {
         if (template == null)
         {
             Console.Error.WriteLine(
@@ -272,7 +282,7 @@ public sealed class ModusMentisGrantOutcome : Outcome
 
         // Refused for good from the memory panel (ALWAYS REJECT): the lesson is simply not given.
         // A modus mentis already held is still practised — the list stops learning, not use.
-        bool known = actor.GetModusMentisById(modusMentisId) != null;
+        bool known = template.HeldIn(actor) != null;
         if (!known && actor.IsModusMentisRejected(modusMentisId))
         {
             Console.WriteLine(
@@ -286,7 +296,7 @@ public sealed class ModusMentisGrantOutcome : Outcome
 
     protected override void Apply(OutcomeContext ctx)
     {
-        var known = ctx.Actor!.GetModusMentisById(_template.ModusMentisId);
+        var known = _template.HeldIn(ctx.Actor!);
         if (known != null)
         {
             // Observe the award rather than re-deriving its rules: AwardModusMentisXp is a no-op at
@@ -309,7 +319,7 @@ public sealed class ModusMentisGrantOutcome : Outcome
             return;
         }
 
-        var instance = (ModusMentis)Activator.CreateInstance(_template.GetType())!;
+        var instance = _template.Fresh();
         instance.Level = 1;
         var dropped = ctx.Actor!.LearnModusMentis(instance);
         Console.WriteLine($"ModusMentisGrant: {ctx.Actor!.DisplayName} learned {_template.DisplayName}"

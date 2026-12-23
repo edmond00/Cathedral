@@ -25,6 +25,9 @@ namespace Cathedral.Game.Scene.Livestock;
 /// </summary>
 public sealed class LivestockSceneFactory : SettledSceneFactory
 {
+    /// <summary>Fields and herds have no art; the farmhouse's prints come with the towns.</summary>
+    protected override bool PlacesArt => false;
+
     protected override AreaArt.Landmark ArtLandmark => AreaArt.Landmark.Farm;
 
     public enum Kind { Stable, Sheepfold, Ranch, Pasture }

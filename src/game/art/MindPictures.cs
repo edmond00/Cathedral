@@ -49,6 +49,14 @@ public static class MindPictures
     public static Art? For(ModusMentis mind)
     {
         var face = mind.Likeness;
+        // An iconography is one mind per subject of history, with no line of the table: it is drawn as
+        // a small history piece of its own (MindArt.IconographyArt), from its subject's kind and the
+        // stance of the image it was learnt from.
+        if (face is Narrative.ModiMentis.IconographyModusMentis icon && icon.Kind is { } kind)
+            return _cache.GetOrAdd((icon.ModusMentisId, Width, Height), key => new Lazy<Art?>(() =>
+                DrawRecipe(key.Id, () => MindArt.IconographyArt.Recipe(icon.ModusMentisId, icon.DisplayName,
+                    (MindArt.IconSubject)(int)kind, (MindArt.IconStance)(int)(icon.Depiction?.Stance ?? History.Stance.Neutral),
+                    icon.MenuDescription), key.W, key.H))).Value;
         return For(face.ModusMentisId, face.DisplayName, Width, Height, face.MenuDescription);
     }
 
@@ -57,10 +65,13 @@ public static class MindPictures
         => _cache.GetOrAdd((id, w, h), key => new Lazy<Art?>(() => Draw(key.Id, name, key.W, key.H, text))).Value;
 
     private static Art? Draw(string id, string name, int w, int h, string? text)
+        => DrawRecipe(id, () => Minds.For(id, name, text), w, h);
+
+    private static Art? DrawRecipe(string id, Func<MindRecipe> make, int w, int h)
     {
         try
         {
-            var recipe = Minds.For(id, name, text);
+            var recipe = make();
             return Frames.Draw(recipe, recipe.Frame, w, h, out _);
         }
         catch (Exception ex)

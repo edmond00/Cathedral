@@ -276,3 +276,49 @@ regenerated on every New and Continue, so a stored answer would only be the same
 
 `--history-audit` checks all of it (see the `audits` skill): who may cite what, nothing cited or
 carried before it existed, the filter against itself, every generated kind produced somewhere.
+
+## Art: what a place shows of its history
+
+**A settled place's art shows what its region's books tell, and nothing else.** `ArtKnowledge.InRegion`
+is the history filter of the section above, asked at a region (`KnowledgeWhere.InRegion`): every event
+any book of the region tells, each with the **stance** of the nearest book that tells it (its
+provenance) and that book's distortion if any, then the people, houses, faiths, realms and places
+those events involve (the first named takes the event's stance, the rest are neutral). A region no
+book reached has no art at all. It is cached per world and region.
+
+- **A subject holds several images, by stance** (`Iconography`, a `Depiction(Stance, Scene)` list on
+  `HistoricEvent.Iconography` and `HistoricInfo.Iconography`). The lore's are written by hand in
+  `lore/14_iconography.md` and drafted into `EmpireLore.Iconography.cs` by
+  `tools/lore/draft_iconography.py` (`--check` says whether the file is current); a generated world's
+  are made from templates the first time they are asked for (`IconographyTemplates`, seeded from the
+  subject's key, so the same in every run): praise, blame, grief, scorn and two neutral, per
+  `SubjectKind`. `Iconography.Choose` takes the image of the knowing book's stance, else a neutral one.
+  A chronicle entry says what kind of subject it is with `DepictedAs`; everything else is read off its type.
+  One named by a sentence ("Josu reaches Belune") is given the title its art bears (`ArtTitle`, the
+  lore file's Titles table), since a piece is named "Fresco of <title>". The images use the game's
+  own words (eggmoon, ember, spirit): `--forbidden-words-audit` scans the minds' personas, not these.
+- **A subject's key is its place in its list** (`Iconography.KeyOf`: `e.e3` the empire's fourth event,
+  `w.f12` the world's thirteenth figure, `w.g2` a world-scope faith). That is what an iconography
+  mind's id holds, and it is why the lists must stay deterministic: the history is regenerated, never
+  saved, and a save holds only the id. `Continue` refuses a save whose iconography no longer resolves.
+- **The pieces** are `ArtPiecePointOfInterest`s (`src/game/scene/ArtPoiKinds.cs`), one type per
+  medium: fresco, painting, marble, tapestry, print, ink drawing and stained glass indoors; bronze,
+  stone, mosaic and bas-relief outdoors. A sculpture shows a person, a realm, a faith, a crowning, a
+  death, but not a battle, a war, a conquest, a calamity, a ruin or a place (`ArtMedia.Shows`); the
+  rest show anything. `ArtPlacement` lays none to two in each area of a settled place that suits art
+  (halls, chapels, galleries, libraries, taverns, squares, gates, a house's room now and then; any
+  area of a ruin, weathered and broken), on a generator seeded from the location and added to what
+  the factory placed, so the factory's own draws are unchanged and two pieces of a place never show
+  the same subject. Farms and herds have none (`SceneFactory.PlacesArt`).
+- **Examining a piece teaches the iconography of its subject; contemplating it teaches the lore of
+  its medium.** The first is `IconographyModusMentis`, one mind per subject and image, filled at run
+  time and so outside the registry (`Fresh`, `HeldIn`: two images of one subject are one mind); the
+  second is one of the eleven `*LoreModusMentis` (`ArtLoreModiMentis.cs`). Some people of a place
+  carry an iconography of their region's history too (`NpcContentGenerator.GrantIconography`, on a
+  stream of its own), priests and nobles most often. The generic mind of images is **Iconology**.
+
+`--art-audit` builds sample worlds whole (terrain, history, the settled map), publishes them as the
+game does, builds their settled places and checks every piece: shown only where a book of its region
+tells it, in a medium that may show it, no subject twice in a place, the same art on a second build,
+an iconography that resolves from its id alone, and every lore subject an empire book tells with an
+image written by hand. With a path it writes the stats and examples as JSON.

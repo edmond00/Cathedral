@@ -100,6 +100,35 @@ if (args.Length > 0 && args[0] == "sigils")
     return;
 }
 
+if (args.Length > 0 && args[0] == "iconography")
+{
+    // dotnet run -c Release -- iconography <out.json> [kinds=all] [stances=all] [n=2]
+    // The pictures of iconography minds: n made-up ids of each kind and stance, as the game draws them.
+    string iOut = args[1];
+    var kinds = args.Length > 2 && args[2] != "all" ? args[2].Split(',').Select(k => Enum.Parse<IconSubject>(k, true)).ToArray() : Enum.GetValues<IconSubject>();
+    var stances = args.Length > 3 && args[3] != "all" ? args[3].Split(',').Select(k => Enum.Parse<IconStance>(k, true)).ToArray() : Enum.GetValues<IconStance>();
+    int n = args.Length > 4 ? int.Parse(args[4]) : 2;
+    var iJson = new StringBuilder("[");
+    bool iFirst = true;
+    foreach (var k in kinds)
+    foreach (var st in stances)
+    for (int i = 0; i < n; i++)
+    {
+        string id = $"iconography:w.e{(int)k * 31 + i * 7 + (int)st}#{i}";
+        var m = IconographyArt.Recipe(id, $"{k} {st}", k, st);
+        var sw = Stopwatch.StartNew();
+        var art = Frames.Draw(m, m.Frame, 80, 60, out string lookName);
+        double ms = sw.Elapsed.TotalMilliseconds;
+        if (!iFirst) iJson.Append(',');
+        iFirst = false;
+        iJson.Append(Emit($"{k} · {st}", id, m.Frame.ToString().ToLower(), lookName, "", "", ms, art));
+    }
+    iJson.Append(']');
+    File.WriteAllText(iOut, iJson.ToString());
+    Console.WriteLine($"wrote {iOut}");
+    return;
+}
+
 if (args.Length > 0 && args[0] == "extents")
 {
     // dotnet run -c Release -- extents — each symbol's measured box in its -1..1, the narrowest first.

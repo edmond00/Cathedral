@@ -297,6 +297,16 @@ public static partial class VerbAudit
         ["MiddenPointOfInterest"]      = "test location only, likewise",
     };
 
+    static VerbAudit()
+    {
+        // The art: laid by ArtPlacement over a settled scene, from what its region's books tell, so
+        // only over a world. This sweep builds scenes with none; --history-audit builds the worlds,
+        // places their art and checks it.
+        foreach (var t in typeof(ArtPiecePointOfInterest).Assembly.GetTypes()
+                     .Where(t => t.IsClass && !t.IsAbstract && typeof(ArtPiecePointOfInterest).IsAssignableFrom(t)))
+            NotPlacedByAFactory[t.Name] = "art, laid by ArtPlacement over a world's known history; --history-audit builds it";
+    }
+
     /// <summary>Every kind the sweep actually constructed, for the check above.</summary>
     private static readonly HashSet<Type> SeenKinds = new();
 

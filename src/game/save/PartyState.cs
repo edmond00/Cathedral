@@ -475,6 +475,11 @@ public sealed class PartyState
                 ? new Narrative.ModiMentis.ChildhoodMemoryModusMentis(p.ChildhoodHistory.ToExperienceSummary())
                 : null;
 
+        // An iconography is rebuilt from its id, which names its subject; it is read against the world
+        // once that is regenerated, and TryContinueSavedRun refuses a save whose minds name nothing.
+        if (id.StartsWith(Narrative.ModiMentis.IconographyModusMentis.Prefix, StringComparison.Ordinal))
+            return new Narrative.ModiMentis.IconographyModusMentis(id);
+
         var template = ModusMentisRegistry.Instance.GetModusMentis(id);
         return template == null ? null : (ModusMentis)Activator.CreateInstance(template.GetType())!;
     }

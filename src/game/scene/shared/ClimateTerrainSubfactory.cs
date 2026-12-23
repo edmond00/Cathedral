@@ -219,7 +219,7 @@ public static class ClimateTerrainSubfactory
         descriptions: new() { "Figures pecked into the dark varnish of the rock: horned beasts, spirals, hands, a line of walking men" },
         items: new(),
         moods: new[] { "pecked", "ancient", "patient", "strange" }
-    ) { Senses = SensoryProfile.Beautiful, VerbModiMentis = Lessons(("examine", "archeology"), ("contemplate", "iconography")) };
+    ) { Senses = SensoryProfile.Beautiful, VerbModiMentis = Lessons(("examine", "archeology"), ("contemplate", "iconology")) };
 
     /// <summary>A stand of tussock grass; what it yields depends on the country, hence the two makers.</summary>
     public static PointOfInterest BuildTussockGrass(System.Func<Item> yield, System.Func<Item> second, string description) => new TussockPointOfInterest(

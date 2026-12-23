@@ -37,6 +37,11 @@ public sealed partial class EmpireLore
     /// <summary>The empire's library: the lore's named texts (lore/11_texts_and_sources.md), in order of writing.</summary>
     public List<Book> Books { get; } = new();
 
+    private readonly HashSet<object> _ownIconography = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>Whether the lore wrote <paramref name="subject"/>'s depictions by hand (<c>lore/14_iconography.md</c>).</summary>
+    public bool HasOwnIconography(object subject) => _ownIconography.Contains(subject);
+
     private EmpireLore()
     {
         BuildFactions();
@@ -47,6 +52,7 @@ public sealed partial class EmpireLore
         BuildEvents();
         BuildLifeEvents();
         BuildBooks();
+        BuildIconography();
     }
 
     private const HistoryScope E = HistoryScope.Empire;

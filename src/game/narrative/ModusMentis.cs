@@ -226,6 +226,21 @@ public abstract class ModusMentis
     /// likeness is the first.</para>
     /// </summary>
     public virtual ModusMentis Likeness => this;
+
+    /// <summary>
+    /// A new instance of this mind, at level 1, for a body learning it. A template of the registry
+    /// is made again from its type; a mind built from state (an iconography of one subject) makes
+    /// itself again from that state.
+    /// </summary>
+    public virtual ModusMentis Fresh() => (ModusMentis)Activator.CreateInstance(GetType())!;
+
+    /// <summary>
+    /// The mind <paramref name="body"/> already holds that this one is, though its id differs: two
+    /// images of one subject are one iconography. Null for every other mind.
+    /// </summary>
+    public ModusMentis? HeldIn(PartyMember body)
+        => body.GetModusMentisById(ModusMentisId)
+        ?? (this is ModiMentis.IconographyModusMentis icon ? body.ModiMentis.FirstOrDefault(icon.SameSubject) : null);
 }
 
 /// <summary>

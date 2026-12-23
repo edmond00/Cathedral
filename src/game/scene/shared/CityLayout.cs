@@ -305,9 +305,9 @@ public static class CityLayout
                     : new FountainPointOfInterest("Fountain", new() { "A stone basin fed by a spout in a carved face, children splashing at its edge" },
                         new() { I(new WaterDraught()) }, new[] { "splashing", "carved", "central" })
                         { Play = new PaddlePlay(), Senses = SensoryProfile.Audible, VerbModiMentis = new Dictionary<string, string> { ["examine"] = "architecture", ["listen"] = "water_voice" } });
-                pois.Add(new StatuePointOfInterest("Statue", new() { rng.NextDouble() < 0.5 ? "A weathered statue of a founder, his name worn off the plinth" : "A statue of a robed figure holding up a book, pigeons on its head" },
-                    moods: new[] { "weathered", "proud", "pigeon-spattered" })
-                    { Senses = SensoryProfile.Beautiful, VerbModiMentis = new Dictionary<string, string> { ["examine"] = "archeology", ["contemplate"] = "vanitas" } });
+                // The square's statue is lore art now (ArtPlacement); the draw that chose its words is kept,
+                // so everything drawn after it is drawn as before.
+                _ = rng.NextDouble();
                 if (rng.NextDouble() < 0.5)
                     pois.Add(new PilloryPointOfInterest("Pillory", new() { "A pillory on a platform, its boards splashed with rotten fruit" },
                         moods: new[] { "grim", "public", "splashed" })

@@ -114,7 +114,7 @@ internal static class ReminescenceCatalog
                     observationText:  "a low, murmured chant winding under a closed door",
                     outcomeText:      "the whispered recitation of a monk at the temple where you spent your childhood",
                     outcome: To("temple_childhood",
-                        skills: new[] { typeof(MeditationModusMentis), typeof(MurmurModusMentis), typeof(IconographyModusMentis) },
+                        skills: new[] { typeof(MeditationModusMentis), typeof(MurmurModusMentis), typeof(IconologyModusMentis) },
                         items:  new Func<Item>[] { () => new PlainRobe() },
                         setLocation: "the temple")),
 

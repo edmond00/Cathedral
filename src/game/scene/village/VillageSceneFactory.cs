@@ -488,7 +488,7 @@ public class VillageSceneFactory : SettledSceneFactory
             descriptions: new() { "A weathered stone cross on a stepped base, its carving worn almost smooth" },
             moods: new[] { "worn", "still", "old", "leaned-on" }
         ) { Senses = SensoryProfile.Beautiful, IsNatural = false,
-            VerbModiMentis = new Dictionary<string, string> { ["examine"] = "iconography" } });
+            VerbModiMentis = new Dictionary<string, string> { ["examine"] = "iconology" } });
 
         square.PointsOfInterest.Add(new StocksPointOfInterest(
             displayName: "Village Stocks",

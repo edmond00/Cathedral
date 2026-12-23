@@ -41,6 +41,12 @@ public abstract class HistoricInfo
     /// <summary>Every event that involves this info, in the order they were recorded.</summary>
     public List<HistoricEvent> Events { get; } = new();
 
+    /// <summary>
+    /// How art shows it (<see cref="History.Iconography"/>): written by hand for the lore's own
+    /// people, realms, faiths and places, filled from the templates on first ask otherwise.
+    /// </summary>
+    public List<Depiction> Iconography { get; } = new();
+
     public override string ToString() => Name;
 }
 

@@ -69,6 +69,7 @@ brewcraft	Barrel
 bribery	Coin	frame=hands	look=1
 brine_sense	Nose	frame=sea
 brokerage	Scales
+bronze_lore	Bell	frame=emblem
 brute_force	Fist
 burrowing	Claw	frame=roots
 bushcraft	Tent
@@ -180,6 +181,7 @@ fortification	Wall
 foul_play	Dice	frame=shadow
 founding	Bell
 fowling	Bird	frame=web
+fresco_lore	Wall	frame=lancet
 friendship	Pair
 gambling	Dice
 gatekeeping	Gate
@@ -241,11 +243,12 @@ humility	Kneeler
 hunt	Paw
 husbandry	Crook
 icecraft	Ice
-iconography	Window
+iconology	Window
 illumination	Initial	facing=Brush
 impatience	Hourglass	frame=lightning
 incensing	Censer
 incisiveness	Dagger
+ink_lore	Quill	frame=shadow
 inquiry	Key
 insect_chorus	Bee	frame=flower
 insolence	Lips
@@ -283,6 +286,7 @@ lullaby	Moon
 lute_playing	Lute
 macesmithing	Mace	Hammer
 manhunt	Figure
+marble_lore	Figure	frame=emblem
 marchstone	Map
 marksman	Bow	Arrow
 masquerade	Mask
@@ -295,6 +299,7 @@ mimicry	Bird
 misanthropy	Thorn
 moonwater	Moon	frame=sea	look=0
 mortification	Thorns
+mosaic_lore	Gem	frame=shards
 mourning	Grave
 mudlarking	Footprint
 murmur	Lips
@@ -321,6 +326,7 @@ pack_sense	Hound
 paddling	Footprint	frame=sea
 paddycraft	Rain
 pageantry	Banner
+painting_lore	Brush	frame=emblem
 panting	Wind
 parley	Banner
 patience	Hourglass
@@ -355,6 +361,7 @@ pounce	Cat
 precedence	Throne
 predator	Fang
 pride	Crown
+print_lore	Seal	frame=inkblot
 prosaic_grammar	Quill
 provenance	Gem	frame=roots
 provisioning	Sack	facing=Bread	look=3
@@ -372,6 +379,7 @@ receiving	Sack
 recklessness	Leaper
 recollection	House
 relic_lore	Bone	frame=vessel	look=2
+relief_lore	Chisel	frame=shadow
 relish	Grapes
 rending_grip	Bone	frame=fangs	look=0
 resolve	Peak
@@ -447,8 +455,10 @@ spite	Snake
 spoor_eye	Paw
 spoor_reading	Footprint	frame=leaves
 stable_ironwork	Horseshoe	frame=anvil
+stained_glass_lore	Window	frame=vision
 stalking	Cat	frame=leaves
 statecraft	Crown	facing=Scales
+statuary_lore	Column	frame=emblem
 steady_hand	Flask	frame=hands	look=1
 stealth	Moon
 stevedoring	Sack
@@ -474,6 +484,7 @@ tailoring	Shears	facing=Needle
 taint_sense	Nose
 tallycraft	Abacus	frame=aura
 tanning	Barrel
+tapestry_lore	Shuttle	frame=lancet
 tapstering	Tankard
 tea_lore	Cup	frame=leaves
 temerity	Footprint	frame=door

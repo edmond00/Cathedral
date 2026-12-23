@@ -247,7 +247,7 @@ public sealed partial class PersonalityTraitRegistry
             {
                 TraitId     = "carpenter_carves_for_pleasure",
                 DisplayName = "Carves for the Pleasure of It",
-                ModiMentis  = new[] { "whittlecraft", "aesthetic", "iconography" },
+                ModiMentis  = new[] { "whittlecraft", "aesthetic", "iconology" },
                 Items       = new Func<Item>[] { () => new WoodenDoll() },
                 Appearance  = "a half-finished carving of something small and unnecessary in one pocket",
                 Persona     = "You carve little useless beautiful things in the evenings and give them away. It is the part of the trade you actually love.",
@@ -438,7 +438,7 @@ public sealed partial class PersonalityTraitRegistry
             {
                 TraitId     = "weaver_pattern_keeper",
                 DisplayName = "Keeps the Old Patterns",
-                ModiMentis  = new[] { "rote", "lineage_lore", "iconography" },
+                ModiMentis  = new[] { "rote", "lineage_lore", "iconology" },
                 Appearance  = "the cloth on the loom carries a figure far more elaborate than the village needs",
                 Persona     = "You know patterns handed down four generations and you can weave the mark of every household here. You consider it a sacred trust.",
                 Opinions    = new[]

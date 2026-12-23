@@ -162,6 +162,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --building-audit                   Print the building/schedule report (section partition, locks, beds, hall staffing) and exit");
     Console.WriteLine("  --world-variant-audit              Print the world-variant report (land, fields, spawns, marooned spawns, regions) and exit");
     Console.WriteLine("  --coinage-audit [n] [out.json]     Generate n worlds' histories and report their coinages (3 to 10 a world, one for every realm); exit");
+    Console.WriteLine("  --art-audit [out.json]             Build sample worlds and their settled places, check the art and what it teaches, and exit");
     Console.WriteLine("  --history-audit                    Check the empire's lore history and generate world histories (lore worlds + a sample), report faults and exit");
     Console.WriteLine("  --playground                       Replace all LLM calls with instant placeholders (no server needed)");
     Console.WriteLine("  --skip-childhood                   Skip the childhood reminescence + get-up phases; randomly fill starting skills/items as if they had run");
@@ -642,6 +643,14 @@ if (args.Length >= 1 && args[0] == "--coinage-audit")
     string report = Cathedral.Game.Economy.CoinageAudit.BuildReport(count, json);
     Console.WriteLine(report);
     if (report.Contains("✗")) Environment.ExitCode = 1;
+    return;
+}
+
+// Art audit: build sample worlds whole, place their art, and check every piece against what its region
+// knows, the media rules, the iconography it teaches and the lore's images. Headless.
+if (args.Length >= 1 && args[0] == "--art-audit")
+{
+    Console.WriteLine(Cathedral.Game.Scene.ArtAudit.BuildReport(args.Length >= 2 && !args[1].StartsWith("--") ? args[1] : null));
     return;
 }
 

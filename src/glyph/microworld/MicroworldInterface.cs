@@ -916,7 +916,8 @@ namespace Cathedral.Glyph.Microworld
 
             Settlement = map;
             Cathedral.Game.History.WorldSites.Publish(map, History,
-                v => vertexData.TryGetValue(v, out var d) ? d.Biome.Name : null);
+                v => vertexData.TryGetValue(v, out var d) ? d.Biome.Name : null,
+                v => v >= 0 && Regions != null ? Regions.RegionAt(v) : -1);
             // The money spoken where the avatar stands is its region's holder's: read live, since the
             // avatar moves and the coinage follows it.
             Cathedral.Game.Economy.Money.Publish(History.Coinage,

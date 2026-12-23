@@ -174,8 +174,8 @@ public static class BuildingRooms
                 break;
             case RoomRole.Parlour:
                 room.PointsOfInterest.Add(BuildCandleStand());
-                room.PointsOfInterest.Add(new TapestryPointOfInterest("Painted Cloth", new() { "A painted cloth on the wall, a hunting scene, faded where the sun reaches it" },
-                    null, new[] { "painted", "faded" })
+                room.PointsOfInterest.Add(new CurtainPointOfInterest("Window Curtain", new() { "A good curtain at the window, faded where the sun reaches it" },
+                    null, new[] { "heavy", "faded" })
                     { Senses = SensoryProfile.Beautiful, VerbModiMentis = new Dictionary<string, string> { ["examine"] = "aesthetic", ["contemplate"] = "vanitas" } });
                 break;
             case RoomRole.Cellar:
@@ -557,7 +557,7 @@ public static class BuildingRooms
     private static PointOfInterest BuildPrayerStool() => new StoolPointOfInterest(
         displayName: "Prayer Stool",
         descriptions: new() { "A simple kneeling stool worn smooth in the middle from long use" },
-        moods: new[] { "quiet", "worn", "plain", "still", "humble" }) { Senses = SensoryProfile.Beautiful, VerbModiMentis = new Dictionary<string, string> { ["examine"] = "iconography", ["contemplate"] = "meditation" } };
+        moods: new[] { "quiet", "worn", "plain", "still", "humble" }) { Senses = SensoryProfile.Beautiful, VerbModiMentis = new Dictionary<string, string> { ["examine"] = "iconology", ["contemplate"] = "meditation" } };
 
     private static PointOfInterest BuildClothesPegs(Random rng)
     {

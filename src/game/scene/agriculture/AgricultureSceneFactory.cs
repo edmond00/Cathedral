@@ -32,6 +32,9 @@ namespace Cathedral.Game.Scene.Agriculture;
 /// </summary>
 public sealed class AgricultureSceneFactory : SettledSceneFactory
 {
+    /// <summary>Fields and herds have no art; the farmhouse's prints come with the towns.</summary>
+    protected override bool PlacesArt => false;
+
     protected override AreaArt.Landmark ArtLandmark => AreaArt.Landmark.Farm;
 
     private readonly string _key;
@@ -622,7 +625,7 @@ public sealed class AgricultureSceneFactory : SettledSceneFactory
             { Senses = SensoryProfile.FullyAlive, VerbModiMentis = Teach(("examine", "hedgecraft"), ("listen", "birdsong")) });
         h.PointsOfInterest.Add(new MarkerPointOfInterest("Boundary Stone", new() { "A flat stone set in the bank, marking where this holding ends" },
             Items(() => new Rock()), new[] { "low", "weathered", "deliberate" })
-            { Senses = SensoryProfile.Beautiful, VerbModiMentis = Teach(("examine", "archeology"), ("contemplate", "iconography")) });
+            { Senses = SensoryProfile.Beautiful, VerbModiMentis = Teach(("examine", "archeology"), ("contemplate", "iconology")) });
         return h;
     }
 

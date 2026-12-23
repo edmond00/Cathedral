@@ -99,6 +99,19 @@ read, and was the commonest fault of the concrete frames.
 Two minds never share **a symbol in a frame** (the audit fails it): a key may stand on a plinth for
 one mind and in chains for another.
 
+**An iconography** (`Iconography.cs`, `IconographyArt`): the one mind with no line of the table,
+because there is one per subject of history and image (`IconographyModusMentis`, made at run time,
+outside the registry). It is drawn as a small history piece: its subject kind's chief sign (a crown
+for a crowning, a ship for a voyage, a figure for a person) with one or two **attributes** beside or
+over it, as a painted saint is known by what he holds. The stance of the image it was learnt from
+chooses the ground, the hues and the frame — praise radiant in gold (aura, vision), blame broken in
+purple (shards, pyre), grief in shadow or a tunnel, scorn an inkblot, the neutral record a lancet,
+a page or an emblem. Which sign, which attributes, which layout of three and which frame of the
+stance's come from the id's hash. `MindPictures.For` sends an `IconographyModusMentis` there before
+the table. The kit names the kinds and stances again (`IconSubject`, `IconStance`), since it may not
+use a game type; `--art-audit` fails them out of step. `dotnet run -c Release -- iconography
+$S/i.json [kinds] [stances] [n]` draws a sheet of them.
+
 ## Adding or changing a mind
 
 1. **A new modus mentis** needs a line in `tools/mind_art/sigils.tsv`: its id, a tab, one `Sym`

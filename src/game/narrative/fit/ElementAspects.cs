@@ -74,6 +74,7 @@ public static partial class ElementAspects
     /// </summary>
     public static AspectProfile Of(Element element) => element switch
     {
+        IHasOwnAspects own                  => own.OwnAspects,
         SleepingNpcPointOfInterest sleeping => Of(sleeping.Sleeper).With((Stillness, 2)),
         SceneNpc npc                        => OfArchetype(npc.Entity.Archetype),
         ItemElement item                    => OfItem(item.Item),

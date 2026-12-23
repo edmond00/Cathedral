@@ -71,6 +71,7 @@ public static class NpcContentGenerator
 
         EnsureBornAlive(body);
         SettleSkillLevels(body);
+        if (isHuman) GrantIconography(archetype, body, stableId);
 
         // Last, once the organs, the age and any trait wound are settled, since the queues read all
         // three. A generator of its own, so the draws above (skills, belongings, traits) are the ones
@@ -273,6 +274,39 @@ public static class NpcContentGenerator
         body.ModiMentis.Clear();
         foreach (var template in ordered.DistinctBy(m => m.ModusMentisId))
             NpcSkillGrant.Grant(body, template.ModusMentisId, rng);
+    }
+
+    /// <summary>The share of people of each walk of life who hold the iconography of something their region knows.</summary>
+    private static double IconographyShare(SocialCategory? social) => social switch
+    {
+        SocialCategory.Religious  => 0.5,
+        SocialCategory.Aristocrat => 0.5,
+        SocialCategory.Bourgeois  => 0.25,
+        SocialCategory.Military   => 0.2,
+        _                         => 0.1,
+    };
+
+    /// <summary>
+    /// Some people of a place carry an image of their country's history: the iconography of one subject
+    /// its books tell (<see cref="History.ArtKnowledge"/>, at the region the party stands in, where the
+    /// scene is built), as its book's stance shows it. On a generator of its own, so no other draw of
+    /// the person moves; nothing with no world published.
+    /// </summary>
+    private static void GrantIconography(NamedNpcArchetype archetype, PartyMember body, string stableId)
+    {
+        var world = History.WorldSites.History;
+        int region = History.WorldSites.RegionAt(WorldPeoples.AvatarVertex);
+        if (world == null || region < 0) return;
+        var rng = GameRng.For($"npc_iconography_{stableId}");
+        if (rng.NextDouble() >= IconographyShare(archetype.Social)) return;
+        var known = History.ArtKnowledge.InRegion(world, region);
+        if (known.Count == 0) return;
+        var subject = known[rng.Next(known.Count)];
+        var depiction = History.Iconography.Choose(subject.Subject, world, subject.Stance, rng.Next());
+        var mind = Narrative.ModiMentis.IconographyModusMentis.Of(world, subject, depiction);
+        if (!ModusMentisAnatomy.IsLearnableBy(mind, body) || mind.HeldIn(body) != null) return;
+        mind.Level = NpcSkillGrant.RollLevel(body, mind, rng);
+        body.AcquireModusMentis(mind);
     }
 
     /// <summary>

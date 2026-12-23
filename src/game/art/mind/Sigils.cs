@@ -43,7 +43,7 @@ public static class Sigils
 
     /// <summary>How far below the motif's centre a symbol reaches, in the motif's size (see <see cref="Motif"/>):
     /// standing, or laid on its side.</summary>
-    static float RestOf(Sym a, bool standing)
+    internal static float RestOf(Sym a, bool standing)
     {
         var def = Symbols.Of(a);
         if (def == null) return 0.96f;
@@ -51,7 +51,7 @@ public static class Sigils
         return (standing ? 0.02f : 0) + 0.96f * Fit(def) * (standing ? y1 - y0 : x1 - x0) / 2;
     }
 
-    static float Fit(SymDef def)
+    internal static float Fit(SymDef def)
     {
         var (x0, y0, x1, y1) = def.Extent;
         return Math.Clamp(1.9f / MathF.Max(x1 - x0, y1 - y0), 1f, 1.4f);
@@ -94,7 +94,7 @@ public static class Sigils
     }
 
     /// <summary>A symbol centred on what it fills, at (x, y), k its size, turned by a.</summary>
-    static void Put(V v, Dictionary<Role, byte> mats, SymDef def, float x, float y, float k, float a, bool mirror = false)
+    internal static void Put(V v, Dictionary<Role, byte> mats, SymDef def, float x, float y, float k, float a, bool mirror = false)
     {
         var (x0, y0, x1, y1) = def.Extent;
         float cx = (x0 + x1) / 2 * (mirror ? -1 : 1), cy = (y0 + y1) / 2;

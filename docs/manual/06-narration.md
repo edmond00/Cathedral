@@ -798,11 +798,54 @@ a place to enter.
 3. A person who comes in at the same time is observed first, and the corpse is then observed like anything else (§5).
 4. The modus mentis that observed it counts in a roll made on it, as after any observation.
 
+## 12. Art
+
+An **art piece** is a point of interest that shows one subject of the world's history: an event, or a person, house, faith, realm or place an event involves.
+
+### What a place shows
+
+1. Art stands in settled places of people: villages, towns, cities, castles, holy places, ruins and the like. Farms and herds have none.
+2. A piece shows only what a book of its region tells. A region no book reached has no art at all.
+3. The region's knowledge reaches as far as its books do: an event the books tell, and the people, houses, faiths, realms and places that event involves.
+4. Art is added to what a place holds. It replaces nothing.
+5. Each area that suits art holds 0, 1 or 2 pieces: none 45% of the time, 1 piece 40%, 2 pieces 15%.
+6. Areas that suit art are halls, galleries, chambers, chapels, cloisters, crypts, libraries and schools, taverns, squares, markets, courtyards, gardens and gates. Corridors, streets and the rooms of houses hold art less often.
+7. In a ruin, any area may hold art, and every piece there is weathered and broken.
+8. Two pieces of one place never show the same subject.
+9. A place's art is the same on every visit.
+
+### Media
+
+| Indoors | Outdoors |
+|---|---|
+| fresco, painting, marble sculpture, tapestry, print, ink drawing, stained glass | bronze sculpture, stone sculpture, mosaic, bas-relief |
+
+1. A sculpture (marble, bronze or stone) never shows a battle, a war, a conquest, a calamity, a ruin or a place. It shows a person, a realm, a faith, a crowning, a death and the like.
+2. Every other medium may show any subject.
+
+### How a piece takes its subject
+
+1. A piece shows its subject the way the region's nearest book tells it.
+2. That book's **stance** is one of five: neutral, praise, blame, grief or scorn.
+3. A subject has several images, each of one stance. The piece shows an image of its book's stance. Where the subject has none, it shows a neutral one; where it has no neutral one either, any.
+4. Where that book bends the story (a distortion), the piece bends it the same way, and its description says how.
+5. Two pieces of one subject in two regions may therefore show it differently: a battle praised in one is mourned in the next.
+
+### What a piece teaches
+
+1. Examining a piece teaches the **iconography** of its subject: a modus mentis named *Iconography of* the subject, with the functions Observation and Thinking, carried by the eyes and the anamnesis.
+2. An iconography carries the image it was learned from, and so the stance of the book behind it.
+3. There is one iconography per subject. Examining a second piece of a subject whose iconography is already held awards experience to that modus mentis instead, whatever image the second piece shows.
+4. Contemplating a piece teaches the lore of its medium: one modus mentis for each of the 11 media, with the function Observation alone.
+5. Several pieces of one medium teach the same lore of that medium.
+6. Some people of a place hold the iconography of a subject their region knows: half of the clergy and of the nobility, a quarter of the townsfolk, a fifth of the soldiers, and one in 10 of everyone else. Beasts hold none.
+
 ## Terms
 
 | Term | Meaning |
 |---|---|
 | Act | One manner of acting aimed at one particular thing. |
+| Art piece | A point of interest in a settled place that shows a subject of the region's history, as a book of the region tells it. |
 | Area | One room, yard, track or clearing within a location. |
 | Broken modus mentis | A modus mentis whose level, capped by wounds, is 0 or below; it cannot be used. |
 | Confronting witness | A witness in the area with a reason to stop the character: drawn by a heard crime, or on private ground. |
@@ -819,6 +862,7 @@ a place to enter.
 | Fit | How well a modus mentis suits a thing, an act or a reply; worked out from fixed properties, never by chance. |
 | Look at the whole place | The free description of an area, once per area and period of the day in a visit; it observes no thing. |
 | Location | A place on the world map, made of areas. |
+| Iconography | A modus mentis learned by examining an art piece: the image of one subject of history, as one book's stance takes it. |
 | Known area | An area a member of the party has stood in. Every other area is unknown. |
 | Known hour | A period of the day a member of the party has stood through in an area; the time can be passed to it there for free. |
 | Known thing | A thing a character observed on an earlier visit, or was told of, in a place still remembered; it has its name for that character only. |

@@ -29,7 +29,7 @@ public sealed partial class PersonalityTraitRegistry
             {
                 TraitId     = "woodcutter_talks_to_trees",
                 DisplayName = "Asks Before Felling",
-                ModiMentis  = new[] { "iconography", "dreamlore", "woodcraft" },
+                ModiMentis  = new[] { "iconology", "dreamlore", "woodcraft" },
                 Appearance  = "puts a hand flat against a trunk and pauses before doing anything else",
                 Persona     = "You say a few words to a tree before you fell it. You would not call it a prayer and you would not stop doing it either.",
                 Opinions    = new[]

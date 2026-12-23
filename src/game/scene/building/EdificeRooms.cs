@@ -198,7 +198,7 @@ public static class EdificeRooms
                 break;
             case EdificeRoom.Corridor:
                 if (rng.NextDouble() < 0.6) pois.Add(Brazier());
-                if (rng.NextDouble() < 0.5) pois.Add(Tapestry(rng));
+                if (rng.NextDouble() < 0.5) pois.Add(Banner(rng));
                 break;
             case EdificeRoom.GreatHall:
             case EdificeRoom.Refectory:
@@ -251,12 +251,12 @@ public static class EdificeRooms
                 pois.Add(new ChestPointOfInterest("Linen Press", new() { "A carved press of folded linen and good clothes, lavender between the sheets" },
                     new() { I(new LinenTunic()), I(new WoolCloak()) }, new[] { "carved", "fragrant", "full" })
                     { Senses = SensoryProfile.Fragrant, VerbModiMentis = L(("examine", "threadwork"), ("smell", "perfumery"), ("contemplate", "vanitas")) });
-                pois.Add(Tapestry(rng));
+                pois.Add(Curtains(rng));
                 break;
             case EdificeRoom.Chapel:
                 pois.Add(new AltarPointOfInterest("Altar", new() { "A stone altar under a fair cloth, candles burning down at either end" },
                     new() { I(new Candle()), I(new Incense()) }, new[] { "hushed", "candlelit", "holy" })
-                    { Senses = SensoryProfile.FullyAlive, VerbModiMentis = L(("examine", "iconography"), ("listen", "hearkening"), ("smell", "perfumery"), ("contemplate", "piety")) });
+                    { Senses = SensoryProfile.FullyAlive, VerbModiMentis = L(("examine", "iconology"), ("listen", "hearkening"), ("smell", "perfumery"), ("contemplate", "piety")) });
                 pois.Add(new BenchPointOfInterest("Pews", new() { "Plain oak pews in two ranks, the book-ledges rubbed pale by folded hands" },
                     moods: new[] { "ranked", "hushed", "plain" }) { Senses = SensoryProfile.Beautiful, VerbModiMentis = L(("examine", "whittlecraft"), ("contemplate", "piety")) });
                 break;
@@ -402,8 +402,9 @@ public static class EdificeRooms
         moods: new[] { "faded", "proud", "dusty" })
         { Senses = SensoryProfile.Beautiful, VerbModiMentis = L(("examine", "heraldry"), ("contemplate", "pride")) };
 
-    private static PointOfInterest Tapestry(Random rng) => new TapestryPointOfInterest("Tapestry",
-        new() { rng.NextDouble() < 0.5 ? "A tapestry of a hunt in a blue wood, moth-eaten at the hem" : "A tapestry of a siege, the colours gone soft with age" },
-        moods: new[] { "faded", "woven", "storied" })
+    /// <summary>The bed's curtains: cloth, not art. The art of a room is lore and is laid by ArtPlacement.</summary>
+    private static PointOfInterest Curtains(Random rng) => new CurtainPointOfInterest("Bed Curtains",
+        new() { rng.NextDouble() < 0.5 ? "Heavy curtains round the bed, moth-eaten at the hem" : "Bed curtains of good wool, the colour gone soft with age" },
+        moods: new[] { "faded", "heavy", "drawn" })
         { Senses = SensoryProfile.Beautiful, VerbModiMentis = L(("examine", "threadwork"), ("contemplate", "aesthetic")) };
 }

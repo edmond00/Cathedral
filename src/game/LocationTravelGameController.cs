@@ -5733,6 +5733,22 @@ public class LocationTravelGameController : IDisposable
         if (Cathedral.Debug.WorldHistoryViewerManager.IsOpen && _interface.History != null)
             Cathedral.Debug.WorldHistoryViewerManager.ShowHistory(_interface.History);
 
+        // An iconography mind is saved by its id alone, which names a subject of this world's history;
+        // now that the history is regenerated, every one must name something, or the save is refused
+        // as any other unknown content is (fail closed).
+        if (_interface.History is { } world)
+        {
+            var lost = new[] { protagonist }.Concat(protagonist.CompanionParty)
+                .SelectMany(m => m.ModiMentis.OfType<Cathedral.Game.Narrative.ModiMentis.IconographyModusMentis>())
+                .FirstOrDefault(m => !m.Resolves(world));
+            if (lost != null)
+            {
+                Console.Error.WriteLine($"Continue: the save holds the mind '{lost.ModusMentisId}', which names nothing in this world's history. Refusing.");
+                if (!_hasGameStarted) _core.WorldRenderEnabled = false;
+                return false;
+            }
+        }
+
         if (_isInNarrativeMode) ExitNarrativeMode();
 
         _protagonist = protagonist;

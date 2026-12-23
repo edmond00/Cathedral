@@ -1,6 +1,6 @@
 ---
 name: audits
-description: The twenty-four headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --fit-audit, --fit-sample, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit, --forbidden-words-audit, --area-art-audit, --mind-art-audit, --portrait-art-audit and --voice-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a row of the fit tables (or anything that needs one: a mind, a kind of point of interest or area, an archetype, a combinable item, a verb, a dialogue reply), a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, the Layer 1 forbidden-word list, an area kind or its picture generator, a mind's picture (its sigil, a symbol, a ground, a frame), the portrait kit or the human peoples (their count, looks or organ pools), a mind's organs or the voice tables, a personality trait's voice, or a batch of scene content, and to find out which audit covers a change.
+description: The twenty-five headless audits that check content rather than code: --outcome-audit, --play-audit, --crime-audit, --dialogue-audit, --npc-audit, --mm-audit, --fit-audit, --fit-sample, --will-audit, --will-lesson-audit, --item-audit, --verb-audit, --world-variant-audit, --history-audit, --art-audit, --mm-grant-csv, --mm-reach-csv, --llm-probe-audit, --building-audit, --biome-audit, --forbidden-words-audit, --area-art-audit, --mind-art-audit, --portrait-art-audit and --voice-audit. Use after adding or editing a verb, an outcome, a kind of play or where plays are placed, a modus mentis, a row of the fit tables (or anything that needs one: a mind, a kind of point of interest or area, an archetype, a combinable item, a verb, a dialogue reply), a will's targets or places, an object's lesson (VerbModiMentis), an item, an NPC archetype, a dialogue tree, a scene factory, a world variant, the world history generator or the lore catalogue, a kind of art piece, where art is placed or what a subject's images are, the Layer 1 forbidden-word list, an area kind or its picture generator, a mind's picture (its sigil, a symbol, a ground, a frame), the portrait kit or the human peoples (their count, looks or organ pools), a mind's organs or the voice tables, a personality trait's voice, or a batch of scene content, and to find out which audit covers a change.
 ---
 
 # The audits
@@ -677,6 +677,38 @@ events), then the distributions — coinages per world, coins per coinage, realm
 smallest coin, materials, how realms came by their money — and the same FAULTS block. The JSON holds
 every coinage with its coins and realms, and each world's coinage chronicle. Run it after touching
 `src/game/economy/` or the history passes it reads (founding, rulers, the empire's chapter).
+
+### Checking the art of settled places
+
+```bash
+dotnet run -- --art-audit [out.json]
+```
+
+The art a settled place shows (`ArtPlacement`, `src/game/scene/ArtPoiKinds.cs`; see "Art" in
+`src/game/history/CLAUDE.md`) is laid over a world's known history, so neither `--verb-audit` (scenes
+with no world, which is why every art kind is in its `NotPlacedByAFactory` table) nor
+`--history-audit` (worlds with no scenes) sees it. This audit builds five moons whole — terrain,
+history, the settled map — publishes each as `MicroworldInterface` does, and builds up to ninety of
+their settled places, twenty of them twice. Every way of getting it wrong is silent:
+
+- a piece showing what no book of its region tells, or an image its subject does not have;
+- a medium showing what it may not (a battle in marble);
+- one subject twice in a place;
+- other art on a second build of the same place (the save holds no art: it is rebuilt each visit);
+- an iconography whose id resolves to nothing, or to another mind, once rebuilt from the id alone —
+  which is what a save does;
+- a medium's lore mind missing from the registry;
+- a lore subject an empire book tells with no image written by hand in `lore/14_iconography.md`;
+- the picture kit's `IconSubject` and `IconStance` out of step with `SubjectKind` and `Stance`;
+- a medium no sampled world shows, or a world whose regions mostly know something and whose places
+  mostly have no art.
+
+It also prints what the art comes to: places and pieces per world, the share of areas and objects
+that are art, pieces per kind of place, and counts by medium, subject kind and stance. With a path it
+writes all of that, with examples, as JSON. About forty seconds.
+
+Run it after touching `ArtPlacement`, `ArtMedia`, `ArtKnowledge`, `Iconography`, the templates, the
+lore's images (then `python3 tools/lore/draft_iconography.py` first), or a settled factory's areas.
 
 ### Checking the wilderness: diversity, layout and exploration
 

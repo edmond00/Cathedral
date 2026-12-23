@@ -47,7 +47,7 @@ public static partial class MindAffinities
         t.Add<HuntModusMentis>((Hunt, 3), (Beasts, 3), (Stealth, 2), (Stillness, 1), (Sight, 1), (Deftness, 1), (Food, 1));
         t.Add<HusbandryModusMentis>((Livestock, 3), (Care, 3), (Farming, 2), (Body, 2), (Forage, 1), (Stillness, 1));
         t.Add<IcecraftModusMentis>((Ice, 3), (Danger, 3), (Sight, 2), (Sound, 1), (Passage, 1), (Inquiry, 1), (Water, 1));
-        t.Add<IconographyModusMentis>((Sacred, 3), (Beauty, 3), (Sight, 2), (Past, 2), (Secret, 1), (Stone, 1));   // Secret: the image recut so as to be forgotten
+        t.Add<IconologyModusMentis>((Sacred, 3), (Beauty, 3), (Sight, 2), (Past, 2), (Secret, 1), (Stone, 1));   // Secret: the image recut so as to be forgotten
         t.Add<IlluminationModusMentis>((Letters, 3), (Beauty, 3), (Deftness, 2), (Craft, 2), (Sight, 1), (Stillness, 1));
         t.AddBroad<ImpatienceModusMentis>((Craft, 2), (Measure, 2), (Wrath, 2), (Passage, 1), (Stillness, -3));   // a temperament with no province; a wait is the one thing it refuses
         t.Add<IncensingModusMentis>((Sacred, 3), (Scent, 3), (Fire, 2), (Deftness, 2), (Sound, 1), (Folk, 1));
