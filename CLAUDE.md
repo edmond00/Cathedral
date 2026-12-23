@@ -123,11 +123,10 @@ water, ochre building and field) and its colour is read only as a luminance, so 
 "green" draws grey; only the developer region overlay (R) opts out. **The terminal does not**: every
 renderer draws exactly the colour it passes, so the rule there is a choice made at each call. Write a
 dark band as a shade of one of the three (a near-black with a gold, grey or purple cast), and reach for
-a named palette colour before a literal. `Red` survives for the developer tools
-only (the image-to-text mode), as do the coloured literals of the sphere's debug shaders. To find a
-stray, grep `src/game` and `src/fight` for `Colors.Red`, and read every `new Vector4(r, g, b, …)` literal there
-against the three shapes: grey has r, g and b
-near equal, yellow has r and g together above b, purple has r and b above g. Anything else is a stray.
+a named palette colour before a literal. The only coloured literals left are the sphere's debug
+shaders. To find a stray, read every `new Vector4(r, g, b, …)` literal in `src/game` and `src/fight`
+against the three shapes: grey has r, g and b near equal, yellow has r
+and g together above b, purple has r and b above g. Anything else is a stray.
 
 ## Verifying a change (read this before testing anything)
 

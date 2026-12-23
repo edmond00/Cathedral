@@ -99,9 +99,6 @@ public abstract class DialogueTree
     /// </summary>
     public virtual string NpcDescription => Description;
 
-    /// <summary>The verb ID that triggers this tree (e.g. "meet_stranger").</summary>
-    public abstract string AssociatedVerbId { get; }
-
     /// <summary>Entry node — the NPC's opening line and its player replies.</summary>
     public abstract NpcLineNode EntryNode { get; }
 

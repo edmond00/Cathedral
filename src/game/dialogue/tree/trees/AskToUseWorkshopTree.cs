@@ -26,7 +26,6 @@ public sealed class AskToUseWorkshopTree : DialogueTree
     public override string DisplayName      => "Ask To Use Workshop";
     public override string Description      => "asking a master for the use of their workshop and its equipment";
     public override string NpcDescription   => "being asked by someone with a trade for the use of your workshop and your tools";
-    public override string AssociatedVerbId => "ask_to_use_workshop";
 
     /// <summary>What succeeding teaches: putting a request to somebody who owes you nothing.</summary>
     public override string? GrantedModusMentisId => "enterprise";

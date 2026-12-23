@@ -81,7 +81,6 @@ public static class CaughtRedHandedTreeFactory
         /// caught stealing.
         /// </summary>
         public override string NpcDescription   => BuildNpcDescription();
-        public override string AssociatedVerbId => "";   // triggered programmatically, not by a verb
         public override NpcLineNode EntryNode   => _entry;
 
         /// <summary>

@@ -38,7 +38,6 @@ public sealed class FoundWaitingTree : DialogueTree
     public override string DisplayName      => "Found Waiting";
     public override string Description      => "being found in somebody's house at night by the householder";
     public override string NpcDescription   => "having come home at nightfall to find a stranger sitting in your house, and confronting them";
-    public override string AssociatedVerbId => "";   // triggered programmatically, not by a verb
     public override NpcLineNode EntryNode   => _entry;
 
     public override IReadOnlyList<Outcome> SuccessOutcomes { get; }

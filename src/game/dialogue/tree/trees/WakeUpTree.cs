@@ -25,7 +25,6 @@ public class WakeUpTree : DialogueTree
 
     /// <summary>The other chair: you are the sleeper, woken by someone standing over you.</summary>
     public override string NpcDescription   => "being woken from sleep by a stranger standing over you";
-    public override string AssociatedVerbId => "wake_up";
 
     /// <summary>What succeeding at this teaches: keeping somebody calm who has every reason not to be.</summary>
     public override string? GrantedModusMentisId => "murmur";

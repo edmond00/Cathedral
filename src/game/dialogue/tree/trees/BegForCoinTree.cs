@@ -25,7 +25,6 @@ public class BegForCoinTree : DialogueTree
 
     /// <summary>The other chair: a stranger has stopped you and is asking for money.</summary>
     public override string NpcDescription   => "being asked for a coin by a stranger";
-    public override string AssociatedVerbId => "beg_for_coin";
 
     /// <summary>What succeeding at this teaches: picking the face that will stop, and asking it.</summary>
     public override string? GrantedModusMentisId => "beggary";

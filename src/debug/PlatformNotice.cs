@@ -15,11 +15,11 @@ internal static class PlatformNotice
 {
     private static readonly HashSet<string> _told = new();
 
-    public static void WindowUnavailable(string window, string? hint = null)
+    public static void WindowUnavailable(string window)
     {
         lock (_told)
             if (!_told.Add(window)) return;
-        Console.Error.WriteLine($"[debug] The {window} is not available on this platform: it is a WinForms window, Windows only.{(hint is null ? "" : " " + hint)}");
+        Console.Error.WriteLine($"[debug] The {window} is not available on this platform: it is a WinForms window, Windows only.");
     }
 }
 #endif

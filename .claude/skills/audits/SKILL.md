@@ -119,7 +119,7 @@ that are invisible until a player hits them:
   is actually reached at (almost always a miscounted depth);
 - duplicate node or option ids, an NPC line with no replies, or a cycle.
 
-`--dialogue-view` remains the way to *read* a tree; this is the way to check one. Run it after
+Run it after
 touching any tree, any archetype's dialogue flavour, or `DialogueTemplate`.
 
 ### Checking NPC generation

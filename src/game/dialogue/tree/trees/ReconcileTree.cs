@@ -37,7 +37,6 @@ public class ReconcileTree : DialogueTree
     /// grudge and deciding whether to put it down.
     /// </summary>
     public override string NpcDescription   => "being approached by someone you hold a grudge against, who wants to make peace";
-    public override string AssociatedVerbId => "reconcile";
 
     /// <summary>What succeeding at this conversation teaches: talking someone down out of their anger.</summary>
     public override string? GrantedModusMentisId => "empathy";

@@ -704,9 +704,7 @@ public static class Config
         /// atlas is drawn at this multiple of the cell and font size and minified back down by the
         /// GPU; <b>every size on this class stays in cell units</b>, because <c>GlyphAtlas</c>
         /// applies the factor inside its own constructor and nothing outside it reads the raster
-        /// size. Two windows also size themselves off <see cref="MainCellSize"/> directly
-        /// (<c>FightAreaTestLauncher</c>, <c>ImageToTextModeLauncher</c>), which is exactly why the
-        /// factor lives in the atlas and not in this constant.
+        /// size.
         ///
         /// <para><b>It exists because a 1:1 raster has no detail left to give.</b> The grid is
         /// 100x100, so a 1440-tall panel is a 14px cell and a die — quad-scaled to about 23px — was
@@ -1351,15 +1349,13 @@ public static class Config
     
     /// <summary>
     /// The game's colours. <b>Everything a player sees is purplish, yellowish or greyscale</b> — see
-    /// "Colours" in CLAUDE.md. <see cref="Red"/> exists for the developer tools
-    /// only (the image-to-text mode); no screen of the game uses it.
+    /// "Colours" in CLAUDE.md.
     /// </summary>
     public static class Colors
     {
         // Basic colors
         public static readonly Vector4 Black = new(0.0f, 0.0f, 0.0f, 1.0f);
         public static readonly Vector4 White = new(1.0f, 1.0f, 1.0f, 1.0f);
-        public static readonly Vector4 Red = new(1.0f, 0.0f, 0.0f, 1.0f);
         public static readonly Vector4 Yellow = new(1.0f, 1.0f, 0.0f, 1.0f);
         public static readonly Vector4 Gray = new(0.5f, 0.5f, 0.5f, 1.0f);
         public static readonly Vector4 DarkGray = new(0.3f, 0.3f, 0.3f, 1.0f);
@@ -1977,87 +1973,6 @@ public static class Config
         }
     }
 
-    #endregion
-    
-    #region Image-to-Text Conversion
-    
-    /// <summary>
-    /// Configuration for layered image-to-text conversion with engraving-style rendering.
-    /// Each layer represents a brightness range with its own glyph gradient and color.
-    /// </summary>
-    public static class ImageToText
-    {
-        /// <summary>
-        /// Defines a brightness layer for image conversion
-        /// </summary>
-        public class BrightnessLayer
-        {
-            public string Name { get; set; } = "";
-            public float MinBrightness { get; set; } // 0.0 to 1.0
-            public float MaxBrightness { get; set; } // 0.0 to 1.0
-            public string GlyphGradient { get; set; } = ""; // Characters from thinnest to boldest
-            public Vector4 Color { get; set; } // Color for this layer
-        }
-        
-        /// <summary>
-        /// Layered brightness configuration for engraving-style conversion.
-        /// Layers are processed from darkest to lightest.
-        /// Each layer uses a distinct glyph set for varied texture.
-        /// </summary>
-        public static readonly List<BrightnessLayer> Layers = new()
-        {
-            // Layer 0: Shadows (0-33% brightness) - Shade blocks for background
-            new BrightnessLayer
-            {
-                Name = "Shadows",
-                MinBrightness = 0.0f,
-                MaxBrightness = 0.25f,
-                GlyphGradient = "░░▒▒▓",
-                Color = new Vector4(0.1f, 0.1f, 0.1f, 1.0f) // Dark gray
-            },
-            
-            // Layer 1: Mid-tones - Normal symbols
-            new BrightnessLayer
-            {
-                Name = "Mid-tones",
-                MinBrightness = 0.25f,
-                MaxBrightness = 0.5f,
-                GlyphGradient = ".:",
-                Color = new Vector4(0.3f, 0.3f, 0.3f, 1.0f)
-            },
-            
-            // Layer 2: Highlights - Bold patterns
-            new BrightnessLayer
-            {
-                Name = "Highlights",
-                MinBrightness = 0.5f,
-                MaxBrightness = 0.75f,
-                GlyphGradient = "~=*#",
-                Color = new Vector4(0.5f, 0.5f, 0.5f, 1.0f)
-            },
-            
-            // Layer 3: Bright - Brightest highlights
-            new BrightnessLayer
-            {
-                Name = "Bright",
-                MinBrightness = 0.75f,
-                MaxBrightness = 1.0f,
-                GlyphGradient = "-+@",
-                Color = new Vector4(0.7f, 0.7f, 0.7f, 1.0f)
-            }
-        };
-        
-        /// <summary>
-        /// Folder name prefix for output files
-        /// </summary>
-        public static readonly string OutputFolderPrefix = "ascii_art_layers_";
-        
-        /// <summary>
-        /// Base output directory (relative to executable)
-        /// </summary>
-        public static readonly string OutputBaseDirectory = "logs";
-    }
-    
     #endregion
     
     #region Glyph Size Factors

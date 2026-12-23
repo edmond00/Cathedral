@@ -29,7 +29,6 @@ public class CommissionWorkTree : DialogueTree
     public override string DisplayName      => "Commission Work";
     public override string Description      => "ordering something made by a craftsman";
     public override string NpcDescription   => "being asked to make something to order";
-    public override string AssociatedVerbId => "commission_work";
     public override string? GrantedModusMentisId => "bargaining";
 
     public override IReadOnlyList<Outcome> SuccessOutcomes => new Outcome[] { new AffinityIncrementOutcome(1) };
@@ -168,7 +167,6 @@ public class AskRemedyTree : DialogueTree
     public override string DisplayName      => "Ask for a Remedy";
     public override string Description      => "asking for a remedy for an ailment";
     public override string NpcDescription   => "being asked for a remedy";
-    public override string AssociatedVerbId => "ask_remedy";
     public override string? GrantedModusMentisId => "physic";
 
     public override IReadOnlyList<Outcome> SuccessOutcomes => new Outcome[] { new AffinityIncrementOutcome(1) };
@@ -306,7 +304,6 @@ public class GiveAlmsTree : DialogueTree
     public override string DisplayName      => "Give Alms";
     public override string Description      => "giving alms to a beggar";
     public override string NpcDescription   => "being given alms";
-    public override string AssociatedVerbId => "give_alms";
     public override string? GrantedModusMentisId => "almsgiving";
 
     public override IReadOnlyList<Outcome> SuccessOutcomes => new Outcome[] { new AffinityIncrementOutcome(1) };
@@ -443,7 +440,6 @@ public class HearGossipTree : DialogueTree
     public override string DisplayName      => "Hear the Gossip";
     public override string Description      => "getting the town's talk out of someone";
     public override string NpcDescription   => "being asked what is being said in town";
-    public override string AssociatedVerbId => "hear_gossip";
     public override string? GrantedModusMentisId => "gossip";
 
     public override IReadOnlyList<Outcome> SuccessOutcomes => new Outcome[] { new AffinityIncrementOutcome(1) };

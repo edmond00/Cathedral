@@ -34,12 +34,12 @@ step; open questions for the developer are collected at the end.
   (the SDK already sets it for `-windows` TFMs), and `EnableWindowsTargeting` so Linux can build
   `-r win-x64`. `Microsoft.Msagl` / `.Drawing` stay on both: they are netstandard and harmless.
 - `src/debug/*Window.cs` are wrapped whole in `#if WINDOWS`. The four managers
-  (`DialogueViewLauncher`, `LlmMonitorDebugManager`, `SceneDebugManager`,
+  (`LlmMonitorDebugManager`, `SceneDebugManager`,
   `WorldHistoryViewerManager`) keep their Windows body under `#if WINDOWS` and get an `#else` stub
   with the same public methods; off Windows, asking for a window prints once per window per process
   (`src/debug/PlatformNotice.cs`, itself `#if !WINDOWS`):
   `[debug] The dialogue viewer is not available on this platform: it is a WinForms window, Windows only. --dialogue-audit prints the text report.`
-  No developer key opens these windows; they open from `--dialogue-view`, and automatically when
+  No developer key opens these windows; they open automatically when
   viewers are on (`--view`, `--debug` without `--hidden`).
 - **A RID build must name the project**: `dotnet build Cathedral.csproj -r linux-x64`. The SDK
   refuses `-r` on a solution (NETSDK1134), and the folder holds `Cathedral.sln`. A bare
@@ -53,7 +53,6 @@ Results here:
 | `dotnet build Cathedral.csproj -r win-x64` | OK, 0 errors → `bin/Debug/net8.0-windows/win-x64/` |
 | `dotnet build` (Linux, bare) | OK → `bin/Debug/net8.0/` |
 | `dotnet build -p:CathedralWindows=true` (what a bare Windows build evaluates to) | OK → `bin/Debug/net8.0-windows/` |
-| `--dialogue-view` on Linux | prints the notice, exits 0 |
 
 The Windows assembly still contains all four window types; the Linux one contains none.
 
@@ -281,7 +280,7 @@ Found while making it work here:
 1. **`dotnet build` with no arguments** still produces `bin/Debug/net8.0-windows/Cathedral.exe` and
    the game runs as before. (Here: the evaluation was simulated with `-p:CathedralWindows=true`, and
    `-r win-x64` builds clean — but nothing has run on Windows.)
-2. **The debug windows**: `--dialogue-view`, and `--view` / `--debug` opening the scene, LLM monitor
+2. **The debug windows**: `--view` / `--debug` opening the scene, LLM monitor
    and world-history viewers. Their code is unchanged inside `#if WINDOWS`, but confirm they open.
 3. **Audio, default path**: music, hover/click ticks, and the brown-noise wash under a model call,
    a dice roll and a journey — all through `AudioOutput` now, with the same WinMM/GS classes.

@@ -36,7 +36,6 @@ public class GatherKnowledgeTree : DialogueTree
 
     /// <summary>The other chair: someone is drawing you out about what you know.</summary>
     public override string NpcDescription   => "being asked what you know about your trade, this place and its people";
-    public override string AssociatedVerbId => "gather_knowledge";
 
     /// <summary>The general skill: getting somebody to talk. The same whatever they talked about.</summary>
     public override string? GrantedModusMentisId => "inquiry";

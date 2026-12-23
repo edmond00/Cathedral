@@ -682,7 +682,7 @@ deliberate and is drawn at exactly one line — what a player can see:
 |---|---|
 | window title (`Config.Name.WindowTitle`) | repository, csproj, namespaces |
 | main menu (`Config.Name.GameTitle`, stylised lowercase) | `bin/Debug/Cathedral.exe` |
-| `ProscribedPalimpsest.exe`, staged folder, zip | the dev-only launchers (fight area, image-to-text, music PoC) |
+| `ProscribedPalimpsest.exe`, staged folder, zip | the dev-only launcher (music PoC) |
 | `%APPDATA%\ProscribedPalimpsest\` (save + settings) | `%APPDATA%\Cathedral\` for a development build |
 | the itch page | the repository name and the csproj file name |
 

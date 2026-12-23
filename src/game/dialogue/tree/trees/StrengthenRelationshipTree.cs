@@ -44,7 +44,6 @@ public partial class StrengthenRelationshipTree : DialogueTree
     public override string TreeId           => "strengthen_relationship";
     public override string DisplayName      => "Strengthen Relationship";
     public override string Description      => "deepening the bond with someone you already know";
-    public override string AssociatedVerbId => "strengthen_relationship";
 
     /// <summary>What succeeding at this conversation teaches: an acquaintance turned into something warmer.</summary>
     public override string? GrantedModusMentisId => "friendship";

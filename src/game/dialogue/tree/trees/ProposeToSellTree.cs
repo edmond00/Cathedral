@@ -32,7 +32,6 @@ public class ProposeToSellTree : DialogueTree
 
     /// <summary>The other chair: you ARE the buyer being offered goods.</summary>
     public override string NpcDescription   => "being offered goods by someone hoping you will buy";
-    public override string AssociatedVerbId => "propose_to_sell";
 
     /// <summary>What succeeding at this conversation teaches: talking a price into being.</summary>
     public override string? GrantedModusMentisId => "bargaining";

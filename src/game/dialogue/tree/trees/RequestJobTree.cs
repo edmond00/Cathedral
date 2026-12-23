@@ -38,7 +38,6 @@ public class RequestJobTree : DialogueTree
 
     /// <summary>The other chair: you ARE the master or reeve being asked.</summary>
     public override string NpcDescription   => "being asked for work by someone looking to be taken on";
-    public override string AssociatedVerbId => "request_job";
 
     /// <summary>What succeeding at this conversation teaches: putting yourself forward for work.</summary>
     public override string? GrantedModusMentisId => "enterprise";

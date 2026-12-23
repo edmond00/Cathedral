@@ -23,7 +23,6 @@ public class AskToBeLedTree : DialogueTree
     public override string DisplayName      => "Ask to Be Led";
     public override string Description      => "asking them to take you to where they keep their goods";
     public override string NpcDescription   => "being asked to take this person to where you keep your goods";
-    public override string AssociatedVerbId => "ask_to_be_led";
 
     /// <summary>What succeeding teaches: finding one's way by asking it of those who know.</summary>
     public override string? GrantedModusMentisId => "wayfaring";

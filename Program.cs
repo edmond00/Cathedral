@@ -112,16 +112,6 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("Options:");
     Console.WriteLine("  (no args)                          Launch the narrative exploration game");
     Console.WriteLine("  --music                            Run the procedural ambient music PoC");
-    Console.WriteLine("  --fight-area [options]             Run the fight area generator test");
-    Console.WriteLine("    --mode <random|...>              Fight area generation mode (default: random)");
-    Console.WriteLine("  --draw <folder>                    Display previously saved layered ASCII art");
-    Console.WriteLine("  --img-to-txt <image> [options]    Convert an image to ASCII text art");
-    Console.WriteLine("    --width <w>                      Max output width (default: terminal width)");
-    Console.WriteLine("    --height <h>                     Max output height (default: terminal height)");
-    Console.WriteLine("    --contrast <c>                   Contrast multiplier (default: 1.0)");
-    Console.WriteLine("    --negative                       Invert brightness");
-    Console.WriteLine("    --auto-contrast                  Automatically stretch contrast");
-    Console.WriteLine("    --stretch                        Stretch/shrink to exact width/height (ignore aspect ratio)");
     Console.WriteLine("  --cli                              Drive the game from stdin and observe it as text (for scripted/automated verification)");
     Console.WriteLine("  --cli-script <file>                Run a newline-separated command script at startup (implies --cli)");
     Console.WriteLine("  --cli-timeout <seconds>            Hard limit for a --cli run before it closes itself (default 300)");
@@ -139,7 +129,6 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --scene-export <key> [--biome b] [--ids a-b] [--out f]  Write a settled factory's scenes (areas, paths, doors, people) as JSON and exit");
     Console.WriteLine("  --debug                            Enable debug mode (override LLM/RNG decisions via console) + viewers");
     Console.WriteLine("  --view                             Show the LLM, scene and world-history viewers without console decision overriding");
-    Console.WriteLine("  --dialogue-view                    Open a window graphing every dialogue tree (neutral replica text per node)");
     Console.WriteLine("  --dialogue-audit                   Print the dialogue-tree shape report (reply counts, branch lengths, bad tokens) and exit");
     Console.WriteLine("  --npc-audit                        Print the NPC generation report (determinism, trait resolution, body/skill/inventory shape) and exit");
     Console.WriteLine("  --item-audit                       Print the item catalogue report (identity, reachability, weights, trade coverage) and exit");
@@ -322,7 +311,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
 }
 
 // Dialogue-tree shape audit: print the report (warnings are listed, not fatal) and exit. Headless —
-// no LLM, no game state, no window; the text counterpart of --dialogue-view.
+// no LLM, no game state, no window.
 if (args.Length >= 1 && args[0] == "--dialogue-audit")
 {
     Console.WriteLine(Cathedral.Game.Dialogue.Tree.DialogueTreeAudit.BuildReport());
@@ -865,89 +854,6 @@ catch (Exception ex)
 if (args.Length >= 1 && args[0] == "--music")
 {
     Cathedral.Audio.MusicModeLauncher.Launch(args);
-    return;
-}
-
-// Check for dialogue-tree viewer mode (graph every registered dialogue tree; no LLM/game needed)
-if (args.Length >= 1 && args[0] == "--dialogue-view")
-{
-    Cathedral.Debug.DialogueViewLauncher.Launch();
-    return;
-}
-
-// Check for fight area generator test mode
-if (args.Length >= 1 && args[0] == "--fight-area")
-{
-    string mode = "random";
-    var modeArgs = new System.Collections.Generic.Dictionary<string, string>();
-    for (int i = 1; i < args.Length; i++)
-    {
-        if (args[i] == "--mode" && i + 1 < args.Length)
-        {
-            mode = args[++i];
-        }
-        else if (args[i].StartsWith("--") && i + 1 < args.Length && !args[i + 1].StartsWith("--"))
-        {
-            string key = args[i][2..]; // strip "--"
-            modeArgs[key] = args[++i];
-        }
-    }
-    Cathedral.Fight.FightAreaTestLauncher.Launch(mode, modeArgs);
-    return;
-}
-
-// Check for draw mode (display previously saved layered ASCII art)
-if (args.Length >= 2 && args[0] == "--draw")
-{
-    string folderPath = args[1];
-    Cathedral.Game.ImageToTextModeLauncher.LaunchDrawMode(folderPath);
-    return;
-}
-
-// Check for image-to-text converter mode
-if (args.Length >= 2 && args[0] == "--img-to-txt")
-{
-    string imagePath = args[1];
-    int maxImageWidth = 0;   // 0 means use full terminal width
-    int maxImageHeight = 0;  // 0 means use full terminal height
-    bool useNegative = false;
-    bool autoContrast = false;
-    float manualContrast = 1.0f; // 1.0 = no change, >1.0 = increase, <1.0 = decrease
-    bool stretchToFit = false;
-    
-    // Parse optional arguments
-    for (int i = 2; i < args.Length; i++)
-    {
-        if (args[i] == "--width" && i + 1 < args.Length && int.TryParse(args[i + 1], out int w))
-        {
-            maxImageWidth = w;
-            i++; // Skip next arg
-        }
-        else if (args[i] == "--height" && i + 1 < args.Length && int.TryParse(args[i + 1], out int h))
-        {
-            maxImageHeight = h;
-            i++; // Skip next arg
-        }
-        else if (args[i] == "--contrast" && i + 1 < args.Length && float.TryParse(args[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float c))
-        {
-            manualContrast = c;
-            i++; // Skip next arg
-        }
-        else if (args[i] == "--negative")
-        {
-            useNegative = true;
-        }
-        else if (args[i] == "--auto-contrast")
-        {
-            autoContrast = true;
-        }
-        else if (args[i] == "--stretch")
-        {
-            stretchToFit = true;
-        }
-    }
-    
-    Cathedral.Game.ImageToTextModeLauncher.Launch(imagePath, maxImageWidth, maxImageHeight, useNegative, autoContrast, manualContrast, stretchToFit);
     return;
 }
 

@@ -26,7 +26,6 @@ public class AskBlessingTree : DialogueTree
     public override string DisplayName      => "Ask a Blessing";
     public override string Description      => "asking a holy person for a blessing";
     public override string NpcDescription   => "being asked for a blessing";
-    public override string AssociatedVerbId => "ask_blessing";
     public override string? GrantedModusMentisId => "devotion";
 
     public override IReadOnlyList<Outcome> SuccessOutcomes => new Outcome[] { new AffinityIncrementOutcome(1) };
@@ -162,7 +161,6 @@ public class ConfessTree : DialogueTree
     public override string DisplayName      => "Confess";
     public override string Description      => "confessing something to a priest";
     public override string NpcDescription   => "hearing a confession";
-    public override string AssociatedVerbId => "confess";
     public override string? GrantedModusMentisId => "confession";
 
     public override IReadOnlyList<Outcome> SuccessOutcomes => new Outcome[] { new AffinityIncrementOutcome(1) };
@@ -298,7 +296,6 @@ public class PetitionTree : DialogueTree
     public override string DisplayName      => "Petition";
     public override string Description      => "petitioning someone in authority";
     public override string NpcDescription   => "being petitioned";
-    public override string AssociatedVerbId => "petition";
     public override string? GrantedModusMentisId => "petitioning";
 
     public override IReadOnlyList<Outcome> SuccessOutcomes => new Outcome[] { new AffinityIncrementOutcome(1) };
@@ -434,7 +431,6 @@ public class TalkSoldieringTree : DialogueTree
     public override string DisplayName      => "Talk Soldiering";
     public override string Description      => "talking soldiering with a soldier";
     public override string NpcDescription   => "talking soldiering";
-    public override string AssociatedVerbId => "talk_soldiering";
     public override string? GrantedModusMentisId => "barrack_wit";
 
     public override IReadOnlyList<Outcome> SuccessOutcomes => new Outcome[] { new AffinityIncrementOutcome(1) };
@@ -570,7 +566,6 @@ public class TalkOfFarPlacesTree : DialogueTree
     public override string DisplayName      => "Talk of Far Places";
     public override string Description      => "talking of far places with a traveller";
     public override string NpcDescription   => "talking of far places";
-    public override string AssociatedVerbId => "talk_far_places";
     public override string? GrantedModusMentisId => "worldliness";
 
     public override IReadOnlyList<Outcome> SuccessOutcomes => new Outcome[] { new AffinityIncrementOutcome(1) };
@@ -706,7 +701,6 @@ public class OfferBribeTree : DialogueTree
     public override string DisplayName      => "Offer a Bribe";
     public override string Description      => "offering someone a bribe";
     public override string NpcDescription   => "being offered a bribe";
-    public override string AssociatedVerbId => "offer_bribe";
     public override string? GrantedModusMentisId => "bribery";
 
     public override IReadOnlyList<Outcome> SuccessOutcomes => new Outcome[] { new AffinityIncrementOutcome(1) };
@@ -842,7 +836,6 @@ public class AskTeachingTree : DialogueTree
     public override string DisplayName      => "Ask to Be Taught";
     public override string Description      => "asking a learned person to teach";
     public override string NpcDescription   => "being asked to teach";
-    public override string AssociatedVerbId => "ask_teaching";
     public override string? GrantedModusMentisId => "pedagogy";
 
     public override IReadOnlyList<Outcome> SuccessOutcomes => new Outcome[] { new AffinityIncrementOutcome(1) };
@@ -978,7 +971,6 @@ public class SingAlongTree : DialogueTree
     public override string DisplayName      => "Sing Along";
     public override string Description      => "singing along with someone";
     public override string NpcDescription   => "singing with someone";
-    public override string AssociatedVerbId => "sing_along";
     public override string? GrantedModusMentisId => "solfege";
 
     public override IReadOnlyList<Outcome> SuccessOutcomes => new Outcome[] { new AffinityIncrementOutcome(1) };

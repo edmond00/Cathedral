@@ -11,8 +11,7 @@ using Cathedral.Game.Npc.Archetypes;
 namespace Cathedral.Game.Dialogue.Tree;
 
 /// <summary>
-/// Static, headless report on the shape of every dialogue tree — the counterpart to
-/// <c>--dialogue-view</c> for anyone (or anything) that cannot open a window. Run it with
+/// Static, headless report on the shape of every dialogue tree. Run it with
 /// <c>--dialogue-audit</c>.
 ///
 /// <para>
