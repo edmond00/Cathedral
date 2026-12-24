@@ -44,7 +44,7 @@ public enum Hue { Grey, Gold, Purple }
 /// <item><b>Anvil</b>: laid on an anvil, hot, the sparks flying.</item>
 /// </list>
 /// </summary>
-public enum Frame { Emblem, Vision, Lancet, Folio, Shards, Tunnel, Inkblot, Aura, Pyre, Shadow, Notebook,
+public enum Frame { Emblem, Vision, Lancet, Folio, Shards, Tunnel, Inkblot, Aura, Pyre, Shadow, Notebook, Tapestry, Eclipse,
                     Plinth, Vessel, Hands, Chains, Fangs, Lightning, Flower, Web, Door, Leaves, Roots, Sea, Anvil,
                     // Not a frame a symbol is set in: the mind is a work, which draws all of itself (MindRecipe.Work).
                     Work }

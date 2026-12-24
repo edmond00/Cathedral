@@ -7,19 +7,22 @@ namespace Cathedral.Game.MindArt;
 public enum Ground
 {
     Ripples, Rings, Spiral, Lattice, Waves, Marble, Cells, Rays, Petals, Weave, Scales, Contours,
-    Flames, Stars, Stripes, Hex, Mycel, Smoke,
+    Flames, Stars, Stripes, Hex, Mycel, Smoke, Chevron, Crackle, Moire,
+    // The subjects: a picture on their own, for a bare sigil (Grounds.Subjects.cs). Keep them last.
+    Plume, Drift, Gust, Rain, Breath, Vortex, Nebula,
 }
 
 /// <summary>
 /// The field behind a sigil: an op-art pattern in the mind's two hues, darker than anything the motif
 /// paints and brightest towards the middle, so the symbols stand on it and the frame holds it.
 /// </summary>
-public static class Grounds
+public static partial class Grounds
 {
     static float Frac(float x) => x - MathF.Floor(x);
 
     public static void Draw(V v, Ground g)
     {
+        if (IsSubject(g)) { Subject(v, g); return; }
         var r = v.C.Sub("ground");
         Hue a = v.Main, b = v.Accent;
         float fall = r.R(0.45f, 0.85f);
@@ -204,6 +207,63 @@ public static class Grounds
                     float ridge = 1 - MathF.Abs(n * 2 - 1);
                     return MathF.Pow(ridge, 4f);
                 }, a, lo, hi, focus: focus);
+                break;
+            }
+            case Ground.Chevron:
+            {
+                // Herringbone: columns of slats laid aslant, each column the other way, as a floor of
+                // wood blocks or a twill cloth is laid.
+                float k = r.R(4f, 6.5f), cw = r.R(0.28f, 0.42f), t = r.R(-0.25f, 0.25f), c = MathF.Cos(t), s = MathF.Sin(t);
+                byte m1 = v.Mat("g-slat", MRamps.Lattice, Edge.Contour, 2, 0.6f), m2 = v.Mat("g-joint", MRamps.Dots, Edge.None, 1, 0.4f);
+                v.Bands((u, w) =>
+                {
+                    float x = u * c + w * s, y = -u * s + w * c;
+                    float col = MathF.Floor(x / cw), sign = ((int)col & 1) == 0 ? 1 : -1;
+                    float lx = x - (col + 0.5f) * cw;
+                    return Frac((y + sign * lx) * k + col * 0.5f);
+                }, 2, m1, m2, a, b, lo, hi, focus: focus);
+                break;
+            }
+            case Ground.Crackle:
+            {
+                // Craquelure: old varnish or dry earth split into plates by a web of fine cracks, the
+                // plates a little uneven, the larger cracks parted again by finer ones.
+                int n = r.I(30, 46);
+                var ps = new (float x, float y)[n];
+                for (int i = 0; i < n; i++) ps[i] = (r.R(-2.1f, 2.1f), r.R(-1.6f, 1.6f));
+                float warp = r.R(0.12f, 0.24f);
+                byte m = v.Mat("g-crack", MRamps.Mycel, Edge.None, 1, 0.5f);
+                v.Field(m, (u, w) =>
+                {
+                    float wu = u + warp * N.Fbm(u * 2.2f + 3, w * 2.2f, 3), ww = w + warp * N.Fbm(u * 2.2f - 5, w * 2.2f + 7, 3);
+                    float d1 = 9, d2 = 9;
+                    foreach (var p in ps)
+                    {
+                        float d = V.Len(wu - p.x, ww - p.y);
+                        if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+                    }
+                    float crack = MathF.Max(0, 1 - (d2 - d1) * 9f);
+                    float fine = MathF.Max(0, 1 - MathF.Abs(N.Fbm(wu * 5 + 11, ww * 5 - 4, 3) * 2 - 1) * 9f) * 0.45f;
+                    float plate = 0.16f + 0.14f * N.Fbm(u * 3 - 2, w * 3 + 1, 2);
+                    return MathF.Max(MathF.Max(crack, fine), plate);
+                }, a, lo, hi, focus: focus);
+                break;
+            }
+            case Ground.Moire:
+            {
+                // Moire: two sets of rings round two centres a little apart, laid one over the other,
+                // and the fringes their crossing makes, as two veils of fine net seen through each other.
+                float k = r.R(6f, 8.5f), gap = r.R(0.25f, 0.6f), t = r.R(0, 6.3f);
+                float ax = MathF.Cos(t) * gap, ay = MathF.Sin(t) * gap;
+                byte m1 = v.Mat("g-fringe", MRamps.Rings, Edge.Contour, 2, 0.6f), m2 = v.Mat("g-veil", MRamps.Dots, Edge.None, 1, 0.4f);
+                v.Bands((u, w) =>
+                {
+                    float r1 = V.Len(u - ax, w - ay), r2 = V.Len(u + ax, w + ay);
+                    // The fringes are where the two sets of rings fall in and out of step: bands along
+                    // the hyperbolas of a constant difference, each shaded by one set's fine rings.
+                    bool fringe = Frac((r1 - r2) * k * 0.5f) < 0.5f;
+                    return (fringe ? 0.5f : 0) + Frac(r1 * k) * 0.4999f;
+                }, 2, m1, m2, a, b, lo, hi, focus: focus);
                 break;
             }
             default: // Smoke

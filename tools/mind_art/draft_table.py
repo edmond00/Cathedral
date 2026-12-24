@@ -49,6 +49,10 @@ ABSTRACT = sorted(f for f in FRAMES if f not in CONCRETE)
 # Abstract frames named by hand and never drafted (Frames.IsNamedOnly): a worked notebook page says
 # reckoning so plainly that only the minds of number and measure should wear it.
 NAMED = {"notebook"}
+# A bare sigil (the symbol column "-") draws no symbol: a subject ground is the whole picture
+# (Grounds.IsSubject), named on its line, in a frame that holds a field as a picture (Frames.HoldsBare).
+SUBJECTS = ["Plume", "Drift", "Gust", "Rain", "Breath", "Vortex", "Nebula"]
+BARE_FRAMES = ["vision", "emblem", "folio", "tapestry", "shards"]
 
 HUES = {
     "Gold": dict(Fire=3, Wealth=3, Sacred=2, Food=2, Drink=2, Farming=2, Mirth=2, Play=2, Noble=2, Trade=2,
@@ -81,6 +85,9 @@ GROUNDS = {
     "Hex": dict(Stores=2, Craft=1, Mechanism=1, Vermin=1, Measure=1, Architecture=1, Trade=1),
     "Mycel": dict(Fungi=3, Rot=2, Plants=1, Trees=1, Forage=1, Death=1, Earth=1),
     "Smoke": dict(Secret=2, Deceit=2, Stealth=2, Scent=2, Theft=1, Dark=1, Sorrow=1, Drink=1),
+    "Chevron": dict(Wood=2, Architecture=1, War=1, Trade=1),
+    "Crackle": dict(Past=2, Stone=1, Ice=1, Death=1, Waste=1, Uncanny=1, Sorrow=1, Earth=1),
+    "Moire": dict(Sight=2, Inquiry=1, Mechanism=1, Measure=1),
 }
 
 
@@ -149,6 +156,20 @@ for n, line in enumerate(open(os.path.join(here, "sigils.tsv"), encoding="utf-8"
         problems.append(f"sigils.tsv:{n}: {mid}: one symbol, or two crossed, not {len(picks)}")
         if not picks:
             continue
+    if picks == ["-"]:
+        # Bare: a subject ground named, no crossing, no facing page, a frame that holds a picture.
+        g = {x.lower(): x for x in SUBJECTS}.get(opts.get("ground", "").lower())
+        if not g:
+            problems.append(f"sigils.tsv:{n}: {mid}: a bare sigil names its subject ground= ({', '.join(SUBJECTS)})")
+            continue
+        if "facing" in opts:
+            problems.append(f"sigils.tsv:{n}: {mid}: a bare sigil faces nothing")
+        if opts.get("frame", "").lower() and opts["frame"].lower() not in BARE_FRAMES:
+            problems.append(f"sigils.tsv:{n}: {mid}: a bare sigil in the {opts['frame']} frame, which draws round a thing ({', '.join(BARE_FRAMES)})")
+        lines.append((mid, "None:" + g, opts))
+        continue
+    if {x.lower() for x in SUBJECTS} & {opts.get("ground", "").lower()}:
+        problems.append(f"sigils.tsv:{n}: {mid}: {opts['ground']} is a picture of its own, for a bare sigil (-) only")
     for pk in picks[:2]:
         if pk not in syms:
             problems.append(f"sigils.tsv:{n}: {mid}: no symbol {pk}")
@@ -185,7 +206,7 @@ for mid, sym, opts in sorted(lines):
     accent = opts.get("accent", hs[1] if hs[0] == main else hs[0])
 
     gs = sorted(GROUNDS, key=lambda g: (-dot(row, GROUNDS[g]) / math.sqrt(sum(w * w for w in GROUNDS[g].values())), g))
-    named = {g.lower(): g for g in GROUNDS}.get(opts.get("ground", "").lower())
+    named = {g.lower(): g for g in list(GROUNDS) + SUBJECTS}.get(opts.get("ground", "").lower())
     if "ground" in opts and not named:
         problems.append(f"{mid}: no ground {opts['ground']}")
     ground = named or gs[h % 2]
@@ -195,6 +216,8 @@ for mid, sym, opts in sorted(lines):
     else:
         fs = {f: dot(row, FRAMES[f]) / NORM[f] for f in ABSTRACT}
         ranked = sorted(fs, key=lambda f: (-fs[f], f)) if row else ABSTRACT[h % len(ABSTRACT):] + ABSTRACT[:h % len(ABSTRACT)]
+        if sym.startswith("None:"):
+            ranked = [f for f in ranked if f in BARE_FRAMES]
         # A close second takes half of the minds that have one, so the trades are not all emblems.
         if row and fs[ranked[1]] >= 0.8 * fs[ranked[0]] and (h >> 8) % 2 == 1:
             ranked[0], ranked[1] = ranked[1], ranked[0]
@@ -235,7 +258,7 @@ out = ["#nullable disable",
        "    {"]
 w = max(len(e[0]) for e in entries)
 for mid, sym, ground, main, accent, frame, look, facing in sorted(entries, key=lambda e: e[0]):
-    a, _, b = sym.partition("+")
+    a, _, b = ("None", "", "") if sym.startswith("None:") else sym.partition("+")
     tail = (f", Look: {look}" if look else "") + (f", Cross: Sym.{b}" if b else "") + (f", Facing: Sym.{facing}" if facing else "")
     out.append(f'        ["{mid}"] = {" " * (w - len(mid))}new(Sym.{a}, Ground.{ground}, Hue.{main}, Hue.{accent}, Frame.{frame}{tail}),')
 out += ["    };", "}", ""]

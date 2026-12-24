@@ -232,7 +232,10 @@ var frames = (args.Length > 3 ? args[3] : "emblem,vision,lancet,folio,shards,tun
 
 var json = new StringBuilder("[");
 bool first = true;
-foreach (var m in Minds.All.Where(m => filter.IsMatch(m.Id)))
+// The hand-drawn minds, and the table's sigils whose id the filter names: a mind tried in other frames.
+var tried = Minds.All.Where(m => filter.IsMatch(m.Id))
+    .Concat(MindTable.All.Keys.Where(id => filter.IsMatch(id) && !Minds.All.Any(b => b.Id == id)).OrderBy(id => id).Select(id => Minds.For(id, id)));
+foreach (var m in tried)
 foreach (var (f, look) in frames)
 {
     var sw = Stopwatch.StartNew();

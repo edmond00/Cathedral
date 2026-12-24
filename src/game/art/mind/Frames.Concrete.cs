@@ -24,7 +24,7 @@ public static partial class Frames
     public static int Looks(Frame f) => f switch
     {
         Frame.Emblem => 6, Frame.Lancet => 4, Frame.Folio => 4, Frame.Tunnel => 4, Frame.Inkblot => 2, Frame.Aura => 3,
-        Frame.Pyre => 4, Frame.Shadow => 4, Frame.Notebook => 2, Frame.Plinth => 4, Frame.Vessel => 4, Frame.Hands => 3, Frame.Chains => 4,
+        Frame.Pyre => 4, Frame.Shadow => 4, Frame.Notebook => 2, Frame.Tapestry => 3, Frame.Eclipse => 4, Frame.Plinth => 4, Frame.Vessel => 4, Frame.Hands => 3, Frame.Chains => 4,
         Frame.Fangs => 3, Frame.Lightning => 3, Frame.Flower => 4, Frame.Web => 3, Frame.Door => 5, Frame.Leaves => 4,
         Frame.Roots => 3, Frame.Sea => 4, Frame.Anvil => 3,
         _ => 1,

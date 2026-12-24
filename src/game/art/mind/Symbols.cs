@@ -56,7 +56,7 @@ public static partial class Symbols
     static Sd L(float ax, float ay, float bx, float by, float w) => Sd.Line(ax, ay, bx, by, w);
     static Sd P(params float[] xy) => Sd.Poly(xy);
     static Sd Pa(float w, params float[] xy) => Sd.Path(w, xy);
-    static Sd Q(float ax, float ay, float cx, float cy, float bx, float by, float w0, float w1) => Sd.Bez(ax, ay, cx, cy, bx, by, w0, w1);
+    static Sd Q(float ax, float ay, float cx, float cy, float bx, float by, float w0, float w1, int steps = 12) => Sd.Bez(ax, ay, cx, cy, bx, by, w0, w1, steps);
     static Sd R(float x, float y, float r, float w) => Sd.Ring(x, y, r, w);
     static Sd A(float x, float y, float r, float w, float a0, float a1) => Sd.Arc(x, y, r, w, a0, a1);
     static Sd T(float ax, float ay, float bx, float by, float w0, float w1) => Sd.Taper(ax, ay, bx, by, w0, w1);

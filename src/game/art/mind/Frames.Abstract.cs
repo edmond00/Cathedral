@@ -89,8 +89,9 @@ public static partial class Frames
             if (r < 3.5f) p.L *= r / 3.5f;
         });
 
-        // The motif, floating at the mouth.
-        v.S = h * 0.21f;
+        // The motif, floating at the mouth: large enough to read over the rings (at 0.21 of the height a
+        // beast or a figure was lost in them).
+        v.S = h * 0.28f;
         v.Inside = (x, y) => V.Len(x - v.Cx, y - v.Cy) < v.S * 1.35f;
         v.Melt = 0.02f;
         v.BeginMotif();

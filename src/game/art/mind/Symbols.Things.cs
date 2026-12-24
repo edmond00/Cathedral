@@ -239,16 +239,16 @@ public static partial class Symbols
                     (float a, float b)[] at = n switch
                     {
                         1 => new[] { (0f, 0f) },
-                        2 => new[] { (-0.5f, -0.5f), (0.5f, 0.5f) },
-                        3 => new[] { (-0.52f, -0.52f), (0f, 0f), (0.52f, 0.52f) },
-                        4 => new[] { (-0.48f, -0.48f), (0.48f, -0.48f), (-0.48f, 0.48f), (0.48f, 0.48f) },
-                        5 => new[] { (-0.52f, -0.52f), (0.52f, -0.52f), (0f, 0f), (-0.52f, 0.52f), (0.52f, 0.52f) },
-                        _ => new[] { (-0.48f, -0.58f), (0.48f, -0.58f), (-0.48f, 0f), (0.48f, 0f), (-0.48f, 0.58f), (0.48f, 0.58f) },
+                        2 => new[] { (-0.44f, -0.44f), (0.44f, 0.44f) },
+                        3 => new[] { (-0.46f, -0.46f), (0f, 0f), (0.46f, 0.46f) },
+                        4 => new[] { (-0.42f, -0.42f), (0.42f, -0.42f), (-0.42f, 0.42f), (0.42f, 0.42f) },
+                        5 => new[] { (-0.46f, -0.46f), (0.46f, -0.46f), (0f, 0f), (-0.46f, 0.46f), (0.46f, 0.46f) },
+                        _ => new[] { (-0.42f, -0.5f), (0.42f, -0.5f), (-0.42f, 0f), (0.42f, 0f), (-0.42f, 0.5f), (0.42f, 0.5f) },
                     };
                     // The pips are round on the face: a point is taken back onto the face's square
                     // (one 2x2 inverse) and measured against circles there, which costs a polygon
                     // of the face's own and not one for every pip.
-                    float pr = (n == 1 ? 0.32f : 0.24f) / 2;
+                    float pr = (n == 1 ? 0.42f : 0.29f) / 2;
                     float det = e1.x * e2.y - e1.y * e2.x, sc = MathF.Sqrt(MathF.Abs(det));
                     var (ox, oy, ax, ay, bx, by) = (o.x, o.y, e1.x, e1.y, e2.x, e2.y);
                     var cs = new float[at.Length * 2];
@@ -264,12 +264,14 @@ public static partial class Symbols
                             best = MathF.Min(best, V.Len(u - cs[j], w - cs[j + 1]));
                         return (pr - best) * sc;
                     }, fx0, fy0, fx1, fy1);
-                    p.Fill(Role.Ink, pips.Turn(turn, cx, cy));
+                    // The ace is struck in colour, as on a real die: the one pip the eye finds first.
+                    if (n == 1) p.Fill(Role.Blood, pips.Turn(turn, cx, cy), 0.7f, 0.02f);
+                    else p.Fill(Role.Ink, pips.Turn(turn, cx, cy));
                 }
-                p.Fill(Role.Ink, (L(Lp.x, Lp.y, Cp.x, Cp.y, 0.014f) | L(Cp.x, Cp.y, Rp.x, Rp.y, 0.014f) | L(Cp.x, Cp.y, Bp.x, Bp.y, 0.014f)).Turn(turn, cx, cy));
+                p.Fill(Role.Ink, (L(Lp.x, Lp.y, Cp.x, Cp.y, 0.035f) | L(Cp.x, Cp.y, Rp.x, Rp.y, 0.035f) | L(Cp.x, Cp.y, Bp.x, Bp.y, 0.035f)).Turn(turn, cx, cy));
             }
-            Die(0.42f, -0.4f, 0.42f, 0.2f, 1, 3, 4);
-            Die(-0.28f, 0.3f, 0.6f, -0.06f, 5, 2, 3);
+            Die(0.44f, -0.42f, 0.42f, 0.14f, 3, 2, 1);
+            Die(-0.26f, 0.3f, 0.62f, 0f, 4, 1, 2);
         });
 
         // Three playing cards fanned in a hand: pale faces, a large pip on each, the corner marks.
@@ -386,12 +388,29 @@ public static partial class Symbols
                 p.Fill(Role.Body, A(-0.65f, 0, 0.35f + i * 0.28f, 0.08f, -Pi * 0.28f, Pi * 0.28f), 0.85f - i * 0.12f);
         });
 
+        // A scent: three thick threads of it rising and curling, each ending in a turn of a spiral, and
+        // fading as they rise. Three plain wavy lines were too thin to see.
         Def(Sym.Scent, SymKind.Plain, p =>
         {
             for (int i = -1; i <= 1; i++)
             {
-                float x = i * 0.32f;
-                p.Fill(Role.Bone, Q(x, 0.9f, x - 0.25f, 0.45f, x, 0.05f, 0.13f, 0.1f) | Q(x, 0.05f, x + 0.25f, -0.35f, x, -0.75f, 0.1f, 0.03f), 0.75f - MathF.Abs(i) * 0.12f);
+                var pts = new List<float>();
+                float x0 = i * 0.42f, ph = i * 1.3f;
+                for (int j = 0; j <= 16; j++)
+                {
+                    float t = j / 16f, y = 0.92f - t * 1.36f, x = x0 + 0.17f * MathF.Sin(t * 7 + ph);
+                    pts.Add(x); pts.Add(y);
+                }
+                // The curl at the top: a turn and a half round a point beside the thread's end.
+                float ex = pts[^2], ey = pts[^1], cx = ex + 0.12f * (i == 0 ? 1 : -i), cy = ey;
+                for (int j = 1; j <= 10; j++)
+                {
+                    float a = Pi + j * 0.45f * (i == 0 ? 1 : -i), r = 0.12f * (1 - j / 14f);
+                    pts.Add(cx + MathF.Cos(a) * r * (i == 0 ? 1 : -i)); pts.Add(cy + MathF.Sin(a) * r);
+                }
+                var thread = Pa(0.12f - MathF.Abs(i) * 0.02f, pts.ToArray());
+                p.Fill(Role.Ink, thread.Grow(0.035f));
+                p.Fill(Role.Accent, thread, 0.85f - MathF.Abs(i) * 0.12f);
             }
         });
 

@@ -47,6 +47,10 @@ FRAMES = {
     "pyre": dict(Fire=3, Food=2, Drink=2, Remedy=2, Wrath=2, Metal=1, Sacred=1),
     # The mind that looms larger than itself: dread, the uncanny, the thief in the half-light.
     "shadow": dict(Uncanny=3, Dark=2, Stealth=2, Theft=2, Threat=2, Deceit=1, Secret=1, Death=1, Danger=1, Sorrow=1),
+    # The woven world: cloth and the household, flock and field, the folk and their past, told in a hanging.
+    "tapestry": dict(Cloth=3, Folk=2, Home=2, Past=2, Livestock=2, Farming=1, Noble=1, Craft=1),
+    # The heavens darkened: the sky and its omens, the dark and the uncanny, death, the hidden made plain.
+    "eclipse": dict(Sky=3, Dark=2, Uncanny=2, Sight=1, Death=1, Sacred=1, Secret=1, Stillness=1, Measure=1, Inquiry=1),
     # The mind raised on a column: rank, rule, fealty, the proud and the ancient, war and its walls.
     "plinth": dict(Pride=3, Noble=3, Rule=2, Might=2, Wealth=2, Past=2, Architecture=2, Beauty=1, War=1),
 }

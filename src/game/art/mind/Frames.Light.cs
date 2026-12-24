@@ -284,6 +284,135 @@ public static partial class Frames
         return $"{what}, the shadow {s:F1} times its size{(stretch > 1.15f ? ", stretched" : "")}{(soft > 1 ? ", soft" : "")}";
     }
 
+    // ── Eclipse: the mind before a darkened sun ──
+    //
+    // A black disc over the sun, and the light that escapes round it: the corona, the field drawn
+    // only in its streamers (rays of an angular noise, longer along one axis, fading outward), a
+    // thin bright rim with a few prominences in the other hue, and the motif standing on the black
+    // disc, which sets it off whatever its hue. The id picks, in this order: the eclipse (total, a
+    // corona; annular, a ring of fire; a diamond ring, one bead of light on the rim; a crescent, the
+    // sun not quite covered), how many streamers, how far they reach, the axis they lie along, the
+    // prominences, the stars.
+
+    static string Eclipse(V v, MindRecipe m, int look)
+    {
+        int w = v.W, h = v.H;
+        var k = v.C.Sub("eclipse-look");
+        int pick = k.I(0, 4);
+        int kind = look >= 0 ? look % 4 : pick;          // 0 total, 1 annular, 2 diamond ring, 3 crescent
+        int streamers = k.I(5, 12);
+        float reach = k.R(0.6f, 1.1f);
+        float tilt = k.R(0, 6.283f), flat = k.R(0.2f, 0.6f);
+        float bead = -MathF.PI / 2 + (k.F() < 0.5f ? -1 : 1) * k.R(0.5f, 1.1f), off = k.R(0, 6.283f);
+        int proms = kind == 0 || kind == 2 ? k.I(2, 5) : 0;
+        var pa = new float[proms];
+        var ph = new float[proms];
+        for (int i = 0; i < proms; i++) { pa[i] = k.R(0, 6.283f); ph[i] = k.R(2.0f, 3.6f); }
+        int stars = k.I(10, 30);
+        float cx = w / 2f, cy = h / 2f, R = h * 0.33f;
+        // The sun behind the disc: as large, larger (a ring of fire), or a little off it (a crescent).
+        float sx = kind == 3 ? cx + MathF.Cos(off) * R * 0.24f : cx, sy = kind == 3 ? cy + MathF.Sin(off) * R * 0.24f : cy;
+        float sR = kind == 1 ? R * 1.12f : R;
+        Hue fire = Burning(v), other = fire == Hue.Gold ? Hue.Purple : Hue.Gold;
+        float corona = kind == 0 || kind == 2 ? 1 : 0.45f;
+
+        // How much of the corona's light is at a point: 1 on the sun itself, falling off outward.
+        float Corona(float x, float y)
+        {
+            if (V.Len(x - cx, y - cy) < R) return 0;      // behind the disc
+            float dx = x - sx, dy = y - sy, r = V.Len(dx, dy);
+            if (r < sR) return 1;
+            float th = MathF.Atan2(dy, dx), o = (r - sR) / (h * 0.42f * reach);
+            float wav = th * streamers + 1.8f * (v.N.Fbm(th * 1.1f + 3, o * 0.8f + 1, 3) - 0.5f) * (1 + o);
+            float st = MathF.Pow(0.5f + 0.5f * MathF.Cos(wav), 2.2f);
+            float axis = 1 - flat + flat * MathF.Abs(MathF.Cos(th - tilt));
+            return 0.95f * MathF.Exp(-o / ((0.12f + 0.75f * st) * axis * corona));
+        }
+
+        Void(v, 0.02f);
+        v.Cx = cx; v.Cy = cy; v.S = h * 0.4f;
+        v.Inside = (x, y) => Corona(x, y) > 0.04f;
+        v.Warp = 0.25f;
+        m.Field(v);
+        v.Warp = 0;
+        v.Inside = (x, y) => true;
+        var (fy, fp) = v.T(fire, 0.95f);
+        var (oy, op) = v.T(other, 0.85f);
+        byte sun = v.Mat("eclipse-sun", MRamps.Glow, Edge.None, 3, bg: 0.8f);
+        byte disc = v.Mat("eclipse-disc", new[] { " ", " ", ".", "·" }, Edge.Contour, 2, bg: 0.3f);
+        v.C.Paint((float x, float y, ref Px p) =>
+        {
+            float dm = V.Len(x - cx, y - cy);
+            if (dm < R)
+            {
+                p.M = disc; p.L = 0.015f + 0.05f * MathF.Pow(dm / R, 8); p.Y = fy * 0.3f; p.P = fp * 0.3f;
+                return;
+            }
+            float c = Corona(x, y);
+            if (c >= 1) { p.M = sun; p.L = 0.95f; p.Y = fy; p.P = fp; return; }
+            if (proms > 0 && dm < R + 3)
+            {
+                float th = MathF.Atan2(y - cy, x - cx);
+                for (int i = 0; i < proms; i++)
+                {
+                    float d = MathF.Abs(MathF.IEEERemainder(th - pa[i], 6.283f)) * R;
+                    if (d < 2.2f && dm - R < ph[i] * (1 - d * d / 5.3f)) { p.M = sun; p.L = 0.85f; p.Y = oy; p.P = op; return; }
+                }
+            }
+            if (c <= 0.04f) return;
+            p.L = Math.Clamp(0.06f + p.L * (0.45f + 0.9f * c) + 0.75f * c, 0, 1);
+            p.Y = MathF.Max(p.Y, fy * (0.4f + 0.6f * c)); p.P = MathF.Max(p.P, fp * (0.4f + 0.6f * c));
+            if (dm < R + 0.8f && kind != 3) { p.M = sun; p.L = MathF.Max(p.L, 0.82f); }
+        });
+
+        // The diamond ring: one bead of the sun left on the rim, its light flaring out in a cross.
+        if (kind == 2)
+        {
+            float bx = cx + MathF.Cos(bead) * R, by = cy + MathF.Sin(bead) * R;
+            // White at its heart, where the corona is in the fire's hue: in that hue the bead was lost in it.
+            byte flare = v.Mat("eclipse-bead", new[] { " ", ".", "+", "*", "#", "█" }, Edge.None, 4, bg: 0.9f);
+            v.C.Glow(bx, by, h * 0.17f, 0.8f, fy, fp);
+            v.C.Paint((float x, float y, ref Px p) =>
+            {
+                float dx = MathF.Abs(x - bx), dy = MathF.Abs(y - by), d = V.Len(dx, dy);
+                float ray = MathF.Max(MathF.Exp(-dy * 2.4f) * MathF.Exp(-dx / (h * 0.2f)), MathF.Exp(-dx * 2.4f) * MathF.Exp(-dy / (h * 0.2f)));
+                ray = MathF.Max(ray, MathF.Exp(-d * d / 5f));
+                if (ray < 0.2f || V.Len(x - cx, y - cy) < R - 0.6f) return;
+                float white = Smooth01((ray - 0.3f) / 0.5f);
+                p.M = flare; p.L = MathF.Max(p.L, 0.45f + 0.55f * ray); p.Y = fy * (1 - white); p.P = fp * (1 - white);
+            }, bx - h * 0.4f, by - h * 0.4f, bx + h * 0.4f, by + h * 0.4f);
+        }
+
+        // Stars, where the corona does not reach.
+        var sr = v.C.Sub("eclipse-stars");
+        var (dy2, dp2) = v.T(v.Accent, 0.5f);
+        for (int i = 0, tries = 0; i < stars && tries < 400; tries++)
+        {
+            float x = sr.R(0, w), y = sr.R(0, h);
+            if (Corona(x, y) > 0.03f || V.Len(x - cx, y - cy) < R + 2) continue;
+            v.C.Stamp((int)x, (int)y, sr.Pick('.', '·', '·', '∙', '*', '+'), sr.R(0.35f, 0.8f), dy2, dp2);
+            i++;
+        }
+
+        // The motif, standing on the dark of the disc with a little of the dark round it.
+        v.S = h * 0.225f;
+        v.Inside = (x, y) => V.Len(x - cx, y - cy) < R * 1.25f;
+        v.Melt = 0.01f;
+        v.BeginMotif();
+        m.Motif(v);
+        v.Melt = 0;
+        v.Inside = (x, y) => true;
+        v.Halo(1.4f, 0.85f);
+
+        return kind switch
+        {
+            0 => $"a total eclipse, its corona in {streamers} streamers, {proms} prominences",
+            1 => "an annular eclipse, a ring of fire",
+            2 => $"a diamond ring, {proms} prominences",
+            _ => "a crescent of the sun not quite covered",
+        };
+    }
+
     /// <summary>A box blur of radius r, run twice each way: near enough a gaussian for a penumbra.</summary>
     static void BoxBlur(float[] a, int pw, int ph, int r)
     {
