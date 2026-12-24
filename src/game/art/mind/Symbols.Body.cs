@@ -167,13 +167,27 @@ public static partial class Symbols
             Foot(0.32f, -0.4f, 1, 0.78f);
         });
 
+        // A heart as the anatomist draws it, not the playing card's: the muscle tilted with its apex down
+        // to the left, the arch of the great vessel over it with its three branches, the pulmonary
+        // trunk forking, the vena cava down its side and the coronary vessels over its face. A plain
+        // lobed shape read as a plum.
         Def(Sym.Heart, SymKind.Plain, p =>
         {
-            var body = E(0.02f, 0.25f, 0.55f, 0.62f).Turn(-0.45f, 0.02f, 0.25f);
-            p.Fill(Role.Blood, A(0.08f, -0.42f, 0.28f, 0.17f, -Pi, 0), 0.5f);
-            p.Fill(Role.Blood, L(-0.22f, -0.42f, -0.24f, -0.88f, 0.16f) | L(0.1f, -0.55f, 0.14f, -0.92f, 0.13f), 0.45f);
-            p.Fill(Role.Blood, body);
-            p.Fill(Role.Ink, Q(-0.1f, -0.15f, 0.25f, 0.2f, 0.05f, 0.75f, 0.04f, 0.02f));
+            var cava = B(-0.44f, -0.5f, 0.1f, 0.34f, 0.08f);
+            var arch = Q(0.02f, -0.2f, 0.04f, -0.96f, 0.5f, -0.66f, 0.21f, 0.19f, 7) | Q(0.5f, -0.66f, 0.68f, -0.52f, 0.62f, -0.12f, 0.19f, 0.16f, 5);
+            var branches = T(-0.05f, -0.62f, -0.12f, -0.98f, 0.1f, 0.08f) | T(0.12f, -0.72f, 0.12f, -1.0f, 0.09f, 0.07f) | T(0.28f, -0.74f, 0.36f, -1.0f, 0.09f, 0.07f);
+            var trunk = T(-0.12f, -0.18f, -0.34f, -0.64f, 0.22f, 0.16f) | T(-0.34f, -0.62f, -0.64f, -0.74f, 0.13f, 0.1f) | T(-0.32f, -0.62f, -0.2f, -0.9f, 0.12f, 0.09f);
+            var vessels = cava | arch | branches | trunk;
+            p.Fill(Role.Ink, vessels.Grow(0.04f));
+            p.Fill(Role.Flesh, vessels, 0.6f);
+            p.Fill(Role.Flesh, trunk, 0.48f);
+            var body = E(0.06f, 0.22f, 0.5f, 0.62f).Turn(0.55f, 0.06f, 0.22f) | E(-0.3f, -0.06f, 0.34f, 0.36f) | E(0.36f, -0.02f, 0.3f, 0.32f);
+            p.Fill(Role.Ink, body.Grow(0.045f));
+            p.Fill(Role.Blood, body, 0.62f, 0.12f);
+            p.Fill(Role.Ink, Q(0.32f, -0.22f, 0.1f, 0.24f, -0.28f, 0.66f, 0.045f, 0.02f, 6)
+                | Q(0.12f, 0.06f, 0.36f, 0.22f, 0.48f, 0.5f, 0.03f, 0.015f, 4)
+                | Q(-0.06f, 0.36f, -0.3f, 0.3f, -0.5f, 0.38f, 0.03f, 0.015f, 4), 0.15f);
+            p.Fill(Role.Light, E(0.3f, 0.06f, 0.1f, 0.05f).Turn(0.6f, 0.3f, 0.06f), 0.75f);
         });
 
         Def(Sym.Skull, SymKind.Plain, p =>
@@ -228,13 +242,24 @@ public static partial class Symbols
                 | Pa(0.19f, 0, 0.08f, -0.3f, 0.42f, -0.68f, 0.3f));
         });
 
+        // A leap at its height, seen from the side and running to the right: the legs split front and
+        // back, the arms flung out, the head up, the body over its own small shadow on the ground. Laid
+        // out flat over a bar it read as somebody asleep on a bench, and with both arms up as a Y.
         Def(Sym.Leaper, SymKind.Plain, p =>
         {
-            // Over a bar: the body laid out flat in the air, arms forward, legs trailing.
-            p.Fill(Role.Body, C(0.62f, -0.35f, 0.16f));
-            p.Fill(Role.Body, T(0.45f, -0.25f, -0.25f, -0.05f, 0.28f, 0.22f) | Pa(0.15f, 0.4f, -0.3f, 0.85f, -0.55f) | Pa(0.15f, 0.35f, -0.18f, 0.7f, -0.1f)
-                | Pa(0.19f, -0.2f, -0.08f, -0.6f, 0.15f, -0.92f, 0.0f) | Pa(0.19f, -0.25f, 0.0f, -0.55f, 0.35f, -0.85f, 0.42f));
-            p.Fill(Role.Wood, L(-0.95f, 0.75f, 0.95f, 0.75f, 0.09f) | L(-0.9f, 0.75f, -0.9f, 0.98f, 0.08f) | L(0.9f, 0.75f, 0.9f, 0.98f, 0.08f), 0.55f);
+            p.Fill(Role.Ink, E(0.0f, 0.9f, 0.5f, 0.06f), 0.25f);
+            var head = C(0.3f, -0.62f, 0.18f);
+            var neck = T(0.26f, -0.46f, 0.22f, -0.36f, 0.12f, 0.12f);
+            var torso = T(0.22f, -0.38f, 0.0f, 0.06f, 0.3f, 0.24f);
+            var legs = T(0.04f, 0.06f, 0.44f, 0.2f, 0.22f, 0.15f) | T(0.44f, 0.2f, 0.9f, 0.14f, 0.15f, 0.11f)
+                     | T(-0.04f, 0.06f, -0.42f, 0.18f, 0.22f, 0.15f) | T(-0.42f, 0.18f, -0.9f, 0.0f, 0.15f, 0.11f);
+            var arms = T(0.24f, -0.3f, 0.52f, -0.34f, 0.13f, 0.1f) | T(0.52f, -0.34f, 0.84f, -0.56f, 0.1f, 0.08f)
+                     | T(0.14f, -0.3f, -0.16f, -0.38f, 0.13f, 0.1f) | T(-0.16f, -0.38f, -0.46f, -0.6f, 0.1f, 0.08f);
+            var figure = head | neck | torso | legs | arms;
+            p.Fill(Role.Ink, figure.Grow(0.045f));
+            p.Fill(Role.Body, figure, 0.7f);
+            p.Fill(Role.Body, head, 0.82f);
+            p.Fill(Role.Accent, L(-0.96f, -0.2f, -0.66f, -0.2f, 0.03f) | L(-0.94f, -0.06f, -0.7f, -0.06f, 0.03f) | L(-0.96f, 0.32f, -0.66f, 0.32f, 0.03f), 0.6f);
         });
 
         // A crowd: heads and shoulders packed together in three rows, the nearest largest and lightest,

@@ -113,6 +113,14 @@ public static partial class Frames
                 lookName = Notebook(v, m, look);
                 grit.GlitchBands = 2; grit.Tear = 0.15f; grit.Dropout = 0.01f; grit.Corrupt = 0.006f;
                 break;
+            case Frame.Tapestry:
+                lookName = Tapestry(v, m, look);
+                grit.GlitchBands = 1; grit.Tear = 0.15f; grit.Dropout = 0.008f;
+                break;
+            case Frame.Eclipse:
+                lookName = Eclipse(v, m, look);
+                grit.GlitchBands = 3; grit.Tear = 0.4f; grit.Corrupt = 0.012f;
+                break;
             case Frame.Plinth:
                 lookName = Plinth(v, m, look);
                 grit.GlitchBands = 1; grit.Tear = 0.15f; grit.Dropout = 0.008f;

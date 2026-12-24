@@ -10,7 +10,7 @@ abstinence	Bread	frame=chains	look=0
 acrobatics	Leaper
 aesthetic	Eye	frame=flower
 alchemy	Flask
-almanac	Moon	facing=Wheat	look=3
+almanac	Moon	frame=folio	facing=Wheat	look=3
 almsgiving	Bread	frame=hands	look=0
 ambition	Stairs
 ambuscade	Dagger	frame=leaves
@@ -88,7 +88,7 @@ cellarcraft	Barrel	frame=door
 chandlery	Candle
 chant	Sound
 chasing	Hound
-childhood_reminescence	Babe	facing=Top	# both versions of it: childhood_memory wears this picture
+childhood_reminescence	Babe	frame=folio	facing=Top	# both versions of it: childhood_memory wears this picture
 civic_pride	Banner
 clairvoyance	Eye
 clambering	Claw	frame=leaves
@@ -310,7 +310,7 @@ mysticism	Spiral
 mythomania	Mask
 natation	Swimmer	frame=sea	look=1
 nautical_jargon	Anchor
-navigation	Star	facing=Ship	look=3
+navigation	Star	frame=folio	facing=Ship	look=3
 needlework	Needle	Shears
 nerve	Footprint
 netting	Net
@@ -521,11 +521,11 @@ valor	Sword
 vanitas	Gem
 vantage	Peak
 vaulting	Leaper
-veinsight	Gem	facing=Pick	look=2
+veinsight	Gem	frame=folio	facing=Pick	look=2
 vibrissae	Cat	facing=Cave
 vigil	Candle
 vigilance	Eye
-vigor	Fist	facing=Sun	look=2
+vigor	Fist	frame=emblem	facing=Sun	look=2
 viniculture	Grapes
 voyage	Ship
 wanderlust	Signpost

@@ -237,28 +237,61 @@ public static partial class Symbols
             p.Glow(0, 0.2f, 0.9f, 0.3f);
         });
 
+        // A snowflake: six thick arms each feathered with two pairs of branches, round a hexagon. Thin
+        // arms were lost at the size it is played: arms and branches are one shape, outlined once.
         Def(Sym.Snowflake, SymKind.Sky, p =>
         {
+            Sd flake = default;
             for (int i = 0; i < 6; i++)
             {
                 float a = i * Pi / 3 - Pi / 2, c = MathF.Cos(a), s = MathF.Sin(a);
-                p.Fill(Role.Glass, L(0, 0, c * 0.92f, s * 0.92f, 0.08f), 0.8f, 0.04f);
-                foreach (float t in new[] { 0.45f, 0.7f })
+                var arm = T(0, 0, c * 0.94f, s * 0.94f, 0.2f, 0.1f);
+                foreach (float t in new[] { 0.42f, 0.68f })
                 {
-                    float bx = c * t, by = s * t, k = 0.25f * (1.1f - t);
-                    p.Fill(Role.Glass, L(bx, by, bx + MathF.Cos(a + 0.8f) * k, by + MathF.Sin(a + 0.8f) * k, 0.05f)
-                                   | L(bx, by, bx + MathF.Cos(a - 0.8f) * k, by + MathF.Sin(a - 0.8f) * k, 0.05f), 0.75f, 0.04f);
+                    float bx = c * t, by = s * t, k = 0.34f * (1.15f - t);
+                    arm = arm | T(bx, by, bx + MathF.Cos(a + 0.75f) * k, by + MathF.Sin(a + 0.75f) * k, 0.12f, 0.06f)
+                              | T(bx, by, bx + MathF.Cos(a - 0.75f) * k, by + MathF.Sin(a - 0.75f) * k, 0.12f, 0.06f);
                 }
+                flake = i == 0 ? arm : flake | arm;
             }
+            var hex = P(0.2f, 0, 0.1f, 0.17f, -0.1f, 0.17f, -0.2f, 0, -0.1f, -0.17f, 0.1f, -0.17f);
+            flake = flake | hex;
+            p.Fill(Role.Ink, flake.Grow(0.04f));
+            p.Fill(Role.Glass, flake, 0.85f, 0.04f);
+            p.Fill(Role.Ink, P(0.1f, 0, 0.05f, 0.085f, -0.05f, 0.085f, -0.1f, 0, -0.05f, -0.085f, 0.05f, -0.085f), 0.3f);
         });
 
+        // A great wave breaking: the wall of water rising from the right, its crest curling over to the
+        // left into a hollow, claws of foam along its lip and spray off them, the sea at its foot. A
+        // slope with a hook on it read as a ski jump.
         Def(Sym.Wave, SymKind.Plain, p =>
         {
-            p.Fill(Role.Water, Q(-0.95f, 0.55f, -0.2f, 0.35f, 0.1f, -0.35f, 0.16f, 0.2f) | Q(0.1f, -0.35f, 0.3f, -0.8f, 0.7f, -0.5f, 0.2f, 0.08f)
-                | B(0, 0.72f, 0.95f, 0.2f), 0.6f);
-            p.Fill(Role.Water, A(0.42f, -0.28f, 0.22f, 0.1f, -Pi * 0.9f, Pi * 0.4f), 0.8f);
-            p.Fill(Role.Paper, Q(0.68f, -0.52f, 0.85f, -0.4f, 0.75f, -0.2f, 0.06f, 0.02f), 0.85f);
-            p.Fill(Role.Water, Pa(0.06f, -0.95f, 0.88f, -0.6f, 0.82f, -0.25f, 0.88f, 0.1f, 0.82f, 0.45f, 0.88f, 0.95f, 0.82f), 0.45f);
+            var curl = (C(0.02f, -0.12f, 0.74f) - C(-0.2f, -0.02f, 0.4f)) - B(-0.6f, 0.4f, 0.5f, 0.42f);
+            var back = E(0.56f, 0.46f, 0.48f, 0.4f) | P(0.7f, -0.3f, 1.0f, 0.3f, 1.0f, 0.62f, 0.4f, 0.62f);
+            var sea = B(0, 0.78f, 1.0f, 0.2f);
+            var water = curl | back | sea;
+            p.Fill(Role.Ink, water.Grow(0.04f));
+            p.Fill(Role.Water, water, 0.55f, 0.08f);
+            Sd lines = default;
+            for (int i = 0; i < 4; i++)
+            {
+                float r = 0.48f + i * 0.06f;
+                var ln = A(-0.06f + i * 0.02f, -0.07f, r, 0.022f, -Pi * 0.95f, Pi * 0.25f);
+                lines = i == 0 ? ln : lines | ln;
+            }
+            p.Fill(Role.Ink, lines & curl.Grow(-0.03f), 0.18f);
+            Sd foam = default;
+            for (int i = 0; i < 7; i++)
+            {
+                float a = -Pi * (1.0f - i * 0.1f), x = 0.02f + MathF.Cos(a) * 0.74f, y = -0.12f + MathF.Sin(a) * 0.74f;
+                var claw = Q(x, y, x - 0.1f, y - 0.06f, x - 0.14f, y + 0.08f, 0.09f, 0.0f) | C(x, y, 0.07f);
+                foam = i == 0 ? claw : foam | claw;
+            }
+            foam = foam | E(-0.62f, -0.06f, 0.1f, 0.14f) | E(0.0f, 0.66f, 0.6f, 0.06f) | E(0.6f, 0.62f, 0.3f, 0.05f);
+            p.Fill(Role.Ink, foam.Grow(0.03f));
+            p.Fill(Role.Bone, foam, 0.92f);
+            Sd spray = C(-0.88f, -0.52f, 0.04f) | C(-0.78f, -0.7f, 0.035f) | C(-0.94f, -0.28f, 0.035f) | C(-0.66f, -0.84f, 0.03f) | C(-0.98f, -0.06f, 0.03f);
+            p.Fill(Role.Bone, spray, 0.85f);
         });
 
         Def(Sym.Drop, SymKind.Plain, p =>
@@ -267,11 +300,27 @@ public static partial class Symbols
             p.Fill(Role.Light, E(-0.18f, 0.25f, 0.07f, 0.15f).Turn(0.3f, -0.18f, 0.25f), 0.8f);
         });
 
+        // A mountain: the great peak lit on one face and in shadow on the other along its ridge, a lesser
+        // peak behind, snow on the summit running down the gullies in tongues, foothills at its foot.
+        // One flat triangle read as a sign.
         Def(Sym.Peak, SymKind.Plain, p =>
         {
-            p.Fill(Role.Stone, P(-0.98f, 0.8f, -0.45f, -0.05f, -0.15f, 0.3f, 0.98f, 0.8f), 0.4f);
-            p.Fill(Role.Stone, P(-0.6f, 0.8f, 0.1f, -0.85f, 0.75f, 0.8f), 0.6f);
-            p.Fill(Role.Paper, P(-0.12f, -0.35f, 0.1f, -0.85f, 0.32f, -0.33f, 0.18f, -0.42f, 0.08f, -0.28f, -0.02f, -0.42f), 0.9f);
+            var far = P(-0.98f, 0.82f, -0.52f, -0.3f, -0.3f, -0.08f, 0.0f, 0.82f);
+            p.Fill(Role.Ink, far.Grow(0.03f));
+            p.Fill(Role.Stone, far, 0.32f);
+            p.Fill(Role.Paper, P(-0.66f, -0.06f, -0.52f, -0.3f, -0.4f, -0.16f, -0.48f, -0.1f, -0.56f, -0.0f), 0.72f);
+            var peak = P(-0.66f, 0.82f, 0.08f, -0.9f, 0.98f, 0.82f);
+            p.Fill(Role.Ink, peak.Grow(0.035f));
+            p.Fill(Role.Stone, peak, 0.66f);
+            p.Fill(Role.Stone, P(0.08f, -0.9f, 0.98f, 0.82f, 0.36f, 0.82f, 0.22f, 0.2f, 0.24f, -0.3f), 0.38f);
+            var snow = P(-0.26f, -0.28f, 0.08f, -0.9f, 0.42f, -0.24f, 0.34f, -0.18f, 0.3f, -0.02f, 0.22f, -0.2f, 0.12f, -0.1f,
+                         0.06f, -0.32f, -0.04f, -0.1f, -0.1f, -0.26f, -0.2f, -0.16f);
+            p.Fill(Role.Ink, snow.Grow(0.025f));
+            p.Fill(Role.Bone, snow, 0.92f);
+            p.Fill(Role.Ink, L(-0.3f, 0.3f, -0.12f, 0.0f, 0.025f) | L(0.46f, 0.4f, 0.4f, 0.1f, 0.025f) | L(-0.04f, 0.6f, 0.04f, 0.3f, 0.025f), 0.2f);
+            var hills = E(-0.6f, 0.92f, 0.5f, 0.16f) | E(0.5f, 0.94f, 0.6f, 0.14f);
+            p.Fill(Role.Ink, hills.Grow(0.03f));
+            p.Fill(Role.Leaf, hills, 0.36f);
         });
 
         // A boulder sitting on the ground: broad and lumpy, rounded by weather, split by a crack or two,
@@ -397,19 +446,55 @@ public static partial class Symbols
             }
         });
 
+        // Smoke going up from a bed of embers: a column that widens and leans as it rises, billowing at
+        // its edge, lit down one side, thinning into wisps at the top. A single wavy line read as a hair
+        // and a stack of puffs, each outlined, as a snowman.
         Def(Sym.Smoke, SymKind.Plain, p =>
         {
-            p.Fill(Role.Bone, Q(0, 0.95f, -0.45f, 0.4f, 0.05f, 0.0f, 0.18f, 0.12f) | Q(0.05f, 0.0f, 0.45f, -0.35f, -0.05f, -0.65f, 0.12f, 0.08f)
-                | Q(-0.05f, -0.65f, -0.35f, -0.85f, 0.15f, -0.98f, 0.08f, 0.03f), 0.55f);
-            p.Fill(Role.Bone, Q(0.3f, 0.6f, 0.6f, 0.2f, 0.4f, -0.2f, 0.1f, 0.04f), 0.4f);
+            var embers = E(-0.2f, 0.86f, 0.34f, 0.1f);
+            p.Fill(Role.Ink, embers.Grow(0.03f));
+            p.Fill(Role.Fire, embers, 0.75f);
+            p.Fill(Role.Fire, C(-0.34f, 0.82f, 0.05f) | C(-0.08f, 0.84f, 0.05f) | C(-0.2f, 0.78f, 0.04f), 0.95f);
+            Sd column = default, lit = default;
+            for (int i = 0; i < 11; i++)
+            {
+                float t = i / 10f, y = 0.74f - t * 1.6f, x = -0.2f + 0.62f * t * t - 0.12f * MathF.Sin(t * 5);
+                float r = 0.1f + 0.3f * t + 0.05f * MathF.Sin(i * 2.1f);
+                var puff = C(x, y, r) | C(x + r * 0.75f, y + r * 0.3f, r * 0.55f) | C(x - r * 0.7f, y + r * 0.1f, r * 0.5f);
+                column = i == 0 ? puff : column | puff;
+                var hi = C(x - r * 0.3f, y - r * 0.15f, r * 0.55f);
+                lit = i == 0 ? hi : lit | hi;
+            }
+            p.Fill(Role.Ink, column.Grow(0.04f));
+            p.Fill(Role.Bone, column, 0.48f);
+            p.Fill(Role.Bone, lit & column.Grow(-0.04f), 0.72f);
+            var wisps = Q(0.2f, -0.9f, 0.4f, -1.0f, 0.62f, -0.94f, 0.06f, 0.02f) | Q(0.5f, -0.66f, 0.78f, -0.7f, 0.9f, -0.86f, 0.06f, 0.02f);
+            p.Fill(Role.Bone, wisps, 0.55f);
         });
 
+        // Icicles hanging from a ledge of ice under its cap of snow, long and short, each glassy with a
+        // streak of light down it, a drop at the longest one's point. Three upright cones read as
+        // mountains or teeth.
         Def(Sym.Ice, SymKind.Plain, p =>
         {
-            p.Fill(Role.Glass, P(-0.75f, 0.85f, -0.55f, -0.35f, -0.35f, 0.85f), 0.65f);
-            p.Fill(Role.Glass, P(-0.3f, 0.85f, 0.05f, -0.9f, 0.35f, 0.85f), 0.85f);
-            p.Fill(Role.Glass, P(0.3f, 0.85f, 0.6f, -0.3f, 0.85f, 0.85f), 0.55f);
-            p.Fill(Role.Light, L(0.0f, -0.6f, -0.08f, 0.2f, 0.03f), 0.9f);
+            var ledge = B(0, -0.62f, 0.96f, 0.16f, 0.08f);
+            (float x, float len, float w)[] cs = { (-0.74f, 0.5f, 0.17f), (-0.44f, 0.92f, 0.22f), (-0.14f, 0.62f, 0.18f), (0.16f, 1.38f, 0.24f), (0.46f, 0.78f, 0.2f), (0.74f, 0.42f, 0.15f) };
+            Sd ice = ledge, light = default;
+            for (int i = 0; i < cs.Length; i++)
+            {
+                var (x, len, w) = cs[i];
+                ice = ice | T(x, -0.5f, x + 0.02f, -0.5f + len, w * 2, 0.0f);
+                var l = L(x - w * 0.35f, -0.44f, x - w * 0.12f + 0.01f, -0.5f + len * 0.6f, 0.025f);
+                light = i == 0 ? l : light | l;
+            }
+            p.Fill(Role.Ink, ice.Grow(0.04f));
+            p.Fill(Role.Glass, ice, 0.72f, 0.06f);
+            p.Fill(Role.Light, light & ice, 0.92f);
+            var snow = E(0, -0.78f, 0.98f, 0.12f) | E(-0.5f, -0.82f, 0.36f, 0.12f) | E(0.42f, -0.84f, 0.4f, 0.12f);
+            p.Fill(Role.Ink, snow.Grow(0.03f));
+            p.Fill(Role.Bone, snow, 0.9f);
+            var drop = E(0.18f, 0.98f, 0.045f, 0.06f);
+            p.Fill(Role.Water, drop, 0.85f);
         });
 
         // The mouth of a cave in a rocky hillside: the hill broken and bedded in strata, the opening

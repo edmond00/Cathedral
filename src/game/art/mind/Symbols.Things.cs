@@ -388,12 +388,29 @@ public static partial class Symbols
                 p.Fill(Role.Body, A(-0.65f, 0, 0.35f + i * 0.28f, 0.08f, -Pi * 0.28f, Pi * 0.28f), 0.85f - i * 0.12f);
         });
 
+        // A scent: three thick threads of it rising and curling, each ending in a turn of a spiral, and
+        // fading as they rise. Three plain wavy lines were too thin to see.
         Def(Sym.Scent, SymKind.Plain, p =>
         {
             for (int i = -1; i <= 1; i++)
             {
-                float x = i * 0.32f;
-                p.Fill(Role.Bone, Q(x, 0.9f, x - 0.25f, 0.45f, x, 0.05f, 0.13f, 0.1f) | Q(x, 0.05f, x + 0.25f, -0.35f, x, -0.75f, 0.1f, 0.03f), 0.75f - MathF.Abs(i) * 0.12f);
+                var pts = new List<float>();
+                float x0 = i * 0.42f, ph = i * 1.3f;
+                for (int j = 0; j <= 16; j++)
+                {
+                    float t = j / 16f, y = 0.92f - t * 1.36f, x = x0 + 0.17f * MathF.Sin(t * 7 + ph);
+                    pts.Add(x); pts.Add(y);
+                }
+                // The curl at the top: a turn and a half round a point beside the thread's end.
+                float ex = pts[^2], ey = pts[^1], cx = ex + 0.12f * (i == 0 ? 1 : -i), cy = ey;
+                for (int j = 1; j <= 10; j++)
+                {
+                    float a = Pi + j * 0.45f * (i == 0 ? 1 : -i), r = 0.12f * (1 - j / 14f);
+                    pts.Add(cx + MathF.Cos(a) * r * (i == 0 ? 1 : -i)); pts.Add(cy + MathF.Sin(a) * r);
+                }
+                var thread = Pa(0.12f - MathF.Abs(i) * 0.02f, pts.ToArray());
+                p.Fill(Role.Ink, thread.Grow(0.035f));
+                p.Fill(Role.Accent, thread, 0.85f - MathF.Abs(i) * 0.12f);
             }
         });
 

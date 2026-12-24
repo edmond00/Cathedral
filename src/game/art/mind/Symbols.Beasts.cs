@@ -65,7 +65,7 @@ public static partial class Symbols
             var far = T(0.34f, 0.1f, 0.62f, 0.4f, 0.14f, 0.09f) | T(0.62f, 0.4f, 0.9f, 0.36f, 0.09f, 0.07f)
                     | T(-0.5f, 0.04f, -0.72f, 0.36f, 0.16f, 0.09f) | T(-0.72f, 0.36f, -0.97f, 0.46f, 0.09f, 0.07f);
             p.Fill(Role.Ink, far.Grow(0.03f));
-            p.Fill(Role.Fur, far, 0.32f);
+            p.Fill(Role.Fur, far, 0.42f);
             var body = E(0.22f, 0.0f, 0.32f, 0.31f) | E(-0.18f, -0.05f, 0.34f, 0.2f) | E(-0.46f, -0.02f, 0.23f, 0.25f)
                      | T(0.3f, -0.08f, 0.56f, -0.42f, 0.26f, 0.16f);
             var head = E(0.6f, -0.46f, 0.17f, 0.13f) | T(0.62f, -0.46f, 0.97f, -0.36f, 0.12f, 0.065f);
@@ -74,8 +74,8 @@ public static partial class Symbols
             var tail = Q(-0.62f, -0.12f, -0.86f, -0.14f, -0.96f, -0.5f, 0.09f, 0.03f);
             var all = body | head | near | tail;
             p.Fill(Role.Ink, all.Grow(0.035f));
-            p.Fill(Role.Fur, all, 0.64f);
-            p.Fill(Role.Fur, E(-0.12f, -0.14f, 0.3f, 0.09f) & body, 0.42f);
+            p.Fill(Role.Fur, all, 0.8f);
+            p.Fill(Role.Fur, E(-0.12f, -0.14f, 0.3f, 0.09f) & body, 0.56f);
             var ear = E(0.53f, -0.4f, 0.065f, 0.14f).Turn(0.45f, 0.53f, -0.4f);
             p.Fill(Role.Ink, ear.Grow(0.025f));
             p.Fill(Role.Fur, ear, 0.34f);
