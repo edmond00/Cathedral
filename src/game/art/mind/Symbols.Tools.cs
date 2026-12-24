@@ -106,6 +106,49 @@ public static partial class Symbols
             p.Fill(Role.Metal, C(0.02f, 0.4f, 0.03f) | C(0.02f, 0.7f, 0.03f), 0.9f);
         });
 
+        // A butcher's cleaver, upright: the broad square blade with its heavy spine and bright bevelled
+        // edge, the hole to hang it by, and the wooden handle with its rivets. A knife was every cutting
+        // mind's; the cleaver is the butcher's alone.
+        Def(Sym.Cleaver, SymKind.Long, p =>
+        {
+            var blade = P(-0.12f, 0.12f, 0.2f, 0.12f, 0.24f, 0.02f, 0.24f, -0.92f, -0.56f, -0.86f, -0.6f, -0.78f, -0.58f, -0.02f, -0.4f, 0.12f);
+            p.Fill(Role.Ink, blade.Grow(0.04f));
+            p.Fill(Role.Metal, blade, 0.7f);
+            p.Fill(Role.Metal, P(-0.56f, -0.86f, -0.44f, -0.86f, -0.46f, 0.0f, -0.58f, -0.02f, -0.6f, -0.78f), 0.95f, 0.02f);
+            p.Fill(Role.Metal, B(0.17f, -0.4f, 0.07f, 0.5f), 0.55f, 0.03f);
+            p.Fill(Role.Ink, C(0.02f, -0.7f, 0.07f));
+            var handle = B(0.06f, 0.55f, 0.12f, 0.42f, 0.08f);
+            p.Fill(Role.Ink, handle.Grow(0.035f));
+            p.Fill(Role.Wood, handle, 0.55f);
+            p.Fill(Role.Metal, C(0.06f, 0.36f, 0.04f) | C(0.06f, 0.62f, 0.04f) | C(0.06f, 0.86f, 0.04f), 0.9f);
+        });
+
+        // A thimble with a needle against it: the dome and its sides pricked all over with little
+        // pits, the rolled rim at its foot; the needle leans on it, its thread trailing. A plain dome
+        // reads as a cup or a bell: the pits and the needle make it the sewer's.
+        Def(Sym.Thimble, SymKind.Plain, p =>
+        {
+            var shell = (E(-0.08f, -0.16f, 0.44f, 0.38f) & B(-0.08f, -0.3f, 0.5f, 0.24f)) | P(-0.52f, -0.16f, 0.36f, -0.16f, 0.42f, 0.62f, -0.58f, 0.62f);
+            p.Fill(Role.Ink, shell.Grow(0.04f));
+            p.Fill(Role.Metal, shell, 0.72f);
+            Sd pits = default; bool any = false;
+            for (int r = 0; r < 7; r++)
+                for (int c = 0; c < 8; c++)
+                {
+                    float y = -0.44f + r * 0.14f, half = r == 0 ? 0.26f : 0.42f + r * 0.008f, x = -0.08f - half + (c + (r % 2) * 0.5f) * (2 * half / 7.5f);
+                    var pit = C(x, y, 0.035f);
+                    pits = any ? pits | pit : pit; any = true;
+                }
+            p.Fill(Role.Ink, pits & shell.Grow(-0.05f), 0.15f);
+            var rim = E(-0.08f, 0.64f, 0.54f, 0.1f);
+            p.Fill(Role.Ink, rim.Grow(0.03f));
+            p.Fill(Role.Metal, rim, 0.88f);
+            var needle = T(0.98f, -0.92f, 0.36f, 0.88f, 0.09f, 0.02f) - E(0.92f, -0.76f, 0.02f, 0.07f).Turn(0.34f, 0.92f, -0.76f);
+            p.Fill(Role.Ink, needle.Grow(0.03f));
+            p.Fill(Role.Metal, needle, 0.9f, 0.03f);
+            p.Fill(Role.Cord, Q(0.92f, -0.76f, 0.5f, -0.98f, 0.3f, -0.68f, 0.05f, 0.04f) | Q(0.3f, -0.68f, 0.12f, -0.42f, -0.02f, -0.62f, 0.04f, 0.03f), 0.7f);
+        });
+
         Def(Sym.Spade, SymKind.Long, p =>
         {
             p.Fill(Role.Wood, L(0, 0.1f, 0, -0.8f, 0.16f) | B(0, -0.88f, 0.2f, 0.06f, 0.04f));
@@ -313,43 +356,60 @@ public static partial class Symbols
             p.Fill(Role.Metal, C(-0.86f, -0.9f, 0.12f), 0.7f);
         });
 
-        // A mantrap, seen from in front: two arched jaws hinged at the sides, their teeth meeting across
-        // the gap between them, a coiled spring out to each side and a chain hanging to its stake.
+        // A mantrap set and open, seen from a little above: the two jaws laid flat round the pan make
+        // one flattened ring, their teeth standing up from it all round (a jaw's teeth point at the
+        // other jaw when shut, so at the sky when open), the far ones dimmer behind the pan, the near
+        // ones bright before it; the long leaf springs out to each side, and the chain to its stake.
+        // Drawn standing up, a ring of teeth facing each other, it read as a mouth or a wheel.
         Def(Sym.Trap, SymKind.Plain, p =>
         {
-            const float cy = 0.05f, rx = 0.66f, ru = 0.56f, rl = 0.46f;
+            const float cy = 0.18f, rx = 0.66f, ry = 0.4f;
+            // The springs: a long loop of flat iron out to each side and back, bent round at its end.
+            Sd springs = default;
             foreach (float s in new[] { -1f, 1f })
             {
-                p.Fill(Role.Metal, Sd.ERing(s * 0.8f, cy, 0.16f, 0.13f, 0.05f), 0.55f);
-                p.Fill(Role.Metal, Sd.ERing(s * 0.8f, cy, 0.08f, 0.06f, 0.035f), 0.7f);
+                var spring = (Sd.ERing(s * 0.66f, cy + 0.3f, 0.3f, 0.11f, 0.1f) - B(s * 0.36f, cy + 0.3f, 0.1f, 0.2f)).Turn(-s * 0.35f, s * 0.66f, cy + 0.3f);
+                springs = s < 0 ? spring : springs | spring;
             }
-            var upper = Sd.ERing(0, cy, rx, ru, 0.1f) & B(0, cy - 0.5f, 1, 0.5f);
-            var lower = Sd.ERing(0, cy, rx, rl, 0.1f) & B(0, cy + 0.5f, 1, 0.5f);
-            var teeth = default(Sd);
-            bool any = false;
-            for (int i = 0; i < 6; i++)
+            p.Fill(Role.Ink, springs.Grow(0.04f));
+            p.Fill(Role.Metal, springs, 0.5f);
+            Sd farTeeth = default, nearTeeth = default; bool anyF = false, anyN = false;
+            const int n = 9;
+            for (int i = 0; i < n; i++)
             {
-                // Upper teeth hang down, lower teeth stand up, set between each other's.
-                float au = Pi + (i + 0.5f) * Pi / 6, xu = MathF.Cos(au) * (rx - 0.06f), yu = cy + MathF.Sin(au) * (ru - 0.06f);
-                var tu = T(xu, yu, xu * 0.6f, cy + (yu - cy) * 0.55f, 0.2f, 0.0f);
-                teeth = any ? teeth | tu : tu; any = true;
-                if (i == 5) continue;
-                float al = (i + 1) * Pi / 6, xl = MathF.Cos(al) * (rx - 0.06f), yl = cy + MathF.Sin(al) * (rl - 0.06f);
-                teeth |= T(xl, yl, xl * 0.6f, cy + (yl - cy) * 0.5f, 0.2f, 0.0f);
+                float a = (i + 0.25f) * Pi * 2 / n, x = MathF.Cos(a) * rx, y = cy + MathF.Sin(a) * ry;
+                float h = 0.42f, w = 0.13f;
+                var tooth = P(x - w, y + 0.04f, x + w, y + 0.04f, x, y - h);
+                if (MathF.Sin(a) < 0.05f) { farTeeth = anyF ? farTeeth | tooth : tooth; anyF = true; }
+                else { nearTeeth = anyN ? nearTeeth | tooth : tooth; anyN = true; }
             }
-            p.Fill(Role.Ink, upper.Grow(0.03f) | lower.Grow(0.03f) | teeth.Grow(0.03f));
-            p.Fill(Role.Metal, teeth, 0.85f, 0.05f);
-            p.Fill(Role.Metal, upper, 0.7f);
-            p.Fill(Role.Metal, lower, 0.6f);
-            p.Fill(Role.Metal, L(-0.8f, cy, -rx, cy, 0.09f) | L(rx, cy, 0.8f, cy, 0.09f), 0.5f);
-            p.Fill(Role.Metal, C(-rx, cy, 0.08f) | C(rx, cy, 0.08f), 0.8f);
-            p.Fill(Role.Blood, C(0.1f, cy + 0.2f, 0.05f) | P(0.05f, cy + 0.2f, 0.15f, cy + 0.2f, 0.1f, cy + 0.07f), 0.55f);
+            var ring = Sd.ERing(0, cy, rx, ry, 0.17f);
+            var farRing = ring & B(0, cy - 0.5f, 1, 0.5f);
+            var nearRing = ring & B(0, cy + 0.5f, 1, 0.5f);
+            p.Fill(Role.Ink, E(0, cy, rx, ry));
+            p.Fill(Role.Ink, farTeeth.Grow(0.04f) | farRing.Grow(0.04f));
+            p.Fill(Role.Metal, farTeeth, 0.55f, 0.05f);
+            p.Fill(Role.Metal, farRing, 0.55f);
+            // The pan in the middle, and the dog that holds the jaws down across one of them.
+            var pan = E(0, cy + 0.02f, 0.24f, 0.14f);
+            p.Fill(Role.Metal, pan, 0.42f);
+            p.Fill(Role.Metal, L(-0.62f, cy + 0.08f, -0.14f, cy + 0.04f, 0.07f), 0.6f);
+            p.Fill(Role.Ink, nearRing.Grow(0.04f) | nearTeeth.Grow(0.04f));
+            p.Fill(Role.Metal, nearRing, 0.8f);
+            p.Fill(Role.Metal, nearTeeth, 0.92f, 0.05f);
+            p.Fill(Role.Blood, P(0.0f, cy + 0.45f, 0.14f, cy + 0.45f, 0.06f, cy + 0.12f) & nearTeeth.Grow(0.01f), 0.62f);
+            // The chain, link by link, to the stake driven into the ground.
+            Sd chain = default;
             for (int i = 0; i < 4; i++)
             {
-                float y = cy + rl + 0.12f + i * 0.11f;
-                p.Fill(Role.Metal, i % 2 == 0 ? Sd.ERing(0, y, 0.05f, 0.08f, 0.025f) : B(0, y, 0.02f, 0.07f), 0.6f);
+                float y = cy + ry + 0.12f + i * 0.09f, x = 0.42f + i * 0.08f;
+                var link = i % 2 == 0 ? Sd.ERing(x, y, 0.06f, 0.05f, 0.03f) : B(x, y, 0.05f, 0.02f);
+                chain = i == 0 ? link : chain | link;
             }
-            p.Fill(Role.Metal, B(0, 0.98f, 0.2f, 0.035f) | L(0, cy + rl + 0.55f, 0, 0.96f, 0.05f), 0.5f);
+            var stake = P(0.66f, 0.9f, 0.86f, 0.9f, 0.78f, 1.0f, 0.74f, 1.0f) | B(0.76f, 0.9f, 0.13f, 0.035f);
+            p.Fill(Role.Ink, chain.Grow(0.025f) | stake.Grow(0.025f));
+            p.Fill(Role.Metal, chain, 0.62f);
+            p.Fill(Role.Wood, stake, 0.5f);
         });
 
         // A pillory: a board on a post, split along its holes, one for the neck and one for each wrist,

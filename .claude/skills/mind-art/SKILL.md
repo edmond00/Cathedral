@@ -23,7 +23,7 @@ at the whole of it. Something somewhat abstract and psychedelic that still says 
 | `Frames.cs`, `Frames.*.cs` | the twenty-four **frames** — what holds the motif and the field. Eleven **abstract**: ten drafted (Emblem, Vision, Lancet, Folio, Shards, Tunnel, Inkblot, Aura, Pyre, Shadow) and the Notebook, named by hand (`Frames.Notebook.cs`: a leaf of squared paper worked on, the motif its figure in a compass's circle or over a pair of axes, for the minds of number and measure); thirteen **concrete** (Plinth, Vessel, Hands, Chains, Fangs, Lightning, Flower, Web, Door, Leaves, Roots, Sea, Anvil, `Frames.IsConcrete`), named by hand (`Frames.IsNamedOnly` is both: what the drafter and `Registry.Fallback` never pick). `MindRecipe`; `Frames.Draw(recipe, frame, w, h, out look)` is the one entry point, `Frames.Looks(frame)` how many looks a frame has. `Frames.Concrete.cs` holds the stage the concrete frames are drawn on and Hands, Chains, Fangs; `Frames.Things.cs` the rest; `Frames.Vessel.cs` the vessels |
 | `Bespoke.cs` | the sixteen minds **drawn by hand**, each a `MindRecipe` with a `Field`, a `Motif` and its `Frame` |
 | `Sym.cs`, `Symbols.cs`, `Symbols.*.cs` | the **symbols**: about two hundred things, each drawn with a `Pen` (`Pen.cs`: signed-distance shapes `Sd`, materials by `Role`) in a square of -1..1, with a `SymKind` (Plain, Long, Sky, Holder): a long one may be crossed with another and is laid along the anvil's face. `SymDef.Extent` is the box it really fills, measured once by a measuring `Pen` (`Pen.Measure`) |
-| `Grounds.cs` | the eighteen **grounds** a sigil's field is drawn as (Ripples, Rings, Spiral, Lattice, Hex, Weave…) |
+| `Grounds.cs` | the twenty-one **grounds** a sigil's field is drawn as (Ripples, Rings, Spiral, Lattice, Hex, Weave, the herringbone Chevron, the craquelure Crackle, the interference fringes of Moire…) |
 | `Sigils.cs` | a **sigil**: one symbol (or two long ones crossed), a ground, two hues, a frame and, for some, the frame's look (`Sigil`); how a symbol is fitted and set in its frame (`Motif`, `Crossed`, `Rest`/`Lie`) |
 | `Table.cs` | **generated**: the sigil of every mind not drawn by hand. Never edit it; edit `tools/mind_art/sigils.tsv` and run `draft_table.py` |
 | `Registry.cs` | `Minds.For(id, name)`: the hand-drawn recipe, else the table's sigil, else one made up from the id (`Fallback`); `Minds.Hash(id)`, the seed |
@@ -160,10 +160,20 @@ mind is just as much about. What went wrong before, so it is not drawn again:
 - **Anything even reads as a face.** A saddle with its two ends equal read as a bull's skull, its
   stirrup under the middle as the nose ring; a ram from the front as a mask. Draw a thing from the
   side, uneven: a beast whole and in profile (a running hound, a ram in its fleece with the horn
-  curling round its head); a head alone read as a boot.
+  curling round its head); a head alone read as a boot. A face cut off behind the cheek read as a
+  block of stone: the nose is a whole head in profile, with its hair and ear, breathing in.
+- **A beast is read by what only it has.** A thin crescent read as a moon and, ringed in dark bands
+  end to end, as a grub: a horn is thick and hollow at its root, faintly ringed, dark at its point.
+  A pig with a crest of bristles and a tusk is a boar; a bull charges, head down and horns forward.
+  Claws read as a comb or a jellyfish under a pad, as one hook when bunched, and a bird's foot as a
+  stick figure: a claw is a bear's forearm and paw raking down, four thick hooked claws apart. A rat
+  needs its round ear, its whiskers and its bare tail, or it is a blob; a crowd needs necks, square
+  shoulders and heads taller than wide, in rows, or it is eggs.
 - **A thin thing is lost.** A whip in a hand read as the bones of a hand, a briar stem as a hair:
   cruelty is a mantrap, mortification a crown of thorns, severity a pillory. Thicken a part until
-  it reads at 80x60, not at the size you draw it.
+  it reads at 80x60, not at the size you draw it. A mantrap standing up, its jaws closed, read as a
+  mouth or a wheel: it lies open, seen a little from above, its teeth standing up round its pan,
+  the far ones dim, its springs and its chain to a stake. Dice are two cubes, the ace's pip purple.
 - **A stack of discs reads as a burger, and faces in a cluster as eggs.** Coins are two columns of
   drums seen a little from above, each parted from the next by a dark line and the top one's face
   lit, with one coin stood on its edge in front, its thickness showing at the side and a plain
@@ -172,8 +182,9 @@ mind is just as much about. What went wrong before, so it is not drawn again:
   stands in the same box. A purse is a pear-shaped pouch hanging from its strings, not a ball with
   a string.
 - **A scene needs what makes it one.** A road in perspective alone read as a mountain, on a box of
-  ground as a picture of a road, flat and winding as a worm: it needs its fence posts shrinking and
-  its verges. A field of furrows read as a curtain; dunging is a steaming muck heap with a fork in it.
+  ground as a picture of a road, flat and winding as a worm, and with ruts, a fence and tall grass
+  as drapery: the road is an avenue, two rows of poplars shrinking to its vanishing point. A trail
+  is a cairn by a trodden path, not a road. A field of furrows read as a curtain; dunging is a steaming muck heap with a fork in it.
 - **A picture on a page has an edge.** Folio's miniature is ruled — a roundel, a panel or an arched
   panel with gilt corners — its ground laid inside the rules before the motif, so the motif's halo
   cuts it out of a light ground. A wash fading into the vellum with no edge read as a stain on the

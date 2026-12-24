@@ -81,6 +81,9 @@ GROUNDS = {
     "Hex": dict(Stores=2, Craft=1, Mechanism=1, Vermin=1, Measure=1, Architecture=1, Trade=1),
     "Mycel": dict(Fungi=3, Rot=2, Plants=1, Trees=1, Forage=1, Death=1, Earth=1),
     "Smoke": dict(Secret=2, Deceit=2, Stealth=2, Scent=2, Theft=1, Dark=1, Sorrow=1, Drink=1),
+    "Chevron": dict(Wood=2, Architecture=1, War=1, Trade=1),
+    "Crackle": dict(Past=2, Stone=1, Ice=1, Death=1, Waste=1, Uncanny=1, Sorrow=1, Earth=1),
+    "Moire": dict(Sight=2, Inquiry=1, Mechanism=1, Measure=1),
 }
 
 

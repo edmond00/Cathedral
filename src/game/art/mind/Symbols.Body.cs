@@ -24,26 +24,43 @@ public static partial class Symbols
             p.Fill(Role.Ink, E(-0.08f, 0.08f, 0.13f, 0.2f));
         });
 
-        // A face in profile, turned right and cut by the edge behind the cheek: brow, a long nose
-        // foremost, lips, chin; three threads of scent drawn into the nostril.
+        // A head in profile, turned right, eyes shut to savour what it breathes: the whole head, its
+        // hair and its ear, so that it is a person and not a cliff; the nose foremost and three threads
+        // of scent drawn into the nostril. The face alone, cut by an edge behind the cheek, read as a
+        // block of stone.
         Def(Sym.Nose, SymKind.Plain, p =>
         {
-            var face = P(-0.98f, -0.98f, -0.3f, -0.98f, -0.2f, -0.7f, -0.18f, -0.45f, -0.24f, -0.34f,
-                -0.12f, -0.22f, 0.38f, 0.2f, 0.36f, 0.3f, 0.02f, 0.3f, 0.04f, 0.38f, -0.05f, 0.44f, 0.02f, 0.52f,
-                -0.08f, 0.64f, -0.24f, 0.74f, -0.5f, 0.7f, -0.56f, 0.98f, -0.98f, 0.98f);
-            p.Fill(Role.Flesh, face, 0.62f);
-            p.Fill(Role.Ink, A(0.06f, 0.24f, 0.08f, 0.035f, -Pi * 0.3f, Pi * 0.9f) | Q(-0.42f, -0.32f, -0.33f, -0.36f, -0.26f, -0.3f, 0.035f, 0.02f)
-                | L(-0.12f, 0.44f, -0.03f, 0.44f, 0.03f) | Q(-0.48f, -0.42f, -0.36f, -0.5f, -0.22f, -0.44f, 0.03f, 0.02f));
+            var skull = E(-0.36f, -0.3f, 0.5f, 0.56f);
+            var face = P(-0.1f, -0.86f, 0.06f, -0.74f, 0.13f, -0.5f, 0.14f, -0.34f, 0.12f, -0.26f,
+                0.18f, -0.16f, 0.46f, 0.18f, 0.42f, 0.24f, 0.2f, 0.26f, 0.22f, 0.32f, 0.17f, 0.36f, 0.21f, 0.42f,
+                0.14f, 0.5f, 0.18f, 0.62f, 0.08f, 0.7f, -0.12f, 0.72f, -0.18f, 0.98f, -0.62f, 0.98f, -0.66f, 0.3f, -0.5f, -0.6f);
+            var head = skull | face;
+            p.Fill(Role.Ink, head.Grow(0.04f));
+            p.Fill(Role.Flesh, head, 0.7f);
+            // The hair: a dark cap over the back and the crown of the head, to the nape.
+            var hair = (skull.Grow(0.05f) & P(-0.95f, -1f, 0.05f, -1f, -0.06f, -0.72f, -0.34f, -0.5f, -0.42f, -0.12f, -0.6f, 0.3f, -0.95f, 0.3f)) | E(-0.72f, -0.04f, 0.16f, 0.34f);
+            p.Fill(Role.Ink, hair.Grow(0.03f));
+            p.Fill(Role.Fur, hair, 0.3f);
+            // The ear, the shut eye under its brow, the nostril, the parted lips.
+            var ear = E(-0.3f, -0.06f, 0.11f, 0.17f);
+            p.Fill(Role.Ink, ear.Grow(0.03f));
+            p.Fill(Role.Flesh, ear, 0.55f);
+            p.Fill(Role.Ink, A(-0.31f, -0.05f, 0.06f, 0.03f, -Pi * 0.6f, Pi * 0.6f)
+                | Q(-0.04f, -0.28f, 0.04f, -0.22f, 0.11f, -0.27f, 0.035f, 0.02f)
+                | Q(-0.06f, -0.38f, 0.04f, -0.44f, 0.13f, -0.37f, 0.03f, 0.02f)
+                | E(0.29f, 0.15f, 0.06f, 0.035f).Turn(0.4f, 0.29f, 0.15f)
+                | L(0.13f, 0.33f, 0.21f, 0.33f, 0.03f)
+                | Q(0.08f, -0.08f, 0.2f, 0.12f, 0.12f, 0.26f, 0.02f, 0.02f), 0.1f);
             for (int i = 0; i < 3; i++)
             {
                 var pts = new List<float>();
-                float y0 = -0.42f + i * 0.38f;
+                float y0 = -0.52f + i * 0.4f;
                 for (int j = 0; j <= 14; j++)
                 {
-                    float t = j / 14f, x = 0.98f - t * 0.82f;
-                    pts.Add(x); pts.Add(y0 + (0.32f - y0) * t * t + 0.09f * MathF.Sin(t * 8 + i * 2) * (1 - t));
+                    float t = j / 14f, x = 0.98f - t * 0.66f;
+                    pts.Add(x); pts.Add(y0 + (0.18f - y0) * t * t + 0.08f * MathF.Sin(t * 8 + i * 2) * (1 - t));
                 }
-                p.Fill(Role.Accent, Pa(0.08f - i * 0.01f, pts.ToArray()), 0.92f - i * 0.08f);
+                p.Fill(Role.Accent, Pa(0.07f - i * 0.008f, pts.ToArray()), 0.92f - i * 0.08f);
             }
         });
 
@@ -220,21 +237,34 @@ public static partial class Symbols
             p.Fill(Role.Wood, L(-0.95f, 0.75f, 0.95f, 0.75f, 0.09f) | L(-0.9f, 0.75f, -0.9f, 0.98f, 0.08f) | L(0.9f, 0.75f, 0.9f, 0.98f, 0.08f), 0.55f);
         });
 
-        // A crowd: five people shoulder to shoulder, two nearer, three behind, each cut out from the next.
+        // A crowd: heads and shoulders packed together in three rows, the nearest largest and lightest,
+        // those behind smaller and darker, each cut out from the one before it; one hooded, one in a
+        // hat. Round heads on round bodies, alone, read as eggs or bubbles: a neck, square shoulders
+        // and a head taller than it is wide are what make each a person.
         Def(Sym.Crowd, SymKind.Plain, p =>
         {
-            void Bust(float x, float y, float s, float l)
+            void Bust(float x, float y, float s, float l, int wear)
             {
-                var b = C(x, y - 0.42f * s, 0.18f * s) | (E(x, y + 0.2f * s, 0.36f * s, 0.34f * s) & B(x, y + 0.26f * s, 0.4f * s, 0.28f * s))
-                      | B(x, y - 0.18f * s, 0.07f * s, 0.08f * s);
-                p.Fill(Role.Ink, b.Grow(0.04f));
+                var head = E(x, y - 0.5f * s, 0.15f * s, 0.19f * s);
+                var neck = B(x, y - 0.28f * s, 0.07f * s, 0.08f * s);
+                var trunk = (E(x, y + 0.05f * s, 0.34f * s, 0.2f * s) | B(x, y + 0.4f * s, 0.34f * s, 0.36f * s)) & B(x, y + 0.3f * s, 0.4f * s, 0.46f * s);
+                Sd b = head | neck | trunk;
+                if (wear == 1) b = b | P(x - 0.2f * s, y - 0.3f * s, x + 0.2f * s, y - 0.3f * s, x + 0.17f * s, y - 0.55f * s, x, y - 0.82f * s, x - 0.17f * s, y - 0.55f * s);
+                if (wear == 2) b = b | B(x, y - 0.66f * s, 0.26f * s, 0.035f * s) | B(x, y - 0.75f * s, 0.13f * s, 0.09f * s, 0.03f * s);
+                p.Fill(Role.Ink, b.Grow(0.045f));
                 p.Fill(Role.Body, b, l);
+                if (wear == 1) p.Fill(Role.Ink, E(x + 0.02f * s, y - 0.47f * s, 0.1f * s, 0.13f * s), 0.12f);
             }
-            Bust(-0.6f, -0.1f, 0.72f, 0.4f);
-            Bust(0.6f, -0.1f, 0.72f, 0.42f);
-            Bust(0.0f, -0.2f, 0.76f, 0.48f);
-            Bust(-0.3f, 0.34f, 0.92f, 0.66f);
-            Bust(0.32f, 0.36f, 0.9f, 0.74f);
+            Bust(-0.66f, -0.38f, 0.56f, 0.28f, 0);
+            Bust(-0.22f, -0.46f, 0.56f, 0.3f, 2);
+            Bust(0.24f, -0.42f, 0.58f, 0.28f, 0);
+            Bust(0.68f, -0.36f, 0.56f, 0.31f, 1);
+            Bust(-0.46f, -0.02f, 0.68f, 0.44f, 1);
+            Bust(0.02f, -0.08f, 0.7f, 0.48f, 0);
+            Bust(0.5f, 0.0f, 0.68f, 0.43f, 0);
+            Bust(-0.62f, 0.4f, 0.8f, 0.66f, 0);
+            Bust(-0.04f, 0.36f, 0.84f, 0.74f, 2);
+            Bust(0.58f, 0.42f, 0.8f, 0.68f, 0);
         });
 
         Def(Sym.Pair, SymKind.Plain, p =>

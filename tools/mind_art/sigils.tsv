@@ -73,7 +73,7 @@ bronze_lore	Bell	frame=emblem
 brute_force	Fist
 burrowing	Claw	frame=roots
 bushcraft	Tent
-butchery	Knife
+butchery	Cleaver
 byre_sense	Ox
 calligraphy	Quill	facing=Initial
 candlemaking	Candle	frame=hands
@@ -165,7 +165,7 @@ fellow_feeling	Heart
 fencraft	Reed
 ferocity	Claw	frame=fangs	look=0
 fieldcraft	Plough
-fine_tailoring	Needle
+fine_tailoring	Thimble
 finesse	Needle	frame=hands	look=1
 firecraft	Flame
 flattery	Lips	frame=flower
@@ -192,7 +192,7 @@ glovemaking	Glove
 gnawing	Rat
 gold_fever	Pick
 goldsmithing	Crown	frame=anvil
-goring	Horn
+goring	Bull	frame=vision
 gossip	Lips
 gourmandise	Apple
 grafting	Tree
@@ -225,7 +225,7 @@ herd_eye	Ram
 heresy	Scroll	frame=pyre
 hidecuring	Scroll
 high_society_manners	Cup
-hollow_ear	Ear
+hollow_ear	Shell
 homesickness	House
 homily	Altar
 homing	Bird
@@ -259,7 +259,7 @@ interrogation	Lips	frame=chains
 intrigue	Mask	frame=web
 introspection	Mirror
 invective	Lips
-iron_fist	Fist
+iron_fist	Gauntlet	frame=emblem
 iron_nerves	Shield
 iron_stomach	Bowl
 jailcraft	Key	frame=chains	look=3
@@ -335,7 +335,7 @@ peasantry	Ox
 pedagogy	Book	facing=Sprout
 perfumery	Flask	frame=flower
 petitioning	Scroll
-petrichor	Nose
+petrichor	Rain
 petty_thief	Glove
 philosophy	Owl	facing=Lantern
 physic	Flask	facing=Herb
@@ -372,7 +372,7 @@ puppet_theather	Puppet
 pursemaking	Purse	facing=Needle
 quickening	Egg
 quilting	Pillow
-rage	Fist
+rage	Bull
 rank	Helm
 ratcatcher	Trap
 receiving	Sack
@@ -384,7 +384,7 @@ relish	Grapes
 rending_grip	Bone	frame=fangs	look=0
 resolve	Peak
 retracing	Road
-rhetoric	Lips
+rhetoric	Hand
 rigging	Rope
 ripelore	Apple
 rival_reading	Fang
@@ -506,14 +506,14 @@ toolforging	Tongs	frame=anvil
 toolsmithing	Axe	frame=anvil
 tooth_drawing	Tooth
 topographia	Peak
-trailcraft	Road
+trailcraft	Cairn
 transhumance	Ram
 treasure_hunting	Chest	facing=Map	look=2
 trencherman	Bread
 truffling	Mushroom	frame=roots
 tumbling	Leaper
 turfcutting	Spade
-tusk_hunting	Horn
+tusk_hunting	Boar
 uppercut	Fist
 usury	Coins	frame=chains	look=2
 vagabondage	Bridge
