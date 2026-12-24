@@ -269,6 +269,7 @@ public abstract class Verb
     /// </summary>
     protected static string DefiniteTarget(Element target)
     {
+        if (target is ITitledElement titled) return titled.DefinitePhrase;
         string lower = (target.DisplayName ?? string.Empty).Trim().ToLowerInvariant();
         if (lower.Length == 0) return "it";
         int sp = lower.IndexOf(' ');

@@ -56,20 +56,23 @@ public static class ArtMedia
         _                         => "Relief",
     };
 
-    /// <summary>How the piece stands where it is, as a description opens.</summary>
+    /// <summary>
+    /// How the piece stands where it is, as a description opens: a noun phrase, as every point of
+    /// interest's description is, since an observation reads it as "This is …" with a mood word in front.
+    /// </summary>
     public static string Setting(ArtMedium m, bool grand) => m switch
     {
-        ArtMedium.Fresco          => grand ? "A fresco covers the wall from the floor to the vault" : "A fresco is painted on the wall",
-        ArtMedium.Painting        => grand ? "A great painting in a gilt frame hangs here" : "A painting on a wooden panel hangs here",
-        ArtMedium.MarbleSculpture => grand ? "A marble group stands on a high plinth" : "A marble figure stands in a niche",
-        ArtMedium.Tapestry        => grand ? "A tapestry hangs the length of the wall" : "A tapestry hangs from a pole",
-        ArtMedium.Print           => "A print is pinned to the wall, the ink a little smudged",
-        ArtMedium.InkDrawing      => "An ink drawing is framed under glass",
-        ArtMedium.StainedGlass    => grand ? "A tall window of stained glass throws its colours on the floor" : "A small window of coloured glass is set in the wall",
-        ArtMedium.BronzeSculpture => grand ? "A bronze group stands on a pedestal, green with age" : "A bronze figure stands on a block of stone",
-        ArtMedium.StoneSculpture  => grand ? "A stone figure taller than a man stands on a base" : "A stone figure stands at the side",
-        ArtMedium.Mosaic          => grand ? "A mosaic of small stones covers the ground and runs up the wall" : "A mosaic is set into the wall",
-        _                         => grand ? "A bas-relief runs along the face of the wall" : "A bas-relief is cut into a block of the wall",
+        ArtMedium.Fresco          => grand ? "A fresco covering the wall from the floor to the vault" : "A fresco painted on the wall",
+        ArtMedium.Painting        => grand ? "A great painting in a gilt frame" : "A painting on a wooden panel",
+        ArtMedium.MarbleSculpture => grand ? "A marble group on a high plinth" : "A marble figure in a niche",
+        ArtMedium.Tapestry        => grand ? "A tapestry hanging the length of the wall" : "A tapestry hanging from a pole",
+        ArtMedium.Print           => "A print pinned to the wall, the ink a little smudged",
+        ArtMedium.InkDrawing      => "An ink drawing framed under glass",
+        ArtMedium.StainedGlass    => grand ? "A tall window of stained glass throwing its colours on the floor" : "A small window of coloured glass set in the wall",
+        ArtMedium.BronzeSculpture => grand ? "A bronze group on a pedestal, green with age" : "A bronze figure on a block of stone",
+        ArtMedium.StoneSculpture  => grand ? "A stone figure taller than a man, on a base" : "A stone figure at the side",
+        ArtMedium.Mosaic          => grand ? "A mosaic of small stones covering the ground and running up the wall" : "A mosaic set into the wall",
+        _                         => grand ? "A bas-relief running along the face of the wall" : "A bas-relief cut into a block of the wall",
     };
 
     public static string[] Moods(ArtMedium m) => m switch
@@ -116,11 +119,25 @@ public static class ArtMedia
 }
 
 /// <summary>
+/// A thing whose name holds proper names ("Bronze of the Death of Daethee"), named in a sentence with
+/// its capitals kept. Every other name is lowercased whole there (<see cref="ObservationObject.NeutralPhrase"/>,
+/// <c>Verb.DefiniteTarget</c>), which is right for "Beech Tree" and turns "Daethee" into "daethee".
+/// </summary>
+public interface ITitledElement
+{
+    /// <summary>"a bronze of the Death of Daethee".</summary>
+    string IndefinitePhrase { get; }
+
+    /// <summary>"the bronze of the Death of Daethee".</summary>
+    string DefinitePhrase { get; }
+}
+
+/// <summary>
 /// A piece of art: one subject of history, shown as one of its depictions (the one whose stance is
 /// the book's that made it known here), told the book's way where the book distorts it. Its fit is
 /// its medium's row and its subject's kind (<see cref="IHasOwnAspects"/>).
 /// </summary>
-public abstract class ArtPiecePointOfInterest : PointOfInterest, IHasOwnAspects
+public abstract class ArtPiecePointOfInterest : PointOfInterest, IHasOwnAspects, ITitledElement
 {
     protected ArtPiecePointOfInterest(string name, string lemma, List<string> descriptions, string[] moods,
                                       KnownSubject subject, Depiction depiction, bool weathered)
@@ -142,6 +159,19 @@ public abstract class ArtPiecePointOfInterest : PointOfInterest, IHasOwnAspects
 
     /// <summary>What is left of it in a ruin.</summary>
     public bool Weathered { get; }
+
+    /// <summary>The piece in a sentence: "a bronze of the Death of Daethee", the subject's capitals kept.</summary>
+    public string IndefinitePhrase
+    {
+        get
+        {
+            var noun = ArtMedia.Noun(Medium).ToLowerInvariant();
+            return $"{("aeiou".Contains(noun[0]) ? "an" : "a")} {noun} of {Subject.Title}";
+        }
+    }
+
+    /// <summary>"the bronze of the Death of Daethee".</summary>
+    public string DefinitePhrase => $"the {ArtMedia.Noun(Medium).ToLowerInvariant()} of {Subject.Title}";
 
     /// <summary>The world whose history it shows.</summary>
     public WorldHistory? World { get; internal set; }
@@ -175,10 +205,12 @@ public abstract class ArtPiecePointOfInterest : PointOfInterest, IHasOwnAspects
     /// <summary>The piece's descriptions: what it shows, the version it tells, what is left of it.</summary>
     internal static List<string> Describe(ArtMedium m, WorldHistory world, KnownSubject s, Depiction d, bool grand, bool weathered)
     {
-        var list = new List<string> { $"{ArtMedia.Setting(m, grand)}: {d.Scene}" };
+        // Noun phrases, one picked per observation: each names the piece, so none leaves it unsaid.
+        var setting = ArtMedia.Setting(m, grand);
+        var list = new List<string> { $"{setting}: {d.Scene}" };
         if (s.Distortion != null && s.Through != null)
-            list.Add($"It shows {s.Title} as a book of the region tells it: it {s.Distortion.Describe(s.Through)}");
-        if (weathered) list.Add("Weathered and broken, much of it lost to the rain and to time");
+            list.Add($"{setting}, showing {s.Title} as a book of the region tells it, the book that {s.Distortion.Describe(s.Through)}");
+        if (weathered) list.Add($"{setting}, weathered and broken, much of it lost to the rain and to time");
         return list;
     }
 }

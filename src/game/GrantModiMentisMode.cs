@@ -52,10 +52,14 @@ public static class GrantModiMentisMode
                 continue;
             }
 
-            var template = all.FirstOrDefault(t => t.ModusMentisId == id);
+            // An iconography is one mind per subject and image, built from its id and outside the
+            // registry: granted by id, and reported unknown when the world has no such subject.
+            var template = id.StartsWith(Narrative.ModiMentis.IconographyModusMentis.Prefix, StringComparison.Ordinal)
+                ? new Narrative.ModiMentis.IconographyModusMentis(id) is var icon && icon.Resolves(History.WorldSites.History!) ? icon : null
+                : all.FirstOrDefault(t => t.ModusMentisId == id);
             if (template == null) { unknown.Add(id); continue; }
 
-            var instance = (ModusMentis)Activator.CreateInstance(template.GetType())!;
+            var instance = template.Fresh();
             instance.Level = level;
 
             var slot = member.MemoryModules

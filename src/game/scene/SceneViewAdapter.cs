@@ -331,6 +331,9 @@ public class SyntheticObservationObject : ObservationObject, IVerbRefreshable, I
 
     public override string NeutralName => _poi.DisplayName;
 
+    /// <summary>A name holding proper names keeps its capitals in a sentence (<see cref="ITitledElement"/>).</summary>
+    public override string NeutralPhrase => _poi is ITitledElement titled ? titled.IndefinitePhrase : base.NeutralPhrase;
+
     public override string ReferenceLemma => _poi.ReferenceLemma;
 
     public override string GenerateNeutralDescription(int locationId = 0)

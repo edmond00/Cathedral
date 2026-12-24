@@ -290,7 +290,7 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --black-bile                       DEBUG: fill all four humor queues with black bile after creation, so the");
     Console.WriteLine("                                     next journey starves the protagonist. The only way a script can stage a");
     Console.WriteLine("                                     starvation death (old age uses --advance-days, wounds --start-fight)");
-    Console.WriteLine("  --grant-mm <id[:lvl][,id[:lvl]…]>  DEBUG: grant modi mentis, each at its own level (default 1), into free memory slots.");
+    Console.WriteLine("  --grant-mm <id[:lvl][,id[:lvl]…]>  DEBUG: grant modi mentis, each at its own level (default 1), into free memory slots. An iconography is granted by its id (iconography:<subject>#<n>), if the world has its subject.");
     Console.WriteLine("                                     The older 'a,b:3' still means every id at level 3");
     Console.WriteLine("  --organs <part|organ|all>=<n>[,…] DEBUG: set organ part scores on accepting the protagonist (ignores the point budget),");
     Console.WriteLine("                                     e.g. all=3,encephalon=5,viscera=5. Memory, noetic points and humors follow from them.");
