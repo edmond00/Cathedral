@@ -73,13 +73,16 @@ public static class IconographyArt
     /// <summary>What a placard cries out over the name: the broadsheet's heading.</summary>
     private static readonly string[] Headings = { "A TRUE AND DREADFUL ACCOUNT", "LET ALL MEN KNOW", "BEHOLD AND BEWARE", "A WARNING TO ALL" };
 
-    /// <summary>Where the face is on a figure, in its own square: what a scorned image is gouged at. The middle, a little high, on any other sign.</summary>
-    private static (float x, float y) FaceOf(Sym s) => s switch
+    /// <summary>Where the face is on a figure, and how large, in its own square: what a scorned image is
+    /// gouged at. None for a sign that is not a figure: that is struck through instead.</summary>
+    private static (float x, float y, float r)? FaceOf(Sym s) => s switch
     {
-        Sym.Draped   => Minds.DrapedHead,
-        Sym.Laureate => (0.10f, -0.20f),
-        Sym.Rider    => (0.03f, -0.60f),
-        _            => (0f, -0.15f),
+        Sym.Draped   => (Minds.DrapedHead.x, Minds.DrapedHead.y, 0.135f),
+        Sym.Figure   => (0f, -0.72f, 0.16f),
+        Sym.Rider    => (0.03f, -0.60f, 0.11f),
+        Sym.Laureate => (0.22f, -0.07f, 0.24f),      // the profile's eye, nose and mouth, not the whole head
+        Sym.Fallen   => (-0.74f, 0.36f, 0.15f),
+        _            => null,
     };
 
     /// <summary>

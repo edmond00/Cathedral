@@ -82,28 +82,14 @@ public static partial class Frames
         return "triumphal arch";
     }
 
-    /// <summary>The cells of a rectangle cut as a woodcut, ink on the paper under it (see <see cref="Print"/>).</summary>
-    static void Woodcut(V v, (float L, float Y, float P, byte M, int motif)[] cells, int x0, int y0, int x1, int y1, float horizon, Rng r, float ink = 0.06f)
-    {
-        string[] level = { " ", " ", " ", "-", "-", "=", "≡", "█" };
-        string[] hatch = { " ", ".", "/", "/", "X", "X", "▓", "█" };
-        string[] shade = { " ", " ", " ", "/", "/", "X", "▓", "█" };
-        for (int cy = y0; cy <= y1; cy++)
-            for (int cx = x0; cx <= x1; cx++)
-            {
-                var cl = cells[cy * v.W + cx];
-                if (r.F() < 0.04f) continue;
-                if (cl.motif > 0 && cl.motif < 12) { v.C.Stamp(cx, cy, cl.motif > 5 ? '▓' : EdgeGlyph(v, cx, cy), ink); continue; }
-                string[] ramp = cl.motif >= 12 ? shade : cy < horizon ? level : hatch;
-                float dark = cl.motif >= 12 ? Sat(1.05f - cl.L * 0.55f) : Sat((1 - cl.L) * 0.85f);
-                int k = Math.Clamp((int)MathF.Round(dark * (ramp.Length - 1) + (r.F() - 0.5f) * 0.6f), 0, ramp.Length - 1);
-                if (ramp == level && (cy & 1) == 1 && k < 6) continue;
-                char ch = ramp[k][0];
-                if (ch != ' ') v.C.Stamp(cx, cy, ch, ink);
-            }
-    }
-
     // ── Blame: a placard ──
+    //
+    // A printed sheet nailed to boards, torn at a corner: a heading crying out over the name, a woodcut,
+    // lines of small print. The cut is a block print's: the sign solid black on the white of the paper,
+    // its outline kept to the quarter of a cell, its lights cut away to the paper; the flames at its
+    // feet apart, dabbed purple by hand; a sky of ruled lines thinning down to the horizon, the ground a
+    // few strokes, a printed rule round it all. It used to hatch the sign, the ground and the flames
+    // alike, and the figure was lost in its own ground.
     public static string Broadsheet(V v, Converter.Grit grit, SymDef main, SymDef flame, string heading, string title)
     {
         int w = v.W, h = v.H;
@@ -114,16 +100,46 @@ public static partial class Frames
         float sx0 = -0.74f, sx1 = 0.74f, sy0 = -0.94f, sy1 = 0.92f;
         bool Torn(float sx, float sy) => sx + sy > sx1 + sy1 - 0.34f + 0.05f * MathF.Sin(sx * 40) + 0.04f * MathF.Sin(sy * 57);
         int ix0 = (int)SX(v, -0.56f), ix1 = (int)SX(v, 0.56f), iy0 = (int)SY(v, -0.50f), iy1 = (int)SY(v, 0.40f);
-        float horizon = SY(v, 0.18f);
+        int horizon = (int)SY(v, 0.20f);
 
-        // The picture to be cut: a sky, the ground, the condemned among flames.
+        // The picture to be cut: the sign, then the flames, told apart by what the flames painted over.
         byte pic = v.Mat("bs-pic", MRamps.Solid, Edge.None, 1);
-        v.C.Paint((float x, float y, ref Px p) => { p.M = pic; p.L = y < horizon ? 0.6f + 0.35f * Sat((y - iy0) / (horizon - iy0)) : 0.4f; });
+        v.C.Paint((float x, float y, ref Px p) => { p.M = pic; p.L = 1; });
         v.BeginMotif();
-        PutSym(v, main, 0, -0.10f, 0.42f);
-        PutSym(v, flame, -0.40f, 0.20f, 0.22f);
-        PutSym(v, flame, 0.40f, 0.22f, 0.22f, 0, true);
-        var cells = Cells(v);
+        PutSym(v, main, 0, -0.10f, 0.34f);
+        int n = v.C.Px.Length;
+        var was = new Px[n];
+        Array.Copy(v.C.Px, was, n);
+        PutSym(v, flame, -0.36f, 0.20f, 0.18f);
+        PutSym(v, flame, 0.36f, 0.21f, 0.18f, 0, true);
+        var isFlame = new bool[n];
+        var isSign = new bool[n];
+        for (int i = 0; i < n; i++)
+        {
+            ref var px = ref v.C.Px[i];
+            isFlame[i] = px.M >= v.MotifFrom && (px.M != was[i].M || px.L != was[i].L);
+            isSign[i] = !isFlame[i] && was[i].M >= v.MotifFrom;
+        }
+        // Each cell's glyphs and light, read now: the paper is painted over every pixel next.
+        var signGlyph = new char[w * h]; var flameGlyph = new char[w * h];
+        var signL = new float[w * h]; var flameL = new float[w * h];
+        for (int cy = iy0; cy <= iy1; cy++)
+            for (int cx = ix0; cx <= ix1; cx++)
+            {
+                int c = cy * w + cx, ns = 0, nf = 0;
+                float ls = 0, lf = 0;
+                for (int j = 0; j < Canvas.S; j++)
+                    for (int i = 0; i < Canvas.S; i++)
+                    {
+                        int k = (cy * Canvas.S + j) * v.C.PW + cx * Canvas.S + i;
+                        if (isSign[k]) { ns++; ls += was[k].L; }
+                        if (isFlame[k]) { nf++; lf += v.C.Px[k].L; }
+                    }
+                signGlyph[c] = ns > 0 ? QuartersAt(v, cx, cy, k => isSign[k]) : ' ';
+                flameGlyph[c] = nf > 0 ? QuartersAt(v, cx, cy, k => isFlame[k]) : ' ';
+                signL[c] = ns > 0 ? ls / ns : 0;
+                flameL[c] = nf > 0 ? lf / nf : 0;
+            }
 
         byte wood = v.Mat("bs-wood", new[] { " " }, Edge.None, 0, bg: 0.4f);
         byte paper = v.Mat("bs-paper", new[] { " " }, Edge.None, 0, bg: 1f);
@@ -141,15 +157,44 @@ public static partial class Frames
             float plank = (x % 13) < 0.6f ? 0.02f : 0.14f + 0.05f * MathF.Sin(y * 0.4f + (int)(x / 13) * 2.1f + v.N.Value(x * 0.5f, y * 0.05f) * 3);
             p.M = wood; p.L = plank; p.Y = 0.35f; p.P = 0;
         });
-        Woodcut(v, cells, ix0, iy0, ix1, iy1, horizon, r);
-        // A dab of purple laid on the flames by hand.
-        for (int cy = (int)SY(v, 0.1f); cy <= iy1; cy++)
+
+        // The cut.
+        const float ink = 0.06f;
+        for (int cy = iy0; cy <= iy1; cy++)
             for (int cx = ix0; cx <= ix1; cx++)
-                if (cells[cy * w + cx].motif >= 6 && MathF.Abs(UX(v, cx)) > 0.22f && v.C.Stamps[cy * w + cx].On)
+            {
+                // The printed rule round the picture.
+                bool top = cy == iy0, bottom = cy == iy1, left = cx == ix0, right = cx == ix1;
+                if (top || bottom || left || right)
                 {
-                    ref var st = ref v.C.Stamps[cy * w + cx];
-                    st.L = 0.38f; st.P = 0.95f;
+                    char rule = top ? (left ? '┌' : right ? '┐' : '─') : bottom ? (left ? '└' : right ? '┘' : '─') : '│';
+                    v.C.Stamp(cx, cy, rule, ink);
+                    continue;
                 }
+                int c = cy * w + cx;
+                // The flames: purple laid on by hand, their hearts a lighter ink.
+                char fg = flameGlyph[c];
+                if (fg != ' ') { v.C.Stamp(cx, cy, fg == '█' && flameL[c] > 0.7f ? '▓' : fg, 0.34f, 0, 0.95f); continue; }
+                // The sign: solid ink, its lights cut away to the paper, its middle tones a coarser cut.
+                char sg = signGlyph[c];
+                if (sg != ' ')
+                {
+                    if (sg == '█' && signL[c] > 0.8f) continue;
+                    v.C.Stamp(cx, cy, sg == '█' && signL[c] > 0.6f ? '▒' : sg, ink);
+                    continue;
+                }
+                // The sky: ruled lines, close at the top, thinning to nothing at the horizon.
+                if (cy < horizon)
+                {
+                    float depth = (cy - iy0) / (float)(horizon - iy0);
+                    if ((cy - iy0) % 2 == 1 && r.F() < 0.95f - depth * 1.3f) v.C.Stamp(cx, cy, '─', ink);
+                    continue;
+                }
+                // The horizon, and a few strokes of ground growing closer towards the foot.
+                if (cy == horizon) { if (r.F() < 0.85f) v.C.Stamp(cx, cy, '─', ink); continue; }
+                float below = (cy - horizon) / (float)(iy1 - horizon), f = r.F();
+                if (f < 0.06f + 0.22f * below) v.C.Stamp(cx, cy, f < 0.04f ? ',' : f < 0.12f ? '-' : '.', ink);
+            }
         // The words: a heading in red-letter purple, the name, then lines of small print.
         Title(v, (int)SY(v, -0.80f), heading, 0.4f, Hue.Purple, 0.95f);
         Titulus(v, title, (int)SY(v, -0.64f), 40, 2, 2, 0.06f, Hue.Grey, 0);
@@ -247,7 +292,15 @@ public static partial class Frames
     }
 
     // ── Scorn: an image defaced ──
-    public static string Defaced(V v, Converter.Grit grit, SymDef figure, (float x, float y) head, string title)
+    //
+    // A panel on its gold ground, the image on it attacked as an image people hate is attacked. A figure
+    // has its face gouged out, and only its face: a ragged hollow cut back into the wood, as large as the
+    // head and no larger, scored across by the blade, the halo still punched in the gold round it. A sign
+    // with no face is struck through: two slashes across it from corner to corner, cut down to the white
+    // ground, a shadow along each. Both are scratched over, and the name under them is chiselled away but
+    // for a few letters. The gouge used to be a hollow the size of a chest wherever the sign was, and on
+    // a crown or a ship it read as a black blot laid over the picture.
+    public static string Defaced(V v, Converter.Grit grit, SymDef sign, (float x, float y, float r)? face, string title)
     {
         int w = v.W, h = v.H;
         grit.Dropout = 0; grit.Corrupt = 0;
@@ -255,49 +308,108 @@ public static partial class Frames
         Stage(v);
         float px0 = -0.74f, px1 = 0.74f, py0 = -0.66f, py1 = 0.70f;
         bool Panel(float sx, float sy) => MathF.Abs(sx) < px1 && sy < py1 && (sy > py0 || V.Len(sx, sy - py0) < px1);
+        const float at = 0.12f, size = 0.7f;
+        float unit = size * Sigils.Fit(sign) * v.H / 2;          // cells to one unit of the sign's square
+        float hx = -999, hy = -999, hr = 0;
+        if (face is { } f)
+        {
+            var (fsx, fsy) = SymAt(sign, 0, at, size, f.x, f.y);
+            hx = SX(v, fsx); hy = SY(v, fsy); hr = MathF.Max(2.4f, f.r * unit * 1.25f);
+        }
 
         byte wall = v.Mat("df-wall", MRamps.Dots, Edge.None, 1, bg: 0.6f);
         byte gild = v.Mat("df-gold", MRamps.Dots, Edge.Contour, 3, bg: 0.9f);
         byte frame = v.Mat("df-frame", MRamps.Solid, Edge.Contour, 4, bg: 0.9f);
-        var (hsx, hsy) = SymAt(figure, 0, 0.12f, 0.7f, head.x, head.y);
-        float hx = SX(v, hsx), hy = SY(v, hsy);
         v.C.Paint((float x, float y, ref Px p) =>
         {
             float sx = UX(v, x), sy = UY(v, y);
             if (!Panel(sx, sy)) { p.M = wall; p.L = 0.06f; p.Y = 0; p.P = 0.3f; return; }
             if (!Panel(sx * 1.08f, (sy - 0.02f) * 1.04f)) { p.M = frame; p.L = sx < 0 ? 0.55f : 0.32f; p.Y = 0.4f; p.P = 0; return; }
-            // The gold ground, dull with age, its halo tooled with a ring of punched dots.
-            float d = V.Len(x - hx, y - hy);
-            float punch = MathF.Abs(d - 5.6f) < 0.5f && ((int)(MathF.Atan2(y - hy, x - hx) * 9) & 1) == 0 ? 0.25f : 0;
-            p.M = gild; p.L = 0.42f + 0.08f * v.N.Fbm(x * 0.3f, y * 0.3f, 2) + punch + (d < 5.2f ? 0.12f : 0); p.Y = 0.5f; p.P = 0;
+            // The gold ground, dull with age; round a face, its halo tooled with a ring of punched dots.
+            float d = V.Len(x - hx, y - hy), ring = hr + 2.6f;
+            float punch = MathF.Abs(d - ring) < 0.5f && ((int)(MathF.Atan2(y - hy, x - hx) * 9) & 1) == 0 ? 0.25f : 0;
+            p.M = gild; p.L = 0.42f + 0.08f * v.N.Fbm(x * 0.3f, y * 0.3f, 2) + punch + (d < ring - 0.4f ? 0.12f : 0); p.Y = 0.5f; p.P = 0;
         });
         v.BeginMotif();
-        PutSym(v, figure, 0, 0.12f, 0.7f);
-        // Gouged out: the face and the breast cut back to the wood, ragged at the edge — a hollow in
-        // shadow under its upper lip, its lower lip catching the light, the chisel's strokes down it.
-        byte gouge = v.Mat("df-gouge", Ramps.Rock, Edge.Contour, 6, bg: 0.7f);
-        float Gouge(float x, float y) => V.Len((x - hx) / 1.3f, (y - hy - 4) / 1.8f) + 2.2f * (v.N.Fbm(x * 0.4f, y * 0.4f, 3) - 0.5f);
-        v.C.Paint((float x, float y, ref Px p) =>
+        PutSym(v, sign, 0, at, size);
+        var cells = Cells(v);
+        // Scratches over the image, where it stands: short strokes of a blade, down to the white ground.
+        for (int i = 0, tries = 0; i < 7 && tries < 200; tries++)
         {
-            float d = Gouge(x, y);
-            if (d > 7.5f) return;
-            float lip = Sat((d - 6.2f) / 1.3f), below = y > hy + 4 ? 1 : 0;
-            p.M = gouge; p.Y = 0.2f; p.P = 0.1f;
-            p.L = 0.06f + 0.05f * v.N.Fbm(x * 0.9f, y * 0.25f, 2) + lip * (below > 0 ? 0.55f : 0.02f);
-        }, hx - 14, hy - 12, hx + 14, hy + 20);
-        for (int cy = (int)hy - 9; cy <= (int)hy + 17; cy++)
-            for (int cx = (int)hx - 9; cx <= (int)hx + 9; cx++)
-                if (cx >= 0 && cy >= 0 && cx < w && cy < h && Gouge(cx + 0.5f, cy + 0.5f) < 5.8f && ((cx * 7 + cy * 3) % 5) == 0)
-                    v.C.Stamp(cx, cy, r.F() < 0.5f ? '¦' : '/', 0.22f, 0.3f, 0);
-        // Scratches through the gold, down to the white ground under it.
-        for (int i = 0; i < 9; i++)
-        {
-            float x0 = hx + r.R(-12, 12), y0 = hy + r.R(-6, 26), a = r.R(-1.2f, -0.3f) + (i % 2) * 1.6f, len = r.R(6, 16);
+            int sx0 = r.I(0, w), sy0 = r.I(0, h);
+            if (cells[sy0 * w + sx0].motif < 8) continue;
+            float a = r.R(-1.3f, -0.25f) + (i % 2) * 1.55f, len = r.R(4, 9);
             for (float t = 0; t < len; t += 0.7f)
             {
-                int cx = (int)(x0 + MathF.Cos(a) * t), cy = (int)(y0 + MathF.Sin(a) * t);
-                if (cx < 0 || cy < 0 || cx >= w || cy >= h || !Panel(UX(v, cx), UY(v, cy))) continue;
-                v.C.Stamp(cx, cy, MathF.Abs(MathF.Cos(a)) > 0.8f ? '-' : MathF.Cos(a) * MathF.Sin(a) > 0 ? '\\' : '/', 0.85f, 0, 0.35f);
+                int cx = (int)(sx0 + MathF.Cos(a) * t), cy = (int)(sy0 + MathF.Sin(a) * t);
+                if (cx < 0 || cy < 0 || cx >= w || cy >= h || cells[cy * w + cx].motif < 4) continue;
+                v.C.Stamp(cx, cy, Scratch(a), 0.85f, 0, 0.3f);
+            }
+            i++;
+        }
+        if (face != null)
+        {
+            // Scraped out: the face cut back to the white ground under the paint, ragged at the edge, in
+            // shadow under the upper lip of the cut, and scored over and over across it. Pale, so that it
+            // reads on a dark figure as on a light one: a dark hollow on a dark head was only a dark head.
+            byte gouge = v.Mat("df-gouge", Ramps.Plaster, Edge.Contour, 9, bg: 0.8f);
+            float Gouge(float x, float y) => V.Len(x - hx, (y - hy) / 1.1f) / hr + 0.45f * (v.N.Fbm(x * 0.5f, y * 0.5f, 3) - 0.5f);
+            v.C.Paint((float x, float y, ref Px p) =>
+            {
+                float d = Gouge(x, y);
+                if (d > 1) return;
+                float lip = Sat((d - 0.72f) / 0.28f);
+                p.M = gouge; p.Y = 0.12f; p.P = 0.05f;
+                p.L = 0.72f + 0.1f * v.N.Fbm(x * 0.9f, y * 0.25f, 2) - lip * (y < hy ? 0.55f : 0.15f);
+            }, hx - hr * 1.6f, hy - hr * 1.8f, hx + hr * 1.6f, hy + hr * 1.8f);
+            // The scraped ground itself, pale: the converter's plaster at that light came out a mid grey.
+            for (int cy = Math.Max(0, (int)(hy - hr * 1.3f)); cy <= Math.Min(h - 1, (int)(hy + hr * 1.3f)); cy++)
+                for (int cx = Math.Max(0, (int)(hx - hr * 1.3f)); cx <= Math.Min(w - 1, (int)(hx + hr * 1.3f)); cx++)
+                {
+                    float d = Gouge(cx + 0.5f, cy + 0.5f);
+                    if (d < 0.8f) v.C.Stamp(cx, cy, r.F() < 0.3f ? '▒' : '▓', 0.78f + 0.1f * r.F(), 0.1f, 0);
+                    else if (d < 1 && cy < hy) v.C.Stamp(cx, cy, '▓', 0.2f, 0.1f, 0.2f);   // the shadow under the cut's upper lip
+                }
+            // Scored across, again and again: dark strokes of the blade through the scraped face and
+            // out past its edge into the paint.
+            for (int i = 0; i < 6; i++)
+            {
+                float a = r.R(-0.7f, 0.7f) + (i % 2 == 0 ? 0.8f : -0.8f);
+                float ox = hx + r.R(-0.35f, 0.35f) * hr, oy = hy + r.R(-0.35f, 0.35f) * hr, reach = hr * r.R(0.9f, 1.3f);
+                for (float t = -reach; t <= reach; t += 0.6f)
+                {
+                    int cx = (int)(ox + MathF.Cos(a) * t), cy = (int)(oy + MathF.Sin(a) * t);
+                    if (cx < 0 || cy < 0 || cx >= w || cy >= h) continue;
+                    bool inside = Gouge(cx + 0.5f, cy + 0.5f) < 0.95f;
+                    v.C.Stamp(cx, cy, Scratch(a), inside ? 0.08f : 0.8f, 0, inside ? 0.2f : 0.35f);
+                }
+            }
+        }
+        else
+        {
+            // Struck through: two slashes from corner to corner of the sign, white where the blade cut
+            // the gold down to the ground, dark along the lower edge of each cut.
+            var (x0, y0, x1, y1) = sign.Extent;
+            float ix = (x1 - x0) * 0.08f, iy = (y1 - y0) * 0.08f;
+            foreach (var (ax, ay, bx, by) in new[] { (x0 + ix, y0 + iy, x1 - ix, y1 - iy), (x1 - ix, y0 + iy, x0 + ix, y1 - iy) })
+            {
+                var (sax, say) = SymAt(sign, 0, at, size, ax, ay);
+                var (sbx, sby) = SymAt(sign, 0, at, size, bx, by);
+                float cax = SX(v, sax), cay = SY(v, say), cbx = SX(v, sbx), cby = SY(v, sby);
+                float len = V.Len(cbx - cax, cby - cay), a = MathF.Atan2(cby - cay, cbx - cax);
+                char along = Scratch(a);
+                for (float t = 0; t <= len; t += 0.5f)
+                {
+                    float jx = cax + (cbx - cax) * t / len, jy = cay + (cby - cay) * t / len + 0.35f * MathF.Sin(t * 0.9f);
+                    int cx = (int)jx, cy = (int)jy;
+                    if (cx < 0 || cy < 1 || cx >= w || cy >= h - 1) continue;
+                    // A dark lip along both edges of the cut, so it shows on a bright sign as on the gold.
+                    v.C.Stamp(cx, cy - 1, '▄', 0.08f, 0, 0.3f);
+                    v.C.Stamp(cx, cy + 1, '▀', 0.08f, 0, 0.3f);
+                    v.C.Stamp(cx, cy, '█', 0.9f, 0, 0.12f);
+                    // The splinters at its edges, where the blade went in and came out.
+                    if ((t < 2 || t > len - 2) && r.F() < 0.5f) v.C.Stamp(cx + (r.F() < 0.5f ? -1 : 1), cy - 1, along, 0.85f, 0, 0.3f);
+                }
             }
         }
         // The name under it, chiselled off but for a few letters.
@@ -312,6 +424,15 @@ public static partial class Frames
             v.C.Stamp(start + i, row, kept ? c : '▓', kept ? 0.95f : 0.5f, kept ? 0.5f : 0, kept ? 0 : 0.6f);
         }
         return "defaced";
+    }
+
+    /// <summary>The glyph a scratch at angle <paramref name="a"/> (y down) is drawn with.</summary>
+    static char Scratch(float a)
+    {
+        float c = MathF.Cos(a), s = MathF.Sin(a);
+        if (MathF.Abs(c) > 2.2f * MathF.Abs(s)) return '-';
+        if (MathF.Abs(s) > 2.2f * MathF.Abs(c)) return '|';
+        return c * s > 0 ? '\\' : '/';
     }
 
     // ── The plain record: an embroidered chronicle ──

@@ -123,7 +123,18 @@ a medal, its legend round it and its sprue), `.Stone.cs` (Statuary: a figure on 
 columns; Marble: a figure half freed from its block; Relief: a frieze; Iconology's gallery, a wall of
 framed works). What each shows (a robed figure, a horseman, a ship) is chosen to read at 80x60 in
 that medium; the four figures `Draped`, `Rider`, `Laureate` and `Fallen` (`Symbols.Body.cs`) were
-added for them.
+added for them. The ink scroll's bird is no symbol: it is laid with the brush (`Curve`, `Ellipse`) as
+the branch is, its eye the paper left bare. A symbol's shading, read as ink cell by cell, came out a
+slab, and the perched bird drawn as a symbol for it read as a wedge.
+
+**Cut a silhouette in quarters of a cell** (`Quarters`, `QuartersAt` in `Frames.Works.cs`): each
+quarter of a cell is on where most of its sub-pixels are, and the cell takes the block glyph of its
+quarters (`▘ ▝ ▀ ▖ ▌ ▞ ▛ ▗ ▚ ▐ ▜ ▄ ▙ ▟ █`). A cell's mean rounds an outline to a slab; quarters keep
+it. A work that paints its paper or wall over the pixels after the motif (the scroll, the placard)
+must choose the glyphs **before** that paint, as it reads the motif's cells (`Cells`). Note too that a
+block glyph is drawn as wide as the font's advance and no wider, in the game as in `sheet.py`: a solid
+run of `█` is a row of bars with the ground between them, never a slab, and a silhouette is read by
+its outline.
 
 **An iconography** (`Iconography.cs`, `IconographyArt`): one mind per subject of history and image
 (`IconographyModusMentis`, made at run time, outside the registry), so no line of the table. It is
@@ -133,9 +144,9 @@ of the image it was learnt from chooses the treatment:
 | stance | treatment |
 |---|---|
 | praise | a triumphal arch: the name on its attic between fleurons, the sign seen through the arch in a glory, a laureate medallion each side |
-| blame | a placard nailed to boards: a heading crying it out (one of four, by hash), the name, a crude woodcut of the sign among purple flames, small print |
+| blame | a placard nailed to boards: a heading crying it out (one of four, by hash), the name, a block print in a printed rule — the sign solid black in quarter cells, its lights cut away to the paper, two purple flames at its feet told apart from it by what they painted over, a ruled sky thinning to the horizon, a few strokes of ground — and small print. It hatched sign, ground and flames alike once, and the sign was lost in them |
 | grief | a memorial tablet: pediment and hourglass, the sign in a roundel, mourning drapes, "HERE IS REMEMBERED" and the name, a skull on the corbel |
-| scorn | a gilt panel with the sign gouged out at its face (`FaceOf`) and scratched, the name chiselled away but for a few letters |
+| scorn | a gilt panel, the name under it chiselled away but for a few letters, the sign scratched over. A figure (`FaceOf`: Draped, Figure, Rider, Laureate, Fallen, each with its face's place and radius) has its face scraped out, and only its face: pale gesso as large as the head, scored dark across, the halo punched round it. Any other sign is struck through by two slashes from corner to corner of its extent, white with a dark lip each side. The gouge was once a dark hollow the size of a chest wherever the sign was, and on a crown or a ship it read as a blot |
 | neutral | an embroidered strip: three of the subject's signs side by side, trees between, "HERE IS" and the name stitched over them |
 
 The sign is the subject kind's chief one (`SignsOf`: a horseman for a battle, a crown for a

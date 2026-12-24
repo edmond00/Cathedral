@@ -26,7 +26,7 @@ public static partial class Minds
         Work("tapestry_lore", "Tapestry Lore", Hue.Gold, Hue.Purple,
             (v, g) => Frames.Tapestry(v, g, S(Sym.Rider), S(Sym.Hound))),
         Work("ink_lore", "Ink Lore", Hue.Grey, Hue.Purple,
-            (v, g) => Frames.InkWash(v, g, S(Sym.Bird))),
+            (v, g) => Frames.InkWash(v, g)),
         Work("stained_glass_lore", "Stained Glass Lore", Hue.Purple, Hue.Gold,
             (v, g) => Frames.Glass(v, g, S(Sym.Draped), DrapedHead)),
         Work("bronze_lore", "Bronze Lore", Hue.Gold, Hue.Purple,

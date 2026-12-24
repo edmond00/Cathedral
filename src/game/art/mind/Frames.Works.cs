@@ -63,6 +63,31 @@ public static partial class Frames
         return gx * gy > 0 ? '/' : '\\';
     }
 
+    /// <summary>The block glyph whose quarters are lit where the cell's sub-pixels pass the test: each
+    /// quarter of the cell is on when at least <paramref name="min"/> of its four sub-pixels do. A blank
+    /// for none, a full block for all; a silhouette cut in these keeps its outline where a cell's mean
+    /// would round it to a slab.</summary>
+    static char Quarters(V v, int cx, int cy, Func<Px, bool> on, int min = 2)
+        => QuartersAt(v, cx, cy, i => on(v.C.Px[i]), min);
+
+    /// <summary><see cref="Quarters"/> by the index of each sub-pixel, for a test on something kept beside the canvas.</summary>
+    static char QuartersAt(V v, int cx, int cy, Func<int, bool> on, int min = 2)
+    {
+        int bits = 0;
+        for (int q = 0; q < 4; q++)
+        {
+            int qx = (q & 1) * 2, qy = (q >> 1) * 2, n = 0;
+            for (int j = 0; j < 2; j++)
+                for (int i = 0; i < 2; i++)
+                    if (on((cy * Canvas.S + qy + j) * v.C.PW + cx * Canvas.S + qx + i)) n++;
+            if (n >= min) bits |= 1 << q;
+        }
+        return QuarterGlyphs[bits];
+    }
+
+    // Upper left 1, upper right 2, lower left 4, lower right 8.
+    static readonly char[] QuarterGlyphs = { ' ', '▘', '▝', '▀', '▖', '▌', '▞', '▛', '▗', '▚', '▐', '▜', '▄', '▙', '▟', '█' };
+
     /// <summary>Every cell's mean (<see cref="Cell"/>), read once.</summary>
     static (float L, float Y, float P, byte M, int motif)[] Cells(V v)
     {
