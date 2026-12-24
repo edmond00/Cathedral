@@ -129,6 +129,29 @@ if (args.Length > 0 && args[0] == "iconography")
     return;
 }
 
+if (args.Length > 0 && args[0] == "proposals")
+{
+    // dotnet run -c Release -- proposals <out.json> [key regex]
+    // The trial frames for the minds of art and history (Proposals.cs), nothing of them in the game.
+    string pOut = args[1];
+    var pFilter = args.Length > 2 ? new System.Text.RegularExpressions.Regex(args[2]) : null;
+    var pJson = new StringBuilder("[");
+    bool pFirst = true;
+    foreach (var pr in Proposals.All.Where(pr => pFilter == null || pFilter.IsMatch(pr.Key)))
+    {
+        var sw = Stopwatch.StartNew();
+        var art = Frames.DrawProposal(pr, 80, 60);
+        double ms = sw.Elapsed.TotalMilliseconds;
+        if (!pFirst) pJson.Append(',');
+        pFirst = false;
+        pJson.Append(Emit(pr.Caption, pr.Id, pr.Key, "", "", "", ms, art));
+    }
+    pJson.Append(']');
+    File.WriteAllText(pOut, pJson.ToString());
+    Console.WriteLine($"wrote {pOut}");
+    return;
+}
+
 if (args.Length > 0 && args[0] == "extents")
 {
     // dotnet run -c Release -- extents — each symbol's measured box in its -1..1, the narrowest first.
