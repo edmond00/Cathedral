@@ -113,7 +113,11 @@ for path in glob.glob(os.path.join(root, "src/game/narrative/modimentis/*.cs")):
             if re.search(r"\boverride\s+ModusMentis\s+Likeness\b", body):
                 versions.add(mid.group(1))
 
-bespoke = set(re.findall(r'Id = "([a-z_]+)"', open(os.path.join(root, "src/game/art/mind/Bespoke.cs"), encoding="utf-8").read()))
+# The minds with a picture of their own: drawn by hand (Bespoke.cs, `Id = "…"`) or as a work of their
+# medium (Works.cs, `Work("…", …)`). Neither has a line here.
+mind_dir = os.path.join(root, "src/game/art/mind")
+bespoke = set(re.findall(r'Id = "([a-z_]+)"', open(os.path.join(mind_dir, "Bespoke.cs"), encoding="utf-8").read()))
+bespoke |= set(re.findall(r'\bWork\("([a-z_]+)"', open(os.path.join(mind_dir, "Works.cs"), encoding="utf-8").read()))
 syms = set(re.findall(r"\b([A-Z]\w+)\b", open(os.path.join(root, "src/game/art/mind/Sym.cs"), encoding="utf-8").read().split("{", 1)[1]))
 # What kind of thing each symbol is (Symbols.*.cs): only two long things may be crossed.
 kinds = {}
@@ -137,7 +141,7 @@ for n, line in enumerate(open(os.path.join(here, "sigils.tsv"), encoding="utf-8"
         problems.append(f"sigils.tsv:{n}: {mid} is no modus mentis")
         continue
     if mid in bespoke:
-        problems.append(f"sigils.tsv:{n}: {mid} has a picture of its own (Bespoke.cs)")
+        problems.append(f"sigils.tsv:{n}: {mid} has a picture of its own (Bespoke.cs or Works.cs)")
     if mid in versions:
         problems.append(f"sigils.tsv:{n}: {mid} is a version of another mind and wears its picture (ModusMentis.Likeness)")
         continue

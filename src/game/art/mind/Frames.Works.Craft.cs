@@ -3,7 +3,7 @@ using Cathedral.Game.AreaArt;
 
 namespace Cathedral.Game.MindArt;
 
-// ── The art minds, continued: cloth, ink, glass, bronze ──
+// ── The works of the art minds: tapestry, ink, stained glass, bronze (see Frames.Works.cs) ──
 
 public static partial class Frames
 {

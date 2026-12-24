@@ -3,12 +3,10 @@ using Cathedral.Game.AreaArt;
 
 namespace Cathedral.Game.MindArt;
 
-// ── The art minds: each a work in its own medium ──
+// ── The works of the art minds: print, mosaic, fresco, painting (see Frames.Works.cs) ──
 
 public static partial class Frames
 {
-    static float Sat(float x) => Math.Clamp(x, 0, 1);
-
     // ── Print: a woodcut pulled on paper ──
     //
     // The one picture of the game that is dark on light: a sheet of paper, the plate's sunken edge, the

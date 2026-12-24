@@ -17,7 +17,8 @@ namespace Cathedral.Game.AreaArt;
 /// (<see cref="Minds.Fallback"/>), and a picture that throws shows the text box with no picture and
 /// logs <c>[mind-art]</c>: nothing else would notice either. So this fails (✗):</para>
 /// <list type="bullet">
-/// <item>a modus mentis with neither a drawing (<c>Bespoke.cs</c>) nor a sigil (<c>Table.cs</c>);</item>
+/// <item>a modus mentis with neither a drawing (<c>Bespoke.cs</c>, or a work of its medium in
+/// <c>Works.cs</c>) nor a sigil (<c>Table.cs</c>);</item>
 /// <item>a drawing or a sigil for an id no modus mentis has (a mind renamed or removed);</item>
 /// <item>a sigil naming a symbol nothing draws, two sigils of the same two symbols, or two minds
 /// drawn the same;</item>
@@ -28,6 +29,9 @@ namespace Cathedral.Game.AreaArt;
 /// registered mind of the same name, or that has a drawing or a sigil of its own, which would never be
 /// drawn.</item>
 /// </list>
+/// <para>It also draws an iconography of every kind of subject under every stance, with a short name and
+/// a long one, and fails one that throws, is almost blank, has a cell of a fourth hue or differs drawn
+/// twice: those minds are made at run time and are in no registry.</para>
 /// <para>And notes the symbols no mind uses, how many minds each frame holds, and the slowest draws.</para>
 /// </summary>
 public static class MindArtAudit
@@ -47,6 +51,8 @@ public static class MindArtAudit
             .Append(new Cathedral.Game.Narrative.ModiMentis.ChildhoodMemoryModusMentis(""))
             .OrderBy(m => m.ModusMentisId).ToList();
         var bespoke = Minds.All.Select(m => m.Id).ToHashSet();
+        var works = Minds.Works.Select(m => m.Id).ToHashSet();
+        bespoke.UnionWith(works);
 
         // A later version of a mind wears that mind's picture (ModusMentis.Likeness): the childhood
         // reminescence once the childhood is over. It is drawn as its likeness, so its likeness must be
@@ -77,13 +83,15 @@ public static class MindArtAudit
             if (Minds.Known(m.ModusMentisId)) known++;
             else Fail($"{m.ModusMentisId}: no drawing and no sigil (add a line to tools/mind_art/sigils.tsv, then run draft_table.py)");
         }
-        sb.AppendLine($"modi mentis: {minds.Count}, drawn by hand: {bespoke.Count(ids.Contains)}, by sigil: {MindTable.All.Keys.Count(ids.Contains)}, with neither: {minds.Count - known}");
+        sb.AppendLine($"modi mentis: {minds.Count}, drawn by hand: {bespoke.Count(id => ids.Contains(id) && !works.Contains(id))}, as a work of their medium: {works.Count(ids.Contains)}, by sigil: {MindTable.All.Keys.Count(ids.Contains)}, with neither: {minds.Count - known}");
         foreach (var id in bespoke.Where(id => !ids.Contains(id)).OrderBy(i => i))
-            Fail($"{id}: drawn by hand (Bespoke.cs), but no modus mentis has that id");
+            Fail($"{id}: drawn by hand or as a work (Bespoke.cs, Works.cs), but no modus mentis has that id");
+        foreach (var id in Minds.All.Select(m => m.Id).Where(works.Contains).OrderBy(i => i))
+            Fail($"{id}: both drawn by hand (Bespoke.cs) and as a work (Works.cs)");
         foreach (var id in MindTable.All.Keys.Where(id => !ids.Contains(id)).OrderBy(i => i))
             Fail($"{id}: a sigil in Table.cs, but no modus mentis has that id");
         foreach (var id in MindTable.All.Keys.Where(bespoke.Contains).OrderBy(i => i))
-            Fail($"{id}: both drawn by hand and given a sigil; the sigil is never used");
+            Fail($"{id}: both drawn by hand (or as a work) and given a sigil; the sigil is never used");
 
         // The sigils: every symbol drawn, two crossed only if both are long things, no two minds of the
         // same symbol (or the same crossed pair, either way round) in the same frame.
@@ -163,6 +171,39 @@ public static class MindArtAudit
             Fail($"{string.Join(" and ", same.Select(r => r.id))}: drawn the same");
 
         sb.AppendLine($"pictures drawn: {results.Count(r => r.fault == null)} at {w}x{h}, twice each");
+
+        // The iconographies: one mind per subject of history, made at run time and so in no registry. Every
+        // kind of subject under every stance, each twice, once with a short name and once with one long
+        // enough to be broken over two lines and cut: a history piece writes the name on itself.
+        var icons = new List<(string id, string title, IconSubject kind, IconStance stance)>();
+        foreach (var kind in Enum.GetValues<IconSubject>())
+            foreach (var stance in Enum.GetValues<IconStance>())
+                for (int i = 0; i < 2; i++)
+                    icons.Add(($"iconography:audit.{kind}.{stance}#{i}",
+                        i == 0 ? $"the {kind} of Vell" : $"the {kind} of Aldric Warrenby and Ethelwyn Marrowgate, Lords of the Seven Marches of the North",
+                        kind, stance));
+        var iconFaults = new string?[icons.Count];
+        System.Threading.Tasks.Parallel.For(0, icons.Count, i =>
+        {
+            var (id, title, kind, stance) = icons[i];
+            try
+            {
+                var recipe = IconographyArt.Recipe(id, $"Iconography of {title}", kind, stance);
+                var a = Frames.Draw(recipe, recipe.Frame, w, h, out _);
+                var b = Frames.Draw(recipe, recipe.Frame, w, h, out _);
+                if (a.W != w || a.H != h) iconFaults[i] = $"drew {a.W}x{a.H}, not {w}x{h}";
+                else if (new string(a.G) != new string(b.G) || !a.Fg.SequenceEqual(b.Fg)) iconFaults[i] = "drawn twice, it differs";
+                else if (a.G.Count(ch => ch != ' ' && ch != '\0') < a.G.Length / 10) iconFaults[i] = "almost blank";
+                else
+                    for (int k = 0; k < a.G.Length && iconFaults[i] == null; k++)
+                        if ((AreaArtAudit.StrayHue(a.Fg[k]) ?? (a.Bg != null ? AreaArtAudit.StrayHue(a.Bg[k]) : null)) is { } stray)
+                            iconFaults[i] = $"cell {k % a.W},{k / a.W} '{a.G[k]}' is {stray}";
+            }
+            catch (Exception e) { iconFaults[i] = $"threw {e.GetType().Name}: {e.Message}"; }
+        });
+        for (int i = 0; i < icons.Count; i++)
+            if (iconFaults[i] != null) Fail($"iconography of a {icons[i].kind} ({icons[i].stance}, {(i % 2 == 0 ? "short" : "long")} name): {iconFaults[i]}");
+        sb.AppendLine($"iconographies drawn: {iconFaults.Count(f => f == null)} of {icons.Count} (every kind of subject under every stance, a short name and a long one), twice each");
         sb.AppendLine("frames: " + string.Join(", ", results.GroupBy(r => r.frame).OrderByDescending(g => g.Count())
             .Select(g => $"{g.Key} {g.Count()}")));
         sb.AppendLine($"mean {results.Average(r => r.ms):0.0} ms; slowest:");

@@ -11,7 +11,7 @@ public enum Sym
 
     // The body and its figures (Symbols.Body.cs)
     Eye, Ear, Nose, Lips, Hand, Fist, Praying, Footprint, Heart, Skull, Bone, Tooth, Mask,
-    Figure, Kneeler, Runner, Leaper, Crowd, Pair, Swimmer, Babe,
+    Figure, Kneeler, Runner, Leaper, Crowd, Pair, Swimmer, Babe, Draped, Rider, Laureate, Fallen,
 
     // What grows and what falls from the sky (Symbols.Nature.cs)
     Tree, Leaf, Flower, Herb, Mushroom, Wheat, Grapes, Apple, Acorn, Sprout, Reed, Thorn, Thorns,

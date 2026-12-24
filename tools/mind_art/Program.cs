@@ -115,7 +115,7 @@ if (args.Length > 0 && args[0] == "iconography")
     for (int i = 0; i < n; i++)
     {
         string id = $"iconography:w.e{(int)k * 31 + i * 7 + (int)st}#{i}";
-        var m = IconographyArt.Recipe(id, $"{k} {st}", k, st);
+        var m = IconographyArt.Recipe(id, $"{k} {st}", k, st, title: SampleTitle(k, i));
         var sw = Stopwatch.StartNew();
         var art = Frames.Draw(m, m.Frame, 80, 60, out string lookName);
         double ms = sw.Elapsed.TotalMilliseconds;
@@ -126,29 +126,6 @@ if (args.Length > 0 && args[0] == "iconography")
     iJson.Append(']');
     File.WriteAllText(iOut, iJson.ToString());
     Console.WriteLine($"wrote {iOut}");
-    return;
-}
-
-if (args.Length > 0 && args[0] == "proposals")
-{
-    // dotnet run -c Release -- proposals <out.json> [key regex]
-    // The trial frames for the minds of art and history (Proposals.cs), nothing of them in the game.
-    string pOut = args[1];
-    var pFilter = args.Length > 2 ? new System.Text.RegularExpressions.Regex(args[2]) : null;
-    var pJson = new StringBuilder("[");
-    bool pFirst = true;
-    foreach (var pr in Proposals.All.Where(pr => pFilter == null || pFilter.IsMatch(pr.Key)))
-    {
-        var sw = Stopwatch.StartNew();
-        var art = Frames.DrawProposal(pr, 80, 60);
-        double ms = sw.Elapsed.TotalMilliseconds;
-        if (!pFirst) pJson.Append(',');
-        pFirst = false;
-        pJson.Append(Emit(pr.Caption, pr.Id, pr.Key, "", "", "", ms, art));
-    }
-    pJson.Append(']');
-    File.WriteAllText(pOut, pJson.ToString());
-    Console.WriteLine($"wrote {pOut}");
     return;
 }
 
@@ -211,7 +188,7 @@ if (args.Length > 0 && args[0] == "table")
     var info = new Dictionary<string, string[]>();
     if (args.Length > 4)
         foreach (var line in File.ReadAllLines(args[4])) { var f = line.Split('\t'); info[f[0]] = f; }
-    var all = Minds.All.Select(m => m.Id).Concat(MindTable.All.Keys).Distinct().OrderBy(x => x).Where(x => tFilter.IsMatch(x)).ToList();
+    var all = Minds.All.Concat(Minds.Works).Select(m => m.Id).Concat(MindTable.All.Keys).Distinct().OrderBy(x => x).Where(x => tFilter.IsMatch(x)).ToList();
     // MIND_LOOK=folio:2 draws every mind of that frame in that look instead of its own: a trial of a
     // look no mind is given yet, on the minds that would take it.
     var forced = (Environment.GetEnvironmentVariable("MIND_LOOK") ?? "").Split(':');
@@ -270,6 +247,20 @@ foreach (var (f, look) in frames)
 json.Append(']');
 File.WriteAllText(outPath, json.ToString());
 Console.WriteLine($"wrote {outPath}");
+
+// A made-up subject's name for the iconography mode, the length the world's history gives them: short,
+// long, and long enough to be broken over two lines and cut.
+static string SampleTitle(IconSubject k, int i) => k switch
+{
+    IconSubject.Battle   => i % 2 == 0 ? "the Battle of Hollowmere" : "the Battle of the Ford of Saint Wendreda's Mill",
+    IconSubject.Death    => i % 2 == 0 ? "the Death of Isolde" : "the Death of Aldric Warrenby, Lord of the Seven Marches",
+    IconSubject.Crowning => "the Crowning of Aedric",
+    IconSubject.Wedding  => "the Wedding of Cynewulph Fairbourne and Ethelwyn Marrowgate",
+    IconSubject.Person   => i % 2 == 0 ? "Odo the Usurper" : "Brother Anselm",
+    IconSubject.Faith    => "the Proscription of the Beivgreiv Discipline",
+    IconSubject.Voyage   => "the Coming of the Ship to Belune",
+    _                    => $"the {k} of Vell",
+};
 
 static string Emit(string name, string id, string frameKey, string look, string caption, string sample, double ms, Art art)
 {

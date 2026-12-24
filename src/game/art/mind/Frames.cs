@@ -39,6 +39,13 @@ public sealed class MindRecipe
     public float Lie = 0.96f;
     /// <summary>Whether the motif is a long thing (a blade, a key, a quill), to be laid down where it rests.</summary>
     public bool Long;
+    /// <summary>
+    /// The whole picture, where the mind is a work rather than a field and a motif in a frame: an art
+    /// mind's work in its medium (<see cref="Minds.Works"/>), an iconography's history piece
+    /// (<see cref="IconographyArt"/>). It draws everything, takes the grit to change, and returns the
+    /// name of its look. Its frame is <see cref="Frame.Work"/>.
+    /// </summary>
+    public Func<V, Converter.Grit, string> Work;
 }
 
 /// <summary>The frames: where the motif stands, what holds the field, what lies round it.</summary>
@@ -52,6 +59,9 @@ public static partial class Frames
     public static Art Draw(MindRecipe m, Frame f, int w, int h, out string lookName, int look = -1)
     {
         lookName = "";
+        // A work draws all of itself, in whatever frame it is asked for: it is not set in one.
+        if (m.Work != null) return DrawWork(m, w, h, out lookName);
+        if (f == Frame.Work) f = Frame.Emblem;
         if (look < 0 && f == m.Frame) look = m.Look;
         var c = new Canvas(w, h, Minds.Hash(m.Id));   // one mind, one picture: a fixed asset
         var v = new V(c, f) { Main = m.Main, Accent = m.Accent };

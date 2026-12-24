@@ -1633,7 +1633,11 @@ height with a progress bar.
 
 - **A fixed asset, not a generator.** A mind is drawn from its id (`Minds.Hash`), never from the run's
   seed: the same picture in every run, like the sky. Sixteen minds are drawn by hand
-  (`art/mind/Bespoke.cs`); the rest are sigils (`art/mind/Table.cs`) — one symbol in a frame, a
+  (`art/mind/Bespoke.cs`); the twelve minds of an art, Iconology among them, are each drawn as a
+  work of their medium (`art/mind/Works.cs`: a woodcut, a mosaic, a medal…), and every iconography
+  as a history piece with its subject's name written on it, its treatment the image's stance (an
+  arch, a placard, an epitaph, a defaced panel, an embroidered strip; `art/mind/Frames.History.cs`);
+  the rest are sigils (`art/mind/Table.cs`) — one symbol in a frame, a
   concrete one (chains, open hands, a door, an anvil…) where the symbol alone would not say the
   mind, never two symbols side by side; two long implements crossed are the one pairing kept (a
   sword over a hammer for swordsmithing) — generated from `tools/mind_art/sigils.tsv` by

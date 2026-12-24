@@ -134,7 +134,8 @@ public sealed class IconographyModusMentis : ModusMentis, IHasOwnAspects
     public Depiction? Depiction => Ready ? _depiction : null;
     public SubjectKind Kind => Ready && _subject != null ? Iconography.KindOf(_subject) : SubjectKind.Calamity;
 
-    private string Title => Ready && _subject != null ? Iconography.TitleOf(_subject) : "something long ago";
+    /// <summary>The subject's name ("the Battle of Hollowmere"): what the mind is named for, and what its picture has written on it.</summary>
+    public string Title => Ready && _subject != null ? Iconography.TitleOf(_subject) : "something long ago";
 
     private string Scene => Ready && _depiction != null ? _depiction.Scene : "an image whose subject is lost";
 

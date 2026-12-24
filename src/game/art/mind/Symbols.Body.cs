@@ -276,5 +276,83 @@ public static partial class Symbols
             p.Fill(Role.Flesh, C(-0.14f, -0.4f, 0.05f) | C(0.14f, -0.4f, 0.05f), 0.92f);
         });
 
+        // The figures of a history piece: somebody doing something, for the works and the iconographies
+        // (Frames.Works*.cs, Frames.History.cs) more than for a sigil.
+
+        // A robed figure standing in contrapposto, one hand raised: a saint, a ruler, a statue.
+        Def(Sym.Draped, SymKind.Plain, p =>
+        {
+            var robe = P(-0.19f, -0.55f, 0.21f, -0.55f, 0.29f, -0.18f, 0.31f, 0.38f, 0.42f, 0.93f, -0.40f, 0.93f, -0.33f, 0.40f, -0.27f, -0.18f);
+            var sleeveR = Pa(0.13f, 0.16f, -0.49f, 0.36f, -0.36f, 0.40f, -0.64f);
+            var sleeveL = Pa(0.13f, -0.17f, -0.48f, -0.32f, -0.12f, -0.14f, 0.10f);
+            p.Fill(Role.Cloth, robe | sleeveR | sleeveL);
+            // The mantle across the body, from the left shoulder to the right hip, a shade darker.
+            p.Fill(Role.Cloth, P(-0.21f, -0.52f, -0.04f, -0.53f, 0.31f, 0.24f, 0.31f, 0.44f, 0.12f, 0.36f), 0.42f);
+            // The folds of the skirt.
+            p.Fill(Role.Ink, Q(-0.16f, 0.36f, -0.20f, 0.66f, -0.24f, 0.91f, 0.035f, 0.05f) | Q(0.04f, 0.42f, 0.06f, 0.70f, 0.02f, 0.91f, 0.035f, 0.05f)
+                           | Q(0.22f, 0.46f, 0.26f, 0.70f, 0.30f, 0.91f, 0.035f, 0.05f));
+            p.Fill(Role.Flesh, C(0.02f, -0.73f, 0.135f) | B(0.02f, -0.58f, 0.055f, 0.05f) | C(0.41f, -0.70f, 0.065f) | C(-0.12f, 0.12f, 0.06f));
+        });
+
+        // A rider on a prancing horse, seen from the side, an arm raised: a victor, a founder, a statue in a square.
+        Def(Sym.Rider, SymKind.Plain, p =>
+        {
+            var horse = E(-0.05f, 0.08f, 0.44f, 0.21f) | E(-0.38f, 0.08f, 0.17f, 0.21f) | E(0.27f, 0.03f, 0.17f, 0.21f)
+                      | T(0.30f, -0.04f, 0.52f, -0.42f, 0.30f, 0.18f)
+                      | T(0.50f, -0.47f, 0.80f, -0.25f, 0.20f, 0.12f)
+                      | T(0.49f, -0.53f, 0.45f, -0.68f, 0.08f, 0.02f)
+                      | Pa(0.10f, 0.22f, 0.20f, 0.42f, 0.36f, 0.60f, 0.24f)
+                      | Pa(0.10f, 0.32f, 0.22f, 0.34f, 0.54f, 0.32f, 0.88f)
+                      | Pa(0.11f, -0.40f, 0.22f, -0.46f, 0.54f, -0.48f, 0.88f)
+                      | Pa(0.11f, -0.26f, 0.24f, -0.20f, 0.56f, -0.26f, 0.88f)
+                      | Q(-0.53f, -0.02f, -0.80f, 0.14f, -0.70f, 0.56f, 0.12f, 0.05f);
+            p.Fill(Role.Body, horse);
+            p.Fill(Role.Body, T(0.36f, -0.20f, 0.50f, -0.50f, 0.08f, 0.05f), 0.4f);          // the mane
+            p.Fill(Role.Cloth, P(-0.02f, -0.44f, -0.42f, -0.32f, -0.52f, 0.0f, -0.08f, -0.10f), 0.5f);   // the cloak behind
+            var rider = T(-0.02f, -0.06f, 0.02f, -0.48f, 0.24f, 0.19f) | C(0.03f, -0.60f, 0.11f)
+                      | Pa(0.10f, 0.0f, -0.06f, 0.16f, 0.14f, 0.10f, 0.40f)
+                      | Pa(0.085f, 0.06f, -0.42f, 0.24f, -0.58f, 0.30f, -0.80f);
+            p.Fill(Role.Body, rider, 0.82f);
+            p.Fill(Role.Metal, L(0.30f, -0.80f, 0.37f, -1.0f, 0.05f));
+            p.Fill(Role.Ink, C(0.66f, -0.38f, 0.025f));
+        });
+
+        // A bust in profile under a wreath, as on a coin or a medal: an emperor, a founder.
+        Def(Sym.Laureate, SymKind.Plain, p =>
+        {
+            var head = E(-0.05f, -0.14f, 0.36f, 0.42f)
+                     | P(0.10f, -0.53f, 0.27f, -0.38f, 0.32f, -0.22f, 0.33f, -0.12f, 0.47f, 0.03f, 0.34f, 0.08f, 0.36f, 0.14f,
+                         0.32f, 0.17f, 0.35f, 0.22f, 0.30f, 0.33f, 0.12f, 0.40f, -0.05f, 0.36f, -0.05f, -0.2f)
+                     | P(-0.20f, 0.18f, 0.16f, 0.30f, 0.14f, 0.60f, -0.28f, 0.60f);
+            p.Fill(Role.Body, head);
+            p.Fill(Role.Ink, L(0.22f, -0.12f, 0.29f, -0.11f, 0.03f) | L(0.20f, -0.20f, 0.31f, -0.19f, 0.03f) | L(0.30f, 0.17f, 0.35f, 0.17f, 0.025f));
+            p.Fill(Role.Cloth, P(-0.52f, 0.86f, -0.30f, 0.52f, 0.22f, 0.52f, 0.44f, 0.86f));      // the cloak at the shoulder
+            p.Fill(Role.Ink, Q(-0.20f, 0.56f, -0.10f, 0.70f, -0.22f, 0.84f, 0.025f, 0.02f) | Q(0.06f, 0.56f, 0.14f, 0.70f, 0.08f, 0.84f, 0.025f, 0.02f));
+            Sd leaves = default;
+            for (int i = 0; i < 10; i++)
+            {
+                float a = 2.85f + i * 0.27f, cx = -0.05f + MathF.Cos(a) * 0.37f, cy = -0.14f + MathF.Sin(a) * 0.43f;
+                var leaf = E(0, 0, 0.11f, 0.045f).Turn(a + 1.9f).At(cx, cy);
+                leaves = i == 0 ? leaf : leaves | leaf;
+            }
+            p.Fill(Role.Leaf, leaves, 0.8f);
+            p.Fill(Role.Cloth, Q(-0.40f, 0.02f, -0.58f, 0.20f, -0.50f, 0.42f, 0.06f, 0.03f) | Q(-0.38f, 0.07f, -0.46f, 0.30f, -0.34f, 0.46f, 0.05f, 0.03f));
+        });
+
+        // A figure fallen on its back, a knee up, an arm flung out, sword and shield dropped: the dead of a battle.
+        Def(Sym.Fallen, SymKind.Plain, p =>
+        {
+            p.Fill(Role.Wood, E(0.60f, -0.12f, 0.24f, 0.24f), 0.5f);
+            p.Fill(Role.Metal, C(0.60f, -0.12f, 0.07f));
+            var body = C(-0.74f, 0.36f, 0.15f)
+                     | T(-0.60f, 0.40f, -0.05f, 0.44f, 0.31f, 0.26f)
+                     | Pa(0.13f, -0.05f, 0.40f, 0.30f, 0.06f, 0.62f, 0.46f)
+                     | Pa(0.13f, -0.05f, 0.50f, 0.40f, 0.56f, 0.86f, 0.58f)
+                     | Pa(0.10f, -0.50f, 0.30f, -0.58f, -0.02f, -0.44f, -0.24f)
+                     | Pa(0.10f, -0.40f, 0.48f, -0.10f, 0.64f);
+            p.Fill(Role.Body, body);
+            p.Fill(Role.Metal, L(-0.34f, -0.42f, 0.36f, -0.24f, 0.06f) | L(-0.22f, -0.52f, -0.26f, -0.30f, 0.05f));
+        });
+
     }
 }

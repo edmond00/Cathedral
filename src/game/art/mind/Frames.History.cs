@@ -3,11 +3,13 @@ using Cathedral.Game.AreaArt;
 
 namespace Cathedral.Game.MindArt;
 
-// ── The iconography minds: a history piece, its treatment the stance of the image ──
+// ── The iconographies: a history piece, its treatment the stance of the image (see Iconography.cs) ──
 //
 // Each carries a titulus — the subject's name, as the mind is named — and treats the subject as an
 // image of that stance would: praise raises an arch to it, blame nails it up on a placard, grief sets
 // it in a tablet on a church wall, scorn scratches it out, the plain record embroiders it on a strip.
+// A name is the world's and of any length: it is written by Titulus, broken over lines and cut to the
+// box it is written in (Frames.Works.cs).
 
 public static partial class Frames
 {
@@ -74,9 +76,9 @@ public static partial class Frames
         v.Halo(1.2f, 0.7f);
         // The words on the attic, wreaths either side.
         int row = (int)SY(v, -0.74f);
-        Title(v, row, title, 0.95f, Hue.Gold, 0.95f);
-        v.C.Stamp(w / 2 - title.Length / 2 - 3, row, '❦', 0.9f, 0.9f, 0);
-        v.C.Stamp(w / 2 + (title.Length + 1) / 2 + 2, row, '❦', 0.9f, 0.9f, 0);
+        Titulus(v, title, row, 46, 2, 2, 0.95f, Hue.Gold, 0.95f);
+        v.C.Stamp((int)SX(v, -0.88f), row, '❦', 0.9f, 0.9f, 0);
+        v.C.Stamp((int)SX(v, 0.88f), row, '❦', 0.9f, 0.9f, 0);
         return "triumphal arch";
     }
 
@@ -150,7 +152,7 @@ public static partial class Frames
                 }
         // The words: a heading in red-letter purple, the name, then lines of small print.
         Title(v, (int)SY(v, -0.80f), heading, 0.4f, Hue.Purple, 0.95f);
-        Title(v, (int)SY(v, -0.66f), title, 0.06f, Hue.Grey, 0);
+        Titulus(v, title, (int)SY(v, -0.64f), 40, 2, 2, 0.06f, Hue.Grey, 0);
         var rr = v.C.Sub("bs-print");
         for (float ly = 0.50f; ly < 0.86f; ly += 0.07f)
         {
@@ -234,7 +236,7 @@ public static partial class Frames
         PutSym(v, skull, 0, 0.72f, 0.1f);
         // The words, cut in.
         Title(v, (int)SY(v, 0.22f), "HERE IS REMEMBERED", 0.9f, Hue.Grey, 0);
-        Title(v, (int)SY(v, 0.33f), title, 0.95f, Hue.Purple, 0.5f);
+        Titulus(v, title, (int)SY(v, 0.33f), 32, 2, 2, 0.95f, Hue.Purple, 0.5f);
         var rr2 = v.C.Sub("ep-words");
         for (float ly = 0.44f; ly < 0.56f; ly += 0.06f)
         {
@@ -271,13 +273,22 @@ public static partial class Frames
         });
         v.BeginMotif();
         PutSym(v, figure, 0, 0.12f, 0.7f);
-        // Gouged out: the face and the breast cut back to the wood, ragged at the edge.
+        // Gouged out: the face and the breast cut back to the wood, ragged at the edge — a hollow in
+        // shadow under its upper lip, its lower lip catching the light, the chisel's strokes down it.
+        byte gouge = v.Mat("df-gouge", Ramps.Rock, Edge.Contour, 6, bg: 0.7f);
+        float Gouge(float x, float y) => V.Len((x - hx) / 1.3f, (y - hy - 4) / 1.8f) + 2.2f * (v.N.Fbm(x * 0.4f, y * 0.4f, 3) - 0.5f);
         v.C.Paint((float x, float y, ref Px p) =>
         {
-            float d = V.Len((x - hx) / 1.3f, (y - hy - 4) / 1.8f) + 2.2f * (v.N.Fbm(x * 0.4f, y * 0.4f, 3) - 0.5f);
+            float d = Gouge(x, y);
             if (d > 7.5f) return;
-            p.M = frame; p.L = 0.16f + 0.1f * MathF.Sin(y * 1.7f + v.N.Value(x, y) * 2); p.Y = 0.25f; p.P = 0;
+            float lip = Sat((d - 6.2f) / 1.3f), below = y > hy + 4 ? 1 : 0;
+            p.M = gouge; p.Y = 0.2f; p.P = 0.1f;
+            p.L = 0.06f + 0.05f * v.N.Fbm(x * 0.9f, y * 0.25f, 2) + lip * (below > 0 ? 0.55f : 0.02f);
         }, hx - 14, hy - 12, hx + 14, hy + 20);
+        for (int cy = (int)hy - 9; cy <= (int)hy + 17; cy++)
+            for (int cx = (int)hx - 9; cx <= (int)hx + 9; cx++)
+                if (cx >= 0 && cy >= 0 && cx < w && cy < h && Gouge(cx + 0.5f, cy + 0.5f) < 5.8f && ((cx * 7 + cy * 3) % 5) == 0)
+                    v.C.Stamp(cx, cy, r.F() < 0.5f ? '¦' : '/', 0.22f, 0.3f, 0);
         // Scratches through the gold, down to the white ground under it.
         for (int i = 0; i < 9; i++)
         {
@@ -291,10 +302,11 @@ public static partial class Frames
         }
         // The name under it, chiselled off but for a few letters.
         int row = (int)SY(v, 0.84f);
-        int start = w / 2 - title.Length / 2;
-        for (int i = 0; i < title.Length; i++)
+        var name = Wrap(title, 44, 1) is { Count: > 0 } one ? one[0] : "";
+        int start = w / 2 - name.Length / 2;
+        for (int i = 0; i < name.Length; i++)
         {
-            char c = title[i];
+            char c = name[i];
             if (c == ' ') continue;
             bool kept = r.F() < 0.22f;
             v.C.Stamp(start + i, row, kept ? c : '▓', kept ? 0.95f : 0.5f, kept ? 0.5f : 0, kept ? 0 : 0.6f);
@@ -362,7 +374,7 @@ public static partial class Frames
                 v.C.Stamp(cx, cy, ((cx * 3 + cy) % 5) == 0 ? '·' : ' ', 0.48f, 0.1f, 0);
             }
         // The words, stitched along the top of the band.
-        Title(v, (int)SY(v, -0.40f), title, 0.2f, Hue.Purple, 0.85f);
+        Titulus(v, title, (int)SY(v, -0.40f), 70, 2, 2, 0.2f, Hue.Purple, 0.85f);
         // The linen ground under all of it, lit as cloth.
         byte linen = v.Mat("ch-linen", new[] { " " }, Edge.None, 0, bg: 1f);
         v.C.Paint((float x, float y, ref Px p) =>

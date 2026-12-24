@@ -45,7 +45,9 @@ public enum Hue { Grey, Gold, Purple }
 /// </list>
 /// </summary>
 public enum Frame { Emblem, Vision, Lancet, Folio, Shards, Tunnel, Inkblot, Aura, Pyre, Shadow, Notebook,
-                    Plinth, Vessel, Hands, Chains, Fangs, Lightning, Flower, Web, Door, Leaves, Roots, Sea, Anvil }
+                    Plinth, Vessel, Hands, Chains, Fangs, Lightning, Flower, Web, Door, Leaves, Roots, Sea, Anvil,
+                    // Not a frame a symbol is set in: the mind is a work, which draws all of itself (MindRecipe.Work).
+                    Work }
 
 /// <summary>The vessel: a jar, a flask, a bell jar, a cauldron.</summary>
 public enum VesselShape { Jar, Flask, BellJar, Cauldron }

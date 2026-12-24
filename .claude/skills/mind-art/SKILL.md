@@ -1,6 +1,6 @@
 ---
 name: mind-art
-description: The picture of every modus mentis — a fixed 80x60 ASCII picture (half cells, in the room of 40x30) that heads every text a mind writes, in a box sized to it. Use when a modus mentis is added or renamed (it needs a sigil, and --mind-art-audit fails until it has one), when asked to redraw a mind, to add or rework a symbol, a ground or a frame, to change how mind pictures look or where they are shown, or to show them as PNGs. Carries the architecture (frames, sigils, symbols, grounds, the hand-drawn minds), the table and how it is drafted, the rules every picture keeps, the tool and the verification loop.
+description: The picture of every modus mentis — a fixed 80x60 ASCII picture (half cells, in the room of 40x30) that heads every text a mind writes, in a box sized to it. Use when a modus mentis is added or renamed (it needs a sigil, and --mind-art-audit fails until it has one), when asked to redraw a mind, to add or rework a symbol, a ground or a frame, to change how mind pictures look or where they are shown, or to show them as PNGs. Carries the architecture (frames, sigils, symbols, grounds, the hand-drawn minds, the works an art mind or an iconography is drawn as), the table and how it is drafted, the rules every picture keeps, the tool and the verification loop.
 ---
 
 # Mind art
@@ -22,11 +22,12 @@ at the whole of it. Something somewhat abstract and psychedelic that still says 
 | `Kit.cs` | `V`, the drawing context: hues (`T`), materials (`Mat`), `Field`, `Bands`, `Shape`, `Stroke`, `Curve`, `Glow`, `Mark`, `Halo`, the fold, the warp, the melt; `MRamps`, the glyph ramps |
 | `Frames.cs`, `Frames.*.cs` | the twenty-four **frames** — what holds the motif and the field. Eleven **abstract**: ten drafted (Emblem, Vision, Lancet, Folio, Shards, Tunnel, Inkblot, Aura, Pyre, Shadow) and the Notebook, named by hand (`Frames.Notebook.cs`: a leaf of squared paper worked on, the motif its figure in a compass's circle or over a pair of axes, for the minds of number and measure); thirteen **concrete** (Plinth, Vessel, Hands, Chains, Fangs, Lightning, Flower, Web, Door, Leaves, Roots, Sea, Anvil, `Frames.IsConcrete`), named by hand (`Frames.IsNamedOnly` is both: what the drafter and `Registry.Fallback` never pick). `MindRecipe`; `Frames.Draw(recipe, frame, w, h, out look)` is the one entry point, `Frames.Looks(frame)` how many looks a frame has. `Frames.Concrete.cs` holds the stage the concrete frames are drawn on and Hands, Chains, Fangs; `Frames.Things.cs` the rest; `Frames.Vessel.cs` the vessels |
 | `Bespoke.cs` | the sixteen minds **drawn by hand**, each a `MindRecipe` with a `Field`, a `Motif` and its `Frame` |
+| `Works.cs`, `Frames.Works*.cs`, `Frames.History.cs` | the **works**: the twelve minds of an art drawn as a work of their medium (`Minds.Works`), and the five history pieces an iconography is drawn as. A work is a `MindRecipe` whose `Work` draws the whole picture, frame and ground included, in `Frame.Work` (see "Works") |
 | `Sym.cs`, `Symbols.cs`, `Symbols.*.cs` | the **symbols**: about two hundred things, each drawn with a `Pen` (`Pen.cs`: signed-distance shapes `Sd`, materials by `Role`) in a square of -1..1, with a `SymKind` (Plain, Long, Sky, Holder): a long one may be crossed with another and is laid along the anvil's face. `SymDef.Extent` is the box it really fills, measured once by a measuring `Pen` (`Pen.Measure`) |
 | `Grounds.cs` | the eighteen **grounds** a sigil's field is drawn as (Ripples, Rings, Spiral, Lattice, Hex, Weave…) |
 | `Sigils.cs` | a **sigil**: one symbol (or two long ones crossed), a ground, two hues, a frame and, for some, the frame's look (`Sigil`); how a symbol is fitted and set in its frame (`Motif`, `Crossed`, `Rest`/`Lie`) |
 | `Table.cs` | **generated**: the sigil of every mind not drawn by hand. Never edit it; edit `tools/mind_art/sigils.tsv` and run `draft_table.py` |
-| `Registry.cs` | `Minds.For(id, name)`: the hand-drawn recipe, else the table's sigil, else one made up from the id (`Fallback`); `Minds.Hash(id)`, the seed |
+| `Registry.cs` | `Minds.For(id, name)`: the hand-drawn recipe or the work, else the table's sigil, else one made up from the id (`Fallback`); `Minds.Hash(id)`, the seed |
 | `src/game/art/MindPictures.cs` | the game's door: `For(ModusMentis)`, cached per mind, safe from any thread; `Warm(minds)`, drawn off the main thread as a visit opens. Outside `art/mind/` because it names game types |
 | `src/game/art/MindArtAudit.cs` | `--mind-art-audit` |
 | `tools/mind_art/` | `sigils.tsv` (the symbols of each mind, by hand), `draft_table.py` (writes `Table.cs`), `frame_fit.py` (each frame's row of aspects), and the harness (`Program.cs`) |
@@ -47,11 +48,13 @@ twice and fails one whose two drawings differ.
 - **Every glyph in the fonts.** Run `python3 tools/glyph_audit.py` after adding a character outside
   ASCII to a ramp, a symbol or a mark.
 
-## The two kinds of mind
+## The kinds of mind
 
 **Drawn by hand** (`Bespoke.cs`, sixteen): a recipe with a field and a motif of its own, painted with
 `V` directly. Keep these few: they are the minds a player meets first and most, and the standard the
 sigils are held to.
+
+**A work** (`Works.cs`, twelve; and every iconography): see "Works" below.
 
 **A sigil** (`Table.cs`, every other mind): **one symbol** over a ground, in a frame, in two hues.
 The symbol is what says what the mind is, so choose it as a player would read it: **what the mind is
@@ -99,18 +102,57 @@ read, and was the commonest fault of the concrete frames.
 Two minds never share **a symbol in a frame** (the audit fails it): a key may stand on a plinth for
 one mind and in chains for another.
 
-**An iconography** (`Iconography.cs`, `IconographyArt`): the one mind with no line of the table,
-because there is one per subject of history and image (`IconographyModusMentis`, made at run time,
-outside the registry). It is drawn as a small history piece: its subject kind's chief sign (a crown
-for a crowning, a ship for a voyage, a figure for a person) with one or two **attributes** beside or
-over it, as a painted saint is known by what he holds. The stance of the image it was learnt from
-chooses the ground, the hues and the frame — praise radiant in gold (aura, vision), blame broken in
-purple (shards, pyre), grief in shadow or a tunnel, scorn an inkblot, the neutral record a lancet,
-a page or an emblem. Which sign, which attributes, which layout of three and which frame of the
-stance's come from the id's hash. `MindPictures.For` sends an `IconographyModusMentis` there before
-the table. The kit names the kinds and stances again (`IconSubject`, `IconStance`), since it may not
-use a game type; `--art-audit` fails them out of step. `dotnet run -c Release -- iconography
-$S/i.json [kinds] [stances] [n]` draws a sheet of them.
+## Works
+
+The minds of an art and the iconographies were sigils at first, and read as more of the same: a
+symbol in a frame among four hundred. A mind that is *about* an image is drawn **as one**: the
+picture is a work, made in the medium's own technique, and the technique is what says the mind. A
+work's recipe has `Work` set (`Func<V, Converter.Grit, string>`: it paints everything, may change
+the grit, and returns its look's name) and `Frame.Work`, the last frame, which nothing drafts
+(`IsNamedOnly`) and which is not concrete. `Frames.Draw` hands any recipe with a `Work` to
+`DrawWork` whatever frame it is asked for. Works are drawn on the concrete frames' stage (`Stage`,
+`SX`/`SY`, `UX`/`UY`) and place symbols with `PutSym`, which fits them as a sigil's motif is.
+
+**The twelve medium works** (`Minds.Works`, the art minds, and Iconology over them; each has no line
+in `sigils.tsv`, and `draft_table.py` refuses one): `Frames.Works.Flat.cs` (Print: a woodcut on
+paper, dark on light, the one such picture; Mosaic: tesserae, gold ground; Fresco: plaster in day
+seams, flaking; Painting: a gilt frame on a wall, its plaque), `.Craft.cs` (Tapestry: a hanging on
+its rod, millefleurs border, woven weft; Ink: a hanging scroll, a branch and a bird in wash, a
+seal; Stained glass: a lancet in a dark wall, lead lines, the light it throws on the floor; Bronze:
+a medal, its legend round it and its sprue), `.Stone.cs` (Statuary: a figure on a plinth between
+columns; Marble: a figure half freed from its block; Relief: a frieze; Iconology's gallery, a wall of
+framed works). What each shows (a robed figure, a horseman, a ship) is chosen to read at 80x60 in
+that medium; the four figures `Draped`, `Rider`, `Laureate` and `Fallen` (`Symbols.Body.cs`) were
+added for them.
+
+**An iconography** (`Iconography.cs`, `IconographyArt`): one mind per subject of history and image
+(`IconographyModusMentis`, made at run time, outside the registry), so no line of the table. It is
+drawn as **a history piece** (`Frames.History.cs`), the subject's name written on it, and the stance
+of the image it was learnt from chooses the treatment:
+
+| stance | treatment |
+|---|---|
+| praise | a triumphal arch: the name on its attic between fleurons, the sign seen through the arch in a glory, a laureate medallion each side |
+| blame | a placard nailed to boards: a heading crying it out (one of four, by hash), the name, a crude woodcut of the sign among purple flames, small print |
+| grief | a memorial tablet: pediment and hourglass, the sign in a roundel, mourning drapes, "HERE IS REMEMBERED" and the name, a skull on the corbel |
+| scorn | a gilt panel with the sign gouged out at its face (`FaceOf`) and scratched, the name chiselled away but for a few letters |
+| neutral | an embroidered strip: three of the subject's signs side by side, trees between, "HERE IS" and the name stitched over them |
+
+The sign is the subject kind's chief one (`SignsOf`: a horseman for a battle, a crown for a
+crowning, a ship for a voyage), and the attributes beside it on the strip, both from the id's hash.
+**A name is the world's and of any length** ("the Wedding of Cynewulph Fairbourne and Ethelwyn
+Marrowgate"): it is written with `Titulus`, which breaks it between words over at most two lines
+of the treatment's width and cuts it with an ellipsis (`Wrap`). `MindPictures.For` hands an
+`IconographyModusMentis` to `IconographyArt.Recipe` with its `Title`; without one the name is read
+off the mind's ("Iconography of …"). The kit names the kinds and stances again (`IconSubject`,
+`IconStance`), since it may not use a game type; `--art-audit` fails them out of step, and
+`--mind-art-audit` draws every kind under every stance with a short name and a long one.
+`dotnet run -c Release -- iconography $S/i.json [kinds] [stances] [n]` draws a sheet of them, with
+made-up names of both lengths (`SampleTitle`).
+
+**A work keeps every rule a picture keeps**: drawn from the id alone, no state outside the canvas,
+three hues, every glyph in the fonts. The worded ones turn the glyph dropout off (`grit.Dropout = 0`)
+so their words are whole.
 
 ## Adding or changing a mind
 
@@ -278,7 +320,8 @@ thin to survive the reduction: look at it there too (`select mm <id>`, `snap`).
   drawing and sigil is of a mind, every symbol named is drawn, a crossed pair is two long things, no
   two minds share a symbol (or a pair) in a frame, every fixed look is one the frame has, no two minds
   are drawn the same, every picture draws twice the same at 80x60, not almost blank, in the three
-  hues, and every title fits its box. Notes the symbols nothing uses, the frames' counts, the slowest.
+  hues, and every title fits its box; and an iconography of every kind under every stance, with a
+  short name and a long one, under the same rules. Notes the symbols nothing uses, the frames' counts, the slowest.
 - **`cli/system/mind_picture.cli`**: a look, a thought, a means and an outcome each under the picture
   of the mind that wrote it, 80x60 in the room of 40x30, and the scene box still the place's at
   160x80. **`mind_picture_dialogue.cli`**: a person's line keeps the plain box, the replies a mind's

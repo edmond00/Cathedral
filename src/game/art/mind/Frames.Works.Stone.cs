@@ -3,7 +3,7 @@ using Cathedral.Game.AreaArt;
 
 namespace Cathedral.Game.MindArt;
 
-// ── The art minds, continued: stone, and the gallery ──
+// ── The works of the art minds: statuary, marble, relief, and Iconology's gallery (see Frames.Works.cs) ──
 
 public static partial class Frames
 {

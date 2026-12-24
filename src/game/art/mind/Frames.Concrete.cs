@@ -15,10 +15,10 @@ namespace Cathedral.Game.MindArt;
 public static partial class Frames
 {
     /// <summary>Whether a frame is a thing that holds the symbol (and is named by hand) rather than a mood (and is drafted).</summary>
-    public static bool IsConcrete(Frame f) => f >= Frame.Plinth;
+    public static bool IsConcrete(Frame f) => f >= Frame.Plinth && f <= Frame.Anvil;
 
     /// <summary>Whether a frame is only ever named by hand, though it holds no thing: never drafted, never a fallback.</summary>
-    public static bool IsNamedOnly(Frame f) => IsConcrete(f) || f == Frame.Notebook;
+    public static bool IsNamedOnly(Frame f) => IsConcrete(f) || f == Frame.Notebook || f == Frame.Work;
 
     /// <summary>How many looks a frame has: the look drawn is the mind's own unless one is asked for (Draw's look).</summary>
     public static int Looks(Frame f) => f switch
