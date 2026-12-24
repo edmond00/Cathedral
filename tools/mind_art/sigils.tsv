@@ -141,7 +141,7 @@ doughcraft	Bread
 dowsing	Well
 drainage	Spade	frame=roots
 dramaturgy	Puppet
-dreamlore	Pillow
+dreamlore	-	ground=nebula	frame=folio	# clouds of a dim light, stars between
 drill	Drum
 droving	Crook
 ducks_and_drakes	Rock	frame=sea	look=0
@@ -290,7 +290,7 @@ marble_lore	Figure	frame=emblem
 marchstone	Map
 marksman	Bow	Arrow
 masquerade	Mask
-meditation	Spiral
+meditation	-	ground=breath	frame=emblem	# rings going out from a still point
 mercy	Sword	frame=flower
 metalcraft	Tongs	Hammer
 midwifery	Babe	frame=hands	look=0
@@ -306,7 +306,7 @@ murmur	Lips
 musk_marking	Scent
 musk_reading	Nose
 muster	Spear	Banner	facing=Drum
-mysticism	Spiral
+mysticism	-	ground=vortex	frame=tapestry	# light curling into a bright middle
 mythomania	Mask
 natation	Swimmer	frame=sea	look=1
 nautical_jargon	Anchor
@@ -335,7 +335,7 @@ peasantry	Ox
 pedagogy	Book	facing=Sprout
 perfumery	Flask	frame=flower
 petitioning	Scroll
-petrichor	Rain
+petrichor	-	ground=rain	frame=vision	# rain on dry, cracked earth
 petty_thief	Glove
 philosophy	Owl	facing=Lantern
 physic	Flask	facing=Herb
@@ -405,7 +405,7 @@ sandcraft	Dune
 sangfroid	Snowflake
 scaling	Wall
 scent_draw	Nose	facing=Wind
-scenting	Scent
+scenting	-	ground=drift	frame=vision	# threads of a scent drawn in from across the air
 scholarship	Book
 scientific_research	Lens	facing=Flask	look=2
 scrivening	Quill
@@ -437,7 +437,7 @@ sloth	Pillow
 sluicecraft	Sluice
 smelting	Rock
 smockmaking	Needle
-smoke_reading	Smoke
+smoke_reading	-	ground=plume	frame=vision	# the smoke itself, rising and breaking into curls: no thing in it
 smuggling	Barrel
 snarling	Hound
 snatch	Fish
@@ -546,7 +546,7 @@ wheel_throwing	Jug
 whirligig	Top	frame=emblem
 whistling	Pipe
 whittlecraft	Knife
-wind_reading	Wind
+wind_reading	-	ground=gust	frame=emblem	# the wind made visible, curling into eddies
 winnowing	Wheat
 withdrawal	Shield
 woodcarving	Chisel

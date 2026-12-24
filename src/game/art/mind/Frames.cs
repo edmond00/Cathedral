@@ -39,6 +39,12 @@ public sealed class MindRecipe
     public float Lie = 0.96f;
     /// <summary>Whether the motif is a long thing (a blade, a key, a quill), to be laid down where it rests.</summary>
     public bool Long;
+    /// <summary>
+    /// No motif: the field is the whole picture (a bare sigil, <see cref="Sym.None"/>, over a subject
+    /// ground, <see cref="Grounds.IsSubject"/>). It is drawn neither folded nor mirrored, and only in the
+    /// frames that hold a field as a picture (<see cref="Frames.HoldsBare"/>).
+    /// </summary>
+    public bool Bare;
 }
 
 /// <summary>The frames: where the motif stands, what holds the field, what lies round it.</summary>
@@ -137,6 +143,14 @@ public static partial class Frames
         var art = Converter.Convert(c, grit, lookName == "" ? $"{m.Name} · {f}" : $"{m.Name} · {f} · {lookName}");
         return art;
     }
+
+    /// <summary>
+    /// The frames a bare sigil may be drawn in: those whose field is a picture in a window (the vision,
+    /// a medallion, a page's miniature, a hanging, a broken mirror). Not the ones that draw round a thing
+    /// (an aura, a pyre, a shadow, an eclipse's disc, a tunnel's end), nor the inkblot, whose fold would
+    /// make a plume of smoke a moth, nor the lancet, whose leads cut the picture into panes of nothing.
+    /// </summary>
+    public static bool HoldsBare(Frame f) => f is Frame.Vision or Frame.Emblem or Frame.Folio or Frame.Tapestry or Frame.Shards;
 
     /// <summary>The dark round the picture: a little dust, a little of the main hue.</summary>
     internal static void Void(V v, float dust)

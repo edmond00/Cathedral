@@ -90,8 +90,22 @@ public static class MindArtAudit
         var drawn = Symbols.Drawn.ToHashSet();
         var used = new HashSet<Sym>();
         var pairs = new Dictionary<(Sym, Sym, Frame), string>();
+        var bare = new Dictionary<(Ground, Frame), string>();
         foreach (var (id, s) in MindTable.All.OrderBy(kv => kv.Key))
         {
+            // A bare sigil: no symbol, a subject ground the whole picture, in a frame that holds a field as
+            // a picture; and a subject ground is never laid behind a symbol, where it would fight it.
+            if (s.Symbol == Sym.None)
+            {
+                if (!Grounds.IsSubject(s.Ground)) Fail($"{id}: a bare sigil over {s.Ground}, a pattern and not a picture (Grounds.IsSubject)");
+                if (!Frames.HoldsBare(s.Frame)) Fail($"{id}: a bare sigil in the {s.Frame} frame, which draws round a thing (Frames.HoldsBare)");
+                if (s.Cross != Sym.None || s.Facing != Sym.None) Fail($"{id}: a bare sigil crosses or faces nothing");
+                if (s.Look >= Frames.Looks(s.Frame)) Fail($"{id}: look {s.Look} of the {s.Frame} frame, which has {Frames.Looks(s.Frame)}");
+                if (bare.TryGetValue((s.Ground, s.Frame), out var twin)) Fail($"{id} and {twin}: the same bare ground in the same frame ({s.Ground}, {s.Frame})");
+                else bare[(s.Ground, s.Frame)] = id;
+                continue;
+            }
+            if (Grounds.IsSubject(s.Ground)) Fail($"{id}: {s.Ground} is a picture of its own, for a bare sigil only, not a ground behind {s.Symbol}");
             used.Add(s.Symbol);
             if (!drawn.Contains(s.Symbol)) Fail($"{id}: its sigil names {s.Symbol}, which no symbol draws (Symbols.*.cs)");
             if (s.Cross != Sym.None)
@@ -110,6 +124,7 @@ public static class MindArtAudit
             if (pairs.TryGetValue(key, out var other)) Fail($"{id} and {other}: the same symbol in the same frame ({s.Symbol}{(s.Cross != Sym.None ? $" crossed with {s.Cross}" : "")}, {s.Frame})");
             else pairs[key] = id;
         }
+        if (bare.Count > 0) sb.AppendLine($"  bare sigils, the ground alone: {string.Join(", ", bare.OrderBy(kv => kv.Value).Select(kv => $"{kv.Value} ({kv.Key.Item1}, {kv.Key.Item2})"))}");
         var unused = drawn.Where(s => !used.Contains(s)).OrderBy(s => s.ToString()).ToList();
         if (unused.Count > 0)
             sb.AppendLine($"  note: {unused.Count} symbol(s) no sigil uses: {string.Join(", ", unused)}");

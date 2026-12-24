@@ -33,6 +33,9 @@ public static class Sigils
         Accent = s.Accent,
         Frame = s.Frame,
         Look = s.Look,
+        // A bare sigil: no symbol, the ground the whole picture, and not folded into a kaleidoscope.
+        Bare = s.Symbol == Sym.None,
+        Fold = s.Symbol == Sym.None ? 0 : 6,
         Long = s.Cross == Sym.None && Symbols.Of(s.Symbol)?.Kind == SymKind.Long,
         Rest = s.Cross == Sym.None ? RestOf(s.Symbol, true) : 0.92f,
         Lie = s.Cross == Sym.None ? RestOf(s.Symbol, false) : 0.92f,

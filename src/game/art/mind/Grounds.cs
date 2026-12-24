@@ -8,18 +8,21 @@ public enum Ground
 {
     Ripples, Rings, Spiral, Lattice, Waves, Marble, Cells, Rays, Petals, Weave, Scales, Contours,
     Flames, Stars, Stripes, Hex, Mycel, Smoke, Chevron, Crackle, Moire,
+    // The subjects: a picture on their own, for a bare sigil (Grounds.Subjects.cs). Keep them last.
+    Plume, Drift, Gust, Rain, Breath, Vortex, Nebula,
 }
 
 /// <summary>
 /// The field behind a sigil: an op-art pattern in the mind's two hues, darker than anything the motif
 /// paints and brightest towards the middle, so the symbols stand on it and the frame holds it.
 /// </summary>
-public static class Grounds
+public static partial class Grounds
 {
     static float Frac(float x) => x - MathF.Floor(x);
 
     public static void Draw(V v, Ground g)
     {
+        if (IsSubject(g)) { Subject(v, g); return; }
         var r = v.C.Sub("ground");
         Hue a = v.Main, b = v.Accent;
         float fall = r.R(0.45f, 0.85f);

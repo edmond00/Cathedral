@@ -23,7 +23,7 @@ at the whole of it. Something somewhat abstract and psychedelic that still says 
 | `Frames.cs`, `Frames.*.cs` | the twenty-six **frames** — what holds the motif and the field. Thirteen **abstract**: twelve drafted (Emblem, Vision, Lancet, Folio, Shards, Tunnel, Inkblot, Aura, Pyre, Shadow, and two that relieve the busiest: Tapestry, `Frames.Tapestry.cs`, the field woven into a hanging cloth in a few dyes with a stitched border, from a rod, its foot a fringe, points with tassels or a second rod; Eclipse, in `Frames.Light.cs`, the motif on the black disc of a darkened sun, the field in the corona's streamers, total, annular, a diamond ring or a crescent) and the Notebook, named by hand (`Frames.Notebook.cs`: a leaf of squared paper worked on, the motif its figure in a compass's circle or over a pair of axes, for the minds of number and measure); thirteen **concrete** (Plinth, Vessel, Hands, Chains, Fangs, Lightning, Flower, Web, Door, Leaves, Roots, Sea, Anvil, `Frames.IsConcrete`), named by hand (`Frames.IsNamedOnly` is both: what the drafter and `Registry.Fallback` never pick). `MindRecipe`; `Frames.Draw(recipe, frame, w, h, out look)` is the one entry point, `Frames.Looks(frame)` how many looks a frame has. `Frames.Concrete.cs` holds the stage the concrete frames are drawn on and Hands, Chains, Fangs; `Frames.Things.cs` the rest; `Frames.Vessel.cs` the vessels. A new abstract frame goes before Plinth in the enum (`IsConcrete` is `f >= Frame.Plinth`), and needs its case in `Draw`, its count in `Looks`, and a row in `FRAMES`; then pin the frame of any line whose `look=` was meant for the frame it leaves (a Folio two-picture page, a fixed emblem) |
 | `Bespoke.cs` | the sixteen minds **drawn by hand**, each a `MindRecipe` with a `Field`, a `Motif` and its `Frame` |
 | `Sym.cs`, `Symbols.cs`, `Symbols.*.cs` | the **symbols**: about two hundred things, each drawn with a `Pen` (`Pen.cs`: signed-distance shapes `Sd`, materials by `Role`) in a square of -1..1, with a `SymKind` (Plain, Long, Sky, Holder): a long one may be crossed with another and is laid along the anvil's face. `SymDef.Extent` is the box it really fills, measured once by a measuring `Pen` (`Pen.Measure`) |
-| `Grounds.cs` | the twenty-one **grounds** a sigil's field is drawn as (Ripples, Rings, Spiral, Lattice, Hex, Weave, the herringbone Chevron, the craquelure Crackle, the interference fringes of Moire…) |
+| `Grounds.cs` | the twenty-one **grounds** a sigil's field is drawn as (Ripples, Rings, Spiral, Lattice, Hex, Weave, the herringbone Chevron, the craquelure Crackle, the interference fringes of Moire…), and after them the seven **subjects** of a bare sigil (`Grounds.Subjects.cs`) |
 | `Sigils.cs` | a **sigil**: one symbol (or two long ones crossed), a ground, two hues, a frame and, for some, the frame's look (`Sigil`); how a symbol is fitted and set in its frame (`Motif`, `Crossed`, `Rest`/`Lie`) |
 | `Table.cs` | **generated**: the sigil of every mind not drawn by hand. Never edit it; edit `tools/mind_art/sigils.tsv` and run `draft_table.py` |
 | `Registry.cs` | `Minds.For(id, name)`: the hand-drawn recipe, else the table's sigil, else one made up from the id (`Fallback`); `Minds.Hash(id)`, the seed |
@@ -56,6 +56,37 @@ sigils are held to.
 **A sigil** (`Table.cs`, every other mind): **one symbol** over a ground, in a frame, in two hues.
 The symbol is what says what the mind is, so choose it as a player would read it: **what the mind is
 drawn to or does, as a thing** — philosophy an owl, absolution a kneeler.
+
+**A few minds have no symbol at all: a bare sigil, its ground the whole picture.** Where what a
+mind attends to is not a thing but a stir in the air or a state — smoke rising, a scent drifting
+in, the wind, the first rain, a still point, a dream — any symbol drawn for it was a pictogram
+(a cloud with rain under it, three wavy lines for a smell) and read as a sign on a door. Seven
+minds are drawn without one (`Sym.None`; the line is `smoke_reading	-	ground=plume	frame=vision`):
+smoke reading a thread of incense smoke breaking into curls (`Plume`), scenting threads of a scent
+drawn in from across the air (`Drift`), wind reading the air's lines curling into eddies (`Gust`),
+petrichor rain slanting out of a low cloud onto cracked earth, rings where it strikes (`Rain`),
+meditation rings going out from a still point (`Breath`), mysticism light curling in arms into a
+bright middle (`Vortex`), dreamlore veils of a dim light swirled about a glow, stars between
+(`Nebula`). Three rules hold them, and the drafter and the audit both keep them:
+
+- **A subject ground is for a bare sigil only, and a bare sigil names one.** The ordinary grounds
+  are dim patterns made to sit behind a symbol (lo 0.03, hi under 0.5): drawn alone they read as
+  noise. The subjects (`Grounds.IsSubject`, the enum's last values; keep them last) are drawn as a
+  picture, darks dark and lights lifted (`Grounds.Subjects.cs`, `Lift`), and say the mind on their
+  own. Two minds never share a subject in one frame.
+- **Only a frame that holds a picture in a window holds one** (`Frames.HoldsBare`: Vision, Emblem,
+  Folio, Tapestry, Shards). An aura, a pyre, a shadow, an eclipse's disc and a tunnel's end are drawn
+  round a thing and have nothing to draw round; the inkblot's fold makes a plume of smoke a moth;
+  the lancet's leads cut the picture into panes of nothing. A concrete frame holds a thing by
+  definition.
+- **A bare sigil is not folded and not mirrored** (`MindRecipe.Bare`: `Fold` 0, no shield mirror):
+  a kaleidoscope of smoke is a rosette, not smoke. No crossing, no facing page.
+
+Judge a subject as a symbol is judged, by what it is mistaken for: the wind drawn as many fine
+lines read as a fingerprint until the lines were few and thick and turned into the eddies' spirals;
+the first rain with a breath rising off the earth read as flames; a nebula of noise read as a stain.
+Give a mind no symbol only where a thing would say less than the air itself; a mind about a thing
+keeps its thing.
 
 **Two symbols only crossed, and only two long things.** A sigil used to put two side by side, over,
 crossed or held (abstinence a lock and a loaf), and the pictures read as charades: cartoonish. One
@@ -121,7 +152,8 @@ $S/i.json [kinds] [stances] [n]` draws a sheet of them.
    picks one. A Folio mind also names `facing=`, the other thing drawn on the facing page of an open
    book with a picture on each, and `look=2` (in the middle of each page) or `look=3` (at the head of
    one and the foot of the other) if it is to be drawn so (see "Two pictures on two pages are two
-   things").
+   things"). A bare sigil's line has `-` for its symbol and names its subject `ground=` (see "A few
+   minds have no symbol"); its frame, drafted or named, is one of `Frames.HoldsBare`.
 2. Run `python3 tools/mind_art/draft_table.py`. It writes `Table.cs`, drafting what the line does not
    name from the mind's row of affinities (`MindAffinities`): the **abstract frame** whose row
    (`FRAMES` in `frame_fit.py`) the mind's row matches best (or, for half the minds, a close second),
@@ -293,9 +325,11 @@ thin to survive the reduction: look at it there too (`select mm <id>`, `snap`).
 
 - **`--mind-art-audit`** (in `run_tests.sh audits`): every modus mentis has a drawing or a sigil, every
   drawing and sigil is of a mind, every symbol named is drawn, a crossed pair is two long things, no
-  two minds share a symbol (or a pair) in a frame, every fixed look is one the frame has, no two minds
+  two minds share a symbol (or a pair) in a frame, a bare sigil names a subject ground in a frame that
+  holds one, with no crossing or facing, no two bare minds share a subject in a frame, no symbol is
+  drawn over a subject, every fixed look is one the frame has, no two minds
   are drawn the same, every picture draws twice the same at 80x60, not almost blank, in the three
-  hues, and every title fits its box. Notes the symbols nothing uses, the frames' counts, the slowest.
+  hues, and every title fits its box. Lists the bare sigils; notes the symbols nothing uses, the frames' counts, the slowest.
 - **`cli/system/mind_picture.cli`**: a look, a thought, a means and an outcome each under the picture
   of the mind that wrote it, 80x60 in the room of 40x30, and the scene box still the place's at
   160x80. **`mind_picture_dialogue.cli`**: a person's line keeps the plain box, the replies a mind's
