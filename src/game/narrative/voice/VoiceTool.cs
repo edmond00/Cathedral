@@ -35,7 +35,7 @@ public static class VoiceTool
                               $"target={string.Join(",", d.Target.Select(t => t.ToString("+0.00;-0.00")))} " +
                               $"speed={v.Speed:F2} semitones={v.Semitones:+0.00;-0.00} " +
                               $"mood={d.Mood.ToString().ToLowerInvariant()}{(d.Mood == VoiceMood.None ? "" : $":{d.Strength:F2}")} " +
-                              $"noise={(v.Noise is { } n ? $"{n.Scale:0.##}/{n.Width:0.##}" : "own")} broken={d.Broken} rare={d.Rare.ToString().ToLowerInvariant()} inward={d.Inward:F2} " +
+                              $"noise={(v.Noise is { } n ? $"{n.Scale:0.##}/{n.Width:0.##}" : "own")} broken={d.Broken} rare={d.Rare.ToString().ToLowerInvariant()} inward={d.Inward:F2} body={d.Body} " +
                               $"pace={dl.Pace:F2} pause={dl.Pause:F2} drift={dl.Drift:+0.000;-0.000} final={dl.Final:+0.0;-0.0} " +
                               $"organs={string.Join("+", m.Organs)} colours={string.Join(",", v.Colours.Select(c => c.Kind))} " +
                               $"echo={v.EchoMs:F0}/{v.EchoMsRight:F0}ms skull={v.SkullSize:F2} whisper={v.WhisperMix:F2} breath={v.Breath:F2} swell={v.Swell:F2} ghost={v.Ghost:F2}");
@@ -50,6 +50,33 @@ public static class VoiceTool
                           $"broken: {string.Join(", ", designs.Where(d => d.Broken > 0).Select(d => $"{d.Id}:{d.Broken}"))}; " +
                           $"rare: {string.Join(", ", designs.Where(d => d.Rare != RareVoice.None).Select(d => $"{d.Id}:{d.Rare.ToString().ToLowerInvariant()}"))}; " +
                           $"inward: mean {designs.Average(d => d.Inward):F2}, {designs.Count(d => d.Inward > 1.05f)} over 1.05, most {designs.Max(d => d.Inward):F2}");
+        Console.WriteLine(FormattableString.Invariant(
+            $"body: head {designs.Min(d => d.Body.Formant):F2} to {designs.Max(d => d.Body.Formant):F2}, {designs.Count(d => d.Body.Formant < 0.97f)} bigger than 0.97, {designs.Count(d => d.Body.Formant > 1.03f)} smaller than 1.03; ") +
+            $"growl {designs.Count(d => d.Body.Growl > 0)}, octave {designs.Count(d => d.Body.Octave > 0)}, vibrato {designs.Count(d => d.Body.VibratoHz > 0)}");
+        // The body's bounds: a head no bigger than its floor (a broken mind's nearer), no octave on a
+        // broken or rare mind, a growl only where the strain is, and every part of it in the colours.
+        foreach (var d in designs)
+        {
+            var b = d.Body;
+            float floor = d.Broken > 0 ? MindVoiceDesign.MinFormantBroken : MindVoiceDesign.MinFormant;
+            if (b.Formant < floor - 1e-4f || b.Formant > MindVoiceDesign.MaxFormant + 1e-4f || !float.IsFinite(b.Formant))
+                problems.Add($"{d.Id}: a head of {b.Formant:F3}, outside {floor} to {MindVoiceDesign.MaxFormant}");
+            if (b.Octave > 0 && (d.Broken > 0 || d.Rare != RareVoice.None))
+                problems.Add($"{d.Id}: an octave over the voice of a broken or rare mind");
+            if (b.Growl > MindVoiceDesign.MaxGrowl + 1e-4f) problems.Add($"{d.Id}: a growl of {b.Growl:F2}, over {MindVoiceDesign.MaxGrowl}");
+        }
+        foreach (var m in minds)
+        {
+            var v = MindVoices.For(m);
+            var b = MindVoiceDesign.Of(m).Body;
+            int fi = v.Colours.ToList().FindIndex(c => c.Kind == Colour.Formant);
+            bool wantsHead = MathF.Abs(b.Formant - 1) >= 0.005f;
+            if (wantsHead != (fi >= 0)) problems.Add($"{m.ModusMentisId}: its head ({b.Formant:F3}) and its colours disagree");
+            if (fi > 0 && v.Colours[0].Kind != Colour.Chant)
+                problems.Add($"{m.ModusMentisId}: the formant shift is not its first colour (only a chant goes before it)");
+            if ((b.Growl > 0) != v.Colours.Any(c => c.Kind == Colour.Growl))
+                problems.Add($"{m.ModusMentisId}: its growl and its colours disagree");
+        }
         foreach (var m in minds)
             if (MindVoices.For(m).Colours.Any(c => c.Kind is Colour.Stutter or Colour.Dropout) && MindVoiceDesign.Of(m).Broken == 0)
                 problems.Add($"{m.ModusMentisId}: catches on its words (a stutter or holes) and is not a broken mind");

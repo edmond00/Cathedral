@@ -860,7 +860,12 @@ whisper only) are a few minds' each, and it fails a rare or broken type that is 
 registry, a mind both rare and broken, a reverse, chant or wear colour on any mind but its rare
 voice's (or missing from one), a chant that is not the first colour, many voices with fewer than two
 speakers, and a possessor missing, on another mind, or itself rare or broken; each line says
-`rare=`. Headless, a few seconds. A new organ needs a row in
+`rare=`. **The body** (`MindVoiceDesign.Body`, a `VoiceBody`: the head's size, a growl, an octave over
+the voice, a vibrato) is on each line as `body=head=…[,growl=…][,octave=…][,vibrato=…Hz]`, and its
+spread is counted on a `body:` line; it fails a head outside `MinFormant` (`MinFormantBroken` for a
+broken mind) to `MaxFormant`, a growl over `MaxGrowl`, an octave on a broken or rare mind, a head or a
+growl that the colours do not carry, and a formant shift that is not the first colour (only a chant
+goes before it). Headless, a few seconds. A new organ needs a row in
 `MindVoices.Families` and `MindVoices.OrganColours`; a new mind needs nothing (its row of the fit
 tables is its temper).
 

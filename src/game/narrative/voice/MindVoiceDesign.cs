@@ -92,6 +92,28 @@ public enum RareVoice
 /// The speaker's step of its own and the choice among the nearest are drawn from the game's hash, so
 /// the voices are new draws of the same design, not the very voices of the tests.</para>
 /// </summary>
+/// <summary>
+/// The body behind a mind's voice: the size of its head (<see cref="Formant"/>, the ratio its formants
+/// move by with its pitch kept: 1 its own, over 1 smaller, under 1 bigger), a growl under it (a mix,
+/// 0 none), an octave over it (a mix, 0 none) and a vibrato (its rate and depth, 0 none).
+/// </summary>
+public readonly record struct VoiceBody(float Formant, float Growl, float Octave, float VibratoHz, float VibratoMs)
+{
+    /// <summary>The colours that make it, in the order they are heard: the head first.</summary>
+    public IEnumerable<VoiceColour> Colours()
+    {
+        if (MathF.Abs(Formant - 1) >= 0.005f) yield return new VoiceColour(Colour.Formant, Formant);
+        if (Growl > 0) yield return new VoiceColour(Colour.Growl, Growl);
+        if (Octave > 0) yield return new VoiceColour(Colour.Layer, 12, Octave);
+        if (VibratoHz > 0) yield return new VoiceColour(Colour.Wow, VibratoHz, VibratoMs);
+    }
+
+    public override string ToString() =>
+        FormattableString.Invariant($"head={Formant:F2}") + (Growl > 0 ? FormattableString.Invariant($",growl={Growl:F2}") : "")
+        + (Octave > 0 ? FormattableString.Invariant($",octave={Octave:F2}") : "")
+        + (VibratoHz > 0 ? FormattableString.Invariant($",vibrato={VibratoHz:F1}Hz") : "");
+}
+
 public sealed class MindVoiceDesign
 {
     public string Id { get; }
@@ -130,6 +152,9 @@ public sealed class MindVoiceDesign
     /// <summary>The rare effect the persona has, if any (<see cref="RareMinds"/>).</summary>
     public RareVoice Rare { get; }
 
+    /// <summary>The body behind the voice: the size of its head, a growl, an octave over it, a vibrato (<see cref="VoiceBody"/>).</summary>
+    public VoiceBody Body { get; }
+
     /// <summary>
     /// How far inside the head the persona sits: the shared bus (<c>Config.Voice.Inner</c>) times
     /// this for this mind. 1 for most; up to <see cref="MaxInward"/> for a mind of the unearthly, the
@@ -142,11 +167,11 @@ public sealed class MindVoiceDesign
 
     private MindVoiceDesign(string id, float[] target, float strange, float size, int @base, int row,
         VoiceDelivery delivery, IReadOnlyList<VoiceColour> colours, VoiceMood mood, float strength, float breathTemper,
-        int broken, float inward, RareVoice rare = RareVoice.None)
+        int broken, float inward, RareVoice rare, VoiceBody body)
     {
         Id = id; Target = target; Strange = strange; Size = size; Base = @base; Row = row;
         Delivery = delivery; Colours = colours; Mood = mood; Strength = strength; _breathTemper = breathTemper;
-        Broken = broken; Inward = inward; Rare = rare;
+        Broken = broken; Inward = inward; Rare = rare; Body = body;
     }
 
     /// <summary>Semitones the mood adds to <see cref="Size"/>.</summary>
@@ -273,7 +298,10 @@ public sealed class MindVoiceDesign
                         + 0.6f * T(Mirth) - 1.6f * T(Sorrow), -3f, 2f));
         var colours = new List<VoiceColour>();
         float tremor = T(Plea, Sorrow) + 0.5f * T(Danger);
-        if (tremor > 0.6f) colours.Add(new VoiceColour(Colour.Wow, 6f, Math.Min(0.9f, 0.35f * tremor)));
+        // A tremor at a rate of the mind's own, 4.8 to 7.2 a second: at one rate for all, every
+        // trembling mind shook alike.
+        float tremorHz = 6f + 1.2f * Hs(id, "tremor");
+        if (tremor > 0.6f) colours.Add(new VoiceColour(Colour.Wow, tremorHz, Math.Min(0.9f, 0.35f * tremor)));
         if (T(Sorrow, Death, Past) > 0.6f) colours.Add(new VoiceColour(Colour.Creak, 40, 0.5f, 1));
         float strain = T(Wrath, Threat, Violence);
         if (strain > 0.6f) colours.Add(new VoiceColour(Colour.Drive, 1.5f + 0.4f * strain));
@@ -346,9 +374,53 @@ public sealed class MindVoiceDesign
                 break;
         }
 
+        // ── the body behind the voice ──
+        // The head: bigger for the beast's organs and the gut's, for might, the wild beasts and appetite;
+        // smaller for the spirit's, for mirth and charm, and smallest for what creeps and flies. And a
+        // step of its own for every mind, which is what parts two minds the rest made alike. A bigger
+        // head costs words (at 0.82 with a growl the prototype's giant kept a fifth of them) and a
+        // smaller none, so the floor is near and the ceiling far; nearer still for a broken mind,
+        // which loses words to its stutter already.
+        float head = families.Average(f => HeadOf[f])
+                     - 0.07f * T(Might, Violence) - 0.05f * T(Beasts) - 0.04f * T(Food, Drink)
+                     + 0.06f * T(Mirth, Play, Charm, Beauty) + 0.10f * T(Vermin, Birds)
+                     + 0.07f * Hs(id, "head");
+        float formant = Clip(MathF.Exp(head), broken > 0 ? MinFormantBroken : MinFormant, MaxFormant);
+        // A growl under the voice for the strongest strain only (the drive has the rest), less for a
+        // broken mind: rage and blood lust lost the most words to it.
+        float growl = strain > GrowlFrom ? Math.Min(MaxGrowl, 0.15f + 0.4f * (strain - GrowlFrom)) * (broken > 0 ? 0.7f : 1f) : 0f;
+        // A glint an octave over the voice for the fey and the vain, never for a mind broken or rare.
+        float fey = T(Uncanny, Beauty, Charm, Sky);
+        float octave = broken == 0 && rare == RareVoice.None && fey > OctaveFrom ? Math.Min(0.15f, 0.1f + 0.08f * (fey - OctaveFrom)) : 0f;
+        // A vibrato: a quick buzz for what creeps and flies, a slow sway for the charming; a mind that
+        // trembles has its tremor already.
+        (float hz, float ms) vibrato = (0, 0);
+        if (tremor <= 0.6f && rare != RareVoice.Chant)
+        {
+            if (T(Vermin) > 0.6f) vibrato = (10.5f + Hs(id, "buzz"), 0.3f);
+            else if (T(Charm, Plea) > 0.6f) vibrato = (4.5f + 0.5f * Hs(id, "sway"), 0.5f);
+        }
+        var body = new VoiceBody(formant, growl, octave, vibrato.hz, vibrato.ms);
+
         return new MindVoiceDesign(id, z, strange, size, @base, row < 0 ? @base : row,
-            delivery, colours, mood, strength, breathTemper, broken, inward, rare);
+            delivery, colours, mood, strength, breathTemper, broken, inward, rare, body);
     }
+
+    /// <summary>The body's head: no smaller than this, no bigger than that (and no bigger than <see cref="MinFormantBroken"/> for a broken mind).</summary>
+    public const float MinFormant = 0.9f, MinFormantBroken = 0.94f, MaxFormant = 1.18f;
+
+    /// <summary>The strain (wrath, violence, threat) a growl needs, and the fey (the uncanny, beauty, charm, the sky) an octave over the voice needs.</summary>
+    public const float GrowlFrom = 0.7f, OctaveFrom = 1.1f;
+
+    /// <summary>The most growl a mind is given: at 0.35 with the biggest head, brute force kept a third of its words.</summary>
+    public const float MaxGrowl = 0.25f;
+
+    /// <summary>What a family of organs does to the size of the head (the log of the formants' ratio), beside what it does to the pitch (<see cref="SizeOf"/>).</summary>
+    private static readonly Dictionary<MindVoices.Family, float> HeadOf = new()
+    {
+        [MindVoices.Family.Beast] = -0.08f, [MindVoices.Family.Guts] = -0.05f, [MindVoices.Family.Force] = -0.03f,
+        [MindVoices.Family.Mind] = 0f, [MindVoices.Family.Senses] = 0.03f, [MindVoices.Family.Spirit] = 0.05f,
+    };
 
     /// <summary>The most <see cref="Inward"/> takes the shared bus: half again.</summary>
     public const float MaxInward = 1.5f;

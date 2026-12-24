@@ -1762,7 +1762,26 @@ height with a progress bar.
   take a third. `--voice-audit` checks every organ has a family and colours, every mind a free row,
   the rows written (finite, apart), every broken and rare type a mind of the registry and none both,
   no mind but a broken one catching on its words, and the rare colours, speakers and possessors on
-  their minds alone (`rare=` on each line). **Every mind then goes through one shared inner-voice
+  their minds alone (`rare=` on each line). **Every mind has a body behind its voice**
+  (`MindVoiceDesign.Body`, a `VoiceBody`, from the persona like everything else): the size of its
+  head (`Colour.Formant`: the formants moved, the pitch kept, by a cepstral envelope warp in
+  `VoiceDsp.Formant`; bigger for the beast's and the gut's organs, might, the wild beasts and
+  appetite, smaller for the spirit's, mirth and charm, smallest for what creeps and flies, and a
+  step of the mind's own), a growl under it for the strongest strain (`Colour.Growl`, a rough
+  octave down torn by noise, not the clean double of `Layer`), an octave over it for the fey and
+  the vain (`Layer` +12, never on a broken or rare mind), and a vibrato (a buzz for vermin, a slow
+  sway for charm; a trembling mind's tremor now shakes at a rate of its own). The head is the first
+  colour (only a chant goes before it). The heads run 0.90 to 1.18 (0.94 at least for a broken
+  mind); 35 minds growl, 10 have the octave, 29 a vibrato. Measured on 47 minds, three renders each
+  of two sentences (**the model reads with fresh randomness every time**: two renders of one voice
+  are only 0.82 to 0.96 alike, so one render a mind cannot judge a change this size), it costs 0.06
+  of the words heard (0.69 to 0.63; the growling minds 0.60 to 0.49), and it does **not** spread
+  the voices apart: speaker likeness between minds 0.28 before and 0.31 after, a texture distance
+  unchanged. Minds alike in persona get alike bodies. It was ported for the character it gives
+  (the developer's ask, after the "Mind voices: speech, rhythm, body" page, whose single-render
+  figure of a spread was noise); pushing minds apart would be a pass of its own. A first setting
+  (heads from 0.87, growls to 0.35, a +12 dB lift in the band's top) cost 0.08 and was lightened.
+  **Every mind then goes through one shared inner-voice
   bus** (`InnerVoice.Bus`), which is what puts a voice inside the head rather than in the room. Round
   the voice: a whisper of the same words, decorrelated between the ears so it sits round the head;
   the mind's echo; a closed space the size of a skull; the room played backwards, **swelling into
