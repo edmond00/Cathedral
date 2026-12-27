@@ -13,7 +13,7 @@ public class BrokerageModusMentis : ModusMentis
     public override string MenuDescription =>
         "Brings buyer and seller together and takes a cut from both: knows who has what and who wants it, and makes the introduction worth more than either could manage alone.";
     public override string SkillMeans       => "the bringing-together of buyer and seller";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Speaking };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Thinking, ModusMentisFunction.Speaking };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<ProposeToBuyVerb>("broker a purchase"),
         WillTarget.To<ProposeToSellVerb>("broker a sale"),

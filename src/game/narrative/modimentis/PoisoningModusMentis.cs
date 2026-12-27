@@ -12,7 +12,7 @@ public class PoisoningModusMentis : ModusMentis
     public override string MenuDescription =>
         "Kills or sickens through what is eaten and drunk: the right dose, the dish that will hide the taste, the moment when no one is watching the cup. Knows every poison's smell and its signs.";
     public override string SkillMeans       => "the use of poison";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Thinking, ModusMentisFunction.Action };
     public override string[] Organs        => new[] { "hands", "nose" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Handcraft;

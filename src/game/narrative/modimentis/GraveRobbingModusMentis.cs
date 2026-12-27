@@ -15,7 +15,7 @@ public class GraveRobbingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Opens graves and tombs at night for what was buried with the dead: the ring, the coin in the mouth, the good cloak. Knows how deep the rich are buried and how to fill a hole so nobody notices.";
     public override string SkillMeans       => "the robbing of graves";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Thinking, ModusMentisFunction.Action };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<DigVerb>("open a grave").On<Scene.GravePointOfInterest>(),
         WillTarget.ToAny("take what was buried with the dead", typeof(Cathedral.Game.Scene.Verbs.GrabVerb), typeof(Cathedral.Game.Scene.Verbs.StealVerb)).YieldingKind(ItemKind.Relic),

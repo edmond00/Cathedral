@@ -1,0 +1,29 @@
+# will_and_thought — a mind that both wants and thinks may have both marks on one thing
+#
+# Friendship is a will to grow closer to somebody and a mind that thinks. On the poultry keeper, a
+# close friend, it has its `!` for what it wants and a `?` for something else — never the same act
+# twice — and its want, once thought of, does not take its `?` away.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --npc-affinity CloseFriend --location-type farm --location-id 1 --start-area "Duck Pond" --period afternoon --observe-only "poultry_keeper" --grant-mm friendship --organs all=5
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+advance 12 180
+click observe "poultry_keeper" with childhood_memory
+advance 12 180
+expect-state offers "offer will verb=strengthen_relationship mind=friendship"
+expect-no-state offers "offer think verb=strengthen_relationship"
+expect-state offers "offer think verb=gather_knowledge mind=friendship"
+
+goal strengthen_relationship
+click will "poultry_keeper" with friendship
+advance 12 180
+goal none
+expect-no-state offers "verb=strengthen_relationship"
+expect-state offers "offer think verb=gather_knowledge mind=friendship"
+quit

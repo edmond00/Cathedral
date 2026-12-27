@@ -12,9 +12,9 @@ public class GourmandiseModusMentis : ModusMentis
     public override string MenuDescription =>
         "Takes eating seriously. Knows where the good food is, gets to it first, and judges a household by its table. Undignified, excellent company, and a reliable source of information about kitchens and cellars.";
     public override string SkillMeans       => "the pursuit and enjoyment of a good table";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
     public override string[] Organs        => new[] { "paunch", "tongue" };
-    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
+    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
     public override MoralLevel MoralLevel => MoralLevel.Low;
 
     public override string PersonaTone     => "an appetite pursued frankly and without the least apology";

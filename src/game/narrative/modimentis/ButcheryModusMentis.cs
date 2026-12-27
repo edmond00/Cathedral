@@ -14,7 +14,7 @@ public class ButcheryModusMentis : ModusMentis
     public override string MenuDescription =>
         "Sees a body as an assembly of parts joined along natural seams, knowing where joints part and vessels run. Approaches flesh as a disassembly problem with efficient and wasteful routes, and works it without squeamishness.";
     public override string SkillMeans => "the cutting of carcasses into joints";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Thinking, ModusMentisFunction.Action };
     /// <summary>
     /// A carcass exists only once something has died, and the planner sees no further than a kill
     /// (<see cref="ActionPathPlanner"/>): with cutting alone the will had nothing to do until a

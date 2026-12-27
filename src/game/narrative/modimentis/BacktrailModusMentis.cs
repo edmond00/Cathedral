@@ -13,7 +13,7 @@ public class BacktrailModusMentis : ModusMentis
     public override string MenuDescription =>
         "Goes back along its own scent: the trail laid on the way out, still warm on the threshold, fading by the gate. Inclines toward the ground it has already marked over ground that smells of nothing it knows.";
     public override string SkillMeans       => "going back along one's own scent trail";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Action };
     public override string[] Organs        => new[] { "snout", "anamnesis" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
 

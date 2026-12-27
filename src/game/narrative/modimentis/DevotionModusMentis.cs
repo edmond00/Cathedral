@@ -15,7 +15,7 @@ public class DevotionModusMentis : ModusMentis
     public override string MenuDescription =>
         "Finds the sacred in the ordinary passing of time: every hour has its prayer, every lesson is a gift. Is quietly steadied by the turning of the day.";
     public override string SkillMeans       => "the finding of the sacred in the hours";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Speaking, ModusMentisFunction.Emotion };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation, ModusMentisFunction.Emotion };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<AskBlessingVerb>("seek a blessing"),
         WillTarget.To<Cathedral.Game.Scene.Verbs.ContemplateVerb>("pray before a holy thing").YieldingKind(ItemKind.Holy));

@@ -19,8 +19,12 @@ public class CuriosityModusMentis : ModusMentis
     /// questions its own description says it cannot leave alone; finding out is a bent toward anything,
     /// and examining is offered everywhere, so no list of targets could make it a desire.
     /// </summary>
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking, ModusMentisFunction.Emotion };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation, ModusMentisFunction.Emotion };
+    public override WillTargets? Will => WillTarget.ToAny("see what is behind a closed door", typeof(Cathedral.Game.Scene.Verbs.OpenDoorVerb), typeof(Cathedral.Game.Scene.Verbs.UnlockDoorVerb));
+    public override System.Collections.Generic.IReadOnlyList<System.Type> WillPlaces => Places.Of(Places.Dwellings, Places.Streets, Places.Ruins);
     public override string[] Organs        => new[] { "encephalon" };
+    /// <summary>What it wants is a closed thing opened, and that takes hands.</summary>
+    public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Handcraft;
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
 
     public override string PersonaTone     => "an appetite for finding out that arrives well ahead of any judgement about whether to";

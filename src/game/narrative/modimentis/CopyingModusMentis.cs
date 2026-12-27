@@ -12,7 +12,7 @@ public class CopyingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Copies texts letter by letter in an even hand: rules the page, trims the quill, keeps the line straight and the ink even, and catches the errors before they are passed on.";
     public override string SkillMeans       => "the copying of texts by hand";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Action };
     public override string[] Organs        => new[] { "hands", "eyes" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Abstraction;

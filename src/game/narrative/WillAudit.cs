@@ -12,9 +12,9 @@ namespace Cathedral.Game.Narrative;
 /// what each wants, and two content checks a startup rule cannot make because they need scenes built.
 ///
 /// <list type="bullet">
-/// <item><b>The ratio.</b> About a third of the catalogue is a will; outside 30–36% a ✗ line fails the
-/// audit. Wills narrow what a body attends to, and a catalogue of them would leave a body with nothing
-/// that looks about freely.</item>
+/// <item><b>The ratio.</b> About two fifths of the catalogue is a will; outside
+/// <see cref="MinShare"/>–<see cref="MaxShare"/> a ✗ line fails the audit. An act a will wants is
+/// offered to no thinking mind, so a catalogue of them would leave little to be thought of freely.</item>
 /// <item><b>The ratio of what is learned.</b> The catalogue share says nothing about what a body comes
 /// to hold, which is mostly the lessons of the acts it performs. Each act the sampled locations offer
 /// counts its lesson once (<see cref="Verb.ResolveLesson"/>, for a human), so a verb offered

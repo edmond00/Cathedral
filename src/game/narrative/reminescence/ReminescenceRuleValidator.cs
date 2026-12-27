@@ -15,9 +15,9 @@ namespace Cathedral.Game.Narrative.Reminescence;
 ///   2. every fragment of the entry reminescence grants at least one Semantic MM   → [C1]
 ///   3. every terminal fragment grants at least one Procedural MM                  → [C2]
 ///
-/// And one more, on the offices rather than the memory types: every path grants a general thinker,
-/// a Thinking modus mentis that is not a will → [C3]; and every path grants a speaker, a modus mentis
-/// with the Speaking function, will or not → [C4].
+/// And three more, on the offices rather than the memory types: every path grants a modus mentis with
+/// the Thinking function, a will or not → [C3]; one with the Speaking function → [C4]; and one with the
+/// Observation function beside the Childhood Memory → [C5].
 ///
 /// Since every playthrough remembers exactly one entry fragment and exactly one terminal
 /// fragment, C1 + C2 hold for every possible path through the catalog, whatever the player picks.
@@ -66,16 +66,23 @@ public static class ReminescenceRuleValidator
                     + $"modusMentis — has [{Describe(fragment)}]");
         }
 
-        // C3 — every path leaves a general thinker: a modus mentis with the Thinking function that is not
-        // a will. A will thinks only toward its own targets, so a childhood that granted nothing else
-        // would leave a body that could think about nothing it did not already want.
-        var bare = Paths(ReminescenceRegistry.EntryReminescenceId, new List<FragmentData>())
-            .Where(path => !path.Any(f => f.Outcome.SkillTypes.Select(t => ModusMentisRegistry.Instance.GetModusMentis(t))
-                                         .Any(mm => mm != null && mm.Functions.Contains(ModusMentisFunction.Thinking) && !mm.IsWill)))
-            .ToList();
+        // C3 and C5 — every path leaves a thinker and an observer: a modus mentis with the Thinking
+        // function, and one with Observation. A will is neither by being a will: it proposes only what it
+        // wants, and only of what somebody else has looked at.
+        List<List<FragmentData>> Without(ModusMentisFunction office)
+            => Paths(ReminescenceRegistry.EntryReminescenceId, new List<FragmentData>())
+                .Where(path => !path.Any(f => f.Outcome.SkillTypes.Select(t => ModusMentisRegistry.Instance.GetModusMentis(t))
+                                             .Any(mm => mm != null && mm.Functions.Contains(office))))
+                .ToList();
+        var blind = Without(ModusMentisFunction.Observation);
+        foreach (var path in blind.Take(3))
+            violations.Add($"[C5] the childhood path {string.Join(" → ", path.Select(f => $"'{f.Name}'"))} grants no "
+                         + $"observer — has [{string.Join("; ", path.Select(Describe))}]"
+                         + (blind.Count > 3 ? $" (and {blind.Count - 3} more paths)" : ""));
+        var bare = Without(ModusMentisFunction.Thinking);
         foreach (var path in bare.Take(3))
             violations.Add($"[C3] the childhood path {string.Join(" → ", path.Select(f => $"'{f.Name}'"))} grants no "
-                         + $"general thinker (Thinking, not a will) — has [{string.Join("; ", path.Select(Describe))}]"
+                         + $"thinker — has [{string.Join("; ", path.Select(Describe))}]"
                          + (bare.Count > 3 ? $" (and {bare.Count - 3} more paths)" : ""));
 
         // C4 — every path leaves a speaker: a modus mentis with the Speaking function. Without one the

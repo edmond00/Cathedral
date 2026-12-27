@@ -12,9 +12,9 @@ public class PatrolModusMentis : ModusMentis
     public override string MenuDescription =>
         "Walks a beat or a road with purpose: varies the route, checks the places trouble starts, knows the faces that belong and notices the ones that do not.";
     public override string SkillMeans       => "the walking of a beat";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
     public override string[] Organs        => new[] { "legs", "eyes" };
-    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
+    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
 
     public override string PersonaTone     => "a watchman who knows every face on the beat";
     public override string PersonaReminder  => "patrolman";

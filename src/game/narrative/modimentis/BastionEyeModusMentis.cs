@@ -12,7 +12,7 @@ public class BastionEyeModusMentis : ModusMentis
     public override string MenuDescription =>
         "Sees ground the way a defender does: where cover is, what is in bow-shot, which way a rush would come and where a few men could hold many. Picks the strong place in any room or field without trying.";
     public override string SkillMeans       => "the eye for defensible ground";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
     public override string[] Organs        => new[] { "eyes", "legs" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
 

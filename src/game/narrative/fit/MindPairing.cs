@@ -19,7 +19,7 @@ public enum Standing
 }
 
 /// <summary>A mind paired with a thing: how well it fits, and what the rules say.</summary>
-public readonly record struct Pairing(ModusMentis Mind, double Fit, Standing Standing = Standing.Open, bool ByWill = false)
+public readonly record struct Pairing(ModusMentis Mind, double Fit, Standing Standing = Standing.Open)
 {
     /// <summary>Whether this pick ranks above <paramref name="other"/>: the rules first, then the fit, then a fixed order.</summary>
     public bool Beats(Pairing other)
@@ -41,10 +41,10 @@ public readonly record struct Pairing(ModusMentis Mind, double Fit, Standing Sta
 /// <item>each thing takes its best mind, the same mind as often as it comes out best;</item>
 /// <item>a mind left with nothing takes, from a mind holding several, the thing it fits best,
 /// when it fits it well (<see cref="Fit.VarietyFloor"/>) and no rule ranks it under the holder:
-/// variety, never bought with a worse standing or a refusal;</item>
-/// <item>a will takes the thing its course begins with, whoever held it: a will must be seen
-/// where it has something to want.</item>
+/// variety, never bought with a worse standing or a refusal.</item>
 /// </list>
+/// <para>What a will wants is not shared out here: it is the will's before the thinkers are paired
+/// (<c>NarrativeController.WillClaims</c>).</para>
 ///
 /// <para>Pure: it reads the minds, the fit tables and what it is handed, and decides nothing about
 /// the world. The controller hands it what stands in the place and draws what it answers.</para>
@@ -54,16 +54,12 @@ public static class MindPairing
     /// <summary>
     /// Pairs each of <paramref name="things"/> with one of <paramref name="minds"/>.
     /// <paramref name="score"/> is a mind's pick for a thing, or null when it is no candidate for it
-    /// at all. <paramref name="wills"/> each claim, of what <paramref name="claims"/> lists for them
-    /// (best first), the first thing no other will has claimed. A thing no mind is a candidate for
-    /// is left out of the answer.
+    /// at all. A thing no mind is a candidate for is left out of the answer.
     /// </summary>
     public static Dictionary<T, Pairing> Assign<T>(
         IReadOnlyList<T> things,
         IReadOnlyList<ModusMentis> minds,
-        Func<ModusMentis, T, Pairing?> score,
-        IReadOnlyList<ModusMentis>? wills = null,
-        Func<ModusMentis, IEnumerable<(T Thing, Pairing Pick)>>? claims = null)
+        Func<ModusMentis, T, Pairing?> score)
         where T : notnull
     {
         var paired = new Dictionary<T, Pairing>();
@@ -100,19 +96,6 @@ public static class MindPairing
             held[take.Pick.Mind]++;
             paired[take.Thing] = take.Pick;
         }
-
-        // 3. A will takes what its course begins with.
-        if (wills != null && claims != null)
-        {
-            var claimed = new HashSet<T>();
-            foreach (var will in wills)
-                foreach (var (thing, pick) in claims(will))
-                {
-                    if (!claimed.Add(thing)) continue;
-                    paired[thing] = pick with { ByWill = true };
-                    break;
-                }
-        }
         return paired;
     }
 
@@ -128,7 +111,7 @@ public static class MindPairing
 }
 
 /// <summary>What the coded rules of choice say of a means for an act.</summary>
-public readonly record struct MeansRuling(Standing Standing, bool NeverRefuses, bool Eager, string? Reason);
+public readonly record struct MeansRuling(Standing Standing, bool NeverRefuses, string? Reason);
 
 /// <summary>
 /// The coded rules of choice (<see cref="ChoiceRulesChecker"/>) read as a <see cref="Standing"/>.
@@ -141,10 +124,8 @@ public static class MindRules
 {
     /// <summary>The whole scale a means may answer on, before any rule narrows it.</summary>
     public static readonly WillingnessOptions Scale = new(
-        new[] { EagerStance, "willing to do it", "reluctant to do it" },
+        new[] { "eager to do it", "willing to do it", "reluctant to do it" },
         DeclineOption: "unwilling to do it");
-
-    private const string EagerStance = "eager to do it";
 
     /// <summary>
     /// What <paramref name="mind"/> may think of among <paramref name="offered"/>, the acts one
@@ -196,14 +177,14 @@ public static class MindRules
         {
             Standing.Barred   => false,
             Standing.Favoured => true,
-            _                 => pairing.ByWill || pairing.Fit >= Fit.ObserveAccept,
+            _                 => pairing.Fit >= Fit.ObserveAccept,
         };
 
     // ── Thinking ─────────────────────────────────────────────────────────────────────────────
 
     /// <summary>Whether a mind paired with an act thinks of it at all: an act its best mind would not want is not offered.</summary>
     public static bool Thinks(Pairing pairing)
-        => pairing.Standing != Standing.Barred && (pairing.ByWill || pairing.Fit >= Fit.ThinkAccept);
+        => pairing.Standing != Standing.Barred && pairing.Fit >= Fit.ThinkAccept;
 
     // ── Carrying out ─────────────────────────────────────────────────────────────────────────
 
@@ -220,22 +201,21 @@ public static class MindRules
     {
         var ctx = new ChoiceRuleContext(scene, pov, actor, mind, act, Probe: true);
         var left = ChoiceRulesChecker.FilterWillingness(Scale, ctx);
-        if (left.ImposedRefusal != null) return new(Standing.Barred, false, false, left.ImposedRefusal);
+        if (left.ImposedRefusal != null) return new(Standing.Barred, false, left.ImposedRefusal);
         bool never = left.DeclineOption == null;
-        bool eager = never && left.Stances.Count == 1 && left.Stances[0] == EagerStance;
-        return new(never ? Standing.Favoured : Standing.Open, never, eager, null);
+        // A will is ranked for its own path as for any act: it cannot refuse it, and no more.
+        return new(never && !left.HeldByWill ? Standing.Favoured : Standing.Open, never, null);
     }
 
     /// <summary>
     /// How willingly <paramref name="mind"/> carries <paramref name="act"/> out on something that is
     /// <paramref name="about"/>, the rules applied to what its fit comes to: a refusal a rule imposes,
-    /// the eagerness of a will for its own act, and no refusal where a rule allows none.
+    /// and no refusal where a rule allows none.
     /// </summary>
     public static (Willingness Willingness, string? Reason) WillingnessOf(
         ModusMentis mind, VerbAction act, AspectProfile about, MeansRuling ruling)
     {
         if (ruling.Standing == Standing.Barred) return (Willingness.Unwilling, ruling.Reason);
-        if (ruling.Eager) return (Willingness.Eager, null);
         var fitted = Fit.WillingnessOf(mind, act.Verb, about);
         if (fitted == Willingness.Unwilling && ruling.NeverRefuses) fitted = Willingness.Reluctant;
         return (fitted, null);

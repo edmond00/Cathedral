@@ -12,10 +12,9 @@ namespace Cathedral.Game.Narrative;
 /// <c>--mm-audit</c> report that also tracks the soft statistical targets.
 ///
 /// Hard rules (violations throw at startup, see <see cref="ValidateOrThrow"/>):
-///   R1  no MM has both Thinking and Action (except exempt special first skills, see below)
-///   R2  every MM has at least one of Observation / Thinking / VerbAction / Will
-///   R3  every MM has at most 3 functions, without duplicates
-///   R4  Semantic memory requires Thinking or Will; Sensory requires Observation or Will; Procedural requires VerbAction
+///   R2  every MM has at least one of Observation / Thinking / Action: a will is a want, not an office
+///   R3  every MM has at most 3 functions, without duplicates — any of them together
+///   R4  Semantic memory requires Thinking or Will; Sensory requires Observation; Procedural requires Action
 ///   R5  Organs is exactly 1 body-region id XOR exactly 2 distinct organ ids, all ids canonical
 ///   R6  every organ and every body region is related to at least 5 MMs
 ///   R7  the organ mediums of all skills whose MAIN MM this is are a subset of the MM's Organs
@@ -24,11 +23,10 @@ namespace Cathedral.Game.Narrative;
 ///   R10 every organ / region has exactly one correctly-scoped IMaxLevelContributionStat
 ///   R11 every organ / region of every anatomy has at least 3 MMs that anatomy can learn
 ///   R12 every MM is learnable by at least one anatomy
-///   R13 a MM with neither Thinking nor VerbAction is MoralLevel.Medium — nothing reads its morality
-///   R14 no MM has both Action and Emotion
+///   R13 a MM with none of Thinking, Will and Action is MoralLevel.Medium — nothing reads its morality
 ///   R15 MM has Emotion ⇔ it declares >= 1 emotion trigger, and every trigger's humor can be felt
 ///   R16 MM has Speaking ⇒ it requires AnatomyCapability.Speech
-///   R17 MM has Will ⇔ it declares 1–5 will targets; a Will MM has neither Observation nor Thinking
+///   R17 MM has Will ⇔ it declares 1–5 will targets
 ///   R18 every anatomy that can learn a Will MM can perform at least one verb of each of its targets
 ///   R19 a Will MM declares the places it belongs in (WillPlaces), area kinds only
 ///   R20 MM has Craft ⇔ it is a CraftingModusMentis, whose station, tool and 1–5 recipes are real
@@ -41,7 +39,11 @@ namespace Cathedral.Game.Narrative;
 ///   ~20% Low / 60% Medium / 20% High morality
 ///   ~10% discrete MMs
 ///   ~33% / 33% / 33% memory-type split
-///   ~33% Will MMs (30–36% is held by the audit, which fails outside it)
+///   ~42% of MMs bearing each of Observation, Thinking and Action, and ~40% Will (bands the audit
+///   holds: <see cref="MinMainShare"/>–<see cref="MaxMainShare"/>, <see cref="WillAudit.MinShare"/>–<see cref="WillAudit.MaxShare"/>)
+///
+/// (R1, no Thinking beside Action, and R14, no Emotion beside Action, are gone: any functions may go
+/// together. What keeps a mind from being everything is R3's cap and its persona.)
 /// </summary>
 public static class ModusMentisRuleValidator
 {
@@ -58,11 +60,11 @@ public static class ModusMentisRuleValidator
     private const int MinPerAnatomy = 3;
 
     /// <summary>
-    /// MMs exempt from R1 (Thinking+VerbAction exclusivity). Childhood Reminescence is the special
-    /// temporary first skill of the intro phase and deliberately carries all three of
-    /// Observation/Thinking/VerbAction; every other rule still applies to it.
+    /// The band each of the three offices — looking, thinking, carrying out — is held to, as a share
+    /// of the catalogue. A body's minds are drawn from it, so an office few minds bear is one a body
+    /// may be left without.
     /// </summary>
-    private static readonly HashSet<string> ThinkingActionExemptIds = new() { "childhood_reminescence" };
+    public const double MinMainShare = 0.38, MaxMainShare = 0.48;
 
     // ── Canonical anatomy ids (reflection over Organ / BodyPart subclasses) ──
 
@@ -122,30 +124,25 @@ public static class ModusMentisRuleValidator
             if (fns.Distinct().Count() != fns.Length)
                 violations.Add($"[R3] {mm.ModusMentisId}: duplicate entries in Functions");
 
-            // R1 — Thinking and VerbAction are mutually exclusive (special first-skill MMs exempt)
-            if (!ThinkingActionExemptIds.Contains(mm.ModusMentisId)
-                && fns.Contains(ModusMentisFunction.Thinking) && fns.Contains(ModusMentisFunction.Action))
-                violations.Add($"[R1] {mm.ModusMentisId}: has both Thinking and Action");
-
-            // R2 — at least one of Observation / Thinking / VerbAction / Will
+            // R2 — at least one of Observation / Thinking / Action. A will only says what a mind wants;
+            // it takes one of the three offices to have a part in the narration besides.
             if (!fns.Contains(ModusMentisFunction.Observation)
                 && !fns.Contains(ModusMentisFunction.Thinking)
-                && !fns.Contains(ModusMentisFunction.Action)
-                && !fns.Contains(ModusMentisFunction.Will))
-                violations.Add($"[R2] {mm.ModusMentisId}: needs at least one of Observation/Thinking/Action/Will");
+                && !fns.Contains(ModusMentisFunction.Action))
+                violations.Add($"[R2] {mm.ModusMentisId}: needs at least one of Observation/Thinking/Action");
 
-            // R4 — memory type must match a function. A will observes and thinks, so it satisfies
-            // both the Semantic and the Sensory requirement.
+            // R4 — memory type must match a function. A will comes to an act as a thinker
+            // does, so it satisfies the Semantic requirement.
             switch (mm.MemoryType)
             {
-                case Memory.ModusMentisMemoryType.Semantic when !mm.CanThink:
+                case Memory.ModusMentisMemoryType.Semantic when !mm.CanThink && !mm.IsWill:
                     violations.Add($"[R4] {mm.ModusMentisId}: Semantic memory requires the Thinking or the Will function");
                     break;
                 case Memory.ModusMentisMemoryType.Sensory when !mm.CanObserve:
-                    violations.Add($"[R4] {mm.ModusMentisId}: Sensory memory requires the Observation or the Will function");
+                    violations.Add($"[R4] {mm.ModusMentisId}: Sensory memory requires the Observation function");
                     break;
                 case Memory.ModusMentisMemoryType.Procedural when !fns.Contains(ModusMentisFunction.Action):
-                    violations.Add($"[R4] {mm.ModusMentisId}: Procedural memory requires the VerbAction function");
+                    violations.Add($"[R4] {mm.ModusMentisId}: Procedural memory requires the Action function");
                     break;
             }
 
@@ -154,28 +151,11 @@ public static class ModusMentisRuleValidator
             // actor. A MM that does neither has nowhere for a MoralLevel to be consulted, so a
             // non-Medium one is a claim the engine cannot honour — it reads as character in the
             // memory panel, skews the audit's 20/60/20 distribution, and changes nothing in play.
-            if (!mm.CanThink
+            if (!mm.CanThink && !mm.IsWill
                 && !fns.Contains(ModusMentisFunction.Action)
                 && mm.MoralLevel != MoralLevel.Medium)
-                violations.Add($"[R13] {mm.ModusMentisId}: is {mm.MoralLevel} morality but has neither "
-                               + "Thinking nor Action — nothing would ever read it (must be Medium)");
-
-            // R14 — Action and Emotion are mutually exclusive, for the same reason R1 separates
-            // Thinking from Action: these are the three things a mind does with one event, and a
-            // modus mentis is asked to be exactly one of them at a time. Choosing the goal, carrying
-            // it out, and reacting to what came of it are separate beats of the narration loop, and a
-            // single persona holding two of them would be consulted twice about one action in two
-            // different voices.
-            //
-            // Note this rule cost nothing to satisfy and was not meant to. Every one of the 22
-            // Action modi mentis that looked like a candidate for an emotion — rage, blood_lust,
-            // sneak_art, clenched_grit, endurance and the rest — turned out to name a TECHNIQUE
-            // ("the going on after the reasonable moment to stop") rather than a feeling, so none
-            // was converted. What their emotional half wanted instead was its own modus mentis
-            // beside them: exultation beside ferocity, obduracy beside resolve, sangfroid beside
-            // cold_blood. Twinning is the intended answer here, not conversion.
-            if (fns.Contains(ModusMentisFunction.Action) && fns.Contains(ModusMentisFunction.Emotion))
-                violations.Add($"[R14] {mm.ModusMentisId}: has both Action and Emotion");
+                violations.Add($"[R13] {mm.ModusMentisId}: is {mm.MoralLevel} morality but has none of "
+                               + "Thinking, Will and Action — nothing would ever read it (must be Medium)");
 
             // R15 — the Emotion function and the trigger list imply each other, exactly as R9 makes
             // the Fighting function and a skill reference imply each other. Both halves are silent
@@ -213,23 +193,13 @@ public static class ModusMentisRuleValidator
                                + "AnatomyCapability.Speech — a beast could learn it and Speak About would open for it");
 
             // R17 — the Will function and the will target imply each other, as R15 makes the Emotion
-            // function and its triggers do; either half alone is silent. A will carries its own
-            // observing and thinking office (narrowed to its path), so the general Observation and
-            // Thinking functions would be the same persona asked twice in two manners. Speaking is a
-            // different office and stays open to it: a will that speaks replies in any conversation,
-            // whatever its target.
+            // function and its triggers do; either half alone is silent.
             if (mm.IsWill != (mm.Will != null))
                 violations.Add(mm.IsWill
                     ? $"[R17] {mm.ModusMentisId}: has the Will function but declares no will target"
                     : $"[R17] {mm.ModusMentisId}: declares a will target ({mm.Will}) but lacks the Will function");
             if (mm.Will is { } declared && (declared.Count == 0 || declared.Count > WillTargets.Max))
                 violations.Add($"[R17] {mm.ModusMentisId}: declares {declared.Count} will targets — a will wants 1 to {WillTargets.Max} things");
-            if (mm.IsWill)
-                foreach (var excluded in new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking })
-                    if (fns.Contains(excluded))
-                        violations.Add($"[R17] {mm.ModusMentisId}: has the Will function and {excluded} — a will observes "
-                                     + "and thinks only toward its target");
-
             // R18 — a will must be one its holder can satisfy, target by target. A target verb the body
             // cannot perform (a beast willing to pick a lock it has no hands for) would never be met, and a
             // will whose every target were so would refuse everywhere, saying so as though the place were
@@ -600,6 +570,16 @@ public static class ModusMentisRuleValidator
         sb.AppendLine($"memory:   Procedural {Pct(all.Count(m => m.MemoryType == Memory.ModusMentisMemoryType.Procedural), n)}, "
                       + $"Sensory {Pct(all.Count(m => m.MemoryType == Memory.ModusMentisMemoryType.Sensory), n)}, "
                       + $"Semantic {Pct(all.Count(m => m.MemoryType == Memory.ModusMentisMemoryType.Semantic), n)}   (target ~33/33/33)");
+        foreach (var office in new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking, ModusMentisFunction.Action })
+        {
+            int bearing = all.Count(m => m.Functions.Contains(office));
+            double share = (double)bearing / Math.Max(1, n);
+            sb.AppendLine($"{(share >= MinMainShare && share <= MaxMainShare ? "✓" : "✗")} {office}: {Pct(bearing, n)}   "
+                        + $"(held to {100 * MinMainShare:0}–{100 * MaxMainShare:0}%)");
+        }
+        sb.AppendLine("functions together: " + string.Join(", ", all
+            .GroupBy(m => string.Join("+", m.Functions.OrderBy(f => f))).OrderByDescending(g => g.Count()).ThenBy(g => g.Key)
+            .Select(g => $"{g.Key} {g.Count()}")));
         sb.AppendLine();
         sb.Append(EmotionCoverage(all));
         sb.AppendLine();

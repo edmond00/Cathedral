@@ -13,7 +13,7 @@ public class PlainDealingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Names the defect, quotes one price, and does not move. Loses money on individual bargains and makes it back over rounds, because people come looking for the trader who does not need to be watched.";
     public override string SkillMeans       => "the one honest price, named and held";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Speaking };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Thinking, ModusMentisFunction.Speaking };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<ProposeToBuyVerb>("buy at an honest price"),
         WillTarget.To<ProposeToSellVerb>("sell at an honest price"));

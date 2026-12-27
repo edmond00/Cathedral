@@ -14,7 +14,9 @@ public class PaddlingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Paddles: wades into the shallows and kicks the water up, feels out the cold, the current and the stones underfoot. Reads shallow water by the feet, and inclines toward wading in rather than standing at the edge.";
     public override string SkillMeans       => "wading into the shallows and splashing through them";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation };
+    public override WillTargets? Will => WillTarget.To<Cathedral.Game.Scene.Verbs.PlayVerb>("paddle in the shallows").Playing("paddling", typeof(Cathedral.Game.Scene.PaddlePlay));
+    public override System.Collections.Generic.IReadOnlyList<System.Type> WillPlaces => Places.Of(Places.FreshWater, Places.Shore);
     public override string[] Organs        => new[] { "lower_limbs" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
 

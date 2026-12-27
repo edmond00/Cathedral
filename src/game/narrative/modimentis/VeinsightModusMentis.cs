@@ -13,7 +13,7 @@ public class VeinsightModusMentis : ModusMentis
     public override string MenuDescription =>
         "Reads a seam: which way the metal runs, how rich it is, where it will pinch out and where it is worth following. The knowledge half of mining, as against the labour of it.";
     public override string SkillMeans       => "the reading of a seam and the metal in it";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<MineVerb>("mine a seam of ore"),
         WillTarget.ToAny("pick up ore", typeof(Cathedral.Game.Scene.Verbs.GatherVerb), typeof(Cathedral.Game.Scene.Verbs.GrabVerb)).YieldingKind(ItemKind.Ore),

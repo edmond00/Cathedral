@@ -12,9 +12,9 @@ public class TrailcraftModusMentis : ModusMentis
     public override string MenuDescription =>
         "Follows and finds routes: the way a path lies in the ground long after it stopped being used, where a track must go given the country, and which of three branches is the one people actually take.";
     public override string SkillMeans       => "the following of paths worn but unmarked";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
     public override string[] Organs        => new[] { "legs", "eyes" };
-    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
+    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
 
     public override string PersonaTone     => "a walker who sees where a path must go before finding it";
     public override string PersonaReminder  => "path-following walker";

@@ -14,7 +14,7 @@ public class FowlingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Wants eggs from the nests: goes out along the ledges and up the cliff where the birds pack wing to wing, and takes the eggs from under them, deaf to the screaming. A full basket of warm eggs is the whole of what it is after.";
     public override string SkillMeans       => "taking eggs from the nests on a cliff ledge";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Action };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.ToAny("take eggs from the nests", typeof(GatherVerb), typeof(GrabVerb))
         .Yielding<Items.Egg>(),
@@ -22,7 +22,7 @@ public class FowlingModusMentis : ModusMentis
         WillTarget.To<Cathedral.Game.Scene.Verbs.ClimbUpVerb>("climb up to the nests").Teaching<FowlingModusMentis>());
     public override System.Collections.Generic.IReadOnlyList<System.Type> WillPlaces => Places.Of(Places.Shore, Places.Heights, Places.Woodland, new[] { typeof(Cathedral.Game.Scene.CoopArea) });
     public override string[] Organs        => new[] { "hands", "legs" };
-    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
+    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
 
     public override string PersonaTone     => "an egger who goes out along the ledge with a basket and no fear of the drop";
     public override string PersonaReminder  => "cliff-egger";

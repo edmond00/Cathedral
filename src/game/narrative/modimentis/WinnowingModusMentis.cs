@@ -12,7 +12,7 @@ public class WinnowingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Separates grain from chaff on a windy floor, tossing it from a basket or fanning it with a flat sieve. Reads the wind for strength and steadiness, and knows by the sound when the grain falls clean.";
     public override string SkillMeans       => "the separating of grain from chaff on the wind";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation, ModusMentisFunction.Action };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.ToAny("take up grain to winnow", typeof(Cathedral.Game.Scene.Verbs.GatherVerb), typeof(Cathedral.Game.Scene.Verbs.GrabVerb)).YieldingKind(ItemKind.Grain),
         WillTarget.To<Cathedral.Game.Scene.Verbs.ExamineVerb>("look over winnowing gear").Teaching<WinnowingModusMentis>());

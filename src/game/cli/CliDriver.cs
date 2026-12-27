@@ -423,7 +423,8 @@ public sealed class CliDriver
                                     `texts` (by name only) what each node says — on screen a text
                                     is read once in the preview box and then only under the pointer;
                                     `symbols` (by name only) what the map offers a click, as
-                                    `regions` lists it
+                                    `regions` lists it; `offers` (by name only) the act each `!` and `?`
+                                    would propose: `offer will|think verb= mind= on "<element>" text=`
           expect-state <subj> <text>  assert `inspect <subj>` reports a line containing <text>.
                                     What cli/outcome/ asserts with: `expect` reads the SCREEN,
                                     this reads the world
@@ -447,6 +448,11 @@ public sealed class CliDriver
                                     may carry it out. There is one ? a mind; with a goal pinned
                                     (`goal`, --goal-only) the one that would think of it. `last`
                                     is whatever was observed last (`speak` takes it too)
+          click will <name|last> [with <mm-id>]
+                                    a ! after an observed element: a will its course begins on
+                                    proposes the first step toward what it wants. An act a will
+                                    wants is offered to no ?. `with` says which will, when several
+                                    want something of the element
           click speak <name> [to <member>] [with <mm-id>]
                                     a speech mark after an observed element: speak of it to a
                                     companion within hearing — there is one mark a listener, and
@@ -517,7 +523,7 @@ public sealed class CliDriver
           point card <area>         hover an area's card on the map shown (the narration's, the
                                     Chorography tab's), panned into view; `inspect pointer-label` reads
                                     the label it puts above the pointer, and on what ground
-          point observe|think|speak|act|member <what>   hover a symbol of the narration's map, named
+          point observe|think|will|speak|act|member <what>   hover a symbol of the narration's map, named
                                     as `click` names it, without pressing it: its label
                                     (`inspect pointer-label`), its line lit, a node's text read
           point knot <name>         hover the knot on the card's frame where an observed element
@@ -1074,17 +1080,18 @@ public sealed class CliDriver
 
     private void CmdClick(string[] a)
     {
-        if (a.Length == 0) { CliMode.Emit("error: click <observe|think|speak|act|member|scene|exit|area|option|skill|fighter|end-turn|engage|menu|menu-button|button|continue|cell> …"); return; }
+        if (a.Length == 0) { CliMode.Emit("error: click <observe|think|will|speak|act|member|scene|exit|area|option|skill|fighter|end-turn|engage|menu|menu-button|button|continue|cell> …"); return; }
 
         switch (a[0].ToLowerInvariant())
         {
-            case "observe" or "think" or "speak" or "means" or "act" or "tool" or "member" or "root":
+            case "observe" or "think" or "will" or "speak" or "means" or "act" or "tool" or "member" or "root":
             {
                 // A symbol of the location map, by what it stands for:
                 //   click root <area>                     fold the whole tree under an area's card away, or unfold it
                 //   click observe person [in <area>]     the first anonymous symbol of a kind
                 //   click observe <name> [in <area>]     an element remembered, or disclosed by a container
                 //   click think <name> | click speak <name> [to <member>]   an element already observed
+                //   click will <name> [with <mm-id>]      what a will wants of an element already observed
                 //   click act <n|word>                    carry out an act waiting on a tree, by index or by its words
                 //   click means [<mm-id|n>]              ask a means beside a thought to carry the act out
                 //   click tool [<item|n>]                 reach for an implement beside a waiting act
@@ -1478,7 +1485,7 @@ public sealed class CliDriver
         // `… with <mm-id>`: the mind that looks, thinks or speaks, in place of the one on the symbol.
         string? mind = null;
         int with = rest.LastIndexOf(" with ", StringComparison.OrdinalIgnoreCase);
-        if (what is "observe" or "think" or "speak" && with > 0)
+        if (what is "observe" or "think" or "will" or "speak" && with > 0)
         {
             mind = rest[(with + 6)..].Trim().Trim('"');
             rest = rest[..with];
@@ -1499,7 +1506,7 @@ public sealed class CliDriver
             rest = rest[..to];
         }
         string name = rest.Trim().Trim('"');
-        var (symbol, error) = n.CliFindSymbol(what, name, area, listenerName: listener);
+        var (symbol, error) = n.CliFindSymbol(what, name, area, listenerName: listener, mindName: what == "will" ? mind : null);
         if (symbol == null) { CliMode.Emit($"error: {error}"); return null; }
         // An unnamed means or implement is reported as the one it came to.
         if (name.Length == 0)
@@ -1517,7 +1524,7 @@ public sealed class CliDriver
         // A symbol of the narration's map, named as `click` names it: the pointer is put on it and
         // nothing is pressed, which is how its label, its text and its line are read.
         // `dialogue` is pointed at and never clicked: a conversation held is a record to read.
-        if (a.Length >= 1 && a[0].ToLowerInvariant() is "observe" or "think" or "speak" or "means" or "act" or "tool" or "member" or "root" or "dialogue" or "knot" or "node")
+        if (a.Length >= 1 && a[0].ToLowerInvariant() is "observe" or "think" or "will" or "speak" or "means" or "act" or "tool" or "member" or "root" or "dialogue" or "knot" or "node")
         {
             if (FindSymbol(a) is not { } found) return;
             if (found.Narration.CliSymbolCell(found.Symbol) is not { } cell)

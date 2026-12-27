@@ -14,7 +14,9 @@ public class ShyingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Throws at marks for the sport of it: a snowball at a turned back, a clod at the scarecrow, a pebble at a post. Picks the mark, judges the distance and lands the throw where it was meant to go, and inclines toward the quick throw over the fair warning.";
     public override string SkillMeans       => "throwing something at a mark and hitting it square";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Action };
+    public override WillTargets? Will => WillTarget.To<Cathedral.Game.Scene.Verbs.PlayVerb>("throw at a mark").Playing("a throw at a mark", typeof(Cathedral.Game.Scene.ThrowAtMarkPlay));
+    public override System.Collections.Generic.IReadOnlyList<System.Type> WillPlaces => Places.Of(Places.Fields, Places.Streets, Places.Ice);
     public override string[] Organs        => new[] { "arms", "eyes" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
 

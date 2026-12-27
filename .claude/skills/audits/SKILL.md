@@ -169,7 +169,7 @@ Run it after touching `NpcContentGenerator`, any archetype's generation block, o
 dotnet run -- --mm-audit
 ```
 
-The hard rules (R1–R13, listed on `ModusMentisRuleValidator`) are **fatal**: `ValidateOrThrow` runs
+The hard rules (R2–R24, listed on `ModusMentisRuleValidator`) are **fatal**: `ValidateOrThrow` runs
 them at startup, so a rule-breaking MM can never reach the game — the audit is how you read what
 broke without launching. They cover function combinations, memory-type agreement, fighting-skill
 cross-references, and the rules that are easiest to get wrong:
@@ -205,6 +205,11 @@ most, wills marked. Before making a modus mentis a will, look it up there: one n
 the learned share by points.
 
 It lists every target of every will and fails (✗) one that no location offers.
+
+The **functions** table fails (✗) a main function (Observation, Thinking, Action) borne by fewer than
+38% or more than 48% of the catalogue. A new mind takes the office its persona shows; when one of the
+three runs over, look for minds that hold it without their description saying so. Rule lines print as
+`[Rnn]`, not with a ✗: grep for both.
 
 The **persona wording** section (`PersonaLint`) fails (✗) on a `StyleInstruction` or
 `PersonaReminder2` written as things: two or more concrete nouns, or a style opening a props list
@@ -322,16 +327,16 @@ The last section prints the area kinds each location kind builds — what to rea
 dotnet run -- --will-lesson-audit
 ```
 
-The playtest complaint behind it: examining the petroglyphs teaches **archeology**, the player picks
-archeology to think about the petroglyphs, and archeology — a will to dig, to study a relic, to fetch a
-spade — says it has no interest in them. Every other audit was green: the lesson resolves, the will is
+The playtest complaint behind it: examining the petroglyphs teaches **archeology**, the player looks
+for archeology's `!` on the petroglyphs, and archeology — a will to dig, to study a relic, to fetch a
+spade — wants nothing of them. Every other audit was green: the lesson resolves, the will is
 offered somewhere, and the refusal is the planner working as designed.
 
 The relation is read off the content, never judged: **an object's lesson** — its declared
 `VerbModiMentis` (`IVerbModusMentisSource`) and what `Verb.ResolveLesson` gives a human for an act on it.
 Every location factory is built for up to four ids, every area at morning and at night, and every
 observation object (a point of interest with its items, a person, an area — what a symbol on the map stands for) is
-asked, for each will an act on it teaches, what a thinking asks: does anything it offers begin a
+asked, for each will an act on it teaches: does anything it offers begin a
 shortest path to the will (`ActionPathPlanner.PathThrough`)? About a minute.
 
 - **✗** — the object **declares** the will its lesson and offers nothing the will wants or passes on its

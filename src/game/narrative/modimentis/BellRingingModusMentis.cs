@@ -12,7 +12,7 @@ public class BellRingingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Rings bells: hauls the rope, catches the sally, keeps the bell up and swinging at the balance. Knows the changes, the tolls for the dead and the alarm, and times the strike by ear.";
     public override string SkillMeans       => "the ringing of bells";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Action };
     public override string[] Organs        => new[] { "arms", "ears" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
 

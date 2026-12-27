@@ -44,6 +44,7 @@ public static class NarrationLegend
         new($"{RoutineCategory.Buy.Icon()}", "routine", Plate: true),
         new($"{LocationMap.ExitGlyph}", "leave"),
         new($"{Config.Symbols.MapThink}", "think"),
+        new($"{Config.Symbols.MapWill}", "want"),
         new($"{Config.Symbols.MapSpeak}", "speak"),
         new($"{Config.Symbols.MapThought}", "text"),
         new($"{Config.Symbols.MapMeans}", "means"),

@@ -14,7 +14,9 @@ public class MudlarkingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Gets into the mud and enjoys it: jumps in the puddle, wades the ditch, comes out filthy and pleased. Cares nothing for clean clothes or a clean name, and inclines toward the messy way through over the tidy way round.";
     public override string SkillMeans       => "going straight through the mud instead of round it";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation, ModusMentisFunction.Action };
+    public override WillTargets? Will => WillTarget.To<Cathedral.Game.Scene.Verbs.PlayVerb>("get into the mud").Playing("a mud puddle", typeof(Cathedral.Game.Scene.MudPuddlePlay));
+    public override System.Collections.Generic.IReadOnlyList<System.Type> WillPlaces => Places.Of(Places.Damp, Places.Streets, Places.Stock, new[] { typeof(Cathedral.Game.Scene.MudflatArea) });
     public override string[] Organs        => new[] { "legs", "spleen" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
     public override MoralLevel MoralLevel => MoralLevel.Low;

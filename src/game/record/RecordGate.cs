@@ -309,13 +309,13 @@ public sealed class RecordGate
 
         switch (what)
         {
-            case "observe" or "think" or "speak" or "means" or "act" or "tool" or "member":
+            case "observe" or "think" or "will" or "speak" or "means" or "act" or "tool" or "member":
             {
                 // A symbol of the location map, found as the script driver finds it and aimed at where
                 // it is drawn (panned into view first).
                 if (narration == null) return Fail("not in narration");
                 // A recording takes only what a player can do, and a player cannot name the mind.
-                if (arg.Contains(" with ", StringComparison.OrdinalIgnoreCase) && what is "observe" or "think" or "speak")
+                if (arg.Contains(" with ", StringComparison.OrdinalIgnoreCase) && what is "observe" or "think" or "will" or "speak")
                     return Fail("`with <mm-id>` is not a player's click: the mind is the one on the symbol");
                 string rest = arg, name = arg;
                 string? area = null, listener = null;

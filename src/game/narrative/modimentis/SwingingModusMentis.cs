@@ -14,7 +14,9 @@ public class SwingingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Swings: takes hold of the rope or the hanging vine, runs, and lets the drop carry the body out and back. Times the push and the letting go, and trusts the grip over the fall below.";
     public override string SkillMeans       => "swinging out on a rope or a vine and letting go at the right moment";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Action };
+    public override WillTargets? Will => WillTarget.To<Cathedral.Game.Scene.Verbs.PlayVerb>("swing out on a rope").Playing("a swing", typeof(Cathedral.Game.Scene.SwingPlay));
+    public override System.Collections.Generic.IReadOnlyList<System.Type> WillPlaces => Places.Of(Places.Woodland);
     public override string[] Organs        => new[] { "arms", "backbone" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
 

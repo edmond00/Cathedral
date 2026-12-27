@@ -16,7 +16,7 @@ public class PettyThiefModusMentis : ModusMentis
     public override string MenuDescription =>
         "Watches for the quick lift: the loose purse, the unattended trinket, the palmed small thing. Keeps the hands ready to take unseen, and inclines toward the minor theft over the bold one.";
     public override string SkillMeans       => "the picking of pockets and small thefts";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation, ModusMentisFunction.Action };
     public override WillTargets? Will => WillTarget.To<StealVerb>("steal something");
     public override System.Collections.Generic.IReadOnlyList<System.Type> WillPlaces => Places.Of(Places.Shops, Places.Dwellings, Places.Streets);
     public override string[] Organs        => new[] { "hands", "eyes" };

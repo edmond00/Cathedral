@@ -15,7 +15,7 @@ public class CutpurseModusMentis : ModusMentis
     public override string MenuDescription =>
         "Takes from a body that has not noticed: reads where a purse hangs, works in the press of a crowd, and cuts or lifts without the touch registering. Distinct from ordinary thieving in that the owner is holding it.";
     public override string SkillMeans       => "the unfelt hand at another body's belt";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation, ModusMentisFunction.Action };
     public override WillTargets? Will => WillTarget.To<PickpocketVerb>("lift a purse unfelt");
     public override System.Collections.Generic.IReadOnlyList<System.Type> WillPlaces => Places.Of(Places.Streets, Places.Taverns);
     public override string[] Organs        => new[] { "hands", "eyes" };

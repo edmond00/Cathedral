@@ -14,7 +14,7 @@ public class JailcraftModusMentis : ModusMentis
     public override string MenuDescription =>
         "Keeps people locked up: checks the bars, counts the keys, listens at the doors, knows the tricks of prisoners and the bribes they offer. Never opens two doors at once.";
     public override string SkillMeans       => "the keeping of prisoners and their keys";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation };
     public override WillTargets? Will => WillTargets.Of(
         // A keeper's doors, not every door: any lock anywhere made it a general burglar's mind.
         WillTarget.To<UnlockDoorVerb>("open a door of the keep").Where(e => e is Cathedral.Game.Scene.Building.ConnectorPointOfInterest c
@@ -24,7 +24,7 @@ public class JailcraftModusMentis : ModusMentis
         WillTarget.To<Cathedral.Game.Scene.Verbs.ExamineVerb>("look over the keys and the locks").Teaching<JailcraftModusMentis>());
     public override System.Collections.Generic.IReadOnlyList<System.Type> WillPlaces => Places.Of(Places.Stronghold);
     public override string[] Organs        => new[] { "hands", "ears" };
-    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
+    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Handcraft;
 
     public override string PersonaTone     => "a jailer who has heard every story and every offer";

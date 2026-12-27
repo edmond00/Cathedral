@@ -14,7 +14,7 @@ public class TuskHuntingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Wants old ivory: walks the river banks in the thaw where the frozen earth slumps, and takes out the yellow tusks of beasts dead before anyone's counting began. One good tusk is worth a season's furs, and every slumping bank may hold one.";
     public override string SkillMeans       => "working old ivory out of a thawing bank";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.ToAny("take old ivory out of the frozen ground", typeof(Cathedral.Game.Scene.Verbs.GatherVerb), typeof(Cathedral.Game.Scene.Verbs.GrabVerb)).YieldingKind(ItemKind.Ivory),
         WillTarget.ToAny("take bone and horn from the ground", typeof(Cathedral.Game.Scene.Verbs.GatherVerb), typeof(Cathedral.Game.Scene.Verbs.GrabVerb)).YieldingKind(ItemKind.Bone));

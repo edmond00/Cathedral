@@ -29,9 +29,9 @@ wait
 expect [BRINDLETAIL]
 strategy succeed
 goal move
-click observe "Test Field" with birdsong
+click observe "Test Field"
 advance 12 180
-click think "Test Field" with birdsong
+click think "Test Field"
 advance 12 180
 click means
 advance 12 180

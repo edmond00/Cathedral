@@ -24,6 +24,13 @@ public sealed record WillingnessOptions(IReadOnlyList<string> Stances, string? D
     /// </summary>
     public string? ImposedRefusal { get; init; }
 
+    /// <summary>
+    /// The refusal was withheld only because the act is on the course of what this mind wants
+    /// (<see cref="WillActionNeverRefusesItsPathRule"/>). It then cannot refuse, but is not favoured for
+    /// the act over another means that fits it better.
+    /// </summary>
+    public bool HeldByWill { get; init; }
+
     /// <summary>Imposes the refusal, for <paramref name="reason"/>.</summary>
     public WillingnessOptions Refusing(string reason) => this with { ImposedRefusal = reason };
 

@@ -14,7 +14,7 @@ public class SpoorReadingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Reads ground and air together for the story of who passed: the depth of a print, the age of a scent, the bent grass that gives away a direction. Reasons from sign to creature, gait, burden, and intent.";
     public override string SkillMeans       => "the reading of tracks, scents and trail signs";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Thinking };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<TrackVerb>("read a trail and follow it"),
         WillTarget.To<Cathedral.Game.Scene.Verbs.ExamineVerb>("read a print in the ground").On<Cathedral.Game.Scene.FootprintPointOfInterest>(),

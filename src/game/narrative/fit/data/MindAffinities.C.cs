@@ -7,7 +7,7 @@ public static partial class MindAffinities
 {
     static partial void FillC(ProfileTable<ModusMentis> t)
     {
-        t.Add<CondolenceModusMentis>((Comfort, 3), (Sorrow, 3), (Death, 2), (Folk, 1), (Stillness, 1), (Care, 1), (Candor, 1));
+        t.Add<CondolenceModusMentis>((Comfort, 3), (Sorrow, 3), (Death, 3), (Folk, 1), (Stillness, 1), (Care, 1));
         t.Add<ConfessionModusMentis>((Candor, 3), (Secret, 2), (Folk, 2), (Inquiry, 2), (Sound, 1), (Comfort, 1), (Sacred, 1));
         // Restraint is a disposition toward anything; the second cup is what it declines.
         t.AddBroad<ContinenceModusMentis>((Stillness, 3), (Pride, 2), (Candor, 2), (Drink, -2));
@@ -46,7 +46,7 @@ public static partial class MindAffinities
         t.Add<DiggingModusMentis>((Earth, 3), (Secret, 3), (Stores, 2), (Might, 2), (Forage, 1), (Sight, 1));
         // Its province is honest work, at the bench, in the field and with the stock: wide, not broad.
         t.Add<DiligenceModusMentis>((Craft, 3), (Might, 2), (Farming, 2), (Livestock, 1), (Trade, 1), (Plea, 1), (Candor, 1), (Stillness, 1));
-        t.Add<DiplomacyModusMentis>((Charm, 3), (Comfort, 3), (Inquiry, 2), (War, 1), (Folk, 1), (Stillness, 1), (Plea, 1));
+        t.Add<DiplomacyModusMentis>((Charm, 3), (Comfort, 3), (Noble, 2), (War, 2), (Folk, 1), (Plea, 1));
         t.Add<DirtyLaborModusMentis>((Rot, 3), (Might, 3), (Body, 2), (Death, 2), (Livestock, 1), (Earth, 1));
         // Self-control with no province; provocation is outlasted, never answered.
         t.AddBroad<DisciplineModusMentis>((Stillness, 3), (Pride, 2), (Body, 1), (Rule, 1), (Wrath, -2));

@@ -13,7 +13,11 @@ public class GamblingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Weighs dice, coin, and odds, reading the risk folded into a wager. Attends to likelihood and to the bluff, and inclines toward the calculated bet over the sure thing or the wild one.";
     public override string SkillMeans       => "the weighing of dice, coin and odds";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Thinking };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Thinking };
+    public override WillTargets? Will => WillTargets.Of(
+        WillTarget.To<Cathedral.Game.Scene.Verbs.PlayVerb>("throw the bones for a stake").Playing("knucklebones", typeof(Cathedral.Game.Scene.KnucklebonesPlay)),
+        WillTarget.To<Cathedral.Game.Scene.Verbs.ExamineVerb>("look over a gaming table").Teaching<GamblingModusMentis>());
+    public override System.Collections.Generic.IReadOnlyList<System.Type> WillPlaces => Places.Of(Places.Taverns, Places.Streets);
     public override string[] Organs        => new[] { "heart", "cerebrum" };
 
     /// <summary>Stands on letters, number or institutions.</summary>

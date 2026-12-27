@@ -12,7 +12,7 @@ public class ByreSenseModusMentis : ModusMentis
     public override string MenuDescription =>
         "Reads a byre, a sty or a fold by its smell: how many are kept there, how well, how long since anyone cleaned it, and whether anything in it is unwell. Unbothered by the smell itself, which is a working requirement.";
     public override string SkillMeans       => "the stockman's nose for a byre and what is kept in it";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
     public override string[] Organs        => new[] { "nose", "paunch" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
 

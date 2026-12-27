@@ -12,7 +12,7 @@ public class AssessmentModusMentis : ModusMentis
     public override string MenuDescription =>
         "Estimates wealth at a glance: the cloth, the rings, the horses, the size of the household. Knows what a holding will pay before anyone tells it.";
     public override string SkillMeans       => "the estimating of wealth at a glance";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
     public override string[] Organs        => new[] { "eyes", "cerebrum" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
 

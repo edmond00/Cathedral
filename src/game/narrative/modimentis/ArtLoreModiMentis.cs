@@ -14,7 +14,7 @@ public class FrescoLoreModusMentis : ModusMentis
     public override string MenuDescription =>
         "Knows wall painting on wet plaster: how a day's patch of fresh lime was painted before it dried, where the joins between days run, what was added later on dry plaster and has flaked away, and how a wall was meant to be read from the floor as a story.";
     public override string SkillMeans       => "the knowledge of painting on wet plaster";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
     public override string[] Organs        => new[] { "eyes", "anamnesis" };
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Abstraction;
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
@@ -102,7 +102,7 @@ public class PrintLoreModusMentis : ModusMentis
     public override string MenuDescription =>
         "Knows pictures pulled from cut blocks and plates: the block worn by many pulls, the copy of a copy, the colour laid on by hand afterward, the caption added for the market, and the cheap image sold to people who could not afford a painting.";
     public override string SkillMeans       => "the knowledge of printed pictures";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
     public override string[] Organs        => new[] { "eyes", "cerebrum" };
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Abstraction;
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
@@ -168,7 +168,7 @@ public class BronzeLoreModusMentis : ModusMentis
     public override string MenuDescription =>
         "Knows figures cast in bronze: the casting seams and plugged holes, the green the rain gives it, the gilding worn off where hands rub, the figure melted down and recast in a war and set up again with another name.";
     public override string SkillMeans       => "the knowledge of cast bronze";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
     public override string[] Organs        => new[] { "eyes", "hands" };
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Abstraction;
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
@@ -190,7 +190,7 @@ public class StatuaryLoreModusMentis : ModusMentis
     public override string MenuDescription =>
         "Knows figures carved in common stone for the open air: the weathering of the face, the lichen on the shoulders, the head knocked off in a riot and put back, and whose statue a square chose to keep.";
     public override string SkillMeans       => "the knowledge of statues in the open air";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
     public override string[] Organs        => new[] { "eyes", "anamnesis" };
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Abstraction;
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
@@ -234,7 +234,7 @@ public class ReliefLoreModusMentis : ModusMentis
     public override string MenuDescription =>
         "Knows pictures carved into walls and gates: the depth of the cut, the scene read along the wall from one end to the other, the faces hacked away by a later age, and the paint that once covered it and survives in the cracks.";
     public override string SkillMeans       => "the knowledge of carved reliefs";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
     public override string[] Organs        => new[] { "eyes", "hippocampus" };
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Abstraction;
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;

@@ -53,7 +53,7 @@ inspect where
 inspect trees
 expect-state noetic points=6/6
 expect-state texts It lies where it has only just fallen
-expect-state trees element Dead Chicken kind=thing area=Test Yard observer=butchery
+expect-state trees element Dead Chicken kind=thing area=Test Yard observer=
 
 # And thought of at once, as before: the body is observed.
 goal cut

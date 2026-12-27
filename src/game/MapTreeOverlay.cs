@@ -34,11 +34,12 @@ public sealed record TokenSymbol(PartyMember Member) : MapSymbol;
 public sealed record NodeSymbol(ThoughtNode Node) : MapSymbol;
 
 /// <summary>What an observed element offers to do next.</summary>
-public enum StubKind { Think, Speak }
+public enum StubKind { Think, Will, Speak }
 
 /// <summary>
 /// Think about the element of <paramref name="Element"/> with <paramref name="Mind"/> — what it
-/// would think of doing there is its own, and is read when the thought is written — or speak of it
+/// would think of doing there is its own, and is read when the thought is written — or let it want
+/// what it wants there, for a will the element begins a course of — or speak of it
 /// to <paramref name="Listener"/>, with the speaking mind that fits it best: there is one speech
 /// mark for each companion within hearing, so whom is said by the symbol clicked.
 /// </summary>
@@ -627,6 +628,7 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
         char glyph = symbol switch
         {
             StubSymbol { Kind: StubKind.Think }             => Config.Symbols.MapThink,
+            StubSymbol { Kind: StubKind.Will }              => Config.Symbols.MapWill,
             StubSymbol                                      => Config.Symbols.MapSpeak,
             MeansSymbol                                     => Config.Symbols.MapMeans,
             ToolSymbol                                      => Config.Symbols.MapTool,
@@ -655,6 +657,7 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
             char glyph = symbol switch
             {
                 StubSymbol { Kind: StubKind.Think }             => Config.Symbols.MapThink,
+                StubSymbol { Kind: StubKind.Will }              => Config.Symbols.MapWill,
                 StubSymbol                                      => Config.Symbols.MapSpeak,
                 MeansSymbol                                     => Config.Symbols.MapMeans,
                 ToolSymbol                                      => Config.Symbols.MapTool,

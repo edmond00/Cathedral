@@ -14,7 +14,9 @@ public class ChasingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Chases: runs at the hens to scatter them, after the goat, after anything that will run, for the sport of the run itself. Reads which way a fleeing thing will break, and enjoys the pursuit more than the catch.";
     public override string SkillMeans       => "chasing after something for the sport of the run";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation, ModusMentisFunction.Action };
+    public override WillTargets? Will => WillTarget.To<Cathedral.Game.Scene.Verbs.PlayVerb>("give chase for the fun of it").Playing("a chase", typeof(Cathedral.Game.Scene.ChasePlay));
+    public override System.Collections.Generic.IReadOnlyList<System.Type> WillPlaces => Places.Of(Places.Stock, Places.Streets);
     public override string[] Organs        => new[] { "legs", "eyes" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
 

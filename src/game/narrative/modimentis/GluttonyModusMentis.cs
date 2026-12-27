@@ -17,7 +17,9 @@ public class GluttonyModusMentis : ModusMentis
     /// <summary>
     /// An ordinary mind, not a will. As a will it wanted one way to food; appetite colours any act that ends in a meal, and something to eat is offered almost everywhere, so no list of targets could make it a desire.
     /// </summary>
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation };
+    public override WillTargets? Will => WillTarget.ToAny("get something to eat", typeof(Cathedral.Game.Scene.Verbs.GrabVerb), typeof(Cathedral.Game.Scene.Verbs.StealVerb)).YieldingKind(ItemKind.Food);
+    public override System.Collections.Generic.IReadOnlyList<System.Type> WillPlaces => Places.Of(Places.Taverns, Places.Dwellings, Places.Shops);
     public override string[] Organs        => new[] { "nose", "tongue" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
     public override MoralLevel MoralLevel => MoralLevel.Low;

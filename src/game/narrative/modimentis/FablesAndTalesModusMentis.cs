@@ -14,9 +14,7 @@ public class FablesAndTalesModusMentis : ModusMentis
     public override string MenuDescription =>
         "Matches the trouble at hand to a remembered fable, moral, or old tale. Draws on a store of stories for wisdom or persuasion, reaching for the one that fits the present case.";
     public override string SkillMeans       => "the knowledge of old stories and the lessons they hold";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Speaking };
-    public override WillTargets? Will => WillTarget.To<HearGossipVerb>("hear a tale told");
-    public override System.Collections.Generic.IReadOnlyList<System.Type> WillPlaces => Places.Of(Places.Taverns, Places.Streets);
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Thinking, ModusMentisFunction.Speaking };
     public override string[] Organs        => new[] { "tongue", "anamnesis" };
 
     /// <summary>Words with a person, not a voice in the air.</summary>

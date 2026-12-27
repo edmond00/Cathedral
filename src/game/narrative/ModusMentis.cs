@@ -81,9 +81,9 @@ public abstract class ModusMentis
     /// or not avarice was the modus mentis that earned it; keyed to the acting one, the emotion would
     /// fire in the rare case and stay silent in the common one, which is backwards.</para>
     ///
-    /// <para>Rules R14 and R15 police this: a modus mentis may not be both Action and Emotion, and
-    /// the function and the list imply each other (declaring triggers without the function makes them
-    /// dead, and the function without triggers makes the modus mentis dead as an emotion).</para>
+    /// <para>Rule R15 polices this: the function and the list imply each other (declaring triggers
+    /// without the function makes them dead, and the function without triggers makes the modus mentis
+    /// dead as an emotion).</para>
     /// </summary>
     public virtual EmotionTrigger[] EmotionTriggers => System.Array.Empty<EmotionTrigger>();
 
@@ -91,10 +91,10 @@ public abstract class ModusMentis
     /// What this modus mentis wants to do — the declaration behind the <see cref="ModusMentisFunction.Will"/>
     /// function. Null by default. Rule R17 makes the two imply each other.
     ///
-    /// <para>A will observes and thinks, but only toward its target: <see cref="ActionPathPlanner"/>
-    /// finds the shortest path of actions from where the body stands to an action the target matches,
-    /// and the will attends only to the object of the path's first step and proposes only that step.
-    /// See <c>WillPriority</c> for every place this narrows a choice.</para>
+    /// <para>A will is another way to an act than thinking: <see cref="ActionPathPlanner"/> finds the
+    /// shortest path of actions from where the body stands to an action a target matches, and once the
+    /// object of the path's first step has been observed the will proposes that step. See
+    /// <c>WillPriority</c>.</para>
     /// </summary>
     public virtual WillTargets? Will => null;
 
@@ -109,14 +109,11 @@ public abstract class ModusMentis
     /// <summary>Whether this modus mentis bears the <see cref="ModusMentisFunction.Will"/> function.</summary>
     public bool IsWill => Functions.Contains(ModusMentisFunction.Will);
 
-    /// <summary>
-    /// Whether this modus mentis may be chosen to observe: the Observation function, or a will, which
-    /// includes the observing office (narrowed to its path). Read wherever a body's observers are listed.
-    /// </summary>
-    public bool CanObserve => Functions.Contains(ModusMentisFunction.Observation) || IsWill;
+    /// <summary>Whether this modus mentis may be asked to observe: the Observation function.</summary>
+    public bool CanObserve => Functions.Contains(ModusMentisFunction.Observation);
 
-    /// <summary>Whether this modus mentis may be chosen to think: the Thinking function, or a will.</summary>
-    public bool CanThink => Functions.Contains(ModusMentisFunction.Thinking) || IsWill;
+    /// <summary>Whether this modus mentis may be asked to think: the Thinking function.</summary>
+    public bool CanThink => Functions.Contains(ModusMentisFunction.Thinking);
 
 
     public int Level { get; set; }                    // current level; capped by GetMaxLevelForModusMentis (random initial)
@@ -288,6 +285,6 @@ public enum ModusMentisFunction
     Speaking,      // Generates player dialogue replicas in conversation
     Fighting,      // Declarative: this modusMentis unlocks fighting skills (main or secondary)
     Emotion,       // Reacts to what an action produced: declares outcome types that move the spleen
-    Will,          // Observes and thinks toward one target action only (ModusMentis.Will, ActionPathPlanner)
+    Will,          // Wants a few kinds of act, and proposes the next step toward the nearest of each (ModusMentis.Will, ActionPathPlanner)
     Craft          // Works one station with one tool: unlocks USE on it and its recipes (CraftingModusMentis)
 }

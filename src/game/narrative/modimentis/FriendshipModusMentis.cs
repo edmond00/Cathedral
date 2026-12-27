@@ -16,7 +16,7 @@ public class FriendshipModusMentis : ModusMentis
     public override string MenuDescription =>
         "Reaches for trust and easy companionship, reading how a bond might be built or deepened. Inclines toward warmth and loyalty, and takes another as a possible ally rather than an obstacle.";
     public override string SkillMeans       => "warm and open friendliness";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Speaking, ModusMentisFunction.Emotion };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Thinking, ModusMentisFunction.Speaking };
     /// <summary>The bond made, the companion taken along, and the quarrel mended.</summary>
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<StrengthenRelationshipVerb>("make a friend"),
@@ -27,19 +27,13 @@ public class FriendshipModusMentis : ModusMentis
 
     /// <summary>Words with a person, not a voice in the air.</summary>
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Speech;
-    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
+    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Semantic;
 
     public override string PersonaTone     => "a soul who remembers playing-knights with old friends and still gives strangers the benefit";
     public override string PersonaReminder  => "open-hearted comrade";
     public override string PersonaReminder2 => "someone who treats new acquaintance as future fellowship";
     public override string StyleInstruction =>
         "Warm and open-hearted - meet whoever is in front of you with welcome and the hope of friendship.";
-
-    public override EmotionTrigger[] EmotionTriggers => new EmotionTrigger[]
-    {
-        new(typeof(RecruitedOutcome), () => new LaetitiaHumor()),
-        new(typeof(AffinityIncrementOutcome), () => new LaetitiaHumor(), OutcomeSeverity.Positive),
-    };
 
     public override string PersonaPrompt => @"You are the inner voice of FRIENDSHIP, the warm and unguarded openness of someone who has had honest fellows and treats new strangers as such until they prove otherwise.
 

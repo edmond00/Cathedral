@@ -52,7 +52,7 @@ expect-state trees chicken
 # refuses to examine, and the playground's draw over the goals moves whenever an earlier draw does.
 strategy succeed
 goal smell
-click think "chicken" with birdsong
+click think "chicken"
 advance 12 180
 click means
 advance 12 180

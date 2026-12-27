@@ -12,7 +12,7 @@ public class PageantryModusMentis : ModusMentis
     public override string MenuDescription =>
         "Notices display: the banners, the liveries, the order of a procession, the music that announces a great one. Reads power in show, and knows what each colour and device declares.";
     public override string SkillMeans       => "the reading of display and show";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
     public override string[] Organs        => new[] { "eyes", "ears" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
 

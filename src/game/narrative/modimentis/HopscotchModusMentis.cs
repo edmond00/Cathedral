@@ -16,7 +16,9 @@ public class HopscotchModusMentis : ModusMentis
     public override string MenuDescription =>
         "Hops: one foot, then two, square to square along a chalked line and back, never touching a line. Keeps count and balance at once, and inclines toward the quick precise hop over the long stride.";
     public override string SkillMeans       => "hopping square to square on one foot without touching a line";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Action };
+    public override WillTargets? Will => WillTarget.To<Cathedral.Game.Scene.Verbs.PlayVerb>("hop the squares").Playing("hopscotch", typeof(Cathedral.Game.Scene.HopscotchPlay));
+    public override System.Collections.Generic.IReadOnlyList<System.Type> WillPlaces => Places.Of(Places.Streets);
     public override string[] Organs        => new[] { "feet", "cerebellum" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
 

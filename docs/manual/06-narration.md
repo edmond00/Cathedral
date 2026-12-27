@@ -211,11 +211,11 @@ modus mentis answers is decided by fit.
 ### Pairing
 
 1. Every thing that can be observed is **paired** with 1 observing modus mentis of the character: the one that will observe it.
-2. Pairing is worked out for the things of one area together, and for the contents of one container together, in 3 steps.
+2. Pairing is worked out for the things of one area together, and for the contents of one container together, in 2 steps.
 3. Step 1: each thing takes the modus mentis that fits it best. One modus mentis can take several things.
 4. Step 2: a modus mentis left with nothing takes a thing from a modus mentis paired with 2 or more, when it fits that thing well and no rule ranks it below the holder.
 5. Reason for step 2: variety. The fit it requires is higher than the fit needed to observe, so it never brings about a refusal.
-6. Step 3: a will (§6) with a course through the place takes the thing its course begins on, in the area where the character stands, whichever modus mentis held it.
+6. What a will wants (§6) plays no part in pairing. A will is paired only when it also has the Observation function, and then by fit like any other.
 7. The pairing of a thing is known before the thing is observed.
 8. The player chooses which thing to observe, never which modus mentis observes it.
 9. A character with no observing modus mentis can observe nothing.
@@ -236,7 +236,7 @@ modus mentis answers is decided by fit.
 
 1. The first time the played character stands in an area at a period of the day during a visit, the area as a whole is described.
 2. This happens on arrival, on first entering another area, when the period changes, and when play passes to a member standing in an area not yet described at that period in this visit.
-3. The description is made by 1 observing modus mentis of the character, drawn at random among those it can use. A will is drawn only when the character has no other observing modus mentis.
+3. The description is made by 1 observing modus mentis of the character, drawn at random among those it can use.
 4. It costs no noetic point and is not an observation: no thing in the area becomes observed or known, and nothing is added to the record (§4).
 5. An area is described at most once per period of the day in one visit.
 6. In the childhood recollection nothing is described. In getting up after it, the description is of waking under the tree.
@@ -271,8 +271,7 @@ observed at once, for free.
 7. Another party member has its own pairings and its own record (§10), and can still observe the thing.
 8. A way is observed by any modus mentis that is not averse to what the way is about.
 9. A modus mentis with the Speaking function never refuses to observe a person (§6).
-10. A will never refuses to observe the thing its course begins on (§6).
-11. No modus mentis refuses in the two opening scenes of a run: the childhood recollection, and getting up after it.
+10. No modus mentis refuses in the two opening scenes of a run: the childhood recollection, and getting up after it.
 
 ### Contents
 
@@ -283,10 +282,10 @@ observed at once, for free.
 
 ### Deliberation
 
-1. Each act an observed thing allows, as the world now stands, goes to the thinking modus mentis that fits it best. The 3 steps of pairing apply, and in step 3 a will takes the acts that begin its shortest courses (§6).
+1. Each act an observed thing allows, as the world now stands, goes first to a will whose course begins with it (§6). Each act left goes to the thinking modus mentis that fits it best, by the 2 steps of pairing.
 2. An act whose best thinking modus mentis fits it too poorly is not offered at all. A thinking modus mentis never refuses.
 3. An act already thought of is not offered while its thought stands (§4).
-4. The thing offers 1 deliberation for each thinking modus mentis that has at least 1 act this way.
+4. The thing offers 1 deliberation for each will that has at least 1 act this way, and 1 for each thinking modus mentis that has at least 1. A modus mentis with both functions can have both, for different acts.
 5. Which modus mentis would deliberate is known beforehand. Which act it thinks of is learned only when the deliberation is made.
 6. A deliberation costs 1 noetic point. The modus mentis thinks of 1 act: of the acts that went to it, the one it ranks first.
 7. Its other acts stay for a later deliberation.
@@ -397,7 +396,7 @@ A run opens on two scenes before any place: the childhood recollection, then get
 2. Each memory holds a few fragments. A fragment has no name until it is observed. Each is paired and observed like any contents.
 3. Remembering a fragment is an act of difficulty 0: it is not rolled and always succeeds. It ends that memory and opens the next, whose fragments are revealed by the fragment just remembered.
 4. A memory that has ended cannot be returned to. Its other fragments can no longer be observed, deliberated on or remembered, and an act still waiting on one of them is withdrawn. What was written about them can still be read.
-5. A will (§6) neither observes, deliberates nor serves as a means in the childhood recollection. Any other observing, thinking or acting modus mentis may.
+5. A will (§6) proposes nothing in the childhood recollection. With its other functions it observes, thinks or serves as a means like any modus mentis.
 6. The Childhood Reminescence modus mentis observes like any other. It deliberates only when the character holds no other thinking modus mentis that is not broken (§6), and serves as a means only when the character holds no other such acting one.
 7. Reason: it is the character's first modus mentis, and the only one able to carry the recollection forward until the memories teach others.
 8. When getting up, the character itself is one of the things present, and is observed like any other.
@@ -488,28 +487,25 @@ to by known ways (§1). Walking by known ways is not an act, so it is no step of
 
 1. Each want has one course. If several courses to the same want are equally short, only one of them is kept.
 2. A course begins in the area from which its want is fewest acts away. Between areas equally near, one is chosen once, by a fixed rule, whichever of them the character stands in.
-3. At every step of the chain, a will attends only to the first act of one of its courses, and only in the area where that course begins.
-4. So a will with one want is offered in one area of the place at most. A will with several wants may be offered in several areas, one course each.
-5. The courses are worked out again whenever the place changes: after every act, at every change of the hour, after every walk and whenever another party member is played.
-6. In what it says, a person on its course is named the way the narration names them elsewhere.
-7. Observing, a will is paired with one thing only (§5) for each of its courses that begins in the area where the character stands: the thing that allows the course's first act, if the character has neither observed nor been refused it.
-8. It observes that thing without refusing, and gives its course as its reason.
-9. Deliberating, its candidates are the first acts of its courses that begin in the area where the character stands and on the thing deliberated on. It takes them ahead of any other thinking modus mentis.
-10. An act already thought of is not a candidate (§4). A course stays the same until the place changes, so a second deliberation on the same thing offers the will nothing.
-11. When two wills want the same act, the one whose course is shorter thinks of it. Between courses equally short, the will that fits the act best thinks of it.
-12. On a thing that begins none of its courses, a will offers no deliberation.
-13. Where no course exists within the place, a will is paired with nothing and offers no deliberation. Only leaving offers what it wants.
-14. In deliberating, as in observing, it gives its course as its reason.
-15. A will that has the Action function is a means for the act it wants. It ranks ahead of other means for it and is always eager: the difficulty falls by 1.
-16. No rule of choice bars a will from an act of its own course, and it never refuses one. For an act on the way to what it wants, it is reluctant at worst.
-17. A rule of action, which judges circumstance and not character, can still stop it.
-18. The means for an act on its way are ranked like any act's, the will among the candidates.
+3. A will observes nothing and names nothing it wants beforehand. What it wants is found once a character observes the thing its course begins on, with any modus mentis.
+4. The observed thing then offers the will a deliberation, beside those of the thinking modi mentis (§5). It costs 1 noetic point like any deliberation.
+5. The will proposes 1 act: the first act of its course. It gives its course as its reason.
+6. So a will with one want is offered in one area of the place at most. A will with several wants may be offered in several areas, one course each.
+7. An act is proposed once. An act a will proposes is not offered by any thinking modus mentis, and an act already thought of (§4) is not offered by a will.
+8. When two wills want the same act, the one whose course is shorter proposes it. Between courses equally short, the will that fits the act best proposes it.
+9. On a thing that begins none of its courses, a will offers no deliberation. Where no course exists within the place, only leaving offers what it wants.
+10. The courses are worked out again whenever the place changes: after every act, at every change of the hour, after every walk and whenever another party member is played.
+11. In what it says, a person on its course is named the way the narration names them elsewhere.
+12. No rule of choice withholds from a will an act of its own course. A rule of action, which judges circumstance and not character, can still stop it.
+13. The means for the act are ranked by fit, as for any thought (§5). A will with the Action function can be one of them, with no priority.
+14. A will asked as a means for an act of its own course never refuses it. It is eager, willing or reluctant by its fit.
+15. A will's other functions follow the ordinary rules. With Observation it observes whatever fits it; with Thinking it also thinks of acts it does not want.
 
 Example: a will to pick a lock has one want, the locked door off the yard. The character stands in the
 field and has never been to the yard. The course is to go to the yard, then to unlock the door: it
-begins in the field, and the will is paired there with the way to the yard. Once the character has
+begins in the field. Once the way to the yard is observed, the will proposes going there. Once the character has
 walked to the yard and back, the way is known, the course is the one act of unlocking, and it begins
-in the yard. In the field the will is now paired with nothing.
+in the yard. In the field the will now proposes nothing. In the yard, once the door is observed, it proposes the lock.
 
 ## 7. Crime and being seen
 
@@ -851,7 +847,7 @@ An **art piece** is a point of interest that shows one subject of the world's hi
 | Confronting witness | A witness in the area with a reason to stop the character: drawn by a heard crime, or on private ground. |
 | Connector | A door, stair, cliff, crossing, path or the like that joins areas. |
 | Consequence | The change in the world that follows an act, and its report. |
-| Course | A will's shortest series of acts to an act of one of its wants, from any area reached by known ways; one per want, offered only in the area where it begins. |
+| Course | A will's shortest series of acts to an act of one of its wants, from any area reached by known ways; one per want, proposed only in the area where it begins. |
 | Degree of assent | A means's answer when it accepts: eager (−1 difficulty), willing (0), reluctant (+1). |
 | Die pool | The dice rolled for an act: the sum of the chain's modus mentis levels plus any implement's level. |
 | Difficulty | The number of sixes an act needs, 0 to 10. |
@@ -888,7 +884,7 @@ An **art piece** is a point of interest that shows one subject of the world's hi
 | Tenure | Who the ground belongs to: private, protected, public or wild. |
 | Trespass | Any act done on private ground. |
 | Waiting act | An act a means has accepted and that is not yet rolled; it can be rolled later in the visit, for 1 noetic point, while the world allows it. |
-| Will | A modus mentis that wants a few particular kinds of act and works toward each by its course. |
+| Will | A modus mentis that wants a few particular kinds of act. It proposes the first act of its course on the thing that allows it, once that thing is observed. |
 
 ---
 

@@ -30,7 +30,7 @@ public static partial class MindAffinities
         // A manner with no matter of its own, so broad; control over force is the one thing it will not trade.
         t.AddBroad<FinesseModusMentis>((Deftness, 3), (Mechanism, 2), (Craft, 1), (Beauty, 1), (Might, -2));
         t.Add<FirecraftModusMentis>((Fire, 3), (Wood, 2), (Craft, 2), (Food, 1), (Home, 1), (Metal, 1), (Stillness, 1), (Sight, 1));
-        t.Add<FlatteryModusMentis>((Charm, 3), (Deceit, 2), (Noble, 2), (Folk, 2), (Pride, 1), (Beauty, 1), (Wealth, 1));
+        t.Add<FlatteryModusMentis>((Charm, 3), (Pride, 3), (Folk, 2), (Beauty, 2), (Noble, 1), (Wealth, 1));
         t.Add<FletchingModusMentis>((Craft, 3), (Deftness, 3), (Wood, 2), (Birds, 2), (War, 1), (Sight, 1));
         t.Add<FloodwatchModusMentis>((Water, 3), (Sky, 3), (Danger, 2), (Height, 2), (Waste, 1), (Stone, 1));
         t.Add<ForageLoreModusMentis>((Forage, 3), (Plants, 3), (Food, 2), (Trees, 2), (Farming, 1), (Sight, 1));

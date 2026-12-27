@@ -27,9 +27,6 @@ public sealed record ObservationResult(NarrativeAnchor? Observed, NarrationBlock
 /// looks or turns away is the fit's and the rules' (<see cref="Fit.MindRules.Looks"/>). The text is
 /// the neutral account of the element (<see cref="NeutralNarration.Observation"/>), or of the turning
 /// away, re-expressed in the mind's voice by the <see cref="PersonaRewriter"/>.</para>
-///
-/// <para>A will paired with an element is paired because the element begins its course, and says so
-/// after describing it (<c>trailing</c>).</para>
 /// </summary>
 public sealed class ObservationController
 {
@@ -50,8 +47,7 @@ public sealed class ObservationController
     /// </summary>
     /// <param name="at">The scene and the point of view the element is seen from.</param>
     /// <param name="looks">Whether the mind attends to it: decided by the caller, before a word is written.</param>
-    /// <param name="trailing">What is said after the description: a will's reason for looking.</param>
-    /// <param name="refusal">The neutral words of the turning away, when they are not the plain ones: a will's.</param>
+    /// <param name="trailing">What is said after the description: why the element is there, when it has just come in.</param>
     /// <param name="commit">Runs when the player presses CONTINUE on the text.</param>
     /// <returns>Null when no text could be written at all; nothing is then committed.</returns>
     public async Task<ObservationResult?> ObserveAsync(
@@ -62,7 +58,6 @@ public sealed class ObservationController
         int locationId,
         bool looks,
         string? trailing = null,
-        string? refusal = null,
         LlmPreviewSession? preview = null,
         Action<ObservationResult>? commit = null,
         CancellationToken ct = default)
@@ -79,7 +74,7 @@ public sealed class ObservationController
 
         string? text = looks
             ? await DescribeAsync(slot, mind, element, at, locationId, reminescence, trailing, part, ct)
-            : await RewriteAsync(slot, mind, refusal ?? NeutralNarration.ObservationNotInterested(Phrase(element, locationId), reminescence),
+            : await RewriteAsync(slot, mind, NeutralNarration.ObservationNotInterested(Phrase(element, locationId), reminescence),
                                  part, ct, observedOther: null);
         if (text == null)
         {

@@ -15,14 +15,14 @@ public class PotholingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Wants to squeeze into the rock: a cleft a body's width, a crawlway on the belly, a hollow behind a root or a fall of stone. Slips in where the dark goes on, to find out where it opens, and is calm wedged tight with a mountain overhead.";
     public override string SkillMeans       => "squeezing through a narrow gap in the rock";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Action };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<SlipIntoVerb>("squeeze into the dark")
         .Where(e => e is SlipIntoPointOfInterest { IsNaturalGap: true }, "a gap the land made"),
         WillTarget.To<Cathedral.Game.Scene.Verbs.ClimbDownVerb>("climb down into the dark"));
     public override System.Collections.Generic.IReadOnlyList<System.Type> WillPlaces => Places.Of(Places.Underground, Places.Heights);
     public override string[] Organs        => new[] { "backbone", "hands" };
-    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
+    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
 
     public override string PersonaTone     => "a caver who goes in head first and breathes slowly";
     public override string PersonaReminder  => "caver";

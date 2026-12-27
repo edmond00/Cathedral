@@ -12,7 +12,7 @@ public class SignallingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Sends word over distance without speech: horn calls, flags, fires on a hill, the agreed whistle. Knows the codes and makes the signal clear enough to be read through noise and smoke.";
     public override string SkillMeans       => "the sending of word by horn, flag and fire";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Thinking, ModusMentisFunction.Action };
     public override string[] Organs        => new[] { "pulmones", "hands" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
 

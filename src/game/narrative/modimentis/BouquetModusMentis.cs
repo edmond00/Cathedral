@@ -12,7 +12,7 @@ public class BouquetModusMentis : ModusMentis
     public override string MenuDescription =>
         "Reads a mash, a cask or a cellar by its smell: how far the fermentation has gone, whether it is working properly, and how long the vessel has held what it holds. The nose a brewer works by between one tasting and the next.";
     public override string SkillMeans       => "the reading of a mash or cask by its smell";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<Cathedral.Game.Scene.Verbs.SmellVerb>("nose a cask").YieldingKind(ItemKind.Liquor),
         WillTarget.To<Cathedral.Game.Scene.Verbs.ProposeToBuyVerb>("buy a drink worth the nose").Selling(ItemKind.Liquor),

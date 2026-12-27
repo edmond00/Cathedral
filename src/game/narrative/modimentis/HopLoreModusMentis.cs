@@ -13,7 +13,7 @@ public class HopLoreModusMentis : ModusMentis
     public override string MenuDescription =>
         "Knows the hop bine and the brewer's need of it: when the cones are papery and full of yellow dust, how they dry, how much bitterness they will give a brew and how long they keep it from souring.";
     public override string SkillMeans       => "the knowledge of hops and the bitterness they give";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Thinking };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.ToAny("pick hops", typeof(GatherVerb), typeof(GrabVerb)).Yielding<World.Items.Hops>(),
         WillTarget.To<Cathedral.Game.Scene.Verbs.ProposeToBuyVerb>("taste the beer the hops went into").Selling(ItemKind.Liquor));

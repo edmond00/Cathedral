@@ -16,7 +16,7 @@ public class SpoorEyeModusMentis : ModusMentis
     public override string MenuDescription =>
         "Follows what passed by what it disturbed: the print's edge, the bent stem, the stone turned dark side up. Reads age from how far the sign has dried or sprung back, and builds the direction of travel out of the gaps between marks.";
     public override string SkillMeans       => "the reading of print, bent stem and turned stone";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<TrackVerb>("follow a track"),
         WillTarget.To<Cathedral.Game.Scene.Verbs.ExamineVerb>("read a print in the ground").On<Cathedral.Game.Scene.FootprintPointOfInterest>());

@@ -13,7 +13,7 @@ public class WindReadingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Keeps constant track of the air: where the wind comes from, what it carries, and who stands downwind of whom. Reads weather in a shift of breeze and treats the wind as both messenger and traitor.";
     public override string SkillMeans       => "the reading of wind, breath and moving air";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
     public override string[] Organs        => new[] { "snout", "pulmones" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
 

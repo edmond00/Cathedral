@@ -14,7 +14,7 @@ public class HoneyHuntingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Wants wild honey: follows the chattering bird to the hive in the hollow tree or the crack in the rock, smokes the bees, takes the comb with bare hands, and pays no mind to the stings. Every hive it hears humming is a meal to be robbed.";
     public override string SkillMeans       => "robbing a wild hive of its comb";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.ToAny("rob a wild hive of its honey", typeof(GatherVerb), typeof(GrabVerb))
         .Yielding<World.Items.WildHoney>(),

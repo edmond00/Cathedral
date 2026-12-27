@@ -64,7 +64,7 @@ wait
 expect-state picture box=none
 expect-state dialogue-log replies-shown=5/5 voiced=1/5
 expect My name is
-expect [Rhetoric
+expect [Social Interaction
 
 # Another is asked before anything is said: both replies stand, to be chosen from.
 click mind 1

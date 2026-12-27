@@ -947,7 +947,7 @@ is `ThoughtNode`s:
 |---|---|---|
 | `Element` | its kind's | the observation's `NarrationBlock`, or a `Note` for what nobody observed |
 | `Thought` | `¶` | a thinking's text; a tool's reasoning |
-| `Refusal` | `⊘` | every refusal, whoever refused and whatever was asked: a mind that declined to look or to think, a will with no way through the thing, a means that refused, a broken faculty, a refused implement |
+| `Refusal` | `⊘` | every refusal, whoever refused and whatever was asked: a mind that declined to look, a means that refused, a broken faculty, a refused implement |
 | `Act` | its difficulty glyph | a `ParsedNarrativeAction`, in an `ActState`: `Waiting` (the one state a click rolls), `Done`, `Refused` (a rule of the moment refused it on the roll), `Lapsed` (no longer possible) |
 | `Success` / `Failure` | `✓` / `✗` | the outcome's block, with its chips. A failure is not a refusal and no longer shares its glyph |
 | `Emotion` | `♥` | what the outcome stirred |
@@ -1245,8 +1245,7 @@ from, with a mind paired that the body can carry; an enemy first, then whoever c
 That mind — `LookOf`, the one a click would ask — looks at it through `ObserveAsync(ask, noticed)`:
 the same text and the same commit as a look clicked (rooted, remembered, chronicled), with three
 differences — **no point is spent**, **the mind does not turn from it** (what walks in or falls in
-front of a member is seen whether a mind cares for it or not; `DecideLook` is asked only for a
-will's reason), and **why it is there** is added to the account (`WhyHere`:
+front of a member is seen whether a mind cares for it or not; `DecideLook` is not asked), and **why it is there** is added to the account (`WhyHere`:
 `NeutralNarration.JustFallen`, `ArrivalEnemyCaution`, `ArrivalWitnessNotice`, `ArrivalHouseholder`,
 `ArrivalHostile`, `JustCameIn`, `CameToBed`). **Everything else that came in stays where it is**: a
 symbol on the card's frame, looked at for a point like anything there — two corpses after a fight
@@ -1530,7 +1529,7 @@ memory (see "The two opening phases"), and no eye opens it again.
   `from=passage`;
   `inspect mental-maps` counts the areas with an hour (`hours=`).
 - **The text** is written under the picture by a random observing mind of the played member
-  (`SceneMind`: a general mind before a will, none the body can no longer carry), from
+  (`SceneMind`: none the body can no longer carry), from
   `NeutralNarration.SceneOverview` — the area's context, the hour, one of its descriptions — or
   `SceneWaking` in the get-up. **Confronted where it is told, the scene is the confrontation**
   (`NeutralNarration.SceneConfronted`, from `ConfrontationAt(area, _active)`): where and when, then
@@ -2023,9 +2022,9 @@ still names a fragment (`click observe "a scream"`), which pins that one observa
   - **The labels are short, as in a visit** (`ShortLabels`, `ByLook`): a fragment, a `?` or a means
     says what a click does and the mind that would answer, "observe · Childhood Reminescence"; an act
     says its state and its mind.
-  - **A will is not asked here** (`Askable`, behind `ObservingMinds` / `ThinkingMinds`): a will
-    looks and thinks toward what it wants in a place, and a memory is no place. The opening phases
-    never refuse.
+  - **A will wants nothing here** (`WillPriority.Steers` is exploration only): a memory is no place.
+    A mind that also observes, thinks or acts does so here in that office, will or not. The opening
+    phases never refuse.
   - **The hand-over to the get-up is struck, not swept**: `SetMode` fires `GameEventType.Hit` — the
     blow landing in a fight, the loudest sound and hardest dither pulse there is — in place of the
     `Transition` every other mode change gets. It is the first sight of the sky, the plain and the
@@ -2183,15 +2182,15 @@ best fit anywhere, one that beats another everywhere, and refusal rates outside 
 | which three implements stand beside an act | `ToolFit.Score` → `ToolDegree` (Apt, Proper, Makeshift, Useless) | the hand's band against `ToolCombinationRules.RequiredFor(degree)` | `ToolsOf`, `ToolVerdict` |
 | which reply a speaking mind writes | `Fit.Reply(mind, option.About)` | the best | `DialogueOptionGenerator` |
 
-All of it is `NarrativeController.Pairing.cs`. **Pairing is `MindPairing.Assign`, in three steps**:
+All of it is `NarrativeController.Pairing.cs`. **Pairing is `MindPairing.Assign`, in two steps**:
 every element takes its best-fitting mind, duplicates allowed; a mind not yet chosen that fits an
 element above `Fit.VarietyFloor` takes it from a mind chosen several times, so a card is not five
-symbols of one mind; and a will takes, for each of its courses that begins in the area, the element
-the course begins on (`Pairing.ByWill`), since a will that never appeared could never be followed.
+symbols of one mind. **Wills are no part of it**: what they want is taken off the list of acts before
+the thinkers are paired (`WillClaims`, below).
 
 **The coded rules rank before the fit, never beside it.** `MindRules` gives every candidate a
 `Standing` — `Barred`, `Open`, `Favoured` — from the rules of choice (discretion under a witness,
-morality, a will off its way, a confronter to answer) and the rules of action that would refuse on
+morality, a confronter to answer) and the rules of action that would refuse on
 the click. A barred mind never outranks an open one whatever it scores, and a barred mind that is
 still the best there is refuses when asked. So a hard rule is a refusal with a reason, in the mind's
 voice, exactly as a poor fit is.
@@ -2292,7 +2291,7 @@ finishes that depth and keeps the goal whose target is declared first (`WillTarg
 target nearer than the first-declared one wins — metalcraft in the Test Yard takes the iron bar on the
 crate, its second target, over the ore at the rock — and between equally near ones the will's chief
 want does. With one target the first goal met is kept, exactly as before. The fit is not consulted for the choice of target; it ranks only between equally short ways
-through one object (`ThinkClaims`). `cli/system/will_nearer_target.cli`.
+through one object (`WillClaims`). `cli/system/will_nearer_target.cli`.
 
 **The planner keeps each verb's expansion and each transit's destinations per standing** (`Offered`,
 `_expanded`, `_destinations`), with the plans' lifetime: most of a search is the same transit verbs
@@ -2310,9 +2309,9 @@ target in acts (`ActionPath.Start`, the area of its first step), and between are
 the one first in an order hashed from the area's `StableKey` and the target (`StableHash`, FNV-1a, the
 same in every process) — a choice made once and the same from wherever the member stands, not the
 scene's first area every time. **The will is offered on that course and nowhere else**: in the area it
-begins in, on the element its first step is taken on (`WillPriority.CoursesFrom`, `Begins`). A will
+begins in, on the element its first step is taken on (`WillPriority.CoursesFrom`). A will
 with several targets may stand in several areas, one course each; two targets whose courses begin on
-the same element are two `?` there. The courses are planned again when the scene changes
+the same element are one `!` there, asked twice. The courses are planned again when the scene changes
 (`Forget()`, from `ReconcileTrees`: an outcome, an hour, a walk, a member switched), so a way newly
 gone by can move a course to the area it now leaves from. It replaced a plan from the member's own
 area plus "any equally short way" through each object (`WaysThrough`, `ShortestThrough`,
@@ -2329,16 +2328,22 @@ get-up have one verb each:
 
 | where | what |
 |---|---|
-| observation | `DecideLook`, ahead of the fit. A will is paired with the element a course begins on, in the area the course begins in (`LookClaims`, `Pairing.ByWill`), and looks at it with the course as its reason (`WillObservationReason`). Named by a script for anything else — another element, or the same element in another area — it refuses naming its nearest course (`WillObservationNotThisWay`: "…what I want is to unlock the door, and that is not this" when the course is that one act, "…begins elsewhere, for I must … first" otherwise), or saying the place holds no way at all (`WillObservationNotHere`) |
-| thinking | `ThinkClaims`, over the courses that begin in the member's area: the will claims the first step of each that the element offers, ahead of any general mind's fit. **The ledger applies**: a step thought of once is not thought of again while the course stands (a wait on its hour included), so a second thought on the element offers the will nothing. When two wills want the same act, the one whose course is shorter claims it, then the one more drawn to it. A will has no `?` on an object that begins none of its courses; named there by a script (`with`), it says what it wants and that this does nothing for it (`WillDeclinesAsync`), a refusal for a point |
-| means | **only the act it wants**: a will with Action is `Favoured` for it, stands first beside the thought whatever a means pin says (unless a rule bars it), and never refuses its own path (`WillActionNeverRefusesItsPathRule`). A step on the way has its means ranked like any act's, the will among the candidates, speakers first for a conversation |
+| observation | **nothing.** Being a will gives no look and no hint: a mind looks only if it bears Observation, paired and refusing by its fit like any other, and the text it writes says nothing of a course. No symbol on the map tells that something is wanted there |
+| the `!` | `WillClaims` (`NarrativeController.Pairing.cs`), once the element is observed: each held will is offered the first step of each of its courses that begins in the member's area, on this element. It stands among the `?` as a stub of its own (`StubKind.Will`, `Config.Symbols.MapWill`, `!`), first of them. A click writes its thought (`ThoughtNode.ByWill`, the course as its reason) and leaves the means beside it, exactly as a `?` does |
+| thinking | **an act is proposed once, and a will first**: what a will claims is off the list the thinkers share, and a step already thought of is claimed by no will (the ledger, a wait on its hour included). When two wills want the same act, the one whose course is shorter claims it, then the one more drawn to it. A mind that bears both Will and Thinking may have both marks on one element, never for the same act |
+| means | ranked by the fit like any act's; a will has no place of its own. It **never refuses a step of its own course** (`WillActionNeverRefusesItsPathRule`, `WillingnessOptions.HeldByWill`): reluctant at worst, eager or willing if the fit says so. A rule of action can still bar it |
 | speech | **not narrowed.** A will may bear Speaking and then replies in every conversation, whatever its target; without it, in none |
 
-`PartyMember` and `ModusMentisRegistry` list wills with both observers and thinkers (`CanObserve`,
-`CanThink`), so the pairings, the NPC pools and the starting kit draw them. **R17** (Will ⇔ 1–5 targets, and no Observation or Thinking beside it), **R18** (every anatomy that can learn it can
-perform a verb of **each** target — a second target a wolf cannot meet would still steer its attention) and
-**R19** (a will declares `WillPlaces`, area kinds only) are fatal; R2, R4 and R13 accept Will for the offices it carries. R14 still
-forbids Action + Emotion, on a will as on anything.
+So the chain is observation, then a thought **or** a will, then a means: the wanted thing is named once,
+by whoever observed it. **Will is never a mind's only office** (R2: Observation, Thinking or Action
+besides), and what it does in the other one is not narrowed by what it wants.
+
+A mind is listed among the observers, thinkers and actors by its functions alone; the wills are a list
+of their own (`PartyMember.GetWillModiMentis`). **R17** (Will ⇔ 1–5 targets), **R18** (every anatomy
+that can learn it can perform a verb of **each** target — a second target a wolf cannot meet would still
+steer it) and **R19** (a will declares `WillPlaces`, area kinds only) are fatal; R4 and R13 accept Will as
+a thinker's office. **Any functions may stand together, up to three** (R3): R1 (Thinking beside Action)
+and R14 (Action beside Emotion) are gone.
 
 **A will is a desire for recognisable things, never a competence.** It was once one target: lockpicking
 wants a lock, gluttony something to eat, vigil a night kept. A craft or a trait whose persona covers many
@@ -2351,14 +2356,17 @@ woodcraft wants sound timber, timber to cut and seasoned wood to buy; husbandry 
 hand, fodder to buy. **A generic or vague persona stays an ordinary mind** — finesse, patience, scrutiny,
 the senses, stealth, athletics, surefoot, nerve, cold_blood, beast_sense, appraisal: a mind whose manner
 serves any act is better as a means many wills can call on. Of the fourteen, woodcraft and husbandry
-became wills again; hunt stayed ordinary because a childhood grants it (see rule C3 below).
+became wills again.
 
 **A disposition of general meaning is the same case.** Greed wanted only to steal, gluttony one way to
 food, sloth a seat, curiosity to examine, cruelty to crush something small, humility to beg — each refused
 everything else its own description covers. Every one of their acts was already offered in 84–100% of
 location kinds, so a second target would only have made a general mind the audit fails, not a desire:
-greed, gluttony, sloth, curiosity, cruelty, aesthetic, reverence, exploration, topographia, humility and
-high_society_manners are ordinary minds (Observation and/or Thinking, keeping their Emotion and Speaking).
+aesthetic, reverence, exploration, topographia, humility and
+high_society_manners are ordinary minds. Greed, gluttony, covetousness and curiosity are wills again
+**since wanting stopped narrowing**: they observe or think of anything, and their few targets are only
+what they ask for first. Each is kept to one want or one kind of goods: with a second broad target they
+reached 78-85% of location kinds and failed the audit below.
 **The test is breadth**: a general disposition whose acts are narrow takes several targets instead —
 friendship (a friend made, a companion taken along, a quarrel mended), gregariousness (company gathered,
 a song joined, the talk joined), diligence (work found, a bench asked for).
@@ -2410,11 +2418,9 @@ So:
   is declared broadly. Tillage is the example: every `DiggableGroundPointOfInterest` teaches it on examine,
   so it wants a clay bank in the wild — if that is wrong, the lesson is what changes.
 
-**Every childhood path leaves a general thinker** (rule C3, `ReminescenceRuleValidator`, fatal): a will
-thinks only toward its targets, so a childhood granting none but wills would leave a body unable to
-think about anything it did not already want. Converting a modus mentis a childhood grants can break
-it, which is why decipher, hunt, iconography and ripelore stayed ordinary; the docks fragment grants
-tidewatching for the one path that had none.
+**Every childhood path leaves a thinker** (rule C3, `ReminescenceRuleValidator`, fatal): a mind with the
+Thinking function, a will or not. A bare want would leave a body unable to think about anything it did
+not already want. **And an observer beside the first mind** (rule C5).
 
 **Every childhood path leaves a speaker too** (rule C4, same validator): a modus mentis with the
 Speaking function, a will counting since one that bears Speaking replies in every conversation.
@@ -2425,17 +2431,19 @@ the farm's manure fragment grants shanty for it. Both rules are also failed (✗
 since every audit exits before the launch check runs. Every fragment grants two or three modi mentis;
 the openings and endings three.
 
-**Converting a mind regenerates people.** NPC skills are drawn from the observer, thinker and actor
-pools, and a will is in the first two: a craft that was action-only joins both. Each pool is now
+**Changing a mind's functions regenerates people.** NPC skills are drawn from the observer, thinker and
+actor pools, so a mind given an office joins that pool. Each pool is now
 shuffled by a generator of its own seeded with one draw of the person's (`NpcContentGenerator.
 GrantArchetypeSkills`), so a catalogue change moves only skills, never the traits, wounds and belongings
 drawn after them. Before, it moved everything, and every location id built different people.
 
 **`--mm-audit` holds two shares** (`WillAudit`, ✗ outside either): wills in the catalogue at 36–44%
-(42% — 233 of 556, from 29.6% before wills had several targets), and wills among the lessons the offered
+(42.5%), and wills among the lessons the offered
 acts teach at 28–42% (28.3%, from 27%; 30.7% before the general dispositions above were made ordinary) — what a played character comes to hold. It also lists every target
 of every will, each ✗ where no location offers it.
-It once read 56%: the obvious will to unlock is the mind unlocking teaches, so nearly every verb's
+**It holds the main offices level too**: Observation, Thinking and Action each borne by 38–48% of the
+catalogue (✗ outside). They were 31, 27 and 49% while a will needed no main office.
+The taught share once read 56%: the obvious will to unlock is the mind unlocking teaches, so nearly every verb's
 default lesson had been made a will of that verb. The general ones were made ordinary again (finesse,
 keywise, awe, voyage, patience, scrutiny, the senses, the climbs and crossings, trailcraft,
 forage_lore) and minds learned mostly in conversation made wills in their place. The audit samples the location
@@ -2452,11 +2460,13 @@ only `anglery` wants it.
 | `--will-lesson-audit` | every object that teaches a will and that the will refuses |
 | `cli/system/will_lesson_object.cli` | archeology plans to examine the petroglyphs that taught it, one step from the Dry Wash |
 | `select mm <id>` | the memory panel's detail box for a held modus mentis, which lists a will's targets under "Wants" |
-| `cli/system/will_path.cli` | plan, an observation made with the path as reason, the walk carried out by a judged means (pinned to Woodcraft), the unlock by the will itself |
-| `cli/system/will_refuses.cli` | not this way (names the step), and not in this place (only leaving offers it) |
+| `cli/system/will_path.cli` | plan, the way observed by any mind, the `!` on it with the course as its reason, the walk carried out by a judged means (pinned to Woodcraft), the unlock |
+| `cli/system/will_never_looks.cli` | no will on an unobserved symbol, and no `!` where no course begins |
+| `inspect offers` | every act on offer on the observed elements: `offer will\|think verb= mind= on "<element>" text=` |
 | `cli/system/will_course_area.cli` | a course begins in the area nearest its target: a yard newly gone by moves lockpicking's course out of the field, so the field offers it nothing and the yard's door does |
-| `cli/system/will_equal_paths.cli` | two people equally near to strike: the course goes for one, and the other is refused |
-| `cli/system/will_detour.cli` / `will_no_duplicate.cli` | a will asked about what begins no course of its own; a step not thought of twice |
+| `cli/system/will_equal_paths.cli` | two people equally near to strike: the course goes for one, and the other has no `!` |
+| `cli/system/will_detour.cli` / `will_claims_act.cli` | no `!` on what begins no course; an act a will proposes is no thinker's, and is not proposed twice |
+| `cli/system/will_and_thought.cli` | one mind with both marks on one person, for two acts |
 | `cli/system/will_step_retry.cli` | a step on the way refused by one means, carried out by the next beside the thought |
 | `cli/system/will_nearer_target.cli` | of several targets the nearest is taken, whichever it is in the list |
 | `cli/system/will_buys_weapon_in_city.cli` | brawling, with nobody hostile in a city, plans to buy a weapon |
@@ -2599,7 +2609,7 @@ Two ways in:
   (`meet_stranger`, `strengthen_relationship`, `propose_to_buy`, `propose_to_sell`, `request_job`,
   `introduce_me`, `ask_to_use_workshop`). Their failure tables stay: a reluctant means raises them to 1.
 - **An eager means on a base-1 act** — `move`, `grab`, `gather`, the senses, the other social
-  openers. A will carrying out its own act is eager, so its plain acts are free.
+  openers. A will is eager for its own act only where the fit says so.
 
 Kept at 1 on purpose: `move` (getting lost is what failing to walk means, and `follow_path` is priced
 one above it), the senses (a failure is "looked and saw nothing", designed), `grab`/`gather` (they
@@ -2980,20 +2990,17 @@ builds its outcome set, its lessons and its no-consequence fallback **before** t
 rather than inside it — a tree hands out a *fresh* outcome set on every access, so reading it twice
 would resolve the emotion against instances the commit never applies.
 
-**R14 and R15** are in `ModusMentisRuleValidator`, fatal like the rest. R14 forbids Action + Emotion,
-for the same reason R1 separates Thinking from Action: wanting, doing and being moved are three
-offices a mind holds toward one event, and one modus mentis is asked to be exactly one of them.
-R15 makes the function and the trigger list imply each other (as R9 does for Fighting and a skill
+**R15** is in `ModusMentisRuleValidator`, fatal like the rest. (R14, which forbade Action beside
+Emotion, is gone with R1: any functions may stand together, up to three.) R15 makes the function and the trigger list imply each other (as R9 does for Fighting and a skill
 reference) and rejects a trigger on a humor with no `FeelsLike` — which would narrate an empty
 clause.
 
-**R14 cost nothing to satisfy, and that was not the expected answer.** All 22 Action modi mentis that
-looked like emotion candidates — rage, blood_lust, sneak_art, clenched_grit, endurance and the rest —
-turned out to name a *technique* ("the going on after the reasonable moment to stop") rather than a
-feeling, and all 22 were additionally Procedural, so stripping Action would have broken R2 and R4 as
-well. **Twinning is the answer here, not conversion**: `exultation` beside ferocity, `obduracy`
-beside resolve, `sangfroid` beside cold_blood, `temerity` beside recklessness, `ruination` beside
-brute_force, `impatience` against patience. The action pool is unchanged at 127.
+**A technique and a feeling are still two minds where the persona names one of them.** Rage,
+blood_lust, sneak_art, clenched_grit and endurance name a *technique* ("the going on after the
+reasonable moment to stop"), so the feeling has a twin rather than a trigger on them: `exultation`
+beside ferocity, `obduracy` beside resolve, `sangfroid` beside cold_blood, `temerity` beside
+recklessness, `ruination` beside brute_force, `impatience` against patience. A persona that is both
+may now bear both.
 
 **`--mm-audit` prints the coverage table**, and the failure it exists to catch is an absence. An
 outcome type no trigger names is fine when nothing feels about it and a fault when a player sees it:
@@ -3619,7 +3626,7 @@ object: a `PlayActivity` (`src/game/scene/play/`) carries the verbatim, the diff
 
 Fourteen modi mentis are taught by play and by nothing else (playfulness, ducks_and_drakes, swinging,
 cosseting, glissade, sand_castles, mudlarking, hopscotch, halloo, tumbling, shying, chasing, paddling,
-whirligig; glissade, whirligig and playfulness are wills). Gambling, plunge, surefoot/balance, whistling
+whirligig), most of them wills for their own play. Gambling (a will too), plunge, surefoot/balance, whistling
 and howling are the existing minds a game also practises. Foul play (cheating at knucklebones), carousal,
 plunge and rigging want a play as one of their targets. Husbandry, pounce and vaulting were tried and
 taken back: a play as a second target took each past the will audit's 75% breadth.

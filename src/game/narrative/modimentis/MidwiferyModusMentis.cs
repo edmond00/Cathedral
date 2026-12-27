@@ -12,7 +12,7 @@ public class MidwiferyModusMentis : ModusMentis
     public override string MenuDescription =>
         "Reads a labour for what stage it is at and what is going wrong: the turning of the child, the failing of the pains, the bleeding that must be stopped. Steady hands, and steadier talk.";
     public override string SkillMeans       => "the delivering of children and the tending of the mother";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Action };
     public override string[] Organs        => new[] { "genitories", "hands" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
 

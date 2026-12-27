@@ -551,8 +551,8 @@ public static class Config
         /// <summary>
         /// The mind paired with a symbol turns away from what it is asked to look at, as if it fitted
         /// the thing too poorly. Set by <c>--refuse-focus</c>. False (the default) leaves the answer to
-        /// the fit (<c>NarrativeController.DecideLook</c>). A will and a speaking mind asked about a
-        /// person are not touched by it.
+        /// the fit (<c>NarrativeController.DecideLook</c>). A speaking mind asked about a person is
+        /// not touched by it.
         ///
         /// <para><c>--playground</c> without <c>--fit</c> takes every step asked, so without this the
         /// turned-away branch — the refusal, final for the visit — cannot be reached by such a
@@ -1494,6 +1494,7 @@ public static class Config
         public const char MapThing    = '◆';   // any other point of interest
         public const char MapContent  = '◇';   // what a container holds, disclosed and not yet observed
         public const char MapThink    = '?';   // think about this
+        public const char MapWill     = '!';   // a will that wants something here
         public const char MapSpeak    = '❝';   // speak of this to a companion; and what was said
         public const char MapTool     = '⚒';   // beside a waiting act: something carried that would serve it
         public const char MapMeans    = '⟐';   // beside the thought of an act: a mind that would carry it out

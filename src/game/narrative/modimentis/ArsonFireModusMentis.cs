@@ -13,10 +13,10 @@ public class ArsonFireModusMentis : ModusMentis
     public override string MenuDescription =>
         "Assesses a structure for how it would catch and spread: which material carries flame, where draught pulls, how long before it takes. Treats fire coldly as a tool for destruction, cover, or forced passage rather than for its own sake.";
     public override string SkillMeans       => "the deliberate starting and spreading of fires";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
     public override bool ActsDiscretely    => true;
     public override string[] Organs        => new[] { "hands", "nose" };
-    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
+    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Semantic;
 
     public override string PersonaTone     => "a cold-handed fire-setter who reads kindling, draught and timing before putting a spark to anything";
     public override string PersonaReminder  => "patient fire-setter";
