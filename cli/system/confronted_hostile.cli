@@ -48,12 +48,13 @@ click area "Test Wood"
 expect-state where area=Test Den
 
 # Something other than the wolf is looked at, and thought about: a discreet means is held, so the
-# acts it affords are still offered.
+# acts it affords are still offered — here the walk out, to whichever mind thinks of it or wants it.
 click observe "Test Wood" with childhood_memory
 advance 12 180
 expect-state trees element "the way to Test Wood" kind=way
-expect-state symbols click think the way to Test Wood
+expect-state offers verb=move
 expect-no-state symbols click think the way to Test Wood (disabled)
+expect-no-state symbols click will the way to Test Wood (disabled)
 
 # The wolf, now: a look first, then the thought.
 click observe hostile with childhood_memory
