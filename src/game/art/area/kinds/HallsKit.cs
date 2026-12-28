@@ -1045,6 +1045,31 @@ public sealed class Hall
     public void BackGoods(float a0, float a1, float hm, string glyphs, float every, float ty = 0.4f, float tp = 0f, float off = 0.1f)
         => Goods(glyphs, XOf(a0), YUp(hm), 1 - off * M, XOf(a1), YUp(hm), 1 - off * M, every, ty, tp);
 
+    /// <summary>A wheel standing face on to the eye at (a, d), its hub <paramref name="hm"/> metres up: a rim of
+    /// <paramref name="rad"/> metres, spokes and a hub, and cogs round the rim when <paramref name="teeth"/> is above
+    /// 0. A cartwheel against a wall, a mill's pit wheel, turned by <paramref name="turn"/> (radians).</summary>
+    public void Wheel(Surf s, float a, float d, float rad, float hm, int spokes = 8, int teeth = 0, float rim = 0.1f, float turn = 0f)
+    {
+        float cx = XOf(a), cy = YUp(hm), z = ZOf(d);
+        if (z < 0.03f) return;
+        float r0 = rad * M, cog = teeth > 0 ? 0.14f * M : 0, rw = rim * M, sw = 0.045f * M, hub = MathF.Max(rw * 1.3f, 0.13f * M), ext = r0 + cog;
+        C.Paint((float sx, float sy, ref Px p) =>
+        {
+            float X = (sx - Vx) / F * z, Y = (sy - Vy) / F * z, dx = X - cx, dy = Y - cy, rr = MathF.Sqrt(dx * dx + dy * dy);
+            if (rr > ext) return;
+            float ang = MathF.Atan2(dy, dx) + turn;
+            bool on = rr < hub || (rr >= r0 - rw && rr <= r0);
+            if (!on && rr > r0) { float k = ang / MathF.Tau * teeth; on = k - MathF.Floor(k) < 0.45f; }
+            if (!on && rr < r0)
+            {
+                float k = ang / MathF.Tau * spokes, da = (k - MathF.Round(k)) * MathF.Tau / spokes;
+                on = MathF.Abs(MathF.Sin(da)) * rr < sw * (1.6f - 0.6f * rr / r0);
+            }
+            if (!on || !Take(sx, sy, z)) return;
+            Shade(ref p, s, X, Y, z, 0, 0, -1, X + rr * 0.3f, Y, Face.Back);
+        }, Sx(cx - ext, z) - 1, Sy(cy - ext, z) - 1, Sx(cx + ext, z) + 1, Sy(cy + ext, z) + 1);
+    }
+
     /// <summary>A plain thin panel hung from a line: linen, a hide, a tapestry. Facing the eye.</summary>
     public void Sheet(Surf s, float a, float d, float w, float h, float top)
         => Box(s, a, d, w, 0.03f, h, top - h);
