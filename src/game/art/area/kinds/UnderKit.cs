@@ -35,6 +35,10 @@ public sealed class Bore
     public float Fill = 0.62f;
     /// <summary>How often a band breaks into ledges along its length.</summary>
     public float Ledges = 1.6f;
+    /// <summary>The share of a block's length that is the dark joint before the next (0: the bands run on unbroken).</summary>
+    public float Joints = 0.14f;
+    /// <summary>How far each block's face is turned from its band's (radians either way): broken rock.</summary>
+    public float Tilts = 1.1f;
     /// <summary>How much the rock is gathered into lit buttresses and dark bays (0 even, 1 strong).</summary>
     public float Masses = 1f;
     /// <summary>Folds of poured stone hanging down the walls, this many to a unit of depth (0 none).</summary>
@@ -299,7 +303,7 @@ public sealed class Bore
         float r = MathF.Sqrt(X * X + Y * Y) + 1e-4f;
         float nx = -X / r, ny = -Y / r;
         float band, f;
-        float tilt;
+        float tilt, blockTone = 1f;
         if (Walls is WallKind.Ashlar or WallKind.Brick)
         {
             // Courses run along the passage: on a side wall a course is a height, on the vault an
@@ -335,11 +339,21 @@ public sealed class Bore
         {
             float ang = MathF.Atan2(Y, X);
             float wob = (N.Fbm(_o + z * 0.35f, ang * 1.7f, 3) - 0.5f) * Ho.Ragged * 3.4f;
-            float u = ang / (2 * MathF.PI) * Strata + wob;
+            // Bands of uneven width: the angle is warped before it is cut.
+            float warp = (N.Fbm(_o + 53 + ang * 1.1f, z * 0.15f, 2) - 0.5f) * Strata * 0.12f;
+            float u = ang / (2 * MathF.PI) * Strata + wob + warp;
             band = MathF.Floor(u); f = u - band;
-            // Each band is broken along its length into ledges, as the crop's rows into heads.
-            float fill = Fill * (0.45f + 0.8f * N.Value(band * 3.1f, z * Ledges + _o));
-            tilt = f < fill ? (f / fill - 0.5f) * 1.6f : float.NaN;
+            // Each band breaks along its length into blocks, staggered from band to band, each a face
+            // of its own turned its own way and of its own tone, the joints between them dark: rock
+            // broken into masses, not one sunburst of rays running to the far end.
+            float hb = N.H((int)band, 913);
+            float bz = z * Ledges * (0.7f + 0.9f * hb) + hb * 3.7f + (N.Fbm(_o + 71 + ang * 3, z * 0.5f, 2) - 0.5f) * 0.9f;
+            float blk = MathF.Floor(bz), fz = bz - blk;
+            float hk = N.H((int)band * 31 + 7, (int)blk);
+            float fill = Fill * (0.55f + 0.7f * hk);
+            float joint = Joints * (0.5f + N.H((int)blk + 11, (int)band));
+            tilt = f < fill && fz > joint ? (f / fill - 0.5f) * 1.6f + (hk - 0.5f) * Tilts : float.NaN;
+            blockTone = 0.6f + 0.7f * N.H((int)band + 3, (int)blk * 7 + 1);
         }
         p.M = _rock;
         if (!float.IsNaN(SeamY0) && Y > SeamY0 + (N.Fbm(_o + z * 0.6f, 9, 2) - 0.5f) * 0.3f && Y < SeamY1 + (N.Fbm(_o + z * 0.6f, 4, 2) - 0.5f) * 0.3f && MathF.Abs(X) > 0.4f)
@@ -359,7 +373,7 @@ public sealed class Bore
         float cs = MathF.Cos(tilt), sn = MathF.Sin(tilt);
         float fx = nx * cs - ny * sn, fy = nx * sn + ny * cs;
         var (l, ly, lp) = LightOn(X, Y, z, fx, fy, -0.15f);
-        float tex = 0.7f + 0.3f * N.Fbm(x * 0.6f + _o, y * 0.8f, 2);
+        float tex = (0.7f + 0.3f * N.Fbm(x * 0.6f + _o, y * 0.8f, 2)) * blockTone;
         // Great masses of the rock: buttresses standing into the light and bays in their shadow,
         // so the bands are not one even sunburst.
         float mass = Math.Clamp((N.Fbm(_o + 31 + MathF.Atan2(Y, X) * 1.3f, z * 0.45f, 3) - 0.38f) * 3.2f, 0, 1);
@@ -453,11 +467,24 @@ public sealed class Bore
                 pat = 0.4f + 0.6f * N.Fbm(x * 0.9f, y * 1.6f, 2);
                 break;
             case FloorKind.Earth:
-                pat = f < 0.55f ? 0.55f + 0.45f * N.Fbm(x * 0.7f, y, 2) : 0.2f;
-                break;
             default:
-                pat = f < 0.65f ? 0.5f + 0.5f * N.Fbm(x * 0.8f, y * 1.1f, 2) : 0.1f;
-                break;
+                {
+                    // Broken rock on the floor, or trodden earth with stones in it: slabs and stones
+                    // laid in the passage's own plane, so they shrink toward the far end as anything
+                    // lying there does, and a trodden way down the middle, smoother and paler, which
+                    // is the leading line the rows to the far end used to be.
+                    bool earth = Floor == FloorKind.Earth;
+                    float way = Math.Clamp(1 - MathF.Abs(X + (N.Fbm(_o + Z * 0.3f, 3, 2) - 0.5f) * 0.6f) / 0.32f, 0, 1);
+                    var (d1, d2, id) = N.Voronoi(_o + X * 2.6f, Z * 1.6f);
+                    float edge = Math.Clamp((d2 - d1) * 3.2f, 0, 1);
+                    float stone = 0.55f + 0.45f * ((id & 255) / 255f);
+                    float rubble = Math.Clamp((N.Fbm(_o + 19 + X * 0.9f, Z * 0.7f, 2) - (earth ? 0.5f : 0.3f)) * 3f, 0, 1) * (1 - way * 0.8f);
+                    float grit = 0.45f + 0.55f * N.Fbm(x * 0.9f, y * 1.4f, 2);
+                    float slab = edge < 0.25f ? 0.08f : stone * (0.6f + 0.4f * edge);
+                    pat = grit * (earth ? 0.7f : 0.55f) * (1 - rubble) + slab * rubble;
+                    pat = pat * (1 + way * 0.35f) + (u - MathF.Floor(u) < 0.06f && way < 0.2f ? -0.0f : 0f);
+                    break;
+                }
         }
         p.L = l * pat * fade * 0.8f * FloorAlbedo + 0.01f; p.Y = ly; p.P = MathF.Max(lp, 0.08f);
     }

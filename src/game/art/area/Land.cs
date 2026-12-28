@@ -388,7 +388,7 @@ public sealed class Land
     }
     float _vx = float.NaN;
 
-    enum Lay { Clumps, Wind, Furrow, Ripple, Plates }
+    enum Lay { Clumps, Wind, Furrow, Ripple, Plates, Tussock, Mire }
 
     static Lay LayOf(GroundKind g) => g switch
     {
@@ -396,6 +396,8 @@ public sealed class Land
         GroundKind.Soil => Lay.Furrow,
         GroundKind.Sand or GroundKind.Dust or GroundKind.Snow or GroundKind.Ash => Lay.Ripple,
         GroundKind.Ice or GroundKind.Salt or GroundKind.Cobble or GroundKind.Flags or GroundKind.Rock or GroundKind.Lichen => Lay.Plates,
+        GroundKind.Heath or GroundKind.Moss or GroundKind.Peat or GroundKind.Leaves => Lay.Tussock,
+        GroundKind.Mud => Lay.Mire,
         _ => Lay.Clumps,
     };
 
@@ -449,11 +451,36 @@ public sealed class Land
                     }
                     else
                     {
-                        // Tufts in perspective cells, the wind running over them in bands.
-                        var (d1, d2, id) = N.Voronoi(o + u * 3.2f, zf * 2.4f);
-                        float edge = Math.Clamp((d2 - d1) * 2.5f, 0, 1);
-                        lit = (0.55f + 0.45f * edge) * (0.55f + 0.5f * wind) * (0.9f + 0.3f * (id % 5) / 5f);
+                        // Grass: soft swells of it laid in perspective, the light on the top of each,
+                        // and the blades as fine upright strokes shrinking to the horizon, the wind
+                        // running over all of it in bands. (It was tufts in cells with dark joints
+                        // between them, which read as a field of cracked mud.)
+                        float swl = N.Fbm(o + u * 2.6f, zf * 1.9f, 3);
+                        float rise = swl - N.Fbm(o + u * 2.6f, zf * 1.9f + 0.18f, 3);   // lit where the swell turns to the eye
+                        float blade = N.Fbm(o + 40 + u * 26f, zf * 5f, 2);
+                        lit = (0.35f + 0.55f * swl + Math.Clamp(rise * 5f, -0.25f, 0.35f)) * (0.55f + 0.6f * blade) * (0.6f + 0.45f * wind);
                     }
+                    break;
+                }
+                case Lay.Mire:
+                {
+                    // Trodden mud: soft and dark, pocked with hoofmarks, and puddles here and there
+                    // catching the sky in streaks across the view; never cracked into plates.
+                    float m = N.Fbm(o + u * 2.2f, zf * 1.6f, 3);
+                    float pud = Math.Clamp((N.Fbm(o + 90 + u * 1.4f, zf * 1.1f, 3) - 0.58f) * 6f, 0, 1);
+                    float prints = N.Fbm(o + 30 + u * 9f, zf * 7f, 2);
+                    float glint = pud * (0.5f + 0.5f * MathF.Sin(zf * 9f + N.Fbm(o + x * 0.1f, y * 0.3f, 2) * 3));
+                    lit = (0.25f + 0.55f * m) * (0.7f + 0.45f * prints) * (1 - pud * 0.6f) + glint * 0.85f;
+                    break;
+                }
+                case Lay.Tussock:
+                {
+                    // Heath, moss, peat hags, leaf litter: tussocks rounded and lit on their tops, the
+                    // dark wet between them, shrinking in perspective; no polygon joints.
+                    float t = N.Fbm(o + u * 3.4f, zf * 2.6f, 3);
+                    float top = t - N.Fbm(o + u * 3.4f, zf * 2.6f + 0.2f, 3);
+                    float sprig = N.Fbm(o + 70 + u * 18f, zf * 9f, 2);
+                    lit = Math.Clamp((t - 0.3f) * 1.8f, 0.05f, 1f) * (0.7f + 0.5f * sprig) + Math.Clamp(top * 4f, -0.2f, 0.3f);
                     break;
                 }
                 case Lay.Furrow:
