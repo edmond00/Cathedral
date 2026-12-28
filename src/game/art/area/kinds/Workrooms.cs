@@ -82,7 +82,7 @@ public sealed class KitchenArt : RoomArt
             r.R.R(0.44f, 0.56f), v == 1 ? r.R.R(0.3f, 0.38f) : r.R.R(0.45f, 0.55f));
         h.Wall = r.R.Chance(0.5f) ? h.Plaster(r.R.R(1.3f, 1.9f)) : h.Brick();
         h.Floor = h.Flags(r.R.R(0.7f, 1f)); h.Ceil = h.Joists(r.R.R(0.9f, 1.2f));
-        h.DepthLight = 0.6f;
+        h.DepthLight = 0.6f; h.Daylit();
         float w = Work.Wide(h), fire = r.R.R(0.75f, 1f);
         float ha = v switch { 0 => r.R.R(0.44f, 0.56f), 1 => r.R.R(0.64f, 0.74f), _ => r.R.R(0.28f, 0.36f) };
         h.Hearth(ha, MathF.Min(2.6f, w * 0.4f), 1.65f, fire);
@@ -173,7 +173,7 @@ public sealed class DwellingRoomArt : RoomArt
             : new Hall(r, r.R.R(0.4f, 0.46f), r.R.R(0.4f, 0.5f), r.R.R(0.44f, 0.52f), r.R.R(0.5f, 0.58f), r.R.R(0.4f, 0.6f), r.R.R(0.4f, 0.6f));
         h.Wall = h.Plaster(r.R.Chance(0.6f) ? r.R.R(1.2f, 1.8f) : 0f); h.Floor = h.Boards(r.R.R(0.22f, 0.32f));
         h.Ceil = v == 2 ? h.Ribbed(r.R.R(0.7f, 0.9f), Ramps.Wood) : h.Joists(r.R.R(0.8f, 1.1f));
-        h.DepthLight = 0.8f;
+        h.DepthLight = 0.8f; h.Daylit();
         float w = Work.Wide(h);
         int side = r.R.Chance(0.5f) ? -1 : 1;
         float wa = v switch { 0 => r.R.R(0.25f, 0.4f), 1 => r.R.R(0.4f, 0.6f), _ => 0.5f };
@@ -261,7 +261,7 @@ public sealed class WorkshopArt : RoomArt
         int v = Work.Plan(r, 3);
         var h = new Hall(r, r.R.R(0.4f, 0.46f), r.R.R(0.42f, 0.5f), r.R.R(0.48f, 0.54f), r.R.R(0.44f, 0.5f), r.R.R(0.42f, 0.58f), r.R.R(0.42f, 0.58f));
         h.Wall = h.Planks(r.R.R(0.22f, 0.3f), upright: false); h.Floor = h.Boards(r.R.R(0.26f, 0.34f)); h.Ceil = h.Joists(r.R.R(0.9f, 1.3f));
-        h.DepthLight = 0.8f;
+        h.DepthLight = 0.8f; h.Daylit();
         float w = Work.Wide(h), k = h.M / (1 - h.Zn);
         int side = r.R.Chance(0.5f) ? -1 : 1;
         if (v == 0) h.BackWindow(0.5f, 1.05f, 2.3f, MathF.Min(1.8f, w * 0.3f), arch: false);
@@ -355,7 +355,7 @@ public sealed class DryingArt : RoomArt
         int v = Work.Plan(r, 3);
         var h = new Hall(r, r.R.R(0.46f, 0.52f), r.R.R(0.34f, 0.42f), r.R.R(0.3f, 0.36f), r.R.R(0.55f, 0.65f), r.R.R(0.42f, 0.58f), 0.5f, r.R.R(1f, 1.3f));
         h.Wall = h.Planks(r.R.R(0.2f, 0.28f)); h.Floor = h.Boards(r.R.R(0.3f, 0.4f)); h.Ceil = h.Ribbed(r.R.R(0.55f, 0.75f), Ramps.Wood);
-        h.HazeK = 1.3f; h.DepthLight = 0.8f;
+        h.HazeK = 1.3f; h.DepthLight = 0.8f; h.Daylit();
         float w = Work.Wide(h);
         if (v == 0) h.BackOpening(r.R.R(0.4f, 0.6f), 1.1f, 1.6f, HallOpen.Outside, arch: false, sill: 0.2f);
         else if (v == 1)
@@ -422,7 +422,7 @@ public sealed class PackingArt : RoomArt
         int v = Work.Plan(r, 3);
         var h = new Hall(r, r.R.R(0.42f, 0.48f), v == 0 ? r.R.R(0.3f, 0.36f) : r.R.R(0.42f, 0.5f), r.R.R(0.48f, 0.55f), r.R.R(0.42f, 0.48f), r.R.R(0.42f, 0.58f), r.R.R(0.42f, 0.58f));
         h.Wall = h.Planks(r.R.R(0.22f, 0.3f), upright: r.R.Chance(0.5f)); h.Floor = h.Boards(r.R.R(0.3f, 0.4f)); h.Ceil = h.Joists(r.R.R(1f, 1.4f));
-        h.DepthLight = 0.8f;
+        h.DepthLight = 0.8f; h.Daylit();
         float w = Work.Wide(h), k = h.M / (1 - h.Zn);
         int side = r.R.Chance(0.5f) ? -1 : 1;
         if (v == 0) h.BackOpening(0.5f, MathF.Min(2.4f, w * 0.5f), 2.5f, HallOpen.Outside, arch: false);
@@ -498,7 +498,7 @@ public sealed class TeahouseArt : RoomArt
         int v = Work.Plan(r, 2);
         var h = new Hall(r, r.R.R(0.48f, 0.54f), r.R.R(0.44f, 0.52f), r.R.R(0.42f, 0.48f), r.R.R(0.34f, 0.4f), r.R.R(0.42f, 0.58f), v == 1 ? r.R.R(0.55f, 0.65f) : 0.5f);
         h.Wall = h.Plaster(r.R.R(0.9f, 1.2f)); h.Floor = h.Boards(r.R.R(0.8f, 1f)); h.Ceil = h.Joists(r.R.R(0.6f, 0.8f));
-        h.DepthLight = 0.8f; h.HazeK = 1.4f;
+        h.DepthLight = 0.8f; h.HazeK = 1.4f; h.Daylit();
         float w = Work.Wide(h), k = h.M / (1 - h.Zn);
         if (v == 0)
         {
@@ -556,7 +556,7 @@ public sealed class DairyArt : RoomArt
             : new Hall(r, r.R.R(0.4f, 0.46f), r.R.R(0.42f, 0.5f), r.R.R(0.46f, 0.52f), r.R.R(0.46f, 0.52f), r.R.R(0.42f, 0.58f), r.R.R(0.42f, 0.58f));
         h.Wall = v == 2 ? h.Ashlar(0.4f, 0.9f) : h.Plaster(0f); h.Floor = h.Flags(r.R.R(0.6f, 0.9f));
         h.Ceil = v == 2 ? h.Ribbed(r.R.R(2f, 3f)) : h.Joists(r.R.R(1f, 1.3f));
-        h.DepthLight = 0.8f;
+        h.DepthLight = 0.8f; h.Daylit();
         float w = Work.Wide(h), k = h.M / (1 - h.Zn);
         int side = r.R.Chance(0.5f) ? -1 : 1;
         if (v == 0) h.BackWindow(r.R.R(0.4f, 0.6f), 1.6f, 2.4f, 1f, arch: false);
@@ -644,7 +644,7 @@ public sealed class MillArt : RoomArt
         var h = new Hall(r, r.R.R(0.42f, 0.48f), r.R.R(0.42f, 0.5f), r.R.R(0.54f, 0.6f), r.R.R(0.36f, 0.42f), r.R.R(0.42f, 0.58f), r.R.R(0.42f, 0.58f));
         h.Wall = r.R.Chance(0.5f) ? h.Planks(r.R.R(0.22f, 0.3f)) : h.Ashlar(0.45f, 1f); h.Floor = h.Boards(r.R.R(0.3f, 0.4f));
         h.Ceil = h.Joists(r.R.R(1.1f, 1.5f));
-        h.HazeK = 1.7f; h.DepthLight = 0.75f;
+        h.HazeK = 1.7f; h.DepthLight = 0.75f; h.Daylit();
         float w = Work.Wide(h), k = h.M / (1 - h.Zn), wall = (h.Yf - h.Yc) / h.M;
         int side = r.R.Chance(0.5f) ? -1 : 1;
         float wd = r.R.R(0.3f, 0.5f);
@@ -716,7 +716,7 @@ public sealed class DormitoryArt : RoomArt
         h.Wall = v == 1 ? h.Planks(r.R.R(0.2f, 0.28f)) : h.Plaster(r.R.Chance(0.5f) ? r.R.R(1.3f, 1.8f) : 0f);
         h.Floor = h.Boards(r.R.R(0.24f, 0.32f));
         h.Ceil = v == 1 ? h.Ribbed(r.R.R(0.6f, 0.8f), Ramps.Wood) : h.Joists(r.R.R(0.9f, 1.2f));
-        h.DepthLight = 0.8f;
+        h.DepthLight = 0.8f; h.Daylit();
         float w = Work.Wide(h), k = h.M / (1 - h.Zn);
         if (v == 0) h.BackWindow(r.R.R(0.4f, 0.6f), 0.9f, 2.3f, MathF.Min(1.3f, w * 0.25f), arch: false);
         else if (v == 1) h.BackWindow(0.5f, 0.8f, 1.6f, 0.7f, arch: false);
@@ -815,7 +815,7 @@ public sealed class LandingArt : RoomArt
             ? new Hall(r, r.R.R(0.44f, 0.5f), r.R.R(0.24f, 0.3f), r.R.R(0.4f, 0.46f), r.R.R(0.46f, 0.54f), r.R.R(0.44f, 0.56f), r.R.R(0.46f, 0.54f))
             : new Hall(r, r.R.R(0.5f, 0.56f), r.R.R(0.4f, 0.48f), r.R.R(0.48f, 0.54f), r.R.R(0.32f, 0.38f), r.R.R(0.44f, 0.56f), 0.5f, 0.6f);
         h.Wall = h.Plaster(r.R.R(1.2f, 1.7f)); h.Floor = h.Boards(r.R.R(0.2f, 0.28f)); h.Ceil = h.Joists(r.R.R(0.8f, 1.1f));
-        h.DepthLight = 0.8f;
+        h.DepthLight = 0.8f; h.Daylit();
         float w = Work.Wide(h), k = h.M / (1 - h.Zn);
         int side = r.R.Chance(0.5f) ? -1 : 1;
         var wood = h.Wood(); var dark = h.Stuff(Ramps.Wood, 0.45f, 0.05f, 1f, (u, vv, f) => { float q = (f == Hall.Face.Back ? u : vv) / 0.18f; return q - MathF.Floor(q) < 0.12f ? -0.5f : 0.7f + 0.25f * h.N.Fbm(u * 3, vv * 3, 2); });
@@ -893,7 +893,7 @@ public sealed class PantryArt : RoomArt
         int side = r.R.Chance(0.5f) ? -1 : 1;
         var h = new Hall(r, r.R.R(0.4f, 0.46f), r.R.R(0.5f, 0.58f), r.R.R(0.5f, 0.56f), r.R.R(0.5f, 0.58f), r.R.R(0.42f, 0.58f), v == 1 ? 0.5f + side * 0.2f : r.R.R(0.42f, 0.58f));
         h.Wall = h.Plaster(0f); h.Floor = h.Flags(r.R.R(0.5f, 0.7f)); h.Ceil = h.Joists(r.R.R(0.7f, 0.9f));
-        h.DepthLight = 0.7f;
+        h.DepthLight = 0.7f; h.Daylit();
         float w = Work.Wide(h), k = h.M / (1 - h.Zn), wall = (h.Yf - h.Yc) / h.M;
         float wa = r.R.R(0.35f, 0.65f);
         h.BackWindow(wa, wall - 0.75f, wall - 0.25f, 0.3f, arch: false);
@@ -971,7 +971,7 @@ public sealed class StoreArt : RoomArt
         int v = Work.Plan(r, 3);
         var h = new Hall(r, r.R.R(0.42f, 0.48f), v == 0 ? r.R.R(0.28f, 0.34f) : r.R.R(0.42f, 0.5f), r.R.R(0.48f, 0.56f), r.R.R(0.42f, 0.5f), r.R.R(0.42f, 0.58f), r.R.R(0.42f, 0.58f));
         h.Wall = h.Planks(r.R.R(0.2f, 0.3f), upright: v != 1); h.Floor = h.Boards(r.R.R(0.3f, 0.4f)); h.Ceil = h.Joists(r.R.R(1f, 1.4f));
-        h.DepthLight = 0.6f; h.Amb *= 0.75f;
+        h.DepthLight = 0.6f; h.Amb *= 0.75f; h.Daylit();
         float w = Work.Wide(h), k = h.M / (1 - h.Zn), wall = (h.Yf - h.Yc) / h.M;
         var g = h.C.Sub("stock");
         if (v == 0) h.BackOpening(0.5f, 1.1f, 2.1f, HallOpen.Outside, arch: false);
@@ -1047,7 +1047,7 @@ public sealed class PressArt : RoomArt
         int v = Work.Plan(r, 2);
         var h = new Hall(r, r.R.R(0.42f, 0.48f), r.R.R(0.42f, 0.5f), r.R.R(0.5f, 0.56f), r.R.R(0.42f, 0.48f), r.R.R(0.42f, 0.58f), r.R.R(0.42f, 0.58f));
         h.Wall = h.Ashlar(r.R.R(0.4f, 0.5f), r.R.R(0.8f, 1.1f)); h.Floor = h.Flags(r.R.R(0.8f, 1.1f)); h.Ceil = h.Joists(r.R.R(1.1f, 1.4f));
-        h.DepthLight = 0.75f;
+        h.DepthLight = 0.75f; h.Daylit();
         float w = Work.Wide(h), k = h.M / (1 - h.Zn), wall = (h.Yf - h.Yc) / h.M;
         int side = r.R.Chance(0.5f) ? -1 : 1;
         if (v == 0) h.BackWindow(0.5f, 1.2f, 2.8f, MathF.Min(1.8f, w * 0.35f), arch: r.R.Chance(0.5f));

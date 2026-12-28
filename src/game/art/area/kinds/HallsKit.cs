@@ -263,11 +263,29 @@ public sealed class Hall
 
     // ── Openings and light ──
 
+    /// <summary>How far the room is lit by its windows rather than its air (0: the kit as the halls have
+    /// it; 1: a working room of a house, see <see cref="Daylit"/>).</summary>
+    float _daylit;
+
+    /// <summary>A room lit by its windows, as a house's rooms are: by day and at dawn and dusk the air of
+    /// the room sinks, the sun comes in lower so its patch lies well out on the floor and its shaft stands
+    /// in the air, and the glass it comes through glows with it. The night is left as it was: the room's
+    /// own lights are its light then. Call it before the openings, whose suns read it.</summary>
+    public void Daylit(float k = 1f)
+    {
+        _daylit = k;
+        if (Li.Dark) return;
+        Amb *= 1 - 0.5f * k;
+        HazeK *= 1 + 1.2f * k;
+    }
+
     /// <summary>The light of the hour through openings: direction and strength by the hour.</summary>
     Sun SunFor(Face plane, float across, float toward)
     {
         // A low sun at dawn and dusk lays long shafts; noon falls steeply.
         float drop = Li.Tod switch { Tod.Day => 1.25f, Tod.Night => 1f, _ => 0.6f };
+        // A room lit by its windows takes the sun lower, so the patch is out on the floor, not under the sill.
+        if (plane != Face.Ceil && !Li.Dark) drop += (MathF.Min(drop, 0.62f) - drop) * _daylit;
         float dx = 0, dz = 0;
         switch (plane)
         {
@@ -284,6 +302,7 @@ public sealed class Hall
             Tod.Dusk => (0.75f, 0.85f, 0.3f),
             _ => (0.3f, 0f, 0.8f),
         };
+        if (!Li.Dark) s *= 1 + 0.35f * _daylit;
         var sun = new Sun { Plane = plane, Dx = dx / n, Dy = drop / n, Dz = dz / n, S = s, Ty = ty, Tp = tp, Haze = Li.Dark ? 0.12f : 0.3f };
         Suns.Add(sun);
         return sun;
@@ -457,6 +476,10 @@ public sealed class Hall
         byte water = Mat("water", Ramps.Water, Edge.Contour, 3, 1.3f);
         float o = R.R(0, 100);
         int pw = C.PW;
+        // The glass a sun comes through, in a room lit by its windows, glows with that sun.
+        var sunlit = new Dictionary<Opening, Sun>();
+        if (_daylit > 0 && !Li.Dark)
+            foreach (var sn in Suns) foreach (var hole in sn.Holes) sunlit.TryAdd(hole, sn);
         C.Paint((float sx, float sy, ref Px p) =>
         {
             float dx = (sx - Vx) / F, dy = (sy - Vy) / F;
@@ -487,6 +510,12 @@ public sealed class Hall
                     {
                         var (gl, gy, gp) = Sky.At(Li.Tod, 0.35f + 0.6f * hv);
                         bool bar = op.Bar(u, v);
+                        if (!bar && sunlit.TryGetValue(op, out var through))
+                        {
+                            // Brightest where the sun stands in the pane, toward its head.
+                            float k = _daylit * (0.55f + 0.45f * (1 - hv));
+                            gl += (1.05f - gl) * k * 0.8f; gy += (through.Ty - gy) * k; gp += (through.Tp - gp) * k * 0.6f;
+                        }
                         p.M = bar ? lead : glass; p.L = bar ? 0.08f : MathF.Min(1, gl * 1.25f + 0.12f); p.Y = gy; p.P = gp; return;
                     }
                     case HallOpen.Outside:

@@ -241,6 +241,15 @@ and in depth), `Sack`, `Chair`, `Stool`, `OnBoard`, the sacking and slatted crat
 `Hall.Wheel` paints a wheel facing the eye (a cartwheel, a cog with `teeth`). The latrine, the
 gatehouse and the chapel (`kinds/Halls.cs`) deal two plans the same way.
 
+**A house's room is lit by its windows: every working room calls `h.Daylit()`** before its openings.
+By day, dawn and dusk it halves the room's air, takes the sun lower (its patch lies out on the floor
+and over the furniture, not under the sill), raises the shafts in the air, and gilds the glass the
+sun comes through; the night is left as it was. Without it a hall is lit by its air, which is right
+for a nave or a shop and was wrong for these: the old `RoomArt` rooms were dark with a gold window and
+a long patch of sun across the floor, and the first hall-kit rooms, lit evenly with pale windows, read
+as having lost their light (the developer noticed at once). A hall that does not call it is drawn
+exactly as before.
+
 **Rooms of one kind differ by seed.** A dormitory deals how many sleep in it and whether in bunks or
 on pallets, where its window is, what stands down the aisle; a landing how many doors and where.
 `python3 tools/area_art/similarity.py <run.json>` (on a run of seeds 1,2,3 at one hour) lists the
