@@ -32,7 +32,7 @@ palette or the dials changes them as well, so render a sheet of both.
 | `Sky.cs` | the one sky: gradient, sun or moon or the day's veil, clouds, stars, birds |
 | `Land.cs` / `Room.cs` / `Town.cs` / `Hollow.cs` | the four kits: outdoors, an interior, a street, underground. Each has its base generator (`LandArt`, `RoomArt`, `TownArt`, `HollowArt`) |
 | `Props.cs`, `Interior.cs`, `Ramps.cs` | furniture as stretchable rows, interior ramps, the shared glyph ramps |
-| `kinds/*.cs` | one generator per area kind, grouped by family (`Woods`, `Waters`, `Heights`, `Plains`, `Cold`, `Under`, `Farm`, `Settlement`, `Rooms`, `Halls`). `kinds/Kit.cs` holds the recipes most kinds are variations of |
+| `kinds/*.cs` | one generator per area kind, grouped by family (`Woods`, `Waters`, `Heights`, `Plains`, `Cold`, `Under`, `Farm`, `Settlement`, `Rooms`, `Halls`, `Shops`, `Workrooms`). `kinds/Kit.cs` holds the recipes most kinds are variations of; `kinds/HallsKit.cs` the hall kit, a room in true perspective that the halls, the shops and the working rooms are drawn with |
 | `BespokeIndoor.cs`, `BespokeOutdoor.cs` | the first generators, painted straight on the canvas without a kit. Fine to keep; do not copy their style |
 | `src/game/art/AreaPictures.cs` | **the registry**: `[typeof(XArea)] = new XArt()`, the seed, the cache, `TodOf(TimePeriod)`. Lives outside `art/area/` because it names game types |
 | `src/game/art/AreaArtAudit.cs` | `--area-art-audit` |
@@ -124,7 +124,8 @@ come from the scene: `AreaPictures.For(…, scene)` and `Generate(seed, w, h, to
    its open side (`RoomArt`), a street between two flanks (`TownArt`), a passage underground
    (`HollowArt`). A barn is a `RoomArt`, a farmyard a `LandArt`.
 2. **Start from a recipe in `Kit`**: `Open`, `High`, `Wood`, `Coast`, `Snowfield`, `Desert`, `Rows`
-   outdoors; `Workroom` indoors; `Cave` underground. Then add **the one or two things that make
+   outdoors; `Cave` underground. Indoors, start from the hall kit (`new Hall(r, …)`, below) and the
+   working room nearest to yours in `kinds/Workrooms.cs`. Then add **the one or two things that make
    the kind itself**, the thing a player would name it by. If two kinds call the same recipe with
    the same arguments, one of them is missing its thing.
 3. **Compose back to front**: the order of calls is the painter's order. Outdoors that is
@@ -206,12 +207,50 @@ bore (`Joints`, how much of a block is its joint; `Tilts`, how far a block is ti
 neighbours), each with a tone of its own, and the floor is rubble in slabs with a trodden way down
 its middle. Plain strata ran in unbroken rings and read as a sunburst.
 
+**The hall kit** (`kinds/HallsKit.cs`) draws a room in true perspective from the eye:
+`new Hall(r, horizon, backW, backH, eye, vx, lat, rise)` — the back wall's size as a fraction of the
+picture, `eye` the eye's height as a fraction of the wall (0.2 a tall hall, 0.6 a low room), `lat`
+where the eye stands across, `rise` a vault or a roof's slope. Choose the surfaces (`h.Wall`,
+`h.Floor`, `h.Ceil`: `Plaster`, `Planks`, `Ashlar`, `Flags`, `Boards`, `Ribbed`…), then in this
+order: the **openings and the hearth** (`BackWindow`, `SideWindows`, `BackOpening`, `SideOpening`,
+`Pool`, `Hearth`) — anything that cuts a wall or the floor, or lights the room through it —
+**then** `Shell()` and `Corners()`, **then** the lights that stand in the room (`Fire`, `Candle`,
+`Hanging`), **then** the things (`Box`, `Drum`, `Table`, `Bench`, `Case`, `BackCase`, `Goods`,
+`Wheel`…), placed by `a` (a fraction across) and `d` (a fraction in depth, 0 the back wall), sized
+in metres. An opening made after the shell is never drawn, and the pool under it was the latrine's
+channel that did not show.
+
 **The shops of a city** (`kinds/Shops.cs`) share `ShopArt`, a room in the hall kit dealt one of
 three plans among its siblings (`Around.Deal`): across, along or open. A trade draws its back wall
 and anything that must light the room (a kiln is a `Hearth`) in `Walls()`, **before** `Shell()` —
 an opening or a light made after the shell is never drawn — and its wares in `Trade()`. What a
 trade's layout needs is passed in the `Shop` record, never an instance field: generators are shared
 between threads.
+
+**The working rooms of a house** (`kinds/Workrooms.cs`: kitchen, room, workshop, drying loft,
+packing room, teahouse, dairy, mill, dormitory, landing, pantry, store, press) are drawn with the hall
+kit, as the shops are, and each is dealt one of two or three **plans** among its siblings
+(`Work.Plan(r, n)`, which is `Around.Deal` falling back to the seed): a kitchen's hearth ahead, to
+one side, or its bread oven; a workshop a joiner's, a weaver's or a wheelwright's; a dormitory of
+bunks, an attic of pallets or a barrack. Every plan has the thing a player names the room by, large
+and near the eye: the bed, the loom, the press's screw, the churn, the millstones. They were
+`RoomArt`s on one recipe (a back wall, a window, a few props) and read as the same room with
+different furniture: Room, Workshop, Drying and Packing correlated at 0.93–0.95. `Work` also holds
+what several of them share: `Wide`/`Deep` (the room's metres), `A`/`D` (metres to fractions across
+and in depth), `Sack`, `Chair`, `Stool`, `OnBoard`, the sacking and slatted crate surfaces.
+`Hall.Wheel` paints a wheel facing the eye (a cartwheel, a cog with `teeth`). The latrine, the
+gatehouse and the chapel (`kinds/Halls.cs`) deal two plans the same way.
+
+**A house's room is lit by its windows: every working room calls `h.Daylit()`** before its openings.
+By day, dawn and dusk it halves the room's air, strengthens the sun and raises its shafts in the air,
+and gilds the glass the sun comes through (lit, not white: at the top of the light the gold tint is
+lost and a pane reads as cream). By day it also takes the sun lower (its patch lies out on the floor
+and over the furniture, not under the sill) and turns it the old rooms' deep gold; dawn and dusk keep
+their own lower sun and tint, so the hours stay apart. The night is left as it was. Without it a hall is lit by its air, which is right
+for a nave or a shop and was wrong for these: the old `RoomArt` rooms were dark with a gold window and
+a long patch of sun across the floor, and the first hall-kit rooms, lit evenly with pale windows, read
+as having lost their light (the developer noticed at once). A hall that does not call it is drawn
+exactly as before.
 
 **Rooms of one kind differ by seed.** A dormitory deals how many sleep in it and whether in bunks or
 on pallets, where its window is, what stands down the aisle; a landing how many doors and where.

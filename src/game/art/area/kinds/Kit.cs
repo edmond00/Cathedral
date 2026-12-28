@@ -167,17 +167,6 @@ public static class Kit
     public static void Text(Room r, float x, float y, string s, float lum, float yT, float pT = 0f)
         => r.C.StampText((int)x, (int)y, s, lum * MathF.Min(1, 0.35f + r.LightAt(x, y)), yT, pT);
 
-    /// <summary>A working room: a back wall with one opening, its own light, and a few props.</summary>
-    public static Room Workroom(Room r, WallKind wall = WallKind.Plaster, FloorKind floor = FloorKind.Boards, WallKind? sides = null,
-        bool beams = true, bool window = true, bool hearth = false, bool door = false, bool vault = false)
-    {
-        r.Shell(wall, floor, sides, beams, vault);
-        if (window) r.Window(r.R.R(0.6f, 0.85f), r.R.R(5, 8), r.R.R(5, 7), arched: vault);
-        if (door) r.Doorway(r.R.R(0.1f, 0.3f), 5, 0.65f, r.R.Chance(0.5f), vault);
-        if (hearth) r.Hearth(r.R.R(0.25f, 0.45f), r.R.R(7, 10), 6, r.R.R(0.6f, 1f));
-        return r;
-    }
-
     // ── Underground ──
 
     /// <summary>A natural cave: ragged walls, the light chosen from <paramref name="lights"/>.</summary>

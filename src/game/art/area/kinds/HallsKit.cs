@@ -263,11 +263,30 @@ public sealed class Hall
 
     // ── Openings and light ──
 
+    /// <summary>How far the room is lit by its windows rather than its air (0: the kit as the halls have
+    /// it; 1: a working room of a house, see <see cref="Daylit"/>).</summary>
+    float _daylit;
+
+    /// <summary>A room lit by its windows, as a house's rooms are: by day and at dawn and dusk the air of
+    /// the room sinks, the sun comes in lower so its patch lies well out on the floor and its shaft stands
+    /// in the air, and the glass it comes through glows with it. The night is left as it was: the room's
+    /// own lights are its light then. Call it before the openings, whose suns read it.</summary>
+    public void Daylit(float k = 1f)
+    {
+        _daylit = k;
+        if (Li.Dark) return;
+        Amb *= 1 - 0.5f * k;
+        HazeK *= 1 + 1.2f * k;
+    }
+
     /// <summary>The light of the hour through openings: direction and strength by the hour.</summary>
     Sun SunFor(Face plane, float across, float toward)
     {
         // A low sun at dawn and dusk lays long shafts; noon falls steeply.
         float drop = Li.Tod switch { Tod.Day => 1.25f, Tod.Night => 1f, _ => 0.6f };
+        // A room lit by its windows takes the noon sun lower, so its patch is out on the floor, not under
+        // the sill; dawn and dusk keep their own, lower still, so the hours stay apart.
+        if (plane != Face.Ceil && Li.Tod == Tod.Day) drop += (0.8f - drop) * _daylit;
         float dx = 0, dz = 0;
         switch (plane)
         {
@@ -284,6 +303,9 @@ public sealed class Hall
             Tod.Dusk => (0.75f, 0.85f, 0.3f),
             _ => (0.3f, 0f, 0.8f),
         };
+        // The sun of a room lit by its windows is the old rooms' deep gold, not the pale of the halls.
+        if (!Li.Dark) s *= 1 + 0.35f * _daylit;
+        if (Li.Tod == Tod.Day) ty += (0.95f - ty) * 0.8f * _daylit;
         var sun = new Sun { Plane = plane, Dx = dx / n, Dy = drop / n, Dz = dz / n, S = s, Ty = ty, Tp = tp, Haze = Li.Dark ? 0.12f : 0.3f };
         Suns.Add(sun);
         return sun;
@@ -457,6 +479,10 @@ public sealed class Hall
         byte water = Mat("water", Ramps.Water, Edge.Contour, 3, 1.3f);
         float o = R.R(0, 100);
         int pw = C.PW;
+        // The glass a sun comes through, in a room lit by its windows, glows with that sun.
+        var sunlit = new Dictionary<Opening, Sun>();
+        if (_daylit > 0 && !Li.Dark)
+            foreach (var sn in Suns) foreach (var hole in sn.Holes) sunlit.TryAdd(hole, sn);
         C.Paint((float sx, float sy, ref Px p) =>
         {
             float dx = (sx - Vx) / F, dy = (sy - Vy) / F;
@@ -487,6 +513,13 @@ public sealed class Hall
                     {
                         var (gl, gy, gp) = Sky.At(Li.Tod, 0.35f + 0.6f * hv);
                         bool bar = op.Bar(u, v);
+                        if (!bar && sunlit.TryGetValue(op, out var through))
+                        {
+                            // Gold where the sun stands in the pane, toward its head: lit, not white, or the
+                            // tint is lost at the top of the ramp and the pane reads as cream.
+                            float k = _daylit * (0.75f + 0.25f * (1 - hv));
+                            gl += (0.6f + 0.08f * (1 - hv) - gl) * k; gy += (through.Ty - gy) * k; gp += (through.Tp - gp) * k * 0.6f;
+                        }
                         p.M = bar ? lead : glass; p.L = bar ? 0.08f : MathF.Min(1, gl * 1.25f + 0.12f); p.Y = gy; p.P = gp; return;
                     }
                     case HallOpen.Outside:
@@ -1044,6 +1077,31 @@ public sealed class Hall
     /// <summary>The back wall's run of goods across from a0 to a1.</summary>
     public void BackGoods(float a0, float a1, float hm, string glyphs, float every, float ty = 0.4f, float tp = 0f, float off = 0.1f)
         => Goods(glyphs, XOf(a0), YUp(hm), 1 - off * M, XOf(a1), YUp(hm), 1 - off * M, every, ty, tp);
+
+    /// <summary>A wheel standing face on to the eye at (a, d), its hub <paramref name="hm"/> metres up: a rim of
+    /// <paramref name="rad"/> metres, spokes and a hub, and cogs round the rim when <paramref name="teeth"/> is above
+    /// 0. A cartwheel against a wall, a mill's pit wheel, turned by <paramref name="turn"/> (radians).</summary>
+    public void Wheel(Surf s, float a, float d, float rad, float hm, int spokes = 8, int teeth = 0, float rim = 0.1f, float turn = 0f)
+    {
+        float cx = XOf(a), cy = YUp(hm), z = ZOf(d);
+        if (z < 0.03f) return;
+        float r0 = rad * M, cog = teeth > 0 ? 0.14f * M : 0, rw = rim * M, sw = 0.045f * M, hub = MathF.Max(rw * 1.3f, 0.13f * M), ext = r0 + cog;
+        C.Paint((float sx, float sy, ref Px p) =>
+        {
+            float X = (sx - Vx) / F * z, Y = (sy - Vy) / F * z, dx = X - cx, dy = Y - cy, rr = MathF.Sqrt(dx * dx + dy * dy);
+            if (rr > ext) return;
+            float ang = MathF.Atan2(dy, dx) + turn;
+            bool on = rr < hub || (rr >= r0 - rw && rr <= r0);
+            if (!on && rr > r0) { float k = ang / MathF.Tau * teeth; on = k - MathF.Floor(k) < 0.45f; }
+            if (!on && rr < r0)
+            {
+                float k = ang / MathF.Tau * spokes, da = (k - MathF.Round(k)) * MathF.Tau / spokes;
+                on = MathF.Abs(MathF.Sin(da)) * rr < sw * (1.6f - 0.6f * rr / r0);
+            }
+            if (!on || !Take(sx, sy, z)) return;
+            Shade(ref p, s, X, Y, z, 0, 0, -1, X + rr * 0.3f, Y, Face.Back);
+        }, Sx(cx - ext, z) - 1, Sy(cy - ext, z) - 1, Sx(cx + ext, z) + 1, Sy(cy + ext, z) + 1);
+    }
 
     /// <summary>A plain thin panel hung from a line: linen, a hide, a tapestry. Facing the eye.</summary>
     public void Sheet(Surf s, float a, float d, float w, float h, float top)
