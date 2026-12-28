@@ -1,7 +1,7 @@
 #nullable disable
 namespace Cathedral.Game.AreaArt;
 
-// The rooms of strongholds, abbeys, colleges and towns; and the shops of a city.
+// The rooms of strongholds, abbeys, colleges and towns (the shops of a city are in Shops.cs).
 
 public sealed class GatehouseArt : RoomArt
 {
@@ -293,26 +293,6 @@ public sealed class ChanceryArt : RoomArt
         h.Goods("▬▭═", h.XOf(0.38f), y, z, h.XOf(0.6f), y, z, 0.25f, 0.4f);
         h.Candle(h.XOf(0.66f), h.YUp(0.9f), z, 0.6f, 5f);
         h.Chest(wood, 0.85f, 0.25f, 1f, 0.6f);
-        h.Air();
-    }
-}
-
-public sealed class CountinghouseArt : RoomArt
-{
-    protected override void Compose(Room r)
-    {
-        var h = new Hall(r, 0.42f, 0.42f, 0.42f, 0.5f, r.R.R(0.4f, 0.6f), 0.5f, 0f);
-        h.Wall = h.Planks(0.3f); h.Floor = h.Boards(0.28f); h.Ceil = h.Joists(0.9f);
-        h.SideWindows(1, 1, 0.35f, 0.35f, 1f, 2.3f, 1.2f, arch: false);
-        h.Shell(); h.Corners();
-        var wood = h.Wood();
-        float dd = 0.5f, w = (h.Xr - h.Xl) / h.M * 0.8f;
-        h.Box(wood, 0.5f, dd, w, 0.8f, 1f);
-        h.Box(wood, 0.5f, dd, w + 0.1f, 0.9f, 0.08f, 1f);
-        float y = h.YUp(1.1f), z = h.ZOf(dd);
-        h.Goods("¤°¤", h.XOf(0.25f), y, z, h.XOf(0.75f), y, z, 0.2f, 1f, 0f, 1f, 0.6f);
-        h.Goods("╤", h.XOf(0.6f), h.YUp(1.3f), z, h.XOf(0.6f), h.YUp(1.3f), z, 1f, 0.6f, 0f, 1f, 1f);   // the scales
-        foreach (float a in new[] { 0.15f, 0.85f }) h.Chest(wood, a, 0.1f, 1f, 0.6f);
         h.Air();
     }
 }
@@ -629,129 +609,6 @@ public sealed class WardrobeArt : RoomArt
 }
 
 // ── City shops ──
-
-public abstract class ShopArt : RoomArt
-{
-    /// <summary>The shop's own furniture and goods; the room, its window on the street, the counter
-    /// and the lamp are laid out first.</summary>
-    protected abstract void Goods(Hall h);
-    protected virtual Func<Hall, Hall.Surf> Wall => h => h.Planks(0.28f);
-    protected virtual Func<Hall, Hall.Surf> Floor => h => h.Boards(0.28f);
-
-    protected sealed override void Compose(Room r)
-    {
-        var h = new Hall(r, 0.42f, 0.44f, 0.42f, 0.52f, r.R.R(0.4f, 0.6f), 0.5f, 0f);
-        h.Wall = Wall(h); h.Floor = Floor(h); h.Ceil = h.Joists(0.9f);
-        // The window on the street, its light falling across the floor to the counter.
-        var win = h.SideOpening(-1, h.R.R(0.35f, 0.55f), 1.6f, 1.4f, HallOpen.Glass, false, 0.9f);
-        win.Mullions = 2; h.LightThrough(win, -0.2f);
-        h.Shell(); h.Corners();
-        var wood = h.Wood();
-        float cd = h.R.R(0.45f, 0.55f), hw = (h.Xr - h.Xl) / h.M;
-        h.Box(wood, 0.58f, cd, hw * 0.55f, 0.7f, 1f);
-        h.Box(wood, 0.58f, cd, hw * 0.57f, 0.78f, 0.07f, 1f);
-        h.Hanging(0.5f, 0.35f, 2.2f, 0.55f, 6f);
-        Goods(h);
-        h.Air();
-    }
-}
-
-public sealed class CobbleryArt : ShopArt
-{
-    protected override void Goods(Hall h)
-    {
-        h.BackCase(h.Shelved(new[] { " ", ".", "J", "L", "⌐", "¬" }, 0.45f, 0.18f, 0.2f, 0.45f), 0.15f, 0.9f, 2.2f, 0.35f);
-        h.Box(h.Wood(), 0.22f, 0.8f, 0.9f, 0.5f, 0.4f);   // the cobbler's bench
-        h.Goods("J⌐¬L", h.XOf(0.18f), h.YUp(0.45f), h.ZOf(0.8f), h.XOf(0.27f), h.YUp(0.45f), h.ZOf(0.8f), 0.2f, 0.45f);
-        h.Goods("·,", h.XOf(0.1f), h.Yf, h.ZOf(0.95f), h.XOf(0.45f), h.Yf, h.ZOf(0.7f), 0.3f, 0.3f, 0f, 1f, 0.5f);
-    }
-}
-
-public sealed class TailoryArt : ShopArt
-{
-    protected override void Goods(Hall h)
-    {
-        h.BackCase(h.Flat(h.Stuff(Ramps.Cloth, 0.3f, 0.35f, 0.85f, (u, v, f) =>
-        {
-            float k = v / 0.3f, fk = k - MathF.Floor(k);
-            return fk < 0.18f ? -0.5f : 0.5f + 0.5f * h.N.H((int)MathF.Floor(u / 0.35f), (int)k);
-        }, Ramps.Wood)), 0.1f, 0.9f, 2f, 0.4f);
-        var cloth = h.Cloth(0.1f, 0.65f);
-        h.Drum(cloth, 0.25f, 0.75f, 0.2f, 0.7f, 0.75f);   // the dummy: a torso on a stand
-        h.Drum(h.Wood(), 0.25f, 0.75f, 0.04f, 0.75f);
-        h.Drum(h.Wood(), 0.25f, 0.75f, 0.2f, 0.05f);
-        h.Goods("ΩΠ▼", h.XOf(0.6f), h.YUp(1.9f), h.ZOf(0.15f), h.XOf(0.9f), h.YUp(1.9f), h.ZOf(0.15f), 0.4f, 0.3f, 0.3f);
-    }
-}
-
-public sealed class ChandleryArt : ShopArt
-{
-    protected override Func<Hall, Hall.Surf> Wall => h => h.Plaster(1.5f);
-    protected override void Goods(Hall h)
-    {
-        // Candles hung by their wicks in rows from the beams.
-        for (int k = 0; k < 3; k++)
-            h.Goods("║|¦", h.XOf(0.15f), h.YUp(2.1f), h.ZOf(0.15f + k * 0.18f), h.XOf(0.9f), h.YUp(2.1f), h.ZOf(0.15f + k * 0.18f), 0.15f, 0.55f);
-        h.BackCase(h.Shelved(new[] { " ", ".", "|", "║", "▌" }, 0.35f, 0.08f, 0.2f, 0.5f), 0.4f, 0.95f, 1.6f, 0.3f);
-        h.Drum(h.Wood(), 0.2f, 0.8f, 0.45f, 0.6f);
-        for (int i = 0; i < 4; i++) h.Candle(h.XOf(0.45f + i * 0.08f), h.YUp(1.07f), h.ZOf(0.5f), 0.35f, 3f);
-    }
-}
-
-public sealed class ButcheryArt : ShopArt
-{
-    protected override Func<Hall, Hall.Surf> Floor => h => h.Flags(0.8f);
-    protected override void Goods(Hall h)
-    {
-        var meat = h.Stuff(Ramps.Cloth, 0.15f, 0.55f, 0.7f);
-        var hooks = h.C.Sub("butchery joints");
-        for (int i = 0; i < 6; i++)
-        {
-            float a = 0.3f + i * 0.11f, len = hooks.R(0.5f, 0.9f);
-            h.Box(meat, a, 0.2f, hooks.R(0.25f, 0.4f), 0.25f, len, 2.15f - len);
-        }
-        h.Goods("|", h.XOf(0.25f), h.YUp(2.2f), h.ZOf(0.2f), h.XOf(0.95f), h.YUp(2.2f), h.ZOf(0.2f), 0.25f, 0.2f);
-        h.Drum(h.Wood(), 0.22f, 0.8f, 0.4f, 0.85f);   // the block
-        h.Goods("╤", h.XOf(0.22f), h.YUp(0.95f), h.ZOf(0.8f), h.XOf(0.22f), h.YUp(0.95f), h.ZOf(0.8f), 1f, 0.2f, 0f, 1f, 1f);
-        h.Goods("·", h.XOf(0.1f), h.Yf, h.ZOf(0.95f), h.XOf(0.4f), h.Yf, h.ZOf(0.6f), 0.3f, 0f, 0.6f, 1f, 0.6f);
-    }
-}
-
-public sealed class PotteryArt : ShopArt
-{
-    protected override Func<Hall, Hall.Surf> Floor => h => h.Earth();
-    protected override void Goods(Hall h)
-    {
-        h.BackCase(h.Shelved(new[] { " ", ".", "u", "U", "∪", "ö", "ô" }, 0.4f, 0.2f, 0.25f, 0.5f), 0.4f, 0.95f, 2.1f, 0.35f);
-        h.Hearth(0.18f, 1.2f, 0.9f, 0.7f);   // the kiln's mouth
-        h.Drum(h.Wood(), 0.25f, 0.78f, 0.45f, 0.45f);   // the wheel
-        h.Drum(h.Stuff(Ramps.Soil, 0.4f, 0.05f), 0.25f, 0.78f, 0.15f, 0.2f, 0.45f);
-    }
-}
-
-public sealed class DispensaryArt : ShopArt
-{
-    protected override Func<Hall, Hall.Surf> Wall => h => h.Planks(0.22f);
-    protected override void Goods(Hall h)
-    {
-        h.BackCase(h.Shelved(new[] { " ", ".", "o", "ö", "ô", "∆", "◘" }, 0.32f, 0.12f, 0.15f, 0.4f, 0.1f), 0.05f, 0.95f, 2.3f, 0.3f);
-        h.Goods("♣¥§", h.XOf(0.1f), h.YUp(2.15f), h.ZOf(0.3f), h.XOf(0.5f), h.YUp(2.15f), h.ZOf(0.3f), 0.3f, 0.3f);
-        h.Goods("U", h.XOf(0.45f), h.YUp(1.1f), h.ZOf(0.5f), h.XOf(0.45f), h.YUp(1.1f), h.ZOf(0.5f), 1f, 0.3f, 0f, 1f, 1f);
-    }
-}
-
-public sealed class BarbershopArt : ShopArt
-{
-    protected override void Goods(Hall h)
-    {
-        h.BackWindow(0.3f, 1f, 1.9f, 0.9f, arch: false, bars: false, light: false);   // the mirror (painted after the shell: kept for its frame)
-        var wood = h.Wood(); var leather = h.Cloth(0.1f, 0.55f);
-        h.Bench(wood, 0.3f, 0.72f, 0.7f, 0.7f, 0.55f, 0.75f);
-        h.Box(leather, 0.3f, 0.72f, 0.6f, 0.6f, 0.1f, 0.55f);
-        h.BackCase(h.Shelved(new[] { " ", ".", "o", "ö", "ô", "¦" }, 0.35f, 0.15f, 0.3f, 0.4f), 0.5f, 0.95f, 1.5f, 0.3f, 0.6f);
-        h.Goods("~", h.XOf(0.2f), h.Yf, h.ZOf(0.9f), h.XOf(0.45f), h.Yf, h.ZOf(0.6f), 0.25f, 0.2f, 0f, 1f, 0.5f);
-    }
-}
 
 public sealed class TanneryArt : LandArt
 {

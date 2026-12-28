@@ -178,6 +178,46 @@ Fronts`) sets some houses back from their neighbours with a return wall between,
 detail (courses, doors, sills, shutters) on the nearest walls too: a wall with nothing on it reads
 as a flat board.
 
+**Livestock is painted** (`kinds/Livestock.cs`): `Livestock.Draw(l, LivestockKind, x, d, facing, size, grazing)`
+paints a sheep, horse, cow, pig, goat, hen or rabbit in profile from a few ellipses and lines, its
+coat lit from above and shadowed on the ground, sized by `l.Scale(d)`; `Livestock.Flock` scatters a
+number of one kind between two depths, drawn from `C.Sub("flock"+tag)`, nearest last. (Not `Beasts`:
+that name is the portrait kit's, and the game sees both namespaces.) A sprite
+(`Kit.Sheep`) is six cells of text and vanished at 160x80: the pens, folds and meadows of the farm
+were empty fields. `Pens.Run(l, PenWall.Wattle|Rails|Drystone, xa, da, xb, db, height, gateAt)`
+paints a run of fence between two points of the ground, parametrised along it: woven hurdles,
+post-and-rail, coursed drystone with its coping.
+
+**Rows that stand up** (`kinds/Rows.cs`): `StandingRows.Paint` draws rows running to the vanishing
+point as walls standing on the ground (vines, beans, a hedge), each a vertical plane, nearest first,
+the paint asked for (row, distance along, height up, depth); `StandingRows.Across` draws rows across
+the view one behind another to the horizon, as a garden's beds are seen from its end.
+`StandingRows.Vines` and `StandingRows.Beds` (cabbages, beans up their poles, leeks, flowers, a
+`Plant` a row) are built on them. A row of crop drawn as a banded ramp on the ground read as
+stripes; a field is not its rows' colours but their height.
+
+**The ground's lay** (`Land.Lay`): grass is swells and blades (`Wind`), heath, moss, peat and leaves
+rounded tufts lit on top (`Tussock`), mud soft with hoofprints and puddle glints (`Mire`). They
+were all voronoi cells once, and every meadow read as cracked tiles; only a moraine
+(`PlainsBKit`'s `Lay.Cells`) is still cut into stones, on purpose.
+
+**Underground walls are blocks** (`UnderKit.Bore`): each stratum is broken into blocks along the
+bore (`Joints`, how much of a block is its joint; `Tilts`, how far a block is tilted from its
+neighbours), each with a tone of its own, and the floor is rubble in slabs with a trodden way down
+its middle. Plain strata ran in unbroken rings and read as a sunburst.
+
+**The shops of a city** (`kinds/Shops.cs`) share `ShopArt`, a room in the hall kit dealt one of
+three plans among its siblings (`Around.Deal`): across, along or open. A trade draws its back wall
+and anything that must light the room (a kiln is a `Hearth`) in `Walls()`, **before** `Shell()` —
+an opening or a light made after the shell is never drawn — and its wares in `Trade()`. What a
+trade's layout needs is passed in the `Shop` record, never an instance field: generators are shared
+between threads.
+
+**Rooms of one kind differ by seed.** A dormitory deals how many sleep in it and whether in bunks or
+on pallets, where its window is, what stands down the aisle; a landing how many doors and where.
+`python3 tools/area_art/similarity.py <run.json>` (on a run of seeds 1,2,3 at one hour) lists the
+kinds whose seeds are one picture, and the pairs of kinds most alike.
+
 Glyphs: whatever a ramp, a sprite or a stamp uses must exist in one of the game's two fonts. Run
 `python3 tools/glyph_audit.py` (needs `pip install fonttools`) after adding any character outside
 ASCII; a missing one draws as a box in game and nowhere else.

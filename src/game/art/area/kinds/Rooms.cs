@@ -229,15 +229,28 @@ public sealed class DormitoryArt : RoomArt
     // the aisle between them; the posts of the nearest bunks black at either edge.
     protected override void Compose(Room r)
     {
-        var m = RoomsKit.BackLit(r, WallKind.Plaster, FloorKind.Boards, s: 0.3f, vy: 0.42f);
-        RoomsKit.BackSun(r, 0.36f, 0.64f, 0.35f, 0.85f, 2, 3, r.R.R(-0.15f, 0.15f));
+        var m = RoomsKit.BackLit(r, WallKind.Plaster, FloorKind.Boards, s: 0.3f, vy: 0.42f, wander: 0.14f, deep: 0.3f);
+        float wc = r.R.R(0.3f, 0.7f), ww = r.R.R(0.1f, 0.18f);
+        RoomsKit.BackSun(r, wc - ww, wc + ww, r.R.R(0.25f, 0.4f), 0.85f, r.R.I(1, 4), 3, r.R.R(-0.25f, 0.25f));
         RoomsKit.Settle(r, m, FloorKind.Boards, 3.5f);
-        for (int i = 3; i >= 0; i--)
+        // How many sleep here and how close they lie, and what stands down the aisle, are the seed's.
+        int ranks = r.R.I(3, 6);
+        float step = 0.72f / ranks, side = r.R.R(0.1f, 0.16f);
+        bool cots = r.R.Chance(0.35f);
+        for (int i = ranks - 1; i >= 0; i--)
         {
-            float d = 0.08f + i * 0.2f;
-            Kit.Put(r, Props.Bunk, 0.12f, d, 9, 8); Kit.Put(r, Props.Bunk, 0.88f, d, 9, 8);
+            float d = 0.08f + i * step;
+            if (cots) { Kit.Put(r, Props.Bench, side, d, 9, 3); Kit.Put(r, Props.Bench, 1 - side, d, 9, 3); }
+            else { Kit.Put(r, Props.Bunk, side, d, 9, 8); Kit.Put(r, Props.Bunk, 1 - side, d, 9, 8); }
         }
-        Kit.Put(r, Props.Chest, 0.5f, 0.15f, 7, 4);
+        switch (r.R.I(0, 4))
+        {
+            case 0: Kit.Put(r, Props.Chest, 0.5f, 0.15f, 7, 4); break;
+            case 1: r.Brazier(0.5f, r.R.R(0.3f, 0.5f), 0.7f); r.Notes.Add("a brazier in the aisle"); break;
+            case 2: Kit.Put(r, Props.Table, 0.5f, r.R.R(0.25f, 0.45f), 10, 4); Kit.Put(r, Props.Stool, 0.42f, r.R.R(0.5f, 0.6f), 4, 3); r.Notes.Add("a table down the aisle"); break;
+            default: Kit.Put(r, Props.Tub, 0.5f, r.R.R(0.2f, 0.4f), 6, 3); break;
+        }
+        if (cots) r.Notes.Add("pallets along the walls");
         RoomsKit.Shafts(r, 0.5f);
         // The nearest bunks' posts and rails, and a blanket hanging off one.
         float u = r.K / 0.75f, W = r.W, H = r.H;
@@ -258,7 +271,7 @@ public sealed class PantryArt : RoomArt
     protected override void Compose(Room r)
     {
         float u = r.K / 0.75f;
-        var m = RoomsKit.BackLit(r, WallKind.Plaster, FloorKind.Flags, s: 0.58f, vy: 0.45f, gloom: 0.45f);
+        var m = RoomsKit.BackLit(r, WallKind.Plaster, FloorKind.Flags, s: 0.58f, vy: 0.45f, gloom: 0.45f, wander: 0.12f, deep: 0.15f);
         float wf = r.R.R(0.4f, 0.6f);
         RoomsKit.BackSun(r, wf - 0.06f, wf + 0.06f, 0.78f, 0.95f, 1, 1, r.R.R(-0.3f, 0.3f));
         RoomsKit.Settle(r, m, FloorKind.Flags, 3f);
@@ -314,12 +327,23 @@ public sealed class LandingArt : RoomArt
     protected override void Compose(Room r)
     {
         float u = r.K / 0.75f;
-        var m = RoomsKit.BackLit(r, WallKind.Plaster, FloorKind.Boards, WallKind.Timber, s: 0.3f, vy: 0.45f);
-        RoomsKit.BackSun(r, 0.36f, 0.64f, 0.3f, 0.85f, 2, 3, r.R.R(-0.2f, 0.2f));
+        var m = RoomsKit.BackLit(r, WallKind.Plaster, FloorKind.Boards, WallKind.Timber, s: 0.3f, vy: 0.45f, wander: 0.16f, deep: 0.3f);
+        float wc = r.R.R(0.3f, 0.7f), ww = r.R.R(0.08f, 0.16f);
+        RoomsKit.BackSun(r, wc - ww, wc + ww, r.R.R(0.2f, 0.4f), 0.85f, r.R.I(1, 3), 3, r.R.R(-0.3f, 0.3f));
         RoomsKit.Settle(r, m, FloorKind.Boards, 3f);
-        RoomsKit.Panel(r, -1, 0.25f, 0.45f, 0f, 0.75f); RoomsKit.Panel(r, 1, 0.35f, 0.55f, 0f, 0.75f);
-        RoomsKit.Panel(r, -1, 0.65f, 0.85f, 0f, 0.75f);
-        Kit.Put(r, Props.Chest, 0.5f, 0.1f, 9, 4);
+        // The doors off it, on either hand, as many and as far along as the seed says.
+        int doors = r.R.I(2, 6);
+        for (int i = 0; i < doors; i++)
+        {
+            float a = 0.15f + (i + r.R.R(0.1f, 0.5f)) * 0.75f / doors;
+            RoomsKit.Panel(r, r.R.Chance(0.5f) ? -1 : 1, a, a + MathF.Min(0.2f, 0.7f / doors), 0f, 0.75f);
+        }
+        switch (r.R.I(0, 3))
+        {
+            case 0: Kit.Put(r, Props.Chest, 0.5f, 0.1f, 9, 4); break;
+            case 1: Kit.Put(r, Props.Bench, r.R.R(0.3f, 0.7f), r.R.R(0.15f, 0.3f), 10, 3); r.Notes.Add("a bench by the doors"); break;
+            default: Kit.Put(r, Props.Cupboard, r.R.R(0.35f, 0.65f), 0.08f, 8, 8); r.Notes.Add("a press at the end"); break;
+        }
         RoomsKit.Shafts(r, 0.5f);
         float nx = r.W * 0.16f, ny = r.H * 0.38f;
         RoomsKit.Silhouette(r, RoomsKit.Or(RoomsKit.Box(nx - 1.4f * u, ny, nx + 1.4f * u, r.H), RoomsKit.Ell(nx, ny - 0.8f * u, 1.8f * u, 1.2f * u),
@@ -337,7 +361,7 @@ public sealed class LoftArt : RoomArt
     protected override void Compose(Room r)
     {
         float u = r.K / 0.75f;
-        var m = RoomsKit.BackLit(r, WallKind.Planks, FloorKind.Straw, s: 0.4f, vy: 0.48f, gloom: 0.5f);
+        var m = RoomsKit.BackLit(r, WallKind.Planks, FloorKind.Straw, s: 0.4f, vy: 0.48f, gloom: 0.5f, wander: 0.14f, deep: 0.25f);
         RoomsKit.BackSun(r, 0.42f, 0.58f, 0.55f, 0.82f, 2, 2, r.R.R(-0.3f, 0.3f));
         RoomsKit.Settle(r, m, FloorKind.Straw);
         Kit.Put(r, Props.Hay, 0.2f, 0.35f, 14, 8, 0.6f); Kit.Put(r, Props.Hay, 0.8f, 0.5f, 14, 7, 0.6f);
@@ -384,7 +408,7 @@ public sealed class SpawnroomArt : RoomArt
     protected override void Compose(Room r)
     {
         float u = r.K / 0.75f;
-        var m = RoomsKit.BackLit(r, WallKind.Rock, FloorKind.Earth, beams: false, vault: true, s: 0.34f, vy: 0.42f, gloom: 0.3f);
+        var m = RoomsKit.BackLit(r, WallKind.Rock, FloorKind.Earth, beams: false, vault: true, s: 0.34f, vy: 0.42f, gloom: 0.3f, wander: 0.14f, deep: 0.3f);
         var (lx, _) = RoomsKit.At(r, 0.5f, 0.35f, 0.9f);
         RoomsKit.LampGlow(r, lx, 0.45f, 0.45f);
         r.Lamp(lx, 0.45f, 0.45f); RoomsKit.Unlight(r);
@@ -466,7 +490,7 @@ public sealed class PressArt : RoomArt
     // bar, the vat under; barrels down the wall.
     protected override void Compose(Room r)
     {
-        var m = RoomsKit.BackLit(r, WallKind.Ashlar, FloorKind.Flags, WallKind.Timber, s: 0.4f, vy: 0.44f);
+        var m = RoomsKit.BackLit(r, WallKind.Ashlar, FloorKind.Flags, WallKind.Timber, s: 0.4f, vy: 0.44f, wander: 0.14f, deep: 0.25f);
         RoomsKit.BackSun(r, 0.3f, 0.7f, 0.3f, 0.85f, 3, 2, r.R.R(-0.25f, 0.25f));
         RoomsKit.Settle(r, m, FloorKind.Flags);
         for (int i = 2; i >= 0; i--) Kit.Put(r, Props.Barrel, 0.9f, 0.2f + i * 0.25f, 6, 7);
@@ -745,7 +769,7 @@ public sealed class ShedArt : RoomArt
     // against it; a sack, a crate.
     protected override void Compose(Room r)
     {
-        var m = RoomsKit.BackLit(r, WallKind.Planks, FloorKind.Earth, s: 0.5f, vy: 0.45f, gloom: 0.35f);
+        var m = RoomsKit.BackLit(r, WallKind.Planks, FloorKind.Earth, s: 0.5f, vy: 0.45f, gloom: 0.35f, wander: 0.13f, deep: 0.2f);
         float df = r.R.R(0.35f, 0.65f);
         RoomsKit.BackSun(r, df - 0.06f, df + 0.06f, 0f, 0.8f, door: true, slant: (0.5f - df) * 0.8f);
         RoomsKit.Settle(r, m, FloorKind.Earth);
@@ -801,11 +825,31 @@ public sealed class PigstyArt : LandArt
         l.Water(l.Pond(l.W * l.R.R(0.3f, 0.6f), 0.5f, 10, 0.4f), 0.8f, 0.5f);
         bool left = l.R.Chance(0.5f);
         l.Hut(l.W * (left ? l.R.R(0.72f, 0.85f) : l.R.R(0.15f, 0.28f)), 0.08f, 10, 4, lit: true, thatch: true);
-        l.LeadFence(l.R.Chance(0.5f) ? -1 : 1, 10, 5f);
-        Kit.Some(l, Kit.Pig, 3, 0.2f, 0.5f, 0.6f, 0.1f, 0.1f);
+        int plan = l.R.I(0, 3);
+        if (plan != 1) l.LeadFence(l.R.Chance(0.5f) ? -1 : 1, 10, 5f);
+        Livestock.Flock(l, LivestockKind.Pig, l.R.I(2, 5), l.W * 0.08f, l.W * 0.92f, 0.2f, 0.5f, grazing: 0.7f);
         l.Near("~-≈,", 0.3f, 0.5f, 0.3f, 0.15f);
+        if (plan == 1)
+        {
+            // The sty's wall across the foreground, the pigs nosing at it from the near side.
+            float wd = l.R.R(0.7f, 0.8f);
+            Pens.Run(l, PenWall.Drystone, -1, wd + l.R.R(-0.04f, 0.04f), l.W + 1, wd + l.R.R(-0.04f, 0.04f), l.R.R(2.2f, 2.8f));
+            Livestock.Flock(l, LivestockKind.Pig, l.R.I(1, 3), l.W * 0.15f, l.W * 0.85f, 0.85f, 1f, 1.2f, grazing: 0.8f, tag: "near");
+            l.Notes.Add("the sty wall");
+            l.Birds(l.R.I(1, 4), 0.25f, 0.6f);
+            return;
+        }
+        if (plan == 2)
+        {
+            // A wattle pen in the wallow, a big pig at its gap.
+            Pens.Run(l, PenWall.Wattle, l.W * l.R.R(0.02f, 0.15f), 0.68f, l.W * l.R.R(0.85f, 0.98f), 0.68f, 1.7f, l.R.R(0.3f, 0.7f));
+            Livestock.Draw(l, LivestockKind.Pig, l.W * l.R.R(0.3f, 0.7f), 0.9f, l.R.Pick(-1, 1), 1.4f, true);
+            l.Notes.Add("a pig at the pen's gap");
+            l.Birds(l.R.I(1, 4), 0.25f, 0.6f);
+            return;
+        }
         // The sow, near and low against the sky: her back rises over the horizon.
-        float cx = l.W * l.R.R(0.42f, 0.58f), cy = l.H * 0.84f, rx = l.W * 0.18f, ry = (cy - l.Horizon) * 1.3f;
+        float cx = l.W * l.R.R(0.3f, 0.7f), cy = l.H * 0.84f, rx = l.W * l.R.R(0.14f, 0.2f), ry = (cy - l.Horizon) * 1.3f;
         float hd = left ? -1 : 1, hx = cx + hd * rx * 1.05f, hy = cy - ry * 0.5f, u = l.K / 0.75f;
         RoomsKit.Silhouette(l, RoomsKit.Or(
             RoomsKit.Ell(cx, cy, rx, ry),

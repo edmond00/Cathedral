@@ -676,7 +676,7 @@ public sealed class ShielingArt : LandArt
         l.Ground(GroundKind.Meadow, null, null, 1.05f, streaks: true);
         HeightsKit.Bothy(l, hx, 0.3f, 2.4f);
         l.LeadFence(l.R.Chance(0.5f) ? -1 : 1, 9, 3f);
-        Kit.Some(l, Kit.Goat, 3, 0.4f, 0.85f);
+        Livestock.Flock(l, LivestockKind.Goat, l.R.I(2, 5), l.W * 0.08f, l.W * 0.92f, 0.4f, 0.85f, grazing: 0.5f);
         l.Near("ψʷ\"ψ", 0.4f, 0.75f, 0.6f);
         HeightsKit.Gentians(l, 10, 0.4f, 1f);
         l.Birds(2, 0.3f, 0.7f);
