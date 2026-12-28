@@ -242,9 +242,11 @@ and in depth), `Sack`, `Chair`, `Stool`, `OnBoard`, the sacking and slatted crat
 gatehouse and the chapel (`kinds/Halls.cs`) deal two plans the same way.
 
 **A house's room is lit by its windows: every working room calls `h.Daylit()`** before its openings.
-By day, dawn and dusk it halves the room's air, takes the sun lower (its patch lies out on the floor
-and over the furniture, not under the sill), raises the shafts in the air, and gilds the glass the
-sun comes through; the night is left as it was. Without it a hall is lit by its air, which is right
+By day, dawn and dusk it halves the room's air, strengthens the sun and raises its shafts in the air,
+and gilds the glass the sun comes through (lit, not white: at the top of the light the gold tint is
+lost and a pane reads as cream). By day it also takes the sun lower (its patch lies out on the floor
+and over the furniture, not under the sill) and turns it the old rooms' deep gold; dawn and dusk keep
+their own lower sun and tint, so the hours stay apart. The night is left as it was. Without it a hall is lit by its air, which is right
 for a nave or a shop and was wrong for these: the old `RoomArt` rooms were dark with a gold window and
 a long patch of sun across the floor, and the first hall-kit rooms, lit evenly with pale windows, read
 as having lost their light (the developer noticed at once). A hall that does not call it is drawn

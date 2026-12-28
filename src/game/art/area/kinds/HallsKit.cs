@@ -284,8 +284,9 @@ public sealed class Hall
     {
         // A low sun at dawn and dusk lays long shafts; noon falls steeply.
         float drop = Li.Tod switch { Tod.Day => 1.25f, Tod.Night => 1f, _ => 0.6f };
-        // A room lit by its windows takes the sun lower, so the patch is out on the floor, not under the sill.
-        if (plane != Face.Ceil && !Li.Dark) drop += (MathF.Min(drop, 0.62f) - drop) * _daylit;
+        // A room lit by its windows takes the noon sun lower, so its patch is out on the floor, not under
+        // the sill; dawn and dusk keep their own, lower still, so the hours stay apart.
+        if (plane != Face.Ceil && Li.Tod == Tod.Day) drop += (0.8f - drop) * _daylit;
         float dx = 0, dz = 0;
         switch (plane)
         {
@@ -302,7 +303,9 @@ public sealed class Hall
             Tod.Dusk => (0.75f, 0.85f, 0.3f),
             _ => (0.3f, 0f, 0.8f),
         };
+        // The sun of a room lit by its windows is the old rooms' deep gold, not the pale of the halls.
         if (!Li.Dark) s *= 1 + 0.35f * _daylit;
+        if (Li.Tod == Tod.Day) ty += (0.95f - ty) * 0.8f * _daylit;
         var sun = new Sun { Plane = plane, Dx = dx / n, Dy = drop / n, Dz = dz / n, S = s, Ty = ty, Tp = tp, Haze = Li.Dark ? 0.12f : 0.3f };
         Suns.Add(sun);
         return sun;
@@ -512,9 +515,10 @@ public sealed class Hall
                         bool bar = op.Bar(u, v);
                         if (!bar && sunlit.TryGetValue(op, out var through))
                         {
-                            // Brightest where the sun stands in the pane, toward its head.
-                            float k = _daylit * (0.55f + 0.45f * (1 - hv));
-                            gl += (1.05f - gl) * k * 0.8f; gy += (through.Ty - gy) * k; gp += (through.Tp - gp) * k * 0.6f;
+                            // Gold where the sun stands in the pane, toward its head: lit, not white, or the
+                            // tint is lost at the top of the ramp and the pane reads as cream.
+                            float k = _daylit * (0.75f + 0.25f * (1 - hv));
+                            gl += (0.6f + 0.08f * (1 - hv) - gl) * k; gy += (through.Ty - gy) * k; gp += (through.Tp - gp) * k * 0.6f;
                         }
                         p.M = bar ? lead : glass; p.L = bar ? 0.08f : MathF.Min(1, gl * 1.25f + 0.12f); p.Y = gy; p.P = gp; return;
                     }
