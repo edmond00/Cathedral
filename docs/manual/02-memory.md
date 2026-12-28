@@ -51,11 +51,14 @@ A modus mentis is defined by a fixed set of properties, listed below.
 
 ### Which functions can be combined
 
-1. Every modus mentis has at least 1 of the 3 main functions: Observation, Thinking or Action.
-2. Any functions can be combined, up to 3: Thinking with Action, Action with Emotion, Will with
-   Observation.
-3. A will is never a modus mentis's only function: it stands beside a main one.
-4. Each of the 3 main functions is held by a little under half of the modi mentis in the game.
+1. Every modus mentis has 1 or 2 of the 3 main functions: Observation, Thinking or Action. None has
+   all 3.
+2. There is one exception: Childhood Reminescence, a character's first modus mentis, has all 3.
+   Reason: it carries the childhood recollection alone until the memories teach others.
+3. Apart from rule 1, any functions can be combined, up to 3: Thinking with Action, Action with
+   Emotion, Will with Observation.
+4. A will is never a modus mentis's only function: it stands beside a main one.
+5. Each of the 3 main functions is held by a little under half of the modi mentis in the game.
 
 ### Wills
 

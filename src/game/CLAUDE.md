@@ -2342,7 +2342,9 @@ A mind is listed among the observers, thinkers and actors by its functions alone
 of their own (`PartyMember.GetWillModiMentis`). **R17** (Will ⇔ 1–5 targets), **R18** (every anatomy
 that can learn it can perform a verb of **each** target — a second target a wolf cannot meet would still
 steer it) and **R19** (a will declares `WillPlaces`, area kinds only) are fatal; R4 and R13 accept Will as
-a thinker's office. **Any functions may stand together, up to three** (R3): R1 (Thinking beside Action)
+a thinker's office. **Any two functions may stand together, up to three in all** (R3), **but never
+Observation, Thinking and Action at once** (R2; `ChildhoodReminescenceModusMentis` alone has the three,
+since it carries the childhood until the memories teach others): R1 (Thinking beside Action)
 and R14 (Action beside Emotion) are gone.
 
 **A will is a desire for recognisable things, never a competence.** It was once one target: lockpicking
@@ -2991,7 +2993,7 @@ rather than inside it — a tree hands out a *fresh* outcome set on every access
 would resolve the emotion against instances the commit never applies.
 
 **R15** is in `ModusMentisRuleValidator`, fatal like the rest. (R14, which forbade Action beside
-Emotion, is gone with R1: any functions may stand together, up to three.) R15 makes the function and the trigger list imply each other (as R9 does for Fighting and a skill
+Emotion, is gone with R1: any two functions may stand together.) R15 makes the function and the trigger list imply each other (as R9 does for Fighting and a skill
 reference) and rejects a trigger on a humor with no `FeelsLike` — which would narrate an empty
 clause.
 

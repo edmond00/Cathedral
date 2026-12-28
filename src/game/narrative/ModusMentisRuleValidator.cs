@@ -12,7 +12,8 @@ namespace Cathedral.Game.Narrative;
 /// <c>--mm-audit</c> report that also tracks the soft statistical targets.
 ///
 /// Hard rules (violations throw at startup, see <see cref="ValidateOrThrow"/>):
-///   R2  every MM has at least one of Observation / Thinking / Action: a will is a want, not an office
+///   R2  every MM has one or two of Observation / Thinking / Action, never none (a will is a want, not
+///       an office) and never all three; the childhood's own mind alone has the three
 ///   R3  every MM has at most 3 functions, without duplicates — any of them together
 ///   R4  Semantic memory requires Thinking or Will; Sensory requires Observation; Procedural requires Action
 ///   R5  Organs is exactly 1 body-region id XOR exactly 2 distinct organ ids, all ids canonical
@@ -42,8 +43,8 @@ namespace Cathedral.Game.Narrative;
 ///   ~42% of MMs bearing each of Observation, Thinking and Action, and ~40% Will (bands the audit
 ///   holds: <see cref="MinMainShare"/>–<see cref="MaxMainShare"/>, <see cref="WillAudit.MinShare"/>–<see cref="WillAudit.MaxShare"/>)
 ///
-/// (R1, no Thinking beside Action, and R14, no Emotion beside Action, are gone: any functions may go
-/// together. What keeps a mind from being everything is R3's cap and its persona.)
+/// (R1, no Thinking beside Action, and R14, no Emotion beside Action, are gone: any two functions may go
+/// together. What keeps a mind from being everything is R2, R3's cap and its persona.)
 /// </summary>
 public static class ModusMentisRuleValidator
 {
@@ -124,12 +125,16 @@ public static class ModusMentisRuleValidator
             if (fns.Distinct().Count() != fns.Length)
                 violations.Add($"[R3] {mm.ModusMentisId}: duplicate entries in Functions");
 
-            // R2 — at least one of Observation / Thinking / Action. A will only says what a mind wants;
-            // it takes one of the three offices to have a part in the narration besides.
-            if (!fns.Contains(ModusMentisFunction.Observation)
-                && !fns.Contains(ModusMentisFunction.Thinking)
-                && !fns.Contains(ModusMentisFunction.Action))
+            // R2 — one or two of Observation / Thinking / Action. A will only says what a mind wants;
+            // it takes one of the three offices to have a part in the narration besides. All three
+            // would be a whole chain in one mind, with nothing left for another to bring.
+            int offices = new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking, ModusMentisFunction.Action }
+                .Count(fns.Contains);
+            if (offices == 0)
                 violations.Add($"[R2] {mm.ModusMentisId}: needs at least one of Observation/Thinking/Action");
+            // The first mind of a run has to carry the childhood alone until the memories teach others.
+            if (offices == 3 && mm is not ModiMentis.ChildhoodReminescenceModusMentis)
+                violations.Add($"[R2] {mm.ModusMentisId}: has all three of Observation/Thinking/Action (max 2)");
 
             // R4 — memory type must match a function. A will comes to an act as a thinker
             // does, so it satisfies the Semantic requirement.
