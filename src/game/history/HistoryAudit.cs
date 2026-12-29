@@ -61,6 +61,7 @@ public static partial class HistoryAudit
         WorldHistory? bookShowcase = null;
         var bookRows = new List<string>();
         var producedKinds = new HashSet<Type>();
+        var told = new OpinionTally();
         var afterEmpire = new List<WorldHistory>();
         foreach (var (ordinal, expectedName, expectedVariant) in Samples())
         {
@@ -102,6 +103,7 @@ public static partial class HistoryAudit
             CheckBooks(faults, where, history);
             bookRows.Add(BookRow(history));
             foreach (var b in history.Books) producedKinds.Add(b.Kind.GetType());
+            told.Add(faults, where, history);
             if (bookShowcase == null && history.Profile is GenericWorldProfile && history.World.Status == ImperialStatus.Held)
                 bookShowcase = history;
 
@@ -135,6 +137,7 @@ public static partial class HistoryAudit
             faults.Add($"{branches} imperial branches across {afterEmpire.Count} sampled held worlds and not one survived the empire as a faction of its own");
 
         ReportBooks(sb, faults, bookRows, producedKinds, bookShowcase);
+        told.Report(sb, faults);
 
         if (Fingerprint(lore) != empireFingerprint)
             faults.Add("the empire catalogue changed while worlds were generated - a world wrote into the shared lore (a death, a child, a marriage)");

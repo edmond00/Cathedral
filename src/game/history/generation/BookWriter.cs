@@ -80,7 +80,17 @@ public static class BookWriter
         var here = author.Residences.LastOrDefault();
         var realm = here is { Region: >= 0 } ? sim.History.OwnerOf(here.Region) : null;
         var faith = realm?.StateReligion ?? (author.Affiliation as Organisation)?.Faith;
-        return new Allegiance(realm, faith, author.Affiliation);
+        var enemies = realm == null ? new List<HistoricFaction>()
+            : sim.History.Wars.Where(w => w.Belligerents.Contains(realm))
+                .SelectMany(w => w.Attackers.Contains(realm) ? w.Defenders : w.Attackers)
+                .Where(f => f != realm).Distinct().ToList();
+        return new Allegiance(realm, faith, author.Affiliation) 
+        {
+            Enemies = enemies,
+            TalkedOf = here is { Region: >= 0 }
+                ? sim.History.Holdings.Where(x => x.Region == here.Region).SelectMany(x => x.Book.CitedEvents).ToHashSet()
+                : new HashSet<HistoricEvent>(),
+        };
     }
 
     /// <summary>
@@ -129,37 +139,23 @@ public static class BookWriter
         return book;
     }
 
-    /// <summary>Who came out of an event ahead, and who behind: the sides an allegiance takes.</summary>
-    private static (HistoricInfo? Ahead, HistoricInfo? Behind) Sides(HistoricEvent e) => e switch
-    {
-        BattleEvent b           => (b.Victor, b.Loser),
-        WarEndedEvent w         => w.War.Outcome switch
-        {
-            WarOutcome.AttackerWon => (w.War.Attackers.FirstOrDefault(), w.War.Defenders.FirstOrDefault()),
-            WarOutcome.DefenderWon => (w.War.Defenders.FirstOrDefault(), w.War.Attackers.FirstOrDefault()),
-            _                      => (null, null),
-        },
-        WarStartedEvent w       => (w.War.Defenders.FirstOrDefault(), w.War.Attackers.FirstOrDefault()),
-        TerritoryEvent t        => (t.Gainer, t.Loser),
-        RealmSplitEvent s       => (s.Breakaway, s.From),
-        FactionDissolvedEvent f => (f.AbsorbedBy, f.Faction),
-        DeathEvent { Killer: { } k } d => (k.Affiliation, d.Figure.Affiliation),
-        ReligiousChangeEvent { Proscribed: true } r => (r.Faction, r.Religion),
-        ReligiousChangeEvent r  => (r.Religion, null),
-        ReligionFoundedEvent r  => (r.Religion, r.Religion.Parent),
-        FaithPresenceEvent f    => f.Becomes == FaithPresence.Extinct ? (null, f.Religion) : (f.Religion, null),
-        _                       => (null, null),
-    };
-
-    /// <summary>The kind's take, turned by whose side the author is on. Partisan when they are on one.</summary>
+    /// <summary>
+    /// The kind's take, turned by whose side the author is on: their own good is praised and their own
+    /// loss mourned, or blamed on whoever gained by it; an enemy's good is blamed and an enemy's loss
+    /// mocked. Partisan when the author is on a side.
+    /// </summary>
     private static (Stance Stance, bool Partisan) StanceOn(HistoricEvent e, BookKind kind, Allegiance a)
     {
-        var (ahead, behind) = Sides(e);
+        var (ahead, behind) = EventSides.Of(e);
+        bool sided = a.Owns(ahead) || a.Owns(behind) || a.Opposes(ahead) || a.Opposes(behind);
+        if (kind.HoldsItsStance) return (kind.DefaultStance, sided);
         if (a.Owns(ahead)) return (kind.DefaultStance == Stance.Grief ? Stance.Grief : Stance.Praise, true);
-        if (a.Owns(behind)) return (kind.DefaultStance is Stance.Grief or Stance.Praise ? Stance.Grief : Stance.Blame, true);
-        // A faith's own events, read by someone of another faith.
-        if (kind.DefaultStance == Stance.Scorn) return (Stance.Scorn, a.Faith != null);
-        return (kind.DefaultStance, false);
+        if (a.Owns(behind)) return (ahead == null || kind.DefaultStance is Stance.Grief or Stance.Praise ? Stance.Grief : Stance.Blame, true);
+        // A kind with a take of its own keeps it before an enemy: a polemic scorns, a lament mourns.
+        if (kind.DefaultStance != Stance.Neutral) return (kind.DefaultStance, sided);
+        if (a.Opposes(ahead)) return (Stance.Blame, true);
+        if (a.Opposes(behind)) return (Stance.Scorn, true);
+        return (Stance.Neutral, false);
     }
 
     /// <summary>A partisan's version: a murder by their own side hidden, a war's start blamed on the other, or a wrong date.</summary>
