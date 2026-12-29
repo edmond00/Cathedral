@@ -437,7 +437,7 @@ public static partial class Frames
     }
 
     // ── The plain record: an embroidered chronicle ──
-    public static string Chronicle(V v, Converter.Grit grit, SymDef[] scenes, SymDef divider, string title)
+    public static string Chronicle(V v, Converter.Grit grit, SymDef[] scenes, string title)
     {
         int w = v.W, h = v.H;
         grit.Dropout = 0; grit.Corrupt = 0;
@@ -450,17 +450,19 @@ public static partial class Frames
         v.C.Paint((float x, float y, ref Px p) => { p.M = cloth; p.L = 0.5f; });
         v.BeginMotif();
         int n = scenes.Length;
-        float span = 2.3f;
-        var cuts = new List<int>();
+        // Each scene is held to its own room by what it really draws, so that bare linen and a tree
+        // stand between it and the next and no two signs run together.
+        const float Step = 0.88f, HalfW = 0.30f, HalfH = 0.37f, SceneY = 0.14f;
+        float At(int i) => (i - (n - 1) / 2f) * Step;
         for (int i = 0; i < n; i++)
         {
-            float x = -span / 2 + span * (i + 0.5f) / n;
-            PutSym(v, scenes[i], x, 0.16f, 0.33f, 0, false);
-            if (i < n - 1) PutSym(v, divider, x + span / n / 2, 0.2f, 0.22f);
+            var (x0, y0, x1, y1) = scenes[i].Extent;
+            float k = MathF.Min(2 * HalfW / (x1 - x0), 2 * HalfH / (y1 - y0));
+            PutSym(v, scenes[i], At(i), SceneY, k / Sigils.Fit(scenes[i]));
         }
         var cells = Cells(v);
-        // Which scene a cell belongs to, for the colour of its wool.
-        int SceneOf(int cx) => Math.Clamp((int)((UX(v, cx + 0.5f) + span / 2) / span * n), 0, n - 1);
+        // The scene a cell is nearest to: the whole of a sign is in one wool, its room holding all of it.
+        int SceneOf(int cx) => Math.Clamp((int)MathF.Round(UX(v, cx + 0.5f) / Step + (n - 1) / 2f), 0, n - 1);
 
         byte wall = v.Mat("ch-wall", new[] { " " }, Edge.None, 0, bg: 1f);
         Fill(v, wall, (x, y) => 0.05f);
@@ -495,6 +497,24 @@ public static partial class Frames
                 // The linen, its weave just showing.
                 v.C.Stamp(cx, cy, ((cx * 3 + cy) % 5) == 0 ? '·' : ' ', 0.48f, 0.1f, 0);
             }
+        // Between two scenes a poplar in dark wool, of neither scene's colour: it parts them. Its
+        // crown is a spindle of leaves, widest low down, on a stem with a foot, or it reads as a bar.
+        for (int i = 0; i < n - 1; i++)
+        {
+            int tx = (int)SX(v, (At(i) + At(i + 1)) / 2), top = (int)SY(v, SceneY - 0.24f), foot = (int)SY(v, SceneY + HalfH) - 1;
+            int crown = foot - 4 - top;
+            for (int cy = top; cy <= foot; cy++)
+            {
+                int down = cy - top;
+                float t = down / (float)crown;
+                int half = down > crown ? (cy == foot ? 1 : 0) : t < 0.2f || t > 0.95f ? 0 : t < 0.5f ? 1 : 2;
+                for (int dx = -half; dx <= half; dx++)
+                {
+                    char g = down > crown ? (cy == foot ? '▀' : '┃') : half == 0 ? '♦' : (down & 1) == 0 ? '≡' : '█';
+                    v.C.Stamp(tx + dx, cy, g, down > crown ? 0.12f : 0.2f, 0, 0);
+                }
+            }
+        }
         // The words, stitched along the top of the band.
         Titulus(v, title, (int)SY(v, -0.40f), 70, 2, 2, 0.2f, Hue.Purple, 0.85f);
         // The linen ground under all of it, lit as cloth.

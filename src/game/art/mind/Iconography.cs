@@ -58,7 +58,7 @@ public static class IconographyArt
         {
             Id = id, Name = name, Persona = name, Sample = text ?? "",
             Main = Hue.Grey, Accent = Hue.Gold, Frame = Frame.Work,
-            Work = (v, g) => Frames.Chronicle(v, g, new[] { S(first), S(main), S(second) }, S(Sym.Tree), "Here is " + title),
+            Work = (v, g) => Frames.Chronicle(v, g, new[] { S(first), S(main), S(second) }, "Here is " + title),
         };
     }
 

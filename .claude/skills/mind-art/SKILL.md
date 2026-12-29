@@ -170,7 +170,9 @@ its outline.
 **An iconography** (`Iconography.cs`, `IconographyArt`): one mind per subject of history
 (`IconographyModusMentis`, made at run time, outside the registry), so no line of the table. It is
 always the same piece, **an embroidered strip** (`Frames.Chronicle`): three of the subject's signs side
-by side, trees between, "HERE IS" and the name stitched over them. It takes no side, as the mind does not.
+by side, each in one wool and held to its own room, a poplar in dark wool parting each from the next
+(a tree on the border of two wools was cut in two colours), "HERE IS" and the name stitched over them.
+It takes no side, as the mind does not.
 
 **A historical mind** (`Historical.cs`, `HistoricalArt`): an event taken one way
 (`HistoricalModusMentis`), the event's chief sign in one of two settings a stance, the id choosing
