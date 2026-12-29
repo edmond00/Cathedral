@@ -231,13 +231,8 @@ public abstract class ModusMentis
     /// </summary>
     public virtual ModusMentis Fresh() => (ModusMentis)Activator.CreateInstance(GetType())!;
 
-    /// <summary>
-    /// The mind <paramref name="body"/> already holds that this one is, though its id differs: two
-    /// images of one subject are one iconography. Null for every other mind.
-    /// </summary>
-    public ModusMentis? HeldIn(PartyMember body)
-        => body.GetModusMentisById(ModusMentisId)
-        ?? (this is ModiMentis.IconographyModusMentis icon ? body.ModiMentis.FirstOrDefault(icon.SameSubject) : null);
+    /// <summary>This mind as <paramref name="body"/> already holds it, or null.</summary>
+    public ModusMentis? HeldIn(PartyMember body) => body.GetModusMentisById(ModusMentisId);
 }
 
 /// <summary>

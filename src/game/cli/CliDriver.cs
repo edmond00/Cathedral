@@ -412,7 +412,8 @@ public sealed class CliDriver
           inspect [subject]         print the game state an outcome can change, by STABLE id:
                                     items / coins / where / party / wounds / skills / npcs / pois /
                                     routines / noetic / humors / trees / known / world-regions / world-variant /
-                                    world-history / world-realms / world-events, or all. What
+                                    world-history / world-realms / world-events / opinions (what each
+                                    person present holds of history), or all. What
                                     cli/outcome/ asserts on — the
                                     chip says the player was told, this says the world actually
                                     moved. `noetic` carries the phase budget and the acting body's

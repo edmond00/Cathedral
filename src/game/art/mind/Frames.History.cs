@@ -3,11 +3,12 @@ using Cathedral.Game.AreaArt;
 
 namespace Cathedral.Game.MindArt;
 
-// ── The iconographies: a history piece, its treatment the stance of the image (see Iconography.cs) ──
+// ── History pieces: the strip every iconography is, and four settings of an opinion ──
 //
-// Each carries a titulus — the subject's name, as the mind is named — and treats the subject as an
-// image of that stance would: praise raises an arch to it, blame nails it up on a placard, grief sets
-// it in a tablet on a church wall, scorn scratches it out, the plain record embroiders it on a strip.
+// The plain record embroiders its subject on a strip: every iconography (Iconography.cs). An opinion
+// (Historical.cs) treats it as an image of its stance would: praise raises an arch to it, blame nails
+// it up on a placard, grief sets it in a tablet on a church wall, scorn scratches it out. The other
+// setting of each stance is in Frames.Opinions.cs. Each carries a titulus, the subject's or the mind's name.
 // A name is the world's and of any length: it is written by Titulus, broken over lines and cut to the
 // box it is written in (Frames.Works.cs).
 
@@ -280,7 +281,7 @@ public static partial class Frames
         PutSym(v, hourglass, 0, -0.66f, 0.1f);
         PutSym(v, skull, 0, 0.72f, 0.1f);
         // The words, cut in.
-        Title(v, (int)SY(v, 0.22f), "HERE IS REMEMBERED", 0.9f, Hue.Grey, 0);
+        Title(v, (int)SY(v, 0.22f), "REQUIESCAT", 0.9f, Hue.Grey, 0);
         Titulus(v, title, (int)SY(v, 0.33f), 32, 2, 2, 0.95f, Hue.Purple, 0.5f);
         var rr2 = v.C.Sub("ep-words");
         for (float ly = 0.44f; ly < 0.56f; ly += 0.06f)

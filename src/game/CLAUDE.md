@@ -1634,8 +1634,9 @@ height with a progress bar.
   seed: the same picture in every run, like the sky. Sixteen minds are drawn by hand
   (`art/mind/Bespoke.cs`); the twelve minds of an art, Iconology among them, are each drawn as a
   work of their medium (`art/mind/Works.cs`: a woodcut, a mosaic, a medal…), and every iconography
-  as a history piece with its subject's name written on it, its treatment the image's stance (an
-  arch, a placard, an epitaph, a defaced panel, an embroidered strip; `art/mind/Frames.History.cs`);
+  as an embroidered strip with its subject's name stitched on it (`Frames.Chronicle`), and every
+  historical mind in a setting that says its stance (`HistoricalArt`: arch or banner, placard or
+  gaol, tablet or candles, defaced panel or puppet booth);
   the rest are sigils (`art/mind/Table.cs`) — one symbol in a frame, a
   concrete one (chains, open hands, a door, an anvil…) where the symbol alone would not say the
   mind, never two symbols side by side; two long implements crossed are the one pairing kept (a
@@ -2439,8 +2440,8 @@ shuffled by a generator of its own seeded with one draw of the person's (`NpcCon
 GrantArchetypeSkills`), so a catalogue change moves only skills, never the traits, wounds and belongings
 drawn after them. Before, it moved everything, and every location id built different people.
 
-**`--mm-audit` holds two shares** (`WillAudit`, ✗ outside either): wills in the catalogue at 36–44%
-(42.5%), and wills among the lessons the offered
+**`--mm-audit` holds two shares** (`WillAudit`, ✗ outside either): wills in the catalogue at 40–50%
+(44.4%: the eleven art lores became wills), and wills among the lessons the offered
 acts teach at 28–42% (28.3%, from 27%; 30.7% before the general dispositions above were made ordinary) — what a played character comes to hold. It also lists every target
 of every will, each ✗ where no location offers it.
 **It holds the main offices level too**: Observation, Thinking and Action each borne by 38–48% of the
@@ -2474,6 +2475,43 @@ only `anglery` wants it.
 | `cli/system/will_buys_weapon_in_city.cli` | brawling, with nobody hostile in a city, plans to buy a weapon |
 | `cli/system/will_mycology_forest.cli` / `will_kind_target.cli` | mycology in a forest; a desert truffle answering a target by kind |
 | `cli/system/will_memory_targets.cli` | the memory panel lists each target |
+
+### Hidden acts, and the minds of history
+
+**A hidden act is one only a will can think of** (`Verb.OnlyByWill`). It is possible like any other
+and sits in the scene's verbs, but `NarrativeController.Pairing.cs` never gives it to a thinking mind,
+`ActionPathPlanner` never takes it as a step on the way to something else, and `WillTarget.Wants` does
+not let a group ("any conversation") have it: the target must name that very verb. Nothing about it
+belongs to history, so any later act may be made hidden by the one override. `VerbAudit` and
+`VerbProbe` name such a verb as unreached by a plain sweep. `cli/system/history_hidden_action.cli`
+asserts the three: no thinker offers it, another matter's will does not, a related one's does.
+
+**`ask_of_history` is the first** (`AskOfHistoryVerb`): one act for each opinion the person holds and
+the asker does not, worded by its **event** alone. It opens an `AskOfHistoryTree` **built for that
+mind** (`DialogueTriggerOutcome` carries the tree, not only its id; the registry's parameterless one
+is a specimen for the audits). Four ways in, the public fact of the event, seven ways of asking for
+the opinion; the winning line is the opinion itself (`HistoricalMinds.SaidOf`). Won, it teaches that
+historical mind and the lesson of the manner of asking (`_mannerLessons`); lost, it costs a step of
+affinity and may be tried again at once — except that a step down from Distant acquaintance is
+Annoying, whose refusal closes every conversation, this one too.
+
+**The minds** (`HistoryModusMentis`, `src/game/narrative/modimentis/`), all made at run time from an
+id that names a subject by key, all outside the registry, all wills:
+
+- `IconographyModusMentis` — the neutral image of a subject, one a subject whatever image taught it;
+- `HistoricalModusMentis` — an event taken one way, one an event and stance, so two contradictory ones
+  may be held at once. `HistoricalMinds` is the table of the 84 (21 `EventKind` by 4 stances): the
+  name ("Pietà of {0}"), the belief, and the line a person says. **A new `EventKind` needs four rows**,
+  a lens and a column in `KindOf`; `--art-audit` fails until it has them. Functions, organs, temper
+  and voice go by the stance: praise and scorn speak, blame and grief observe.
+
+Both want the same two things: to ask somebody of a **related** event (`HistoryGraph.AreRelated`: the
+same event, or one sharing a person, house, faith, place or war; realms and the empire do not count,
+being on every page), and to examine art of a related subject not known yet. The eleven art lores are
+wills too, to contemplate another piece of their medium. Since a registry audit never sees a run-time
+mind, `--art-audit` holds them to the registry's rules (`ModusMentisRuleValidator.ViolationsOf`) and
+the persona lint. `--npc-opinion history-related` and `--grant-mm history-here` stage a pair
+(`HistoryStaging`). What a person holds is `NpcHistory`, in `src/game/history/CLAUDE.md`.
 
 ### The economy of a visit: noetic points and what has been proposed
 
@@ -3734,7 +3772,7 @@ consequences the arithmetic will get wrong if you let it:
 
 **The introduction is the gate for conversation.** `meet_stranger` is what turns a stranger into a
 distant acquaintance, and most else sits behind it: work through `TradeGate.IsAcquainted`, `ask_to_be_led`,
-`strengthen_relationship` and `gather_knowledge` through their own stranger check,
+`strengthen_relationship`, `gather_knowledge` and `ask_of_history` through their own stranger check,
 `introduce_me` because asking somebody who does not know you to vouch for you cannot work in that
 order. `SocialDialogueVerb.RequiresAcquaintance` is the switch; **`beg_for_coin` and `provoke` opt
 out**, because each is *about* addressing somebody who does not know you — behind an introduction,

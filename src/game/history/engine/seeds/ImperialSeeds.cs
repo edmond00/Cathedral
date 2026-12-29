@@ -183,7 +183,7 @@ public sealed class ConquestCampaignSeed : HistorySeed
     {
         if (sim.Chance(0.3))
         {
-            sim.Chronicle("A submission", $"{Target.Name} submits to {Province.Name} without a fight.", Target, Province);
+            sim.ChronicleKnownAs($"the Submission of {Iconography.AfterOf(Target.Name)}", "A submission", $"{Target.Name} submits to {Province.Name} without a fight.", Target, Province);
             sim.Transfer(Target.Regions.ToList(), Province, "submitted");
             return;
         }
@@ -294,7 +294,7 @@ public sealed class InquisitionSeed : HistorySeed
         {
             int field = sim.Pick(regions);
             sim.NewPlace(PlaceKind.BurialField, field, sim.Empire.Inquisition, $"the burial field of {sim.History.RegionNames[field]}");
-            sim.Chronicle("The sowing", $"The unconverted of {sim.History.RegionNames[field]} are buried alive by the Inquisition.", province);
+            sim.ChronicleKnownAs("the Sowing of the Unconverted", "The sowing", $"The unconverted of {sim.History.RegionNames[field]} are buried alive by the Inquisition.", province);
         }
     }
 }
@@ -403,7 +403,7 @@ public sealed class RevoltEndSeed : HistorySeed
     {
         if (sim.Chance(0.1) && sim.Now > HistoryCalendar.HatchingRound - 60)
         {
-            sim.Chronicle("An unbroken rising", $"{Rebels.Name} holds out against {Province.Name}.", Rebels, Province);
+            sim.ChronicleKnownAs($"the Rising of {Iconography.AfterOf(Rebels.Name)}", "An unbroken rising", $"{Rebels.Name} holds out against {Province.Name}.", Rebels, Province);
             return;
         }
         var leader = Rebels.Ruler;
@@ -439,12 +439,12 @@ public sealed class HatchingSeed : HistorySeed
                 if (sim.Chance(0.5)) sim.Sow(new NativeRevivalSeed(sim.Later(100, 400)));
                 break;
             case ImperialStatus.Visited:
-                sim.Chronicle("The ships stop", $"A light goes out of the sky of {world.Name}, and the imperial ships never come again.", world);
+                sim.ChronicleKnownAs("the Last Ship from Pyr", "The ships stop", $"A light goes out of the sky of {world.Name}, and the imperial ships never come again.", world);
                 foreach (var post in sim.History.Places.Where(p => p.IsImperialWork && !p.Ruined.IsKnown))
                     sim.Sow(new RuinSeed(sim.Later(5, 150), post, "abandoned when the ships stopped"));
                 break;
             default:
-                sim.Chronicle("A light goes out", $"A bright star vanishes from the sky of {world.Name}.", world);
+                sim.ChronicleKnownAs("the Star that Went Out", "A light goes out", $"A bright star vanishes from the sky of {world.Name}.", world);
                 break;
         }
         foreach (var branch in sim.History.LivingOrganisations.Where(o => o.Kind == OrganisationKind.ImperialBranch).ToList())
@@ -563,7 +563,7 @@ public sealed class GoblinSeed : HistorySeed
             sim.Chronicle("The first goblins", $"Small, green, pig-nosed creatures are seen in the deep places of {where}. No one knows what they are.",
                           owner == null ? Array.Empty<HistoricInfo>() : new HistoricInfo[] { owner });
         else
-            sim.Chronicle("", $"Goblins raid the farms of {where}.", owner == null ? Array.Empty<HistoricInfo>() : new HistoricInfo[] { owner });
+            sim.ChronicleKnownAs($"the Goblin Raids of {Iconography.AfterOf(where)}", "", $"Goblins raid the farms of {where}.", owner == null ? Array.Empty<HistoricInfo>() : new HistoricInfo[] { owner });
         sim.Sow(new GoblinSeed(sim.Later(20, 90), first: false));
     }
 }

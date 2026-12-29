@@ -1,0 +1,42 @@
+# ask_of_history — success
+#
+# A matter of history asked of an acquaintance who holds an opinion of it. The act is hidden
+# (Verb.OnlyByWill): only a mind of history that wants what touches its own subject brings it up,
+# so the protagonist is granted one (history-here) and the person holds a related one
+# (--npc-opinion history-related). The names are resolved on the world being played (HistoryStaging),
+# so nothing here hangs on what seed 42's past came out as.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --npc-affinity DistantAcquaintance --location-type test --location-id 0 --npc-static --start-area "Test Hall" --period noon --auto-dialogue --grant-mm history-here --npc-opinion history-related
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+
+strategy succeed
+goal ask_of_history
+advance 12 180
+click observe "brewer" with childhood_memory
+advance 12 180
+expect-state offers "offer will verb=ask_of_history"
+click will "brewer"
+advance 12 180
+click means
+advance 12 180
+click act ask_of_history
+advance 12 180
+click continue
+advance 12 180
+
+expect SUCCESS
+expect Conversation:
+expect-verb ask_of_history
+expect-outcome dialogue_trigger
+# --auto-dialogue wins the conversation, and winning it is what teaches the opinion.
+expect-outcome modus_mentis_grant
+inspect skills
+save roundtrip
+quit

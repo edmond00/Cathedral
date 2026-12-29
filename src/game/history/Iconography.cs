@@ -148,7 +148,7 @@ public static class Iconography
     {
         HistoricEvent { ArtTitle: { } t } => t,
         BattleEvent b           => Titled(b.Name),
-        ChronicleEvent c        => Lower(c.Title.Length > 0 ? c.Title : Cut(c.Text)),
+        ChronicleEvent c        => Capitals(c.Title.Length > 0 ? c.Title : Cut(c.Text)),
         DeathEvent d            => $"the Death of {d.Figure.FullName}",
         AccessionEvent a        => $"the Crowning of {a.Figure.Name}",
         BirthEvent b            => $"the Birth of {b.Figure.Name}",
@@ -197,8 +197,21 @@ public static class Iconography
         return "the " + char.ToUpperInvariant(t[4]) + t[5..];
     }
 
+    /// <summary>A chronicle's heading as a title: "The four knights" becomes "the Four Knights".</summary>
+    private static string Capitals(string s)
+    {
+        var words = Lower(s).Split(' ');
+        for (int i = 0; i < words.Length; i++)
+            if (words[i].Length > 0 && !(words[i] is "the" or "of" or "in" or "a" or "an" or "and" or "to" or "from" or "that" or "by" or "on" or "at" or "for"))
+                words[i] = char.ToUpperInvariant(words[i][0]) + words[i][1..];
+        return string.Join(' ', words);
+    }
+
     /// <summary>A name as it stands after "of": "the Salt War" stays, "Yr" stays.</summary>
     private static string Bare(string s) => Lower(s);
+
+    /// <summary>A name as it stands after "of", for an event that is given the name its art bears.</summary>
+    public static string AfterOf(string name) => Lower(name);
 
     private static string Cut(string s)
     {

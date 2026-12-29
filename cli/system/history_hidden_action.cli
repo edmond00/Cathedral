@@ -1,0 +1,25 @@
+# A hidden action (Verb.OnlyByWill) is offered by nobody but a will that wants it.
+#
+# The brewer holds an opinion of an event (--npc-opinion history-unrelated) and the protagonist
+# carries a mind of history that has nothing to do with it (history-here). No will wants the act, so
+# no mind may think of it: it is not among the offers, though everything else he affords is. Pinning
+# the act by name does not bring it out either.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --npc-affinity DistantAcquaintance --location-type test --location-id 0 --npc-static --start-area "Test Hall" --period noon --auto-dialogue --grant-mm history-here --npc-opinion history-unrelated
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+
+strategy succeed
+advance 12 180
+click observe "brewer" with childhood_memory
+advance 12 180
+inspect offers
+expect-state offers "offer think"
+expect-no-state offers "ask_of_history"
+quit

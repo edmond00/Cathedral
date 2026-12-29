@@ -290,7 +290,8 @@ if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
     Console.WriteLine("  --black-bile                       DEBUG: fill all four humor queues with black bile after creation, so the");
     Console.WriteLine("                                     next journey starves the protagonist. The only way a script can stage a");
     Console.WriteLine("                                     starvation death (old age uses --advance-days, wounds --start-fight)");
-    Console.WriteLine("  --grant-mm <id[:lvl][,id[:lvl]…]>  DEBUG: grant modi mentis, each at its own level (default 1), into free memory slots. An iconography is granted by its id (iconography:<subject>#<n>), if the world has its subject.");
+    Console.WriteLine("  --grant-mm <id[:lvl][,id[:lvl]…]>  DEBUG: grant modi mentis, each at its own level (default 1), into free memory slots. A mind of history is granted by its id (iconography:<subject>, historical:<event>:<stance>), if the world has its subject, or as history-here, history-related, history-unrelated, history-image.");
+    Console.WriteLine("  --npc-opinion <id[,id…]>           DEBUG: what every person of a place holds of history, in place of what is drawn for them (same names)");
     Console.WriteLine("                                     The older 'a,b:3' still means every id at level 3");
     Console.WriteLine("  --organs <part|organ|all>=<n>[,…] DEBUG: set organ part scores on accepting the protagonist (ignores the point budget),");
     Console.WriteLine("                                     e.g. all=3,encephalon=5,viscera=5. Memory, noetic points and humors follow from them.");
@@ -1272,6 +1273,10 @@ for (int i = 0; i < args.Length; i++)
     // --black-bile: sour every humor queue, so the next journey starves the protagonist.
     if (args[i] == "--black-bile")
         Cathedral.Config.Debug.BlackBile = true;
+
+    // --npc-opinion <id[,id...]>
+    if (args[i] == "--npc-opinion" && i + 1 < args.Length && !args[i + 1].StartsWith("--"))
+        Cathedral.Config.Debug.NpcOpinions = args[i + 1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     // --grant-mm <id[,id...]>[:level]
     if (args[i] == "--grant-mm" && i + 1 < args.Length && !args[i + 1].StartsWith("--"))

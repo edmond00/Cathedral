@@ -10,25 +10,13 @@ public enum IconSubject
     Voyage, Ruin, Calamity, Person, Realm, Order, Place,
 }
 
-/// <summary>How the image the mind was learnt from takes its subject (the game's Stance, by name).</summary>
-public enum IconStance { Neutral, Praise, Blame, Grief, Scorn }
-
 /// <summary>
 /// The picture of an iconography mind: one mind per subject of history, so there is no line of the
-/// table to draw it from. It is drawn as a <b>history piece</b> (<c>Frames.History.cs</c>): the
-/// subject's name written on it, and its chief sign (a crown for a crowning, a ship for a voyage, a
-/// horseman for a battle) treated as an image of the stance it was learnt from would treat it —
-///
-/// <list type="bullet">
-/// <item><b>praise</b>: a triumphal arch, the name on its attic, the sign seen through it in a glory;</item>
-/// <item><b>blame</b>: a placard nailed to boards, a crude woodcut of the sign among purple flames, a
-/// heading crying it out and the name under it;</item>
-/// <item><b>grief</b>: a memorial tablet on a church wall, the sign in a roundel, mourning cloth, an
-/// hourglass and a skull, "here is remembered" and the name;</item>
-/// <item><b>scorn</b>: a gilt panel with the sign gouged out and scratched, the name chiselled away;</item>
-/// <item><b>the plain record</b>: an embroidered strip, three of its signs side by side, "here is" and
-/// the name stitched over them.</item>
-/// </list>
+/// table to draw it from. It is always the same piece, <b>an embroidered strip</b>
+/// (<see cref="Frames.Chronicle"/>): three of its subject's signs side by side (a crown for a
+/// crowning, a ship for a voyage, a horseman for a battle), and "here is" and the subject's name
+/// stitched over them. An iconography takes no side, whatever image it was learnt from; the settings
+/// that do are the opinions' (<see cref="HistoricalArt"/>).
 ///
 /// <para>Which sign of a kind's several, and which of its attributes stand beside it, come from the
 /// mind's id (<see cref="Minds.Hash"/>), so the same mind is the same picture on every machine and two
@@ -36,9 +24,9 @@ public enum IconStance { Neutral, Praise, Blame, Grief, Scorn }
 /// </summary>
 public static class IconographyArt
 {
-    private sealed record Signs(Sym[] Main, Sym[] Attributes);
+    internal sealed record Signs(Sym[] Main, Sym[] Attributes);
 
-    private static Signs SignsOf(IconSubject s) => s switch
+    internal static Signs SignsOf(IconSubject s) => s switch
     {
         IconSubject.Battle      => new(new[] { Sym.Rider, Sym.Fallen, Sym.Banner, Sym.Sword, Sym.Shield }, new[] { Sym.Helm, Sym.Arrow, Sym.Horse, Sym.Bow, Sym.Spear, Sym.Flame }),
         IconSubject.War         => new(new[] { Sym.Rider, Sym.Banner, Sym.Tower, Sym.Shield }, new[] { Sym.Sword, Sym.Spear, Sym.Flame, Sym.Horse, Sym.Fallen }),
@@ -60,68 +48,29 @@ public static class IconographyArt
         _                       => new(new[] { Sym.Tower, Sym.Gate, Sym.House }, new[] { Sym.Road, Sym.Tree, Sym.Peak }),
     };
 
-    /// <summary>The hues a stance's piece is drawn in (the gilt, the purple flames and so on are its own).</summary>
-    private static (Hue Main, Hue Accent) HuesOf(IconStance s) => s switch
+    /// <summary>The recipe of the iconography <paramref name="id"/>, of a subject of <paramref name="subject"/>'s
+    /// kind. <paramref name="title"/> is the subject's name, stitched on the piece.</summary>
+    public static MindRecipe Recipe(string id, string name, IconSubject subject, string text, string title)
     {
-        IconStance.Praise => (Hue.Gold, Hue.Grey),
-        IconStance.Blame  => (Hue.Purple, Hue.Grey),
-        IconStance.Grief  => (Hue.Grey, Hue.Purple),
-        IconStance.Scorn  => (Hue.Purple, Hue.Grey),
-        _                 => (Hue.Grey, Hue.Gold),
-    };
+        var (main, first, second) = Draw(id, subject);
+        static SymDef S(Sym s) => Symbols.Of(s);
+        return new MindRecipe
+        {
+            Id = id, Name = name, Persona = name, Sample = text ?? "",
+            Main = Hue.Grey, Accent = Hue.Gold, Frame = Frame.Work,
+            Work = (v, g) => Frames.Chronicle(v, g, new[] { S(first), S(main), S(second) }, S(Sym.Tree), "Here is " + title),
+        };
+    }
 
-    /// <summary>What a placard cries out over the name: the broadsheet's heading.</summary>
-    private static readonly string[] Headings = { "A TRUE AND DREADFUL ACCOUNT", "LET ALL MEN KNOW", "BEHOLD AND BEWARE", "A WARNING TO ALL" };
-
-    /// <summary>Where the face is on a figure, and how large, in its own square: what a scorned image is
-    /// gouged at. None for a sign that is not a figure: that is struck through instead.</summary>
-    private static (float x, float y, float r)? FaceOf(Sym s) => s switch
+    /// <summary>The chief sign of a subject and two of its attributes, by the mind's id.</summary>
+    internal static (Sym Main, Sym First, Sym Second) Draw(string id, IconSubject subject)
     {
-        Sym.Draped   => (Minds.DrapedHead.x, Minds.DrapedHead.y, 0.135f),
-        Sym.Figure   => (0f, -0.72f, 0.16f),
-        Sym.Rider    => (0.03f, -0.60f, 0.11f),
-        Sym.Laureate => (0.22f, -0.07f, 0.24f),      // the profile's eye, nose and mouth, not the whole head
-        Sym.Fallen   => (-0.74f, 0.36f, 0.15f),
-        _            => null,
-    };
-
-    /// <summary>
-    /// The recipe of the iconography <paramref name="id"/>, of a subject of <paramref name="subject"/>'s kind,
-    /// learnt from an image of <paramref name="stance"/>. <paramref name="title"/> is the subject's name, written
-    /// on the piece; without one it is read off the mind's name ("Iconography of …").
-    /// </summary>
-    public static MindRecipe Recipe(string id, string name, IconSubject subject, IconStance stance, string text = null, string title = null)
-    {
-        const string prefix = "Iconography of ";
-        title ??= name != null && name.StartsWith(prefix, StringComparison.Ordinal) ? name[prefix.Length..] : name ?? "";
         uint h = Minds.Hash(id);
         var signs = SignsOf(subject);
         var main = signs.Main[(int)(h % (uint)signs.Main.Length)];
         var pool = signs.Attributes.Where(a => a != main).ToArray();
         var first = pool[(int)((h >> 8) % (uint)pool.Length)];
         var rest = pool.Where(a => a != first).ToArray();
-        var second = rest.Length > 0 ? rest[(int)((h >> 16) % (uint)rest.Length)] : first;
-        var (hue, accent) = HuesOf(stance);
-        static SymDef S(Sym s) => Symbols.Of(s);
-        Func<V, Converter.Grit, string> work = stance switch
-        {
-            IconStance.Praise => (v, g) => Frames.Triumph(v, g, S(main), S(main == Sym.Laureate ? first : Sym.Laureate), title),
-            IconStance.Blame  => (v, g) => Frames.Broadsheet(v, g, S(main), S(main == Sym.Flame ? first : Sym.Flame),
-                                    Headings[(int)((h >> 24) % (uint)Headings.Length)], title),
-            IconStance.Grief  => (v, g) => Frames.Epitaph(v, g, S(main), S(Sym.Hourglass), S(main == Sym.Skull ? Sym.Candle : Sym.Skull), title),
-            IconStance.Scorn  => (v, g) => Frames.Defaced(v, g, S(main), FaceOf(main), title),
-            _                 => (v, g) => Frames.Chronicle(v, g, new[] { S(first), S(main), S(second) }, S(Sym.Tree), "Here is " + title),
-        };
-        return new MindRecipe
-        {
-            Id = id,
-            Name = name,
-            Persona = name,
-            Sample = text ?? "",
-            Main = hue,
-            Accent = accent,
-            Frame = Frame.Work,
-            Work = work,
-        };
+        return (main, first, rest.Length > 0 ? rest[(int)((h >> 16) % (uint)rest.Length)] : first);
     }
 }

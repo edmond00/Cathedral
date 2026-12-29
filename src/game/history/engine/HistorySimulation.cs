@@ -158,6 +158,13 @@ public sealed class HistorySimulation
     public void Chronicle(string title, string text, params HistoricInfo[] involved)
         => Record(new ChronicleEvent(Today, HistoryScope.World, title, text, involved));
 
+    /// <summary>
+    /// A chronicle entry a sentence alone tells, or titled by one, with the name it goes by after "of":
+    /// a fresco of it, or the mind that keeps it ("Providence of the Hard Cold in Yr").
+    /// </summary>
+    public void ChronicleKnownAs(string name, string title, string text, params HistoricInfo[] involved)
+        => Record(new ChronicleEvent(Today, HistoryScope.World, title, text, involved) { ArtTitle = name });
+
     /// <summary>A round <paramref name="min"/> to <paramref name="max"/> rounds from now.</summary>
     public int Later(int min, int max) => Now + Rng.Next(min, max + 1);
 

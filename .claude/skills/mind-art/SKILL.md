@@ -22,7 +22,7 @@ at the whole of it. Something somewhat abstract and psychedelic that still says 
 | `Kit.cs` | `V`, the drawing context: hues (`T`), materials (`Mat`), `Field`, `Bands`, `Shape`, `Stroke`, `Curve`, `Glow`, `Mark`, `Halo`, the fold, the warp, the melt; `MRamps`, the glyph ramps |
 | `Frames.cs`, `Frames.*.cs` | the twenty-six **frames** — what holds the motif and the field. Thirteen **abstract**: twelve drafted (Emblem, Vision, Lancet, Folio, Shards, Tunnel, Inkblot, Aura, Pyre, Shadow, and two that relieve the busiest: Tapestry, `Frames.Tapestry.cs`, the field woven into a hanging cloth in a few dyes with a stitched border, from a rod, its foot a fringe, points with tassels or a second rod; Eclipse, in `Frames.Light.cs`, the motif on the black disc of a darkened sun, the field in the corona's streamers, total, annular, a diamond ring or a crescent) and the Notebook, named by hand (`Frames.Notebook.cs`: a leaf of squared paper worked on, the motif its figure in a compass's circle or over a pair of axes, for the minds of number and measure); thirteen **concrete** (Plinth, Vessel, Hands, Chains, Fangs, Lightning, Flower, Web, Door, Leaves, Roots, Sea, Anvil, `Frames.IsConcrete`), named by hand (`Frames.IsNamedOnly` is both: what the drafter and `Registry.Fallback` never pick). `MindRecipe`; `Frames.Draw(recipe, frame, w, h, out look)` is the one entry point, `Frames.Looks(frame)` how many looks a frame has. `Frames.Concrete.cs` holds the stage the concrete frames are drawn on and Hands, Chains, Fangs; `Frames.Things.cs` the rest; `Frames.Vessel.cs` the vessels. A new abstract frame goes before Plinth in the enum (`IsConcrete` is `f >= Frame.Plinth`), and needs its case in `Draw`, its count in `Looks`, and a row in `FRAMES`; then pin the frame of any line whose `look=` was meant for the frame it leaves (a Folio two-picture page, a fixed emblem) |
 | `Bespoke.cs` | the sixteen minds **drawn by hand**, each a `MindRecipe` with a `Field`, a `Motif` and its `Frame` |
-| `Works.cs`, `Frames.Works*.cs`, `Frames.History.cs` | the **works**: the twelve minds of an art drawn as a work of their medium (`Minds.Works`), and the five history pieces an iconography is drawn as. A work is a `MindRecipe` whose `Work` draws the whole picture, frame and ground included, in `Frame.Work` (see "Works") |
+| `Works.cs`, `Frames.Works*.cs`, `Frames.History.cs` | the **works**: the twelve minds of an art drawn as a work of their medium (`Minds.Works`), and the history pieces an iconography (the strip) and a historical mind are drawn as; the other settings of an opinion are in `Frames.Opinions.cs`, chosen by `Historical.cs`. A work is a `MindRecipe` whose `Work` draws the whole picture, frame and ground included, in `Frame.Work` (see "Works") |
 | `Sym.cs`, `Symbols.cs`, `Symbols.*.cs` | the **symbols**: about two hundred things, each drawn with a `Pen` (`Pen.cs`: signed-distance shapes `Sd`, materials by `Role`) in a square of -1..1, with a `SymKind` (Plain, Long, Sky, Holder): a long one may be crossed with another and is laid along the anvil's face. `SymDef.Extent` is the box it really fills, measured once by a measuring `Pen` (`Pen.Measure`) |
 | `Grounds.cs` | the twenty-one **grounds** a sigil's field is drawn as (Ripples, Rings, Spiral, Lattice, Hex, Weave, the herringbone Chevron, the craquelure Crackle, the interference fringes of Moire…), and after them the seven **subjects** of a bare sigil (`Grounds.Subjects.cs`) |
 | `Sigils.cs` | a **sigil**: one symbol (or two long ones crossed), a ground, two hues, a frame and, for some, the frame's look (`Sigil`); how a symbol is fitted and set in its frame (`Motif`, `Crossed`, `Rest`/`Lie`) |
@@ -167,30 +167,30 @@ block glyph is drawn as wide as the font's advance and no wider, in the game as 
 run of `█` is a row of bars with the ground between them, never a slab, and a silhouette is read by
 its outline.
 
-**An iconography** (`Iconography.cs`, `IconographyArt`): one mind per subject of history and image
+**An iconography** (`Iconography.cs`, `IconographyArt`): one mind per subject of history
 (`IconographyModusMentis`, made at run time, outside the registry), so no line of the table. It is
-drawn as **a history piece** (`Frames.History.cs`), the subject's name written on it, and the stance
-of the image it was learnt from chooses the treatment:
+always the same piece, **an embroidered strip** (`Frames.Chronicle`): three of the subject's signs side
+by side, trees between, "HERE IS" and the name stitched over them. It takes no side, as the mind does not.
 
-| stance | treatment |
+**A historical mind** (`Historical.cs`, `HistoricalArt`): an event taken one way
+(`HistoricalModusMentis`), the event's chief sign in one of two settings a stance, the id choosing
+which, the mind's own name written on it (`Frames.History.cs`, `Frames.Opinions.cs`):
+
+| stance | settings |
 |---|---|
-| praise | a triumphal arch: the name on its attic between fleurons, the sign seen through the arch in a glory, a laureate medallion each side |
-| blame | a placard nailed to boards: a heading crying it out (one of four, by hash), the name, a block print in a printed rule — the sign solid black in quarter cells, its lights cut away to the paper, two purple flames at its feet told apart from it by what they painted over, a ruled sky thinning to the horizon, a few strokes of ground — and small print. It hatched sign, ground and flames alike once, and the sign was lost in them |
-| grief | a memorial tablet: pediment and hourglass, the sign in a roundel, mourning drapes, "HERE IS REMEMBERED" and the name, a skull on the corbel |
-| scorn | a gilt panel, the name under it chiselled away but for a few letters, the sign scratched over. A figure (`FaceOf`: Draped, Figure, Rider, Laureate, Fallen, each with its face's place and radius) has its face scraped out, and only its face: pale gesso as large as the head, scored dark across, the halo punched round it. Any other sign is struck through by two slashes from corner to corner of its extent, white with a dark lip each side. The gouge was once a dark hollow the size of a chest wherever the sign was, and on a crown or a ship it read as a blot |
-| neutral | an embroidered strip: three of the subject's signs side by side, trees between, "HERE IS" and the name stitched over them |
+| praise | a triumphal arch: the name on its attic, the sign through the arch in a glory, a medallion each side · **a gonfalon**: a gold banner on a crossbar among lances, the sign on the cloth |
+| blame | a placard nailed to boards: a heading crying it out (one of four, by hash), the name, a block print of the sign solid black in quarter cells with two purple flames at its feet, small print. It hatched sign, ground and flames alike once, and the sign was lost · **a gaol**: the sign behind bars in a wall, a plate over it |
+| grief | a memorial tablet: pediment and hourglass, the sign in a roundel, mourning drapes, a skull on the corbel · **a vigil**: the sign over rows of candles on steps, in the dark |
+| scorn | a gilt panel, its name half chiselled away, a figure's face scraped out (`FaceOf`) or any other sign struck through corner to corner · **a puppet booth**: the sign on strings under a striped awning, a crowd's heads below |
 
-The sign is the subject kind's chief one (`SignsOf`: a horseman for a battle, a crown for a
-crowning, a ship for a voyage), and the attributes beside it on the strip, both from the id's hash.
-**A name is the world's and of any length** ("the Wedding of Cynewulph Fairbourne and Ethelwyn
-Marrowgate"): it is written with `Titulus`, which breaks it between words over at most two lines
-of the treatment's width and cuts it with an ellipsis (`Wrap`). `MindPictures.For` hands an
-`IconographyModusMentis` to `IconographyArt.Recipe` with its `Title`; without one the name is read
-off the mind's ("Iconography of …"). The kit names the kinds and stances again (`IconSubject`,
-`IconStance`), since it may not use a game type; `--art-audit` fails them out of step, and
-`--mind-art-audit` draws every kind under every stance with a short name and a long one.
-`dotnet run -c Release -- iconography $S/i.json [kinds] [stances] [n]` draws a sheet of them, with
-made-up names of both lengths (`SampleTitle`).
+The sign is the subject kind's (`SignsOf`: a horseman for a battle, a crown for a crowning), from the
+id's hash. **A name is the world's and of any length** ("the Wedding of Cynewulph Fairbourne and
+Ethelwyn Marrowgate"): it is written with `Titulus`, which breaks it between words over at most two
+lines of the setting's width and cuts it with an ellipsis (`Wrap`). The kit names the kinds and stances
+again (`IconSubject`, `OpinionStance`), since it may not use a game type; `--art-audit` fails them out
+of step, and `--mind-art-audit` draws every kind in every setting with a short name and a long one.
+`dotnet run -c Release -- iconography $S/i.json [kinds]` and `-- historical $S/h.json [kinds] [stances]`
+draw sheets of them, with made-up names (`SampleTitle`).
 
 **A work keeps every rule a picture keeps**: drawn from the id alone, no state outside the canvas,
 three hues, every glyph in the fonts. The worded ones turn the glyph dropout off (`grit.Dropout = 0`)
@@ -382,8 +382,8 @@ thin to survive the reduction: look at it there too (`select mm <id>`, `snap`).
   holds one, with no crossing or facing, no two bare minds share a subject in a frame, no symbol is
   drawn over a subject, every fixed look is one the frame has, no two minds
   are drawn the same, every picture draws twice the same at 80x60, not almost blank, in the three
-  hues, and every title fits its box; and an iconography of every kind under every stance, with a
-  short name and a long one, under the same rules. Lists the bare sigils; notes the symbols nothing uses, the frames' counts, the slowest.
+  hues, and every title fits its box; and an iconography of every kind, and an
+  opinion of every kind in both settings of every stance, with a short name and a long one. Lists the bare sigils; notes the symbols nothing uses, the frames' counts, the slowest.
 - **`cli/system/mind_picture.cli`**: a look, a thought, a means and an outcome each under the picture
   of the mind that wrote it, 80x60 in the room of 40x30, and the scene box still the place's at
   160x80. **`mind_picture_dialogue.cli`**: a person's line keeps the plain box, the replies a mind's

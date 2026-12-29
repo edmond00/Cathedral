@@ -77,9 +77,29 @@ A **will** is a modus mentis with the Will function: a desire for particular, re
    will with several wants within that manner.
 9. A modus mentis whose manner is general (a sense, a temper, a touch that serves any act) is an
    ordinary modus mentis, not a will.
-10. About 2 in 5 modi mentis in the game are wills.
+10. A little under half of the modi mentis in the game are wills.
 11. What a will proposes follows from its wants (see §7). Its other functions are not narrowed by
     them: a will with Observation observes anything, and a will with Thinking thinks of any act.
+
+### Modi mentis of history
+
+Two kinds of modus mentis are about one thing of the world's past. There is one for each such thing.
+
+1. An **iconography** is about one subject: an event, or a person, house, faith, realm or place. It takes no side. Art teaches it (see [Chapter VI §12](06-narration.md#12-art)).
+2. A **historical modus mentis** is about one event, taken in one **stance**: praise, blame, grief or scorn. People teach it (see [Chapter VII §3](07-social.md#asking-about-history)).
+3. Its name says the stance and the event: a *Triumph of* a battle praises it, an *Infamy of* the same battle blames it.
+4. Two stances on one event are two different modi mentis. A character can hold both.
+5. The stance decides its functions.
+6. Every modus mentis of history is a will. It has 2 wants: to ask someone about a related event, and to examine an art piece that shows a related subject whose iconography is not held.
+7. Two things of history are **related** when they are the same event, or share a person, a house, a faith, a place or a war. Sharing a realm is not enough.
+
+| Kind | Functions | Organs |
+|---|---|---|
+| Iconography | Will, Observation, Thinking | eyes, anamnesis |
+| Praise | Will, Thinking, Speaking | heart, tongue |
+| Blame | Will, Observation, Action | hepar, anamnesis |
+| Grief | Will, Observation, Thinking | spleen, anamnesis |
+| Scorn | Will, Observation, Speaking | teeth, tongue |
 
 ### Sources
 

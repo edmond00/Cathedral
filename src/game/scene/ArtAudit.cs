@@ -10,6 +10,8 @@ using Cathedral.Game.History;
 using Cathedral.Game.History.Lore;
 using Cathedral.Game.Narrative;
 using Cathedral.Game.Narrative.ModiMentis;
+using Cathedral.Game.Npc;
+using Cathedral.Game.Npc.Generation;
 using Cathedral.Game.Scene.Settled;
 
 namespace Cathedral.Game.Scene;
@@ -20,7 +22,8 @@ namespace Cathedral.Game.Scene;
 ///
 /// <para>Every way of getting it wrong is silent: a piece showing what nobody in its region could
 /// know, a battle in marble, one subject twice in a room, a place whose art changes between two
-/// visits, an iconography whose id names nothing when the save comes back, a lore subject a book
+/// visits, a mind of history that breaks a rule of minds or whose id names nothing when the save comes back,
+/// somebody who holds an opinion no book of their region tells, a lore subject a book
 /// tells and nobody wrote an image of. It also gathers what the art comes to — how many pieces, of
 /// what, how they are taken — and, with a path, writes it as JSON with examples.</para>
 /// </summary>
@@ -46,17 +49,20 @@ public static class ArtAudit
         sb.AppendLine();
 
         CheckLore(sb, faults);
+        CheckHistoricalMinds(faults);
 
         // The picture kit cannot see the game's types, so it names the kinds and stances again; by name and order.
         if (!Enum.GetNames<SubjectKind>().SequenceEqual(Enum.GetNames<MindArt.IconSubject>()))
             faults.Add("MindArt.IconSubject does not list SubjectKind's names in its order");
-        if (!Enum.GetNames<Stance>().SequenceEqual(Enum.GetNames<MindArt.IconStance>()))
-            faults.Add("MindArt.IconStance does not list Stance's names in its order");
+        if (!Enum.GetNames<Stance>().Skip(1).SequenceEqual(Enum.GetNames<MindArt.OpinionStance>()))
+            faults.Add("MindArt.OpinionStance does not list Stance's names in its order, but for the neutral one");
 
         var (positions, triangles) = IcosphereGeometry.Build(Config.GlyphSphere.SphereSubdivisions, Config.GlyphSphere.SphereRadius);
         var adjacency = IcosphereGeometry.Adjacency(positions.Count, triangles);
 
         var json = new List<object>();
+        var people = new Dictionary<SocialCategory, (int People, int Opinions)>();
+        var minds = new MindTally();
         var byMedium = new Dictionary<ArtMedium, int>();
         var byKind = new Dictionary<SubjectKind, int>();
         var byStance = new Dictionary<Stance, int>();
@@ -126,6 +132,8 @@ public static class ArtAudit
                 byKind[p.Piece.Subject.Kind] = byKind.GetValueOrDefault(p.Piece.Subject.Kind) + 1;
                 byStance[p.Piece.Depiction.Stance] = byStance.GetValueOrDefault(p.Piece.Depiction.Stance) + 1;
             }
+            CheckMinds(faults, where, history, minds);
+            CheckPeople(faults, where, history, people);
             json.Add(WorldJson(ordinal, history, places, withArt, pieces, regionsWithArt.Count, knownTotal, shown));
         }
         WorldSites.Clear();
@@ -137,6 +145,20 @@ public static class ArtAudit
         foreach (var k in Enum.GetValues<SubjectKind>()) sb.AppendLine($"  {k,-16} {byKind.GetValueOrDefault(k),5}");
         sb.AppendLine("PIECES BY STANCE");
         foreach (var s in Enum.GetValues<Stance>()) sb.AppendLine($"  {s,-16} {byStance.GetValueOrDefault(s),5}");
+        sb.AppendLine();
+        sb.AppendLine("MINDS OF HISTORY");
+        sb.AppendLine($"  {minds.Opinions} opinions and {minds.Images} iconographies of the sampled worlds held to the rules of a mind, "
+                    + $"{minds.Kinds.Count} of {HistoricalMindCount} kinds of opinion met");
+        sb.AppendLine($"  a region's opinion has {(minds.Opinions == 0 ? 0 : (double)minds.Related / minds.Opinions):0.0} related ones beside it; "
+                    + $"{Pct(minds.WithRelated, minds.Opinions)} have at least one");
+        foreach (var ((kind, stance), name) in minds.Kinds) sb.AppendLine($"    {kind,-16} {stance,-7} {name}");
+        sb.AppendLine("OPINIONS A PERSON HOLDS, by walk of life");
+        foreach (var c in Enum.GetValues<SocialCategory>())
+        {
+            var (n, held) = people.GetValueOrDefault(c);
+            var (least, most) = NpcHistory.Count(c);
+            sb.AppendLine($"  {c,-16} {(n == 0 ? 0 : (double)held / n):0.0}   (wants {least} to {most})");
+        }
         foreach (var m in ArtMedia.All.Where(m => byMedium.GetValueOrDefault(m) == 0))
             faults.Add($"no sampled world has a piece of {m}");
         sb.AppendLine();
@@ -182,6 +204,95 @@ public static class ArtAudit
         sb.AppendLine($"  {events.Count} events and {entities.Count} people, houses, faiths and places told by the empire's books; {own} with images written by hand, "
                     + $"{events.Concat<object>(entities).Sum(s => Iconography.Of(s, null).Count)} images.");
         sb.AppendLine();
+    }
+
+    private static int HistoricalMindCount => Enum.GetValues<EventKind>().Length * Opinions.Stances.Count;
+
+    /// <summary>The table of the historical minds: one for each kind of event and stance, no two of one name.</summary>
+    private static void CheckHistoricalMinds(List<string> faults)
+    {
+        var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var kind in Enum.GetValues<EventKind>())
+            foreach (var stance in Opinions.Stances)
+            {
+                if (!HistoricalMinds.Has(kind, stance)) { faults.Add($"no historical mind for a {kind} taken in {stance}"); continue; }
+                var mind = HistoricalMinds.Of(kind, stance);
+                if (!mind.Name.Contains("{0}")) faults.Add($"the name '{mind.Name}' ({kind}, {stance}) does not say of what");
+                if (!names.TryAdd(mind.Name, $"{kind} {stance}")) faults.Add($"'{mind.Name}' names both {names[mind.Name]} and {kind} {stance}");
+            }
+    }
+
+    private sealed class MindTally
+    {
+        public int Opinions, Images, Related, WithRelated;
+        /// <summary>The kinds of opinion met, each with the name the first of it bore.</summary>
+        public readonly SortedDictionary<(EventKind, Stance), string> Kinds = new();
+        public readonly HashSet<string> Seen = new();
+    }
+
+    /// <summary>
+    /// The minds of history of one world, every one of them held to what a registered mind is held to at
+    /// startup (<see cref="ModusMentisRuleValidator.ViolationsOf"/>) and to the persona lint, and rebuilt
+    /// from its id alone. They are in no registry, so nothing else would.
+    /// </summary>
+    private static void CheckMinds(List<string> faults, string where, WorldHistory world, MindTally tally)
+    {
+        var skills = Cathedral.Fight.FightingSkillRegistry.Instance.GetAll().ToList();
+        int regions = world.Geography.Regions.Count;
+        var checkedIds = new HashSet<string>();
+        // A title that is a sentence reads as one after "of": "Providence of the cold lasts twice its time".
+        foreach (var c in world.Chronology.Events.OfType<ChronicleEvent>().Where(c => c.Title.Length == 0 && c.ArtTitle == null))
+            if (tally.Seen.Add(Iconography.TitleOf(c)[..8])) faults.Add($"{where}: an event has no title for art or a mind to bear: {c.Text}");
+        for (int region = 0; region < regions; region++)
+        {
+            var told = Opinions.InRegion(world, region);
+            foreach (var o in told)
+            {
+                if (region % 4 == 0)
+                {
+                    int related = told.Count(x => x.Event != o.Event && HistoryGraph.AreRelated(o.Event, x.Event));
+                    tally.Related += related;
+                    if (related > 0) tally.WithRelated++;
+                    tally.Opinions++;
+                }
+                tally.Kinds.TryAdd((o.Kind, o.Stance), HistoricalModusMentis.Of(o).DisplayName);
+                foreach (HistoryModusMentis mind in new HistoryModusMentis[] { HistoricalModusMentis.Of(o), new IconographyModusMentis(IconographyModusMentis.Prefix + o.Key) })
+                {
+                    if (!checkedIds.Add(mind.ModusMentisId)) continue;
+                    if (mind is IconographyModusMentis) tally.Images++;
+                    foreach (var v in ModusMentisRuleValidator.ViolationsOf(mind, skills)) faults.Add($"{where}: {v}");
+                    // One fault a kind is enough to say it: every event of the kind has the same wording.
+                    foreach (var l in PersonaLint.Check(mind))
+                        if (tally.Seen.Add($"{(mind as HistoricalModusMentis)?.Stance}{o.Kind}{l}")) faults.Add($"{where}: {mind.DisplayName}: {l}");
+                    var again = HistoryModusMentis.Known(mind.ModusMentisId);
+                    if (again == null) faults.Add($"{where}: '{mind.ModusMentisId}' names nothing when rebuilt from its id");
+                    else if (again.DisplayName != mind.DisplayName || again.PersonaPrompt != mind.PersonaPrompt || again.StyleInstruction != mind.StyleInstruction)
+                        faults.Add($"{where}: '{mind.ModusMentisId}' rebuilt from its id is another mind");
+                    foreach (var text in new[] { mind.DisplayName, mind.MenuDescription, mind.PersonaPrompt, mind.StyleInstruction, mind.PersonaTone, mind.PersonaReminder, mind.SkillMeans })
+                        if (text.Contains('{') || text.Contains('}') || text.Contains("something long ago"))
+                            faults.Add($"{where}: {mind.ModusMentisId} has a blank left in it: {Trim(text, 90)}");
+                }
+            }
+        }
+    }
+
+    /// <summary>What the people of a world would hold: never what no book of their region tells, never an event twice.</summary>
+    private static void CheckPeople(List<string> faults, string where, WorldHistory world, Dictionary<SocialCategory, (int People, int Opinions)> tally)
+    {
+        for (int region = 0; region < world.Geography.Regions.Count; region++)
+        {
+            var told = Opinions.InRegion(world, region).ToHashSet();
+            if (told.Count == 0) continue;
+            foreach (var walk in Enum.GetValues<SocialCategory>())
+            {
+                var held = NpcHistory.Draw(world, region, walk, GameRng.For($"art_audit_{region}_{walk}"));
+                var (n, sum) = tally.GetValueOrDefault(walk);
+                tally[walk] = (n + 1, sum + held.Count);
+                if (held.Any(o => !told.Contains(o))) faults.Add($"{where}: a {walk} of region {region} holds what no book there tells");
+                if (held.Select(o => o.Key).Distinct().Count() != held.Count) faults.Add($"{where}: a {walk} of region {region} holds two opinions of one event");
+                if (held.Count > NpcHistory.Count(walk).Most) faults.Add($"{where}: a {walk} of region {region} holds {held.Count} opinions");
+            }
+        }
     }
 
     private static void CheckScene(List<string> faults, string where, WorldHistory history, int vertex, List<ArtPiecePointOfInterest> pieces)

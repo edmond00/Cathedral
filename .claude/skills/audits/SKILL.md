@@ -196,7 +196,7 @@ related MMs fatal, so the coverage table is really about spotting the ones scrap
 report also prints a **per-anatomy** table — what each anatomy can actually learn, source by source,
 which is a much smaller set than the catalogue-wide one and the only one R11 reads.
 
-The **wills** section fails (✗) on two shares, not one: wills in the catalogue (36–44%), and wills
+The **wills** section fails (✗) on two shares, not one: wills in the catalogue (40–50%), and wills
 among **the lessons the offered acts teach** (28–42%) — every act the sampled locations offer counts
 its `ResolveLesson` once, so `grab`, offered everywhere, weighs as it does in play. The second is the
 one a player feels and the first cannot see: it read 56% while the catalogue read a third, because
@@ -704,7 +704,13 @@ their settled places, twenty of them twice. Every way of getting it wrong is sil
   which is what a save does;
 - a medium's lore mind missing from the registry;
 - a lore subject an empire book tells with no image written by hand in `lore/14_iconography.md`;
-- the picture kit's `IconSubject` and `IconStance` out of step with `SubjectKind` and `Stance`;
+- the picture kit's `IconSubject` and `OpinionStance` out of step with `SubjectKind` and `Stance`;
+- the minds of history (`HistoricalMinds`, `IconographyModusMentis`), which no registry audit sees:
+  a kind of event with no name for a stance, two kinds of one name, a mind of any opinion or image a
+  sampled region can teach that breaks a rule of a modus mentis or the persona lint, or whose id does
+  not give it back, an event with no title a mind could bear;
+- a person holding an opinion no book of their region has, two of one event, or more or fewer than
+  their walk of life holds (`NpcHistory`);
 - a medium no sampled world shows, or a world whose regions mostly know something and whose places
   mostly have no art.
 
@@ -712,7 +718,9 @@ It also prints what the art comes to: places and pieces per world, the share of 
 that are art, pieces per kind of place, and counts by medium, subject kind and stance. With a path it
 writes all of that, with examples, as JSON. About forty seconds.
 
-Run it after touching `ArtPlacement`, `ArtMedia`, `ArtKnowledge`, `Iconography`, the templates, the
+It lists a name for each kind of opinion met: read that list after touching a name or a title.
+Run it after touching `HistoricalMinds`, `NpcHistory`, `Opinions`, the books, `ArtPlacement`,
+`ArtMedia`, `ArtKnowledge`, `Iconography`, the templates, the
 lore's images (then `python3 tools/lore/draft_iconography.py` first), or a settled factory's areas.
 
 ### Checking the wilderness: diversity, layout and exploration

@@ -832,6 +832,7 @@ public static partial class VerbAudit
             ["reconcile"]               = "needs an enemy or an annoyed acquaintance",
             ["strengthen_relationship"] = "needs a non-stranger",
             ["gather_knowledge"]        = "needs a non-stranger",
+            ["ask_of_history"]          = "needs a non-stranger who holds an opinion of history, and a world published",
             ["ask_to_be_led"]           = "needs a non-stranger who trades, met away from their premises",
             ["request_job"]             = "needs acquaintance-or-better with an employer",
             ["confess"]                 = "needs a non-stranger",

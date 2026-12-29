@@ -100,43 +100,41 @@ if (args.Length > 0 && args[0] == "sigils")
     return;
 }
 
-if (args.Length > 0 && args[0] == "iconography")
+if (args.Length > 0 && args[0] is "iconography" or "historical")
 {
-    // dotnet run -c Release -- iconography <out.json> [kinds=all] [stances=all] [n=2]
-    // The pictures of iconography minds: n made-up ids of each kind and stance, as the game draws them.
+    // dotnet run -c Release -- iconography <out.json> [kinds=all]
+    // dotnet run -c Release -- historical <out.json> [kinds=all] [stances=all]
+    // The pictures of the minds of history: an iconography of each kind of subject, or an opinion of
+    // each kind in both settings of each stance.
+    bool opinions = args[0] == "historical";
     string iOut = args[1];
     var kinds = args.Length > 2 && args[2] != "all" ? args[2].Split(',').Select(k => Enum.Parse<IconSubject>(k, true)).ToArray() : Enum.GetValues<IconSubject>();
-    var stances = args.Length > 3 && args[3] != "all" ? args[3].Split(',').Select(k => Enum.Parse<IconStance>(k, true)).ToArray() : Enum.GetValues<IconStance>();
-    int n = args.Length > 4 ? int.Parse(args[4]) : 2;
-    var iJson = new StringBuilder("[");
-    bool iFirst = true;
+    var stances = args.Length > 3 && args[3] != "all" ? args[3].Split(',').Select(k => Enum.Parse<OpinionStance>(k, true)).ToArray() : Enum.GetValues<OpinionStance>();
+    var sheet = new List<(string Name, MindRecipe Recipe)>();
     foreach (var k in kinds)
-    foreach (var st in stances)
-    for (int i = 0; i < n; i++)
     {
-        string id = $"iconography:w.e{(int)k * 31 + i * 7 + (int)st}#{i}";
-        var m = IconographyArt.Recipe(id, $"{k} {st}", k, st, title: SampleTitle(k, i));
+        string title = SampleTitle(k, 0);
+        if (!opinions) { sheet.Add(($"{k}", IconographyArt.Recipe($"iconography:w.e{(int)k * 31}", $"Iconography of {title}", k, "", title))); continue; }
+        foreach (var st in stances)
+            for (int at = 0; at < 2; at++)
+            {
+                string of = title.StartsWith("the ") && title.Contains(" of ") ? title[(title.IndexOf(" of ") + 4)..] : title;
+                string word = st switch { OpinionStance.Praise => "Exaltation", OpinionStance.Blame => "Indictment", OpinionStance.Grief => "Threnody", _ => "Burlesque" };
+                sheet.Add(($"{k} · {st} {at}", HistoricalArt.Recipe($"historical:w.e{(int)k * 31 + at}:{st}", $"{word} of {of}", k, st, "", at)));
+            }
+    }
+    var iJson = new StringBuilder("[");
+    for (int i = 0; i < sheet.Count; i++)
+    {
+        var m = sheet[i].Recipe;
         var sw = Stopwatch.StartNew();
         var art = Frames.Draw(m, m.Frame, 80, 60, out string lookName);
-        double ms = sw.Elapsed.TotalMilliseconds;
-        if (!iFirst) iJson.Append(',');
-        iFirst = false;
-        iJson.Append(Emit($"{k} · {st}", id, m.Frame.ToString().ToLower(), lookName, "", "", ms, art));
+        if (i > 0) iJson.Append(',');
+        iJson.Append(Emit(sheet[i].Name, m.Id, m.Frame.ToString().ToLower(), lookName, "", "", sw.Elapsed.TotalMilliseconds, art));
     }
     iJson.Append(']');
     File.WriteAllText(iOut, iJson.ToString());
     Console.WriteLine($"wrote {iOut}");
-    return;
-}
-
-if (args.Length > 0 && args[0] == "extents")
-{
-    // dotnet run -c Release -- extents — each symbol's measured box in its -1..1, the narrowest first.
-    var sw0 = Stopwatch.StartNew();
-    var ex = Symbols.Drawn.Select(s => (s, e: Symbols.Of(s).Extent)).ToList();
-    Console.WriteLine($"measured {ex.Count} symbols in {sw0.Elapsed.TotalMilliseconds:F0} ms");
-    foreach (var (s, e) in ex.OrderBy(t => MathF.Max(t.e.X1 - t.e.X0, t.e.Y1 - t.e.Y0)))
-        Console.WriteLine($"{s,-12} {Symbols.Of(s).Kind,-6} span {MathF.Max(e.X1 - e.X0, e.Y1 - e.Y0):F2}  w {e.X1 - e.X0:F2} h {e.Y1 - e.Y0:F2}  centre {(e.X0 + e.X1) / 2:+0.00;-0.00} {(e.Y0 + e.Y1) / 2:+0.00;-0.00}");
     return;
 }
 

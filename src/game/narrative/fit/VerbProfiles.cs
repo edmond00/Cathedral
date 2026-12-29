@@ -129,6 +129,7 @@ public static class VerbProfiles
         Row<ExplainMyselfVerb>(2, A((Candor, 2), (Plea, 2), (Rule, 1)));
         Row<AskToBeLedVerb>(1, A((Passage, 2), (Plea, 1), (Folk, 1)));
         Row<GatherKnowledgeVerb>(1, A((Inquiry, 3), (Folk, 1), (Past, 1)));
+        Row<AskOfHistoryVerb>(1, A((Past, 3), (Inquiry, 2), (Folk, 1)));
         Row<HearGossipVerb>(1, A((Folk, 2), (Secret, 2), (Inquiry, 1)));
         Row<AskRemedyVerb>(1, A((Remedy, 3), (Plea, 1), (Body, 1)));
         Row<CommissionWorkVerb>(1, A((Craft, 2), (Trade, 2), (Wealth, 1)));
