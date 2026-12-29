@@ -50,7 +50,7 @@ public sealed class HistoricalModusMentis : HistoryModusMentis
     /// <summary>What the event is about, as the mind's name has it.</summary>
     public string Object => Event is { } e && WorldSites.History is { } w ? Opinions.ObjectOf(e, w) : "something long ago";
 
-    private string Said => Event is { } e && WorldSites.History is { } w ? HistoricalMinds.SaidOf(e, Stance, w) : "";
+    private string Said => Event is { } e ? HistoricalMinds.SaidOf(e, Stance) : "";
 
     public override string DisplayName => string.Format(HistoricalMinds.Of(EventKind, Stance).Name, Object);
 
@@ -64,7 +64,7 @@ public sealed class HistoricalModusMentis : HistoryModusMentis
         _             => "Laughs at",
     };
 
-    private string Fact => Event is { } e ? $". {e.Describe()}" : ".";
+    private string Fact => Event is { } e ? $". {Telling.Of(e)}" : ".";
 
     public override string SkillMeans => Stance switch
     {
@@ -152,7 +152,7 @@ public sealed class HistoricalModusMentis : HistoryModusMentis
             };
             return $@"You are the inner voice of the {DisplayName.ToUpperInvariant()}: one matter of history, as somebody once told it to you, and you have never been able to hear it any other way.
 
-{(Event is { } e ? $"What happened is this: {e.Describe()} " : "")}What was said to you of it was this: '{Said}'
+{(Event is { } e ? $"What happened is this: {Telling.Of(e)} " : "")}What was said to you of it was this: '{Said}'
 
 {creed}";
         }

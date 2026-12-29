@@ -23,6 +23,15 @@ When one changes, the other must follow, and `--history-audit` checks the object
 | `WorldProfile` | which seeds a world gets. `GenericWorldProfile` by imperial status; the lore profiles in `worlds/LoreWorldProfiles.cs` |
 | `LoreMoons` | which sky ordinals are lore worlds, their names and forced variants |
 
+**An event has two wordings.** `Describe` is the chronicle's: present tense, terse, and part of the
+history's hash, so rewording one makes every save on that world refuse to continue. `Telling.Of` is how a
+person says it: past tense, whole sentences, no date, no bracket; use it for anything spoken or given to
+the language model. It tells an event from its fields, and puts a sentence that is text (a
+`ChronicleEvent`, a `FaithPresenceEvent`…) in the past from a table of verbs. **A new sentence whose
+verb the table lacks fails `--history-audit`**: add the verb to `Telling.Verbs`, or to `Bases` for a
+plural's. The audit sees a sentence with no past verb at all, not one verb left in the present beside
+others, so read a new sentence's telling as well.
+
 ## Sow and sprout
 
 A seed (`HistorySeed`) is something that must happen, sown before anyone knows how: a realm will be

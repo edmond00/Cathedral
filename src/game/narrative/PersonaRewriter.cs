@@ -89,6 +89,8 @@ public class PersonaRewriter
         dialogueContext = dialogueContext == null ? null : NameFaking.Fake(dialogueContext);
         speakerName     = speakerName     == null ? null : NameFaking.Fake(speakerName);
         observedOther   = observedOtherReal == null ? null : NameFaking.Fake(observedOtherReal);
+        personaReminder2 = personaReminder2 == null ? null : HistoricNameFaking.Fake(personaReminder2);
+        styleInstruction = styleInstruction == null ? null : HistoricNameFaking.Fake(styleInstruction);
 
         if (PlaygroundMode.IsActive)
         {

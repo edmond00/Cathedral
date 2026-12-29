@@ -2513,6 +2513,23 @@ mind, `--art-audit` holds them to the registry's rules (`ModusMentisRuleValidato
 the persona lint. `--npc-opinion history-related` and `--grant-mm history-here` stage a pair
 (`HistoryStaging`). What a person holds is `NpcHistory`, in `src/game/history/CLAUDE.md`.
 
+**An event is said, not read out** (`Telling`, `src/game/history/Telling.cs`): what everybody knows of
+it, the opinion's line and the personas of the minds of history take the event from there, in the past
+tense and with no date, never from `HistoricEvent.Describe()`, which is the chronicle's entry.
+
+**The names of history go to the model as stand-ins** (`HistoricNameFaking`), as the names of the
+scene's people do: given "Aebbaeg" it wrote "Aebbeag". `NameFaking.Fake` and `Real` do both, so every
+text through `PersonaRewriter` is covered; the personas are faked where their slot is made
+(`ModusMentisSlotManager`). Only the coined word is replaced ("the Principality of Zhoa" is sent as
+"the Principality of Elmwick"): a word the world's language gave (`WorldLanguage.Coined`), or one of the
+empire's names that is no English word (`PlainWords`; the -isms are left as they are, since a faith
+called like a town reads as one). A stand-in is drawn when first needed and **kept for the run**, not
+the scene, because a persona stays in the model's slot across visits. **A new pool name must be one the
+game can never write itself**, or it would be turned into a name of history: `--forbidden-words-audit`
+checks them against the game's name data, `--art-audit` that a text comes back as it went. A slot is
+found by the mind's id **and its persona**: a historical mind's id is a place in the world's event list,
+which is another event in the next run's world.
+
 ### The economy of a visit: noetic points and what has been proposed
 
 **One thought, one noetic point.** A member's budget is **noetic points**, and every click that has

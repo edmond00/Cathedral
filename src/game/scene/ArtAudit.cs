@@ -77,6 +77,7 @@ public static class ArtAudit
             var (history, map) = WorldVariantAudit.PeopleWorld(world);
             WorldSites.Publish(map, history, v => world.Biome[v], v => world.Regions.RegionAt(v));
             string where = $"moon {ordinal} ({history.World.Name})";
+            CheckStandIns(faults, where, history);
 
             var factories = SettledSceneFactories.All.ToDictionary(e => e.Key, e => e);
             var pieces = new List<(int Vertex, string Place, string Area, ArtPiecePointOfInterest Piece)>();
@@ -292,6 +293,25 @@ public static class ArtAudit
                 if (held.Select(o => o.Key).Distinct().Count() != held.Count) faults.Add($"{where}: a {walk} of region {region} holds two opinions of one event");
                 if (held.Count > NpcHistory.Count(walk).Most) faults.Add($"{where}: a {walk} of region {region} holds {held.Count} opinions");
             }
+        }
+    }
+
+    /// <summary>
+    /// The names of history go to the model as stand-ins and come back as they were
+    /// (<see cref="Cathedral.Game.Narrative.HistoricNameFaking"/>): no coined name is left in what is sent, and
+    /// what returns is the text itself.
+    /// </summary>
+    private static void CheckStandIns(List<string> faults, string where, WorldHistory history)
+    {
+        var events = history.Chronology.Events.Where(Iconography.IsSubject).ToList();
+        int step = Math.Max(1, events.Count / 40);   // few enough that the pools of stand-ins are not used up
+        foreach (var e in events.Where((_, i) => i % step == 0))
+        {
+            string told = Telling.Of(e), sent = Cathedral.Game.Narrative.HistoricNameFaking.Fake(told);
+            if (Cathedral.Game.Narrative.HistoricNameFaking.Real(sent) != told)
+                faults.Add($"{where}: a telling does not come back from its stand-ins: {told} / {sent}");
+            foreach (var word in sent.Split(' ', ',', '.', ';', ':').Where(history.Language.Coined.ContainsKey))
+                faults.Add($"{where}: the model is sent the coined name '{word}': {sent}");
         }
     }
 

@@ -45,6 +45,7 @@ public static partial class HistoryAudit
 
         var lore = EmpireLore.Instance;
         CheckEmpire(sb, faults, lore);
+        CheckTellings(faults, "empire", lore.Chronology.Events);
         CheckLibrary(sb, faults, lore);
         string empireFingerprint = Fingerprint(lore);
 
@@ -266,8 +267,18 @@ public static partial class HistoryAudit
 
     // ── A world ─────────────────────────────────────────────────────────────────
 
+    /// <summary>Everything a person may be asked of is told as it is said: past, in sentences, with no date or bracket (<see cref="Telling"/>).</summary>
+    private static void CheckTellings(List<string> faults, string where, IEnumerable<HistoricEvent> events)
+    {
+        foreach (var e in events.Where(Iconography.IsSubject))
+            foreach (var (what, text) in new[] { ("told", Telling.Of(e)), ("named", $"The {Telling.NameOf(e)} was."), ("its object", $"The {Telling.ObjectOf(e)} was.") })
+                if ((what == "told" ? Telling.Fault(text) : Telling.DateOrBracket(text)) is { } fault)
+                    faults.Add($"{where}: {Iconography.TitleOf(e)}, {what}, {fault}: {text}");
+    }
+
     private static void CheckWorld(List<string> faults, string where, WorldHistory h)
     {
+        CheckTellings(faults, where, h.Chronology.Events);
         int present = HistoryCalendar.PresentRound;
         var regions = h.Geography.Regions;
 

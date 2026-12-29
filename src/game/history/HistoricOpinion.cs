@@ -135,7 +135,7 @@ public static class Opinions
 
     private static readonly Regex _fought = new("^the (battle|siege|sack|fall|storming) of (?=.)", RegexOptions.IgnoreCase);
 
-    private static string BareObject(HistoricEvent e) => e switch
+    internal static string BareObject(HistoricEvent e) => e switch
     {
         // "The battle of Hessa" is a triumph of Hessa; a fight with a name of its own keeps it.
         BattleEvent b           => _fought.Replace(Lower(b.Name), ""),

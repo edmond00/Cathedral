@@ -46,11 +46,11 @@ public class AskOfHistoryTree : DialogueTree
     {
         _mind = mind;
         var e = mind?.Event;
-        _event = mind == null ? "the Battle of the Old Bridge" : mind.Title;
-        _fact  = e?.Describe() ?? "Two lords fought there over the crossing, and one of them lost it.";
-        _said  = mind == null || e == null || WorldSites.History is not { } world
+        _event = e == null ? "the Battle of the Old Bridge" : Telling.NameOf(e);
+        _fact  = e != null ? Telling.Of(e) : "Two lords fought there over the crossing, and one of them lost it.";
+        _said  = mind == null || e == null
             ? "It should never have been fought. I hold them both to account for it."
-            : HistoricalMinds.SaidOf(e, mind.Stance, world);
+            : HistoricalMinds.SaidOf(e, mind.Stance);
         EntryNode = Opening();
     }
 
@@ -153,7 +153,7 @@ public class AskOfHistoryTree : DialogueTree
 
     // ── What everybody knows of it ────────────────────────────────────────────
 
-    private NpcLineNode Telling(string id, string before, string beforeIndirect, string after, params Func<string, int, PlayerOption>[] ways) => new(
+    private NpcLineNode Told(string id, string before, string beforeIndirect, string after, params Func<string, int, PlayerOption>[] ways) => new(
         nodeId:          id,
         replica:         $"{before} {_fact} {after}",
         replicaIndirect: $"{beforeIndirect} I tell them what everybody knows of {_event}.",
@@ -171,12 +171,12 @@ public class AskOfHistoryTree : DialogueTree
         new PlayerOption("place_remember", "ask if the matter is remembered here",
             $"Is {_event} remembered here?",
             $"I ask if {_event} is remembered here.",
-            Telling("history_remembered", "Of course it is.", "I say it is remembered.", "Everybody knows that much.", Plain, Mourn, Judge)).As((Past, 3), (Inquiry, 2)),
+            Told("history_remembered", "Of course it is.", "I say it is remembered.", "Everybody knows that much.", Plain, Mourn, Judge)).As((Past, 3), (Inquiry, 2)),
 
         new PlayerOption("place_quiet", "ask if that is what they keep quiet about",
             $"And {_event}? Is that something people keep quiet about?",
             $"I ask if {_event} is something people keep quiet about.",
-            Telling("history_quiet", "Nobody forbids it.", "I say nobody forbids it.", "People say that, and then they talk about the weather.", Gentle, Needle, Wait)).As((Secret, 3), (Inquiry, 2)));
+            Told("history_quiet", "Nobody forbids it.", "I say nobody forbids it.", "People say that, and then they talk about the weather.", Gentle, Needle, Wait)).As((Secret, 3), (Inquiry, 2)));
 
     private NpcLineNode MyOwnTrouble() => new(
         nodeId:          "history_trouble",
@@ -221,12 +221,12 @@ public class AskOfHistoryTree : DialogueTree
         new PlayerOption("people_share", "ask if the matter touched them",
             $"Did {_event} touch them?",
             $"I ask if {_event} touched their people.",
-            Telling("history_touched", "It touched everybody, sooner or later.", "I say it touched everybody.", "That is the part they tell to strangers.", Plain, Gentle, Mourn)).As((Folk, 3), (Past, 2)),
+            Told("history_touched", "It touched everybody, sooner or later.", "I say it touched everybody.", "That is the part they tell to strangers.", Plain, Gentle, Mourn)).As((Folk, 3), (Past, 2)),
 
         new PlayerOption("people_childhood", "ask what they were told as a child",
             $"What did they tell you about {_event} when you were small?",
             $"I ask what they were told about {_event} when they were small.",
-            Telling("history_childhood", "What everybody tells children.", "I say it is what everybody tells children.", "I asked questions about it, later.", Wait, Jest, Judge)).As((Comfort, 3), (Home, 2)));
+            Told("history_childhood", "What everybody tells children.", "I say it is what everybody tells children.", "I asked questions about it, later.", Wait, Jest, Judge)).As((Comfort, 3), (Home, 2)));
 
     private NpcLineNode TheirName() => new(
         nodeId:          "history_name",
@@ -237,12 +237,12 @@ public class AskOfHistoryTree : DialogueTree
         new PlayerOption("name_best", "say nobody tells the matter as well",
             $"{Cap(_event)}. They say nobody here knows it better.",
             $"I say people think nobody knows {_event} better.",
-            Telling("history_best", "They are kind.", "I say people are kind.", "I do not know that there is more to it.", Plain, Jest, Wait)).As((Charm, 3), (Past, 2)),
+            Told("history_best", "They are kind.", "I say people are kind.", "I do not know that there is more to it.", Plain, Jest, Wait)).As((Charm, 3), (Past, 2)),
 
         new PlayerOption("name_wager", "wager they have nothing new to tell",
             $"{Cap(_event)}. I will wager you cannot tell me one thing I have not heard.",
             $"I wager they cannot tell me anything new about {_event}.",
-            Telling("history_wager", "You will have heard this, then.", "I say they will have heard this.", "Have I lost?", Needle, Judge, Gentle)).As((Play, 3), (Pride, 2)));
+            Told("history_wager", "You will have heard this, then.", "I say they will have heard this.", "Have I lost?", Needle, Judge, Gentle)).As((Play, 3), (Pride, 2)));
 
     private NpcLineNode Opening() => new(
         nodeId:          "history_opening",

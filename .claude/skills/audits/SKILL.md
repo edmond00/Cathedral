@@ -605,7 +605,9 @@ article dropped after a determiner, a count rewritten with its unit: *two months
 The audit fails on three silent faults and on any known rewrite going wrong:
 
 - a form that is a `NameFaking` placeholder name — those are swapped back to characters' real names
-  after Layer 1, so replacing one renames a character;
+  after Layer 1, so replacing one renames a character. The stand-ins of history's names
+  (`HistoricNameFaking`) are held to the same, and to being names the game never gives by itself
+  (its first names, its bynames, the empire's);
 - a replacement holding a listed form ("throwing star"), which the next text would fix and this one not;
 - an empty replacement;
 - a sentence in its table rewritten differently from the expected line. The table also holds lines
@@ -657,6 +659,8 @@ Two halves:
   filter against itself: a realm knows exactly what its regions know together and nothing the whole
   world does not; a deeper search loses nothing. Across the sample, every generated book kind is
   written at least once.
+- **The tellings** (`Telling`). Every event of the empire and of every world, as a person says it:
+  whole sentences in the past, with no date, bracket or "region(s)", and a name that says no date.
 
 About forty worlds in a minute or two. It prints a table (regions, events, figures, realms ever and
 standing, faiths, places, wars, milliseconds, hash), a BOOKS table (ships, empire books brought,
@@ -711,6 +715,8 @@ their settled places, twenty of them twice. Every way of getting it wrong is sil
   not give it back, an event with no title a mind could bear;
 - a person holding an opinion no book of their region has, two of one event, or more or fewer than
   their walk of life holds (`NpcHistory`);
+- a name of history sent to the language model as it is, or not given back as it was
+  (`HistoricNameFaking`);
 - a medium no sampled world shows, or a world whose regions mostly know something and whose places
   mostly have no art.
 

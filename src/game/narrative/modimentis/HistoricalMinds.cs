@@ -29,10 +29,10 @@ public static class HistoricalMinds
     public static bool Has(EventKind kind, Stance stance) => _minds.ContainsKey((kind, stance));
 
     /// <summary>The opinion as it is said of <paramref name="e"/>, its first letter a capital.</summary>
-    public static string SaidOf(HistoricEvent e, Stance stance, WorldHistory world)
+    public static string SaidOf(HistoricEvent e, Stance stance)
     {
         var said = Of(Opinions.KindOf(e), stance).Said
-            .Replace("{event}", Iconography.TitleOf(e)).Replace("{object}", Opinions.ObjectOf(e, world));
+            .Replace("{event}", Telling.NameOf(e)).Replace("{object}", Telling.ObjectOf(e));
         return string.Join(". ", said.Split(". ").Select(s => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..]));
     }
 
