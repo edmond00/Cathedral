@@ -373,7 +373,11 @@ whole. See "The mind's picture" in `src/game/CLAUDE.md`.
 corner of its right column with the description round it (`MemoryPanelRenderer.RenderVignette`):
 `MindPictures.Vignette`, the picture brought down by `AreaPictures.Reduce` as an area's is to a
 card of the narration's map — braille dots, 16x12 cells of the half-cell layer, the whole picture —
-with its light stretched first. A mind that reads at 80x60 and not as a vignette has a motif too
+with its light stretched first. A picture on a **pale ground** (an iconography's linen, a blame
+placard's paper) is set off from it as it is reduced (`AreaPictures.SetOff`): the linen dark, its signs
+deeper in colour with a dark contour, the paper middling. A new frame with a large pale ground goes
+that way by itself, so look at both sizes; `--mind-art-audit` fails a vignette of a mind of history
+that is a nearly white sheet or has a fourth hue. A mind that reads at 80x60 and not as a vignette has a motif too
 thin to survive the reduction: look at it there too (`select mm <id>`, `snap`).
 
 ## Verifying

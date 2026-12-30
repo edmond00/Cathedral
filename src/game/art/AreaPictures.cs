@@ -446,6 +446,7 @@ public static class AreaPictures
             var c = px[k];
             px[k] = new Vector3(MathF.Pow(c.X, StripGamma), MathF.Pow(c.Y, StripGamma), MathF.Pow(c.Z, StripGamma));
         }
+        if (stretch && PaleGround(px) is { } ground) SetOff(px, pw, ph, ground);
 
         var strip = new Art { W = w, H = h, G = new char[w * h], Fg = new uint[w * h], Bg = new uint[w * h], Caption = full.Caption };
         Span<Vector3> four = stackalloc Vector3[4];
@@ -484,6 +485,135 @@ public static class AreaPictures
             px[k] = Vector3.ComponentMin(px[k] * (to / l), Vector3.One);
         }
     }
+
+    /// <summary>
+    /// The colour of the cloth or paper a small picture is drawn on, when it is pale and takes a good
+    /// part of the picture (an iconography's linen, a placard's sheet); null for the lit motif on a dark
+    /// field nearly every mind's picture is. The commonest light, and the mean of the cells that have it.
+    /// </summary>
+    private static Vector3? PaleGround(Vector3[] px)
+    {
+        const int bins = 20;
+        var count = new int[bins];
+        foreach (var c in px) count[Math.Min(bins - 1, (int)(Luma(c) * bins))]++;
+        int from = (int)(PaleLeast * bins), at = -1, most = 0;
+        for (int b = from; b < bins; b++)
+        {
+            int n = count[b] + count[b - 1] + (b + 1 < bins ? count[b + 1] : 0);
+            if (n > most) (at, most) = (b, n);
+        }
+        if (most < PaleShare * px.Length) return null;
+        var sum = Vector3.Zero;
+        int of = 0;
+        foreach (var c in px)
+            if (Math.Abs(Math.Min(bins - 1, (int)(Luma(c) * bins)) - at) <= 1) { sum += c; of++; }
+        return sum / of;
+    }
+
+    /// <summary>
+    /// Sets what is drawn on a pale <paramref name="ground"/> off from it. Stretched, the ground takes the
+    /// light and the motif, a little brighter or a little darker, is lost in it. So the ground is laid
+    /// at a light of its own — low under a motif brighter than it (wool on linen), middling under a darker
+    /// one (ink on paper) — the motif's difference from it is widened, its colour deepened, and a
+    /// brighter one is given a dark contour one dot wide.
+    /// </summary>
+    private static void SetOff(Vector3[] px, int w, int h, Vector3 ground)
+    {
+        float g = Luma(ground);
+        var hue = ground / g;                       // the cloth's own tint, which is no colour of the motif's
+        float Tint(Vector3 c, float l) => (c - hue * l).Length;
+
+        // Which of the two it is, by the motif's coloured dots: a dark one that has no colour (a tree, the
+        // frayed edge of the cloth) says nothing, as both have some.
+        int coloured = 0, lighter = 0;
+        float top = g + 0.05f;
+        foreach (var c in px)
+        {
+            float l = Luma(c);
+            if (l < g * 0.45f || Tint(c, l) <= SetOffTint) continue;
+            coloured++;
+            if (l > g * 0.93f) lighter++;
+            top = MathF.Max(top, l);
+        }
+        bool brighter = 2 * lighter > coloured;
+        float laid = brighter ? GroundUnderLight : GroundUnderDark;
+
+        var motif = new bool[px.Length];
+        for (int k = 0; k < px.Length; k++)
+        {
+            float l = Luma(px[k]);
+            if (l < g * 0.45f) continue;            // off the cloth, or its frayed edge
+            motif[k] = Tint(px[k], l) > SetOffTint || !brighter && l < g * SetOffDark;
+        }
+
+        // A thin part (a banner's pole, a leg of the dividers) is half cloth in every dot, and faint: a sign
+        // takes in the fainter dots that touch it, and no others, or the weave would be taken for one.
+        var reach = new Queue<int>(Enumerable.Range(0, px.Length).Where(k => motif[k]));
+        while (reach.TryDequeue(out int at))
+            for (int y = Math.Max(0, at / w - 1); y <= Math.Min(h - 1, at / w + 1); y++)
+                for (int x = Math.Max(0, at % w - 1); x <= Math.Min(w - 1, at % w + 1); x++)
+                {
+                    int k = y * w + x;
+                    float l = Luma(px[k]);
+                    if (motif[k] || l < g * 0.45f || Tint(px[k], l) <= SetOffFaint) continue;
+                    motif[k] = true;
+                    reach.Enqueue(k);
+                }
+
+        var to = new Vector3[px.Length];
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                int k = y * w + x;
+                float l = Luma(px[k]);
+                float light = l >= g ? laid + MathF.Pow((l - g) / (top - g), 1.2f) * (brighter ? 0.95f - laid : 0.1f)
+                                     : laid * MathF.Pow(l / g, brighter ? 4f : 5f);
+                if (brighter ? motif[k] : l >= g * 0.45f && l < g * 0.93f)
+                {
+                    var c = px[k] - hue * l;        // what is the motif's own of its colour
+                    var deep = hue * l * 0.8f + c * (brighter ? SetOffDeepen : 2 * SetOffDeepen);
+                    deep = Vector3.ComponentMax(deep, Vector3.Zero);
+                    bool gold = c.Z < 0;
+                    // Stretched to white a colour loses its first part, and deepened from there gold goes green.
+                    if (gold) deep.X = MathF.Max(deep.X, deep.Y * 1.06f);
+                    float d = MathF.Max(0.01f, Luma(deep));
+                    if (brighter)
+                    {
+                        // The fainter the dot, the more of it is cloth, contour or a hollow of the sign (a
+                        // skull's eye, an arch's opening): lit as a whole one, it would fill them.
+                        float whole = Math.Clamp((Tint(px[k], l) - SetOffFaint) / (SetOffTint - SetOffFaint), 0f, 1f);
+                        float least = laid * SetOffContour + (laid + (gold ? 0.1f : 0.25f) - laid * SetOffContour) * whole;
+                        // Gold is brighter than the cloth and purple a little darker: under that, a hollow.
+                        float own = gold ? g : g * 0.88f;
+                        if (l < own) least *= MathF.Pow(l / own, 5f);
+                        light = whole < 1f ? least : MathF.Max(light, least);
+                    }
+                    deep *= light / d;
+                    float over = MathF.Max(deep.X, MathF.Max(deep.Y, deep.Z));
+                    to[k] = over > 1f ? deep / over : deep;
+                    continue;
+                }
+                bool beside = false;
+                for (int dy = -1; dy <= 1 && !beside; dy++)
+                    for (int dx = -1; dx <= 1 && !beside; dx++)
+                        beside = x + dx >= 0 && x + dx < w && y + dy >= 0 && y + dy < h && motif[(y + dy) * w + x + dx];
+                to[k] = hue * (light * (beside && brighter ? SetOffContour : 1f));
+            }
+        Array.Copy(to, px, px.Length);
+    }
+
+    /// <summary>What <see cref="PaleGround"/> calls pale, and how much of the picture it must take.</summary>
+    private const float PaleLeast = 0.6f, PaleShare = 0.35f;
+
+    /// <summary>The light a pale ground is laid at, under a motif brighter than it and under a darker one.</summary>
+    private const float GroundUnderLight = 0.26f, GroundUnderDark = 0.62f;
+
+    /// <summary>How far in colour a dot beside the motif is still of it (<see cref="SetOff"/>).</summary>
+    private const float SetOffFaint = 0.045f;
+
+    /// <summary>How far in colour, or how much darker, a dot is no longer the ground; how much its colour is
+    /// deepened; how much of the ground's light is left in the contour.</summary>
+    private const float SetOffTint = 0.1f, SetOffDark = 0.82f, SetOffDeepen = 1.8f, SetOffContour = 0.15f;
 
     /// <summary>The share of a picture <see cref="Stretch"/> takes for its black, and for its white.</summary>
     private const float StretchLow = 0.03f, StretchHigh = 0.995f;

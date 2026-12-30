@@ -1902,7 +1902,11 @@ height with a progress bar.
   16x12 cells of the half-cell layer whatever `--area-art-coarse` says, the whole picture, not a
   band), its light first spread over the whole range (`stretch`, a mind's picture being a lit motif
   on a dark field that averaging sinks into it; never lifted more than two and a half times, or an
-  all-dim field drowns its motif). Framed by the box's own rules: the rule under the title over it,
+  all-dim field drowns its motif). The few pictures drawn on a **pale** ground instead, an
+  iconography's linen and a blame placard's paper, came out as a white sheet: the stretch gave the
+  light to the cloth. `Reduce` finds such a ground (`PaleGround`) and sets the motif off from it
+  (`SetOff`): linen is laid dark under its brighter signs, each in a deeper colour with a dark contour
+  one dot wide; paper is laid middling under its darker print. The full picture keeps its pale cloth. Framed by the box's own rules: the rule under the title over it,
   the column divider on its left, a rail on its right rising into that rule, a short rule under it
   joined to the divider. The longest description takes
   17 of the column's 20 rows round it. `cli/system/memory_vignette.cli`.

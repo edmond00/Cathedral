@@ -31,7 +31,7 @@ namespace Cathedral.Game.AreaArt;
 /// </list>
 /// <para>It also draws an iconography of every kind of subject, and an opinion of every kind in both
 /// settings of every stance, with a short name and a long one, and fails one that throws, is almost blank, has a cell of a fourth hue or differs drawn
-/// twice: those minds are made at run time and are in no registry.</para>
+/// twice, or whose vignette has a fourth hue or is a nearly white sheet: those minds are made at run time and are in no registry.</para>
 /// <para>And notes the symbols no mind uses, how many minds each frame holds, and the slowest draws.</para>
 /// </summary>
 public static class MindArtAudit
@@ -223,6 +223,7 @@ public static class MindArtAudit
                     for (int k = 0; k < a.G.Length && iconFaults[i] == null; k++)
                         if ((AreaArtAudit.StrayHue(a.Fg[k]) ?? (a.Bg != null ? AreaArtAudit.StrayHue(a.Bg[k]) : null)) is { } stray)
                             iconFaults[i] = $"cell {k % a.W},{k / a.W} '{a.G[k]}' is {stray}";
+                iconFaults[i] ??= VignetteFault(a);
             }
             catch (Exception e) { iconFaults[i] = $"threw {e.GetType().Name}: {e.Message}"; }
         });
@@ -239,4 +240,29 @@ public static class MindArtAudit
         else sb.AppendLine("OK");
         return sb.ToString();
     }
+
+    /// <summary>
+    /// What is wrong with the small copy of <paramref name="full"/> the Memory tab shows, or null: a
+    /// fourth hue, which its own colours are worked out near enough to make, or a pale ground left pale
+    /// (<see cref="AreaPictures.Reduce"/> sets it down), which the screen shows as a white sheet.
+    /// </summary>
+    private static string? VignetteFault(Art full)
+    {
+        var a = AreaPictures.Reduce(full, 2 * MindPictures.VignetteCellsW, 2 * MindPictures.VignetteCellsH, stretch: true);
+        int pale = 0;
+        for (int k = 0; k < a.G.Length; k++)
+        {
+            if ((AreaArtAudit.StrayHue(a.Fg[k]) ?? AreaArtAudit.StrayHue(a.Bg[k])) is { } stray)
+                return $"its vignette's cell {k % a.W},{k / a.W} is {stray}";
+            uint c = a.Bg[k];
+            if (Math.Min(c >> 16 & 255, Math.Min(c >> 8 & 255, c & 255)) > PaleCell) pale++;
+        }
+        return pale > a.G.Length * PaleCells
+            ? $"its vignette is washed out: {pale} of {a.G.Length} cells are nearly white" : null;
+    }
+
+    /// <summary>The light (0-255) over which the dither shows a cell of cloth as white, and the share of a
+    /// vignette's cells that may be.</summary>
+    private const int PaleCell = 175;
+    private const float PaleCells = 0.25f;
 }
