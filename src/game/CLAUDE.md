@@ -1108,8 +1108,12 @@ described in places below; their layout engine is the same, turned upward.
   changes the tree shown.
 - **The card's picture** (`LocationMap.PaintStrip`, the card's first `StripRows` = 9 rows of 12, the
   card 26 wide): the area's scene picture (`AreaPictures.Strip`) reduced by its light to the four
-  middle dots of braille (`MiddleDots`: one char per cell, a dot a quarter, drawn as discs by the
-  atlas, `GlyphAtlas.RenderDots`), the brighter colour as the dots. Each picture cell's light is read
+  middle dots of braille (`MiddleDots`: one char per cell, a dot a quarter, drawn as discs of 0.26 cell by the
+  atlas, `GlyphAtlas.RenderDots`), the brighter colour as the dots. **They are private-use
+  characters, not braille** (U+E101..U+E10F, the quarters in the low four bits): the atlas once drew
+  the fifteen middle-dot braille characters as discs wherever they appeared, and the loading spinner
+  swelled on two of its frames. Braille is the font's everywhere; `dump` prints the vignettes as the
+  same braille (`MiddleDots.Printable`). Each picture cell's light is read
   off its glyph's ink (`GlyphInk.Quarters`), boxed down to the strip, put through `StripGamma` and
   fitted with the best of the 15 masks. It is drawn only for a visited area, and — where the scene
   box opens by itself — only once its scene has been shown whole (`StripShown`,
