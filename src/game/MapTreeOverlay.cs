@@ -214,6 +214,11 @@ public sealed class MapFrame
     public required Func<ThoughtNode, IReadOnlyList<MeansSymbol>> Means { get; init; }
     /// <summary>Which things carried a waiting act shows beside it.</summary>
     public required Func<ThoughtNode, IReadOnlyList<ToolSymbol>> Tools { get; init; }
+    /// <summary>
+    /// Whether a will wants something of what the symbol stands for, not observed yet: under the
+    /// pointer, and only there, it is drawn as a will's mark.
+    /// </summary>
+    public Func<MapSymbol, bool> Wanted { get; init; } = _ => false;
     /// <summary>Whether a click on the symbol would act now. What would not is drawn grey.</summary>
     public required Func<MapSymbol, bool> Enabled { get; init; }
 }
@@ -541,19 +546,26 @@ public sealed partial class MapTreeOverlay : LocationMap.IMapOverlay
             if (!folded.Contains(i))
             {
                 foreach (var t in symbols)
-                    if (x < x0 + room) Symbol(canvas, x++, y, ElementKinds.Glyph(t.Kind), TrayInk(t), t);
+                    if (x < x0 + room) Symbol(canvas, x++, y, Unseen(t, ElementKinds.Glyph(t.Kind)), TrayInk(t), t);
                 continue;
             }
             // Folded: the symbol, then how many. Every cell of it is the first of them.
             string count = symbols.Count.ToString();
             if (x + count.Length < x0 + room)
             {
-                Symbol(canvas, x++, y, ElementKinds.Glyph(kind), TrayInk(symbols[0]), symbols[0]);
+                Symbol(canvas, x++, y, Unseen(symbols[0], ElementKinds.Glyph(kind)), TrayInk(symbols[0]), symbols[0]);
                 foreach (char digit in count)
                     Symbol(canvas, x++, y, digit, TrayInk(symbols[0]), symbols[0]);
             }
         }
     }
+
+    /// <summary>
+    /// The glyph of something not observed yet: its own, or a will's mark while the pointer is on it
+    /// and a will wants something there (<see cref="MapFrame.Wanted"/>).
+    /// </summary>
+    private char Unseen(MapSymbol symbol, char own)
+        => Equals(symbol, Frame.Hovered) && Frame.Enabled(symbol) && Frame.Wanted(symbol) ? Config.Symbols.MapWill : own;
 
     /// <summary>An enemy is purple whether or not it can be looked at from here; the rest are gold, or grey out of reach.</summary>
     private Vector4 TrayInk(TraySymbol symbol)

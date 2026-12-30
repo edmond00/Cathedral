@@ -64,6 +64,7 @@ public partial class NarrativeController
     private readonly Dictionary<ThoughtNode, List<ThinkOffer>> _offers = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<ThoughtNode, IReadOnlyList<StubSymbol>> _stubs = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<ThoughtNode, List<ThinkOffer>> _willOffers = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<NarrativeAnchor, bool> _wanted = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<ThoughtNode, IReadOnlyList<MeansSymbol>> _meansShelves = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<ThoughtNode, IReadOnlyList<ToolSymbol>> _toolShelves = new(ReferenceEqualityComparer.Instance);
     private (PartyMember? Who, Guid Where, TimePeriod When, int Nodes, int Noetic, int Proposed, int Refused, int Carried) _pairedFor;
@@ -76,6 +77,7 @@ public partial class NarrativeController
         _offers.Clear();
         _stubs.Clear();
         _willOffers.Clear();
+        _wanted.Clear();
         _meansShelves.Clear();
         _toolShelves.Clear();
     }
@@ -218,18 +220,13 @@ public partial class NarrativeController
 
         var pov = new PoV(at.Where, Period);
         var means = ActionMinds;
-        // Confronted, only what answers the confronter is thought of — unless a discreet means is held.
         var confrontation = ConfrontationOf(Mind);
-        bool anyAct = confrontation == null || means.Any(m => m.ActsDiscretely);
         // Confronted, nothing counts as done: a second confrontation must find its answers again.
         var accomplished = confrontation != null ? new List<VerbAction>()
             : element.SelfAndDescendants().Where(n => n.IsAccomplished)
                      .Select(n => n.Action!.PreselectedOutcome).Where(a => !Recurs(a.Verb)).ToList();
-        var acts = GoalsOf(at.Anchor)
-            .Where(g => g.Verb is not IgnoreVerb && !Mind.Proposals.WasProposed(g)
-                     && !accomplished.Any(a => ActionProposalLedger.Same(a, g))
-                     && (anyAct || ConfrontedOffersOnlyAnswersRule.Answers(g.Verb, confrontation!)))
-            .ToList();
+        var acts = ActsToProposeOn(at.Anchor, confrontation)
+            .Where(g => !accomplished.Any(a => ActionProposalLedger.Same(a, g))).ToList();
         if (acts.Count == 0) return offers;
 
         var about = ElementAspects.Of(element.Element);
@@ -274,6 +271,40 @@ public partial class NarrativeController
         offers.Sort((a, b) => a.Pair.Beats(b.Pair) ? -1 : b.Pair.Beats(a.Pair) ? 1 : 0);
         return offers;
     }
+
+    /// <summary>
+    /// The acts <paramref name="anchor"/> affords that nobody has thought of yet. Confronted, only
+    /// what answers the confronter — unless a discreet means is held.
+    /// </summary>
+    private IEnumerable<VerbAction> ActsToProposeOn(NarrativeAnchor anchor, Confrontation? confrontation)
+    {
+        bool anyAct = confrontation == null || ActionMinds.Any(m => m.ActsDiscretely);
+        return GoalsOf(anchor).Where(g => g.Verb is not IgnoreVerb && !Mind.Proposals.WasProposed(g)
+                                          && (anyAct || ConfrontedOffersOnlyAnswersRule.Answers(g.Verb, confrontation!)));
+    }
+
+    /// <summary>
+    /// Whether <paramref name="anchor"/>, not observed yet and standing where the played member is,
+    /// would show a <c>!</c> once it is: a will's course begins on it. Told under the pointer and
+    /// nowhere else (<see cref="MapFrame.Wanted"/>, <see cref="LabelFor"/>), and never which will: it
+    /// is a hint to the player, and the pairing, the look and its text know nothing of it.
+    /// </summary>
+    private bool WantedAt(NarrativeAnchor anchor)
+    {
+        CheckPairings();
+        if (_wanted.TryGetValue(anchor, out bool known)) return known;
+        return _wanted[anchor] = ElementKinds.ElementOf(anchor) is { } element
+            && WillClaims(ActsToProposeOn(anchor, ConfrontationOf(Mind)).ToList(), new PoV(_pov.Where, Period),
+                          ElementAspects.Of(element), new ThinkMemo()).Count > 0;
+    }
+
+    /// <summary>The same for a symbol of a card's frame: a thing of its tray, or a way on its line.</summary>
+    private bool WantedAt(MapSymbol symbol) => symbol switch
+    {
+        TraySymbol { Spent: false } tray when tray.Area.Id == _pov.Where.Id => WantedAt(tray.Anchor),
+        WaySymbol way when _frameWays.TryGetValue(way.Key, out var side) && side.From.Id == _pov.Where.Id => WantedAt(side.Anchor),
+        _ => false,
+    };
 
     /// <summary>
     /// What the wills held want of <paramref name="element"/> now: each act with the one will it is

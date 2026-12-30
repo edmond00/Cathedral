@@ -472,7 +472,7 @@ public sealed partial class MapTreeOverlay
             Grown(tip.Symbol ?? (object)("knot", tip.Way!.Key), "base", 1);
             if (tip.Symbol is { } symbol)
             {
-                Symbol(canvas, x, y, tip.Glyph, tip.Ink, symbol);
+                Symbol(canvas, x, y, Unseen(symbol, tip.Glyph), tip.Ink, symbol);
                 // A folded group says how many, outside the frame, read left to right.
                 int n = tip.Count.Length;
                 for (int c = 0; c < n; c++)

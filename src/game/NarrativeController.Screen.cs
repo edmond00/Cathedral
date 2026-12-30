@@ -375,6 +375,7 @@ public partial class NarrativeController
             Means        = MeansOf,
             Tools        = ToolsOf,
             Enabled      = symbol => !Busy && IsEnabled(symbol),
+            Wanted       = WantedAt,
             Exit         = Exploring,
             AreaRoots    = AreaRoots,
         };
@@ -661,12 +662,12 @@ public partial class NarrativeController
             // that there is none.
             TraySymbol { Spent: true } tray => new(By("refused", tray.Mind), false),
             TraySymbol { Mind: null }       => new(NoMindLooks, false),
-            TraySymbol tray                 => new($"observe · {tray.Mind!.DisplayName}", enabled),
+            TraySymbol tray                 => new($"observe · {tray.Mind!.DisplayName}{WantMark(symbol, enabled)}", enabled),
             // Nothing a container holds is named before it is looked at — a memory, a sensation,
             // something in a chest — but the mind that would look at it is.
             ContentSymbol content           => new(ByLook(Locate(content.Container) is { } box && ContentAt(content) is { } part
                                                        ? (RefusedLook(box.Where, part), LookOf(content.Container, part)?.Mind) : (null, null)), enabled),
-            WaySymbol way                   => new(WayLabel(way), enabled),
+            WaySymbol way                   => new(WayLabel(way) + WantMark(symbol, enabled), enabled),
             ExitSymbol                      => new(ExitLabel, enabled),
             TokenSymbol token when ReferenceEquals(token.Member, _active) => new(token.Member.DisplayName, enabled),
             TokenSymbol token when Exploring && _minds.TryGetValue(token.Member, out var theirs) && theirs.Noetic <= 0
@@ -694,6 +695,10 @@ public partial class NarrativeController
             _ => null,
         };
     }
+
+    /// <summary>After the label of what a click would observe: the mark a will is told by, when one wants something there.</summary>
+    private string WantMark(MapSymbol symbol, bool enabled)
+        => enabled && WantedAt(symbol) ? $" {Config.Symbols.MapWill}" : "";
 
     /// <summary>An unobserved way under the pointer: named once seen or gone by, a way and no more before.</summary>
     private string WayLabel(WaySymbol way)

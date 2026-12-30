@@ -487,7 +487,7 @@ to by known ways (§1). Walking by known ways is not an act, so it is no step of
 
 1. Each want has one course. If several courses to the same want are equally short, only one of them is kept.
 2. A course begins in the area from which its want is fewest acts away. Between areas equally near, one is chosen once, by a fixed rule, whichever of them the character stands in.
-3. A will observes nothing and names nothing it wants beforehand. What it wants is found once a character observes the thing its course begins on, with any modus mentis.
+3. A will observes nothing by itself. What it wants is found once a character observes the thing its course begins on, with any modus mentis. Before that, the player can learn that a thing in the character's area begins a course, but not which will wants it, nor what for.
 4. The observed thing then offers the will a deliberation, beside those of the thinking modi mentis (§5). It costs 1 noetic point like any deliberation.
 5. The will proposes 1 act: the first act of its course. It gives its course as its reason.
 6. So a will with one want is offered in one area of the place at most. A will with several wants may be offered in several areas, one course each.

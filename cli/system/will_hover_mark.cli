@@ -1,0 +1,41 @@
+# will_hover_mark — under the pointer, and only there, an unobserved symbol tells that a will wants it
+#
+# The hint is what observing the thing would give and nothing else: a symbol whose label ends on the
+# will's mark (!) offers a will once looked at, and one whose label does not offers none. It never
+# says which will, and the mind that would look is the one it was. The icon turns to the same mark
+# (a character on the map's own grid: `snap` it to see it).
+#
+# In the Test Field lockpicking wants the walk to the yard and nobody wants the walk to the ruin.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --grant-mm lockpicking,woodcraft --grant-item hairpin --location-type test --location-id 0 --start-area "Test Field" --period dawn --organs encephalon=6
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+advance 12 180
+
+# Told on what is wanted, not on the rest.
+point observe "Test Yard"
+wait
+expect-state pointer-label ground=yellow text=observe · Childhood Reminescence !
+point observe "Test Ruin"
+wait
+expect-state pointer-label ground=yellow text=observe · Childhood Reminescence
+expect-no-state pointer-label !
+point observe thing
+wait
+expect-state pointer-label text=observe ·
+expect-no-state pointer-label !
+
+# And it is true of both: the ruin observed offers no will, the yard does.
+click observe "Test Ruin" with childhood_memory
+advance 12 180
+expect-no-state symbols click will
+click observe "Test Yard" with childhood_memory
+advance 12 180
+expect-state symbols click will "the way to Test Yard"
+quit

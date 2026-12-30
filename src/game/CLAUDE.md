@@ -1092,7 +1092,7 @@ described in places below; their layout engine is the same, turned upward.
 - **The labels are short, in every phase** (`LabelFor`): a word for what a click does or what the
   node is, then the mind — **never a mind's name alone** (the developer's ask, December 2026). A
   thing or a way, known or not: `observe · Hunt` (a known one used to add its name, `the cart ·
-  Hunt`, which crowded the label); a `?`: `think · Mind`; a `⟐`: `means · Mind`; a speech:
+  Hunt`, which crowded the label), ending on ` !` when a will wants something there; a `?`: `think · Mind`; a `⟐`: `means · Mind`; a speech:
   `speak to Listener · Mind`; an implement: the item's name; a refused symbol: `refused · Mind`;
   the root: `fold all` / `unfold all`; the eye: `look again`. **A node of the tree says what it is,
   never what it holds**, and every node has one, a record included: an observed element is
@@ -2328,7 +2328,8 @@ get-up have one verb each:
 
 | where | what |
 |---|---|
-| observation | **nothing.** Being a will gives no look and no hint: a mind looks only if it bears Observation, paired and refusing by its fit like any other, and the text it writes says nothing of a course. No symbol on the map tells that something is wanted there |
+| observation | **nothing.** Being a will gives no look: a mind looks only if it bears Observation, paired and refusing by its fit like any other, and the text it writes says nothing of a course |
+| the hint | **display only, and only under the pointer** (the developer's ask, December 2026): an unobserved symbol on the card's frame (a thing, a person, a way) that would show a `!` once observed is drawn as `!` while it is pointed at, and its label ends on it (`observe · Hunt !`). It never says which will. `WantedAt` (`NarrativeController.Pairing.cs`) asks `WillClaims` itself, so the hint and the mark cannot disagree; `MapFrame.Wanted`, `MapTreeOverlay.Unseen`. What a container holds has no hint. `cli/system/will_hover_mark.cli` |
 | the `!` | `WillClaims` (`NarrativeController.Pairing.cs`), once the element is observed: each held will is offered the first step of each of its courses that begins in the member's area, on this element. It stands among the `?` as a stub of its own (`StubKind.Will`, `Config.Symbols.MapWill`, `!`), first of them. A click writes its thought (`ThoughtNode.ByWill`, the course as its reason) and leaves the means beside it, exactly as a `?` does |
 | thinking | **an act is proposed once, and a will first**: what a will claims is off the list the thinkers share, and a step already thought of is claimed by no will (the ledger, a wait on its hour included). When two wills want the same act, the one whose course is shorter claims it, then the one more drawn to it. A mind that bears both Will and Thinking may have both marks on one element, never for the same act |
 | means | ranked by the fit like any act's; a will has no place of its own. It **never refuses a step of its own course** (`WillActionNeverRefusesItsPathRule`, `WillingnessOptions.HeldByWill`): reluctant at worst, eager or willing if the fit says so. A rule of action can still bar it |
