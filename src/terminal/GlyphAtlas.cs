@@ -262,9 +262,9 @@ namespace Cathedral.Terminal
             if (_font == null)
                 return;
 
-            // The middle dots of a braille cell are the map's vignettes, a quarter of a cell each:
-            // drawn as round dots, one centred in each quarter (MiddleDots.Diameter keeps them apart), not the font's, which are a third of its size
-            // and sit above its middle.
+            // The map's vignettes (private-use characters of their own, not braille): round dots,
+            // one centred in each quarter (MiddleDots.Diameter keeps them apart), where a font's
+            // braille dots are a third of the cell's size and sit above its middle.
             if (MiddleDots.IsDots(glyph))
             {
                 RenderDots(atlas, glyph, x, y);

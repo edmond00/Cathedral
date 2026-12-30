@@ -156,6 +156,12 @@ public class ContemplateVerb : SensoryVerb
 
     public override string Verbatim(Scene scene, PoV pov, Element target)
         => $"stand and contemplate {DefiniteTarget(target)}";
+
+    /// <summary>A sense changes nothing but, for art, whether this piece has had its look.</summary>
+    public override IReadOnlyList<Outcome> SuccessReports(Scene scene, PoV pov, PartyMember actor, Element target)
+        => target is ArtPiecePointOfInterest art
+            ? base.SuccessReports(scene, pov, actor, target).Append(new ArtContemplatedOutcome(art)).ToList()
+            : base.SuccessReports(scene, pov, actor, target);
 }
 
 /// <summary>Stands still and listens: birdsong, water, a forge, the sound a building makes.</summary>

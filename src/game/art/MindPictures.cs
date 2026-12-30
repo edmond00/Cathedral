@@ -49,14 +49,16 @@ public static class MindPictures
     public static Art? For(ModusMentis mind)
     {
         var face = mind.Likeness;
-        // An iconography is one mind per subject of history, with no line of the table: it is drawn as
-        // a history piece of its own (MindArt.IconographyArt), the subject's name written on it, from its
-        // subject's kind and the stance of the image it was learnt from.
-        if (face is Narrative.ModiMentis.IconographyModusMentis icon && icon.Kind is { } kind)
-            return _cache.GetOrAdd((icon.ModusMentisId, Width, Height), key => new Lazy<Art?>(() =>
-                DrawRecipe(key.Id, () => MindArt.IconographyArt.Recipe(icon.ModusMentisId, icon.DisplayName,
-                    (MindArt.IconSubject)(int)kind, (MindArt.IconStance)(int)(icon.Depiction?.Stance ?? History.Stance.Neutral),
-                    icon.MenuDescription, icon.Title), key.W, key.H))).Value;
+        // A mind of history is one per subject, with no line of the table: an iconography is an
+        // embroidered strip with its subject's name (MindArt.IconographyArt), an opinion its event in a
+        // setting of its stance with its own name on it (MindArt.HistoricalArt).
+        if (face is Narrative.ModiMentis.HistoryModusMentis { Subject: not null } past)
+            return _cache.GetOrAdd((past.ModusMentisId, Width, Height), key => new Lazy<Art?>(() => DrawRecipe(key.Id, () => past switch
+            {
+                Narrative.ModiMentis.HistoricalModusMentis held => MindArt.HistoricalArt.Recipe(held.ModusMentisId, held.DisplayName,
+                    (MindArt.IconSubject)(int)held.Kind, (MindArt.OpinionStance)((int)held.Stance - 1), held.MenuDescription),
+                _ => MindArt.IconographyArt.Recipe(past.ModusMentisId, past.DisplayName, (MindArt.IconSubject)(int)past.Kind, past.MenuDescription, past.Title),
+            }, key.W, key.H))).Value;
         return For(face.ModusMentisId, face.DisplayName, Width, Height, face.MenuDescription);
     }
 

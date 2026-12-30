@@ -4203,6 +4203,15 @@ public class LocationTravelGameController : IDisposable
         if (subject == "world-realms") return CliHistoryLines("realms");
         if (subject == "world-events") return CliHistoryLines("all");
         if (subject == "world-preview") return CliPreviewLines();
+        // What the books of the region the avatar stands in let anybody hold of its history.
+        if (subject == "opinions")
+        {
+            if (_interface.History is not { } past) return new List<string> { "opinions (no world generated)" };
+            var told = Cathedral.Game.History.Opinions.InRegion(past, _interface.Regions?.RegionAt(_interface.GetAvatarVertex()) ?? -1);
+            return told.Select(o => Cathedral.Game.Narrative.ModiMentis.HistoricalModusMentis.Of(o))
+                       .Select(m => $"opinion {m.ModusMentisId} \"{m.DisplayName}\" of \"{m.Title}\"")
+                       .Prepend($"opinions count={told.Count} events={told.Select(o => o.Key).Distinct().Count()}").ToList();
+        }
 
         // The gathering phase's numbers — days, attempts, dice, chance, and once done the yield. The
         // menu draws them, but a chance or a count is unassertable as a position on a bar.
@@ -5733,13 +5742,13 @@ public class LocationTravelGameController : IDisposable
         if (Cathedral.Debug.WorldHistoryViewerManager.IsOpen && _interface.History != null)
             Cathedral.Debug.WorldHistoryViewerManager.ShowHistory(_interface.History);
 
-        // An iconography mind is saved by its id alone, which names a subject of this world's history;
+        // A mind of history is saved by its id alone, which names a subject of this world's history;
         // now that the history is regenerated, every one must name something, or the save is refused
         // as any other unknown content is (fail closed).
         if (_interface.History is { } world)
         {
             var lost = new[] { protagonist }.Concat(protagonist.CompanionParty)
-                .SelectMany(m => m.ModiMentis.OfType<Cathedral.Game.Narrative.ModiMentis.IconographyModusMentis>())
+                .SelectMany(m => m.ModiMentis.OfType<Cathedral.Game.Narrative.ModiMentis.HistoryModusMentis>())
                 .FirstOrDefault(m => !m.Resolves(world));
             if (lost != null)
             {

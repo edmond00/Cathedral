@@ -456,6 +456,12 @@ public static class Config
         public static (string Id, int Level)[]? GrantModiMentis { get; set; } = null;
 
         /// <summary>
+        /// The opinions of history every person of a place holds, in place of the ones drawn for them
+        /// (<c>NpcHistory</c>): ids, or the names <c>HistoryStaging</c> knows. Set by <c>--npc-opinion</c>.
+        /// </summary>
+        public static System.Collections.Generic.IReadOnlyList<string>? NpcOpinions { get; set; } = null;
+
+        /// <summary>
         /// Organ part scores to set when the protagonist is accepted, by part id, organ id or "all".
         /// Set by <c>--organs</c>. Applied before memory and humors are derived from the scores, and
         /// regardless of the creation point budget — a starting condition, like the rest of this class.

@@ -248,12 +248,13 @@ public sealed class ModusMentisGrantOutcome : Outcome
     public static ModusMentisGrantOutcome? For(PartyMember actor, string? modusMentisId)
     {
         if (string.IsNullOrWhiteSpace(modusMentisId)) return null;
-        return For(actor, ModusMentisRegistry.Instance.GetModusMentis(modusMentisId), modusMentisId);
+        return For(actor, ModiMentis.HistoryModusMentis.Known(modusMentisId)
+                          ?? ModusMentisRegistry.Instance.GetModusMentis(modusMentisId), modusMentisId);
     }
 
     /// <summary>
     /// Builds the grant of <paramref name="lesson"/> itself: the registry's template when it has one,
-    /// else the mind as it was made (an iconography, which the registry never holds).
+    /// else the mind as it was made (a mind of history, which the registry never holds).
     /// </summary>
     public static ModusMentisGrantOutcome? For(PartyMember actor, ModusMentis? lesson)
         => lesson == null ? null : For(actor, ModusMentisRegistry.Instance.GetModusMentis(lesson.ModusMentisId) ?? lesson, lesson.ModusMentisId);

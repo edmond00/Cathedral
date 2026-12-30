@@ -40,7 +40,7 @@ namespace Cathedral.Game.Narrative;
 ///   ~20% Low / 60% Medium / 20% High morality
 ///   ~10% discrete MMs
 ///   ~33% / 33% / 33% memory-type split
-///   ~42% of MMs bearing each of Observation, Thinking and Action, and ~40% Will (bands the audit
+///   ~42% of MMs bearing each of Observation, Thinking and Action, and ~46% Will (bands the audit
 ///   holds: <see cref="MinMainShare"/>–<see cref="MaxMainShare"/>, <see cref="WillAudit.MinShare"/>–<see cref="WillAudit.MaxShare"/>)
 ///
 /// (R1, no Thinking beside Action, and R14, no Emotion beside Action, are gone: any two functions may go
@@ -108,6 +108,191 @@ public static class ModusMentisRuleValidator
                 string.Join("\n  - ", violations));
     }
 
+    /// <summary>
+    /// The rules one mind keeps or breaks by itself, whatever the rest of the catalogue holds: what the
+    /// registry's are held to at startup, and what <c>--art-audit</c> holds the minds of history to, which
+    /// are made at run time and are in no registry.
+    /// </summary>
+    public static List<string> ViolationsOf(ModusMentis mm, IReadOnlyList<FightingSkill> skills)
+    {
+        var violations = new List<string>();
+        var fns = mm.Functions;
+
+        // R3 — at most 3 functions, no duplicates
+        if (fns.Length > 3)
+            violations.Add($"[R3] {mm.ModusMentisId}: has {fns.Length} functions (max 3)");
+        if (fns.Distinct().Count() != fns.Length)
+            violations.Add($"[R3] {mm.ModusMentisId}: duplicate entries in Functions");
+
+        // R2 — one or two of Observation / Thinking / Action. A will only says what a mind wants;
+        // it takes one of the three offices to have a part in the narration besides. All three
+        // would be a whole chain in one mind, with nothing left for another to bring.
+        int offices = new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking, ModusMentisFunction.Action }
+            .Count(fns.Contains);
+        if (offices == 0)
+            violations.Add($"[R2] {mm.ModusMentisId}: needs at least one of Observation/Thinking/Action");
+        // The first mind of a run has to carry the childhood alone until the memories teach others.
+        if (offices == 3 && mm is not ModiMentis.ChildhoodReminescenceModusMentis)
+            violations.Add($"[R2] {mm.ModusMentisId}: has all three of Observation/Thinking/Action (max 2)");
+
+        // R4 — memory type must match a function. A will comes to an act as a thinker
+        // does, so it satisfies the Semantic requirement.
+        switch (mm.MemoryType)
+        {
+            case Memory.ModusMentisMemoryType.Semantic when !mm.CanThink && !mm.IsWill:
+                violations.Add($"[R4] {mm.ModusMentisId}: Semantic memory requires the Thinking or the Will function");
+                break;
+            case Memory.ModusMentisMemoryType.Sensory when !mm.CanObserve:
+                violations.Add($"[R4] {mm.ModusMentisId}: Sensory memory requires the Observation function");
+                break;
+            case Memory.ModusMentisMemoryType.Procedural when !fns.Contains(ModusMentisFunction.Action):
+                violations.Add($"[R4] {mm.ModusMentisId}: Procedural memory requires the Action function");
+                break;
+        }
+
+        // R13 — morality is only ever read off a thinking or an action modus mentis: the goal
+        // filter asks the thinker, the willingness filter and the impossibility rule ask the
+        // actor. A MM that does neither has nowhere for a MoralLevel to be consulted, so a
+        // non-Medium one is a claim the engine cannot honour — it reads as character in the
+        // memory panel, skews the audit's 20/60/20 distribution, and changes nothing in play.
+        if (!mm.CanThink && !mm.IsWill
+            && !fns.Contains(ModusMentisFunction.Action)
+            && mm.MoralLevel != MoralLevel.Medium)
+            violations.Add($"[R13] {mm.ModusMentisId}: is {mm.MoralLevel} morality but has none of "
+                           + "Thinking, Will and Action — nothing would ever read it (must be Medium)");
+
+        // R15 — the Emotion function and the trigger list imply each other, exactly as R9 makes
+        // the Fighting function and a skill reference imply each other. Both halves are silent
+        // failures on their own: triggers with no function are never consulted, and a function
+        // with no triggers is a modus mentis that advertises a disposition and never feels
+        // anything. The third clause catches the subtler one — a trigger naming a humor with no
+        // FeelsLike produces an emotion narration whose second clause is empty, which reads as
+        // the LLM being asked to invent what the character felt.
+        bool hasEmotionFn       = fns.Contains(ModusMentisFunction.Emotion);
+        var  triggers           = mm.EmotionTriggers;
+        if (hasEmotionFn && triggers.Length == 0)
+            violations.Add($"[R15] {mm.ModusMentisId}: has the Emotion function but declares no triggers");
+        if (!hasEmotionFn && triggers.Length > 0)
+            violations.Add($"[R15] {mm.ModusMentisId}: declares {triggers.Length} emotion trigger(s) "
+                           + "but lacks the Emotion function — nothing would ever read them");
+        foreach (var trigger in triggers)
+        {
+            if (!typeof(Outcome).IsAssignableFrom(trigger.OutcomeType))
+                violations.Add($"[R15] {mm.ModusMentisId}: trigger type '{trigger.OutcomeType.Name}' is not an Outcome");
+            else if (string.IsNullOrWhiteSpace(trigger.Humor().FeelsLike))
+                violations.Add($"[R15] {mm.ModusMentisId}: trigger on '{trigger.OutcomeType.Name}' produces "
+                               + $"'{trigger.Humor().Name}', which declares no FeelsLike — the emotion "
+                               + "narration would have nothing to say");
+        }
+
+        // R16 — a Speaking modus mentis requires Speech. This is the only thing that keeps a beast
+        // from holding one, and holding one is all Speak About checks: a beast that has taken the
+        // narration would otherwise light the option up and address a companion, and a beast
+        // companion would be handed replies in a conversation. Omitting the declaration fails
+        // nowhere else — the modus mentis still validates, still teaches, and simply reaches a
+        // wolf as well.
+        if (fns.Contains(ModusMentisFunction.Speaking)
+            && !mm.RequiredCapabilities.HasFlag(AnatomyCapability.Speech))
+            violations.Add($"[R16] {mm.ModusMentisId}: has the Speaking function but does not require "
+                           + "AnatomyCapability.Speech — a beast could learn it and Speak About would open for it");
+
+        // R17 — the Will function and the will target imply each other, as R15 makes the Emotion
+        // function and its triggers do; either half alone is silent.
+        if (mm.IsWill != (mm.Will != null))
+            violations.Add(mm.IsWill
+                ? $"[R17] {mm.ModusMentisId}: has the Will function but declares no will target"
+                : $"[R17] {mm.ModusMentisId}: declares a will target ({mm.Will}) but lacks the Will function");
+        if (mm.Will is { } declared && (declared.Count == 0 || declared.Count > WillTargets.Max))
+            violations.Add($"[R17] {mm.ModusMentisId}: declares {declared.Count} will targets — a will wants 1 to {WillTargets.Max} things");
+        // R18 — a will must be one its holder can satisfy, target by target. A target verb the body
+        // cannot perform (a beast willing to pick a lock it has no hands for) would never be met, and a
+        // will whose every target were so would refuse everywhere, saying so as though the place were
+        // at fault. Every target, not some: a second target a wolf cannot meet would still steer its
+        // attention toward the purchase it can never make.
+        if (mm.Will is { } will)
+            foreach (var target in will)
+            {
+                var verbs = Scene.Verbs.VerbRegistry.Instance.GetAll().Where(target.Wants).ToList();
+                if (verbs.Count == 0)
+                    violations.Add($"[R18] {mm.ModusMentisId}: no registered verb matches its will target ({target})");
+                foreach (var anatomy in ModusMentisAnatomy.AllAnatomies.Where(a => ModusMentisAnatomy.IsLearnableBy(mm, a)))
+                {
+                    var caps = AnatomyFactoryRegistry.GetFactory(anatomy).Capabilities;
+                    if (verbs.Count > 0 && !verbs.Any(v => (caps & v.EffectiveCapabilities) == v.EffectiveCapabilities))
+                        violations.Add($"[R18] {mm.ModusMentisId}: a {anatomy} can learn it but perform none of the verbs of its target ({target})");
+                }
+            }
+
+        // R24 — buying and selling ask different things of the body (coin, goods), so one target
+        // cannot be planned for both.
+        if (mm.Will is { } trading)
+            foreach (var target in trading.Where(t => t.VerbTypes.Contains(typeof(Scene.Verbs.ProposeToBuyVerb))
+                                                   && t.VerbTypes.Contains(typeof(Scene.Verbs.ProposeToSellVerb))))
+                violations.Add($"[R24] {mm.ModusMentisId}: \"{target.Purpose}\" wants to buy and to sell; declare two targets");
+
+        // R19 — a will names the places it belongs in, and only area kinds. --will-audit measures
+        // the will against them; a will with none would never be checked where it matters.
+        if (mm.IsWill && mm.WillPlaces.Count == 0)
+            violations.Add($"[R19] {mm.ModusMentisId}: a will declares no WillPlaces");
+        foreach (var place in mm.WillPlaces.Where(t => !typeof(Scene.Area).IsAssignableFrom(t)))
+            violations.Add($"[R19] {mm.ModusMentisId}: WillPlaces names {place.Name}, which is not an area kind");
+        if (!mm.IsWill && mm.WillPlaces.Count > 0)
+            violations.Add($"[R19] {mm.ModusMentisId}: declares WillPlaces but is not a will");
+
+        // R20 — the Craft function and the crafting declaration imply each other, and the declaration
+        // names real things: a station kind, a registered implement, one to five registered items.
+        // Every one of them fails silently otherwise — USE offered nowhere, a tool nobody can carry,
+        // a recipe the menu cannot instantiate.
+        bool craftFn = fns.Contains(ModusMentisFunction.Craft);
+        if (craftFn != mm is Crafting.CraftingModusMentis)
+            violations.Add($"[R20] {mm.ModusMentisId}: the Craft function and CraftingModusMentis must go together");
+        if (mm is Crafting.CraftingModusMentis craft)
+        {
+            if (Scene.CraftingStations.MaterialOf(craft.Station) == null)
+                violations.Add($"[R20] {mm.ModusMentisId}: station {craft.Station.Name} carries no [CraftingStation]");
+            if (craft.ToolItemId.Length == 0)
+                violations.Add($"[R20] {mm.ModusMentisId}: tool {craft.Tool.Name} is not a registered item");
+            if (craft.Recipes.Count is 0 or > Crafting.CraftingModusMentis.MaxRecipes)
+                violations.Add($"[R20] {mm.ModusMentisId}: declares {craft.Recipes.Count} recipes — a trade makes 1 to {Crafting.CraftingModusMentis.MaxRecipes} things");
+            foreach (var r in craft.Recipes.Where(r => !ItemRegistry.Instance.All.Any(i => i.GetType() == r)))
+                violations.Add($"[R20] {mm.ModusMentisId}: recipe {r.Name} is not a registered item");
+        }
+
+        // R5 — exactly 1 region XOR exactly 2 distinct organs, canonical ids only
+        var organs = mm.Organs;
+        if (organs.Length == 1)
+        {
+            if (!RegionIds.Contains(organs[0]))
+                violations.Add($"[R5] {mm.ModusMentisId}: single anatomy entry '{organs[0]}' is not a body region"
+                               + (OrganIds.Contains(organs[0]) ? " (it is an organ — a lone organ is not allowed)" : " (unknown id)"));
+        }
+        else if (organs.Length == 2)
+        {
+            if (organs[0] == organs[1])
+                violations.Add($"[R5] {mm.ModusMentisId}: duplicate organ '{organs[0]}'");
+            foreach (var id in organs)
+                if (!OrganIds.Contains(id))
+                    violations.Add($"[R5] {mm.ModusMentisId}: '{id}' is not an organ"
+                                   + (RegionIds.Contains(id) ? " (regions cannot be mixed with organs)" : " (unknown id)"));
+        }
+        else
+        {
+            violations.Add($"[R5] {mm.ModusMentisId}: has {organs.Length} anatomy entries (must be 1 region or 2 organs)");
+        }
+
+        // R7 — organ mediums of main skills must all be related organs of the MM
+        var mainOrganMediums = skills
+            .Where(s => s.RequiredModusMentisId == mm.ModusMentisId)
+            .SelectMany(s => s.Mediums)
+            .Where(m => m.Type == MediumType.OrganMedium && !string.IsNullOrEmpty(m.OrganId))
+            .Select(m => m.OrganId!)
+            .Distinct()
+            .ToList();
+        foreach (var organId in mainOrganMediums.Where(o => !organs.Contains(o)))
+            violations.Add($"[R7] {mm.ModusMentisId}: main skill uses organ medium '{organId}' not in its related organs [{string.Join(", ", organs)}]");
+        return violations;
+    }
+
     /// <summary>All hard-rule violations, one human-readable line each (empty = content is valid).</summary>
     public static List<string> CollectHardRuleViolations()
     {
@@ -115,183 +300,7 @@ public static class ModusMentisRuleValidator
         var all = ModusMentisRegistry.Instance.GetAllModiMentis();
         var skills = FightingSkillRegistry.Instance.GetAll().ToList();
 
-        foreach (var mm in all)
-        {
-            var fns = mm.Functions;
-
-            // R3 — at most 3 functions, no duplicates
-            if (fns.Length > 3)
-                violations.Add($"[R3] {mm.ModusMentisId}: has {fns.Length} functions (max 3)");
-            if (fns.Distinct().Count() != fns.Length)
-                violations.Add($"[R3] {mm.ModusMentisId}: duplicate entries in Functions");
-
-            // R2 — one or two of Observation / Thinking / Action. A will only says what a mind wants;
-            // it takes one of the three offices to have a part in the narration besides. All three
-            // would be a whole chain in one mind, with nothing left for another to bring.
-            int offices = new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking, ModusMentisFunction.Action }
-                .Count(fns.Contains);
-            if (offices == 0)
-                violations.Add($"[R2] {mm.ModusMentisId}: needs at least one of Observation/Thinking/Action");
-            // The first mind of a run has to carry the childhood alone until the memories teach others.
-            if (offices == 3 && mm is not ModiMentis.ChildhoodReminescenceModusMentis)
-                violations.Add($"[R2] {mm.ModusMentisId}: has all three of Observation/Thinking/Action (max 2)");
-
-            // R4 — memory type must match a function. A will comes to an act as a thinker
-            // does, so it satisfies the Semantic requirement.
-            switch (mm.MemoryType)
-            {
-                case Memory.ModusMentisMemoryType.Semantic when !mm.CanThink && !mm.IsWill:
-                    violations.Add($"[R4] {mm.ModusMentisId}: Semantic memory requires the Thinking or the Will function");
-                    break;
-                case Memory.ModusMentisMemoryType.Sensory when !mm.CanObserve:
-                    violations.Add($"[R4] {mm.ModusMentisId}: Sensory memory requires the Observation function");
-                    break;
-                case Memory.ModusMentisMemoryType.Procedural when !fns.Contains(ModusMentisFunction.Action):
-                    violations.Add($"[R4] {mm.ModusMentisId}: Procedural memory requires the Action function");
-                    break;
-            }
-
-            // R13 — morality is only ever read off a thinking or an action modus mentis: the goal
-            // filter asks the thinker, the willingness filter and the impossibility rule ask the
-            // actor. A MM that does neither has nowhere for a MoralLevel to be consulted, so a
-            // non-Medium one is a claim the engine cannot honour — it reads as character in the
-            // memory panel, skews the audit's 20/60/20 distribution, and changes nothing in play.
-            if (!mm.CanThink && !mm.IsWill
-                && !fns.Contains(ModusMentisFunction.Action)
-                && mm.MoralLevel != MoralLevel.Medium)
-                violations.Add($"[R13] {mm.ModusMentisId}: is {mm.MoralLevel} morality but has none of "
-                               + "Thinking, Will and Action — nothing would ever read it (must be Medium)");
-
-            // R15 — the Emotion function and the trigger list imply each other, exactly as R9 makes
-            // the Fighting function and a skill reference imply each other. Both halves are silent
-            // failures on their own: triggers with no function are never consulted, and a function
-            // with no triggers is a modus mentis that advertises a disposition and never feels
-            // anything. The third clause catches the subtler one — a trigger naming a humor with no
-            // FeelsLike produces an emotion narration whose second clause is empty, which reads as
-            // the LLM being asked to invent what the character felt.
-            bool hasEmotionFn       = fns.Contains(ModusMentisFunction.Emotion);
-            var  triggers           = mm.EmotionTriggers;
-            if (hasEmotionFn && triggers.Length == 0)
-                violations.Add($"[R15] {mm.ModusMentisId}: has the Emotion function but declares no triggers");
-            if (!hasEmotionFn && triggers.Length > 0)
-                violations.Add($"[R15] {mm.ModusMentisId}: declares {triggers.Length} emotion trigger(s) "
-                               + "but lacks the Emotion function — nothing would ever read them");
-            foreach (var trigger in triggers)
-            {
-                if (!typeof(Outcome).IsAssignableFrom(trigger.OutcomeType))
-                    violations.Add($"[R15] {mm.ModusMentisId}: trigger type '{trigger.OutcomeType.Name}' is not an Outcome");
-                else if (string.IsNullOrWhiteSpace(trigger.Humor().FeelsLike))
-                    violations.Add($"[R15] {mm.ModusMentisId}: trigger on '{trigger.OutcomeType.Name}' produces "
-                                   + $"'{trigger.Humor().Name}', which declares no FeelsLike — the emotion "
-                                   + "narration would have nothing to say");
-            }
-
-            // R16 — a Speaking modus mentis requires Speech. This is the only thing that keeps a beast
-            // from holding one, and holding one is all Speak About checks: a beast that has taken the
-            // narration would otherwise light the option up and address a companion, and a beast
-            // companion would be handed replies in a conversation. Omitting the declaration fails
-            // nowhere else — the modus mentis still validates, still teaches, and simply reaches a
-            // wolf as well.
-            if (fns.Contains(ModusMentisFunction.Speaking)
-                && !mm.RequiredCapabilities.HasFlag(AnatomyCapability.Speech))
-                violations.Add($"[R16] {mm.ModusMentisId}: has the Speaking function but does not require "
-                               + "AnatomyCapability.Speech — a beast could learn it and Speak About would open for it");
-
-            // R17 — the Will function and the will target imply each other, as R15 makes the Emotion
-            // function and its triggers do; either half alone is silent.
-            if (mm.IsWill != (mm.Will != null))
-                violations.Add(mm.IsWill
-                    ? $"[R17] {mm.ModusMentisId}: has the Will function but declares no will target"
-                    : $"[R17] {mm.ModusMentisId}: declares a will target ({mm.Will}) but lacks the Will function");
-            if (mm.Will is { } declared && (declared.Count == 0 || declared.Count > WillTargets.Max))
-                violations.Add($"[R17] {mm.ModusMentisId}: declares {declared.Count} will targets — a will wants 1 to {WillTargets.Max} things");
-            // R18 — a will must be one its holder can satisfy, target by target. A target verb the body
-            // cannot perform (a beast willing to pick a lock it has no hands for) would never be met, and a
-            // will whose every target were so would refuse everywhere, saying so as though the place were
-            // at fault. Every target, not some: a second target a wolf cannot meet would still steer its
-            // attention toward the purchase it can never make.
-            if (mm.Will is { } will)
-                foreach (var target in will)
-                {
-                    var verbs = Scene.Verbs.VerbRegistry.Instance.GetAll().Where(target.Wants).ToList();
-                    if (verbs.Count == 0)
-                        violations.Add($"[R18] {mm.ModusMentisId}: no registered verb matches its will target ({target})");
-                    foreach (var anatomy in ModusMentisAnatomy.AllAnatomies.Where(a => ModusMentisAnatomy.IsLearnableBy(mm, a)))
-                    {
-                        var caps = AnatomyFactoryRegistry.GetFactory(anatomy).Capabilities;
-                        if (verbs.Count > 0 && !verbs.Any(v => (caps & v.EffectiveCapabilities) == v.EffectiveCapabilities))
-                            violations.Add($"[R18] {mm.ModusMentisId}: a {anatomy} can learn it but perform none of the verbs of its target ({target})");
-                    }
-                }
-
-            // R24 — buying and selling ask different things of the body (coin, goods), so one target
-            // cannot be planned for both.
-            if (mm.Will is { } trading)
-                foreach (var target in trading.Where(t => t.VerbTypes.Contains(typeof(Scene.Verbs.ProposeToBuyVerb))
-                                                       && t.VerbTypes.Contains(typeof(Scene.Verbs.ProposeToSellVerb))))
-                    violations.Add($"[R24] {mm.ModusMentisId}: \"{target.Purpose}\" wants to buy and to sell; declare two targets");
-
-            // R19 — a will names the places it belongs in, and only area kinds. --will-audit measures
-            // the will against them; a will with none would never be checked where it matters.
-            if (mm.IsWill && mm.WillPlaces.Count == 0)
-                violations.Add($"[R19] {mm.ModusMentisId}: a will declares no WillPlaces");
-            foreach (var place in mm.WillPlaces.Where(t => !typeof(Scene.Area).IsAssignableFrom(t)))
-                violations.Add($"[R19] {mm.ModusMentisId}: WillPlaces names {place.Name}, which is not an area kind");
-            if (!mm.IsWill && mm.WillPlaces.Count > 0)
-                violations.Add($"[R19] {mm.ModusMentisId}: declares WillPlaces but is not a will");
-
-            // R20 — the Craft function and the crafting declaration imply each other, and the declaration
-            // names real things: a station kind, a registered implement, one to five registered items.
-            // Every one of them fails silently otherwise — USE offered nowhere, a tool nobody can carry,
-            // a recipe the menu cannot instantiate.
-            bool craftFn = fns.Contains(ModusMentisFunction.Craft);
-            if (craftFn != mm is Crafting.CraftingModusMentis)
-                violations.Add($"[R20] {mm.ModusMentisId}: the Craft function and CraftingModusMentis must go together");
-            if (mm is Crafting.CraftingModusMentis craft)
-            {
-                if (Scene.CraftingStations.MaterialOf(craft.Station) == null)
-                    violations.Add($"[R20] {mm.ModusMentisId}: station {craft.Station.Name} carries no [CraftingStation]");
-                if (craft.ToolItemId.Length == 0)
-                    violations.Add($"[R20] {mm.ModusMentisId}: tool {craft.Tool.Name} is not a registered item");
-                if (craft.Recipes.Count is 0 or > Crafting.CraftingModusMentis.MaxRecipes)
-                    violations.Add($"[R20] {mm.ModusMentisId}: declares {craft.Recipes.Count} recipes — a trade makes 1 to {Crafting.CraftingModusMentis.MaxRecipes} things");
-                foreach (var r in craft.Recipes.Where(r => !ItemRegistry.Instance.All.Any(i => i.GetType() == r)))
-                    violations.Add($"[R20] {mm.ModusMentisId}: recipe {r.Name} is not a registered item");
-            }
-
-            // R5 — exactly 1 region XOR exactly 2 distinct organs, canonical ids only
-            var organs = mm.Organs;
-            if (organs.Length == 1)
-            {
-                if (!RegionIds.Contains(organs[0]))
-                    violations.Add($"[R5] {mm.ModusMentisId}: single anatomy entry '{organs[0]}' is not a body region"
-                                   + (OrganIds.Contains(organs[0]) ? " (it is an organ — a lone organ is not allowed)" : " (unknown id)"));
-            }
-            else if (organs.Length == 2)
-            {
-                if (organs[0] == organs[1])
-                    violations.Add($"[R5] {mm.ModusMentisId}: duplicate organ '{organs[0]}'");
-                foreach (var id in organs)
-                    if (!OrganIds.Contains(id))
-                        violations.Add($"[R5] {mm.ModusMentisId}: '{id}' is not an organ"
-                                       + (RegionIds.Contains(id) ? " (regions cannot be mixed with organs)" : " (unknown id)"));
-            }
-            else
-            {
-                violations.Add($"[R5] {mm.ModusMentisId}: has {organs.Length} anatomy entries (must be 1 region or 2 organs)");
-            }
-
-            // R7 — organ mediums of main skills must all be related organs of the MM
-            var mainOrganMediums = skills
-                .Where(s => s.RequiredModusMentisId == mm.ModusMentisId)
-                .SelectMany(s => s.Mediums)
-                .Where(m => m.Type == MediumType.OrganMedium && !string.IsNullOrEmpty(m.OrganId))
-                .Select(m => m.OrganId!)
-                .Distinct()
-                .ToList();
-            foreach (var organId in mainOrganMediums.Where(o => !organs.Contains(o)))
-                violations.Add($"[R7] {mm.ModusMentisId}: main skill uses organ medium '{organId}' not in its related organs [{string.Join(", ", organs)}]");
-        }
+        foreach (var mm in all) violations.AddRange(ViolationsOf(mm, skills));
 
         // R8 — a fighting skill has at most 2 organ mediums
         foreach (var skill in skills)

@@ -120,7 +120,7 @@ of four ladders.
 | Ladder | Conversations |
 |---|---|
 | Formality | an introduction; proposing a trade, buying or selling |
-| Ordinary | small talk; deepening a relationship; begging; gathering knowledge; gossip; a commission; a remedy; alms; a blessing; talk of soldiering or of far places; a song; asking to be led to a trader's premises |
+| Ordinary | small talk; deepening a relationship; begging; gathering knowledge; asking about history; gossip; a commission; a remedy; alms; a blessing; talk of soldiering or of far places; a song; asking to be led to a trader's premises |
 | Consequential | reconciling with an enemy; asking for work; inviting someone to travel together; asking for an introduction to someone else; provocation; waking a sleeper; talking out of a crime; and the weightier conversations of a calling: confession, petition, a bribe, asking to be taught |
 | Grave | asking a householder, who has found the character waiting in their house at night, to let them stay |
 
@@ -147,7 +147,7 @@ An introduction turns a Stranger into a Distant acquaintance, and most requests 
 
 **Rules**
 
-1. These need an introduction first: hired work, deepening a relationship, gathering knowledge, inviting someone to travel together, asking to be led to a trader's premises, and asking someone to introduce the character to a third person.
+1. These need an introduction first: hired work, deepening a relationship, gathering knowledge, asking about history, inviting someone to travel together, asking to be led to a trader's premises, and asking someone to introduce the character to a third person.
 2. Reason for the last: asking someone who does not know the character to vouch for them cannot work in that order.
 3. A third person can be asked to introduce the character to someone they stand in a fixed relation to: an apprentice to their master, a worker to whoever runs the holding they work on.
 4. That someone must be in the same place and must not yet know the character.
@@ -185,6 +185,34 @@ matter can be raised at all; affinity decides only how well it goes.
 1. The five conversations that need no introduction are by nature addressed to strangers.
 2. A blessing is not refused for lack of an introduction; a petition is how an unknown person reaches authority; a bribe goes to exactly the official who does not know the character; a remedy is not withheld from the sick for being unknown; alms go to whoever holds out the bowl.
 3. Each of these conversations teaches according to its branch, so what is learned depends on how the matter was put as much as on whether it succeeded.
+
+### Asking about history
+
+People hold opinions about events of the world's past: a historical modus mentis each (see
+[Chapter II §1](02-memory.md#modi-mentis-of-history)).
+
+**Rules**
+
+1. A person knows only events that a book of their region tells.
+2. A person takes an event only in a stance that a book of their region takes: praise, blame, grief or scorn. Where the books disagree, so may two neighbours.
+3. A person holds one opinion of an event, never two.
+4. How many opinions a person holds follows their walk of life (table below).
+5. The walk of life also decides which events are likelier: battles and wars for a soldier, faiths for the clergy, crowns and weddings for a noble. Beasts hold none.
+6. Asking is a **hidden act**: only a will that wants it can propose it (see [Chapter VI §6](06-narration.md#hidden-acts)).
+7. A modus mentis of history is such a will. It wants to ask about events related to its own.
+8. The act names the event. It does not say how the person takes it.
+9. An introduction is needed first.
+10. The conversation has 2 or 3 replies, and the Ordinary difficulty (§2).
+11. On success, the person gives their opinion as their last words. The character learns the historical modus mentis of that event and that stance.
+12. Success also teaches a second lesson, set by the manner of the last request: plain, gentle, judging, mourning, joking, needling or patient.
+13. On failure, affinity drops by 1 step and no opinion is given. The question can be asked again at once, if the person still agrees to talk.
+14. An opinion the character already holds cannot be asked for.
+
+| Walk of life | Opinions held |
+|---|---|
+| Clergy, nobility | 3 to 4 |
+| Burghers, soldiers | 2 to 3 |
+| Everyone else | 1 to 2 |
 
 ## 4. Trade
 
@@ -321,6 +349,8 @@ not held; the other two are not learned.
 | Emotion modus mentis | A modus mentis that reacts to the result of an act or conversation |
 | Enmity | Being counted an enemy; separate from affinity |
 | Experience per Level | Pineal-gland-derived value: the experience needed for each level; lower is better |
+| Hidden act | An act that only a will wanting that very act can propose ([Chapter VI §6](06-narration.md#hidden-acts)) |
+| Historical modus mentis | A modus mentis about one event of the world's past, taken in one stance: praise, blame, grief or scorn |
 | Introduction | The conversation that turns a Stranger into a Distant acquaintance |
 | Possible answer | One of the fixed answers a line of conversation allows; each reply offered voices one |
 | Premises | The place where a trader keeps their goods and will trade |

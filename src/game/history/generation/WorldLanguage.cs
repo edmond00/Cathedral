@@ -56,9 +56,17 @@ public sealed class WorldLanguage
     /// </summary>
     public WorldLanguage Fork(Random rng) => new(this, rng);
 
+    /// <summary>
+    /// Every name the language and its forks have given, and what it is the name of: how a word of a
+    /// told history is known for a name no model has ever read (<c>HistoricNameFaking</c>).
+    /// </summary>
+    public IReadOnlyDictionary<string, CoinedName> Coined => _coined;
+    private readonly Dictionary<string, CoinedName> _coined;
+
     private WorldLanguage(WorldLanguage parent, Random rng)
     {
         _parent = parent;
+        _coined = parent._coined;
         _rng = rng;
         _onsets = parent._onsets;
         _vowels = parent._vowels;
@@ -78,6 +86,7 @@ public sealed class WorldLanguage
     public WorldLanguage(Random rng)
     {
         _rng = rng;
+        _coined = new Dictionary<string, CoinedName>(StringComparer.Ordinal);
         _onsets = Pick(AllConsonants, rng.Next(7, 15));
         _vowels = Pick(AllVowels, rng.Next(3, 7));
         _codas = Pick(_onsets.Where(c => c.Length == 1 || rng.Next(3) == 0).ToArray(), rng.Next(2, 6));
@@ -119,7 +128,14 @@ public sealed class WorldLanguage
     /// things never share a name and a heavy language (all digraphs and diphthongs) stays sayable. A
     /// world that has run out of short names gets a longer one, never a number.
     /// </summary>
-    private string Unique(Func<string> make, int maxLength)
+    private string Unique(Func<string> make, int maxLength, CoinedName of = CoinedName.Thing)
+    {
+        string name = Fresh(make, maxLength);
+        _coined.TryAdd(name, of);
+        return name;
+    }
+
+    private string Fresh(Func<string> make, int maxLength)
     {
         for (int i = 0; i < 60; i++)
         {
@@ -133,7 +149,8 @@ public sealed class WorldLanguage
 
     /// <summary>A person's given name.</summary>
     public string PersonName(Sex sex)
-        => Unique(() => Root() + (sex == Sex.Female ? _femaleEnding : _maleEnding), maxLength: 11);
+        => Unique(() => Root() + (sex == Sex.Female ? _femaleEnding : _maleEnding), maxLength: 11,
+                  sex == Sex.Female ? CoinedName.Woman : CoinedName.Man);
 
     /// <summary>A place or a country: a root, often with one of this world's place endings.</summary>
     public string PlaceName()
@@ -154,6 +171,9 @@ public sealed class WorldLanguage
     /// <summary>A plain word of the language, for faiths and peoples.</summary>
     public string Word() => Unique(() => Root(), maxLength: 10);
 }
+
+/// <summary>What a coined name is the name of: a person, by sex, or anything else (a place, a realm, a god, a faith).</summary>
+public enum CoinedName { Man, Woman, Thing }
 
 /// <summary>
 /// Names for people of the empire: governors, inquisitors, captains. They come from Pyr and sound
@@ -182,6 +202,10 @@ public static class ImperialNames
         "Jaucourt", "Lastours", "Montcaud", "Nerval", "Orsanne", "Poissac", "Roquemaure", "Saintonge",
         "Tarvel", "Ussonne", "Vauclerc", "Ymbert",
     };
+
+    /// <summary>Every name of the pools, and what it is the name of.</summary>
+    internal static IEnumerable<(string Name, CoinedName Of)> All
+        => Male.Select(n => (n, CoinedName.Man)).Concat(Female.Select(n => (n, CoinedName.Woman))).Concat(Surnames.Select(n => (n, CoinedName.Thing)));
 
     public static string Person(Sex sex, Random rng)
     {

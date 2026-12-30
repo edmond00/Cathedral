@@ -34,7 +34,7 @@ namespace Cathedral.Game.Narrative;
 /// </summary>
 public static class WillAudit
 {
-    public const double MinShare = 0.36, MaxShare = 0.44;
+    public const double MinShare = 0.40, MaxShare = 0.50;
     public const double MinLearned = 0.28, MaxLearned = 0.42;
 
     /// <summary>
@@ -63,7 +63,9 @@ public static class WillAudit
 
     private static bool PlayGated(WillTarget will)
         => will.VerbTypes.All(v => RelationGated.Any(g => g.IsAssignableFrom(v)))
-           || will.OnTypes.Any(t => typeof(Cathedral.Game.Npc.Corpse.CorpsePointOfInterest).IsAssignableFrom(t));
+           || will.OnTypes.Any(t => typeof(Cathedral.Game.Npc.Corpse.CorpsePointOfInterest).IsAssignableFrom(t)
+                                 // Art shows a world's history, and an audit builds with no world published (--art-audit does).
+                                 || typeof(Cathedral.Game.Scene.ArtPiecePointOfInterest).IsAssignableFrom(t));
 
     /// <summary>
     /// Every target that wants to grab or gather must be met somewhere without anybody's leave. The sweep

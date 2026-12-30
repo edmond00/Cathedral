@@ -195,11 +195,12 @@ public partial class NarrativeController
     /// Whether an act that succeeded may be thought of again in the same visit. Going somewhere and
     /// letting the hours pass are never done for good, and a place could be left with no way on
     /// without them. Of the rest, these are afforded again only because what they settled has come
-    /// undone: somebody fought and still standing, an enemy made anew, a sleeper asleep again.
+    /// undone: somebody fought and still standing, an enemy made anew, a sleeper asleep again, a question
+    /// of history somebody would not answer.
     /// </summary>
     private static bool Recurs(Verb verb)
         => ActionPathPlanner.IsTransit(verb)
-           || verb is VoyageTowardVerb or AttackVerb or ReconcileVerb or WakeUpVerb;
+           || verb is VoyageTowardVerb or AttackVerb or ReconcileVerb or WakeUpVerb or AskOfHistoryVerb;
 
     /// <summary>
     /// The acts <paramref name="element"/> affords now that a thinking mind would think of, the best
@@ -234,7 +235,8 @@ public partial class NarrativeController
 
         // The wills first: what one of them wants here is taken off the list the thinkers share.
         var wanted = _willOffers[element] = WillClaims(acts, pov, about, memo);
-        acts.RemoveAll(a => wanted.Any(w => ReferenceEquals(w.Act, a)));
+        // A hidden act is a will's or nobody's: what no will claimed of them is not thought of at all.
+        acts.RemoveAll(a => a.Verb.OnlyByWill || wanted.Any(w => ReferenceEquals(w.Act, a)));
         if (acts.Count == 0) return offers;
 
         // A mind the body cannot carry thinks of nothing. Nor, here, does a mind whose thought on
@@ -367,7 +369,7 @@ public partial class NarrativeController
             // Another mind's offer, thought of by this one: a will's course and its hour stay that will's.
             if (offers.Concat(WillOffersOf(element)).FirstOrDefault(o => Named(o.Act)) is { } others)
                 return others with { Pair = others.Pair with { Mind = mind }, Way = null };
-            if (GoalsOf(at.Anchor).FirstOrDefault(a => Named(a) && !Mind.Proposals.WasProposed(a)) is { } afforded)
+            if (GoalsOf(at.Anchor).FirstOrDefault(a => Named(a) && !a.Verb.OnlyByWill && !Mind.Proposals.WasProposed(a)) is { } afforded)
                 return new ThinkOffer(afforded, new Pairing(mind, 0), null);
             DebugFlagAudit.Miss("--goal-only", wanted, $"what {NameOf(element)} affords");
         }

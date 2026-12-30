@@ -1,10 +1,23 @@
+using System;
+using System.Collections.Generic;
 using Cathedral.Game.Narrative.Memory;
+using Cathedral.Game.Scene;
+using Cathedral.Game.Scene.Verbs;
 
 namespace Cathedral.Game.Narrative.ModiMentis;
 
 // The lore of each medium of art (ArtPoiKinds): an eye for how a piece of it is made, what has
 // become of it, and how it was meant to be seen. Taught by contemplating a piece of the medium.
-// Observation only: a connoisseur notices, and leaves acting to other minds.
+// A connoisseur notices, leaves acting to other minds, and wants the next piece of the same medium:
+// each is a will to contemplate one it has not stood before this visit.
+
+/// <summary>What the lores of art share.</summary>
+internal static class ArtLore
+{
+    /// <summary>Where art is kept, as a place would be expected to keep it.</summary>
+    public static readonly IReadOnlyList<Type> Places = Narrative.Places.Of(
+        Narrative.Places.Settled, Narrative.Places.Stronghold, Narrative.Places.Sacred, Narrative.Places.Learning, Narrative.Places.Ruins);
+}
 
 /// <summary>Fresco Lore: Knows wall painting on wet plaster.</summary>
 public class FrescoLoreModusMentis : ModusMentis
@@ -14,7 +27,10 @@ public class FrescoLoreModusMentis : ModusMentis
     public override string MenuDescription =>
         "Knows wall painting on wet plaster: how a day's patch of fresh lime was painted before it dried, where the joins between days run, what was added later on dry plaster and has flaked away, and how a wall was meant to be read from the floor as a story.";
     public override string SkillMeans       => "the knowledge of painting on wet plaster";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
+    public override WillTargets? Will => WillTarget.To<ContemplateVerb>("stand before another fresco")
+        .On<FrescoPointOfInterest>().Where(e => e is ArtPiecePointOfInterest { Contemplated: false }, "not yet looked at");
+    public override IReadOnlyList<Type> WillPlaces => ArtLore.Places;
     public override string[] Organs        => new[] { "eyes", "anamnesis" };
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Abstraction;
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
@@ -36,7 +52,10 @@ public class PaintingLoreModusMentis : ModusMentis
     public override string MenuDescription =>
         "Knows pictures painted on panels and cloth: the varnish gone brown, the underdrawing showing through, the figure painted over another, the hand of a master beside the hand of a pupil, and what the patron paid to be shown doing.";
     public override string SkillMeans       => "the knowledge of painted pictures";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation };
+    public override WillTargets? Will => WillTarget.To<ContemplateVerb>("stand before another painting")
+        .On<PaintingPointOfInterest>().Where(e => e is ArtPiecePointOfInterest { Contemplated: false }, "not yet looked at");
+    public override IReadOnlyList<Type> WillPlaces => ArtLore.Places;
     public override string[] Organs        => new[] { "eyes", "heart" };
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Abstraction;
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
@@ -58,7 +77,10 @@ public class MarbleLoreModusMentis : ModusMentis
     public override string MenuDescription =>
         "Knows figures cut in marble: the grain of the stone and where it was quarried, the drill marks in the curls, the polish of skin against the roughness of cloth, the nose restored, the arm lost, the figure recut for a new owner.";
     public override string SkillMeans       => "the knowledge of marble sculpture";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation };
+    public override WillTargets? Will => WillTarget.To<ContemplateVerb>("stand before another marble")
+        .On<MarblePointOfInterest>().Where(e => e is ArtPiecePointOfInterest { Contemplated: false }, "not yet looked at");
+    public override IReadOnlyList<Type> WillPlaces => ArtLore.Places;
     public override string[] Organs        => new[] { "eyes", "hands" };
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Abstraction;
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
@@ -80,7 +102,10 @@ public class TapestryLoreModusMentis : ModusMentis
     public override string MenuDescription =>
         "Knows pictures woven in wool and silk: the weaver's slits and the threads that close them, the dyes that last and the ones that fade, the border that tells whose workshop wove it, and the scene meant to be read across a cold hall by torchlight.";
     public override string SkillMeans       => "the knowledge of woven pictures";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation };
+    public override WillTargets? Will => WillTarget.To<ContemplateVerb>("stand before another tapestry")
+        .On<TapestryPointOfInterest>().Where(e => e is ArtPiecePointOfInterest { Contemplated: false }, "not yet looked at");
+    public override IReadOnlyList<Type> WillPlaces => ArtLore.Places;
     public override string[] Organs        => new[] { "eyes", "hippocampus" };
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Abstraction;
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
@@ -102,7 +127,10 @@ public class PrintLoreModusMentis : ModusMentis
     public override string MenuDescription =>
         "Knows pictures pulled from cut blocks and plates: the block worn by many pulls, the copy of a copy, the colour laid on by hand afterward, the caption added for the market, and the cheap image sold to people who could not afford a painting.";
     public override string SkillMeans       => "the knowledge of printed pictures";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
+    public override WillTargets? Will => WillTarget.To<ContemplateVerb>("stand before another print")
+        .On<PrintPointOfInterest>().Where(e => e is ArtPiecePointOfInterest { Contemplated: false }, "not yet looked at");
+    public override IReadOnlyList<Type> WillPlaces => ArtLore.Places;
     public override string[] Organs        => new[] { "eyes", "cerebrum" };
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Abstraction;
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
@@ -124,7 +152,10 @@ public class InkLoreModusMentis : ModusMentis
     public override string MenuDescription =>
         "Knows drawings in ink: the pressure of the pen and the speed of the line, the wash laid with a brush, the first sketch under the finished one, and the hand that drew a whole scene in a few strokes because it had drawn it a hundred times.";
     public override string SkillMeans       => "the knowledge of ink drawing";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation };
+    public override WillTargets? Will => WillTarget.To<ContemplateVerb>("stand before another drawing")
+        .On<DrawingPointOfInterest>().Where(e => e is ArtPiecePointOfInterest { Contemplated: false }, "not yet looked at");
+    public override IReadOnlyList<Type> WillPlaces => ArtLore.Places;
     public override string[] Organs        => new[] { "eyes", "cerebellum" };
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Abstraction;
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
@@ -146,7 +177,10 @@ public class StainedGlassLoreModusMentis : ModusMentis
     public override string MenuDescription =>
         "Knows windows of coloured glass: the lead lines that hold the pieces, the paint fired onto the glass for faces and folds, the colours that change with the hour, and the light falling on the floor that was meant to be the real picture.";
     public override string SkillMeans       => "the knowledge of coloured windows";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation };
+    public override WillTargets? Will => WillTarget.To<ContemplateVerb>("stand before another stained window")
+        .On<WindowGlassPointOfInterest>().Where(e => e is ArtPiecePointOfInterest { Contemplated: false }, "not yet looked at");
+    public override IReadOnlyList<Type> WillPlaces => ArtLore.Places;
     public override string[] Organs        => new[] { "eyes", "pineal_gland" };
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Abstraction;
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
@@ -168,7 +202,10 @@ public class BronzeLoreModusMentis : ModusMentis
     public override string MenuDescription =>
         "Knows figures cast in bronze: the casting seams and plugged holes, the green the rain gives it, the gilding worn off where hands rub, the figure melted down and recast in a war and set up again with another name.";
     public override string SkillMeans       => "the knowledge of cast bronze";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
+    public override WillTargets? Will => WillTarget.To<ContemplateVerb>("stand before another bronze")
+        .On<BronzePointOfInterest>().Where(e => e is ArtPiecePointOfInterest { Contemplated: false }, "not yet looked at");
+    public override IReadOnlyList<Type> WillPlaces => ArtLore.Places;
     public override string[] Organs        => new[] { "eyes", "hands" };
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Abstraction;
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
@@ -190,7 +227,10 @@ public class StatuaryLoreModusMentis : ModusMentis
     public override string MenuDescription =>
         "Knows figures carved in common stone for the open air: the weathering of the face, the lichen on the shoulders, the head knocked off in a riot and put back, and whose statue a square chose to keep.";
     public override string SkillMeans       => "the knowledge of statues in the open air";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
+    public override WillTargets? Will => WillTarget.To<ContemplateVerb>("stand before another statue")
+        .On<StatuePointOfInterest>().Where(e => e is ArtPiecePointOfInterest { Contemplated: false }, "not yet looked at");
+    public override IReadOnlyList<Type> WillPlaces => ArtLore.Places;
     public override string[] Organs        => new[] { "eyes", "anamnesis" };
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Abstraction;
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
@@ -212,7 +252,10 @@ public class MosaicLoreModusMentis : ModusMentis
     public override string MenuDescription =>
         "Knows pictures set in small stones and glass: the size of the tesserae, the gold glass that catches lamplight, the patches set later in cheaper stone, and the picture meant to be seen whole only from one place in the room.";
     public override string SkillMeans       => "the knowledge of mosaic";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation };
+    public override WillTargets? Will => WillTarget.To<ContemplateVerb>("stand before another mosaic")
+        .On<MosaicPointOfInterest>().Where(e => e is ArtPiecePointOfInterest { Contemplated: false }, "not yet looked at");
+    public override IReadOnlyList<Type> WillPlaces => ArtLore.Places;
     public override string[] Organs        => new[] { "eyes", "cerebrum" };
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Abstraction;
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
@@ -234,7 +277,10 @@ public class ReliefLoreModusMentis : ModusMentis
     public override string MenuDescription =>
         "Knows pictures carved into walls and gates: the depth of the cut, the scene read along the wall from one end to the other, the faces hacked away by a later age, and the paint that once covered it and survives in the cracks.";
     public override string SkillMeans       => "the knowledge of carved reliefs";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
+    public override WillTargets? Will => WillTarget.To<ContemplateVerb>("stand before another relief")
+        .On<ReliefPointOfInterest>().Where(e => e is ArtPiecePointOfInterest { Contemplated: false }, "not yet looked at");
+    public override IReadOnlyList<Type> WillPlaces => ArtLore.Places;
     public override string[] Organs        => new[] { "eyes", "hippocampus" };
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Abstraction;
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;

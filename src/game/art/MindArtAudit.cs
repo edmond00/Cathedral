@@ -29,9 +29,9 @@ namespace Cathedral.Game.AreaArt;
 /// registered mind of the same name, or that has a drawing or a sigil of its own, which would never be
 /// drawn.</item>
 /// </list>
-/// <para>It also draws an iconography of every kind of subject under every stance, with a short name and
-/// a long one, and fails one that throws, is almost blank, has a cell of a fourth hue or differs drawn
-/// twice: those minds are made at run time and are in no registry.</para>
+/// <para>It also draws an iconography of every kind of subject, and an opinion of every kind in both
+/// settings of every stance, with a short name and a long one, and fails one that throws, is almost blank, has a cell of a fourth hue or differs drawn
+/// twice, or whose vignette has a fourth hue or is a nearly white sheet: those minds are made at run time and are in no registry.</para>
 /// <para>And notes the symbols no mind uses, how many minds each frame holds, and the slowest draws.</para>
 /// </summary>
 public static class MindArtAudit
@@ -187,23 +187,33 @@ public static class MindArtAudit
 
         sb.AppendLine($"pictures drawn: {results.Count(r => r.fault == null)} at {w}x{h}, twice each");
 
-        // The iconographies: one mind per subject of history, made at run time and so in no registry. Every
-        // kind of subject under every stance, each twice, once with a short name and once with one long
-        // enough to be broken over two lines and cut: a history piece writes the name on itself.
-        var icons = new List<(string id, string title, IconSubject kind, IconStance stance)>();
+        // The minds of history: one per subject, made at run time and so in no registry. An iconography of
+        // every kind of subject, and an opinion of every kind in each of the two settings of every stance,
+        // each once with a short name and once with one long enough to be broken over two lines and cut:
+        // they all write a name on themselves.
+        var icons = new List<(string what, Func<MindRecipe> make)>();
         foreach (var kind in Enum.GetValues<IconSubject>())
-            foreach (var stance in Enum.GetValues<IconStance>())
-                for (int i = 0; i < 2; i++)
-                    icons.Add(($"iconography:audit.{kind}.{stance}#{i}",
-                        i == 0 ? $"the {kind} of Vell" : $"the {kind} of Aldric Warrenby and Ethelwyn Marrowgate, Lords of the Seven Marches of the North",
-                        kind, stance));
+            for (int i = 0; i < 2; i++)
+            {
+                string title = i == 0 ? $"the {kind} of Vell" : $"the {kind} of Aldric Warrenby and Ethelwyn Marrowgate, Lords of the Seven Marches of the North";
+                string length = i == 0 ? "short" : "long";
+                int n = i;
+                icons.Add(($"iconography of a {kind} ({length} name)",
+                    () => IconographyArt.Recipe($"iconography:audit.{kind}#{n}", $"Iconography of {title}", kind, "", title)));
+                foreach (var stance in Enum.GetValues<OpinionStance>())
+                    for (int setting = 0; setting < 2; setting++)
+                    {
+                        int at = setting;
+                        icons.Add(($"opinion of a {kind} ({stance}, setting {at}, {length} name)",
+                            () => HistoricalArt.Recipe($"historical:audit.{kind}#{n}:{stance}", $"Threnody of {title}", kind, stance, "", at)));
+                    }
+            }
         var iconFaults = new string?[icons.Count];
         System.Threading.Tasks.Parallel.For(0, icons.Count, i =>
         {
-            var (id, title, kind, stance) = icons[i];
             try
             {
-                var recipe = IconographyArt.Recipe(id, $"Iconography of {title}", kind, stance);
+                var recipe = icons[i].make();
                 var a = Frames.Draw(recipe, recipe.Frame, w, h, out _);
                 var b = Frames.Draw(recipe, recipe.Frame, w, h, out _);
                 if (a.W != w || a.H != h) iconFaults[i] = $"drew {a.W}x{a.H}, not {w}x{h}";
@@ -213,12 +223,13 @@ public static class MindArtAudit
                     for (int k = 0; k < a.G.Length && iconFaults[i] == null; k++)
                         if ((AreaArtAudit.StrayHue(a.Fg[k]) ?? (a.Bg != null ? AreaArtAudit.StrayHue(a.Bg[k]) : null)) is { } stray)
                             iconFaults[i] = $"cell {k % a.W},{k / a.W} '{a.G[k]}' is {stray}";
+                iconFaults[i] ??= VignetteFault(a);
             }
             catch (Exception e) { iconFaults[i] = $"threw {e.GetType().Name}: {e.Message}"; }
         });
         for (int i = 0; i < icons.Count; i++)
-            if (iconFaults[i] != null) Fail($"iconography of a {icons[i].kind} ({icons[i].stance}, {(i % 2 == 0 ? "short" : "long")} name): {iconFaults[i]}");
-        sb.AppendLine($"iconographies drawn: {iconFaults.Count(f => f == null)} of {icons.Count} (every kind of subject under every stance, a short name and a long one), twice each");
+            if (iconFaults[i] != null) Fail($"{icons[i].what}: {iconFaults[i]}");
+        sb.AppendLine($"minds of history drawn: {iconFaults.Count(f => f == null)} of {icons.Count} (an iconography of every kind of subject, an opinion of every kind in both settings of every stance, a short name and a long one), twice each");
         sb.AppendLine("frames: " + string.Join(", ", results.GroupBy(r => r.frame).OrderByDescending(g => g.Count())
             .Select(g => $"{g.Key} {g.Count()}")));
         sb.AppendLine($"mean {results.Average(r => r.ms):0.0} ms; slowest:");
@@ -229,4 +240,29 @@ public static class MindArtAudit
         else sb.AppendLine("OK");
         return sb.ToString();
     }
+
+    /// <summary>
+    /// What is wrong with the small copy of <paramref name="full"/> the Memory tab shows, or null: a
+    /// fourth hue, which its own colours are worked out near enough to make, or a pale ground left pale
+    /// (<see cref="AreaPictures.Reduce"/> sets it down), which the screen shows as a white sheet.
+    /// </summary>
+    private static string? VignetteFault(Art full)
+    {
+        var a = AreaPictures.Reduce(full, 2 * MindPictures.VignetteCellsW, 2 * MindPictures.VignetteCellsH, stretch: true);
+        int pale = 0;
+        for (int k = 0; k < a.G.Length; k++)
+        {
+            if ((AreaArtAudit.StrayHue(a.Fg[k]) ?? AreaArtAudit.StrayHue(a.Bg[k])) is { } stray)
+                return $"its vignette's cell {k % a.W},{k / a.W} is {stray}";
+            uint c = a.Bg[k];
+            if (Math.Min(c >> 16 & 255, Math.Min(c >> 8 & 255, c & 255)) > PaleCell) pale++;
+        }
+        return pale > a.G.Length * PaleCells
+            ? $"its vignette is washed out: {pale} of {a.G.Length} cells are nearly white" : null;
+    }
+
+    /// <summary>The light (0-255) over which the dither shows a cell of cloth as white, and the share of a
+    /// vignette's cells that may be.</summary>
+    private const int PaleCell = 175;
+    private const float PaleCells = 0.25f;
 }

@@ -412,7 +412,8 @@ public sealed class CliDriver
           inspect [subject]         print the game state an outcome can change, by STABLE id:
                                     items / coins / where / party / wounds / skills / npcs / pois /
                                     routines / noetic / humors / trees / known / world-regions / world-variant /
-                                    world-history / world-realms / world-events, or all. What
+                                    world-history / world-realms / world-events / opinions (what each
+                                    person present holds of history), or all. What
                                     cli/outcome/ asserts on — the
                                     chip says the player was told, this says the world actually
                                     moved. `noetic` carries the phase budget and the acting body's
@@ -775,7 +776,7 @@ public sealed class CliDriver
             for (int x = 0; x < view.Width; x++)
             {
                 var cell = view[x, y];
-                row.Append(cell.Character == '\0' ? ' ' : cell.Character);
+                row.Append(cell.Character == '\0' ? ' ' : Cathedral.Terminal.MiddleDots.Printable(cell.Character));
                 if (cell.Character != ' ' && cell.Character != '\0')
                 {
                     // Greyed history renders at a low, near-neutral luminance.

@@ -294,6 +294,7 @@ observed at once, for free.
 10. The moral level of a thinking modus mentis, and whether it speaks, decide which acts it may think of (§6, §7).
 11. A broken thinking modus mentis thinks of nothing (§6).
 12. The thought names the act, and offers the means that may carry it out (below).
+13. A **hidden act** goes to no thinking modus mentis. Only a will that wants it can propose it (§6).
 
 ### Means
 
@@ -500,6 +501,15 @@ to by known ways (§1). Walking by known ways is not an act, so it is no step of
 13. The means for the act are ranked by fit, as for any thought (§5). A will with the Action function can be one of them, with no priority.
 14. A will asked as a means for an act of its own course never refuses it. It is eager, willing or reluctant by its fit.
 15. A will's other functions follow the ordinary rules. With Observation it observes whatever fits it; with Thinking it also thinks of acts it does not want.
+
+### Hidden acts
+
+1. A **hidden act** is one that only a will wanting that very act can propose.
+2. Without such a will, nothing shows that the act exists.
+3. A course never passes through a hidden act on its way to another want.
+4. A will that wants any act of a family (any conversation) does not have the hidden ones by it.
+5. Once proposed, a hidden act is carried out and rolled like any other.
+6. Asking someone about an event of history is a hidden act (see [Chapter VII §3](07-social.md#asking-about-history)).
 
 Example: a will to pick a lock has one want, the locked door off the yard. The character stands in the
 field and has never been to the yard. The course is to go to the yard, then to unlock the door: it
@@ -829,12 +839,11 @@ An **art piece** is a point of interest that shows one subject of the world's hi
 
 ### What a piece teaches
 
-1. Examining a piece teaches the **iconography** of its subject: a modus mentis named *Iconography of* the subject, with the functions Observation and Thinking, carried by the eyes and the anamnesis.
-2. An iconography carries the image it was learned from, and so the stance of the book behind it.
+1. Examining a piece teaches the **iconography** of its subject: a modus mentis named *Iconography of* the subject, with the functions Will, Observation and Thinking, carried by the eyes and the anamnesis.
+2. An iconography takes no side, whatever the stance of the piece. A stance on an event is learned only from people (see [Chapter VII §3](07-social.md#asking-about-history)).
 3. There is one iconography per subject. Examining a second piece of a subject whose iconography is already held awards experience to that modus mentis instead, whatever image the second piece shows.
-4. Contemplating a piece teaches the lore of its medium: one modus mentis for each of the 11 media, with the function Observation alone.
+4. Contemplating a piece teaches the lore of its medium: one modus mentis for each of the 11 media, with the functions Will and Observation. It wants to contemplate other pieces of its medium.
 5. Several pieces of one medium teach the same lore of that medium.
-6. Some people of a place hold the iconography of a subject their region knows: half of the clergy and of the nobility, a quarter of the townsfolk, a fifth of the soldiers, and one in 10 of everyone else. Beasts hold none.
 
 ## Terms
 
@@ -858,7 +867,8 @@ An **art piece** is a point of interest that shows one subject of the world's hi
 | Fit | How well a modus mentis suits a thing, an act or a reply; worked out from fixed properties, never by chance. |
 | Look at the whole place | The free description of an area, once per area and period of the day in a visit; it observes no thing. |
 | Location | A place on the world map, made of areas. |
-| Iconography | A modus mentis learned by examining an art piece: the image of one subject of history, as one book's stance takes it. |
+| Hidden act | An act that only a will wanting that very act can propose. |
+| Iconography | A modus mentis learned by examining an art piece: the image of one subject of history. It takes no side. |
 | Known area | An area a member of the party has stood in. Every other area is unknown. |
 | Known hour | A period of the day a member of the party has stood through in an area; the time can be passed to it there for free. |
 | Known thing | A thing a character observed on an earlier visit, or was told of, in a place still remembered; it has its name for that character only. |

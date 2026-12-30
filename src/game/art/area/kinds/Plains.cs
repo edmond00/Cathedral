@@ -55,7 +55,7 @@ public sealed class GreenArt : LandArt
         float tx = l.W * l.R.R(0.25f, 0.75f);
         PlainsAKit.Path(l, l.Vx, l.W * l.R.R(0.4f, 0.6f), 0.6f, 9);
         PlainsAKit.Lone(l, TreeKind.Broadleaf, tx, l.R.R(0.3f, 0.45f), 1.9f);
-        if (l.R.Chance(0.35f)) { l.Herd(Kit.Goat, 3, l.W * 0.2f, l.W * 0.8f, 0.5f, 0.75f, 0.55f, 0.1f); l.Notes.Add("goats"); }
+        if (l.R.Chance(0.35f)) { Livestock.Flock(l, LivestockKind.Goat, l.R.I(2, 5), l.W * 0.15f, l.W * 0.85f, 0.45f, 0.78f, grazing: 0.6f); l.Notes.Add("goats"); }
         l.Scatter("*•", 0.015f, 0.85f, 0, 0.9f, 0.4f, 1f, tag: "daisies");
         l.Near("ʷ\"ψ,", 0.35f, 0.7f, 0.5f);
     }
@@ -83,7 +83,7 @@ public sealed class CommonArt : LandArt
                 l.C.Stamp((int)(x + l.R.R(-2.6f, 2.6f) * s), (int)(l.YAt(d) - l.R.R(0.3f, 2.2f) * s), l.R.Pick('*', '•', '*', '✱'), 0.9f * l.Li.K + 0.1f, 1f, l.Li.Dark ? 0.4f : 0f);
         }
         l.Notes.Add("gorse in flower");
-        if (l.R.Chance(0.4f)) { l.Herd(Kit.Goat, 3, l.W * 0.2f, l.W * 0.8f, 0.35f, 0.65f, 0.6f, 0.1f); l.Notes.Add("goats grazing"); }
+        if (l.R.Chance(0.4f)) { Livestock.Flock(l, LivestockKind.Goat, l.R.I(2, 5), l.W * 0.15f, l.W * 0.85f, 0.35f, 0.68f, grazing: 0.8f); l.Notes.Add("goats grazing"); }
         l.Scatter("*•", 0.015f, 0.8f, 0, 0.9f, 0.3f, 1f, tag: "heather");
         l.Near("ʷψ\"*", 0.35f, 0.7f, 0.6f);
     }
@@ -129,7 +129,7 @@ public sealed class HillArt : LandArt
         float top = PlainsAKit.Dome(l, x, 0.12f, l.R.R(44, 56), l.R.R(28, 34), Ramps.Grass, 0.7f);
         PlainsAKit.Lone(l, TreeKind.Broadleaf, x + l.R.R(-3, 3) * l.K, 0.12f, 2.6f, at: top + 0.6f);
         l.Notes.Add("a tree on the crown");
-        l.Herd(Kit.Sheep, 4, l.W * 0.1f, l.W * 0.9f, 0.55f, 0.9f, 0.75f, 0.05f);
+        Livestock.Flock(l, LivestockKind.Sheep, l.R.I(3, 7), l.W * 0.08f, l.W * 0.92f, 0.45f, 0.88f, 0.9f, grazing: 0.7f);
         l.Near("ψʷ\"'", 0.35f, 0.7f, 0.6f);
         l.Scatter("*•", 0.01f, 0.8f, 0, 0.9f, 0.3f, 1f, tag: "harebells");
         l.Birds(2);

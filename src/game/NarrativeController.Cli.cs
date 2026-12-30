@@ -313,6 +313,11 @@ public partial class NarrativeController
                     && stubs.FirstOrDefault(s => OffersOf(element).Any(o => ReferenceEquals(o.Pair.Mind, s.Mind)
                            && o.Act.Verb.VerbId.Equals(pinned, StringComparison.OrdinalIgnoreCase))) is { } wanted)
                     return (wanted, null);
+                // The same for the marks of several wills: the one that wants the pinned act.
+                if (what == "will" && Config.Debug.GoalOnly is { Length: > 0 } act
+                    && stubs.FirstOrDefault(s => WillOffersOf(element).Any(o => ReferenceEquals(o.Pair.Mind, s.Mind)
+                           && o.Act.Verb.VerbId.Equals(act, StringComparison.OrdinalIgnoreCase))) is { } willing)
+                    return (willing, null);
                 return (stubs[0], null);
             }
             case "means":

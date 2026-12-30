@@ -419,7 +419,7 @@ public sealed class WaterMeadowArt : LandArt
         }, 0.9f);
         l.Scatter("*•", 0.05f, 0.95f, 0.95f, 0, 0.4f, 1f, tag: "kingcups");
         l.Near("ψΨ\"ʷ*", 0.35f, 0.7f, 0.5f);
-        Kit.Some(l, Kit.Cow, 2, 0.2f, 0.45f);
+        Livestock.Flock(l, LivestockKind.Cow, l.R.I(1, 4), l.W * 0.08f, l.W * 0.92f, 0.2f, 0.45f, grazing: 0.7f);
     }
 
     void Flood(Land l)
@@ -434,7 +434,7 @@ public sealed class WaterMeadowArt : LandArt
         WatersKit.Sheet(l, flood, 0.95f);
         l.Scatter("ψ\"", 0.12f, 0.7f, 0.4f, 0, 0.2f, 1f, flood, "grass through the water");
         l.Scatter("*•", 0.04f, 0.95f, 0.95f, 0, 0.4f, 1f, (x, y) => !flood(x, y), "kingcups");
-        Kit.Some(l, Kit.Cow, 3, 0.25f, 0.6f);
+        Livestock.Flock(l, LivestockKind.Cow, l.R.I(2, 5), l.W * 0.08f, l.W * 0.92f, 0.25f, 0.6f, grazing: 0.7f);
         l.Near("ψΨ\"ʷ", 0.3f, 0.65f, 0.45f);
     }
 }
@@ -871,7 +871,7 @@ public sealed class TroughArt : LandArt
         l.Heavens(l.R.R(0.34f, 0.4f), 0.3f);
         WatersKit.Skyline(l, 2f, true, true);
         l.Ground(GroundKind.Mud, null, null, 0.6f);
-        Kit.Some(l, Kit.Cow, 2, 0.3f, 0.6f, 0.4f);
+        Livestock.Flock(l, LivestockKind.Cow, l.R.I(1, 4), l.W * 0.1f, l.W * 0.9f, 0.3f, 0.62f, grazing: 0.3f);
         float x = l.W * l.R.R(0.4f, 0.6f), d = 0.82f, s = l.Scale(d), b = l.YAt(d);
         float hw = 20 * s, h = 3.6f * s, lip = 1.1f * s;
         byte stone = l.C.Mat("trough", Ramps.Rock, Edge.Contour, 10, bg: 1.2f);

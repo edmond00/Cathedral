@@ -73,7 +73,8 @@ public static class WhereRules
     public static EventWhere For(HistoricEvent e, WorldHistory h) => e switch
     {
         PlaceFoundedEvent p         => AtPlace(p.Place),
-        PlaceRuinedEvent p          => AtPlace(p.Place),
+        // Nobody lives in a ruin to tell of it: its fall is its country's news.
+        PlaceRuinedEvent p          => p.Place.Region >= 0 ? EventWhere.InRegion(p.Place.Region) : EventWhere.World,
         ResidenceEvent r            => r.Place != null ? AtPlace(r.Place) : EventWhere.InRegion(r.Region),
         BookWrittenEvent b          => b.Book.WrittenAt != null ? AtPlace(b.Book.WrittenAt) : OfFigure(b.Book.Author, h),
         ExpeditionArrivedEvent x    => x.Expedition.Region >= 0 ? EventWhere.InRegion(x.Expedition.Region) : EventWhere.World,
@@ -89,7 +90,8 @@ public static class WhereRules
         AccessionEvent a            => OfFactions(h, a.Office),
         ReligiousChangeEvent r      => OfFactions(h, r.Faction),
         OrganisationEvent o         => OfFactions(h, o.Organisation),
-        MarriageEvent m             => OfFigures(h, m.A, m.B),
+        // A union of two crowns is talked of everywhere: it ends a realm without a war.
+        MarriageEvent               => EventWhere.World,
         BirthEvent b                => OfFigures(h, b.Figure.Parents.Append(b.Figure).ToArray()),
         DeathEvent d                => OfDeath(d, h),
         FaithPresenceEvent f        => OfInvolved(f.Involved.Skip(1), h, EventWhere.World),

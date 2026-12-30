@@ -41,8 +41,9 @@ public static class GrantModiMentisMode
         var unknown  = new List<string>();
         var unslotted = new List<string>();
 
-        foreach (var (id, level) in spec)
+        foreach (var (name, level) in spec)
         {
+            var id = HistoryStaging.Resolve(name);
             // Already held: just raise it. Re-granting would duplicate the entry.
             var held = member.ModiMentis.FirstOrDefault(m => m.ModusMentisId == id);
             if (held != null)
@@ -52,11 +53,9 @@ public static class GrantModiMentisMode
                 continue;
             }
 
-            // An iconography is one mind per subject and image, built from its id and outside the
-            // registry: granted by id, and reported unknown when the world has no such subject.
-            var template = id.StartsWith(Narrative.ModiMentis.IconographyModusMentis.Prefix, StringComparison.Ordinal)
-                ? new Narrative.ModiMentis.IconographyModusMentis(id) is var icon && icon.Resolves(History.WorldSites.History!) ? icon : null
-                : all.FirstOrDefault(t => t.ModusMentisId == id);
+            // A mind of history is one per subject, built from its id and outside the registry:
+            // granted by id, and reported unknown when the world has no such subject.
+            var template = Narrative.ModiMentis.HistoryModusMentis.Known(id) ?? all.FirstOrDefault(t => t.ModusMentisId == id);
             if (template == null) { unknown.Add(id); continue; }
 
             var instance = template.Fresh();

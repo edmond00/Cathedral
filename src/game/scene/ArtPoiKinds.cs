@@ -160,6 +160,12 @@ public abstract class ArtPiecePointOfInterest : PointOfInterest, IHasOwnAspects,
     /// <summary>What is left of it in a ruin.</summary>
     public bool Weathered { get; }
 
+    /// <summary>
+    /// Whether it was contemplated this visit (<see cref="ArtContemplatedOutcome"/>): a lore of its
+    /// medium that has had its look goes on to the next piece.
+    /// </summary>
+    public bool Contemplated { get; internal set; }
+
     /// <summary>The piece in a sentence: "a bronze of the Death of Daethee", the subject's capitals kept.</summary>
     public string IndefinitePhrase
     {
@@ -176,9 +182,9 @@ public abstract class ArtPiecePointOfInterest : PointOfInterest, IHasOwnAspects,
     /// <summary>The world whose history it shows.</summary>
     public WorldHistory? World { get; internal set; }
 
-    /// <summary>What examining it teaches: the iconography of its subject, as this piece shows it.</summary>
+    /// <summary>What examining it teaches: the iconography of its subject, the same whatever side the piece takes.</summary>
     public Narrative.ModiMentis.IconographyModusMentis? Iconography
-        => World == null ? null : Narrative.ModiMentis.IconographyModusMentis.Of(World, Subject, Depiction);
+        => World == null ? null : Narrative.ModiMentis.IconographyModusMentis.Of(Subject);
 
     /// <summary>What contemplating it teaches: the lore of its medium.</summary>
     public ModusMentis MediumLore => Medium switch

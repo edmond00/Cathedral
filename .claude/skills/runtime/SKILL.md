@@ -86,6 +86,17 @@ drivers, and integrated GPUs slower than the CPU beside them all get the first q
 the second one wrong. So: enumerate devices with `llama-server --list-devices`, then time the
 candidates with `llama-bench -o json`.
 
+**The bench must run the offload the server runs, and the two tools do not share defaults.**
+`llama-server`'s `--fit` is on by default and sizes the offload to free VRAM; `llama-bench`'s `-ngl`
+defaults to every layer and its `--fit-target` to off. Benched bare, a 5 GB model on a 4 GB card was
+forced whole into VRAM, spilled into shared memory, and measured slower than the CPU, while the server
+on the same card was several times faster (a player's report: "detects my GPU but says my CPU is
+faster… setting it manually goes much much faster"). So the GPU bench passes `-fitt 1024`, the
+server's margin, or the player's own `-ngl` when they set one. The cached result is keyed
+`m<MethodVersion>:<size>:<mtime>`. Bump `LlamaProbe.MethodVersion` whenever the measurement changes
+in a way that makes old results wrong, so already-probed machines measure again. A player's explicit
+device choice outranks the probe either way.
+
 **The common case is free.** With no backend installed there is nothing to choose between, so it
 settles on CPU without loading the model or benchmarking anything. Only a machine that actually has
 a backend pays for the measurement, once.

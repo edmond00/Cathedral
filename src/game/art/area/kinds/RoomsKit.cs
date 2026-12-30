@@ -89,9 +89,11 @@ public static class RoomsKit
     /// <summary>The room seen straight down its length, its light at the far end (a hearth, a
     /// door, a window, added by the caller before <see cref="Settle"/>).</summary>
     public static Mark BackLit(Room r, WallKind wall, FloorKind floor, WallKind? sides = null, bool beams = true, bool vault = false,
-        float s = 0.38f, float vy = 0.42f, float gloom = 0.7f)
+        float s = 0.38f, float vy = 0.42f, float gloom = 0.7f, float wander = 0.06f, float deep = 0f)
     {
-        Eye(r, r.R.R(0.44f, 0.56f), r.R.R(vy - 0.03f, vy + 0.03f), s);
+        // Where the eye stands across the room and how far off the back wall is are the seed's: a
+        // kind that passes a wider wander or a depth is not seen from the same spot in every place.
+        Eye(r, r.R.R(0.5f - wander, 0.5f + wander), r.R.R(vy - 0.03f, vy + 0.03f), deep > 0 ? s * r.R.R(1 - deep, 1 + deep) : s);
         var m = Gloom(r, gloom);
         r.Shell(wall, floor, sides, beams, vault);
         return m;

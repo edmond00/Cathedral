@@ -23,6 +23,15 @@ When one changes, the other must follow, and `--history-audit` checks the object
 | `WorldProfile` | which seeds a world gets. `GenericWorldProfile` by imperial status; the lore profiles in `worlds/LoreWorldProfiles.cs` |
 | `LoreMoons` | which sky ordinals are lore worlds, their names and forced variants |
 
+**An event has two wordings.** `Describe` is the chronicle's: present tense, terse, and part of the
+history's hash, so rewording one makes every save on that world refuse to continue. `Telling.Of` is how a
+person says it: past tense, whole sentences, no date, no bracket; use it for anything spoken or given to
+the language model. It tells an event from its fields, and puts a sentence that is text (a
+`ChronicleEvent`, a `FaithPresenceEvent`…) in the past from a table of verbs. **A new sentence whose
+verb the table lacks fails `--history-audit`**: add the verb to `Telling.Verbs`, or to `Bases` for a
+plural's. The audit sees a sentence with no past verb at all, not one verb left in the present beside
+others, so read a new sentence's telling as well.
+
 ## Sow and sprout
 
 A seed (`HistorySeed`) is something that must happen, sown before anyone knows how: a realm will be
@@ -311,14 +320,36 @@ book reached has no art at all. It is cached per world and region.
   the factory placed, so the factory's own draws are unchanged and two pieces of a place never show
   the same subject. Farms and herds have none (`SceneFactory.PlacesArt`).
 - **Examining a piece teaches the iconography of its subject; contemplating it teaches the lore of
-  its medium.** The first is `IconographyModusMentis`, one mind per subject and image, filled at run
-  time and so outside the registry (`Fresh`, `HeldIn`: two images of one subject are one mind); the
-  second is one of the eleven `*LoreModusMentis` (`ArtLoreModiMentis.cs`). Some people of a place
-  carry an iconography of their region's history too (`NpcContentGenerator.GrantIconography`, on a
-  stream of its own), priests and nobles most often. The generic mind of images is **Iconology**.
+  its medium.** The first is `IconographyModusMentis`, one mind per subject, filled at run time and
+  so outside the registry. **It is neutral whatever the piece's stance**: the image slants, the mind
+  does not, and an opinion is learnt from people only (below). The second is one of the eleven
+  `*LoreModusMentis` (`ArtLoreModiMentis.cs`). The generic mind of images is **Iconology**.
+- **An event with no name must be given one** (`HistoricEvent.ArtTitle`): a chronicle entry that is a
+  sentence alone is recorded with `HistorySimulation.ChronicleKnownAs(name, …)`, since the name
+  stands after "of" in a mind's ("Providence of the Hard Cold of Yr"). `--art-audit` fails one without.
+
+## Opinions: what the people of a place hold of its history
+
+**The books decide both what is known in a region and what may be thought of it.** `Opinions.InRegion`
+is every way the region's books take each event they tell, one `HistoricOpinion` an event and stance
+(neutral is no opinion). Where `ArtKnowledge` gives an event the nearest book's stance, this gives
+them all, so two neighbours may disagree. For it to say anything **every kind of event must be told
+with every stance somewhere**: four partisan book kinds and a cartulary are written for that, and
+`BookWriter` reads an author's stance off who their enemies are. `--history-audit` counts opinions by
+kind and stance and how many have a related one beside them.
+
+**`NpcHistory`** gives each human of a place one to four of them (priests and nobles 3 to 4, burghers
+and soldiers 2 to 3, the rest 1 or 2), one an event, drawn from the region the party stands in and
+leaning by walk of life (a soldier's battles, a priest's faiths, a noble's crowns), on a generator of
+its own so that no other draw of the person moves. They are `HistoricalModusMentis` in the person's
+memory; the player learns them by asking (see "Hidden acts, and the minds of history" in
+`src/game/CLAUDE.md`). Of the opinions a region holds about half have a related one in the region, so
+a mind of history often has to be carried elsewhere before it finds anybody to ask.
 
 `--art-audit` builds sample worlds whole (terrain, history, the settled map), publishes them as the
 game does, builds their settled places and checks every piece: shown only where a book of its region
 tells it, in a medium that may show it, no subject twice in a place, the same art on a second build,
 an iconography that resolves from its id alone, and every lore subject an empire book tells with an
-image written by hand. With a path it writes the stats and examples as JSON.
+image written by hand. It also makes every opinion and iconography the sampled regions can teach and
+holds each to the rules of a mind, and draws people of every walk of life to check that they hold
+only what their region's books tell. With a path it writes the stats and examples as JSON.
