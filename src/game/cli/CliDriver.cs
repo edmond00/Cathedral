@@ -776,7 +776,7 @@ public sealed class CliDriver
             for (int x = 0; x < view.Width; x++)
             {
                 var cell = view[x, y];
-                row.Append(cell.Character == '\0' ? ' ' : cell.Character);
+                row.Append(cell.Character == '\0' ? ' ' : Cathedral.Terminal.MiddleDots.Printable(cell.Character));
                 if (cell.Character != ' ' && cell.Character != '\0')
                 {
                     // Greyed history renders at a low, near-neutral luminance.

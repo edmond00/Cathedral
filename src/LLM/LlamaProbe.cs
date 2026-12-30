@@ -136,7 +136,7 @@ public static class LlamaProbe
         if (!Enabled || Cathedral.Game.PlaygroundMode.IsActive) return false;
         if (Config.Debug.ForcedLlmDevice != null) return false;
 
-        var signature = LlamaRuntime.ModelSignature();
+        var signature = Signature();
         return signature != null && UserSettings.LlmProbeSignature != signature;
     }
 
@@ -163,7 +163,7 @@ public static class LlamaProbe
             return null;
         }
 
-        var signature = LlamaRuntime.ModelSignature();
+        var signature = Signature();
         if (signature == null) return null;   // no model; the server manager reports that properly
 
         if (UserSettings.LlmProbeSignature == signature) return null;
@@ -214,7 +214,7 @@ public static class LlamaProbe
         // ships none, so "no GPU backend installed" on a Snapdragon is the right answer and not a
         // missing file. Without this line the two are indistinguishable in the report.
         report.AppendLine($"Runtime:  {LlamaRuntime.LlamaDirectory} ({LlamaRuntime.ToolchainLabel})");
-        report.AppendLine($"Bench:    -p {BenchPromptTokens} -n {BenchGenTokens}");
+        report.AppendLine($"Bench:    -p {BenchPromptTokens} -n {BenchGenTokens} (GPU:{OffloadArguments(gpu: true)})");
         report.AppendLine($"Workload: {WorkloadPromptTokens} prompt + {WorkloadGenTokens} generated tokens per request");
         report.AppendLine($"Rule:     a GPU must be {RequiredGpuSpeedup.ToString("0.##", CultureInfo.InvariantCulture)}x faster than the CPU to be chosen");
         report.AppendLine();
@@ -470,8 +470,7 @@ public static class LlamaProbe
         var model = LlamaRuntime.ModelPath;
         if (bench == null || model == null) return default;
 
-        // -ngl 0 keeps the CPU measurement on the CPU even when a backend is loaded.
-        var layers = backend == null ? " -ngl 0" : "";
+        var layers = OffloadArguments(gpu: backend != null);
         var args = $"-m \"{model}\" -p {BenchPromptTokens} -n {BenchGenTokens} -r 1 -o json{layers}";
 
         var output = RunCaptured(bench, args, backend, BenchTimeoutMs);
@@ -501,6 +500,43 @@ public static class LlamaProbe
             return default;
         }
     }
+
+    /// <summary>
+    /// The offload a bench runs with, which must be the offload the server will run with or the
+    /// probe is measuring a configuration the game never uses.
+    /// <para><b>The two tools do not share defaults.</b> llama-server's <c>--fit</c> is on by default
+    /// and sizes the offload to the card's free memory with a 1 GiB margin; llama-bench's
+    /// <c>-ngl</c> defaults to every layer and its <c>--fit-target</c> to off. On a card smaller
+    /// than the model (a 5 GB model on a 4 GB card is ordinary) the bench therefore forced the whole
+    /// model into VRAM, the driver spilled it into shared system memory, and the GPU measured slower
+    /// than the CPU — while the server, partly offloaded, was several times faster. A player reported
+    /// exactly that: the probe picked the CPU, and choosing the GPU by hand was "much much faster".
+    /// <c>-fitt 1024</c> is the server's margin, so both now fit the same way.</para>
+    /// <para>A player's explicit layer count wins in both places, as it does on the server.</para>
+    /// </summary>
+    private static string OffloadArguments(bool gpu)
+    {
+        // -ngl 0 keeps the CPU measurement on the CPU even when a backend is loaded.
+        if (!gpu) return " -ngl 0";
+        if (UserSettings.LlmGpuLayers >= 0)
+            return $" -ngl {UserSettings.LlmGpuLayers.ToString(CultureInfo.InvariantCulture)}";
+        return $" -fitt {FitMarginMiB}";
+    }
+
+    /// <summary>llama-server's default <c>--fit-target</c>, in MiB.</summary>
+    private const int FitMarginMiB = 1024;
+
+    /// <summary>
+    /// Bumped whenever the measurement changes in a way that makes earlier results wrong, so a
+    /// machine that was probed the old way measures again on its next launch. Version 2: the GPU
+    /// bench fits the model to device memory (see <see cref="OffloadArguments"/>).
+    /// <para>A player's own Settings choice is unaffected: it outranks the probe either way.</para>
+    /// </summary>
+    private const int MethodVersion = 2;
+
+    /// <summary>What a probe result is cached against: the model file and the method that measured it.</summary>
+    private static string? Signature()
+        => LlamaRuntime.ModelSignature() is { } model ? $"m{MethodVersion}:{model}" : null;
 
     /// <summary>llama-bench writes numbers as JSON numbers in some versions and strings in others.</summary>
     private static double ReadNumber(JsonElement element) => element.ValueKind switch
