@@ -33,7 +33,11 @@ click continue
 advance 12 180
 wait mode Dialogue 60
 advance 20 180
+click mind 2
+advance 20 180
 click option 2
+advance 20 180
+click mind 0
 advance 20 180
 click option 0
 advance 20 180
@@ -54,21 +58,27 @@ click continue
 advance 12 180
 wait mode Dialogue 60
 advance 20 180
-expect-state dialogue-log lines=45 window=45 offset=3 max=3 end=yes last-shown=yes replies-shown=12/12
 
-# One reply more: the history outgrows the window (52 lines in 45 rows), and the view follows it to
-# the end, where the three new replies stand. Measured against the panel's height the end was 0,
-# the window stopped at line 45 and the replies (lines 49 to 51) could not be reached.
+# The twelve minds that may answer overflow the window (51 lines in 45 rows), and the view follows to
+# the end, where the last of them stand. Measured against the panel's height the end was 0, and the
+# lines under the 45th could not be reached.
+expect-state dialogue-log lines=51 window=45 offset=9 max=9 end=yes last-shown=yes replies-shown=12/12 voiced=0/12
+
+# Scrolled back (a wheel step is three lines), the last line and the last minds are out of sight;
+# scrolled down again, they are back.
+scroll up 3
+wait
+expect-state dialogue-log offset=0 max=9 end=no last-shown=no replies-shown=9/12
+scroll down 3
+wait
+expect-state dialogue-log offset=9 max=9 end=yes last-shown=yes replies-shown=12/12
+
+# One of them asked, its reply said: the eleven never asked leave the log, which is short enough
+# again to be shown whole, with the next three under it.
+click mind 7
+advance 20 180
+expect-state dialogue-log lines=51 window=45 offset=9 max=9 end=yes last-shown=yes replies-shown=12/12 voiced=1/12
 click option 7
 advance 20 180
-expect-state dialogue-log lines=52 window=45 offset=10 max=10 end=yes last-shown=yes replies-shown=3/3
-
-# Scrolled back (a wheel step is three lines), the last line and the replies are out of sight;
-# scrolled down again, they are back.
-scroll up 4
-wait
-expect-state dialogue-log offset=0 max=10 end=no last-shown=no replies-shown=0/3
-scroll down 4
-wait
-expect-state dialogue-log offset=10 max=10 end=yes last-shown=yes replies-shown=3/3
+expect-state dialogue-log lines=38 window=45 offset=0 max=0 end=yes last-shown=yes replies-shown=3/3 voiced=0/3
 quit

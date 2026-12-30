@@ -14,7 +14,7 @@ public class ScalingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Goes up by arm and shoulder rather than by claw: finds the handhold, tests it, and hauls the body after it. Reads a wall as a sequence of reaches, and knows which of them can be reversed.";
     public override string SkillMeans       => "the hauling climb of arm and shoulder";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Action };
     public override string[] Organs        => new[] { "arms", "legs" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
 

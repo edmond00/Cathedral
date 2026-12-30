@@ -13,7 +13,7 @@ public class GoldFeverModusMentis : ModusMentis
     public override string MenuDescription =>
         "Finds precious metal and cannot then leave it alone. Reads colour in the pan and in the seam better than anyone, and works past food, daylight and sense to follow it. A gift and an affliction in the same faculty.";
     public override string SkillMeans       => "the hunger that follows a colour in the rock";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<MineVerb>("dig metal out of the rock"),
         WillTarget.ToAny("get my hands on something precious", typeof(Cathedral.Game.Scene.Verbs.GrabVerb), typeof(Cathedral.Game.Scene.Verbs.StealVerb), typeof(Cathedral.Game.Scene.Verbs.GatherVerb)).YieldingKind(ItemKind.Gem),

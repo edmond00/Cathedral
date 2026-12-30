@@ -16,7 +16,9 @@ public class DucksAndDrakesModusMentis : ModusMentis
     public override string MenuDescription =>
         "Skips stones: picks the flat one, judges the water, and sends it bouncing low across the surface. Reads calm water, the flick of a wrist and the angle of a throw, and inclines toward the low, flat, spinning throw over the hard one.";
     public override string SkillMeans       => "skipping a flat stone low across water";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation, ModusMentisFunction.Action };
+    public override WillTargets? Will => WillTarget.To<Cathedral.Game.Scene.Verbs.PlayVerb>("skip a stone").Playing("skipping stones", typeof(Cathedral.Game.Scene.SkippingStonesPlay));
+    public override System.Collections.Generic.IReadOnlyList<System.Type> WillPlaces => Places.Of(Places.FreshWater, Places.Shore);
     public override string[] Organs        => new[] { "upper_limbs" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
 

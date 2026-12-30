@@ -92,12 +92,6 @@ public class DialogueTreeUI : TerminalPanelUI
         _buffer        = scrollBuffer;
     }
 
-    /// <summary>
-    /// A reply's text is cleared as the next is written: each is shown alone, under the picture of
-    /// the mind voicing it, and all of them together only once they are in the log to choose from.
-    /// </summary>
-    protected override bool OneSegmentAtATime => true;
-
     /// <summary>The overlay boxes stand over the whole window, the portraits included.</summary>
     protected override (int Top, int Height) BoxArea => (BandTop, _layout.STATUS_BAR_Y - BandTop);
 
@@ -116,15 +110,16 @@ public class DialogueTreeUI : TerminalPanelUI
     /// <summary>
     /// What a script reads of the log as last drawn: its lines, the window it is shown in, where it is
     /// scrolled to and how far it can go, whether its last line is in sight, and how many of the live
-    /// replies stand on a row a click reaches (<c>inspect dialogue-log</c>).
+    /// replies stand on a row a click reaches, and of how many the mind has spoken
+    /// (<c>inspect dialogue-log</c>).
     /// </summary>
-    public string CliLog(int replies)
+    public string CliLog(int replies, int voiced)
     {
         int lines = _buffer.TotalLines, window = _buffer.WindowRows, offset = _buffer.ScrollOffset, max = _buffer.MaxScroll;
         bool lastShown = lines == 0 || lines - 1 < offset + window;
         return $"dialogue-log lines={lines} window={window} offset={offset} max={max} "
              + $"end={(offset >= max ? "yes" : "no")} last-shown={(lastShown ? "yes" : "no")} "
-             + $"replies-shown={_optionRowToIndex.Values.Distinct().Count()}/{replies}";
+             + $"replies-shown={_optionRowToIndex.Values.Distinct().Count()}/{replies} voiced={voiced}/{replies}";
     }
 
     /// <summary>Returns the 0-based index of the option at the given cell row, or -1.</summary>
@@ -186,8 +181,8 @@ public class DialogueTreeUI : TerminalPanelUI
             (pcLit, npcLit) = (false, true);                        // they speak
         else if (state.ConversationEnded)
             (pcLit, npcLit) = (true, true);
-        else if (state.IsLoadingOptions)
-            (pcLit, npcLit) = (false, false);                       // the minds are thinking of replies
+        else if (state.IsLoadingReply)
+            (pcLit, npcLit) = (false, false);                       // the mind asked is about to write
         else
             (pcLit, npcLit) = (true, false);                        // the speaker chooses
         _inlineLine = npcLine;
@@ -248,13 +243,13 @@ public class DialogueTreeUI : TerminalPanelUI
             return;
         }
 
-        // Reply-generation preview box (streams the player replies being written). Shown for the whole
+        // A mind's box (the reply it was asked for, the emotion at the end). Shown for the whole
         // life of the preview session, so it precedes the plain generating branch below.
         if (preview.Active)
         {
             var region = RenderPreviewBox(preview, previewHovered);
             state.PreviewContinueRegion = region.Present ? (region.X, region.Y, region.Width) : default;
-            RenderWaitingStatus(generating ?? "Thinking of replies…");
+            RenderWaitingStatus(generating ?? "A mind speaks…");
             return;
         }
 
@@ -359,9 +354,7 @@ public class DialogueTreeUI : TerminalPanelUI
     {
         if (state.IsLoadingReaction)   return $"{Cathedral.Game.Npc.NpcLabelResolver.ShortLabelCapitalized(_npc)} reacts…";
         if (state.IsLoadingNpcReplica) return $"{Cathedral.Game.Npc.NpcLabelResolver.ShortLabelCapitalized(_npc)} is thinking…";
-        if (state.IsLoadingOptions)    return state.OptionsTotal > 0
-            ? $"Thinking of replies… ({state.OptionsLoaded}/{state.OptionsTotal})"
-            : "Thinking of replies…";
+        if (state.IsLoadingReply)      return "A mind speaks…";
         return null;
     }
 
@@ -465,8 +458,8 @@ public class DialogueTreeUI : TerminalPanelUI
     }
 
     /// <summary>
-    /// One wrapped line of a selectable reply, straight from the scroll buffer. Three visual
-    /// states, driven by the source block's <c>SelectedDialogueOptionIndex</c>: still choosing
+    /// One wrapped line of a selectable reply, straight from the scroll buffer: a button with the
+    /// mind's name until the mind has spoken, then its reply. The reply has three visual states, driven by the source block's <c>SelectedDialogueOptionIndex</c>: still choosing
     /// (clickable, hover-highlit, skill bracket coloured like narration action lines), the chosen
     /// reply after a pick (player colour), and its rejected siblings (greyed out).
     /// </summary>
@@ -492,6 +485,22 @@ public class DialogueTreeUI : TerminalPanelUI
         Vector4 bg        = hovered ? Config.NarrativeUI.ActionHoverBackgroundColor : Config.NarrativeUI.BackgroundColor;
         Vector4 textFg    = hovered ? Config.NarrativeUI.ActionHoverColor           : Config.NarrativeUI.ActionNormalColor;
         Vector4 bracketFg = hovered ? Config.NarrativeUI.ActionHoverColor           : Config.Colors.DarkYellowGrey;
+
+        // A mind not asked yet: its tag as a button, where the reply's own tag will stand, and beside
+        // it what pressing it does while it is hovered.
+        if (line.SourceBlock?.DialogueOptions?[idx].Text == null)
+        {
+            _terminal.Text(x, y, "> ", Config.NarrativeUI.NarrativeColor, Config.NarrativeUI.BackgroundColor);
+            _terminal.Text(x + 2, y, text[2..],
+                hovered ? Config.NarrativeUI.ContinueButtonHoverColor           : Config.NarrativeUI.MindButtonColor,
+                hovered ? Config.NarrativeUI.ContinueButtonHoverBackgroundColor : Config.NarrativeUI.MindButtonBackgroundColor);
+            string note = hovered ? " let it speak" : " …";
+            if (text.Length + note.Length <= maxW)
+                _terminal.Text(x + text.Length, y, note,
+                    hovered ? Config.NarrativeUI.ActionHoverColor : Config.NarrativeUI.DimmedContentColor,
+                    Config.NarrativeUI.BackgroundColor);
+            return;
+        }
 
         // First lines read "> [Skill ▪▪] “…”"; continuation lines are plain indented text.
         int close = text.StartsWith("> [") ? text.IndexOf(']') : -1;

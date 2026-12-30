@@ -79,15 +79,12 @@ public partial class NarrativeController
     public bool CliScenePending => ScenePending;
 
     /// <summary>
-    /// The mind that tells a scene: one of the played member's observing minds, drawn at random —
-    /// a general one when there is one, a will looking only toward what it wants. None that the
-    /// body can no longer carry.
+    /// The mind that tells a scene: one of the played member's observing minds, drawn at random.
+    /// None that the body can no longer carry.
     /// </summary>
     private ModusMentis? SceneMind()
     {
-        var usable = _active.GetObservationModiMentis().Where(m => !_active.IsModusMentisBroken(m)).ToList();
-        var general = usable.Where(m => !m.IsWill).ToList();
-        var pool = general.Count > 0 ? general : usable;
+        var pool = _active.GetObservationModiMentis().Where(m => !_active.IsModusMentisBroken(m)).ToList();
         return pool.Count == 0 ? null : pool[_sceneRandom.Next(pool.Count)];
     }
 

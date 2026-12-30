@@ -4,7 +4,7 @@ namespace Cathedral.Game.Scene;
 /// Implemented by scene elements that want to decide, per verb, which modus mentis a successful
 /// execution teaches. This is the <i>target override</i> half of the grant rule: a verb declares a
 /// sensible default (EXAMINE teaches scrutiny), and the thing being acted on may say better
-/// (examining a mushroom cluster teaches mycology; examining a statue teaches iconography).
+/// (examining a mushroom cluster teaches mycology; examining a statue teaches iconology).
 ///
 /// <para>Returning null means "no opinion" — the verb's own
 /// <see cref="Verbs.Verb.GrantedModusMentisId"/> stands. Ids are matched against

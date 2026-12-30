@@ -44,22 +44,22 @@ wait
 expect-state pointer-label Cynewulph Fairbourne · no noetic
 
 # --- the companion's eight points go the same way ---
-click observe way with birdsong
+click observe way
 advance 12 180
-click observe thing with birdsong
+click observe thing
 advance 12 180
-click observe thing with birdsong
+click observe thing
 advance 12 180
-click observe thing with birdsong
+click observe thing
 advance 12 180
-click observe thing with birdsong
+click observe thing
 advance 12 180
-click observe person with birdsong
+click observe person
 advance 12 180
-click observe person with birdsong
+click observe person
 advance 12 180
 expect-state where out_of_points=no
-click observe person with birdsong
+click observe person
 advance 12 180
 wait
 

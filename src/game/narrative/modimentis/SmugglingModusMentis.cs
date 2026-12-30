@@ -14,9 +14,9 @@ public class SmugglingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Moves goods past the tax-man and the gate: the false bottom, the double cask, the night landing on a quiet beach. Knows which guard drinks and which can be paid.";
     public override string SkillMeans       => "the moving of goods past toll and tax";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Thinking };
     public override string[] Organs        => new[] { "hands", "cerebrum" };
-    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
+    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Semantic;
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Handcraft;
     public override MoralLevel MoralLevel => MoralLevel.Low;
     public override bool ActsDiscretely => true;

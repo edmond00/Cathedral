@@ -12,7 +12,7 @@ public class IntrigueModusMentis : ModusMentis
     public override string MenuDescription =>
         "Plots: knows who hates whom, who owes whom, who would profit by whose fall. Plays factions against each other and never leaves a trace of its own hand.";
     public override string SkillMeans       => "the plotting among factions";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Thinking };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<Cathedral.Game.Scene.Verbs.GatherKnowledgeVerb>("learn who owes whom"),
         WillTarget.To<Cathedral.Game.Scene.Verbs.HearGossipVerb>("hear who hates whom"),

@@ -48,6 +48,7 @@ public abstract class SceneFactory
         PlaceBeastSign(scene);
         if (GrowsWild) PlaceWildGrowth(scene, locationId);
         if (PlacesPlay) PlayPlacement.Place(scene, locationId);
+        if (PlacesArt) ArtPlacement.Place(scene, locationId, ArtIsWeathered);
         if (PlacesStations) Shared.StationPlacement.Place(scene, locationId);
         AssignVerbs(scene);
         MergeDuplicateNamedPois(scene);
@@ -548,6 +549,16 @@ public abstract class SceneFactory
     /// (<see cref="PlayPlacement"/>). Off where paths are, for the same reason as wild growth.
     /// </summary>
     protected virtual bool PlacesPlay => LaysPaths;
+
+    /// <summary>
+    /// Whether this place has art: pieces showing what its region's books tell, laid over the finished
+    /// scene by <see cref="ArtPlacement"/>. Settled places of people say yes; the wild, the farms and the
+    /// herds say no.
+    /// </summary>
+    protected virtual bool PlacesArt => false;
+
+    /// <summary>Whether its art is what is left of it (a ruin's): weathered, broken, much of it lost.</summary>
+    protected virtual bool ArtIsWeathered => false;
 
     /// <summary>
     /// Whether <see cref="Build(int)"/> spreads the crafting stations and lays a trade's rack beside each

@@ -17,16 +17,8 @@ public readonly record struct PreviewSegment(string Text);
 /// </summary>
 public readonly record struct PreviewSnapshot(bool Active, string Title, IReadOnlyList<PreviewSegment> Segments, bool Complete,
                                               ScenePicture? Picture = null, bool Written = true, TextReveal? Reveal = null,
-                                              PreviewVoice? Voice = null, int At = -1)
+                                              PreviewVoice? Voice = null)
 {
-    /// <summary>
-    /// The text of the segment the box's title and picture belong to, alone: what a box that clears
-    /// its text at each new segment shows (the conversation's replies). Empty while a new segment's
-    /// picture appears with nothing written under it yet.
-    /// </summary>
-    public IReadOnlyList<PreviewSegment> Current
-        => At < 0 ? Segments : At < Segments.Count ? new[] { Segments[At] } : System.Array.Empty<PreviewSegment>();
-
     /// <summary>
     /// Whether CONTINUE may be offered: the text is written by the model and shown on screen
     /// (<see cref="Written"/>), and the picture over it has finished appearing.
@@ -127,10 +119,9 @@ public sealed class LlmPreviewSession
 
     /// <summary>
     /// Begins an accumulating preview part: several streamed segments are appended as separate lines
-    /// (each prefixed with <paramref name="linePrefix"/>, e.g. <c>" - "</c> for a dialogue reply list,
-    /// or <c>""</c> to just stack them). Start each segment with <see cref="PreviewPart.NextSegment"/>;
+    /// (each prefixed with <paramref name="linePrefix"/>, <c>""</c> to just stack them). Start each segment with <see cref="PreviewPart.NextSegment"/>;
     /// the part completes only when the whole batch is done (<see cref="PreviewPart.MarkComplete"/>).
-    /// Used for the two-sentence observation, the three-line speaking block, and the dialogue replies.
+    /// Used for the two-sentence observation and the three-line speaking block.
     /// </summary>
     public PreviewPart BeginAccumulatingPart(string title, string linePrefix = "", Func<string, string>? transform = null)
         => Begin(title, accumulate: true, linePrefix, transform, mind: null);
@@ -237,7 +228,7 @@ public sealed class LlmPreviewSession
 /// <summary>
 /// One preview part = one displayed unit gated by a single CONTINUE. A single part holds exactly one
 /// streamed segment (replaced on finalize); an accumulating part stacks several streamed segments as
-/// separate lines, each prefixed with <c>_linePrefix</c> (e.g. <c>" - "</c> for a dialogue reply list).
+/// separate lines, each prefixed with <c>_linePrefix</c>.
 /// </summary>
 public sealed class PreviewPart
 {
@@ -251,9 +242,8 @@ public sealed class PreviewPart
     private bool _complete;
 
     private readonly List<string> _finalizedSegments = new();
-    // The title and the picture each finalized segment was written under: a conversation's replies
-    // are each in the voice of their own mind, and the box shows the one being shown, not the one
-    // the model has reached.
+    // The title and the picture each finalized segment was written under: the box shows the
+    // one of the segment being shown, not the one the model has reached.
     private readonly List<(string Title, ScenePicture? Picture)> _finalizedLooks = new();
     // The voice each finalized segment is said in, a clause at a time (null: not said aloud); the
     // segment is written as it is said (TextReveal).
@@ -395,24 +385,15 @@ public sealed class PreviewPart
                 && texts[at].Length > _linePrefix.Length && VoiceAllows(at))
                 drawing.Hasten();
             var shown = new List<PreviewSegment>();
-            int current = -1;
             for (int i = 0; i < texts.Count; i++)
             {
                 int n = _reveal.ShownOf(i, texts[i]);
                 if (n <= 0) continue;
-                if (i == at) current = shown.Count;
                 shown.Add(new PreviewSegment(texts[i][..n]));
             }
-            // The look's own segment among those shown. While the next has nothing yet it is past the
-            // end, unless the same mind writes it under the same picture: the segment before then
-            // stays, so a box shown a segment at a time is not blank while the model starts the next.
-            if (current < 0)
-                current = fresh && shown.Count > 0 && texts.Count > 0
-                          && looks[texts.Count - 1].Picture is { } before && ReferenceEquals(before, look.Picture)
-                    ? shown.Count - 1 : shown.Count;
             var spoken = texts.Count == 0 ? null : VoiceOf(Math.Min(_reveal.Segment, texts.Count - 1));
             var voice = spoken == null ? null : new PreviewVoice(spoken.Pieces.ConvertAll(p => p.Line), spoken.Closed);
-            return new PreviewSnapshot(true, look.Title, shown, _complete, look.Picture, all, _reveal, voice, current);
+            return new PreviewSnapshot(true, look.Title, shown, _complete, look.Picture, all, _reveal, voice);
         }
     }
 
@@ -444,30 +425,11 @@ public sealed class PreviewPart
     public ILlmPreviewSink Sink => new PreviewSegmentSink(this);
 
     /// <summary>
-    /// Start a new streamed segment on an accumulating part, optionally switching the title (e.g. to the
-    /// next reply's modus mentis).
+    /// Start a new streamed segment on an accumulating part, optionally switching the title.
     /// </summary>
     public ILlmPreviewSink NextSegment(string? title = null)
     {
         lock (_lock) { if (title != null) _title = title; }
-        StartSegment();
-        return new PreviewSegmentSink(this);
-    }
-
-    /// <summary>
-    /// Start a new streamed segment written by <paramref name="mind"/>: the title and the picture turn
-    /// to it (the dialogue replies, each in the voice of its own mind). The same mind keeps its picture.
-    /// </summary>
-    public ILlmPreviewSink NextSegment(ModusMentis mind)
-    {
-        var art = MindPictures.For(mind);
-        lock (_lock)
-        {
-            _title = PreviewTitles.For(mind);
-            if (art != null && Picture?.Mind != mind.ModusMentisId)
-                Picture = new ScenePicture(art, mind.DisplayName) { Mind = mind.ModusMentisId };
-            Speaker = SpokenVoice.Of(mind);
-        }
         StartSegment();
         return new PreviewSegmentSink(this);
     }

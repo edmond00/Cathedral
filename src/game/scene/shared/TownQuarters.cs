@@ -56,8 +56,8 @@ public static class TownQuarters
             new Func<PointOfInterest>[]
             {
                 () => new ShrinePointOfInterest("Street Shrine", new() { "A shrine in a niche of the wall, a painted saint behind a grille, candle-ends below" }, I(() => new VotiveCandle()), new[] { "niched", "candle-lit" })
-                      { Senses = SensoryProfile.Fragrant, VerbModiMentis = T(("examine", "iconography"), ("smell", "incensing"), ("contemplate", "devotion")) },
-                () => new StatuePointOfInterest("Saint's Statue", new() { "A stone saint on a column at the street corner, worn smooth where people touch its foot" }, null, new[] { "worn", "touched" })
+                      { Senses = SensoryProfile.Fragrant, VerbModiMentis = T(("examine", "iconology"), ("smell", "incensing"), ("contemplate", "devotion")) },
+                () => new CrossPointOfInterest("Street Cross", new() { "A wooden cross at the street corner, worn smooth where people touch its foot" }, null, new[] { "worn", "touched" })
                       { Senses = SensoryProfile.Beautiful, VerbModiMentis = T(("examine", "hagiography"), ("contemplate", "piety")) },
             },
             new[] { (DwellingStyle.TownHouse, 1.5), (DwellingStyle.Plain, 1.5), (DwellingStyle.Cottage, 0.5) },

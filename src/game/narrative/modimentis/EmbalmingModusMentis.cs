@@ -12,7 +12,7 @@ public class EmbalmingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Prepares the dead to be kept: washes, drains, packs with salt and resin, wraps in linen. Works close to death without disgust, and knows how long each method will hold off the rot.";
     public override string SkillMeans       => "the preparing of the dead to be kept";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Thinking, ModusMentisFunction.Action };
     public override string[] Organs        => new[] { "hands", "nose" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Handcraft;

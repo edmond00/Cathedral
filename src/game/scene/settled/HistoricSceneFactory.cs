@@ -320,8 +320,8 @@ public sealed class HistoricSceneFactory : SettledSceneFactory
             case PlaceKind.Pyramid:
                 pool.Add(() => Make((n, c, t, d, m) => new WalkArea(n, c, t, d, m), "Avenue of Statues", "on the avenue of statues",
                     "A broad way between seated stone kings, each twice a man's height, their faces level with the sky", new[] { "broad", "watched", "sun-struck" },
-                    new StatuePointOfInterest("Seated Kings", new() { "Seated stone kings, hands on knees, eyes on the horizon" }, Items(() => new Sandstone()), new[] { "seated", "staring" })
-                    { Senses = SensoryProfile.Beautiful, VerbModiMentis = Teach(("examine", "iconography"), ("contemplate", "awe")) }));
+                    new MonolithPointOfInterest("Royal Plinths", new() { "Great stone plinths along the way, the kings that sat on them long fallen into the sand" }, Items(() => new Sandstone()), new[] { "massive", "empty" })
+                    { Senses = SensoryProfile.Beautiful, VerbModiMentis = Teach(("examine", "iconology"), ("contemplate", "awe")) }));
                 pool.Add(() => Make((n, c, t, d, m) => new RuinArea(n, c, t, d, m), "Workers' Village", "in the workers' village",
                     "The footings of the mud houses where the builders lived, potsherds and grindstones in the sand", new[] { "ruined", "humble", "sand-drifted" },
                     new RubblePointOfInterest("House Footings", new() { "Low walls of mudbrick, a hearth and a grindstone in each" }, Items(() => new Potsherd()), new[] { "low", "humble" })
@@ -413,7 +413,7 @@ public sealed class HistoricSceneFactory : SettledSceneFactory
             case PlaceKind.Pyramid:
                 yield return Make((n, c, t, d, m) => new WalkArea(n, c, t, d, m), "Causeway", "on the causeway",
                     "A long paved causeway between leaning stone figures, sand drifted over it", new[] { "long", "sun-struck", "silent" },
-                    new StatuePointOfInterest("Causeway Figures", new() { "Stone figures with animal heads lining the causeway, worn faceless" }, Items(() => new Potsherd()), new[] { "worn", "staring" })
+                    new MonolithPointOfInterest("Causeway Stelae", new() { "Stone stelae lining the causeway, their carving worn smooth" }, Items(() => new Potsherd()), new[] { "worn", "leaning" })
                     { Senses = SensoryProfile.Beautiful, VerbModiMentis = Teach(("examine", "archeology"), ("contemplate", "awe")) });
                 yield return Make((n, c, t, d, m) => new CourtyardArea(n, c, t, d, m), "Mortuary Court", "in the mortuary court",
                     "A walled court at the pyramid's foot, an altar for offerings at its centre", new[] { "walled", "baking", "solemn" },
@@ -719,7 +719,7 @@ public sealed class HistoricSceneFactory : SettledSceneFactory
             case EdificeRoom.GreatHall when lordly:
                 room.PointsOfInterest.Add(new ThronePointOfInterest("High Seat", new() { "A carved high seat on a dais at the end of the hall" }, null, new[] { "carved", "raised" })
                     { Senses = SensoryProfile.Beautiful, VerbModiMentis = Teach(("examine", "precedence"), ("contemplate", "statecraft")) });
-                room.PointsOfInterest.Add(new TapestryPointOfInterest("Hall Tapestries", new() { "Tapestries of old victories hanging the length of the hall" }, Items(() => new DyedCloth()), new[] { "faded", "rich" })
+                room.PointsOfInterest.Add(new BannerPointOfInterest("Hall Banners", new() { "The banners of the house hanging from the beams the length of the hall" }, Items(() => new DyedCloth()), new[] { "faded", "rich" })
                     { Senses = SensoryProfile.Beautiful, VerbModiMentis = Teach(("examine", "lineage_lore"), ("contemplate", "pageantry")) });
                 break;
             case EdificeRoom.GreatHall when holy:
@@ -741,7 +741,7 @@ public sealed class HistoricSceneFactory : SettledSceneFactory
                     { Senses = SensoryProfile.Odorous, VerbModiMentis = Teach(("examine", "poisoning"), ("smell", "apothecary_nose")) });
                 break;
             case EdificeRoom.Solar:
-                room.PointsOfInterest.Add(new TapestryPointOfInterest("Arras", new() { "A heavy hanging over the wall, a hand's breadth out from it, voices carrying from behind" }, null, new[] { "heavy", "muffling" })
+                room.PointsOfInterest.Add(new CurtainPointOfInterest("Arras", new() { "A heavy plain hanging over the wall, a hand's breadth out from it, voices carrying from behind" }, null, new[] { "heavy", "muffling" })
                     { Senses = SensoryProfile.Audible, VerbModiMentis = Teach(("listen", "eavesdropping"), ("examine", "intrigue")) });
                 break;
             case EdificeRoom.Chapel when holy || _kind == PlaceKind.Monastery:
@@ -749,8 +749,6 @@ public sealed class HistoricSceneFactory : SettledSceneFactory
                     { Senses = SensoryProfile.Fragrant, VerbModiMentis = Teach(("examine", "incensing"), ("smell", "incensing")) });
                 if (_kind == PlaceKind.ImperialTemple)
                 {
-                    room.PointsOfInterest.Add(new IconPointOfInterest("Icon Screen", new() { "A screen of painted icons, gold faces in rows" }, Items(() => new Icon()), new[] { "gilded", "staring" })
-                        { Senses = SensoryProfile.Beautiful, VerbModiMentis = Teach(("examine", "iconography"), ("contemplate", "hagiography")) });
                     room.PointsOfInterest.Add(new ReliquaryPointOfInterest("Reliquary", new() { "A gilded reliquary behind a grille, a saint's bone inside" }, Items(() => new Relic()), new[] { "gilded", "guarded" })
                         { Senses = SensoryProfile.Beautiful, VerbModiMentis = Teach(("examine", "relic_lore"), ("contemplate", "hagiography")) });
                 }

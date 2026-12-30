@@ -4080,11 +4080,8 @@ public class LocationTravelGameController : IDisposable
         {
             var snap = _dialogueAdapter?.Controller is { } dc && dc.CliPreviewSnapshot() is { Active: true } d ? d
                      : _narrativeController?.CliPreviewSnapshot() ?? Cathedral.Game.Narrative.Preview.PreviewSnapshot.Inactive;
-            // In a conversation, how often its box passed from one speaking mind to another: each
-            // time is marked by the transition's swish and pulse.
-            string switches = _dialogueAdapter?.Controller is { } conv ? $" mind-switches={conv.CliMindSwitches}" : "";
-            if (!snap.Active) return new List<string> { "picture box=none" + switches };
-            if (snap.Picture is not { } pic) return new List<string> { $"picture box=plain title=\"{snap.Title}\"" + switches };
+            if (!snap.Active) return new List<string> { "picture box=none" };
+            if (snap.Picture is not { } pic) return new List<string> { $"picture box=plain title=\"{snap.Title}\"" };
             int cw = Cathedral.Game.AreaArt.PictureCells.CellsW(pic.Art), ch = Cathedral.Game.AreaArt.PictureCells.CellsH(pic.Art);
             return new List<string>
             {
@@ -4092,7 +4089,7 @@ public class LocationTravelGameController : IDisposable
                 + (pic.IsMind ? $" mind={pic.Mind}" : "")
                 + $" size={pic.Art.W}x{pic.Art.H} cells={cw}x{ch} caption=\"{pic.Art.Caption}\" revealed={pic.Shown}/{pic.Total}"
                 + $" complete={(snap.Complete ? "yes" : "no")} written={(snap.Written ? "yes" : "no")} ready={(snap.Ready ? "yes" : "no")}"
-                + $" hastened={(pic.Hastened ? "yes" : "no")}" + switches
+                + $" hastened={(pic.Hastened ? "yes" : "no")}"
             };
         }
 
@@ -4206,6 +4203,15 @@ public class LocationTravelGameController : IDisposable
         if (subject == "world-realms") return CliHistoryLines("realms");
         if (subject == "world-events") return CliHistoryLines("all");
         if (subject == "world-preview") return CliPreviewLines();
+        // What the books of the region the avatar stands in let anybody hold of its history.
+        if (subject == "opinions")
+        {
+            if (_interface.History is not { } past) return new List<string> { "opinions (no world generated)" };
+            var told = Cathedral.Game.History.Opinions.InRegion(past, _interface.Regions?.RegionAt(_interface.GetAvatarVertex()) ?? -1);
+            return told.Select(o => Cathedral.Game.Narrative.ModiMentis.HistoricalModusMentis.Of(o))
+                       .Select(m => $"opinion {m.ModusMentisId} \"{m.DisplayName}\" of \"{m.Title}\"")
+                       .Prepend($"opinions count={told.Count} events={told.Select(o => o.Key).Distinct().Count()}").ToList();
+        }
 
         // The gathering phase's numbers — days, attempts, dice, chance, and once done the yield. The
         // menu draws them, but a chance or a count is unassertable as a position on a bar.
@@ -5735,6 +5741,22 @@ public class LocationTravelGameController : IDisposable
 
         if (Cathedral.Debug.WorldHistoryViewerManager.IsOpen && _interface.History != null)
             Cathedral.Debug.WorldHistoryViewerManager.ShowHistory(_interface.History);
+
+        // A mind of history is saved by its id alone, which names a subject of this world's history;
+        // now that the history is regenerated, every one must name something, or the save is refused
+        // as any other unknown content is (fail closed).
+        if (_interface.History is { } world)
+        {
+            var lost = new[] { protagonist }.Concat(protagonist.CompanionParty)
+                .SelectMany(m => m.ModiMentis.OfType<Cathedral.Game.Narrative.ModiMentis.HistoryModusMentis>())
+                .FirstOrDefault(m => !m.Resolves(world));
+            if (lost != null)
+            {
+                Console.Error.WriteLine($"Continue: the save holds the mind '{lost.ModusMentisId}', which names nothing in this world's history. Refusing.");
+                if (!_hasGameStarted) _core.WorldRenderEnabled = false;
+                return false;
+            }
+        }
 
         if (_isInNarrativeMode) ExitNarrativeMode();
 

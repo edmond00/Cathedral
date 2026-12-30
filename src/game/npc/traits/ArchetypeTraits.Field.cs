@@ -255,7 +255,7 @@ public sealed partial class PersonalityTraitRegistry
             {
                 TraitId     = "reaper_last_sheaf",
                 DisplayName = "Keeps the Last Sheaf",
-                ModiMentis  = new[] { "fables_and_tales", "iconography", "dreamlore" },
+                ModiMentis  = new[] { "fables_and_tales", "iconology", "dreamlore" },
                 Items       = new Func<Item>[] { () => new Straw() },
                 Appearance  = "a plaited figure of straw tucked carefully into the belt",
                 Persona     = "You keep the customs of the last sheaf exactly and you take them seriously. You get quietly furious when the young treat it as a joke.",

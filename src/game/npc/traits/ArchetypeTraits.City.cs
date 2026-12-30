@@ -339,7 +339,7 @@ public sealed partial class PersonalityTraitRegistry
             {
                 TraitId     = "potter_artist",
                 DisplayName = "Paints the Ware",
-                ModiMentis  = new[] { "aesthetic", "iconography", "illumination" },
+                ModiMentis  = new[] { "aesthetic", "iconology", "illumination" },
                 Items       = new Func<Item>[] { () => new GlazedBowl() },
                 Appearance  = "bowls painted with birds and vines among the plain ware",
                 Persona     = "You paint birds and vines on your best ware and you would rather do that than throw a hundred plain jugs. Your accounts suffer for it.",

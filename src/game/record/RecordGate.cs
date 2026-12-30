@@ -309,13 +309,13 @@ public sealed class RecordGate
 
         switch (what)
         {
-            case "observe" or "think" or "speak" or "means" or "act" or "tool" or "member":
+            case "observe" or "think" or "will" or "speak" or "means" or "act" or "tool" or "member":
             {
                 // A symbol of the location map, found as the script driver finds it and aimed at where
                 // it is drawn (panned into view first).
                 if (narration == null) return Fail("not in narration");
                 // A recording takes only what a player can do, and a player cannot name the mind.
-                if (arg.Contains(" with ", StringComparison.OrdinalIgnoreCase) && what is "observe" or "think" or "speak")
+                if (arg.Contains(" with ", StringComparison.OrdinalIgnoreCase) && what is "observe" or "think" or "will" or "speak")
                     return Fail("`with <mm-id>` is not a player's click: the mind is the one on the symbol");
                 string rest = arg, name = arg;
                 string? area = null, listener = null;
@@ -331,10 +331,11 @@ public sealed class RecordGate
             case "exit":
                 return narration?.CliExitCell() is { } xc ? At(xc, narration.CliExitLabel ?? "exit") : Fail("no way out on screen");
 
+            case "mind":
             case "option":
-                if (!int.TryParse(arg, out int oi)) return Fail("click option <n>");
+                if (!int.TryParse(arg, out int oi)) return Fail($"click {what} <n>");
                 return dialogue?.CliOptionCell(oi) is { } oc
-                    ? At(oc, dialogue.CliOptions().FirstOrDefault(o => o.Index == oi).Text ?? $"option {oi}")
+                    ? At(oc, dialogue.CliOptions().FirstOrDefault(o => o.Index == oi).Text ?? $"{what} {oi}")
                     : Fail($"no reply {oi} on screen");
 
             case "skill":

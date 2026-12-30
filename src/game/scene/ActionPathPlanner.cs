@@ -195,7 +195,7 @@ public static class ActionPathPlanner
     /// what it wants, and, for a proposal to sell, a trader who buys something the body carries.
     /// </summary>
     public static bool IsGoal(WillTargets will, VerbAction action, PartyMember actor)
-        => will.Matches(action)
+        => will.Matches(action, actor)
            && (action.Verb is not ProposeToSellVerb
                || action.Target is SceneNpc { Entity: NpcEntity npc } && TradeGate.BuysSomethingOf(npc, actor));
 
@@ -334,7 +334,7 @@ public static class ActionPathPlanner
                 if (goalSet.Contains(action.Verb) && IsGoal(will, action, actor)
                     && (!action.Verb.RequiresTool || Holds(action.Verb, s.Tool, action)))
                 {
-                    int index = will.IndexOf(action);
+                    int index = will.IndexOf(action, actor);
                     if (best == null || index < best.Value.Index) best = (index, s, action);
                     continue;
                 }
@@ -445,7 +445,7 @@ public static class ActionPathPlanner
         // A goal offered here is as near as a goal can be, whatever implement the plan means to fetch:
         // the implement is the click's to ask for (RequiredToolRule).
         if (actions.FirstOrDefault(a => IsGoal(will, a, actor)) is { } goal)
-            return new ActionPath(new[] { new PathStep(goal) }, -1, will.TargetOf(goal), goal.Verb.RequiresTool && !Holds(goal.Verb, goal));
+            return new ActionPath(new[] { new PathStep(goal) }, -1, will.TargetOf(goal, actor), goal.Verb.RequiresTool && !Holds(goal.Verb, goal));
 
         if (path.ToolStep == 0)
         {

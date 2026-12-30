@@ -16,11 +16,11 @@ public class PlayfulnessModusMentis : ModusMentis
     public override string MenuDescription =>
         "Plays: rolls down the bank, skips the stone, chases the hen, jumps in the puddle — whatever can be done for the fun of it. Inclines toward the game over the errand, and turns any idle corner into somewhere to play.";
     public override string SkillMeans       => "playing at it for the fun of it";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation };
     public override WillTargets? Will => WillTarget.To<PlayVerb>("play at something for the fun of it");
     public override System.Collections.Generic.IReadOnlyList<System.Type> WillPlaces => Places.Of(Places.Woodland, Places.Grassland, Places.FreshWater, Places.Shore, Places.Streets, Places.Stock, Places.Ice);
     public override string[] Organs        => new[] { "heart", "spleen" };
-    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
+    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
 
     public override string PersonaTone     => "a light, easily delighted manner that finds a game wherever it stands";
     public override string PersonaReminder  => "irrepressible player";

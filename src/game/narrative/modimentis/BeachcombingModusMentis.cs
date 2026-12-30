@@ -14,7 +14,7 @@ public class BeachcombingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Wants to pick over the tideline: to walk the wrack and the shingle, turn every heap of weed and stone, and take what the sea brought in — amber, driftwood, a good shell. Every tide lays the beach out fresh, and it means to be first along it.";
     public override string SkillMeans       => "picking over the tideline for what the sea brought in";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.ToAny("pick up what the tide brought in", typeof(Cathedral.Game.Scene.Verbs.GatherVerb), typeof(Cathedral.Game.Scene.Verbs.GrabVerb)).YieldingKind(ItemKind.Flotsam),
         WillTarget.ToAny("pick shells off the strand", typeof(Cathedral.Game.Scene.Verbs.GatherVerb), typeof(Cathedral.Game.Scene.Verbs.GrabVerb)).YieldingKind(ItemKind.Shellfish));

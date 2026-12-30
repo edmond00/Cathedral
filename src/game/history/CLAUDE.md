@@ -23,6 +23,15 @@ When one changes, the other must follow, and `--history-audit` checks the object
 | `WorldProfile` | which seeds a world gets. `GenericWorldProfile` by imperial status; the lore profiles in `worlds/LoreWorldProfiles.cs` |
 | `LoreMoons` | which sky ordinals are lore worlds, their names and forced variants |
 
+**An event has two wordings.** `Describe` is the chronicle's: present tense, terse, and part of the
+history's hash, so rewording one makes every save on that world refuse to continue. `Telling.Of` is how a
+person says it: past tense, whole sentences, no date, no bracket; use it for anything spoken or given to
+the language model. It tells an event from its fields, and puts a sentence that is text (a
+`ChronicleEvent`, a `FaithPresenceEvent`…) in the past from a table of verbs. **A new sentence whose
+verb the table lacks fails `--history-audit`**: add the verb to `Telling.Verbs`, or to `Bases` for a
+plural's. The audit sees a sentence with no past verb at all, not one verb left in the present beside
+others, so read a new sentence's telling as well.
+
 ## Sow and sprout
 
 A seed (`HistorySeed`) is something that must happen, sown before anyone knows how: a realm will be
@@ -276,3 +285,71 @@ regenerated on every New and Continue, so a stored answer would only be the same
 
 `--history-audit` checks all of it (see the `audits` skill): who may cite what, nothing cited or
 carried before it existed, the filter against itself, every generated kind produced somewhere.
+
+## Art: what a place shows of its history
+
+**A settled place's art shows what its region's books tell, and nothing else.** `ArtKnowledge.InRegion`
+is the history filter of the section above, asked at a region (`KnowledgeWhere.InRegion`): every event
+any book of the region tells, each with the **stance** of the nearest book that tells it (its
+provenance) and that book's distortion if any, then the people, houses, faiths, realms and places
+those events involve (the first named takes the event's stance, the rest are neutral). A region no
+book reached has no art at all. It is cached per world and region.
+
+- **A subject holds several images, by stance** (`Iconography`, a `Depiction(Stance, Scene)` list on
+  `HistoricEvent.Iconography` and `HistoricInfo.Iconography`). The lore's are written by hand in
+  `lore/14_iconography.md` and drafted into `EmpireLore.Iconography.cs` by
+  `tools/lore/draft_iconography.py` (`--check` says whether the file is current); a generated world's
+  are made from templates the first time they are asked for (`IconographyTemplates`, seeded from the
+  subject's key, so the same in every run): praise, blame, grief, scorn and two neutral, per
+  `SubjectKind`. `Iconography.Choose` takes the image of the knowing book's stance, else a neutral one.
+  A chronicle entry says what kind of subject it is with `DepictedAs`; everything else is read off its type.
+  One named by a sentence ("Josu reaches Belune") is given the title its art bears (`ArtTitle`, the
+  lore file's Titles table), since a piece is named "Fresco of <title>". The images use the game's
+  own words (eggmoon, ember, spirit): `--forbidden-words-audit` scans the minds' personas, not these.
+- **A subject's key is its place in its list** (`Iconography.KeyOf`: `e.e3` the empire's fourth event,
+  `w.f12` the world's thirteenth figure, `w.g2` a world-scope faith). That is what an iconography
+  mind's id holds, and it is why the lists must stay deterministic: the history is regenerated, never
+  saved, and a save holds only the id. `Continue` refuses a save whose iconography no longer resolves.
+- **The pieces** are `ArtPiecePointOfInterest`s (`src/game/scene/ArtPoiKinds.cs`), one type per
+  medium: fresco, painting, marble, tapestry, print, ink drawing and stained glass indoors; bronze,
+  stone, mosaic and bas-relief outdoors. A sculpture shows a person, a realm, a faith, a crowning, a
+  death, but not a battle, a war, a conquest, a calamity, a ruin or a place (`ArtMedia.Shows`); the
+  rest show anything. `ArtPlacement` lays none to two in each area of a settled place that suits art
+  (halls, chapels, galleries, libraries, taverns, squares, gates, a house's room now and then; any
+  area of a ruin, weathered and broken), on a generator seeded from the location and added to what
+  the factory placed, so the factory's own draws are unchanged and two pieces of a place never show
+  the same subject. Farms and herds have none (`SceneFactory.PlacesArt`).
+- **Examining a piece teaches the iconography of its subject; contemplating it teaches the lore of
+  its medium.** The first is `IconographyModusMentis`, one mind per subject, filled at run time and
+  so outside the registry. **It is neutral whatever the piece's stance**: the image slants, the mind
+  does not, and an opinion is learnt from people only (below). The second is one of the eleven
+  `*LoreModusMentis` (`ArtLoreModiMentis.cs`). The generic mind of images is **Iconology**.
+- **An event with no name must be given one** (`HistoricEvent.ArtTitle`): a chronicle entry that is a
+  sentence alone is recorded with `HistorySimulation.ChronicleKnownAs(name, …)`, since the name
+  stands after "of" in a mind's ("Providence of the Hard Cold of Yr"). `--art-audit` fails one without.
+
+## Opinions: what the people of a place hold of its history
+
+**The books decide both what is known in a region and what may be thought of it.** `Opinions.InRegion`
+is every way the region's books take each event they tell, one `HistoricOpinion` an event and stance
+(neutral is no opinion). Where `ArtKnowledge` gives an event the nearest book's stance, this gives
+them all, so two neighbours may disagree. For it to say anything **every kind of event must be told
+with every stance somewhere**: four partisan book kinds and a cartulary are written for that, and
+`BookWriter` reads an author's stance off who their enemies are. `--history-audit` counts opinions by
+kind and stance and how many have a related one beside them.
+
+**`NpcHistory`** gives each human of a place one to four of them (priests and nobles 3 to 4, burghers
+and soldiers 2 to 3, the rest 1 or 2), one an event, drawn from the region the party stands in and
+leaning by walk of life (a soldier's battles, a priest's faiths, a noble's crowns), on a generator of
+its own so that no other draw of the person moves. They are `HistoricalModusMentis` in the person's
+memory; the player learns them by asking (see "Hidden acts, and the minds of history" in
+`src/game/CLAUDE.md`). Of the opinions a region holds about half have a related one in the region, so
+a mind of history often has to be carried elsewhere before it finds anybody to ask.
+
+`--art-audit` builds sample worlds whole (terrain, history, the settled map), publishes them as the
+game does, builds their settled places and checks every piece: shown only where a book of its region
+tells it, in a medium that may show it, no subject twice in a place, the same art on a second build,
+an iconography that resolves from its id alone, and every lore subject an empire book tells with an
+image written by hand. It also makes every opinion and iconography the sampled regions can teach and
+holds each to the rules of a mind, and draws people of every walk of life to check that they hold
+only what their region's books tell. With a path it writes the stats and examples as JSON.

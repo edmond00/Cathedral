@@ -93,7 +93,7 @@ public static class TerrainSubfactory
         },
         moods: new[] { "squat", "dark", "watchful", "ancient", "shadowed" },
         isNatural: true
-    ) { Senses = SensoryProfile.Beautiful, VerbModiMentis = new Dictionary<string, string> { ["examine"] = "woodcraft", ["contemplate"] = "iconography" } };
+    ) { Senses = SensoryProfile.Beautiful, VerbModiMentis = new Dictionary<string, string> { ["examine"] = "woodcraft", ["contemplate"] = "iconology" } };
 
     public static PointOfInterest BuildHawthornTree() => new TreePointOfInterest(
         displayName: "Hawthorn Tree",
@@ -302,7 +302,7 @@ public static class TerrainSubfactory
         },
         moods: new[] { "balanced", "weathered", "lonely", "deliberate" },
         isNatural: true
-    ) { Senses = SensoryProfile.Beautiful, VerbModiMentis = new Dictionary<string, string> { ["examine"] = "archeology", ["contemplate"] = "iconography" } };
+    ) { Senses = SensoryProfile.Beautiful, VerbModiMentis = new Dictionary<string, string> { ["examine"] = "archeology", ["contemplate"] = "iconology" } };
 
     // ── Water ────────────────────────────────────────────────────────────────
 

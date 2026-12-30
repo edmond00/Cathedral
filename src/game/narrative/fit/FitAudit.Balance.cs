@@ -184,7 +184,7 @@ public static partial class FitAudit
         // Who is never paired with anything. A mind held by one body in forty is seldom seen at all,
         // so this is read over every office together and noted, not failed.
         var seen = sample.Decisions.Select(d => d.Mind).ToHashSet();
-        var unseen = minds.Where(m => !seen.Contains(m.ModusMentisId) && !m.IsWill).Select(m => m.ModusMentisId).ToList();
+        var unseen = minds.Where(m => !seen.Contains(m.ModusMentisId)).Select(m => m.ModusMentisId).ToList();
         if (unseen.Count > 0)
             notes.Add($"{unseen.Count} general mind(s) were paired with nothing in the sample (seldom held, or seldom best): "
                     + string.Join(", ", unseen.Take(12)) + (unseen.Count > 12 ? ", ..." : ""));

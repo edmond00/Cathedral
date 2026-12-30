@@ -14,7 +14,7 @@ public class LiturgyModusMentis : ModusMentis
     public override string MenuDescription =>
         "Knows the order of worship by heart: which prayer follows which, the responses, the feasts and their colours, what is said at a birth and what at a burial. Notices at once when a rite is done wrong.";
     public override string SkillMeans       => "the knowledge of the order of worship";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Thinking };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<Cathedral.Game.Scene.Verbs.SingAlongVerb>("sing the office"),
         WillTarget.To<Cathedral.Game.Scene.Verbs.AskBlessingVerb>("ask the blessing"),

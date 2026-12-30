@@ -47,9 +47,23 @@ public static class ForbiddenWordsAudit
                           $"{entries.Select(e => e.Replacement).Distinct().Count()} distinct replacements\n");
 
         var placeholders = NameFaking.MaleNames.Concat(NameFaking.FemaleNames)
+                                     .Concat(HistoricNameFaking.Men).Concat(HistoricNameFaking.Women).Concat(HistoricNameFaking.Places)
                                      .ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var e in entries.Where(e => placeholders.Contains(e.Form)))
             failures.Add($"'{e.Form}' is a NameFaking placeholder");
+
+        // A stand-in the game can write for itself would be taken out of a text for a name of history.
+        foreach (var clash in HistoricNameFaking.Men.Concat(HistoricNameFaking.Women).Concat(HistoricNameFaking.Places)
+                     .GroupBy(n => n, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1
+                         || NameFaking.MaleNames.Contains(g.Key) || NameFaking.FemaleNames.Contains(g.Key)))
+            failures.Add($"the historic stand-in '{clash.Key}' is given twice");
+        var gameNames = Cathedral.Game.Npc.Naming.FirstNameData.Male.Concat(Cathedral.Game.Npc.Naming.FirstNameData.Female)
+            .Concat(from head in Cathedral.Game.Npc.Naming.LastNameData.CompoundHeads
+                    from tail in Cathedral.Game.Npc.Naming.LastNameData.CompoundTails select head + tail)
+            .Concat(Cathedral.Game.History.Generation.ImperialNames.All.Select(n => n.Name))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var name in HistoricNameFaking.Men.Concat(HistoricNameFaking.Women).Concat(HistoricNameFaking.Places).Where(gameNames.Contains))
+            failures.Add($"the historic stand-in '{name}' is a name the game gives");
 
         foreach (var e in entries.Where(e => e.Replacement != e.Form))   // a kept phrase is its own form
         {

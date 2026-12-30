@@ -15,7 +15,7 @@ public class TreasureHuntingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Follows old tales, rumours, and signs toward hidden riches. Inclines reasoning toward the buried and the forgotten, reading a story for where wealth might still lie.";
     public override string SkillMeans       => "the hunting of hidden treasure and lost riches";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Emotion };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Thinking, ModusMentisFunction.Emotion };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<DigVerb>("dig for what lies buried").On<Cathedral.Game.Scene.GravePointOfInterest>(),
         WillTarget.ToAny("pick up something of worth", typeof(Cathedral.Game.Scene.Verbs.GrabVerb), typeof(Cathedral.Game.Scene.Verbs.StealVerb)).YieldingKind(ItemKind.Valuable),

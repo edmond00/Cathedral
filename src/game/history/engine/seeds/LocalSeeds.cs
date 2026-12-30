@@ -465,14 +465,14 @@ public sealed class CatastrophePulseSeed : PulseSeed
 {
     public CatastrophePulseSeed(int due) : base(due) { }
 
-    private static readonly (string Title, string Text, DeathCause Cause)[] Kinds =
+    private static readonly (string Title, string Name, string Text, DeathCause Cause)[] Kinds =
     {
-        ("A plague", "A plague sweeps through {0}.", DeathCause.Plague),
-        ("A famine", "The harvests fail in {0}, and famine follows.", DeathCause.Illness),
-        ("A great flood", "The rivers of {0} break their banks.", DeathCause.Accident),
-        ("An earthquake", "The ground shakes in {0}, and towns fall.", DeathCause.Accident),
-        ("A great fire", "Fire takes the chief town of {0}.", DeathCause.Fire),
-        ("A hard cold", "The cold lasts twice its time in {0}.", DeathCause.Illness),
+        ("A plague", "the Plague of {0}", "A plague sweeps through {0}.", DeathCause.Plague),
+        ("A famine", "the Famine of {0}", "The harvests fail in {0}, and famine follows.", DeathCause.Illness),
+        ("A great flood", "the Flood of {0}", "The rivers of {0} break their banks.", DeathCause.Accident),
+        ("An earthquake", "the Earthquake of {0}", "The ground shakes in {0}, and towns fall.", DeathCause.Accident),
+        ("A great fire", "the Fire of {0}", "Fire takes the chief town of {0}.", DeathCause.Fire),
+        ("A hard cold", "the Hard Cold of {0}", "The cold lasts twice its time in {0}.", DeathCause.Illness),
     };
 
     protected override void Act(HistorySimulation sim)
@@ -480,9 +480,9 @@ public sealed class CatastrophePulseSeed : PulseSeed
         var realms = sim.History.LivingRealms.ToList();
         if (realms.Count == 0) return;
         var realm = sim.Pick(realms);
-        var (title, text, cause) = Kinds[sim.Rng.Next(Kinds.Length)];
+        var (title, name, text, cause) = Kinds[sim.Rng.Next(Kinds.Length)];
         // No title: the sentence says it all, and "A plague. A plague sweeps..." reads as a stammer.
-        sim.Chronicle("", string.Format(text, realm.Name), realm);
+        sim.ChronicleKnownAs(string.Format(name, Iconography.AfterOf(realm.Name)), "", string.Format(text, realm.Name), realm);
         if (realm.Ruler is { Scope: HistoryScope.World } ruler && sim.Chance(0.25)) sim.Kill(ruler, cause);
         var places = sim.History.Places.Where(p => realm.Regions.Contains(p.Region) && !p.Ruined.IsKnown).ToList();
         if (places.Count > 0 && sim.Chance(0.2)) sim.Ruin(sim.Pick(places), title.ToLowerInvariant());

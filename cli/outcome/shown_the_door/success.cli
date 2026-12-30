@@ -60,7 +60,11 @@ wait mode Dialogue 60
 expect-state dialogue "last=found_waiting"
 strategy fail-dice
 advance 20 180
+click mind 0
+advance 20 180
 click option 0
+advance 20 180
+click mind 0
 advance 20 180
 click option 0
 advance 20 180

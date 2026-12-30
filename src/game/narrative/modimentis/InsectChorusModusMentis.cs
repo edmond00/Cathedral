@@ -12,7 +12,7 @@ public class InsectChorusModusMentis : ModusMentis
     public override string MenuDescription =>
         "Attends to the smallest voices: crickets, bees, the hum over standing water. Their presence, their pitch and above all their sudden stopping report on temperature, season and whatever has just walked into the field.";
     public override string SkillMeans       => "the hearing of crickets, bees and the small chorus";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
     public override string[] Organs        => new[] { "ears", "nose" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
 

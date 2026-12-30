@@ -14,7 +14,9 @@ public class TumblingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Rolls: lies down at the top of a bank, or dives into a heap of hay, and goes over and over to the bottom. Tucks the head, keeps the limbs in, and lands laughing rather than hurt.";
     public override string SkillMeans       => "rolling over and over down a slope with the head tucked";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Action };
+    public override WillTargets? Will => WillTarget.To<Cathedral.Game.Scene.Verbs.PlayVerb>("roll down a bank").Playing("a tumble", typeof(Cathedral.Game.Scene.TumblePlay));
+    public override System.Collections.Generic.IReadOnlyList<System.Type> WillPlaces => Places.Of(Places.Grassland, Places.Stock, Places.Heights);
     public override string[] Organs        => new[] { "trunk" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
 

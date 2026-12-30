@@ -15,7 +15,7 @@ public class BargainingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Holds two figures in mind at once, the price asked and the price that would actually be accepted, and works the gap between them. Seeks out whoever has something to sell and opens the haggling, feigning indifference so that a deal is pulled loose rather than offered.";
     public override string SkillMeans       => "skilled haggling and the striking of good bargains";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Speaking, ModusMentisFunction.Emotion };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Thinking, ModusMentisFunction.Speaking };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<ProposeToBuyVerb>("buy at a bargain"),
         WillTarget.To<ProposeToSellVerb>("sell at a bargain"),
@@ -32,11 +32,6 @@ public class BargainingModusMentis : ModusMentis
     public override string PersonaReminder2 => "someone who always hears the lower price beneath the asking one";
     public override string StyleInstruction =>
         "Shrewd and patient - weigh whatever is in front of you for the price beneath the price.";
-
-    public override EmotionTrigger[] EmotionTriggers => new EmotionTrigger[]
-    {
-        new(typeof(OpenTradeMenuOutcome), () => new LaetitiaHumor()),
-    };
 
     public override string PersonaPrompt => @"You are the inner voice of BARGAINING, the steady haggler who measures every offer against what the seller would actually accept.
 

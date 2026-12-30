@@ -12,7 +12,7 @@ public class ToothDrawingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Judges which tooth is the culprit and takes it out with the fewest turns: the grip, the rock, the lift, and the packing of the socket after. Steady through another's pain.";
     public override string SkillMeans       => "the drawing and tending of teeth";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Action };
     public override string[] Organs        => new[] { "teeths", "hands" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
 

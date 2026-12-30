@@ -49,6 +49,16 @@ public static class MindPictures
     public static Art? For(ModusMentis mind)
     {
         var face = mind.Likeness;
+        // A mind of history is one per subject, with no line of the table: an iconography is an
+        // embroidered strip with its subject's name (MindArt.IconographyArt), an opinion its event in a
+        // setting of its stance with its own name on it (MindArt.HistoricalArt).
+        if (face is Narrative.ModiMentis.HistoryModusMentis { Subject: not null } past)
+            return _cache.GetOrAdd((past.ModusMentisId, Width, Height), key => new Lazy<Art?>(() => DrawRecipe(key.Id, () => past switch
+            {
+                Narrative.ModiMentis.HistoricalModusMentis held => MindArt.HistoricalArt.Recipe(held.ModusMentisId, held.DisplayName,
+                    (MindArt.IconSubject)(int)held.Kind, (MindArt.OpinionStance)((int)held.Stance - 1), held.MenuDescription),
+                _ => MindArt.IconographyArt.Recipe(past.ModusMentisId, past.DisplayName, (MindArt.IconSubject)(int)past.Kind, past.MenuDescription, past.Title),
+            }, key.W, key.H))).Value;
         return For(face.ModusMentisId, face.DisplayName, Width, Height, face.MenuDescription);
     }
 
@@ -57,10 +67,13 @@ public static class MindPictures
         => _cache.GetOrAdd((id, w, h), key => new Lazy<Art?>(() => Draw(key.Id, name, key.W, key.H, text))).Value;
 
     private static Art? Draw(string id, string name, int w, int h, string? text)
+        => DrawRecipe(id, () => Minds.For(id, name, text), w, h);
+
+    private static Art? DrawRecipe(string id, Func<MindRecipe> make, int w, int h)
     {
         try
         {
-            var recipe = Minds.For(id, name, text);
+            var recipe = make();
             return Frames.Draw(recipe, recipe.Frame, w, h, out _);
         }
         catch (Exception ex)

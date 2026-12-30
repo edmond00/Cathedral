@@ -9,7 +9,7 @@ public enum ThoughtNodeKind
 {
     /// <summary>An observed element: the root of a tree, or a container's content observed in its turn.</summary>
     Element,
-    /// <summary>A thinking mind's reasoning (or an acting mind's, over an implement).</summary>
+    /// <summary>A thinking mind's reasoning, a will's wanting (or an acting mind's reasoning, over an implement).</summary>
     Thought,
     /// <summary>A mind that would not: to observe, to carry an act out, a coded rule, a refused implement.</summary>
     Refusal,
@@ -99,6 +99,12 @@ public sealed class ThoughtNode
     /// what it is (<see cref="ActionProposalLedger.Same"/>), since the scene makes its acts afresh.
     /// </summary>
     public Cathedral.Game.Scene.VerbAction? About { get; init; }
+
+    /// <summary>
+    /// For such a thought: it is a will's, the first step toward something its mind wants, and not
+    /// what the mind made of the element by thinking. What follows from it is the same.
+    /// </summary>
+    public bool ByWill { get; init; }
 
     /// <summary>
     /// For such a thought: the minds that may carry it out, best fit first, as they stood when it

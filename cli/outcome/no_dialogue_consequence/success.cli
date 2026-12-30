@@ -40,7 +40,11 @@ click continue
 wait mode Dialogue 60
 strategy fail-dice
 advance 20 180
+click mind 0
+advance 20 180
 click option 0
+advance 20 180
+click mind 0
 advance 20 180
 click option 0
 advance 20 180

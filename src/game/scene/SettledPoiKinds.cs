@@ -79,17 +79,6 @@ public class ThronePointOfInterest : PointOfInterest
         : base(displayName, Lemma, descriptions, items, moods, isNatural) { }
 }
 
-/// <summary>A tapestry.</summary>
-public class TapestryPointOfInterest : PointOfInterest
-{
-    /// <summary>The lemma this kind answers to. Derived from the class name and fixed here.</summary>
-    public const string Lemma = "tapestry";
-
-    public TapestryPointOfInterest(string displayName, List<string> descriptions, List<ItemElement>? items = null,
-                                   string[]? moods = null, bool isNatural = false)
-        : base(displayName, Lemma, descriptions, items, moods, isNatural) { }
-}
-
 /// <summary>A banner.</summary>
 public class BannerPointOfInterest : PointOfInterest
 {
@@ -98,6 +87,17 @@ public class BannerPointOfInterest : PointOfInterest
 
     public BannerPointOfInterest(string displayName, List<string> descriptions, List<ItemElement>? items = null,
                                  string[]? moods = null, bool isNatural = false)
+        : base(displayName, Lemma, descriptions, items, moods, isNatural) { }
+}
+
+/// <summary>A heavy curtain over a window, a bed or an alcove: plain cloth, not art.</summary>
+public class CurtainPointOfInterest : PointOfInterest
+{
+    /// <summary>The lemma this kind answers to. Derived from the class name and fixed here.</summary>
+    public const string Lemma = "curtain";
+
+    public CurtainPointOfInterest(string displayName, List<string> descriptions, List<ItemElement>? items = null,
+                                  string[]? moods = null, bool isNatural = false)
         : base(displayName, Lemma, descriptions, items, moods, isNatural) { }
 }
 
@@ -332,17 +332,6 @@ public class CenserPointOfInterest : PointOfInterest
         : base(displayName, Lemma, descriptions, items, moods, isNatural) { }
 }
 
-/// <summary>An icon.</summary>
-public class IconPointOfInterest : PointOfInterest
-{
-    /// <summary>The lemma this kind answers to. Derived from the class name and fixed here.</summary>
-    public const string Lemma = "icon";
-
-    public IconPointOfInterest(string displayName, List<string> descriptions, List<ItemElement>? items = null,
-                               string[]? moods = null, bool isNatural = false)
-        : base(displayName, Lemma, descriptions, items, moods, isNatural) { }
-}
-
 // ── towns and cities ──────────────────────────────────────────────────────
 
 /// <summary>A bollard.</summary>
@@ -419,17 +408,6 @@ public class FountainPointOfInterest : PointOfInterest
 
     public FountainPointOfInterest(string displayName, List<string> descriptions, List<ItemElement>? items = null,
                                    string[]? moods = null, bool isNatural = false)
-        : base(displayName, Lemma, descriptions, items, moods, isNatural) { }
-}
-
-/// <summary>A statue.</summary>
-public class StatuePointOfInterest : PointOfInterest
-{
-    /// <summary>The lemma this kind answers to. Derived from the class name and fixed here.</summary>
-    public const string Lemma = "statue";
-
-    public StatuePointOfInterest(string displayName, List<string> descriptions, List<ItemElement>? items = null,
-                                 string[]? moods = null, bool isNatural = false)
         : base(displayName, Lemma, descriptions, items, moods, isNatural) { }
 }
 

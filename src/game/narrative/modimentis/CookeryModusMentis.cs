@@ -12,7 +12,7 @@ public class CookeryModusMentis : ModusMentis
     public override string MenuDescription =>
         "Cooks for many: the pot that feeds a hall, the spit, the seasoning tasted and corrected, everything ready at once. Smells when something is about to burn from across a kitchen.";
     public override string SkillMeans       => "the cooking of food for many";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation, ModusMentisFunction.Action };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.ToAny("gather something for the pot", typeof(Cathedral.Game.Scene.Verbs.GatherVerb), typeof(Cathedral.Game.Scene.Verbs.GrabVerb)).YieldingKind(ItemKind.Vegetable),
         WillTarget.ToAny("pick a herb to season it", typeof(Cathedral.Game.Scene.Verbs.GatherVerb), typeof(Cathedral.Game.Scene.Verbs.GrabVerb)).YieldingKind(ItemKind.Herb),

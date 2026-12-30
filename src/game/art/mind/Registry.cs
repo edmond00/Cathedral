@@ -8,14 +8,14 @@ public static partial class Minds
     static Dictionary<string, MindRecipe> _byId;
 
     /// <summary>
-    /// The recipe a mind is drawn from: its own (<see cref="All"/>), else its sigil
+    /// The recipe a mind is drawn from: its own (<see cref="All"/>, or a work of its medium, <see cref="Works"/>), else its sigil
     /// (<see cref="MindTable"/>), else one made up from its id, which <c>--mind-art-audit</c> fails.
     /// <paramref name="text"/> is what is said of the mind (its menu description): a sigil's page,
     /// in the Folio frame, is written with it. A hand-drawn mind keeps the words written for it.
     /// </summary>
     public static MindRecipe For(string id, string name, string text = null)
     {
-        _byId ??= All.ToDictionary(m => m.Id);
+        _byId ??= All.Concat(Works).ToDictionary(m => m.Id);
         if (_byId.TryGetValue(id, out var m)) return m;
         return Sigils.Recipe(id, name, MindTable.All.TryGetValue(id, out var s) ? s : Fallback(id), PageText(text));
     }
@@ -41,7 +41,7 @@ public static partial class Minds
     /// <summary>Whether the mind has a picture of its own or a sigil in the table.</summary>
     public static bool Known(string id)
     {
-        _byId ??= All.ToDictionary(m => m.Id);
+        _byId ??= All.Concat(Works).ToDictionary(m => m.Id);
         return _byId.ContainsKey(id) || MindTable.All.ContainsKey(id);
     }
 

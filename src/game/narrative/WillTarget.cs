@@ -48,9 +48,18 @@ public sealed class WillTarget
     /// </summary>
     private readonly Func<object?, bool>? _variant;
 
+    /// <summary>
+    /// A test that asks who is acting, or null. Only <see cref="For"/> sets it: what a will seeks to
+    /// learn is wanted by whoever does not know it yet. Asked where the body is known
+    /// (<see cref="Matches(VerbAction, PartyMember)"/>); without one the target matches as if it held.
+    /// </summary>
+    private readonly Func<VerbAction, PartyMember, bool>? _actor;
+
     private WillTarget(IReadOnlyList<Type> verbTypes, IReadOnlyList<(Func<Element, bool>, string)> conditions, string purpose,
-                       IReadOnlyList<Type>? onTypes = null, string? teaches = null, Func<object?, bool>? variant = null)
+                       IReadOnlyList<Type>? onTypes = null, string? teaches = null, Func<object?, bool>? variant = null,
+                       Func<VerbAction, PartyMember, bool>? actor = null)
     {
+        _actor      = actor;
         VerbTypes   = verbTypes;
         _conditions = conditions;
         Purpose     = purpose;
@@ -81,12 +90,16 @@ public sealed class WillTarget
         if (!typeof(Element).IsAssignableFrom(elementType))
             throw new ArgumentException($"WillTarget: {elementType.Name} is not an Element");
         return new(VerbTypes, _conditions.Append(((Func<Element, bool>)(e => elementType.IsInstanceOfType(e)), $"on {elementType.Name}")).ToList(),
-                   Purpose, OnTypes.Append(elementType).ToList(), Teaches, _variant);
+                   Purpose, OnTypes.Append(elementType).ToList(), Teaches, _variant, _actor);
     }
 
     /// <summary>Narrowed to the actions whose variant passes <paramref name="test"/>.</summary>
     public WillTarget ForVariant(Func<object?, bool> test, string label)
-        => new(VerbTypes, _conditions.Append(((Func<Element, bool>)(_ => true), label)).ToList(), Purpose, OnTypes, Teaches, test);
+        => new(VerbTypes, _conditions.Append(((Func<Element, bool>)(_ => true), label)).ToList(), Purpose, OnTypes, Teaches, test, _actor);
+
+    /// <summary>Narrowed by a test of the action and of the body that would do it.</summary>
+    public WillTarget For(Func<VerbAction, PartyMember, bool> test, string label)
+        => new(VerbTypes, _conditions.Append(((Func<Element, bool>)(_ => true), label)).ToList(), Purpose, OnTypes, Teaches, _variant, test);
 
     /// <summary>
     /// Narrowed to a point of interest (or an item) holding something made of <paramref name="material"/> —
@@ -229,7 +242,7 @@ public sealed class WillTarget
         return new(VerbTypes, _conditions.Append(((Func<Element, bool>)(e => e is IVerbModusMentisSource source
                                                                             && verbIds.Value.Any(v => source.ModusMentisFor(v) == id)),
                                                   $"teaching {id}")).ToList(),
-                   Purpose, OnTypes, id, _variant);
+                   Purpose, OnTypes, id, _variant, _actor);
     }
 
     /// <summary>
@@ -239,15 +252,23 @@ public sealed class WillTarget
     public WillTarget Where(Func<Element, bool> test, string label) => With(test, label);
 
     private WillTarget With(Func<Element, bool> test, string label)
-        => new(VerbTypes, _conditions.Append((test, label)).ToList(), Purpose, OnTypes, Teaches, _variant);
+        => new(VerbTypes, _conditions.Append((test, label)).ToList(), Purpose, OnTypes, Teaches, _variant, _actor);
 
-    /// <summary>Whether <paramref name="verb"/> is one of this will's verbs, whatever it is aimed at.</summary>
-    public bool Wants(Verb verb) => VerbTypes.Any(t => t.IsInstanceOfType(verb));
+    /// <summary>
+    /// Whether <paramref name="verb"/> is one of this will's verbs, whatever it is aimed at. A verb only
+    /// a will can open (<see cref="Verb.OnlyByWill"/>) must be named by its own class: a will to any
+    /// conversation at all does not thereby know of it.
+    /// </summary>
+    public bool Wants(Verb verb) => VerbTypes.Any(t => verb.OnlyByWill ? t == verb.GetType() : t.IsInstanceOfType(verb));
 
     /// <summary>Whether this concrete action is what the will wants.</summary>
     public bool Matches(VerbAction action)
         => Wants(action.Verb) && _conditions.All(c => c.Test(action.Target))
            && (_variant == null || _variant(action.Variant));
+
+    /// <summary>Whether this concrete action is what the will wants of <paramref name="actor"/>.</summary>
+    public bool Matches(VerbAction action, PartyMember actor)
+        => Matches(action) && (_actor == null || _actor(action, actor));
 
     /// <summary>
     /// Whether the will wants a conversation: any of its verbs opens a dialogue. Read by the audit,
@@ -308,13 +329,16 @@ public sealed class WillTargets : IReadOnlyList<WillTarget>
     /// <summary>Whether this concrete action is something the will wants — any of its targets.</summary>
     public bool Matches(VerbAction action) => _targets.Any(t => t.Matches(action));
 
-    /// <summary>The first declared target the action satisfies, or null.</summary>
-    public WillTarget? TargetOf(VerbAction action) => _targets.FirstOrDefault(t => t.Matches(action));
+    /// <summary>Whether this concrete action is something the will wants of <paramref name="actor"/>.</summary>
+    public bool Matches(VerbAction action, PartyMember actor) => _targets.Any(t => t.Matches(action, actor));
 
-    /// <summary>The declaration index of the first target the action satisfies, or -1.</summary>
-    public int IndexOf(VerbAction action)
+    /// <summary>The first declared target the action satisfies for <paramref name="actor"/>, or null.</summary>
+    public WillTarget? TargetOf(VerbAction action, PartyMember actor) => _targets.FirstOrDefault(t => t.Matches(action, actor));
+
+    /// <summary>The declaration index of the first target the action satisfies for <paramref name="actor"/>, or -1.</summary>
+    public int IndexOf(VerbAction action, PartyMember actor)
     {
-        for (int i = 0; i < _targets.Count; i++) if (_targets[i].Matches(action)) return i;
+        for (int i = 0; i < _targets.Count; i++) if (_targets[i].Matches(action, actor)) return i;
         return -1;
     }
 

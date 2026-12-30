@@ -13,7 +13,7 @@ public class VantageModusMentis : ModusMentis
     public override string MenuDescription =>
         "Uses a high place as an instrument: reads the lie of the land, where the roads must run, where smoke is rising and what is moving below. Turns a climb into information rather than into a view.";
     public override string SkillMeans       => "the reading of a country from a height";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<ClimbUpVerb>("climb to a height and look out"),
         WillTarget.To<Cathedral.Game.Scene.Verbs.ContemplateVerb>("look out from a height").Teaching<VantageModusMentis>());

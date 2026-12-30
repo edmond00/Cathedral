@@ -80,8 +80,8 @@ public partial class NarrativeController
                 lines.Add($"click observe \"{HandleOf(parts[i])}\" in \"{HandleOf(element)}\"{On(new ContentSymbol(element, i))}"
                         + By(RefusedLook(Locate(element)!.Value.Where, parts[i]) ?? LookOf(element, parts[i])?.Mind));
             foreach (var stub in StubsOf(element))
-                lines.Add(stub.Kind == StubKind.Think
-                    ? $"click think \"{HandleOf(element)}\"{On(stub)}{By(stub.Mind)}"
+                lines.Add(stub.Kind is StubKind.Think or StubKind.Will
+                    ? $"click {(stub.Kind == StubKind.Will ? "will" : "think")} \"{HandleOf(element)}\"{On(stub)}{By(stub.Mind)}"
                     : $"click speak \"{HandleOf(element)}\" to \"{stub.Listener!.DisplayName}\"{On(stub)}{By(stub.Mind)}");
         }
         // A thought leaves beside it the means that may carry it out: each is asked by a click.
@@ -187,7 +187,7 @@ public partial class NarrativeController
     /// otherwise the one the played member stands in when it offers any.
     /// </summary>
     public (MapSymbol? Symbol, string? Error) CliFindSymbol(string what, string name, string? areaName = null,
-                                                             bool playerOnly = false, string? listenerName = null)
+                                                             bool playerOnly = false, string? listenerName = null, string? mindName = null)
     {
         SettleSpent();
         var frame = _overlay.Frame;
@@ -279,7 +279,7 @@ public partial class NarrativeController
                 return (null, playerOnly ? $"'{name}' is not known — observe by kind (way, person, hostile, thing)"
                                          : $"nothing unobserved named '{name}'");
             }
-            case "think" or "speak":
+            case "think" or "will" or "speak":
             {
                 // "last" is whatever this member's trees took in last: on the real model the mind
                 // chooses what it looks at, and a script has no name to give.
@@ -288,17 +288,36 @@ public partial class NarrativeController
                     : Best(Mind.ElementNodes.Where(n => Locate(n) != null), n => MatchRank(NamesOf(n), name));
                 if (element == null) return (null, $"no observed element named '{name}'");
                 // A speech mark is to one companion: the one named, or the first within hearing.
-                var stubs = StubsOf(element).Where(s => s.Kind == (what == "think" ? StubKind.Think : StubKind.Speak)).ToList();
+                var stubs = StubsOf(element).Where(s => s.Kind == (what switch { "think" => StubKind.Think, "will" => StubKind.Will, _ => StubKind.Speak })).ToList();
+                // A will's mark is its own: `with` says which, where several want something here.
+                if (what == "will" && mindName != null)
+                    stubs = stubs.Where(s => s.Mind.ModusMentisId.Equals(mindName, StringComparison.OrdinalIgnoreCase)).ToList();
+                // Two wills may begin with the same step, and one of them claims it. A script about the
+                // other names it, and it wants the step in that one's place.
+                if (what == "will" && mindName != null && !playerOnly && stubs.Count == 0
+                    && _active.GetWillModiMentis().FirstOrDefault(m => m.ModusMentisId.Equals(mindName, StringComparison.OrdinalIgnoreCase)) is { } other
+                    && PickWant(element, other) != null)
+                    return (new StubSymbol(element, StubKind.Will, other), null);
                 if (listenerName != null)
                     stubs = stubs.Where(s => s.Listener != null && MatchRank(new[] { s.Listener.DisplayName }, listenerName) != int.MaxValue).ToList();
+                // A will's claim leaves no `?` for the act it wants. A script about that act thinks of it
+                // all the same, whichever will the body was dealt; a player has the will's mark.
+                if (what == "think" && !playerOnly && stubs.Count == 0
+                    && WillOffersOf(element).FirstOrDefault() is { } claimed)
+                    return (new StubSymbol(element, StubKind.Think, claimed.Pair.Mind), null);
                 if (stubs.Count == 0)
-                    return (null, $"'{HandleOf(element)}' offers no '{what}'" + (listenerName != null ? $" to '{listenerName}'" : ""));
+                    return (null, $"'{HandleOf(element)}' offers no '{what}'" + (listenerName != null ? $" to '{listenerName}'" : mindName != null ? $" by '{mindName}'" : ""));
                 // One ? a mind: with a goal pinned (--goal-only, `goal`), the one whose mind would
                 // think of that act; else the first, the best pairing.
                 if (what == "think" && Config.Debug.GoalOnly is { Length: > 0 } pinned
                     && stubs.FirstOrDefault(s => OffersOf(element).Any(o => ReferenceEquals(o.Pair.Mind, s.Mind)
                            && o.Act.Verb.VerbId.Equals(pinned, StringComparison.OrdinalIgnoreCase))) is { } wanted)
                     return (wanted, null);
+                // The same for the marks of several wills: the one that wants the pinned act.
+                if (what == "will" && Config.Debug.GoalOnly is { Length: > 0 } act
+                    && stubs.FirstOrDefault(s => WillOffersOf(element).Any(o => ReferenceEquals(o.Pair.Mind, s.Mind)
+                           && o.Act.Verb.VerbId.Equals(act, StringComparison.OrdinalIgnoreCase))) is { } willing)
+                    return (willing, null);
                 return (stubs[0], null);
             }
             case "means":
@@ -705,7 +724,7 @@ public partial class NarrativeController
         // reached in this place): first the nearest, as `will <id> …` — how many steps, the first to take
         // and the goal, which of its targets it reaches, the area it begins in — or none when no target
         // can be reached here; then every course, one `will-course <id> aim=<k>/<n> …` line each. What a
-        // will observes and proposes is derived from exactly these, so they are the seam a script asserts on.
+        // will proposes is derived from exactly these, so they are the seam a script asserts on.
         if (All("will"))
             foreach (var mm in actor.LearnedModiMentis.Where(m => m.Will != null).OrderBy(m => m.ModusMentisId))
             {
@@ -819,6 +838,12 @@ public partial class NarrativeController
 
         // What the map offers a click now, as `regions` lists it: the tray symbols of each card, the
         // stubs and the waiting acts. Asked for by name only, for an assertion on what is NOT offered.
+        // What each mark on an observed element would propose, the wills' first: asked for by name
+        // only, since a player learns it by the click.
+        if (subject == "offers")
+            foreach (var element in Mind.ElementNodes.Where(n => Locate(n) != null && !FoldedAway(n)))
+                foreach (var offer in WillOffersOf(element).Concat(OffersOf(element)))
+                    outp.Add($"offer {(offer.ByWill ? "will" : "think")} verb={offer.Act.Verb.VerbId} mind={offer.Pair.Mind.ModusMentisId} on \"{HandleOf(element)}\" text=\"{offer.Act.Verbatim}\"");
         if (subject == "symbols")
             foreach (var line in CliSymbols())
                 outp.Add($"symbol {line.Trim()}");

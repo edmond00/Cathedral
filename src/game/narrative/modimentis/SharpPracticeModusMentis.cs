@@ -13,7 +13,7 @@ public class SharpPracticeModusMentis : ModusMentis
     public override string MenuDescription =>
         "Gets the better of a bargain without ever telling a lie: what is not mentioned, what is weighed which way, what is technically true. Leaves the other party feeling wronged and unable to name the wrong.";
     public override string SkillMeans       => "the bargain won by what is not said";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Speaking };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Thinking, ModusMentisFunction.Speaking };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<ProposeToBuyVerb>("win a purchase by what is left unsaid"),
         WillTarget.To<ProposeToSellVerb>("win a sale by what is left unsaid"));

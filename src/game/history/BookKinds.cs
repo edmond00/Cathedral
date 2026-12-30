@@ -9,7 +9,55 @@ public sealed record Allegiance(Realm? Realm, Religion? Faith, HistoricFaction? 
 {
     public static readonly Allegiance None = new(null, null, null);
 
+    /// <summary>The realms this one has been at war with, up to the day of writing.</summary>
+    public IReadOnlyList<HistoricFaction> Enemies { get; init; } = Array.Empty<HistoricFaction>();
+
+    /// <summary>The events the books already held in the author's country tell: what there is to answer.</summary>
+    public IReadOnlySet<HistoricEvent> TalkedOf { get; init; } = new HashSet<HistoricEvent>();
+
     public bool Owns(HistoricInfo? info) => info != null && (info == Realm || info == Faith || info == Order);
+
+    /// <summary>An enemy of the author's: a realm theirs has fought, or a faith that is not their own.</summary>
+    public bool Opposes(HistoricInfo? info) => info != null && !Owns(info)
+        && ((info is Religion && Faith != null) || (info is HistoricFaction f && Enemies.Contains(f)));
+}
+
+/// <summary>
+/// Who came out of an event ahead, and who behind: what an author's allegiance is weighed against.
+/// A ruler's birth, crowning or wedding is their house's good, a death its loss, a founding the
+/// founder's. Neither, where the event takes no side (a calamity, a chronicle entry).
+/// </summary>
+public static class EventSides
+{
+    public static (HistoricInfo? Ahead, HistoricInfo? Behind) Of(HistoricEvent e) => e switch
+    {
+        BattleEvent b           => (b.Victor, b.Loser),
+        WarEndedEvent w         => w.War.Outcome switch
+        {
+            WarOutcome.AttackerWon => (w.War.Attackers.FirstOrDefault(), w.War.Defenders.FirstOrDefault()),
+            WarOutcome.DefenderWon => (w.War.Defenders.FirstOrDefault(), w.War.Attackers.FirstOrDefault()),
+            _                      => (null, null),
+        },
+        WarStartedEvent w       => (w.War.Defenders.FirstOrDefault(), w.War.Attackers.FirstOrDefault()),
+        TerritoryEvent t        => (t.Gainer, t.Loser),
+        RealmSplitEvent s       => (s.Breakaway, s.From),
+        FactionFoundedEvent f   => (f.Faction, null),
+        FactionDissolvedEvent f => (f.AbsorbedBy, f.Faction),
+        DeathEvent d            => (d.Killer?.Affiliation, d.Figure.Affiliation),
+        AccessionEvent a        => (a.Office, null),
+        BirthEvent b            => (b.Figure.Affiliation, null),
+        MarriageEvent m         => (m.A.Affiliation, m.B.Affiliation == m.A.Affiliation ? null : m.B.Affiliation),
+        PlaceFoundedEvent p     => (p.By, null),
+        PlaceRuinedEvent p      => (null, p.Place.Builder),
+        OrganisationEvent o     => o.Change is OrganisationChange.Outlawed or OrganisationChange.WentUnderground or OrganisationChange.Absorbed
+                                       ? (null, o.Organisation) : (o.Organisation, null),
+        ExpeditionArrivedEvent x => (x.Expedition.Leader?.Affiliation, null),
+        ReligiousChangeEvent { Proscribed: true } r => (r.Faction, r.Religion),
+        ReligiousChangeEvent r  => (r.Religion, null),
+        ReligionFoundedEvent r  => (r.Religion, r.Religion.Parent),
+        FaithPresenceEvent f    => f.Becomes == FaithPresence.Extinct ? (null, f.Religion) : (f.Religion, null),
+        _                       => (null, null),
+    };
 }
 
 /// <summary>
@@ -41,6 +89,12 @@ public abstract class BookKind
 
     /// <summary>The take of the kind before the author's allegiance weighs in.</summary>
     public virtual Stance DefaultStance => Stance.Neutral;
+
+    /// <summary>
+    /// A kind written to take one side whatever its author's: a panegyric praises, a pasquil mocks.
+    /// Every reference then carries <see cref="DefaultStance"/>.
+    /// </summary>
+    public virtual bool HoldsItsStance => false;
 
     /// <summary>
     /// Chooses a coherent set of events among <paramref name="candidates"/> (already those the author
@@ -367,6 +421,123 @@ public sealed class Florilegium : BookKind
     public override string Title(IReadOnlyList<HistoricEvent> e, IReadOnlyList<Book> b) => $"A Garland from {b.Count} Books";
 }
 
+// ── The kinds written to take a side ────────────────────────────────────────────
+// Any event may be told in any of them, so nothing of history is beyond praise, blame, grief or
+// mockery; which of them an author can write of an event is a matter of whose side they are on.
+
+/// <summary>
+/// A short piece for or against something that happened, with maybe another event or two of the same
+/// people. The author never writes against their own side, nor for an enemy's: an event on the wrong
+/// side of the piece is passed over, one that takes no side will do.
+/// </summary>
+public abstract class PartisanKind : BookKind
+{
+    public override bool HoldsItsStance => true;
+    public override int MinEvents => 1;
+    public override int MaxEvents => 3;
+    public override bool MayCite(HistoricEvent e) => Iconography.IsSubject(e);
+
+    /// <summary>Whether this author would write such a piece of an event with these sides.</summary>
+    protected abstract bool Suits(HistoricInfo? ahead, HistoricInfo? behind, Allegiance a);
+
+    public override List<HistoricEvent>? ChooseEvents(IReadOnlyList<HistoricEvent> c, Allegiance a, Random rng)
+    {
+        var suited = new List<HistoricEvent>();
+        var unsided = new List<HistoricEvent>();
+        foreach (var e in c)
+        {
+            var (ahead, behind) = EventSides.Of(e);
+            if (Suits(ahead, behind, a)) suited.Add(e);
+            else if (!a.Owns(ahead) && !a.Owns(behind) && !a.Opposes(ahead) && !a.Opposes(behind)) unsided.Add(e);
+        }
+        var pool = suited.Count > 0 && (unsided.Count == 0 || rng.Next(3) > 0) ? suited : unsided;
+        if (pool.Count == 0) return null;
+        // Half of them answer a book their country already reads, which is how one event comes to be
+        // held two ways there.
+        var talked = pool.Where(a.TalkedOf.Contains).ToList();
+        if (talked.Count > 0 && rng.Next(2) == 0) pool = talked;
+
+        // The kind of event first, then one of that kind: drawn straight, a country of a hundred
+        // battles and one wedding would never see its wedding written of. Of two kinds drawn the rarer
+        // is taken, for the same reason.
+        var kinds = pool.GroupBy(Opinions.KindOf).OrderBy(g => g.Count()).ThenBy(g => g.Key).Select(g => g.Key).ToList();
+        var kind = kinds[Math.Min(rng.Next(kinds.Count), rng.Next(kinds.Count))];
+        var ofKind = pool.Where(e => Opinions.KindOf(e) == kind).ToList();
+        var main = ofKind[rng.Next(ofKind.Count)];
+        var chosen = new List<HistoricEvent> { main };
+        var kin = pool.Where(e => e != main && HistoryGraph.AreRelated(main, e)).ToList();
+        for (int more = rng.Next(MaxEvents); more > 0 && kin.Count > 0; more--)
+        {
+            int i = rng.Next(kin.Count);
+            chosen.Add(kin[i]);
+            kin.RemoveAt(i);
+        }
+        // The one it is about stays first: it is what the piece is named for.
+        return chosen;
+    }
+}
+
+/// <summary>Praise of one's own: a triumph, a founder, an enemy's fall.</summary>
+public sealed class Panegyric : PartisanKind
+{
+    public override bool HostedBy(PlaceKind k) => Court(k) || Cloister(k) || k is PlaceKind.Port;
+    public override Stance DefaultStance => Stance.Praise;
+    protected override bool Suits(HistoricInfo? ahead, HistoricInfo? behind, Allegiance a) => a.Owns(ahead) || a.Opposes(behind);
+    public override string Title(IReadOnlyList<HistoricEvent> e, IReadOnlyList<Book> b) => $"A Panegyric on {Iconography.TitleOf(e[0])}";
+}
+
+/// <summary>An accusation: a wrong done to one's own, or an enemy's good fortune called a crime.</summary>
+public sealed class Philippic : PartisanKind
+{
+    public override bool HostedBy(PlaceKind k) => Court(k) || Garrison(k) || School(k) || Cloister(k);
+    public override Stance DefaultStance => Stance.Blame;
+    protected override bool Suits(HistoricInfo? ahead, HistoricInfo? behind, Allegiance a) => a.Opposes(ahead) || (a.Owns(behind) && ahead != null);
+    public override string Title(IReadOnlyList<HistoricEvent> e, IReadOnlyList<Book> b) => $"A Philippic on {Iconography.TitleOf(e[0])}";
+}
+
+/// <summary>A song of mourning for a loss of one's own, or for what an enemy's gain cost.</summary>
+public sealed class Dirge : PartisanKind
+{
+    public override bool HostedBy(PlaceKind k) => Cloister(k) || Court(k) || k is PlaceKind.Port;
+    public override Stance DefaultStance => Stance.Grief;
+    protected override bool Suits(HistoricInfo? ahead, HistoricInfo? behind, Allegiance a) => a.Owns(behind) || a.Opposes(ahead);
+    public override string Title(IReadOnlyList<HistoricEvent> e, IReadOnlyList<Book> b) => $"A Dirge for {Iconography.TitleOf(e[0])}";
+}
+
+/// <summary>A lampoon pinned to a door: anything of an enemy's, won or lost.</summary>
+public sealed class Pasquil : PartisanKind
+{
+    public override bool HostedBy(PlaceKind k) => School(k) || Garrison(k) || k is PlaceKind.Port or PlaceKind.Citadel or PlaceKind.Castle;
+    public override Stance DefaultStance => Stance.Scorn;
+    protected override bool Suits(HistoricInfo? ahead, HistoricInfo? behind, Allegiance a) => a.Opposes(ahead) || a.Opposes(behind);
+    public override string Title(IReadOnlyList<HistoricEvent> e, IReadOnlyList<Book> b) => $"A Pasquil on {Iconography.TitleOf(e[0])}";
+}
+
+/// <summary>
+/// Charters copied into one volume: who was founded where, which guild was chartered or banned, which
+/// land changed hands. The one kind that keeps the orders and guilds.
+/// </summary>
+public sealed class Cartulary : BookKind
+{
+    public override bool HostedBy(PlaceKind k) => School(k) || Cloister(k) || k is PlaceKind.Port or PlaceKind.Citadel;
+    public override int MinEvents => 1;
+    public override int MaxEvents => 5;
+
+    public override bool MayCite(HistoricEvent e) => e is OrganisationEvent or PlaceFoundedEvent or TerritoryEvent
+        or FactionFoundedEvent { Faction: not Realm } or FactionDissolvedEvent { Faction: not Realm };
+
+    public override string Title(IReadOnlyList<HistoricEvent> e, IReadOnlyList<Book> b)
+        => e.Select(OrderOf).FirstOrDefault(o => o != null) is { } order ? $"The Charters of {order.Name}" : "A Book of Charters";
+
+    private static HistoricFaction? OrderOf(HistoricEvent e) => e switch
+    {
+        OrganisationEvent o     => o.Organisation,
+        FactionFoundedEvent f   => f.Faction,
+        FactionDissolvedEvent f => f.Faction,
+        _                       => null,
+    };
+}
+
 // ── The kinds of the empire's own library ───────────────────────────────────────
 // Written by hand from lore/11_texts_and_sources.md; each takes whatever its text tells.
 
@@ -408,7 +579,7 @@ public static class BookKinds
     {
         new Elegy(), new Annals(), new WarAccount(), new Genealogy(), new Hagiography(), new Polemic(),
         new PlaceChronicle(), new Lament(), new Ballad(), new Travelogue(), new Commentary(), new Refutation(),
-        new Florilegium(),
+        new Florilegium(), new Panegyric(), new Philippic(), new Dirge(), new Pasquil(), new Cartulary(),
         new Scripture(), new Treatise(), new Chronicle(), new Relation(), new Register(), new Romance(), new Song(),
     };
 

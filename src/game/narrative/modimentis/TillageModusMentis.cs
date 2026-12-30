@@ -16,7 +16,7 @@ public class TillageModusMentis : ModusMentis
     public override string MenuDescription =>
         "Reads ground through the resistance it offers, sorting clay from loam by the pull and judging when soil is ready to break. Sets the body to steady, repetitive labour and holds a line straight across long work without flagging.";
     public override string SkillMeans       => "the breaking and turning of soil";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation, ModusMentisFunction.Action };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<DigVerb>("break the ground").Yielding<Cathedral.Game.Narrative.World.Items.Loam>(),
         WillTarget.To<Cathedral.Game.Scene.Verbs.ExamineVerb>("look over tilled ground and its tools").Teaching<TillageModusMentis>());

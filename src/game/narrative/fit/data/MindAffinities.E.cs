@@ -8,7 +8,7 @@ public static partial class MindAffinities
     static partial void FillE(ProfileTable<ModusMentis> t)
     {
         t.Add<GreedModusMentis>((Wealth, 3), (Theft, 2), (Stores, 2), (Metal, 2), (Trade, 1), (Forage, 1), (Danger, 1));   // a vice with an object: the chest, the vein of ore, the honest gain as well as the seized one
-        t.Add<GregariousnessModusMentis>((Folk, 3), (Charm, 3), (Mirth, 2), (Comfort, 2), (Sound, 1), (Inquiry, 1));
+        t.Add<GregariousnessModusMentis>((Folk, 3), (Mirth, 3), (Sound, 2), (Charm, 2), (Drink, 1), (Play, 1));
         t.Add<GrimaceryModusMentis>((Mirth, 3), (Body, 2), (Folk, 2), (Play, 2), (Deceit, 1), (Wrath, 1), (Comfort, 1));   // the face: mocks (Wrath), soothes a child (Comfort), wears another's (Deceit)
         t.Add<GroomingModusMentis>((Body, 3), (Care, 3), (Remedy, 2), (Deftness, 1), (Vermin, 1), (Stillness, 1), (Beasts, 1));
         t.Add<GrudgekeepingModusMentis>((Past, 3), (Wrath, 3), (Measure, 2), (Folk, 2), (Stillness, 1), (Pride, 1));   // an account of wrongs, kept cold and waited on
@@ -47,7 +47,7 @@ public static partial class MindAffinities
         t.Add<HuntModusMentis>((Hunt, 3), (Beasts, 3), (Stealth, 2), (Stillness, 1), (Sight, 1), (Deftness, 1), (Food, 1));
         t.Add<HusbandryModusMentis>((Livestock, 3), (Care, 3), (Farming, 2), (Body, 2), (Forage, 1), (Stillness, 1));
         t.Add<IcecraftModusMentis>((Ice, 3), (Danger, 3), (Sight, 2), (Sound, 1), (Passage, 1), (Inquiry, 1), (Water, 1));
-        t.Add<IconographyModusMentis>((Sacred, 3), (Beauty, 3), (Sight, 2), (Past, 2), (Secret, 1), (Stone, 1));   // Secret: the image recut so as to be forgotten
+        t.Add<IconologyModusMentis>((Sacred, 3), (Beauty, 3), (Sight, 2), (Past, 2), (Secret, 1), (Stone, 1));   // Secret: the image recut so as to be forgotten
         t.Add<IlluminationModusMentis>((Letters, 3), (Beauty, 3), (Deftness, 2), (Craft, 2), (Sight, 1), (Stillness, 1));
         t.AddBroad<ImpatienceModusMentis>((Craft, 2), (Measure, 2), (Wrath, 2), (Passage, 1), (Stillness, -3));   // a temperament with no province; a wait is the one thing it refuses
         t.Add<IncensingModusMentis>((Sacred, 3), (Scent, 3), (Fire, 2), (Deftness, 2), (Sound, 1), (Folk, 1));

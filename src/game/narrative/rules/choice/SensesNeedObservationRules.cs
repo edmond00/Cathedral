@@ -26,7 +26,6 @@ internal static class ObservationGoals
 
     public static bool IsExamine(NarrativeAnchor? goal) => goal is VerbAction { Verb: ExamineVerb };
 
-    // A will carries the observing office too (narrowed to its path), so it counts as an observer here.
     public static bool Observes(ModusMentis mm) => mm.CanObserve;
 }
 

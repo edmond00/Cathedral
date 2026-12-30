@@ -15,7 +15,7 @@ public class ParleyModusMentis : ModusMentis
     public override string MenuDescription =>
         "Negotiates with the hostile: keeps the voice level, gives ground that costs nothing, and finds the thing the other party actually wants underneath what they are shouting about. Ends more fights than any weapon.";
     public override string SkillMeans       => "the level talk that takes a fight off the table";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Speaking, ModusMentisFunction.Emotion };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Thinking, ModusMentisFunction.Speaking };
     public override WillTargets? Will => WillTarget.To<ReconcileVerb>("talk a quarrel off the table");
     public override System.Collections.Generic.IReadOnlyList<System.Type> WillPlaces => Places.Of(Places.Settled, Places.Stronghold);
     public override string[] Organs        => new[] { "tongue", "cerebrum" };
@@ -27,13 +27,6 @@ public class ParleyModusMentis : ModusMentis
     public override string PersonaReminder2 => "someone who stays reasonable at exactly the wrong moment and is right to";
     public override string StyleInstruction =>
         "Stay level while the other side does not - concede the cheap thing, name the real one.";
-
-    public override EmotionTrigger[] EmotionTriggers => new EmotionTrigger[]
-    {
-        new(typeof(ClearEnemyOutcome), () => new ZenHumor()),
-        new(typeof(AffinityChangeOutcome), () => new ZenHumor()),
-        new(typeof(SuspiciousAffinityOutcome), () => new ZenHumor()),
-    };
 
     public override string PersonaPrompt => @"You are the inner voice of PARLEY, and you have talked your way out of more than you have fought your way out of.
 

@@ -118,7 +118,7 @@ public static partial class Frames
         // The field and the motif, inside the rim.
         v.Cx = cx; v.Cy = shape == EmblemShape.Shield ? cy - h * 0.03f : cy; v.S = S;
         v.Fold = shape == EmblemShape.Shield ? 0 : m.Fold;
-        v.Mirror = shape == EmblemShape.Shield;
+        v.Mirror = shape == EmblemShape.Shield && !m.Bare;
         v.Inside = (x, y) => Sd(x, y) > bw;
         int fieldFrom = v.C.Mats.Count;
         m.Field(v);

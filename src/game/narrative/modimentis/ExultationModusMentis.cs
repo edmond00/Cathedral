@@ -8,8 +8,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 ///
 /// <para>The mind's half of a moment that <c>ferocity</c>, <c>rage</c>, <c>blood_lust</c> and
 /// <c>predator</c> already own the doing of. Those four are Action modi mentis and are referenced by
-/// fighting skills, so they cannot also be Emotion (R14) — and converting them would have been wrong
-/// anyway, since every one of them names a technique rather than a feeling. This is the twin, not the
+/// fighting skills, and every one of them names a technique rather than a feeling. This is the twin, not the
 /// replacement.</para>
 /// </summary>
 public class ExultationModusMentis : ModusMentis

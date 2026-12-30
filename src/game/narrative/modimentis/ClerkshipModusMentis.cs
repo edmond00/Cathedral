@@ -14,9 +14,9 @@ public class ClerkshipModusMentis : ModusMentis
     public override string MenuDescription =>
         "Writes the documents that make things official: the deed, the writ, the tally, the letter in the proper form. Knows the formulas, the seals and who must sign what.";
     public override string SkillMeans       => "the drawing-up of official documents";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Thinking };
     public override string[] Organs        => new[] { "hands", "cerebrum" };
-    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
+    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Semantic;
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Abstraction;
 
     public override string PersonaTone     => "a clerk who knows every formula and every seal";

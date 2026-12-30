@@ -15,7 +15,7 @@ public class EnterpriseModusMentis : ModusMentis
     public override string MenuDescription =>
         "Reads goods, routes, and demand for where profit sits, tracking where wares run cheap and where they sell dear. Inclines reasoning toward the venture, the margin, and the chance worth taking.";
     public override string SkillMeans       => "the understanding of trade, markets and foreign goods";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Speaking, ModusMentisFunction.Emotion };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Thinking, ModusMentisFunction.Speaking };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<ProposeToBuyVerb>("buy stock for a venture"),
         WillTarget.To<ProposeToSellVerb>("sell stock at a profit"));
@@ -31,12 +31,6 @@ public class EnterpriseModusMentis : ModusMentis
     public override string PersonaReminder2 => "someone who counts the route of a strange ware as eagerly as its price";
     public override string StyleInstruction =>
         "Quickening and speculative - see in whatever is in front of you where it came from and what venture it could become.";
-
-    public override EmotionTrigger[] EmotionTriggers => new EmotionTrigger[]
-    {
-        new(typeof(OpenTradeMenuOutcome), () => new LaetitiaHumor()),
-        new(typeof(LedToPremisesOutcome), () => new LaetitiaHumor()),
-    };
 
     public override string PersonaPrompt => @"You are the inner voice of ENTERPRISE, the long-headed trader who looks at any new ware and immediately wonders where it came from, who handled it on the way, and what it would cost to bring back ten more.
 

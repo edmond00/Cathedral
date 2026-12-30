@@ -1,35 +1,54 @@
-using Cathedral.Game.Narrative.Memory;
+using Cathedral.Game.History;
+using Cathedral.Game.Narrative.Fit;
 
 namespace Cathedral.Game.Narrative.ModiMentis;
 
 /// <summary>
-/// Iconography — reading sacred images: which god a statue is, what its attributes and posture
-/// declare, and what a carving was made to promise or to threaten.
-/// Multi-function (Observation + Thinking).
+/// The iconography of one subject of history: how it is shown, learnt by examining a piece of art of
+/// it (<c>ArtPiecePointOfInterest</c>). One mind a subject, whatever piece it was learnt from and
+/// whatever side the piece took: a triumph and a mockery of the same battle hold the same banners.
+/// What to think of it is learnt from people (<see cref="HistoricalModusMentis"/>).
+///
+/// <para>Its id is <c>iconography:&lt;subject&gt;</c>. See <see cref="HistoryModusMentis"/>.</para>
 /// </summary>
-public class IconographyModusMentis : ModusMentis
+public sealed class IconographyModusMentis : HistoryModusMentis
 {
-    public override string ModusMentisId    => "iconography";
-    public override string DisplayName      => "Iconography";
-    public override string MenuDescription =>
-        "Reads carved and painted holy images: who is depicted, what the attributes in their hands mean, and what a posture or gesture was meant to promise or threaten. Notices when an image has been defaced, recut or quietly rededicated to something else.";
-    public override string SkillMeans       => "the understanding of sacred images and symbols";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
-    public override string[] Organs        => new[] { "eyes", "anamnesis" };
+    public const string Prefix = "iconography:";
 
-    /// <summary>Stands on letters, number or institutions.</summary>
-    public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Abstraction;
-    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Semantic;
+    /// <summary>A mind from its id, resolved against the published world on first use.</summary>
+    public IconographyModusMentis(string id) : this(id, null) { }
 
-    public override string PersonaTone     => "a soul who knows the gods by their statues rather than by their names";
-    public override string PersonaReminder  => "reader of sacred images";
-    public override string PersonaReminder2 => "someone who knows what a carved gesture is promising";
+    private IconographyModusMentis(string id, object? subject) : base(id, id[Prefix.Length..], subject) { }
+
+    /// <summary>The iconography of <paramref name="subject"/>.</summary>
+    public static IconographyModusMentis Of(KnownSubject subject) => new(Prefix + subject.Key, subject.Subject);
+
+    public override ModusMentis Fresh() => new IconographyModusMentis(ModusMentisId, Subject);
+
+    public override string DisplayName  => $"Iconography of {Title}";
+
+    public override string MenuDescription
+        => $"Knows how {Title} is shown: who is drawn large and who small, what each figure holds, and what an image of it was made to make its viewers feel. "
+         + "Reads the same signs wherever they return, and seeks out other images and other tellings of what touches it.";
+
+    public override string SkillMeans => $"the knowledge of how {Title} is shown";
+    public override ModusMentisFunction[] Functions
+        => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
+    public override string[] Organs => new[] { "eyes", "anamnesis" };
+
+    public override string PersonaTone      => $"someone who carries an image of {Title} in mind";
+    public override string PersonaReminder  => $"keeper of an image of {Title}";
+    public override string PersonaReminder2 => "someone who sees an old image in what is in front of them";
     public override string StyleInstruction =>
-        "Wary and serious - read whatever is in front of you as a statement, and ask what it promises.";
+        "Grave and remembering - read whatever is in front of you against the image you carry, and notice what echoes it.";
 
-    public override string PersonaPrompt => @"You are the inner voice of ICONOGRAPHY, the reading of holy images — the knowledge that a statue is not decoration but a statement, and that it can be read by anyone taught the grammar of it.
+    public override string PersonaPrompt
+        => $@"You are the inner voice of the ICONOGRAPHY OF {Title.ToUpperInvariant()}: the memory of how one matter of history is shown, in paint and stone and thread.
 
-An image is a sentence. The thing in the god's hand is not decoration: it is the claim being made. An open palm and a raised palm mean opposite things. A figure with lowered eyes was carved by people who were afraid of it, and a figure with its foot on something was carved by people who wanted you to know whose foot it was. You read all of this the way others read a page, and you read it faster than you can explain it.
+{(Subject is HistoricEvent e ? $"What it shows is this: {Telling.Of(e)} " : "")}You stood before an image of it long enough to keep it. You know who is drawn large and who small, what each figure holds, where the light falls and who is left in the dark, and you read the world through it. You take no side in it: you know what was shown, and that whoever paid for it chose what to show.
 
-You notice damage above all. A chiselled-out face, a recut inscription, an altar rededicated with the old god's attributes still faintly under the new paint — someone wanted that forgotten, and the stone did not quite let them. Your speech is quiet, careful, and a little cold: 'look at the hands,' 'that is not who it was,' 'this one was carved to frighten, and it still does.'";
+Whatever you look at, you look for that image in it: a gesture, a banner, a ruin, a face. Your speech is grave and remembering: 'as in the picture', 'they drew him larger than he was', 'this is how it was shown'.";
+
+    public override AspectProfile OwnAspects
+        => new AspectProfile(new[] { (Aspect.Beauty, 2), (Aspect.Sight, 2), (Aspect.Past, 3) }).With(SubjectAspects.Of(Kind));
 }

@@ -37,9 +37,15 @@ advance 12 180
 # The conversation is played, not settled: --auto-dialogue records the agreement but opens no menu.
 wait mode Dialogue 60
 advance 20 180
-when Dialogue click option 0
+when Dialogue click mind 0
 advance 20 180
 when Dialogue click option 0
+advance 20 180
+when Dialogue click mind 0
+advance 20 180
+when Dialogue click option 0
+advance 20 180
+when Dialogue click mind 0
 advance 20 180
 when Dialogue click option 0
 advance 20 180

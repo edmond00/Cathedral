@@ -33,9 +33,9 @@ expect [BRINDLETAIL]
 # the playground's draw over the goals moves whenever an earlier draw does.
 strategy succeed
 goal smell
-click observe "chicken" with birdsong
+click observe "chicken"
 advance 12 180
-click think "chicken" with birdsong
+click think "chicken"
 advance 12 180
 click means
 advance 12 180

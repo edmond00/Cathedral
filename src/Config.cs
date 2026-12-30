@@ -456,6 +456,12 @@ public static class Config
         public static (string Id, int Level)[]? GrantModiMentis { get; set; } = null;
 
         /// <summary>
+        /// The opinions of history every person of a place holds, in place of the ones drawn for them
+        /// (<c>NpcHistory</c>): ids, or the names <c>HistoryStaging</c> knows. Set by <c>--npc-opinion</c>.
+        /// </summary>
+        public static System.Collections.Generic.IReadOnlyList<string>? NpcOpinions { get; set; } = null;
+
+        /// <summary>
         /// Organ part scores to set when the protagonist is accepted, by part id, organ id or "all".
         /// Set by <c>--organs</c>. Applied before memory and humors are derived from the scores, and
         /// regardless of the creation point budget — a starting condition, like the rest of this class.
@@ -551,8 +557,8 @@ public static class Config
         /// <summary>
         /// The mind paired with a symbol turns away from what it is asked to look at, as if it fitted
         /// the thing too poorly. Set by <c>--refuse-focus</c>. False (the default) leaves the answer to
-        /// the fit (<c>NarrativeController.DecideLook</c>). A will and a speaking mind asked about a
-        /// person are not touched by it.
+        /// the fit (<c>NarrativeController.DecideLook</c>). A speaking mind asked about a person is
+        /// not touched by it.
         ///
         /// <para><c>--playground</c> without <c>--fit</c> takes every step asked, so without this the
         /// turned-away branch — the refusal, final for the visit — cannot be reached by such a
@@ -1494,6 +1500,7 @@ public static class Config
         public const char MapThing    = '◆';   // any other point of interest
         public const char MapContent  = '◇';   // what a container holds, disclosed and not yet observed
         public const char MapThink    = '?';   // think about this
+        public const char MapWill     = '!';   // a will that wants something here
         public const char MapSpeak    = '❝';   // speak of this to a companion; and what was said
         public const char MapTool     = '⚒';   // beside a waiting act: something carried that would serve it
         public const char MapMeans    = '⟐';   // beside the thought of an act: a mind that would carry it out
@@ -1577,6 +1584,9 @@ public static class Config
         /// </summary>
         public const long RevealStepMs = 50;
 
+        /// <summary>How long a conversation's reply, written whole, stays in its box before the box closes by itself.</summary>
+        public const int ReplyBoxHoldMs = 600;
+
         /// <summary>
         /// How many times faster the rest of a picture is drawn once what is to be written under it is
         /// ready: its first clause said aloud, or, where nothing is said, its first words written by
@@ -1654,6 +1664,8 @@ public static class Config
         public static readonly Vector4 ContinueButtonColor = Colors.Black; // Black text for better visibility
         public static readonly Vector4 ContinueButtonBackgroundColor = Colors.LightGray85; // Light grey background for visibility over text
         public static readonly Vector4 ContinueButtonHoverColor = Colors.Black; // Black text on hover
+        public static readonly Vector4 MindButtonColor = Colors.BrightYellow; // A mind that may answer in a conversation, not asked yet
+        public static readonly Vector4 MindButtonBackgroundColor = new(0.22f, 0.20f, 0.04f, 1.0f); // Near-black with a gold cast
         public static readonly Vector4 ContinueButtonHoverBackgroundColor = Colors.BrightYellow; // Yellow background on hover
         public static readonly Vector4 HistoryColor = Colors.DarkGray20; // Darker grey for history text (better contrast)
         public static readonly Vector4 SeparatorColor = Colors.DarkGray35; // Dark grey for separator lines

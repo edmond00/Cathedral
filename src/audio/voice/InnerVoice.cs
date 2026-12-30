@@ -18,7 +18,7 @@ namespace Cathedral.Audio.Voice;
 /// in the room. Ducked, the shared bus does not level the voices it is shared by.
 ///
 /// <para>Ported from the listening tests the voices were chosen on (the "Modus mentis voices" page),
-/// minus what cost too much for a first version: the formant shift and the frequency shifter.</para>
+/// minus what cost too much for a first version: the frequency shifter. The formant shift came later, as the body (<see cref="Colour.Formant"/>).</para>
 ///
 /// <para>Nothing here moves a word in time except <see cref="Colour.Stutter"/>, which reports what it
 /// inserted, so the text on screen can follow the voice (<see cref="VoiceClip.CharsAt"/>).</para>
@@ -181,6 +181,24 @@ internal static class InnerVoice
                     for (int i = 0; i < rep.Length; i++) y[k * d + i] += c.D * c.C * rep[i];
                     for (int i = 0; i < rep.Length; i++) rep[i] *= c.C;
                 }
+                return y;
+            }
+            case Colour.Formant: return VoiceDsp.Formant(x, c.A);
+            case Colour.Growl:
+            {
+                // The voice an octave down, its level torn by a low noise (about 40 Hz: a rattle in
+                // the throat, not a tone), driven and darkened, laid under the voice at its loudness.
+                var sub = VoiceDsp.Shift(x, -12);
+                var rng = new VoiceDsp.Gauss(s);
+                float a = 1 - MathF.Exp(-2 * MathF.PI * 40f / Sr), n = 0, nPeak = 1e-6f;
+                var tear = new float[x.Length];
+                for (int i = 0; i < x.Length; i++) { n += a * (rng.Next() - n); tear[i] = n; nPeak = Math.Max(nPeak, MathF.Abs(n)); }
+                for (int i = 0; i < x.Length; i++)
+                    sub[i] = MathF.Tanh(2.5f * sub[i] * Math.Max(0f, 1 + 0.9f * tear[i] / nPeak)) / MathF.Tanh(2.5f);
+                VoiceDsp.Biquad.Low(1800).Run(sub);
+                float g = c.A * VoiceDsp.Rms(x) / Math.Max(1e-6f, VoiceDsp.Rms(sub));
+                var y = new float[x.Length];
+                for (int i = 0; i < x.Length; i++) y[i] = x[i] + g * sub[i];
                 return y;
             }
             case Colour.Layer:

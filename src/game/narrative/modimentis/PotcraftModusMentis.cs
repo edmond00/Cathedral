@@ -13,7 +13,7 @@ public class PotcraftModusMentis : ModusMentis
     public override string MenuDescription =>
         "Wedges clay free of air, centres it on the wheel and raises a pot from it between the hands; knows the kiln by the colour of its fire and a sound pot by its ring.";
     public override string SkillMeans       => "the throwing and firing of clay";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Action };
     public override string[] Organs        => new[] { "hands", "arms" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
 

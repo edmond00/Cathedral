@@ -12,7 +12,7 @@ public class StevedoringModusMentis : ModusMentis
     public override string MenuDescription =>
         "Loads and unloads ships: stows a hold so the cargo will not shift in a sea, swings bales on a crane, carries sacks up a plank all day. Knows the weight of a load at a glance.";
     public override string SkillMeans       => "the loading and unloading of ships";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Thinking, ModusMentisFunction.Action };
     public override string[] Organs        => new[] { "backbone", "arms" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
 

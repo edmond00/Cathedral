@@ -328,8 +328,8 @@ public sealed class CliDriver
     /// owns another, and <c>advance</c> has to drain whichever is up.
     ///
     /// <para>Reading only narration's made <c>advance</c> a no-op in Dialogue mode, so a dialogue
-    /// script had to press <c>click continue</c> by hand and guess how many times — the reply options
-    /// are themselves generated as a stack of previews, one press each. Same idiom everywhere now.</para>
+    /// script had to press <c>click continue</c> by hand and guess how many times. Same
+    /// idiom everywhere now.</para>
     /// </summary>
     private (bool Active, string Title, string Text, bool Complete)? ActivePreview()
     {
@@ -412,7 +412,8 @@ public sealed class CliDriver
           inspect [subject]         print the game state an outcome can change, by STABLE id:
                                     items / coins / where / party / wounds / skills / npcs / pois /
                                     routines / noetic / humors / trees / known / world-regions / world-variant /
-                                    world-history / world-realms / world-events, or all. What
+                                    world-history / world-realms / world-events / opinions (what each
+                                    person present holds of history), or all. What
                                     cli/outcome/ asserts on — the
                                     chip says the player was told, this says the world actually
                                     moved. `noetic` carries the phase budget and the acting body's
@@ -423,7 +424,8 @@ public sealed class CliDriver
                                     `texts` (by name only) what each node says — on screen a text
                                     is read once in the preview box and then only under the pointer;
                                     `symbols` (by name only) what the map offers a click, as
-                                    `regions` lists it
+                                    `regions` lists it; `offers` (by name only) the act each `!` and `?`
+                                    would propose: `offer will|think verb= mind= on "<element>" text=`
           expect-state <subj> <text>  assert `inspect <subj>` reports a line containing <text>.
                                     What cli/outcome/ asserts with: `expect` reads the SCREEN,
                                     this reads the world
@@ -447,6 +449,11 @@ public sealed class CliDriver
                                     may carry it out. There is one ? a mind; with a goal pinned
                                     (`goal`, --goal-only) the one that would think of it. `last`
                                     is whatever was observed last (`speak` takes it too)
+          click will <name|last> [with <mm-id>]
+                                    a ! after an observed element: a will its course begins on
+                                    proposes the first step toward what it wants. An act a will
+                                    wants is offered to no ?. `with` says which will, when several
+                                    want something of the element
           click speak <name> [to <member>] [with <mm-id>]
                                     a speech mark after an observed element: speak of it to a
                                     companion within hearing — there is one mark a listener, and
@@ -475,7 +482,9 @@ public sealed class CliDriver
                                     `click continue` (`inspect scene` reads box=again)
           click exit                the way out of the place: LEAVE, or RUNAWAY when confronted
                                     (`inspect where` reports which, as exit=)
-          click option <n>          pick a dialogue reply by index
+          click mind <n>            ask a mind to speak in a conversation: its reply takes the
+                                    place of its name (then `click option <n>`)
+          click option <n>          say a dialogue reply, by index, once its mind has spoken
           click period <name>       pick the hour a wait lasts until, while the time box asks
                                     (`advance` picks the next period by itself)
           click hour <name>         an hour at the foot of the card where the member played
@@ -515,7 +524,7 @@ public sealed class CliDriver
           point card <area>         hover an area's card on the map shown (the narration's, the
                                     Chorography tab's), panned into view; `inspect pointer-label` reads
                                     the label it puts above the pointer, and on what ground
-          point observe|think|speak|act|member <what>   hover a symbol of the narration's map, named
+          point observe|think|will|speak|act|member <what>   hover a symbol of the narration's map, named
                                     as `click` names it, without pressing it: its label
                                     (`inspect pointer-label`), its line lit, a node's text read
           point knot <name>         hover the knot on the card's frame where an observed element
@@ -528,6 +537,7 @@ public sealed class CliDriver
                                     nothing of the map it covers
           point scene               hover the eye before the played member's area name: the
                                     scene's text is read at the bottom (`inspect scene` reading=yes)
+          point mind <n>            hover a mind that may answer in a conversation (or its reply)
           point organ <part-id>     hover an organ part on the Anatomy tab's body art (right_arm,
                                     left_hand…), so the panel shows that part's stats
           point humor <queue> <entry|end|n>  hover a place of a humor queue on the Humors tab
@@ -921,7 +931,7 @@ public sealed class CliDriver
             }
             foreach (var (i, skill, text) in dc.CliOptions())
             {
-                CliMode.Emit($"  click option {i}  [{skill}] \"{text}\"");
+                CliMode.Emit(text == null ? $"  click mind {i}  [{skill}]" : $"  click option {i}  [{skill}] \"{text}\"");
                 any = true;
             }
             var s = dc.CliSnapshot();
@@ -1071,17 +1081,18 @@ public sealed class CliDriver
 
     private void CmdClick(string[] a)
     {
-        if (a.Length == 0) { CliMode.Emit("error: click <observe|think|speak|act|member|scene|exit|area|option|skill|fighter|end-turn|engage|menu|menu-button|button|continue|cell> …"); return; }
+        if (a.Length == 0) { CliMode.Emit("error: click <observe|think|will|speak|act|member|scene|exit|area|option|skill|fighter|end-turn|engage|menu|menu-button|button|continue|cell> …"); return; }
 
         switch (a[0].ToLowerInvariant())
         {
-            case "observe" or "think" or "speak" or "means" or "act" or "tool" or "member" or "root":
+            case "observe" or "think" or "will" or "speak" or "means" or "act" or "tool" or "member" or "root":
             {
                 // A symbol of the location map, by what it stands for:
                 //   click root <area>                     fold the whole tree under an area's card away, or unfold it
                 //   click observe person [in <area>]     the first anonymous symbol of a kind
                 //   click observe <name> [in <area>]     an element remembered, or disclosed by a container
                 //   click think <name> | click speak <name> [to <member>]   an element already observed
+                //   click will <name> [with <mm-id>]      what a will wants of an element already observed
                 //   click act <n|word>                    carry out an act waiting on a tree, by index or by its words
                 //   click means [<mm-id|n>]              ask a means beside a thought to carry the act out
                 //   click tool [<item|n>]                 reach for an implement beside a waiting act
@@ -1129,6 +1140,14 @@ public sealed class CliDriver
                 if (n == null) { CliMode.Emit("error: not in narration"); return; }
                 string? label = n.CliExitLabel;
                 Report(n.CliClickExit(), $"clicked the way out ({label})");
+                break;
+            }
+            case "mind":
+            {
+                if (a.Length < 2 || !int.TryParse(a[1], out int who)) { CliMode.Emit("error: click mind <n>"); return; }
+                var dc = _game.CliDialogue?.Controller;
+                if (dc == null) { CliMode.Emit("error: not in a conversation"); return; }
+                Report(dc.CliAskMind(who), $"asked mind {who} to speak");
                 break;
             }
             case "option":
@@ -1467,7 +1486,7 @@ public sealed class CliDriver
         // `… with <mm-id>`: the mind that looks, thinks or speaks, in place of the one on the symbol.
         string? mind = null;
         int with = rest.LastIndexOf(" with ", StringComparison.OrdinalIgnoreCase);
-        if (what is "observe" or "think" or "speak" && with > 0)
+        if (what is "observe" or "think" or "will" or "speak" && with > 0)
         {
             mind = rest[(with + 6)..].Trim().Trim('"');
             rest = rest[..with];
@@ -1488,7 +1507,7 @@ public sealed class CliDriver
             rest = rest[..to];
         }
         string name = rest.Trim().Trim('"');
-        var (symbol, error) = n.CliFindSymbol(what, name, area, listenerName: listener);
+        var (symbol, error) = n.CliFindSymbol(what, name, area, listenerName: listener, mindName: what == "will" ? mind : null);
         if (symbol == null) { CliMode.Emit($"error: {error}"); return null; }
         // An unnamed means or implement is reported as the one it came to.
         if (name.Length == 0)
@@ -1506,7 +1525,7 @@ public sealed class CliDriver
         // A symbol of the narration's map, named as `click` names it: the pointer is put on it and
         // nothing is pressed, which is how its label, its text and its line are read.
         // `dialogue` is pointed at and never clicked: a conversation held is a record to read.
-        if (a.Length >= 1 && a[0].ToLowerInvariant() is "observe" or "think" or "speak" or "means" or "act" or "tool" or "member" or "root" or "dialogue" or "knot" or "node")
+        if (a.Length >= 1 && a[0].ToLowerInvariant() is "observe" or "think" or "will" or "speak" or "means" or "act" or "tool" or "member" or "root" or "dialogue" or "knot" or "node")
         {
             if (FindSymbol(a) is not { } found) return;
             if (found.Narration.CliSymbolCell(found.Symbol) is not { } cell)
@@ -1520,6 +1539,15 @@ public sealed class CliDriver
             if (_game.CliNarration?.CliExitCell() is not { } cell) { CliMode.Emit("error: no way out on screen"); return; }
             _game.CliHoverCell(cell.X, cell.Y);
             CliMode.Emit("ok: pointed at the way out");
+            return;
+        }
+        // A mind that may answer, or its reply, in a conversation: hovered, not pressed.
+        if (a.Length >= 2 && a[0].Equals("mind", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!int.TryParse(a[1], out int who) || _game.CliDialogue?.Controller?.CliOptionCell(who) is not { } cell)
+            { CliMode.Emit($"error: no mind {a[1]} on screen"); return; }
+            _game.CliHoverCell(cell.X, cell.Y);
+            CliMode.Emit($"ok: pointed at mind {who}");
             return;
         }
         // The legend's cartouche at the map's foot: over it the pointer is over nothing of the map.
@@ -1585,7 +1613,7 @@ public sealed class CliDriver
             return;
         }
         if (a.Length < 2 || !a[0].Equals("moon", StringComparison.OrdinalIgnoreCase))
-        { CliMode.Emit("error: point moon <name|ordinal> | point card <area> | point organ <part-id> | point humor <queue> <entry|end|n> | point <observe|think|speak|act|member> <what> | point dialogue <who|last> | point exit | point scene | point hour <period> | point routine <kind|name> | point legend"); return; }
+        { CliMode.Emit("error: point moon <name|ordinal> | point card <area> | point organ <part-id> | point humor <queue> <entry|end|n> | point <observe|think|speak|act|member> <what> | point dialogue <who|last> | point exit | point scene | point hour <period> | point routine <kind|name> | point legend | point mind <n>"); return; }
 
         int ordinal = ResolveMoon(string.Join(' ', a[1..]).Trim('"'));
         if (ordinal < 0) return;

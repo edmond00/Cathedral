@@ -12,7 +12,7 @@ public class SwarmSenseModusMentis : ModusMentis
     public override string MenuDescription =>
         "Reads the massed small things: where a hive is from the line the bees fly, what an ant road is carrying, and what a cloud of flies means about the ground beneath it. Works whole colonies as single creatures.";
     public override string SkillMeans       => "the reading of hives, swarms and ant roads";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
     public override string[] Organs        => new[] { "eyes", "nose" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
 

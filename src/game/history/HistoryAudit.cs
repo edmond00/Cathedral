@@ -45,6 +45,7 @@ public static partial class HistoryAudit
 
         var lore = EmpireLore.Instance;
         CheckEmpire(sb, faults, lore);
+        CheckTellings(faults, "empire", lore.Chronology.Events);
         CheckLibrary(sb, faults, lore);
         string empireFingerprint = Fingerprint(lore);
 
@@ -61,6 +62,7 @@ public static partial class HistoryAudit
         WorldHistory? bookShowcase = null;
         var bookRows = new List<string>();
         var producedKinds = new HashSet<Type>();
+        var told = new OpinionTally();
         var afterEmpire = new List<WorldHistory>();
         foreach (var (ordinal, expectedName, expectedVariant) in Samples())
         {
@@ -102,6 +104,7 @@ public static partial class HistoryAudit
             CheckBooks(faults, where, history);
             bookRows.Add(BookRow(history));
             foreach (var b in history.Books) producedKinds.Add(b.Kind.GetType());
+            told.Add(faults, where, history);
             if (bookShowcase == null && history.Profile is GenericWorldProfile && history.World.Status == ImperialStatus.Held)
                 bookShowcase = history;
 
@@ -135,6 +138,7 @@ public static partial class HistoryAudit
             faults.Add($"{branches} imperial branches across {afterEmpire.Count} sampled held worlds and not one survived the empire as a faction of its own");
 
         ReportBooks(sb, faults, bookRows, producedKinds, bookShowcase);
+        told.Report(sb, faults);
 
         if (Fingerprint(lore) != empireFingerprint)
             faults.Add("the empire catalogue changed while worlds were generated - a world wrote into the shared lore (a death, a child, a marriage)");
@@ -263,8 +267,18 @@ public static partial class HistoryAudit
 
     // ── A world ─────────────────────────────────────────────────────────────────
 
+    /// <summary>Everything a person may be asked of is told as it is said: past, in sentences, with no date or bracket (<see cref="Telling"/>).</summary>
+    private static void CheckTellings(List<string> faults, string where, IEnumerable<HistoricEvent> events)
+    {
+        foreach (var e in events.Where(Iconography.IsSubject))
+            foreach (var (what, text) in new[] { ("told", Telling.Of(e)), ("named", $"The {Telling.NameOf(e)} was."), ("its object", $"The {Telling.ObjectOf(e)} was.") })
+                if ((what == "told" ? Telling.Fault(text) : Telling.DateOrBracket(text)) is { } fault)
+                    faults.Add($"{where}: {Iconography.TitleOf(e)}, {what}, {fault}: {text}");
+    }
+
     private static void CheckWorld(List<string> faults, string where, WorldHistory h)
     {
+        CheckTellings(faults, where, h.Chronology.Events);
         int present = HistoryCalendar.PresentRound;
         var regions = h.Geography.Regions;
 

@@ -134,6 +134,15 @@ public abstract class Verb
     public virtual bool CanBeUsedWhenConfronted => false;
 
     /// <summary>
+    /// Whether this is a <b>hidden</b> act: one that is thought of only by a will that wants it, and
+    /// comes to nobody else. No thinking mind is offered it, a will passing through on its way to
+    /// something else does not see it as a step, and a will to a whole family of acts (any
+    /// conversation) does not have it by that (<see cref="WillTarget.Wants"/>): its target must name
+    /// this very verb. False for everything a mind may think of by looking.
+    /// </summary>
+    public virtual bool OnlyByWill => false;
+
+    /// <summary>
     /// What the acting body must be able to do for this verb to be offered at all — speech for
     /// anything that opens a conversation, handcraft for tools, locks and carrying. Default
     /// <see cref="AnatomyCapability.None"/>: available to every anatomy.
@@ -269,6 +278,7 @@ public abstract class Verb
     /// </summary>
     protected static string DefiniteTarget(Element target)
     {
+        if (target is ITitledElement titled) return titled.DefinitePhrase;
         string lower = (target.DisplayName ?? string.Empty).Trim().ToLowerInvariant();
         if (lower.Length == 0) return "it";
         int sp = lower.IndexOf(' ');

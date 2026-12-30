@@ -947,7 +947,7 @@ is `ThoughtNode`s:
 |---|---|---|
 | `Element` | its kind's | the observation's `NarrationBlock`, or a `Note` for what nobody observed |
 | `Thought` | `¶` | a thinking's text; a tool's reasoning |
-| `Refusal` | `⊘` | every refusal, whoever refused and whatever was asked: a mind that declined to look or to think, a will with no way through the thing, a means that refused, a broken faculty, a refused implement |
+| `Refusal` | `⊘` | every refusal, whoever refused and whatever was asked: a mind that declined to look, a means that refused, a broken faculty, a refused implement |
 | `Act` | its difficulty glyph | a `ParsedNarrativeAction`, in an `ActState`: `Waiting` (the one state a click rolls), `Done`, `Refused` (a rule of the moment refused it on the roll), `Lapsed` (no longer possible) |
 | `Success` / `Failure` | `✓` / `✗` | the outcome's block, with its chips. A failure is not a refusal and no longer shares its glyph |
 | `Emotion` | `♥` | what the outcome stirred |
@@ -1249,8 +1249,7 @@ from, with a mind paired that the body can carry; an enemy first, then whoever c
 That mind — `LookOf`, the one a click would ask — looks at it through `ObserveAsync(ask, noticed)`:
 the same text and the same commit as a look clicked (rooted, remembered, chronicled), with three
 differences — **no point is spent**, **the mind does not turn from it** (what walks in or falls in
-front of a member is seen whether a mind cares for it or not; `DecideLook` is asked only for a
-will's reason), and **why it is there** is added to the account (`WhyHere`:
+front of a member is seen whether a mind cares for it or not; `DecideLook` is not asked), and **why it is there** is added to the account (`WhyHere`:
 `NeutralNarration.JustFallen`, `ArrivalEnemyCaution`, `ArrivalWitnessNotice`, `ArrivalHouseholder`,
 `ArrivalHostile`, `JustCameIn`, `CameToBed`). **Everything else that came in stays where it is**: a
 symbol on the card's frame, looked at for a point like anything there — two corpses after a fight
@@ -1534,7 +1533,7 @@ memory (see "The two opening phases"), and no eye opens it again.
   `from=passage`;
   `inspect mental-maps` counts the areas with an hour (`hours=`).
 - **The text** is written under the picture by a random observing mind of the played member
-  (`SceneMind`: a general mind before a will, none the body can no longer carry), from
+  (`SceneMind`: none the body can no longer carry), from
   `NeutralNarration.SceneOverview` — the area's context, the hour, one of its descriptions — or
   `SceneWaking` in the get-up. **Confronted where it is told, the scene is the confrontation**
   (`NeutralNarration.SceneConfronted`, from `ConfrontationAt(area, _active)`): where and when, then
@@ -1637,7 +1636,12 @@ height with a progress bar.
 
 - **A fixed asset, not a generator.** A mind is drawn from its id (`Minds.Hash`), never from the run's
   seed: the same picture in every run, like the sky. Sixteen minds are drawn by hand
-  (`art/mind/Bespoke.cs`); the rest are sigils (`art/mind/Table.cs`) — one symbol in a frame, a
+  (`art/mind/Bespoke.cs`); the twelve minds of an art, Iconology among them, are each drawn as a
+  work of their medium (`art/mind/Works.cs`: a woodcut, a mosaic, a medal…), and every iconography
+  as an embroidered strip with its subject's name stitched on it (`Frames.Chronicle`), and every
+  historical mind in a setting that says its stance (`HistoricalArt`: arch or banner, placard or
+  gaol, tablet or candles, defaced panel or puppet booth);
+  the rest are sigils (`art/mind/Table.cs`) — one symbol in a frame, a
   concrete one (chains, open hands, a door, an anvil…) where the symbol alone would not say the
   mind, never two symbols side by side; two long implements crossed are the one pairing kept (a
   sword over a hammer for swordsmithing) — generated from `tools/mind_art/sigils.tsv` by
@@ -1647,8 +1651,7 @@ height with a progress bar.
   opening phases"), which is drawn and heard as the mind it is a version of.
 - **Begun with the mind, not its title.** `LlmPreviewSession.BeginPart(ModusMentis)` and
   `BeginAccumulatingPart(ModusMentis)` title the part (`PreviewTitles.For`) and give it the picture
-  (`ScenePicture` with `Mind` set, `IsMind`); `PreviewPart.NextSegment(ModusMentis)` turns both to
-  another mind, which is how the replies of a conversation each show the mind voicing them. A part
+  (`ScenePicture` with `Mind` set, `IsMind`). A part
   begun with a string has no picture and keeps the plain box: what a person spoken to says, an
   outcome no mind narrates ("OUTCOME"). The scene part is begun with a string and given the place's
   picture.
@@ -1668,20 +1671,8 @@ height with a progress bar.
   words closer than `RevealStepMs`; a slower model is shown as it writes. **A segment is not begun
   on screen before the picture it is written under has finished appearing** — the picture draws,
   then the text types, never both at once. Each segment of an accumulating part keeps the title
-  and picture it was written under (`PreviewPart._finalizedLooks`), so a conversation's replies are
-  shown each under its own mind's picture when the box reaches it, not when the model does: a
-  reply by another mind starts its picture from the black then, and its text after it.
-  **The passing from one speaking mind to another is marked** (`DialogueTreeController.MindSwitchCue`):
-  the Transition game event, the swish and the dither pulse every change of screen has
-  (`UiSfxPlayer.PlayTransition`, `PostProcessRenderer`'s Transition pulse), fired when the box's
-  picture turns to another mind's. It is read off what the box shows (`PreviewSnapshot.Picture`),
-  not off what the model writes, so it falls where the player sees the switch; the first mind of a
-  box is no switch, nor is the same mind going on. A new picture from the black was the only sign
-  that another mind now spoke, and the developer asked for a neutral one, reusing an effect the game
-  already had (December 2026). `inspect picture` counts them (`mind-switches=`). **The box opens on
-  the mind that writes the first reply** (`DialogueOptionGenerator`, after the replies are assigned):
-  it opened on the first mind sampled, whose picture stood over nothing while the model began, until
-  the first reply turned it to another mind, and the cue made that empty passing one more switch.
+  and picture it was written under (`PreviewPart._finalizedLooks`), shown when the box reaches it, not when the
+  model does.
   `PreviewSnapshot.Written` is whether all that has come is shown; `Ready` needs it, and a click
   while the text is behind shows the segment being written whole (`ShowSegment`), the next one
   starting again at the pace under its own picture. `View()` advances it as the snapshot is read,
@@ -1690,7 +1681,7 @@ height with a progress bar.
   player does. `inspect picture` reads `written=`. **Instant still waits for each picture**
   (`TextReveal.ShowAllAllowed`): every segment is shown at once as far as its picture allows, which
   changes nothing where the pictures are whole at once, and under `--picture-reveal` lets a script
-  see the box go from one reply's mind to the next (it used to open on its last reply).
+  see a box before its text is written.
 - **A mind's text is said aloud, a clause at a time, and the voice is the pace**
   (`src/audio/voice/`, `src/game/narrative/voice/`). A segment a mind writes
   (`PreviewPart.Speaker`) is cut into clauses as the model streams it (`NarrationClauses`: after
@@ -1709,7 +1700,7 @@ height with a progress bar.
   left waits for the model. `FinalizeSegment` reconciles the pieces with the final text (`Reconcile`:
   a text cut short, a refusal that ended it early) and closes the segment. Voiced words make no tick.
   **CONTINUE waits for the last word** (`Ready` needs `Written`). A click while the text is behind
-  shows it whole and the voice goes on to the segment's end (where a conversation's next reply
+  shows it whole and the voice goes on to the segment's end (where another segment
   follows, only the clause being said is finished); CONTINUE stops whatever is still mid-word, with a 40 ms fade
   (`StopVoices`), and leaves a finished line's echo to ring. **The music ducks** while a voice plays
   (`VoiceOut.SpeakingChanged` → `AmbianceEngine`, ×`Config.Voice.MusicDuck`, held
@@ -1775,7 +1766,26 @@ height with a progress bar.
   take a third. `--voice-audit` checks every organ has a family and colours, every mind a free row,
   the rows written (finite, apart), every broken and rare type a mind of the registry and none both,
   no mind but a broken one catching on its words, and the rare colours, speakers and possessors on
-  their minds alone (`rare=` on each line). **Every mind then goes through one shared inner-voice
+  their minds alone (`rare=` on each line). **Every mind has a body behind its voice**
+  (`MindVoiceDesign.Body`, a `VoiceBody`, from the persona like everything else): the size of its
+  head (`Colour.Formant`: the formants moved, the pitch kept, by a cepstral envelope warp in
+  `VoiceDsp.Formant`; bigger for the beast's and the gut's organs, might, the wild beasts and
+  appetite, smaller for the spirit's, mirth and charm, smallest for what creeps and flies, and a
+  step of the mind's own), a growl under it for the strongest strain (`Colour.Growl`, a rough
+  octave down torn by noise, not the clean double of `Layer`), an octave over it for the fey and
+  the vain (`Layer` +12, never on a broken or rare mind), and a vibrato (a buzz for vermin, a slow
+  sway for charm; a trembling mind's tremor now shakes at a rate of its own). The head is the first
+  colour (only a chant goes before it). The heads run 0.90 to 1.18 (0.94 at least for a broken
+  mind); 35 minds growl, 10 have the octave, 29 a vibrato. Measured on 47 minds, three renders each
+  of two sentences (**the model reads with fresh randomness every time**: two renders of one voice
+  are only 0.82 to 0.96 alike, so one render a mind cannot judge a change this size), it costs 0.06
+  of the words heard (0.69 to 0.63; the growling minds 0.60 to 0.49), and it does **not** spread
+  the voices apart: speaker likeness between minds 0.28 before and 0.31 after, a texture distance
+  unchanged. Minds alike in persona get alike bodies. It was ported for the character it gives
+  (the developer's ask, after the "Mind voices: speech, rhythm, body" page, whose single-render
+  figure of a spread was noise); pushing minds apart would be a pass of its own. A first setting
+  (heads from 0.87, growls to 0.35, a +12 dB lift in the band's top) cost 0.08 and was lightened.
+  **Every mind then goes through one shared inner-voice
   bus** (`InnerVoice.Bus`), which is what puts a voice inside the head rather than in the room. Round
   the voice: a whisper of the same words, decorrelated between the ears so it sits round the head;
   the mind's echo; a closed space the size of a skull; the room played backwards, **swelling into
@@ -1903,9 +1913,8 @@ height with a progress bar.
 
 `inspect picture` reads whichever preview box is up, a conversation's or the narration's:
 `picture box=mind|scene|plain|none title= of= mind= size= cells= caption= revealed= complete=
-written= ready= hastened=`, and in a conversation ` mind-switches=<n>`, the times its box went from
-one mind to another. `cli/system/mind_picture.cli`, `mind_picture_dialogue.cli`,
-`picture_haste.cli` (`--picture-reveal`), `dialogue_mind_switch.cli`.
+written= ready= hastened=`. `cli/system/mind_picture.cli`, `mind_picture_dialogue.cli`,
+`picture_haste.cli` (`--picture-reveal`).
 
 #### The legend: a cartouche at the map's foot
 
@@ -2018,9 +2027,9 @@ still names a fragment (`click observe "a scream"`), which pins that one observa
   - **The labels are short, as in a visit** (`ShortLabels`, `ByLook`): a fragment, a `?` or a means
     says what a click does and the mind that would answer, "observe · Childhood Reminescence"; an act
     says its state and its mind.
-  - **A will is not asked here** (`Askable`, behind `ObservingMinds` / `ThinkingMinds`): a will
-    looks and thinks toward what it wants in a place, and a memory is no place. The opening phases
-    never refuse.
+  - **A will wants nothing here** (`WillPriority.Steers` is exploration only): a memory is no place.
+    A mind that also observes, thinks or acts does so here in that office, will or not. The opening
+    phases never refuse.
   - **The hand-over to the get-up is struck, not swept**: `SetMode` fires `GameEventType.Hit` — the
     blow landing in a fight, the loudest sound and hardest dither pulse there is — in place of the
     `Transition` every other mode change gets. It is the first sight of the sky, the plain and the
@@ -2178,15 +2187,15 @@ best fit anywhere, one that beats another everywhere, and refusal rates outside 
 | which three implements stand beside an act | `ToolFit.Score` → `ToolDegree` (Apt, Proper, Makeshift, Useless) | the hand's band against `ToolCombinationRules.RequiredFor(degree)` | `ToolsOf`, `ToolVerdict` |
 | which reply a speaking mind writes | `Fit.Reply(mind, option.About)` | the best | `DialogueOptionGenerator` |
 
-All of it is `NarrativeController.Pairing.cs`. **Pairing is `MindPairing.Assign`, in three steps**:
+All of it is `NarrativeController.Pairing.cs`. **Pairing is `MindPairing.Assign`, in two steps**:
 every element takes its best-fitting mind, duplicates allowed; a mind not yet chosen that fits an
 element above `Fit.VarietyFloor` takes it from a mind chosen several times, so a card is not five
-symbols of one mind; and a will takes, for each of its courses that begins in the area, the element
-the course begins on (`Pairing.ByWill`), since a will that never appeared could never be followed.
+symbols of one mind. **Wills are no part of it**: what they want is taken off the list of acts before
+the thinkers are paired (`WillClaims`, below).
 
 **The coded rules rank before the fit, never beside it.** `MindRules` gives every candidate a
 `Standing` — `Barred`, `Open`, `Favoured` — from the rules of choice (discretion under a witness,
-morality, a will off its way, a confronter to answer) and the rules of action that would refuse on
+morality, a confronter to answer) and the rules of action that would refuse on
 the click. A barred mind never outranks an open one whatever it scores, and a barred mind that is
 still the best there is refuses when asked. So a hard rule is a refusal with a reason, in the mind's
 voice, exactly as a poor fit is.
@@ -2287,7 +2296,7 @@ finishes that depth and keeps the goal whose target is declared first (`WillTarg
 target nearer than the first-declared one wins — metalcraft in the Test Yard takes the iron bar on the
 crate, its second target, over the ore at the rock — and between equally near ones the will's chief
 want does. With one target the first goal met is kept, exactly as before. The fit is not consulted for the choice of target; it ranks only between equally short ways
-through one object (`ThinkClaims`). `cli/system/will_nearer_target.cli`.
+through one object (`WillClaims`). `cli/system/will_nearer_target.cli`.
 
 **The planner keeps each verb's expansion and each transit's destinations per standing** (`Offered`,
 `_expanded`, `_destinations`), with the plans' lifetime: most of a search is the same transit verbs
@@ -2305,9 +2314,9 @@ target in acts (`ActionPath.Start`, the area of its first step), and between are
 the one first in an order hashed from the area's `StableKey` and the target (`StableHash`, FNV-1a, the
 same in every process) — a choice made once and the same from wherever the member stands, not the
 scene's first area every time. **The will is offered on that course and nowhere else**: in the area it
-begins in, on the element its first step is taken on (`WillPriority.CoursesFrom`, `Begins`). A will
+begins in, on the element its first step is taken on (`WillPriority.CoursesFrom`). A will
 with several targets may stand in several areas, one course each; two targets whose courses begin on
-the same element are two `?` there. The courses are planned again when the scene changes
+the same element are one `!` there, asked twice. The courses are planned again when the scene changes
 (`Forget()`, from `ReconcileTrees`: an outcome, an hour, a walk, a member switched), so a way newly
 gone by can move a course to the area it now leaves from. It replaced a plan from the member's own
 area plus "any equally short way" through each object (`WaysThrough`, `ShortestThrough`,
@@ -2324,16 +2333,24 @@ get-up have one verb each:
 
 | where | what |
 |---|---|
-| observation | `DecideLook`, ahead of the fit. A will is paired with the element a course begins on, in the area the course begins in (`LookClaims`, `Pairing.ByWill`), and looks at it with the course as its reason (`WillObservationReason`). Named by a script for anything else — another element, or the same element in another area — it refuses naming its nearest course (`WillObservationNotThisWay`: "…what I want is to unlock the door, and that is not this" when the course is that one act, "…begins elsewhere, for I must … first" otherwise), or saying the place holds no way at all (`WillObservationNotHere`) |
-| thinking | `ThinkClaims`, over the courses that begin in the member's area: the will claims the first step of each that the element offers, ahead of any general mind's fit. **The ledger applies**: a step thought of once is not thought of again while the course stands (a wait on its hour included), so a second thought on the element offers the will nothing. When two wills want the same act, the one whose course is shorter claims it, then the one more drawn to it. A will has no `?` on an object that begins none of its courses; named there by a script (`with`), it says what it wants and that this does nothing for it (`WillDeclinesAsync`), a refusal for a point |
-| means | **only the act it wants**: a will with Action is `Favoured` for it, stands first beside the thought whatever a means pin says (unless a rule bars it), and never refuses its own path (`WillActionNeverRefusesItsPathRule`). A step on the way has its means ranked like any act's, the will among the candidates, speakers first for a conversation |
+| observation | **nothing.** Being a will gives no look and no hint: a mind looks only if it bears Observation, paired and refusing by its fit like any other, and the text it writes says nothing of a course. No symbol on the map tells that something is wanted there |
+| the `!` | `WillClaims` (`NarrativeController.Pairing.cs`), once the element is observed: each held will is offered the first step of each of its courses that begins in the member's area, on this element. It stands among the `?` as a stub of its own (`StubKind.Will`, `Config.Symbols.MapWill`, `!`), first of them. A click writes its thought (`ThoughtNode.ByWill`, the course as its reason) and leaves the means beside it, exactly as a `?` does |
+| thinking | **an act is proposed once, and a will first**: what a will claims is off the list the thinkers share, and a step already thought of is claimed by no will (the ledger, a wait on its hour included). When two wills want the same act, the one whose course is shorter claims it, then the one more drawn to it. A mind that bears both Will and Thinking may have both marks on one element, never for the same act |
+| means | ranked by the fit like any act's; a will has no place of its own. It **never refuses a step of its own course** (`WillActionNeverRefusesItsPathRule`, `WillingnessOptions.HeldByWill`): reluctant at worst, eager or willing if the fit says so. A rule of action can still bar it |
 | speech | **not narrowed.** A will may bear Speaking and then replies in every conversation, whatever its target; without it, in none |
 
-`PartyMember` and `ModusMentisRegistry` list wills with both observers and thinkers (`CanObserve`,
-`CanThink`), so the pairings, the NPC pools and the starting kit draw them. **R17** (Will ⇔ 1–5 targets, and no Observation or Thinking beside it), **R18** (every anatomy that can learn it can
-perform a verb of **each** target — a second target a wolf cannot meet would still steer its attention) and
-**R19** (a will declares `WillPlaces`, area kinds only) are fatal; R2, R4 and R13 accept Will for the offices it carries. R14 still
-forbids Action + Emotion, on a will as on anything.
+So the chain is observation, then a thought **or** a will, then a means: the wanted thing is named once,
+by whoever observed it. **Will is never a mind's only office** (R2: Observation, Thinking or Action
+besides), and what it does in the other one is not narrowed by what it wants.
+
+A mind is listed among the observers, thinkers and actors by its functions alone; the wills are a list
+of their own (`PartyMember.GetWillModiMentis`). **R17** (Will ⇔ 1–5 targets), **R18** (every anatomy
+that can learn it can perform a verb of **each** target — a second target a wolf cannot meet would still
+steer it) and **R19** (a will declares `WillPlaces`, area kinds only) are fatal; R4 and R13 accept Will as
+a thinker's office. **Any two functions may stand together, up to three in all** (R3), **but never
+Observation, Thinking and Action at once** (R2; `ChildhoodReminescenceModusMentis` alone has the three,
+since it carries the childhood until the memories teach others): R1 (Thinking beside Action)
+and R14 (Action beside Emotion) are gone.
 
 **A will is a desire for recognisable things, never a competence.** It was once one target: lockpicking
 wants a lock, gluttony something to eat, vigil a night kept. A craft or a trait whose persona covers many
@@ -2346,14 +2363,17 @@ woodcraft wants sound timber, timber to cut and seasoned wood to buy; husbandry 
 hand, fodder to buy. **A generic or vague persona stays an ordinary mind** — finesse, patience, scrutiny,
 the senses, stealth, athletics, surefoot, nerve, cold_blood, beast_sense, appraisal: a mind whose manner
 serves any act is better as a means many wills can call on. Of the fourteen, woodcraft and husbandry
-became wills again; hunt stayed ordinary because a childhood grants it (see rule C3 below).
+became wills again.
 
 **A disposition of general meaning is the same case.** Greed wanted only to steal, gluttony one way to
 food, sloth a seat, curiosity to examine, cruelty to crush something small, humility to beg — each refused
 everything else its own description covers. Every one of their acts was already offered in 84–100% of
 location kinds, so a second target would only have made a general mind the audit fails, not a desire:
-greed, gluttony, sloth, curiosity, cruelty, aesthetic, reverence, exploration, topographia, humility and
-high_society_manners are ordinary minds (Observation and/or Thinking, keeping their Emotion and Speaking).
+aesthetic, reverence, exploration, topographia, humility and
+high_society_manners are ordinary minds. Greed, gluttony, covetousness and curiosity are wills again
+**since wanting stopped narrowing**: they observe or think of anything, and their few targets are only
+what they ask for first. Each is kept to one want or one kind of goods: with a second broad target they
+reached 78-85% of location kinds and failed the audit below.
 **The test is breadth**: a general disposition whose acts are narrow takes several targets instead —
 friendship (a friend made, a companion taken along, a quarrel mended), gregariousness (company gathered,
 a song joined, the talk joined), diligence (work found, a bench asked for).
@@ -2405,11 +2425,9 @@ So:
   is declared broadly. Tillage is the example: every `DiggableGroundPointOfInterest` teaches it on examine,
   so it wants a clay bank in the wild — if that is wrong, the lesson is what changes.
 
-**Every childhood path leaves a general thinker** (rule C3, `ReminescenceRuleValidator`, fatal): a will
-thinks only toward its targets, so a childhood granting none but wills would leave a body unable to
-think about anything it did not already want. Converting a modus mentis a childhood grants can break
-it, which is why decipher, hunt, iconography and ripelore stayed ordinary; the docks fragment grants
-tidewatching for the one path that had none.
+**Every childhood path leaves a thinker** (rule C3, `ReminescenceRuleValidator`, fatal): a mind with the
+Thinking function, a will or not. A bare want would leave a body unable to think about anything it did
+not already want. **And an observer beside the first mind** (rule C5).
 
 **Every childhood path leaves a speaker too** (rule C4, same validator): a modus mentis with the
 Speaking function, a will counting since one that bears Speaking replies in every conversation.
@@ -2420,17 +2438,19 @@ the farm's manure fragment grants shanty for it. Both rules are also failed (✗
 since every audit exits before the launch check runs. Every fragment grants two or three modi mentis;
 the openings and endings three.
 
-**Converting a mind regenerates people.** NPC skills are drawn from the observer, thinker and actor
-pools, and a will is in the first two: a craft that was action-only joins both. Each pool is now
+**Changing a mind's functions regenerates people.** NPC skills are drawn from the observer, thinker and
+actor pools, so a mind given an office joins that pool. Each pool is now
 shuffled by a generator of its own seeded with one draw of the person's (`NpcContentGenerator.
 GrantArchetypeSkills`), so a catalogue change moves only skills, never the traits, wounds and belongings
 drawn after them. Before, it moved everything, and every location id built different people.
 
-**`--mm-audit` holds two shares** (`WillAudit`, ✗ outside either): wills in the catalogue at 36–44%
-(42% — 233 of 556, from 29.6% before wills had several targets), and wills among the lessons the offered
+**`--mm-audit` holds two shares** (`WillAudit`, ✗ outside either): wills in the catalogue at 40–50%
+(44.4%: the eleven art lores became wills), and wills among the lessons the offered
 acts teach at 28–42% (28.3%, from 27%; 30.7% before the general dispositions above were made ordinary) — what a played character comes to hold. It also lists every target
 of every will, each ✗ where no location offers it.
-It once read 56%: the obvious will to unlock is the mind unlocking teaches, so nearly every verb's
+**It holds the main offices level too**: Observation, Thinking and Action each borne by 38–48% of the
+catalogue (✗ outside). They were 31, 27 and 49% while a will needed no main office.
+The taught share once read 56%: the obvious will to unlock is the mind unlocking teaches, so nearly every verb's
 default lesson had been made a will of that verb. The general ones were made ordinary again (finesse,
 keywise, awe, voyage, patience, scrutiny, the senses, the climbs and crossings, trailcraft,
 forage_lore) and minds learned mostly in conversation made wills in their place. The audit samples the location
@@ -2447,16 +2467,72 @@ only `anglery` wants it.
 | `--will-lesson-audit` | every object that teaches a will and that the will refuses |
 | `cli/system/will_lesson_object.cli` | archeology plans to examine the petroglyphs that taught it, one step from the Dry Wash |
 | `select mm <id>` | the memory panel's detail box for a held modus mentis, which lists a will's targets under "Wants" |
-| `cli/system/will_path.cli` | plan, an observation made with the path as reason, the walk carried out by a judged means (pinned to Woodcraft), the unlock by the will itself |
-| `cli/system/will_refuses.cli` | not this way (names the step), and not in this place (only leaving offers it) |
+| `cli/system/will_path.cli` | plan, the way observed by any mind, the `!` on it with the course as its reason, the walk carried out by a judged means (pinned to Woodcraft), the unlock |
+| `cli/system/will_never_looks.cli` | no will on an unobserved symbol, and no `!` where no course begins |
+| `inspect offers` | every act on offer on the observed elements: `offer will\|think verb= mind= on "<element>" text=` |
 | `cli/system/will_course_area.cli` | a course begins in the area nearest its target: a yard newly gone by moves lockpicking's course out of the field, so the field offers it nothing and the yard's door does |
-| `cli/system/will_equal_paths.cli` | two people equally near to strike: the course goes for one, and the other is refused |
-| `cli/system/will_detour.cli` / `will_no_duplicate.cli` | a will asked about what begins no course of its own; a step not thought of twice |
+| `cli/system/will_equal_paths.cli` | two people equally near to strike: the course goes for one, and the other has no `!` |
+| `cli/system/will_detour.cli` / `will_claims_act.cli` | no `!` on what begins no course; an act a will proposes is no thinker's, and is not proposed twice |
+| `cli/system/will_and_thought.cli` | one mind with both marks on one person, for two acts |
 | `cli/system/will_step_retry.cli` | a step on the way refused by one means, carried out by the next beside the thought |
 | `cli/system/will_nearer_target.cli` | of several targets the nearest is taken, whichever it is in the list |
 | `cli/system/will_buys_weapon_in_city.cli` | brawling, with nobody hostile in a city, plans to buy a weapon |
 | `cli/system/will_mycology_forest.cli` / `will_kind_target.cli` | mycology in a forest; a desert truffle answering a target by kind |
 | `cli/system/will_memory_targets.cli` | the memory panel lists each target |
+
+### Hidden acts, and the minds of history
+
+**A hidden act is one only a will can think of** (`Verb.OnlyByWill`). It is possible like any other
+and sits in the scene's verbs, but `NarrativeController.Pairing.cs` never gives it to a thinking mind,
+`ActionPathPlanner` never takes it as a step on the way to something else, and `WillTarget.Wants` does
+not let a group ("any conversation") have it: the target must name that very verb. Nothing about it
+belongs to history, so any later act may be made hidden by the one override. `VerbAudit` and
+`VerbProbe` name such a verb as unreached by a plain sweep. `cli/system/history_hidden_action.cli`
+asserts the three: no thinker offers it, another matter's will does not, a related one's does.
+
+**`ask_of_history` is the first** (`AskOfHistoryVerb`): one act for each opinion the person holds and
+the asker does not, worded by its **event** alone. It opens an `AskOfHistoryTree` **built for that
+mind** (`DialogueTriggerOutcome` carries the tree, not only its id; the registry's parameterless one
+is a specimen for the audits). Four ways in, the public fact of the event, seven ways of asking for
+the opinion; the winning line is the opinion itself (`HistoricalMinds.SaidOf`). Won, it teaches that
+historical mind and the lesson of the manner of asking (`_mannerLessons`); lost, it costs a step of
+affinity and may be tried again at once — except that a step down from Distant acquaintance is
+Annoying, whose refusal closes every conversation, this one too.
+
+**The minds** (`HistoryModusMentis`, `src/game/narrative/modimentis/`), all made at run time from an
+id that names a subject by key, all outside the registry, all wills:
+
+- `IconographyModusMentis` — the neutral image of a subject, one a subject whatever image taught it;
+- `HistoricalModusMentis` — an event taken one way, one an event and stance, so two contradictory ones
+  may be held at once. `HistoricalMinds` is the table of the 84 (21 `EventKind` by 4 stances): the
+  name ("Pietà of {0}"), the belief, and the line a person says. **A new `EventKind` needs four rows**,
+  a lens and a column in `KindOf`; `--art-audit` fails until it has them. Functions, organs, temper
+  and voice go by the stance: praise and scorn speak, blame and grief observe.
+
+Both want the same two things: to ask somebody of a **related** event (`HistoryGraph.AreRelated`: the
+same event, or one sharing a person, house, faith, place or war; realms and the empire do not count,
+being on every page), and to examine art of a related subject not known yet. The eleven art lores are
+wills too, to contemplate another piece of their medium. Since a registry audit never sees a run-time
+mind, `--art-audit` holds them to the registry's rules (`ModusMentisRuleValidator.ViolationsOf`) and
+the persona lint. `--npc-opinion history-related` and `--grant-mm history-here` stage a pair
+(`HistoryStaging`). What a person holds is `NpcHistory`, in `src/game/history/CLAUDE.md`.
+
+**An event is said, not read out** (`Telling`, `src/game/history/Telling.cs`): what everybody knows of
+it, the opinion's line and the personas of the minds of history take the event from there, in the past
+tense and with no date, never from `HistoricEvent.Describe()`, which is the chronicle's entry.
+
+**The names of history go to the model as stand-ins** (`HistoricNameFaking`), as the names of the
+scene's people do: given "Aebbaeg" it wrote "Aebbeag". `NameFaking.Fake` and `Real` do both, so every
+text through `PersonaRewriter` is covered; the personas are faked where their slot is made
+(`ModusMentisSlotManager`). Only the coined word is replaced ("the Principality of Zhoa" is sent as
+"the Principality of Elmwick"): a word the world's language gave (`WorldLanguage.Coined`), or one of the
+empire's names that is no English word (`PlainWords`; the -isms are left as they are, since a faith
+called like a town reads as one). A stand-in is drawn when first needed and **kept for the run**, not
+the scene, because a persona stays in the model's slot across visits. **A new pool name must be one the
+game can never write itself**, or it would be turned into a name of history: `--forbidden-words-audit`
+checks them against the game's name data, `--art-audit` that a text comes back as it went. A slot is
+found by the mind's id **and its persona**: a historical mind's id is a place in the world's event list,
+which is another event in the next run's world.
 
 ### The economy of a visit: noetic points and what has been proposed
 
@@ -2594,7 +2670,7 @@ Two ways in:
   (`meet_stranger`, `strengthen_relationship`, `propose_to_buy`, `propose_to_sell`, `request_job`,
   `introduce_me`, `ask_to_use_workshop`). Their failure tables stay: a reluctant means raises them to 1.
 - **An eager means on a base-1 act** — `move`, `grab`, `gather`, the senses, the other social
-  openers. A will carrying out its own act is eager, so its plain acts are free.
+  openers. A will is eager for its own act only where the fit says so.
 
 Kept at 1 on purpose: `move` (getting lost is what failing to walk means, and `follow_path` is priced
 one above it), the senses (a failure is "looked and saw nothing", designed), `grab`/`gather` (they
@@ -2975,20 +3051,17 @@ builds its outcome set, its lessons and its no-consequence fallback **before** t
 rather than inside it — a tree hands out a *fresh* outcome set on every access, so reading it twice
 would resolve the emotion against instances the commit never applies.
 
-**R14 and R15** are in `ModusMentisRuleValidator`, fatal like the rest. R14 forbids Action + Emotion,
-for the same reason R1 separates Thinking from Action: wanting, doing and being moved are three
-offices a mind holds toward one event, and one modus mentis is asked to be exactly one of them.
-R15 makes the function and the trigger list imply each other (as R9 does for Fighting and a skill
+**R15** is in `ModusMentisRuleValidator`, fatal like the rest. (R14, which forbade Action beside
+Emotion, is gone with R1: any two functions may stand together.) R15 makes the function and the trigger list imply each other (as R9 does for Fighting and a skill
 reference) and rejects a trigger on a humor with no `FeelsLike` — which would narrate an empty
 clause.
 
-**R14 cost nothing to satisfy, and that was not the expected answer.** All 22 Action modi mentis that
-looked like emotion candidates — rage, blood_lust, sneak_art, clenched_grit, endurance and the rest —
-turned out to name a *technique* ("the going on after the reasonable moment to stop") rather than a
-feeling, and all 22 were additionally Procedural, so stripping Action would have broken R2 and R4 as
-well. **Twinning is the answer here, not conversion**: `exultation` beside ferocity, `obduracy`
-beside resolve, `sangfroid` beside cold_blood, `temerity` beside recklessness, `ruination` beside
-brute_force, `impatience` against patience. The action pool is unchanged at 127.
+**A technique and a feeling are still two minds where the persona names one of them.** Rage,
+blood_lust, sneak_art, clenched_grit and endurance name a *technique* ("the going on after the
+reasonable moment to stop"), so the feeling has a twin rather than a trigger on them: `exultation`
+beside ferocity, `obduracy` beside resolve, `sangfroid` beside cold_blood, `temerity` beside
+recklessness, `ruination` beside brute_force, `impatience` against patience. A persona that is both
+may now bear both.
 
 **`--mm-audit` prints the coverage table**, and the failure it exists to catch is an absence. An
 outcome type no trigger names is fine when nothing feels about it and a fault when a player sees it:
@@ -3614,7 +3687,7 @@ object: a `PlayActivity` (`src/game/scene/play/`) carries the verbatim, the diff
 
 Fourteen modi mentis are taught by play and by nothing else (playfulness, ducks_and_drakes, swinging,
 cosseting, glissade, sand_castles, mudlarking, hopscotch, halloo, tumbling, shying, chasing, paddling,
-whirligig; glissade, whirligig and playfulness are wills). Gambling, plunge, surefoot/balance, whistling
+whirligig), most of them wills for their own play. Gambling (a will too), plunge, surefoot/balance, whistling
 and howling are the existing minds a game also practises. Foul play (cheating at knucklebones), carousal,
 plunge and rigging want a play as one of their targets. Husbandry, pounce and vaulting were tried and
 taken back: a play as a second target took each past the will audit's 75% breadth.
@@ -3653,23 +3726,32 @@ frame and the name in grey):
 | moment | the protagonist | the person |
 |---|---|---|
 | the person's line being written, and while a reply of theirs or a reaction is awaited | dark | lit |
-| the replies offered, waiting for the player's choice | lit | dark |
-| a mind writing the protagonist's replies, the dice, an error | dark | dark |
+| the minds and their replies offered, waiting for the player's choice | lit | dark |
+| a mind writing the protagonist's reply, the dice, an error | dark | dark |
 | the conversation over | lit | lit |
 
 **The person's line is written in the conversation itself, not in a box** (`npcLine`: a preview
 with no picture). It runs under the log as `Name: text`, said aloud as it comes in the person's own
 voice (`NpcVoices`), with CONTINUE under it once it is whole; the waiting status says who speaks.
-**A mind writing the replies has its box** (the mind's picture over the text, as in the narration),
+**A mind writing a reply has its box** (the mind's picture over the text, as in the narration),
 laid over the whole screen darkened, faces included: `TerminalPanelUI.BoxArea` is the band and the
 panel together here, so the box is centred on the screen and not on the panel.
 
-**The mind's box shows one reply at a time** (`OneSegmentAtATime`, `PreviewSnapshot.Current`): each
-reply the mind writes is a segment of one accumulating part, and the box used to stack them one
-under another; it is now cleared for each, under the picture of the mind voicing it, its leading
-" - " dropped. While the model has not begun the next reply, the one before stays if the same mind
-writes both (the same picture standing), so the box is not blank between them; another mind's picture
-starts from the black with no text under it. The narration's boxes keep every segment.
+**A reply is written only when its mind is asked** (`DialogueTreeController`, December 2026). Every
+reply used to be written one after another before any could be chosen, which was a long wait with
+nothing to do. The person's line heard, `DialogueOptionGenerator.Offer` pairs the minds with the
+branches at once (the fit, no model) and each stands in the log by its tag alone, a gold chip with
+`…` after it (`DialogueOptionItem.Text` null; "let it speak" under the pointer). The tag never says
+which branch the mind would voice. A click on it (`AskToSpeak`) has that mind write its reply in
+its box (`VoiceAsync`); the box offers no CONTINUE and **closes by itself**
+`Config.NarrativeUI.ReplyBoxHoldMs` after the reply is whole, drawn and said (`CloseReplyBox`; a
+click closes it sooner), and the reply takes its place after the same tag. The player then says it,
+or asks another mind. `IsLoadingReply` holds from the click to the box's closing, which is what
+keeps `wait` and `advance` waiting for it. A model that fails leaves the name, to be asked again.
+Once a reply is said, the replies written and not said stay greyed and the minds never asked leave
+the log. The options are one block whose lines change after it is added: change the block, then call
+`NarrationScrollBuffer.Refresh`. Scripts: `click mind <n>`, `advance`, `click option <n>`;
+`cli/system/dialogue_ask_minds.cli`.
 
 `inspect portraits` reads `portraits pc=lit|dark npc=lit|dark faces=shown|pending
 npc-line=inline|none`; `cli/system/mind_picture_dialogue.cli` asserts the three moments.
@@ -3683,7 +3765,8 @@ lines of a long conversation, the replies among them, could not be scrolled into
 while the view is at the end (`_atEnd`, so a window that shrinks under the person's line keeps the
 last lines in sight), and the scrollbar takes its window and range from it (`WindowRows`,
 `MaxScroll`). `inspect dialogue-log` reads `dialogue-log lines= window= offset= max= end=yes|no
-last-shown=yes|no replies-shown=<n>/<n>`, the replies counted on rows a click reaches;
+last-shown=yes|no replies-shown=<n>/<n> voiced=<n>/<n>`, the replies counted on rows a click reaches
+(a mind not asked yet among them), then how many minds have spoken;
 `cli/system/dialogue_scroll.cli` holds two conversations in one visit to overflow it.
 
 ### The affinity ladder, and what gates a conversation
@@ -3710,7 +3793,7 @@ consequences the arithmetic will get wrong if you let it:
 
 **The introduction is the gate for conversation.** `meet_stranger` is what turns a stranger into a
 distant acquaintance, and most else sits behind it: work through `TradeGate.IsAcquainted`, `ask_to_be_led`,
-`strengthen_relationship` and `gather_knowledge` through their own stranger check,
+`strengthen_relationship`, `gather_knowledge` and `ask_of_history` through their own stranger check,
 `introduce_me` because asking somebody who does not know you to vouch for you cannot work in that
 order. `SocialDialogueVerb.RequiresAcquaintance` is the switch; **`beg_for_coin` and `provoke` opt
 out**, because each is *about* addressing somebody who does not know you — behind an introduction,

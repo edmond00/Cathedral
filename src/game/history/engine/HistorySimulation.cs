@@ -158,6 +158,13 @@ public sealed class HistorySimulation
     public void Chronicle(string title, string text, params HistoricInfo[] involved)
         => Record(new ChronicleEvent(Today, HistoryScope.World, title, text, involved));
 
+    /// <summary>
+    /// A chronicle entry a sentence alone tells, or titled by one, with the name it goes by after "of":
+    /// a fresco of it, or the mind that keeps it ("Providence of the Hard Cold in Yr").
+    /// </summary>
+    public void ChronicleKnownAs(string name, string title, string text, params HistoricInfo[] involved)
+        => Record(new ChronicleEvent(Today, HistoryScope.World, title, text, involved) { ArtTitle = name });
+
     /// <summary>A round <paramref name="min"/> to <paramref name="max"/> rounds from now.</summary>
     public int Later(int min, int max) => Now + Rng.Next(min, max + 1);
 
@@ -168,6 +175,9 @@ public sealed class HistorySimulation
     // ── Geography ───────────────────────────────────────────────────────────────
 
     public IReadOnlyList<RegionProfile> Regions => History.Geography.Regions;
+
+    /// <summary>A region's name as the world calls it.</summary>
+    public string RegionName(int region) => History.RegionNames[region];
 
     public IEnumerable<int> UnclaimedRegions => Regions.Where(r => History.OwnerOf(r.Id) == null).Select(r => r.Id);
 
@@ -344,7 +354,7 @@ public sealed class HistorySimulation
         {
             var lost = regions.Where(r => History.OwnerOf(r) == loser).ToList();
             foreach (int r in lost) SetRegion(r, to);
-            Record(new TerritoryEvent(Today, HistoryScope.World, to, loser, lost, how));
+            Record(new TerritoryEvent(Today, HistoryScope.World, to, loser, lost, how, lost.Select(RegionName).ToArray()));
         }
         foreach (var loser in losers)
             if (loser != null) CheckEmptied(loser, to, "conquered");
@@ -621,7 +631,7 @@ public sealed class HistorySimulation
         };
         if (vertex >= 0) _sites.Add(vertex);
         History.Places.Add(p);
-        Record(new PlaceFoundedEvent(Today, HistoryScope.World, p, by));
+        Record(new PlaceFoundedEvent(Today, HistoryScope.World, p, by, region >= 0 ? RegionName(region) : null));
         return p;
     }
 
@@ -651,7 +661,7 @@ public sealed class HistorySimulation
         var last = who.Residences.Count > 0 ? who.Residences[^1] : null;
         if (last != null && last.Place == place && last.Region == region) return;
         who.Residences.Add(new Residence(place, region, region >= 0 ? History.OwnerOf(region) : null, Now));
-        Record(new ResidenceEvent(Today, HistoryScope.World, who, place, region, last?.Place));
+        Record(new ResidenceEvent(Today, HistoryScope.World, who, place, region, last?.Place, region >= 0 ? RegionName(region) : null));
         var carried = History.Expeditions.Where(x => x.Members.Contains(who)).SelectMany(x => x.Cargo);
         var own = History.Books.Where(b => b.Author == who);
         foreach (var book in own.Concat(carried).Distinct().ToList())

@@ -33,8 +33,8 @@ public partial class NarrativeController
     /// </summary>
     private bool FitDecides => !InOpeningPhase && (!PlaygroundMode.IsActive || Config.Debug.FitDecides);
 
-    /// <summary>The minds that may carry an act out (a will is not asked in the childhood, as it is not to look or think).</summary>
-    private List<ModusMentis> ActionMinds => Askable(_active.GetActionModiMentis());
+    /// <summary>The minds that may carry an act out.</summary>
+    private List<ModusMentis> ActionMinds => _active.GetActionModiMentis();
 
     /// <summary>
     /// The minds a means is ranked among: in the childhood the reminescence is the last resort
@@ -57,17 +57,13 @@ public partial class NarrativeController
         return others.Count > 0 ? others : minds;
     }
 
-    /// <summary>A will steers only in a real place; elsewhere it looks and thinks as any mind does.</summary>
-    private bool Steers(ModusMentis mind) => WillPriority.Steers(mind, _scene);
-
     // ── What is kept ─────────────────────────────────────────────────────────
 
     private readonly Dictionary<NarrativeAnchor, Pairing> _looks = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<object> _lookGroups = new();
     private readonly Dictionary<ThoughtNode, List<ThinkOffer>> _offers = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<ThoughtNode, IReadOnlyList<StubSymbol>> _stubs = new(ReferenceEqualityComparer.Instance);
-    /// <summary>Every will's own claims on an element, held or not: what a will named in place of the symbol's mind thinks of.</summary>
-    private readonly Dictionary<ThoughtNode, Dictionary<ModusMentis, List<ThinkOffer>>> _willOffers = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<ThoughtNode, List<ThinkOffer>> _willOffers = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<ThoughtNode, IReadOnlyList<MeansSymbol>> _meansShelves = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<ThoughtNode, IReadOnlyList<ToolSymbol>> _toolShelves = new(ReferenceEqualityComparer.Instance);
     private (PartyMember? Who, Guid Where, TimePeriod When, int Nodes, int Noetic, int Proposed, int Refused, int Carried) _pairedFor;
@@ -128,7 +124,7 @@ public partial class NarrativeController
             // when its neighbour is observed; and every way looked at from here.
             var things = Unobserved(from, all: true).Select(u => u.Anchor).ToList();
             things.AddRange(_frameSides.Values.Where(s => s.From.Id == from.Id).Select(s => s.Anchor));
-            PairLooks(things, from);
+            PairLooks(things);
         }
         return _looks.TryGetValue(anchor, out var pairing) ? pairing : null;
     }
@@ -138,28 +134,19 @@ public partial class NarrativeController
     {
         CheckPairings();
         if (_lookGroups.Add(container) && Locate(container) is { } held)
-            PairLooks(AllContentsOf(container), held.Where);
+            PairLooks(AllContentsOf(container));
         return _looks.TryGetValue(part, out var pairing) ? pairing : null;
     }
 
     /// <summary>
     /// Pairs one group of things with the observing minds (<see cref="MindPairing.Assign{T}"/>): the
-    /// best mind for each, a mind left with nothing taking from one with several, and — where the
-    /// member stands — a will taking the first thing its course begins with.
+    /// best mind for each, a mind left with nothing taking from one with several. What a mind wants
+    /// (<see cref="ModusMentis.Will"/>) has no part in it: a will shows once the thing is observed.
     /// </summary>
-    private void PairLooks(IReadOnlyList<NarrativeAnchor> things, Area from)
+    private void PairLooks(IReadOnlyList<NarrativeAnchor> things)
     {
-        var minds = ObservingMinds;
-        var wills = minds.Where(Steers).ToList();
-        var general = minds.Where(m => !Steers(m)).ToList();
-        var pov = new PoV(from, Period);
-        // A will's course is planned from where its body stands: it claims nothing elsewhere.
-        bool here = from.Id == _pov.Where.Id && wills.Count > 0;
-
-        var paired = MindPairing.Assign(things, general,
-            (mind, thing) => ElementKinds.ElementOf(thing) is { } element ? LookPairing(mind, element) : null,
-            here ? wills : null,
-            here ? will => LookClaims(will, things, from, pov) : null);
+        var paired = MindPairing.Assign(things, ObservingMinds,
+            (mind, thing) => ElementKinds.ElementOf(thing) is { } element ? LookPairing(mind, element) : null);
         foreach (var (thing, pairing) in paired) _looks[thing] = pairing;
     }
 
@@ -170,65 +157,32 @@ public partial class NarrativeController
         return IsBroken(mind) ? pairing with { Standing = Standing.Barred } : pairing;
     }
 
-    private IEnumerable<(NarrativeAnchor Thing, Pairing Pick)> LookClaims(
-        ModusMentis will, IReadOnlyList<NarrativeAnchor> things, Area from, PoV pov)
-    {
-        if (IsBroken(will)) yield break;
-        // One course a target, each beginning in one area: here, the will reaches only for what
-        // the courses that begin here begin on.
-        var courses = WillPriority.CoursesFrom(will, _scene, pov, _active, from);
-        if (courses.Count == 0) yield break;
-        foreach (var thing in things)
-        {
-            if (ElementKinds.ElementOf(thing) is not { } element) continue;
-            // What is looked at already, or was turned from, is not what the will reaches for next.
-            if (ObservedNode(element, from) != null || RefusedLook(from, thing) != null) continue;
-            if (!courses.Any(c => WillPriority.Begins(thing, c))) continue;
-            yield return (thing, new Pairing(will, Fit.Observe(will, element), Standing.Favoured));
-        }
-    }
-
     /// <summary>
-    /// Whether <paramref name="mind"/> looks at <paramref name="anchor"/>, what it adds when it does
-    /// (a will's reason) and what it says when it does not. Asked on the click, of the mind the
-    /// symbol showed — or of the one a script named in its place.
+    /// Whether <paramref name="mind"/> looks at <paramref name="anchor"/>. Asked on the click, of the
+    /// mind the symbol showed — or of the one a script named in its place.
     /// </summary>
-    private (bool Looks, string? Trailing, string? Refusal) DecideLook(ModusMentis mind, NarrativeAnchor anchor, Area from)
+    private bool DecideLook(ModusMentis mind, NarrativeAnchor anchor)
     {
-        if (InOpeningPhase) return (true, null, null);
-        var pov = new PoV(from, Period);
-        // Named as a sentence names it: a person by their role until introduced (NameOf), never by
-        // the proper name the observation object carries.
-        string phrase = NameOf(anchor);
-
-        // A will looks at what begins its course, and says so. It stands on no other symbol, so
-        // the two refusals are a script's doing (`with <will>`): they say where the course lies.
-        if (Steers(mind))
-        {
-            var courses = WillPriority.CoursesOf(mind, _scene, pov, _active);
-            if (courses.Count == 0) return (false, null, NeutralNarration.WillObservationNotHere(phrase, mind.Will!.Purpose));
-            if (courses.FirstOrDefault(c => c.Start == from.Id && WillPriority.Begins(anchor, c)) is { } through)
-                return (true, NeutralNarration.WillObservationReason(through, _active), null);
-            // Not on a course: the nearest is named, the one that begins here first.
-            var nearest = courses.OrderBy(c => c.Start == from.Id ? 0 : 1).ThenBy(c => c.Steps.Count).First();
-            return (false, null, NeutralNarration.WillObservationNotThisWay(phrase, nearest, _active));
-        }
-
-        if (ElementKinds.ElementOf(anchor) is not { } element) return (true, null, null);
+        if (InOpeningPhase) return true;
+        if (ElementKinds.ElementOf(anchor) is not { } element) return true;
         var pairing = LookPairing(mind, element);
         // A speaking mind never turns from a person.
-        if (pairing.Standing == Standing.Favoured) return (true, null, null);
-        if (Config.Debug.RefuseFocus) return (false, null, null);
-        return (!FitDecides || MindRules.Looks(pairing), null, null);
+        if (pairing.Standing == Standing.Favoured) return true;
+        if (Config.Debug.RefuseFocus) return false;
+        return !FitDecides || MindRules.Looks(pairing);
     }
 
     // ── Thinking ─────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// One act an observed element affords, with the mind that would think of it — and, for a will,
-    /// the way through it that makes the will want it.
+    /// One act an observed element affords, with the mind that would think of it — and, when it is a
+    /// will that wants it, the course the act is the first step of. A mind may bear both functions, so
+    /// it is the course, not the mind, that tells a will's offer from a thinker's.
     /// </summary>
-    private sealed record ThinkOffer(VerbAction Act, Pairing Pair, ActionPath? Way);
+    private sealed record ThinkOffer(VerbAction Act, Pairing Pair, ActionPath? Way)
+    {
+        public bool ByWill => Way != null;
+    }
 
     /// <summary>The act as it is thought of: a will's wait is settled on the hour its way needs.</summary>
     private static VerbAction Settled(ThinkOffer offer)
@@ -239,15 +193,17 @@ public partial class NarrativeController
     /// Whether an act that succeeded may be thought of again in the same visit. Going somewhere and
     /// letting the hours pass are never done for good, and a place could be left with no way on
     /// without them. Of the rest, these are afforded again only because what they settled has come
-    /// undone: somebody fought and still standing, an enemy made anew, a sleeper asleep again.
+    /// undone: somebody fought and still standing, an enemy made anew, a sleeper asleep again, a question
+    /// of history somebody would not answer.
     /// </summary>
     private static bool Recurs(Verb verb)
         => ActionPathPlanner.IsTransit(verb)
-           || verb is VoyageTowardVerb or AttackVerb or ReconcileVerb or WakeUpVerb;
+           || verb is VoyageTowardVerb or AttackVerb or ReconcileVerb or WakeUpVerb or AskOfHistoryVerb;
 
     /// <summary>
-    /// The acts <paramref name="element"/> affords now that somebody would think of, the best
-    /// pairing first. An act already thought of is not offered again, nor is one that has already
+    /// The acts <paramref name="element"/> affords now that a thinking mind would think of, the best
+    /// pairing first. An act a will wants is the will's (<see cref="WillOffersOf"/>) and no thinking
+    /// mind's: an act is proposed once. An act already thought of is not offered again, nor is one that has already
     /// succeeded on this element (<see cref="ThoughtNode.IsAccomplished"/>): its mind goes on to the
     /// next thing it is drawn to, where it used to come back to its favourite for ever and
     /// whatever ranked second was never seen. What is worth repeating is a routine. One no thinking mind is
@@ -277,38 +233,29 @@ public partial class NarrativeController
             .ToList();
         if (acts.Count == 0) return offers;
 
+        var about = ElementAspects.Of(element.Element);
+        var memo = MemoOf(element);
+
+        // The wills first: what one of them wants here is taken off the list the thinkers share.
+        var wanted = _willOffers[element] = WillClaims(acts, pov, about, memo);
+        // A hidden act is a will's or nobody's: what no will claimed of them is not thought of at all.
+        acts.RemoveAll(a => a.Verb.OnlyByWill || wanted.Any(w => ReferenceEquals(w.Act, a)));
+        if (acts.Count == 0) return offers;
+
         // A mind the body cannot carry thinks of nothing. Nor, here, does a mind whose thought on
         // this element is still open, or that was refused every means for one; and while the
         // element affords nothing new, only the minds already shown a `?` on it are paired, so the
         // acts a thought leaves go to those and the row of `?` shrinks (ThinkersOf).
-        // A will is always paired: what it claims is its own way, which no general mind's `?`
-        // stands in for (the ledger keeps it to each way once).
-        var memo = MemoOf(element);
         var busy = OpenThinkers(element);
         bool fresh = acts.Any(a => !memo.Acts.Contains(ActionProposalLedger.KeyOf(a)));
         var minds = LastResort(ThinkingMinds).Where(m => !IsBroken(m) && !busy.Contains(m) && !memo.Refused.Contains(m)
-                                          && (fresh || memo.Shown.Count == 0 || memo.Shown.Contains(m) || Steers(m))).ToList();
-        var wills = minds.Where(Steers).ToList();
-        var general = minds.Where(m => !Steers(m)).ToList();
-        var about = ElementAspects.Of(element.Element);
-        var standings = general.ToDictionary(m => m, m => InOpeningPhase
+                                          && (fresh || memo.Shown.Count == 0 || memo.Shown.Contains(m))).ToList();
+        var standings = minds.ToDictionary(m => m, m => InOpeningPhase
             ? acts.ToDictionary(a => a, _ => Standing.Open)
             : MindRules.ThinkStandings(m, acts, _scene, pov, _active, means));
-        var ways = new Dictionary<(ModusMentis, VerbAction), ActionPath>();
-        // Two wills may want the same step; the one with the shorter way through it claims first,
-        // so a will whose own course begins here is not beaten to it by one passing through.
-        var claims = wills.ToDictionary(w => w, w => ThinkClaims(w, acts, pov, about, ways).ToList());
-        int Nearest(ModusMentis w) => claims[w].Count == 0 ? int.MaxValue
-            : claims[w].Min(c => ways.TryGetValue((w, c.Thing), out var p) ? p.Steps.Count : int.MaxValue);
-        double Drawn(ModusMentis w) => claims[w].Count == 0 ? 0 : claims[w].Max(c => c.Pick.Fit);
-        wills = wills.OrderBy(Nearest).ThenByDescending(Drawn).ToList();
-        _willOffers[element] = claims.ToDictionary(c => c.Key, c => c.Value
-            .Select(x => new ThinkOffer(x.Thing, x.Pick with { ByWill = true }, ways.GetValueOrDefault((c.Key, x.Thing)))).ToList());
 
-        var paired = MindPairing.Assign(acts, general,
-            (mind, act) => new Pairing(mind, Fit.Think(mind, act.Verb, about), standings[mind][act]),
-            wills.Count > 0 ? wills : null,
-            wills.Count > 0 ? will => claims[will] : null);
+        var paired = MindPairing.Assign(acts, minds,
+            (mind, act) => new Pairing(mind, Fit.Think(mind, act.Verb, about), standings[mind][act]));
 
         foreach (var act in acts)
         {
@@ -318,39 +265,61 @@ public partial class NarrativeController
             // its `?` went, to come back a thought later.
             var key = ActionProposalLedger.KeyOf(act);
             if (memo.Owner.TryGetValue(key, out var owner) && !ReferenceEquals(owner, pairing.Mind)
-                && !pairing.ByWill && standings.TryGetValue(owner, out var ownStandings) && ownStandings.TryGetValue(act, out var standing))
+                && standings.TryGetValue(owner, out var ownStandings) && ownStandings.TryGetValue(act, out var standing))
                 pairing = new Pairing(owner, Fit.Think(owner, act.Verb, about), standing);
             memo.Owner[key] = pairing.Mind;
             // What a rule bars is barred in every mode; what the fit leaves unthought is left so
             // only where the fit decides.
             bool thought = FitDecides ? MindRules.Thinks(pairing) : pairing.Standing != Standing.Barred;
-            if (thought) offers.Add(new ThinkOffer(act, pairing, pairing.ByWill ? ways.GetValueOrDefault((pairing.Mind, act)) : null));
+            if (thought) offers.Add(new ThinkOffer(act, pairing, null));
         }
-        offers.Sort((a, b) => a.Pair.ByWill != b.Pair.ByWill ? (a.Pair.ByWill ? -1 : 1)
-                            : a.Pair.Beats(b.Pair) ? -1 : b.Pair.Beats(a.Pair) ? 1 : 0);
+        offers.Sort((a, b) => a.Pair.Beats(b.Pair) ? -1 : b.Pair.Beats(a.Pair) ? 1 : 0);
         return offers;
     }
 
     /// <summary>
-    /// What a will would think of here: the first step of each of its courses that begins on this
-    /// element, in the area it stands in — one course a target (<see cref="WillPriority.CoursesFrom"/>),
-    /// the one it is most drawn to first. A step already thought of (a wait on the hour its course
-    /// needs included) is not thought of again: the course is the same until the scene changes.
+    /// What the wills held want of <paramref name="element"/> now: each act with the one will it is
+    /// offered by, a mind's own offers in the order it would come to them.
     /// </summary>
-    private IEnumerable<(VerbAction Thing, Pairing Pick)> ThinkClaims(
-        ModusMentis will, List<VerbAction> acts, PoV pov, AspectProfile about,
-        Dictionary<(ModusMentis, VerbAction), ActionPath> ways)
+    private IReadOnlyList<ThinkOffer> WillOffersOf(ThoughtNode element)
     {
-        var claims = new List<(VerbAction, Pairing)>();
+        OffersOf(element);
+        return _willOffers.TryGetValue(element, out var wanted) ? wanted : Array.Empty<ThinkOffer>();
+    }
+
+    /// <summary>
+    /// Every act of <paramref name="acts"/> that begins a will's course here. Two wills may want the
+    /// same step: the one with the shorter way claims first, so a will whose goal is this very act is
+    /// not beaten to it by one passing through; then the one more drawn to it.
+    /// </summary>
+    private List<ThinkOffer> WillClaims(List<VerbAction> acts, PoV pov, AspectProfile about, ThinkMemo memo)
+    {
+        if (_scene.Phase != NarrationPhase.Exploration) return new();
+        var claims = _active.GetWillModiMentis().Where(w => !IsBroken(w) && !memo.RefusedWills.Contains(w))
+            .Select(w => WantsOf(w, acts, pov, about)).Where(c => c.Count > 0)
+            .OrderBy(c => c.Min(o => o.Way!.Steps.Count)).ThenByDescending(c => c.Max(o => o.Pair.Fit)).ToList();
+        var taken = new HashSet<VerbAction>(ReferenceEqualityComparer.Instance);
+        return claims.SelectMany(c => c).Where(o => taken.Add(o.Act)).ToList();
+    }
+
+    /// <summary>
+    /// What <paramref name="will"/> would propose here: the first step of each of its courses that
+    /// begins on this element, in the area it stands in — one course a target
+    /// (<see cref="WillPriority.CoursesFrom"/>), the one it is most drawn to first. A step already
+    /// thought of (a wait on the hour its course needs included) is not thought of again: the course
+    /// is the same until the scene changes.
+    /// </summary>
+    private List<ThinkOffer> WantsOf(ModusMentis will, List<VerbAction> acts, PoV pov, AspectProfile about)
+    {
+        var wants = new List<ThinkOffer>();
         foreach (var course in WillPriority.CoursesFrom(will, _scene, pov, _active, pov.Where))
         {
             if (Mind.Proposals.WasProposed(course.First.SettledAction)) continue;
             if (acts.FirstOrDefault(a => ActionPathPlanner.SameAction(a, course.First.Action)) is not { } step) continue;
-            if (ways.ContainsKey((will, step))) continue;
-            ways[(will, step)] = course;
-            claims.Add((step, new Pairing(will, Fit.Think(will, step.Verb, about), Standing.Favoured)));
+            if (wants.Any(w => ReferenceEquals(w.Act, step))) continue;
+            wants.Add(new ThinkOffer(step, new Pairing(will, Fit.Think(will, step.Verb, about), Standing.Favoured), course));
         }
-        return claims.OrderByDescending(c => c.Item2.Fit);
+        return wants.OrderByDescending(w => w.Pair.Fit).ToList();
     }
 
     /// <summary>
@@ -366,31 +335,38 @@ public partial class NarrativeController
         {
             bool Named(VerbAction a) => string.Equals(a.Verb.VerbId, wanted, StringComparison.OrdinalIgnoreCase);
             if (offers.FirstOrDefault(o => ReferenceEquals(o.Pair.Mind, mind) && Named(o.Act)) is { } own) return own;
-            // Another mind's offer, thought of by this one: a will's way and its hour are that will's own.
-            if (offers.FirstOrDefault(o => Named(o.Act)) is { } others)
-                return others with { Pair = others.Pair with { Mind = mind, ByWill = false }, Way = null };
-            if (GoalsOf(at.Anchor).FirstOrDefault(a => Named(a) && !Mind.Proposals.WasProposed(a)) is { } afforded)
+            // Another mind's offer, thought of by this one: a will's course and its hour stay that will's.
+            if (offers.Concat(WillOffersOf(element)).FirstOrDefault(o => Named(o.Act)) is { } others)
+                return others with { Pair = others.Pair with { Mind = mind }, Way = null };
+            if (GoalsOf(at.Anchor).FirstOrDefault(a => Named(a) && !a.Verb.OnlyByWill && !Mind.Proposals.WasProposed(a)) is { } afforded)
                 return new ThinkOffer(afforded, new Pairing(mind, 0), null);
             DebugFlagAudit.Miss("--goal-only", wanted, $"what {NameOf(element)} affords");
         }
         if (offers.FirstOrDefault(o => ReferenceEquals(o.Pair.Mind, mind)) is { } best) return best;
-        // A will another will beat to the symbol still thinks of its own way through the thing.
-        if (WillOfferOf(element, mind) is { } own2) return own2;
         // A mind a script named in place of the one on the symbol thinks of the best there is.
-        return offers.Count > 0 ? offers[0] with { Pair = offers[0].Pair with { Mind = mind }, Way = null } : null;
-    }
-
-    /// <summary>A will's own first claim on <paramref name="element"/>, whether or not it holds the symbol.</summary>
-    private ThinkOffer? WillOfferOf(ThoughtNode element, ModusMentis will)
-    {
-        OffersOf(element);
-        return _willOffers.TryGetValue(element, out var all) && all.TryGetValue(will, out var mine)
-               && mine.FirstOrDefault(o => !Mind.Proposals.WasProposed(o.Act)) is { } first ? first : null;
+        // With none, what a will claimed: the script says "think" of an act that has only a `!`.
+        var any = offers.Count > 0 ? offers[0] : WillOffersOf(element).FirstOrDefault();
+        return any == null ? null : any with { Pair = any.Pair with { Mind = mind }, Way = null };
     }
 
     /// <summary>
-    /// The stubs of an observed element: one <c>?</c> for each mind that would think of something
-    /// it affords, and one speech mark for each companion within hearing.
+    /// The offer a click on <paramref name="will"/>'s mark comes to: the act it wants here, the one
+    /// a script's goal pin names when it wants several. A will a script named in place of the one that
+    /// claimed the step wants it all the same.
+    /// </summary>
+    private ThinkOffer? PickWant(ThoughtNode element, ModusMentis will)
+    {
+        var own = WillOffersOf(element).Where(o => ReferenceEquals(o.Pair.Mind, will)).ToList();
+        if (own.Count == 0 && Locate(element) is { } at)
+            own = WantsOf(will, GoalsOf(at.Anchor).ToList(), _pov, ElementAspects.Of(element.Element!));
+        return own.FirstOrDefault(o => string.Equals(o.Act.Verb.VerbId, Config.Debug.GoalOnly, StringComparison.OrdinalIgnoreCase))
+               ?? own.FirstOrDefault();
+    }
+
+    /// <summary>
+    /// The stubs of an observed element: one <c>!</c> for each will it begins a course of, one
+    /// <c>?</c> for each mind that would think of something else it affords, and one speech mark for
+    /// each companion within hearing. A mind that both wants and thinks may have one of each.
     /// </summary>
     private IReadOnlyList<StubSymbol> StubsOf(ThoughtNode element)
     {
@@ -400,6 +376,8 @@ public partial class NarrativeController
         _stubs[element] = stubs;
         if (element.Kind != ThoughtNodeKind.Element) return stubs;
 
+        foreach (var will in WillOffersOf(element).Select(o => o.Pair.Mind).Distinct())
+            stubs.Add(new StubSymbol(element, StubKind.Will, will));
         foreach (var mind in ThinkersOf(element))
             stubs.Add(new StubSymbol(element, StubKind.Think, mind));
 
@@ -422,6 +400,8 @@ public partial class NarrativeController
     {
         public readonly HashSet<ModusMentis> Shown = new(ReferenceEqualityComparer.Instance);
         public readonly HashSet<ModusMentis> Refused = new(ReferenceEqualityComparer.Instance);
+        /// <summary>The wills whose want here no means of the body could serve.</summary>
+        public readonly HashSet<ModusMentis> RefusedWills = new(ReferenceEqualityComparer.Instance);
         public readonly HashSet<(string, Cathedral.Game.Scene.Element?, object?)> Acts = new();
         /// <summary>The mind each act was last paired with.</summary>
         public readonly Dictionary<(string, Cathedral.Game.Scene.Element?, object?), ModusMentis> Owner = new();
@@ -440,8 +420,8 @@ public partial class NarrativeController
     /// has no <c>?</c> there until that thought is done with (its act carried out, or lapsed); a mind
     /// shown none takes one only for an act the element did not afford before (a conversation that
     /// opened something new); a mind that thought and had no means for it is spent on it. A will is
-    /// none of this: it has a <c>?</c> whenever it has a way through the thing it has not yet thought
-    /// of (the ledger already keeps it to each way once), even one a general mind was shown first.
+    /// none of this: it has its mark whenever a course of its begins here that it has not yet
+    /// thought of (<see cref="WillOffersOf"/>; the ledger keeps it to each step once).
     /// </summary>
     private IEnumerable<ModusMentis> ThinkersOf(ThoughtNode element)
     {
@@ -452,16 +432,16 @@ public partial class NarrativeController
                 memo.Shown.Add(offer.Pair.Mind);
         var open = OpenThinkers(element);
         return offers.Select(o => o.Pair.Mind).Distinct()
-                     .Where(m => (memo.Shown.Contains(m) || Steers(m)) && !open.Contains(m) && !memo.Refused.Contains(m));
+                     .Where(m => memo.Shown.Contains(m) && !open.Contains(m) && !memo.Refused.Contains(m));
     }
 
     /// <summary>
-    /// The minds with a thought on <paramref name="element"/> not yet done with. Not a will: it
-    /// thinks of the next way through the thing while the first waits (each way once, by the ledger).
+    /// The minds with a thought on <paramref name="element"/> not yet done with. What a mind wanted
+    /// here (<see cref="ThoughtNode.ByWill"/>) does not keep it from thinking of something else.
     /// </summary>
     private HashSet<ModusMentis> OpenThinkers(ThoughtNode element)
         => element.Children
-            .Where(c => c.Kind == ThoughtNodeKind.Thought && c.About != null && !c.Closed && c.Mind != null && !Steers(c.Mind))
+            .Where(c => c.Kind == ThoughtNodeKind.Thought && c.About != null && !c.Closed && c.Mind != null && !c.ByWill)
             .Select(c => c.Mind!).ToHashSet<ModusMentis>(ReferenceEqualityComparer.Instance);
 
     /// <summary>The speaking mind that would tell of a thing: the one most drawn to it, one the body can carry first.</summary>
@@ -497,7 +477,7 @@ public partial class NarrativeController
             NeutralActionText   = act.ToNaturalLanguageString(),
             DisplayText         = act.ToNaturalLanguageString(),
         };
-        if (InOpeningPhase) return new(new MeansRuling(Standing.Favoured, NeverRefuses: true, Eager: false, Reason: null), null, probe);
+        if (InOpeningPhase) return new(new MeansRuling(Standing.Favoured, NeverRefuses: true, Reason: null), null, probe);
         var ruling = MindRules.Means(means, act, _scene, new PoV(where, Period), _active);
         var rule = ActionRulesChecker.Probe(BuildActionRuleContext(probe, where));
         return new(ruling, rule.Passed ? null : rule, probe);
@@ -513,10 +493,6 @@ public partial class NarrativeController
     {
         var pool = MindRules.MeansPool(act, MeansCandidates);
         var wanted = Config.Debug.MeansOnly;
-        // A will with the Action function carries out what it wants itself, whatever a pin says.
-        bool ownGoal = Steers(thinker) && WillPriority.ActsItself(thinker)
-                       && ActionPathPlanner.IsGoal(thinker.Will!, act, _active) && pool.Contains(thinker)
-                       && VerdictOf(thinker, thinker, act, where).Standing != Standing.Barred;
         ModusMentis? named = null;
         if (!string.IsNullOrWhiteSpace(wanted))
         {
@@ -526,9 +502,9 @@ public partial class NarrativeController
         var ranked = MindPairing.Best(pool,
             m => new Pairing(m, Fit.Act(m, act.Verb, about), VerdictOf(m, thinker, act, where).Standing),
             MeansShown).Select(p => p.Mind).ToList();
-        // First comes the will acting on its own goal, else a script's pin; the ranked rest stay
-        // behind it, so a refusal still leaves another means to ask.
-        if ((ownGoal ? thinker : named) is { } first)
+        // A script's pin comes first; the ranked rest stay behind it, so a refusal still leaves
+        // another means to ask.
+        if (named is { } first)
         {
             ranked.Remove(first);
             ranked.Insert(0, first);
@@ -546,7 +522,6 @@ public partial class NarrativeController
     {
         if (InOpeningPhase) return (Willingness.Willing, null);
         if (ruling.Standing == Standing.Barred) return (Willingness.Unwilling, ruling.Reason);
-        if (ruling.Eager) return (Willingness.Eager, null);
         if (Config.Debug.RefuseMeans > 0 && !ruling.NeverRefuses)
         {
             Config.Debug.RefuseMeans--;

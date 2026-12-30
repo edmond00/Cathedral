@@ -40,9 +40,9 @@ expect [BRINDLETAIL]
 
 # No gather in its goals, but it still acts: the gate narrowed the goal list rather than emptying it.
 goal gather
-click observe "Test Berry Bush" with birdsong
+click observe "Test Berry Bush"
 advance 12 180
-click think "Test Berry Bush" with birdsong
+click think "Test Berry Bush"
 advance 12 180
 click means
 advance 12 180

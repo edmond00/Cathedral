@@ -39,7 +39,7 @@ public static partial class MindAffinities
     {
         var t = new ProfileTable<ModusMentis>();
         FillA(t); FillB(t); FillC(t); FillD(t); FillE(t); FillF(t);
-        FillG(t); FillH(t); FillI(t); FillJ(t); FillK(t); FillCrafts(t);
+        FillG(t); FillH(t); FillI(t); FillJ(t); FillK(t); FillCrafts(t); FillArt(t);
         return t;
     }
 
@@ -57,12 +57,13 @@ public static partial class MindAffinities
     static partial void FillJ(ProfileTable<ModusMentis> t);
     static partial void FillK(ProfileTable<ModusMentis> t);
     static partial void FillCrafts(ProfileTable<ModusMentis> t);
+    static partial void FillArt(ProfileTable<ModusMentis> t);
 
     /// <summary>The table itself, for the audits.</summary>
     public static ProfileTable<ModusMentis> Table => _table.Value;
 
     /// <summary>The affinities of <paramref name="mind"/>; drawn to nothing when it has no row.</summary>
-    public static AspectProfile Of(ModusMentis mind) => Of(mind.GetType());
+    public static AspectProfile Of(ModusMentis mind) => mind is IHasOwnAspects own ? own.OwnAspects : Of(mind.GetType());
 
     public static AspectProfile Of(Type mindType) => _table.Value.Find(mindType) ?? AspectProfile.Empty;
 

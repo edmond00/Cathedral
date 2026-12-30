@@ -91,6 +91,8 @@ public class ExamineVerb : SensoryVerb
     /// <summary>Looking closely is usually the object's own lesson. Two cases are not about the object at all.</summary>
     public override IEnumerable<ModusMentis> Lessons(LessonContext ctx)
     {
+        // A piece of art is examined for what it shows: the iconography of its subject.
+        if (ctx.Target is ArtPiecePointOfInterest { Iconography: { } icon }) yield return icon;
         if (ctx.Hostile == ThreatLevel.Audio) yield return Mm<GutFeelingModusMentis>();
         if (ctx.Target is CorpsePointOfInterest) yield return Mm<GravesightModusMentis>();
         if (ctx.Target is LandscapePointOfInterest) yield return Mm<CartographyModusMentis>();
@@ -127,6 +129,8 @@ public class ContemplateVerb : SensoryVerb
     /// <summary>The verb whose lesson depends most on what the thing MEANS, which is not what it is.</summary>
     public override IEnumerable<ModusMentis> Lessons(LessonContext ctx)
     {
+        // A piece of art is contemplated for how it was made: the lore of its medium.
+        if (ctx.Target is ArtPiecePointOfInterest art) yield return art.MediumLore;
         if (ctx.Hostile == ThreatLevel.Audio) yield return Mm<GutFeelingModusMentis>();
         if (ctx.Pov.Where is ChamberArea or ShaftArea or DenArea) yield return Mm<DreadModusMentis>();
         if (ctx.Target is CorpsePointOfInterest or GravePointOfInterest) yield return Mm<ElegyModusMentis>();
@@ -152,6 +156,12 @@ public class ContemplateVerb : SensoryVerb
 
     public override string Verbatim(Scene scene, PoV pov, Element target)
         => $"stand and contemplate {DefiniteTarget(target)}";
+
+    /// <summary>A sense changes nothing but, for art, whether this piece has had its look.</summary>
+    public override IReadOnlyList<Outcome> SuccessReports(Scene scene, PoV pov, PartyMember actor, Element target)
+        => target is ArtPiecePointOfInterest art
+            ? base.SuccessReports(scene, pov, actor, target).Append(new ArtContemplatedOutcome(art)).ToList()
+            : base.SuccessReports(scene, pov, actor, target);
 }
 
 /// <summary>Stands still and listens: birdsong, water, a forge, the sound a building makes.</summary>

@@ -39,6 +39,19 @@ public sealed class MindRecipe
     public float Lie = 0.96f;
     /// <summary>Whether the motif is a long thing (a blade, a key, a quill), to be laid down where it rests.</summary>
     public bool Long;
+    /// <summary>
+    /// The whole picture, where the mind is a work rather than a field and a motif in a frame: an art
+    /// mind's work in its medium (<see cref="Minds.Works"/>), an iconography's history piece
+    /// (<see cref="IconographyArt"/>). It draws everything, takes the grit to change, and returns the
+    /// name of its look. Its frame is <see cref="Frame.Work"/>.
+    /// </summary>
+    public Func<V, Converter.Grit, string> Work;
+    /// <summary>
+    /// No motif: the field is the whole picture (a bare sigil, <see cref="Sym.None"/>, over a subject
+    /// ground, <see cref="Grounds.IsSubject"/>). It is drawn neither folded nor mirrored, and only in the
+    /// frames that hold a field as a picture (<see cref="Frames.HoldsBare"/>).
+    /// </summary>
+    public bool Bare;
 }
 
 /// <summary>The frames: where the motif stands, what holds the field, what lies round it.</summary>
@@ -52,6 +65,9 @@ public static partial class Frames
     public static Art Draw(MindRecipe m, Frame f, int w, int h, out string lookName, int look = -1)
     {
         lookName = "";
+        // A work draws all of itself, in whatever frame it is asked for: it is not set in one.
+        if (m.Work != null) return DrawWork(m, w, h, out lookName);
+        if (f == Frame.Work) f = Frame.Emblem;
         if (look < 0 && f == m.Frame) look = m.Look;
         var c = new Canvas(w, h, Minds.Hash(m.Id));   // one mind, one picture: a fixed asset
         var v = new V(c, f) { Main = m.Main, Accent = m.Accent };
@@ -113,6 +129,14 @@ public static partial class Frames
                 lookName = Notebook(v, m, look);
                 grit.GlitchBands = 2; grit.Tear = 0.15f; grit.Dropout = 0.01f; grit.Corrupt = 0.006f;
                 break;
+            case Frame.Tapestry:
+                lookName = Tapestry(v, m, look);
+                grit.GlitchBands = 1; grit.Tear = 0.15f; grit.Dropout = 0.008f;
+                break;
+            case Frame.Eclipse:
+                lookName = Eclipse(v, m, look);
+                grit.GlitchBands = 3; grit.Tear = 0.4f; grit.Corrupt = 0.012f;
+                break;
             case Frame.Plinth:
                 lookName = Plinth(v, m, look);
                 grit.GlitchBands = 1; grit.Tear = 0.15f; grit.Dropout = 0.008f;
@@ -129,6 +153,14 @@ public static partial class Frames
         var art = Converter.Convert(c, grit, lookName == "" ? $"{m.Name} · {f}" : $"{m.Name} · {f} · {lookName}");
         return art;
     }
+
+    /// <summary>
+    /// The frames a bare sigil may be drawn in: those whose field is a picture in a window (the vision,
+    /// a medallion, a page's miniature, a hanging, a broken mirror). Not the ones that draw round a thing
+    /// (an aura, a pyre, a shadow, an eclipse's disc, a tunnel's end), nor the inkblot, whose fold would
+    /// make a plume of smoke a moth, nor the lancet, whose leads cut the picture into panes of nothing.
+    /// </summary>
+    public static bool HoldsBare(Frame f) => f is Frame.Vision or Frame.Emblem or Frame.Folio or Frame.Tapestry or Frame.Shards;
 
     /// <summary>The dark round the picture: a little dust, a little of the main hue.</summary>
     internal static void Void(V v, float dust)

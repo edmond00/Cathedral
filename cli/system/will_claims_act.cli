@@ -1,0 +1,37 @@
+# will_claims_act — an act a will wants is proposed once: by the will, and by no other mind
+#
+# Bargaining both wants and thinks. The poultry keeper trades from the coop and stands in the Duck
+# Pond (see cli/verb/ask_to_be_led/); the will keeps one course per target (WillPriority.CoursesOf),
+# which begins with being led to the premises. That act is the will's: no `?` thinks of it, while what
+# else he affords is thought of by the others. Once wanted, the step waits, and no mark offers
+# it any more. Where another will held begins with the same step, one of them claims it.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --npc-affinity CloseFriend --location-type farm --location-id 1 --start-area "Duck Pond" --period afternoon --observe-only "poultry_keeper" --grant-mm bargaining --organs all=5
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+advance 12 180
+expect-state will "will bargaining steps=2 first="
+
+click observe "poultry_keeper" with childhood_memory
+advance 12 180
+expect-state offers "offer will verb=ask_to_be_led"
+expect-state offers "offer think"
+expect-no-state offers "offer think verb=ask_to_be_led"
+expect-state symbols "click will"
+expect-state symbols "click think"
+
+goal ask_to_be_led
+click will "poultry_keeper" with bargaining
+advance 12 180
+expect-state texts "I must first"
+click means
+advance 12 180
+expect-state trees ask him to take me to the coop
+expect-no-state offers "verb=ask_to_be_led"
+quit

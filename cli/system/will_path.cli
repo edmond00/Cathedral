@@ -1,15 +1,14 @@
-# will_path — a will plans its way to its target, attends to the way, and proposes only the next step
+# will_path — a will plans its way to its target, and its mark proposes the next step of that way
 #
 # Lockpicking is a will: it wants unlock_door and nothing else. Standing in the Test Field with a
 # hairpin, the only lock in reach is the Test Door, off the yard — two steps: walk to the yard, then
 # unlock it (`inspect will` reads the plan ActionPathPlanner made).
 #
-# Field: the phase is pinned to the yard (`observe`), the one object here offering the path's first
-# step. Observing it WITH lockpicking keeps the focus and gives the path as the reason.
-# Thinking with lockpicking on the yard proposes the walk. The walk is a step on the way, not what the
-# will wants, so its means is judged like any goal's: pinned here to Woodcraft (`means`). Yard: the
-# door opens the phase; thinking with lockpicking proposes the unlock, which a will with the Action
-# function carries out itself, whatever the means pin says; the hairpin is combined and the door opens.
+# Field: once the yard has been looked at, by whichever mind, the will's mark (!) hangs under it
+# beside the other minds' `?`. Clicked, it proposes the walk, as a step on the way, and the means are
+# ranked like any thought's (pinned here to Woodcraft). Yard: the door is the goal itself. A will that
+# is its own means is asked like any other; bare-handed it says what it would need, and the hairpin
+# is combined.
 #
 # FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --grant-mm lockpicking,woodcraft --grant-item hairpin --location-type test --location-id 0 --start-area "Test Field" --period dawn
 
@@ -20,24 +19,24 @@ click continue
 wait mode WorldView 60
 travel here
 wait mode LocationInteraction 60
-
 advance 12 180
 expect-state will "will lockpicking steps=2 first="
 expect-state will "unlock and open the test door"
+# Before the yard is looked at, the will has no mark anywhere: it never looks.
+expect-no-state symbols "by lockpicking"
 
-# Observing with the will: the yard is on its way, so it keeps it, and the reason is the path.
-click observe "Test Yard" with lockpicking
+click observe "Test Yard" with childhood_memory
 advance 12 180
-expect-state texts "Through it I could"
+expect-state offers "offer will verb=move"
 
-# Thinking with the will on the yard: the first step, voiced as the way to the goal, by the judged means.
+# The mark: the first step, voiced as the way to the goal, by the means asked.
 means woodcraft
-click think "Test Yard" with lockpicking
-advance 12 180
-click means
+click will "Test Yard" with lockpicking
 advance 12 180
 expect-state texts "To get there I must first"
 expect-state texts "so I will"
+click means
+advance 12 180
 expect-state trees means=woodcraft
 
 strategy succeed
@@ -53,14 +52,14 @@ wait 60
 advance 12 180
 
 # In the yard the door is the goal itself.
+means lockpicking
 click observe "Test Door" with childhood_memory
 advance 12 180
-click think "Test Door" with lockpicking
+click will "Test Door" with lockpicking
 advance 12 180
 click means
 advance 12 180
-# The lock cannot be picked bare-handed: the will says what it would need, and the act waits in
-# that refusal for an implement.
+# The lock cannot be picked bare-handed: the act waits in that refusal for an implement.
 expect-state trees refusal mind=lockpicking needs_tool=yes state=awaiting verb=unlock_door
 click tool
 advance 12 180

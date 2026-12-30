@@ -8,7 +8,7 @@ namespace Cathedral.Game.Narrative.ModiMentis;
 ///
 /// <para>The counterweight to <c>patience</c> and <c>sloth</c>, which are Thinking modi mentis and
 /// welcome a wait; the doing half of the same temperament lives in <c>diligence</c> and
-/// <c>worry_the_bone</c>, which are Action modi mentis and therefore barred from Emotion by R14.</para>
+/// <c>worry_the_bone</c>, which act and do not feel.</para>
 /// </summary>
 public class ImpatienceModusMentis : ModusMentis
 {

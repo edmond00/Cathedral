@@ -35,6 +35,8 @@ public class PrideModusMentis : ModusMentis
         new(typeof(ModusMentisGrantOutcome), () => new LaetitiaHumor()),
         new(typeof(LostWayOutcome), () => new PudorHumor()),
         new(typeof(FocusLostOutcome), () => new PudorHumor()),
+        new(typeof(FightTriggerOutcome), () => new CholerHumor()),
+        new(typeof(FightRequestOutcome), () => new CholerHumor()),
     };
 
     public override string PersonaPrompt => @"You are the inner voice of PRIDE, and it is not about the bread, it is about how it was handed over.

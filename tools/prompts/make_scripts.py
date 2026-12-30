@@ -53,9 +53,15 @@ advance 12 {W}
 def dialogue():
     return f"""wait 30
 advance 20 {W}
+click mind 0
+advance 20 {W}
 click option 0
 advance 20 {W}
+click mind 1
+advance 20 {W}
 click option 1
+advance 20 {W}
+click mind 0
 advance 20 {W}
 click option 0
 advance 20 {W}

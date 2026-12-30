@@ -71,6 +71,7 @@ public static class NpcContentGenerator
 
         EnsureBornAlive(body);
         SettleSkillLevels(body);
+        if (isHuman) NpcHistory.Grant(archetype, body, stableId);
 
         // Last, once the organs, the age and any trait wound are settled, since the queues read all
         // three. A generator of its own, so the draws above (skills, belongings, traits) are the ones
@@ -236,7 +237,7 @@ public static class NpcContentGenerator
         //
         // Each pool is shuffled by a generator of its own, seeded with one draw of the person's: the
         // shuffle used to take one draw per modus mentis in the pool, so every modus mentis added to
-        // the catalogue — or made a will, which puts it in two more pools — moved every trait, wound and
+        // the catalogue — or given another function, which puts it in another pool — moved every trait, wound and
         // belonging drawn after it, and gave every location id different people.
         List<ModusMentis> Pool(IEnumerable<ModusMentis> source)
         {

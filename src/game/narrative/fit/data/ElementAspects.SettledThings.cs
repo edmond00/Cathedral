@@ -60,7 +60,6 @@ public static partial class ElementAspects
         t.Add<HopbinePointOfInterest>((Farming, 3), (Plants, 2), (Drink, 2));
         t.Add<HullPointOfInterest>((Sea, 3), (Wood, 2), (Craft, 1));                    // half planked on the slip, or stove in on the rocks
         t.Add<HutchPointOfInterest>((Livestock, 3), (Care, 1), (Food, 1));              // rabbits kept for the pot, a doe and her kits
-        t.Add<IconPointOfInterest>((Sacred, 3), (Beauty, 3));
         t.Add<LadderPointOfInterest>((Height, 3), (Farming, 2), (Agility, 1));          // an orchard's picking ladder
         t.Add<LecternPointOfInterest>((Letters, 3), (Sacred, 2));                       // the refectory's reading desk
         t.Add<LedgerPointOfInterest>((Letters, 3), (Measure, 3), (Wealth, 1));
@@ -81,10 +80,21 @@ public static partial class ElementAspects
         t.Add<ShrinePointOfInterest>((Sacred, 3), (Passage, 1), (Folk, 1));             // wayside and street shrines, heaped with offerings
         t.Add<SignboardPointOfInterest>((Letters, 3), (Trade, 2));                      // painted shop signs over the doors
         t.Add<SluicePointOfInterest>((Water, 3), (Mechanism, 2), (Farming, 2));         // the gate that floods or holds a paddy
-        t.Add<StatuePointOfInterest>((Beauty, 3), (Stone, 2), (Past, 2));
+        t.Add<CurtainPointOfInterest>((Cloth, 3), (Home, 1), (Secret, 1));
         t.Add<StookPointOfInterest>((Farming, 3), (Food, 1), (Sky, 1));                 // sheaves stood up in the field to dry in the weather
         t.Add<StrongboxPointOfInterest>((Wealth, 3), (Mechanism, 2), (Secret, 2));
-        t.Add<TapestryPointOfInterest>((Beauty, 3), (Cloth, 2), (Past, 1));
+        // The art (ArtPoiKinds): the medium's row; what each piece shows adds its subject (SubjectAspects).
+        t.Add<FrescoPointOfInterest>((Beauty, 3), (Architecture, 1), (Past, 2));
+        t.Add<PaintingPointOfInterest>((Beauty, 3), (Wealth, 1), (Past, 2));
+        t.Add<MarblePointOfInterest>((Beauty, 3), (Stone, 2), (Past, 2));
+        t.Add<TapestryPointOfInterest>((Beauty, 3), (Cloth, 2), (Past, 2));
+        t.Add<PrintPointOfInterest>((Trade, 3), (Beauty, 2), (Letters, 1), (Past, 1));
+        t.Add<DrawingPointOfInterest>((Beauty, 3), (Letters, 2), (Past, 1));
+        t.Add<WindowGlassPointOfInterest>((Beauty, 3), (Sacred, 2), (Sky, 1));
+        t.Add<BronzePointOfInterest>((Beauty, 3), (Metal, 2), (Past, 2));
+        t.Add<StatuePointOfInterest>((Stone, 3), (Beauty, 2), (Past, 2));
+        t.Add<MosaicPointOfInterest>((Beauty, 3), (Stone, 1), (Past, 2));
+        t.Add<ReliefPointOfInterest>((Stone, 3), (Beauty, 2), (Past, 2), (Architecture, 1));
         t.Add<TeaPointOfInterest>((Farming, 3), (Drink, 2), (Plants, 2), (Scent, 1));   // a tea bush
         t.Add<TelescopePointOfInterest>((Sky, 3), (Sight, 2), (Mechanism, 2));
         t.Add<ThronePointOfInterest>((Noble, 3), (Rule, 3), (Beauty, 1));

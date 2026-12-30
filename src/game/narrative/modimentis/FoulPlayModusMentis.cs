@@ -17,7 +17,7 @@ public class FoulPlayModusMentis : ModusMentis
     public override string MenuDescription =>
         "Looks for the unfair edge in any contest: the cheat, the distraction, the rule that can be broken unseen. Inclines toward deception and sabotage, and treats scruple as a handicap.";
     public override string SkillMeans => "dirty tricks and deception";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Thinking };
     /// <summary>
     /// The cheat in a contest, which is what its description is about. It also wanted to murder a sleeper,
     /// and somebody sleeps in nearly every settled place: with that, it reached 81% of location kinds and
@@ -30,7 +30,7 @@ public class FoulPlayModusMentis : ModusMentis
 
     /// <summary>Stands on letters, number or institutions.</summary>
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Abstraction;
-    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
+    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Semantic;
     public override bool ActsDiscretely => true;
     
     public override string PersonaTone => "a cunning schemer who sees rules as obstacles and honor as a exploitable weakness";

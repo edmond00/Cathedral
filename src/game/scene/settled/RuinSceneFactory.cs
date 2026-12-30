@@ -23,6 +23,9 @@ namespace Cathedral.Game.Scene.Settled;
 /// </summary>
 public sealed class RuinSceneFactory : SettledSceneFactory
 {
+    /// <summary>What is left of a ruin's art is weathered and broken (<see cref="ArtPlacement"/>).</summary>
+    protected override bool ArtIsWeathered => true;
+
     protected override AreaArt.Landmark ArtLandmark => AreaArt.Landmark.Ruin;
 
     protected override AreaArt.Landmark ArtWas => _was switch
@@ -80,9 +83,9 @@ public sealed class RuinSceneFactory : SettledSceneFactory
 
         _areas.Add(Ruin("Roofless Hall", "in the roofless hall", $"The shell of the {what}'s great room, open to the sky, a tree growing in it",
             new[] { "open", "echoing", "green" },
-            new StatuePointOfInterest("Broken Figure", new() { "A carved figure toppled from its niche, face down in the grass" },
-                Items(() => new Idol()), new[] { "toppled", "weathered" })
-            { Senses = SensoryProfile.Beautiful, VerbModiMentis = Teach(("examine", "iconography"), ("contemplate", "ruin_sense")) }));
+            new RubblePointOfInterest("Empty Niche", new() { "A niche in the wall whose figure has fallen and gone, a broken idol in the grass below it" },
+                Items(() => new Idol()), new[] { "empty", "weathered" })
+            { Senses = SensoryProfile.Beautiful, VerbModiMentis = Teach(("examine", "iconology"), ("contemplate", "ruin_sense")) }));
 
         if (rng.NextDouble() < 0.7)
             _areas.Add(Ruin("Undercroft", "in the undercroft", "A vault still standing under the rubble, dark and dripping",

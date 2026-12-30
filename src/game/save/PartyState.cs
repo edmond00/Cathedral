@@ -475,6 +475,10 @@ public sealed class PartyState
                 ? new Narrative.ModiMentis.ChildhoodMemoryModusMentis(p.ChildhoodHistory.ToExperienceSummary())
                 : null;
 
+        // A mind of history is rebuilt from its id, which names its subject; it is read against the world
+        // once that is regenerated, and TryContinueSavedRun refuses a save whose minds name nothing.
+        if (Narrative.ModiMentis.HistoryModusMentis.FromId(id) is { } history) return history;
+
         var template = ModusMentisRegistry.Instance.GetModusMentis(id);
         return template == null ? null : (ModusMentis)Activator.CreateInstance(template.GetType())!;
     }

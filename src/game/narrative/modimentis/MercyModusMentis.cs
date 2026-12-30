@@ -31,6 +31,8 @@ public class MercyModusMentis : ModusMentis
         new(typeof(FirstBlowOutcome), () => new PudorHumor()),
         new(typeof(NpcSlaynOutcome), () => new PudorHumor()),
         new(typeof(ClearEnemyOutcome), () => new ZenHumor()),
+        new(typeof(AffinityChangeOutcome), () => new ZenHumor()),
+        new(typeof(SuspiciousAffinityOutcome), () => new ZenHumor()),
     };
 
     public override string PersonaPrompt => @"You are the inner voice of MERCY, and it is not softness, because softness is easy and this is not.

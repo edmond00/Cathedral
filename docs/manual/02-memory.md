@@ -46,20 +46,19 @@ A modus mentis is defined by a fixed set of properties, listed below.
 | **Speaking** | Speaks: it supplies the replies in a conversation. |
 | **Fighting** | Unlocks fighting skills. It does nothing else by itself. |
 | **Emotion** | Feels: it reacts to the result of an act and produces a humor in the spleen. |
-| **Will** | Wants: it observes and deliberates, but only toward the few kinds of act it desires. |
+| **Will** | Wants: it thinks of the few kinds of act it desires, and of nothing else. Always comes with Observation, Thinking or Action. |
 | **Craft** | Knows a trade: one station, one implement, and the few things made there (see [Chapter X](10-crafting.md)). Always comes with Will and Action. |
 
 ### Which functions can be combined
 
-1. Thinking and Action cannot be on the same modus mentis.
-2. Action and Emotion cannot be on the same modus mentis.
-3. Reason: wanting an act, doing it and being moved by it are three separate roles, and one modus
-   mentis plays only one of them. A character who both performs an act and is moved by it does so
-   through two modi mentis.
-4. A will already observes and deliberates, so it never also has the Observation or Thinking
-   function.
-5. A will may also have Action, Speaking, Emotion or Fighting, like any other modus mentis, except
-   that Action and Emotion still exclude each other.
+1. Every modus mentis has 1 or 2 of the 3 main functions: Observation, Thinking or Action. None has
+   all 3.
+2. There is one exception: Childhood Reminescence, a character's first modus mentis, has all 3.
+   Reason: it carries the childhood recollection alone until the memories teach others.
+3. Apart from rule 1, any functions can be combined, up to 3: Thinking with Action, Action with
+   Emotion, Will with Observation.
+4. A will is never a modus mentis's only function: it stands beside a main one.
+5. Each of the 3 main functions is held by a little under half of the modi mentis in the game.
 
 ### Wills
 
@@ -78,8 +77,29 @@ A **will** is a modus mentis with the Will function: a desire for particular, re
    will with several wants within that manner.
 9. A modus mentis whose manner is general (a sense, a temper, a touch that serves any act) is an
    ordinary modus mentis, not a will.
-10. About 2 in 5 modi mentis in the game are wills.
-11. Everything a will attends to and proposes follows from its wants (see §7).
+10. A little under half of the modi mentis in the game are wills.
+11. What a will proposes follows from its wants (see §7). Its other functions are not narrowed by
+    them: a will with Observation observes anything, and a will with Thinking thinks of any act.
+
+### Modi mentis of history
+
+Two kinds of modus mentis are about one thing of the world's past. There is one for each such thing.
+
+1. An **iconography** is about one subject: an event, or a person, house, faith, realm or place. It takes no side. Art teaches it (see [Chapter VI §12](06-narration.md#12-art)).
+2. A **historical modus mentis** is about one event, taken in one **stance**: praise, blame, grief or scorn. People teach it (see [Chapter VII §3](07-social.md#asking-about-history)).
+3. Its name says the stance and the event: a *Triumph of* a battle praises it, an *Infamy of* the same battle blames it.
+4. Two stances on one event are two different modi mentis. A character can hold both.
+5. The stance decides its functions.
+6. Every modus mentis of history is a will. It has 2 wants: to ask someone about a related event, and to examine an art piece that shows a related subject whose iconography is not held.
+7. Two things of history are **related** when they are the same event, or share a person, a house, a faith, a place or a war. Sharing a realm is not enough.
+
+| Kind | Functions | Organs |
+|---|---|---|
+| Iconography | Will, Observation, Thinking | eyes, anamnesis |
+| Praise | Will, Thinking, Speaking | heart, tongue |
+| Blame | Will, Observation, Action | hepar, anamnesis |
+| Grief | Will, Observation, Thinking | spleen, anamnesis |
+| Scorn | Will, Observation, Speaking | teeth, tongue |
 
 ### Sources
 
@@ -92,8 +112,8 @@ A **will** is a modus mentis with the Will function: a desire for particular, re
 ### Moral level
 
 1. A low moral level is inclined to deception and violence. A high one resists them.
-2. The moral level matters only for the Thinking and Action functions (see §7).
-3. A modus mentis with neither Thinking nor Action always has a medium moral level.
+2. The moral level matters only for the Thinking, Will and Action functions (see §7).
+3. A modus mentis with none of those 3 always has a medium moral level.
 4. Reason: a principled way of perceiving would be a claim nothing in the game could honour.
 
 ### Leanings
@@ -300,8 +320,8 @@ and costs nothing, so it is no step of a course.
    one is chosen once, by a fixed rule; it is the same whichever of those areas the character stands in.
 3. If several courses to the same want are equally short (two people to strike, two bushes to pick),
    one of them is kept. The others are not on its way.
-4. In observation and in deliberation, a will attends only to the first act of a course, in the area
-   where that course begins, and to nothing else (see
+4. A will proposes only the first act of a course, on the thing that allows that act, in the area
+   where the course begins, once that thing has been observed (see
    [Chapter VI §6](06-narration.md#6-rules-of-action-and-rules-of-choice)).
 5. So a will with one want is offered in one area of a place at most. A will with several wants may be
    offered in several areas, one course each.
@@ -323,15 +343,13 @@ and costs nothing, so it is no step of a course.
 13. A want is either to buy or to sell, never both.
 14. A will to sell accepts as its goal only a trader who would buy something the character carries,
     and looks for nothing else in a place.
-15. If no course to any of its wants exists in the place, the will is paired with nothing there and
-    thinks of nothing. Only leaving offers what it wants.
+15. If no course to any of its wants exists in the place, the will proposes nothing there. Only leaving offers what it wants.
 16. The courses are worked out again whenever the place changes: after every act, at every change of
     the hour, after every walk and whenever another party member is played. A way newly gone by can
     move a course to another area.
-17. A will with the Action function is a means for the act it wants: it is always eager for it, and
-    it never refuses an act of its own course.
-18. The acts that lead up to the wanted act have their means ranked like any act's: the will is one
-    of the candidates, and if one means refuses, another can be asked.
+17. The means for an act a will proposes are ranked by fit, like any act's.
+18. A will with the Action function can be one of them. It has no priority, but it never refuses an
+    act of its own course: it is reluctant at worst.
 19. A will does not narrow speech. A will with the Speaking function replies in any conversation,
     whatever it wants. A will without it replies in none.
 20. Nearly every will whose wanted act is a conversation has the Speaking function.

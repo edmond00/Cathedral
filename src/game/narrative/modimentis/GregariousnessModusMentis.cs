@@ -15,7 +15,7 @@ public class GregariousnessModusMentis : ModusMentis
     public override string MenuDescription =>
         "Draws company and keeps it: fills a silence, includes the person on the edge, and makes a group out of a set of strangers. Feeds on it, and is genuinely diminished when alone.";
     public override string SkillMeans       => "the drawing and keeping of company";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Speaking, ModusMentisFunction.Emotion };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation, ModusMentisFunction.Emotion };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<ProposeToJoinVerb>("gather company about me"),
         WillTarget.To<SingAlongVerb>("join the company in a song"),

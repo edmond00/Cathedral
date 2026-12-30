@@ -613,7 +613,7 @@ public partial class NarrativeController
         var reports = new List<Outcome>(verb.SuccessReports(_scene, _pov, _active, goal.Target, goal, tool));
         // Doing a thing is how the thing is learned. Appended last so the lesson reads as the
         // consequence of whatever the verb did, not as its headline.
-        var lesson = ModusMentisGrantOutcome.For(_active, ChooseLesson(verb, goal.Target, goal)?.ModusMentisId);
+        var lesson = ModusMentisGrantOutcome.For(_active, ChooseLesson(verb, goal.Target, goal));
         if (lesson != null) reports.Add(lesson);
         return reports;
     }

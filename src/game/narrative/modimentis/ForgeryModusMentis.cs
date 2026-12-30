@@ -12,7 +12,7 @@ public class ForgeryModusMentis : ModusMentis
     public override string MenuDescription =>
         "Makes false documents look true: copies the hand, ages the parchment, cuts a seal from wax and lifts it onto another. Knows what a clerk checks first and makes that part perfect.";
     public override string SkillMeans       => "the making of false documents";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Thinking, ModusMentisFunction.Action };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.ToAny("lay hands on a document to copy", typeof(Cathedral.Game.Scene.Verbs.GrabVerb), typeof(Cathedral.Game.Scene.Verbs.StealVerb)).YieldingKind(ItemKind.Writing),
         WillTarget.ToAny("take a seal to copy", typeof(Cathedral.Game.Scene.Verbs.GrabVerb), typeof(Cathedral.Game.Scene.Verbs.StealVerb)).YieldingAny("a seal", typeof(Cathedral.Game.Narrative.World.Items.Seal), typeof(Cathedral.Game.Narrative.World.Items.SealingWax)));

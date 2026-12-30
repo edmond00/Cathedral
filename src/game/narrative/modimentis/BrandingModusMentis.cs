@@ -12,7 +12,7 @@ public class BrandingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Marks a beast as owned with a hot iron: throws it, holds it, sets the iron firmly for the right count and no longer. Knows the marks of every holding in the country and what a changed brand looks like.";
     public override string SkillMeans       => "the marking of beasts with a hot iron";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Action };
     public override string[] Organs        => new[] { "hands", "heart" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
     public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Handcraft;

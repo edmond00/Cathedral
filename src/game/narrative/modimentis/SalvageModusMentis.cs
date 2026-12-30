@@ -12,7 +12,7 @@ public class SalvageModusMentis : ModusMentis
     public override string MenuDescription =>
         "Recovers what the sea has taken or thrown up: the wreck's timbers and cargo, the cask on the beach, the anchor on the bottom. Knows what is worth taking and who has a claim to it.";
     public override string SkillMeans       => "the recovering of what the sea took";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Thinking, ModusMentisFunction.Action };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.ToAny("recover what the sea threw up", typeof(Cathedral.Game.Scene.Verbs.GatherVerb), typeof(Cathedral.Game.Scene.Verbs.GrabVerb)).YieldingKind(ItemKind.Flotsam),
         WillTarget.To<Cathedral.Game.Scene.Verbs.SwimAcrossVerb>("swim out to what the sea holds"),

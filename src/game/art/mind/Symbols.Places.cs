@@ -72,58 +72,72 @@ public static partial class Symbols
             p.Glow(0, 0, 1.0f, 0.35f, Hue.Gold);
         });
 
-        // A road running away to the horizon: wide at the foot of the picture and narrowing to a point
-        // between the hills, bending as it goes, its ruts converging; a fence beside it whose posts
-        // shrink as they go, grass on the other verge, a tree on the skyline. The posts and the tufts
-        // are what make the pale wedge a road: alone it read as a mountain, on a box of land as a
-        // picture of one, and drawn flat and winding as a worm.
+        // A road between two rows of poplars, running straight away to the horizon: the pale road
+        // narrowing to a point, its two ruts converging, the trees either side shrinking as they go,
+        // each a dark spire on a trunk. The rows of trees are what make the pale wedge a road going
+        // somewhere: alone it read as a mountain, on a box of land as a picture of one, flat and
+        // winding as a worm, with its ruts curving as drapery, and with fine posts as a tent.
         Def(Sym.Road, SymKind.Plain, p =>
         {
-            const float hy = -0.34f;
-            p.Fill(Role.Stone, (E(-0.5f, hy, 0.52f, 0.22f) | E(0.45f, hy, 0.6f, 0.3f)) & B(0, hy - 0.2f, 1, 0.2f), 0.3f);
-            var tree = E(-0.74f, hy - 0.24f, 0.13f, 0.16f) | L(-0.74f, hy - 0.1f, -0.74f, hy, 0.04f);
-            p.Fill(Role.Ink, tree.Grow(0.03f));
-            p.Fill(Role.Leaf, tree, 0.5f);
-            var left = new List<float>(); var right = new List<float>(); var mid = new List<(float x, float y, float w)>();
-            for (int i = 0; i <= 30; i++)
-            {
-                float t = i / 30f, y = 0.97f - (0.97f - hy) * (1 - MathF.Pow(1 - t, 1.7f));
-                float x = -0.3f * MathF.Sin(t * Pi * 1.2f) * (1 - t) + 0.1f * t - 0.05f, w = 0.5f * MathF.Pow(1 - t, 1.2f) + 0.012f;
-                left.Add(x - w); left.Add(y); mid.Add((x, y, w));
-            }
-            for (int i = mid.Count - 1; i >= 0; i--) { right.Add(mid[i].x + mid[i].w); right.Add(mid[i].y); }
-            left.AddRange(right);
-            var road = P(left.ToArray());
+            const float hy = -0.3f, vx = 0.06f;
+            var land = B(0, (hy + 1f) / 2, 1f, (1f - hy) / 2) & E(0, hy, 1.15f, 1.6f);
+            p.Fill(Role.Leaf, land, 0.28f);
+            float Ex(float y, float side) => vx + (side * 0.62f - vx + 0.02f * side) * (y - hy) / (1f - hy);
+            var road = P(vx - 0.012f, hy, vx + 0.012f, hy, Ex(1f, 1), 1f, Ex(1f, -1), 1f);
             p.Fill(Role.Ink, road.Grow(0.035f));
-            p.Fill(Role.Stone, road, 0.7f);
-            foreach (float k in new[] { -0.4f, 0.4f })
+            p.Fill(Role.Stone, road, 0.76f);
+            var ruts = P(vx, hy + 0.02f, Ex(1f, -0.45f) + 0.05f, 1f, Ex(1f, -0.45f) - 0.05f, 1f)
+                     | P(vx, hy + 0.02f, Ex(1f, 0.45f) + 0.05f, 1f, Ex(1f, 0.45f) - 0.05f, 1f);
+            p.Fill(Role.Ink, ruts, 0.14f);
+            // The poplars: placed so that their feet step back at an even pace into the distance.
+            Sd crowns = default, trunks = default; bool any = false;
+            foreach (float side in new[] { -1f, 1f })
+                for (int i = 0; i < 5; i++)
+                {
+                    float d = 1f / (1f + i * 1.05f), y = hy + (1f - hy) * d * 0.9f, x = Ex(y, side * 1.32f);
+                    float h = 0.95f * d, w = 0.11f * d + 0.018f;
+                    var trunk = B(x, y - h * 0.16f, w * 0.22f + 0.008f, h * 0.16f);
+                    var crown = E(x, y - h * 0.62f, w, h * 0.48f) | P(x - w * 0.55f, y - h * 0.9f, x + w * 0.55f, y - h * 0.9f, x, y - h * 1.12f);
+                    trunks = any ? trunks | trunk : trunk;
+                    crowns = any ? crowns | crown : crown;
+                    any = true;
+                }
+            p.Fill(Role.Ink, trunks.Grow(0.025f) | crowns.Grow(0.03f));
+            p.Fill(Role.Wood, trunks, 0.45f);
+            p.Fill(Role.Leaf, crowns, 0.44f);
+        });
+
+        // A cairn by a worn way: flat stones piled one on another, the biggest at the foot, each
+        // stone its own shape and shade, the way's marker raised where a path is easily lost; a
+        // trodden path runs past its foot and grass stands round it.
+        Def(Sym.Cairn, SymKind.Plain, p =>
+        {
+            var path = P(-1f, 0.98f, -0.3f, 0.98f, 0.62f, 0.72f, 1f, 0.66f, 1f, 0.74f, 0.5f, 0.86f, -0.4f, 1f, -1f, 1f);
+            p.Fill(Role.Stone, path, 0.5f);
+            (float x, float y, float rx, float ry, float a, float l)[] stones =
             {
-                var rut = new List<float>();
-                foreach (var (x, y, w) in mid.Take(26)) { rut.Add(x + w * k); rut.Add(y); }
-                p.Fill(Role.Ink, Pa(0.028f, rut.ToArray()), 0.15f);
+                (-0.04f, 0.72f, 0.64f, 0.2f, 0.03f, 0.5f),
+                (0.1f, 0.42f, 0.48f, 0.17f, -0.1f, 0.64f),
+                (-0.1f, 0.14f, 0.44f, 0.15f, 0.12f, 0.54f),
+                (0.08f, -0.12f, 0.32f, 0.14f, -0.16f, 0.7f),
+                (-0.06f, -0.36f, 0.27f, 0.11f, 0.2f, 0.58f),
+                (0.07f, -0.55f, 0.18f, 0.09f, -0.14f, 0.74f),
+                (-0.02f, -0.71f, 0.11f, 0.075f, 0.1f, 0.64f),
+            };
+            foreach (var (x, y, rx, ry, a, l) in stones)
+            {
+                var st = (E(x, y, rx, ry) | B(x, y + ry * 0.35f, rx * 0.92f, ry * 0.62f, ry * 0.5f)).Turn(a, x, y);
+                p.Fill(Role.Ink, st.Grow(0.035f));
+                p.Fill(Role.Stone, st, l, 0.07f);
             }
-            // The fence along the right verge: posts shrinking toward the horizon, a rail along their tops.
-            var rail = new List<float>();
-            Sd posts = default;
+            Sd grass = default;
             for (int i = 0; i < 7; i++)
             {
-                var (x, y, w) = mid[i * 4];
-                float s = MathF.Pow(1 - i * 4 / 30f, 1.3f), px = x + w + 0.08f + 0.12f * s, h = 0.42f * s + 0.04f;
-                var post = B(px, y - h / 2, 0.035f * s + 0.012f, h / 2);
-                posts = i == 0 ? post : posts | post;
-                rail.Add(px); rail.Add(y - h * 0.85f);
+                float x = (i < 3 ? -0.78f : 0.42f) + (i % 3) * 0.1f + (i < 3 ? 0 : 0.06f * (i - 3)), y = 0.9f;
+                var blade = T(x, y, x + 0.06f * MathF.Sin(i * 2.3f), y - 0.24f - 0.06f * (i % 2), 0.05f, 0.005f);
+                grass = i == 0 ? blade : grass | blade;
             }
-            var fence = posts | Pa(0.03f, rail.ToArray());
-            p.Fill(Role.Ink, fence.Grow(0.025f));
-            p.Fill(Role.Wood, fence, 0.66f);
-            // Grass on the left verge, tall near and small far.
-            for (int i = 0; i < 9; i++)
-            {
-                var (x, y, w) = mid[i * 3];
-                float s = MathF.Pow(1 - i * 3 / 30f, 1.2f), gx = x - w - 0.06f - 0.1f * s;
-                for (int j = -1; j <= 1; j++)
-                    p.Fill(Role.Leaf, T(gx + j * 0.05f * s, y, gx + j * 0.1f * s, y - 0.22f * s - 0.03f, 0.03f * s + 0.008f, 0.004f), 0.62f);
-            }
+            p.Fill(Role.Leaf, grass, 0.55f);
         });
 
         // A fingerpost at a crossing of ways: the post with its cap, three arms pointing three ways, each

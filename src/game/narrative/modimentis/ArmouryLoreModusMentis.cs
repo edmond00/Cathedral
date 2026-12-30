@@ -14,7 +14,7 @@ public class ArmouryLoreModusMentis : ModusMentis
     public override string MenuDescription =>
         "Knows arms and armour by their make: where a blade was forged, what a helm will stop, which mail is riveted and which only butted. Can date a sword by its hilt and price it at a glance.";
     public override string SkillMeans       => "the knowledge of arms and armour";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<Cathedral.Game.Scene.Verbs.ProposeToBuyVerb>("buy a fine weapon").Selling(ItemKind.Weapon, "a real weapon", Fine),
         WillTarget.ToAny("take up a fine weapon", typeof(Cathedral.Game.Scene.Verbs.GrabVerb), typeof(Cathedral.Game.Scene.Verbs.StealVerb)).YieldingKind(ItemKind.Weapon, "a real weapon", Fine),

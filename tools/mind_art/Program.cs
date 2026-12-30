@@ -100,14 +100,41 @@ if (args.Length > 0 && args[0] == "sigils")
     return;
 }
 
-if (args.Length > 0 && args[0] == "extents")
+if (args.Length > 0 && args[0] is "iconography" or "historical")
 {
-    // dotnet run -c Release -- extents — each symbol's measured box in its -1..1, the narrowest first.
-    var sw0 = Stopwatch.StartNew();
-    var ex = Symbols.Drawn.Select(s => (s, e: Symbols.Of(s).Extent)).ToList();
-    Console.WriteLine($"measured {ex.Count} symbols in {sw0.Elapsed.TotalMilliseconds:F0} ms");
-    foreach (var (s, e) in ex.OrderBy(t => MathF.Max(t.e.X1 - t.e.X0, t.e.Y1 - t.e.Y0)))
-        Console.WriteLine($"{s,-12} {Symbols.Of(s).Kind,-6} span {MathF.Max(e.X1 - e.X0, e.Y1 - e.Y0):F2}  w {e.X1 - e.X0:F2} h {e.Y1 - e.Y0:F2}  centre {(e.X0 + e.X1) / 2:+0.00;-0.00} {(e.Y0 + e.Y1) / 2:+0.00;-0.00}");
+    // dotnet run -c Release -- iconography <out.json> [kinds=all]
+    // dotnet run -c Release -- historical <out.json> [kinds=all] [stances=all]
+    // The pictures of the minds of history: an iconography of each kind of subject, or an opinion of
+    // each kind in both settings of each stance.
+    bool opinions = args[0] == "historical";
+    string iOut = args[1];
+    var kinds = args.Length > 2 && args[2] != "all" ? args[2].Split(',').Select(k => Enum.Parse<IconSubject>(k, true)).ToArray() : Enum.GetValues<IconSubject>();
+    var stances = args.Length > 3 && args[3] != "all" ? args[3].Split(',').Select(k => Enum.Parse<OpinionStance>(k, true)).ToArray() : Enum.GetValues<OpinionStance>();
+    var sheet = new List<(string Name, MindRecipe Recipe)>();
+    foreach (var k in kinds)
+    {
+        string title = SampleTitle(k, 0);
+        if (!opinions) { sheet.Add(($"{k}", IconographyArt.Recipe($"iconography:w.e{(int)k * 31}", $"Iconography of {title}", k, "", title))); continue; }
+        foreach (var st in stances)
+            for (int at = 0; at < 2; at++)
+            {
+                string of = title.StartsWith("the ") && title.Contains(" of ") ? title[(title.IndexOf(" of ") + 4)..] : title;
+                string word = st switch { OpinionStance.Praise => "Exaltation", OpinionStance.Blame => "Indictment", OpinionStance.Grief => "Threnody", _ => "Burlesque" };
+                sheet.Add(($"{k} · {st} {at}", HistoricalArt.Recipe($"historical:w.e{(int)k * 31 + at}:{st}", $"{word} of {of}", k, st, "", at)));
+            }
+    }
+    var iJson = new StringBuilder("[");
+    for (int i = 0; i < sheet.Count; i++)
+    {
+        var m = sheet[i].Recipe;
+        var sw = Stopwatch.StartNew();
+        var art = Frames.Draw(m, m.Frame, 80, 60, out string lookName);
+        if (i > 0) iJson.Append(',');
+        iJson.Append(Emit(sheet[i].Name, m.Id, m.Frame.ToString().ToLower(), lookName, "", "", sw.Elapsed.TotalMilliseconds, art));
+    }
+    iJson.Append(']');
+    File.WriteAllText(iOut, iJson.ToString());
+    Console.WriteLine($"wrote {iOut}");
     return;
 }
 
@@ -159,7 +186,7 @@ if (args.Length > 0 && args[0] == "table")
     var info = new Dictionary<string, string[]>();
     if (args.Length > 4)
         foreach (var line in File.ReadAllLines(args[4])) { var f = line.Split('\t'); info[f[0]] = f; }
-    var all = Minds.All.Select(m => m.Id).Concat(MindTable.All.Keys).Distinct().OrderBy(x => x).Where(x => tFilter.IsMatch(x)).ToList();
+    var all = Minds.All.Concat(Minds.Works).Select(m => m.Id).Concat(MindTable.All.Keys).Distinct().OrderBy(x => x).Where(x => tFilter.IsMatch(x)).ToList();
     // MIND_LOOK=folio:2 draws every mind of that frame in that look instead of its own: a trial of a
     // look no mind is given yet, on the minds that would take it.
     var forced = (Environment.GetEnvironmentVariable("MIND_LOOK") ?? "").Split(':');
@@ -203,7 +230,10 @@ var frames = (args.Length > 3 ? args[3] : "emblem,vision,lancet,folio,shards,tun
 
 var json = new StringBuilder("[");
 bool first = true;
-foreach (var m in Minds.All.Where(m => filter.IsMatch(m.Id)))
+// The hand-drawn minds, and the table's sigils whose id the filter names: a mind tried in other frames.
+var tried = Minds.All.Where(m => filter.IsMatch(m.Id))
+    .Concat(MindTable.All.Keys.Where(id => filter.IsMatch(id) && !Minds.All.Any(b => b.Id == id)).OrderBy(id => id).Select(id => Minds.For(id, id)));
+foreach (var m in tried)
 foreach (var (f, look) in frames)
 {
     var sw = Stopwatch.StartNew();
@@ -218,6 +248,20 @@ foreach (var (f, look) in frames)
 json.Append(']');
 File.WriteAllText(outPath, json.ToString());
 Console.WriteLine($"wrote {outPath}");
+
+// A made-up subject's name for the iconography mode, the length the world's history gives them: short,
+// long, and long enough to be broken over two lines and cut.
+static string SampleTitle(IconSubject k, int i) => k switch
+{
+    IconSubject.Battle   => i % 2 == 0 ? "the Battle of Hollowmere" : "the Battle of the Ford of Saint Wendreda's Mill",
+    IconSubject.Death    => i % 2 == 0 ? "the Death of Isolde" : "the Death of Aldric Warrenby, Lord of the Seven Marches",
+    IconSubject.Crowning => "the Crowning of Aedric",
+    IconSubject.Wedding  => "the Wedding of Cynewulph Fairbourne and Ethelwyn Marrowgate",
+    IconSubject.Person   => i % 2 == 0 ? "Odo the Usurper" : "Brother Anselm",
+    IconSubject.Faith    => "the Proscription of the Beivgreiv Discipline",
+    IconSubject.Voyage   => "the Coming of the Ship to Belune",
+    _                    => $"the {k} of Vell",
+};
 
 static string Emit(string name, string id, string frameKey, string look, string caption, string sample, double ms, Art art)
 {

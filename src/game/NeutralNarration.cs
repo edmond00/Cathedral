@@ -251,19 +251,6 @@ public static class NeutralNarration
     // ── Will (ModusMentisFunction.Will, ActionPathPlanner) ─────────────────────────
 
     /// <summary>
-    /// The way to a will's goal as one clause, from the first step to the goal itself: "go up the
-    /// stair, then unlock and open the treasury door". A path of more than four steps keeps its first
-    /// two and its goal and says the rest in a phrase — the steps between are places to walk through,
-    /// and a list of them is what the rewrite garbles.
-    /// </summary>
-    public static string WillWay(Cathedral.Game.Scene.ActionPath path, Cathedral.Game.Narrative.PartyMember? actor = null)
-    {
-        var steps = path.Steps.Select(s => WillStep(s, actor)).ToList();
-        if (steps.Count <= 4) return string.Join(", then ", steps);
-        return $"{steps[0]}, then {steps[1]}, and from there find my way on until I can {steps[^1]}";
-    }
-
-    /// <summary>
     /// One step of a will's path as a phrase, with a person it acts on named rather than pronounced.
     /// A verb's verbatim says "attack him", which is enough on a button beside the man it was offered
     /// on and nothing in a sentence about the way to a goal: said of somebody else in the room, "I must
@@ -281,18 +268,9 @@ public static class NeutralNarration
     private static readonly Regex PersonPronoun = new(@"\b(him|her|it|them|he|she|they)\b");
 
     /// <summary>
-    /// Why a will attends to the object of its path's first step, appended to the observation of it:
-    /// "Through it I could go up the stair, then unlock and open the treasury door." When the object
-    /// offers the goal itself, the reason is that the goal is here.
-    /// </summary>
-    public static string WillObservationReason(Cathedral.Game.Scene.ActionPath path, Cathedral.Game.Narrative.PartyMember? actor = null)
-        => path.Steps.Count == 1
-            ? $"Here I could {WillStep(path.Goal, actor)}, which is what I want."
-            : $"Through it I could {WillWay(path, actor)}, which is what I want.";
-
-    /// <summary>
     /// The steps of a will's path before its goal, as one clause: "go up the stair, then walk into the
-    /// solar". Shortened past three steps as <see cref="WillWay"/> is.
+    /// solar". Past three steps it keeps the first two and says the
+    /// rest in a phrase: the steps between are places to walk through, and a list of them is what the rewrite garbles.
     /// </summary>
     public static string WillApproach(Cathedral.Game.Scene.ActionPath path, Cathedral.Game.Narrative.PartyMember? actor = null)
     {
@@ -334,44 +312,6 @@ public static class NeutralNarration
         };
         return string.Join(" ", parts);
     }
-
-    /// <summary>A will with nothing to do in this place: what it wants, and that only leaving offers it.</summary>
-    public static string WillNotHere(string purpose)
-        => $"I want to {FirstPerson(purpose)}, and there is no way to do it in this place; I would have to leave it to find one.";
-
-    /// <summary>The focus a will refuses because it has nothing to do in this place at all.</summary>
-    public static string WillObservationNotHere(string targetPhrase, string purpose)
-        => $"I am not interested in {targetPhrase}. {WillNotHere(purpose)}";
-
-    /// <summary>
-    /// The focus a will refuses because the object is not on its way, when nothing it could turn to
-    /// instead offers the first step either: it names the step, so the way on is not a secret.
-    /// </summary>
-    public static string WillObservationNotThisWay(string targetPhrase, Cathedral.Game.Scene.ActionPath path,
-                                                   Cathedral.Game.Narrative.PartyMember? actor = null)
-        => path.Steps.Count == 1
-            ? $"I am not interested in {targetPhrase}: what I want is to {WillStep(path.Goal, actor)}, and that is not this."
-            : $"I am not interested in {targetPhrase}: what I want is to {WillStep(path.Goal, actor)}, "
-              + $"and the way to it begins elsewhere, for I must {WillStep(path.First, actor)} first.";
-
-    /// <summary>
-    /// The reasoning of a will shown an object that is no step of its path. The want comes first:
-    /// said after a long description and as "it is no way to {goal}", the rewrite read the goal as
-    /// dismissed — "it's no time to sit and watch the day pass", "not now, not here" — in half its
-    /// rewrites, against two in eighteen this way.
-    ///
-    /// <para>The way there is not named. This thinking proposes nothing, and a step said here ("to get
-    /// there I must walk down the craft row first") came back as a resolve — "I will walk down the craft
-    /// row first" — with no act behind it, in 23 of 24 rewrites. Ending on "I leave it be" says that
-    /// nothing follows; the goal was kept in all 24.</para>
-    /// </summary>
-    public static string WillReasoningNotThisWay(string targetPhrase, Cathedral.Game.Scene.ActionPath path, string purpose,
-                                                 Cathedral.Game.Narrative.PartyMember? actor = null)
-        => $"{WillWant(purpose, path, actor)} I notice {NounPhrase(FirstPerson(targetPhrase))}, but that does nothing for it, and I leave it be.";
-
-    /// <summary>The reasoning of a will that has nothing to do in this place.</summary>
-    public static string WillReasoningNotHere(string targetPhrase, string purpose)
-        => $"I notice {NounPhrase(FirstPerson(targetPhrase))}. {WillNotHere(purpose)}";
 
     /// <summary>
     /// The intended action as a first-person "I will …" statement (e.g. "I will climb the tree").

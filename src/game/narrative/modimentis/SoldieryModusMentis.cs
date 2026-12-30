@@ -13,7 +13,7 @@ public class SoldieryModusMentis : ModusMentis
     public override string MenuDescription =>
         "Thinks like a man under orders: the chain of command, the duty roster, the kit that must be kept, the trouble that comes of being noticed. Knows how an army lives when it is not fighting, which is nearly always.";
     public override string SkillMeans       => "the ordinary knowledge of the soldier's life";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Speaking };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Thinking, ModusMentisFunction.Speaking };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<TalkSoldieringVerb>("talk of the soldier's life"),
         WillTarget.To<Cathedral.Game.Scene.Verbs.ExamineVerb>("look over where soldiers sleep").Teaching<SoldieryModusMentis>());

@@ -316,6 +316,91 @@ internal static class VoiceDsp
         return c[Math.Clamp((int)(p / 100f * (c.Length - 1)), 0, c.Length - 1)];
     }
 
+    /// <summary>
+    /// <paramref name="x"/> with its formants moved by <paramref name="ratio"/> and its pitch where it
+    /// was: the size of the head and not the note. Above 1 a smaller head (a child, an insect), under
+    /// 1 a bigger one (a giant). Each frame's spectral envelope (the log spectrum, its cepstrum cut
+    /// under the pitch's quefrency) is read again stretched, and the frame is weighed by the stretched
+    /// envelope over its own; the phases are left as they were, so nothing moves in time.
+    /// </summary>
+    public static float[] Formant(float[] x, float ratio)
+    {
+        if (MathF.Abs(ratio - 1) < 1e-3f || x.Length == 0) return (float[])x.Clone();
+        const int n = FormantFrame, hop = n / 4, half = n / 2;
+        var win = new float[n];
+        for (int i = 0; i < n; i++) win[i] = 0.5f - 0.5f * MathF.Cos(2 * MathF.PI * i / n);
+        int len = x.Length + 2 * n;
+        var pad = new float[len];
+        Array.Copy(x, 0, pad, n, x.Length);
+        var outp = new float[len];
+        var norm = new float[len];
+        var re = new double[n]; var im = new double[n];
+        var cr = new double[n]; var ci = new double[n];
+        var env = new double[half + 1]; var gain = new double[half + 1];
+        for (int at = 0; at + n <= len; at += hop)
+        {
+            for (int i = 0; i < n; i++) { re[i] = pad[at + i] * win[i]; im[i] = 0; }
+            Fft(re, im, false);
+            // The cepstrum of the log magnitude, liftered: the smooth envelope under the harmonics.
+            for (int i = 0; i < n; i++) { cr[i] = Math.Log(Math.Sqrt(re[i] * re[i] + im[i] * im[i]) + 1e-9); ci[i] = 0; }
+            Fft(cr, ci, true);
+            for (int i = FormantLifter; i < n - FormantLifter + 1; i++) { cr[i] = 0; ci[i] = 0; }
+            Fft(cr, ci, false);
+            for (int k = 0; k <= half; k++) env[k] = cr[k];
+            for (int k = 0; k <= half; k++)
+            {
+                double src = k / ratio;
+                double e;
+                if (src >= half) e = env[half] - 4.6; // past the top: what moved out leaves the floor, -40 dB
+                else { int i0 = (int)src; double t = src - i0; e = env[i0] * (1 - t) + env[i0 + 1] * t; }
+                // Never more than +6 dB a bin: a smaller head reads the band's top from where little
+                // was, and at +12 dB the hiss there was raised with it and the words lost their edges.
+                gain[k] = Math.Exp(Math.Min(e - env[k], 0.69));
+            }
+            for (int k = 0; k <= half; k++) { re[k] *= gain[k]; im[k] *= gain[k]; }
+            for (int k = 1; k < half; k++) { re[n - k] = re[k]; im[n - k] = -im[k]; }
+            Fft(re, im, true);
+            for (int i = 0; i < n; i++) { outp[at + i] += (float)re[i] * win[i]; norm[at + i] += win[i] * win[i]; }
+        }
+        var y = new float[x.Length];
+        for (int i = 0; i < x.Length; i++) y[i] = outp[i + n] / Math.Max(norm[i + n], 1e-3f);
+        return y;
+    }
+
+    /// <summary>The formant shift's frame (32 ms) and the quefrency it cuts at (1.5 ms, well under any voice's period).</summary>
+    private const int FormantFrame = 1024, FormantLifter = 48;
+
+    /// <summary>In-place radix-2 FFT of a power-of-two length; the inverse is scaled by 1/n.</summary>
+    public static void Fft(double[] re, double[] im, bool inverse)
+    {
+        int n = re.Length;
+        for (int i = 1, j = 0; i < n; i++)
+        {
+            int bit = n >> 1;
+            for (; (j & bit) != 0; bit >>= 1) j ^= bit;
+            j ^= bit;
+            if (i < j) { (re[i], re[j]) = (re[j], re[i]); (im[i], im[j]) = (im[j], im[i]); }
+        }
+        for (int size = 2; size <= n; size <<= 1)
+        {
+            double ang = 2 * Math.PI / size * (inverse ? 1 : -1);
+            double wr = Math.Cos(ang), wi = Math.Sin(ang);
+            for (int s = 0; s < n; s += size)
+            {
+                double cr = 1, ci = 0;
+                for (int k = 0; k < size / 2; k++)
+                {
+                    int a = s + k, b = a + size / 2;
+                    double tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+                    re[b] = re[a] - tr; im[b] = im[a] - ti;
+                    re[a] += tr; im[a] += ti;
+                    double ncr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = ncr;
+                }
+            }
+        }
+        if (inverse) for (int i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+    }
+
     /// <summary>Gaussian noise from a seed (Box-Muller over xorshift): a voice's effects are the same every time.</summary>
     public struct Gauss
     {

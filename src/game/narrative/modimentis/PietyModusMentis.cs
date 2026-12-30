@@ -16,7 +16,7 @@ public class PietyModusMentis : ModusMentis
     public override string MenuDescription =>
         "Keeps the observances because they are owed, not because they are watched. Prays, fasts and abstains on schedule, and orders decisions by something other than advantage, which is legible to strangers and reassuring to most of them.";
     public override string SkillMeans       => "the observance kept when nobody is counting";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Speaking, ModusMentisFunction.Emotion };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Thinking, ModusMentisFunction.Emotion };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<AskBlessingVerb>("ask a blessing"),
         WillTarget.To<Cathedral.Game.Scene.Verbs.ContemplateVerb>("pray before a holy thing").YieldingKind(ItemKind.Holy),

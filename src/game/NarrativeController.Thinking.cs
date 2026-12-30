@@ -20,16 +20,8 @@ namespace Cathedral.Game;
 public partial class NarrativeController
 {
     /// <summary>The minds the played member looks with, and thinks with.</summary>
-    private List<ModusMentis> ObservingMinds => Askable(_active.GetObservationModiMentis());
-    private List<ModusMentis> ThinkingMinds  => Askable(_active.GetThinkingModiMentis());
-
-    /// <summary>
-    /// While the childhood comes back a will is not asked: a will looks and thinks only toward what
-    /// it wants in a place, and a memory is no place. The reminescence's own mind and any other
-    /// that observes or thinks answer.
-    /// </summary>
-    private List<ModusMentis> Askable(List<ModusMentis> minds)
-        => _scene.Phase == NarrationPhase.ChildhoodReminescence ? minds.Where(m => !m.IsWill).ToList() : minds;
+    private List<ModusMentis> ObservingMinds => _active.GetObservationModiMentis();
+    private List<ModusMentis> ThinkingMinds  => _active.GetThinkingModiMentis();
 
     // ── Looking ──────────────────────────────────────────────────────────────
 
@@ -95,16 +87,10 @@ public partial class NarrativeController
             _previewSession.Reset();
             var owner = Mind;
             var area = ask.Area;
-            var (looks, trailing, refusal) = DecideLook(ask.Mind, ask.Anchor, area);
-            if (noticed != null)
-            {
-                // A will's reason, when what came in is on its course, comes after why it is there.
-                trailing = looks && !string.IsNullOrWhiteSpace(trailing) ? $"{noticed} {trailing}" : noticed;
-                (looks, refusal) = (true, null);
-            }
+            bool looks = noticed != null || DecideLook(ask.Mind, ask.Anchor);
 
             var result = await _observationController.ObserveAsync(
-                ask.Anchor, ask.Mind, _active, (_scene, owner.Pov), _locationId, looks, trailing, refusal,
+                ask.Anchor, ask.Mind, _active, (_scene, owner.Pov), _locationId, looks, noticed,
                 preview: _previewSession, commit: Commit);
 
             _loading = null;
@@ -141,11 +127,12 @@ public partial class NarrativeController
 
     /// <summary>
     /// <paramref name="mind"/> thinks of the act of <paramref name="element"/> it is most drawn to
-    /// (<see cref="PickOffer"/>). The thought hangs under the element and leaves beside it the
+    /// (<see cref="PickOffer"/>) — or, with <paramref name="wants"/>, of the first step toward what it
+    /// wants (<see cref="PickWant"/>), which is a thought like another from then on. The thought hangs under the element and leaves beside it the
     /// means that may carry it out (<see cref="RankMeans"/>); the act is proposed from then on, and
     /// no other thought is about it. One point.
     /// </summary>
-    private async Task ThinkAsync(ThoughtNode element, ModusMentis mind)
+    private async Task ThinkAsync(ThoughtNode element, ModusMentis mind, bool wants = false)
     {
         try
         {
@@ -157,28 +144,10 @@ public partial class NarrativeController
             RefreshSceneVerbs();
             if (Locate(element) is not { } at) { _loading = null; return; }
 
-            // A will a script named for a thing that offers it nothing says so, in its own voice.
-            if (Steers(mind) && string.IsNullOrWhiteSpace(Config.Debug.GoalOnly)
-                && !OffersOf(element).Any(o => ReferenceEquals(o.Pair.Mind, mind)) && WillOfferOf(element, mind) == null)
-            {
-                var path = Cathedral.Game.Narrative.Rules.Choice.WillPriority.PathOf(mind, _scene, new PoV(at.Where, Period), _active);
-                var declinePart = _previewSession.BeginAccumulatingPart(mind);
-                string said = await _thinkingExecutor.WillDeclinesAsync(mind, at.Anchor, path, _active, _worldContext, _locationId, declinePart);
-                var declined = new NarrationBlock(NarrationBlockType.Thinking, mind, said, Actions: null, ChainOrigin: element.Block);
-                CommitOnContinue(declinePart, () =>
-                {
-                    element.Add(new ThoughtNode(ThoughtNodeKind.Refusal) { Block = declined });
-                    Chronicle(declined);
-                });
-                _loading = null;
-                SpendPoint();
-                return;
-            }
-
-            if (PickOffer(element, mind) is not { } offer) { _loading = null; return; }
+            if ((wants ? PickWant(element, mind) : PickOffer(element, mind)) is not { } offer) { _loading = null; return; }
             var act = Settled(offer);
-            Console.WriteLine($"NarrativeController: {mind.DisplayName} thinks about '{at.Anchor.DisplayName}' in {at.Where.DisplayName} — "
-                            + $"'{act.Verbatim}' (fit {offer.Pair.Fit:0.00}{(offer.Pair.ByWill ? ", its will" : "")})");
+            Console.WriteLine($"NarrativeController: {mind.DisplayName} {(offer.ByWill ? "wants something of" : "thinks about")} '{at.Anchor.DisplayName}' in {at.Where.DisplayName} — "
+                            + $"'{act.Verbatim}' (fit {offer.Pair.Fit:0.00})");
 
             var means = RankMeans(act, mind, at.Where, ElementAspects.Of(element.Element!));
             bool reminescence = _scene.Phase == NarrationPhase.ChildhoodReminescence;
@@ -194,13 +163,13 @@ public partial class NarrativeController
             // stays to be thought of once there is one.
             var thought = means.Count == 0
                 ? new ThoughtNode(ThoughtNodeKind.Refusal) { Block = block }
-                : new ThoughtNode(ThoughtNodeKind.Thought) { Block = block, About = act };
+                : new ThoughtNode(ThoughtNodeKind.Thought) { Block = block, About = act, ByWill = offer.ByWill };
             thought.Means.AddRange(means);
 
             CommitOnContinue(part, () =>
             {
                 if (thought.About != null) owner.Proposals.Propose(act);
-                if (thought.About == null) MemoOf(element).Refused.Add(mind);
+                if (thought.About == null) (offer.ByWill ? MemoOf(element).RefusedWills : MemoOf(element).Refused).Add(mind);
                 element.Add(thought);
                 Chronicle(block);
                 _ambianceEngine?.PlaySoundEffect(SoundEffectType.NarrativeReveal);

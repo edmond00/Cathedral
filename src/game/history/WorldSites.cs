@@ -14,13 +14,22 @@ public static class WorldSites
     public static SettlementMap Map { get; private set; } = SettlementMap.Empty;
     public static WorldHistory? History { get; private set; }
     private static Func<int, string?>? _biomeAt;
+    private static Func<int, int>? _regionAt;
 
-    public static void Publish(SettlementMap map, WorldHistory? history, Func<int, string?>? biomeAt = null)
+    public static void Publish(SettlementMap map, WorldHistory? history, Func<int, string?>? biomeAt = null,
+                               Func<int, int>? regionAt = null)
     {
         Map = map;
         History = history;
         _biomeAt = biomeAt;
+        _regionAt = regionAt;
     }
+
+    /// <summary>
+    /// The region <paramref name="vertex"/> lies in, or -1 when no world is published or the cell is
+    /// no region's. What a location's art can show is what its region's books tell (<see cref="ArtKnowledge"/>).
+    /// </summary>
+    public static int RegionAt(int vertex) => _regionAt?.Invoke(vertex) ?? -1;
 
     public static void Clear() => Publish(SettlementMap.Empty, null);
 

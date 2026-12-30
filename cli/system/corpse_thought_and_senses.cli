@@ -52,11 +52,12 @@ inspect trees
 expect-state symbols click think Dead Chicken
 
 # No `with`: the mind is the one the fit put on the symbol.
+expect-state offers offer think verb=cut
 goal cut
 click think "chicken"
 advance 12 180
 inspect symbols
-expect-state symbols for cut some meat
+expect-state symbols for cut
 
 goal examine
 click think "chicken"

@@ -20,11 +20,18 @@ public static class NameFaking
     /// <summary>The active scene's mapping, or null (⇒ identity) before any scene begins.</summary>
     public static NameFakingRegistry? Current { get; set; }
 
-    /// <summary>Real → false. Apply to any text handed to the LLM. Null-safe (identity when no scene table).</summary>
-    public static string Fake(string text) => Current?.ToFalse(text) ?? text;
+    /// <summary>Real → false. Apply to any text handed to the LLM. Null-safe (identity when no scene table).
+    /// The people of the scene first, then the names of history (<see cref="HistoricNameFaking"/>): somebody of the
+    /// place may bear a name the past also gave.</summary>
+    public static string Fake(string text) => HistoricNameFaking.Fake(Current?.ToFalse(text) ?? text);
 
     /// <summary>False → real. Apply to every LLM output before it is shown. Null-safe.</summary>
-    public static string Real(string text) => Current?.ToReal(text) ?? text;
+    public static string Real(string text)
+    {
+        // The past's names first, the other way round from Fake: a stand-in is never a real name of the scene.
+        text = HistoricNameFaking.Real(text);
+        return Current?.ToReal(text) ?? text;
+    }
 
     // ── Name pools ───────────────────────────────────────────────────────────────
     // Plain, distinctive first names. Deliberately excludes names that are also lowercase common words

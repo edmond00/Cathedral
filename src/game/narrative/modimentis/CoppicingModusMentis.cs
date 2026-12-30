@@ -13,7 +13,7 @@ public class CoppicingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Cuts a wood so it keeps producing: the angle that sheds water, the height that regrows, which stools to take this round and which to leave. Farming timber rather than harvesting it, on a cycle of rounds.";
     public override string SkillMeans       => "the cutting of a wood so that it grows again";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Thinking, ModusMentisFunction.Action };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<CutWoodVerb>("cut wood"),
         WillTarget.ToAny("take up an axe", typeof(Cathedral.Game.Scene.Verbs.GrabVerb), typeof(Cathedral.Game.Scene.Verbs.StealVerb)).YieldingKind(ItemKind.Axe),

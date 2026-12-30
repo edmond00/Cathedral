@@ -67,10 +67,14 @@ public static class PlainsAKit
             }
             else
             {
-                var (d1, d2, id) = N.Voronoi(o + u * cell, zf * cell * 0.75f);
-                float edge = Math.Clamp((d2 - d1) * 2.4f, 0, 1);
-                float g = gap * d * (2 - d);
-                t = edge > g ? (0.55f + 0.45f * (edge - g) / (1 - g)) * (0.85f + 0.3f * (id % 5) / 5f) : 0f;
+                // Swells of grass and the blades in them, upright strokes shrinking to the horizon; the
+                // dark of the ground shows between blades and in the hollows, never as joints round
+                // cells (which read as a field of cracked mud).
+                float sw = N.Fbm(o + u * cell * 0.55f, zf * cell * 0.42f, 3);
+                float bl = N.Fbm(o + 40 + u * cell * 7f, zf * cell * 1.4f, 2);
+                float v = sw * 0.6f + bl * 0.55f;
+                float g = 0.3f + gap * d * (2 - d) * 0.9f;
+                t = v > g ? 0.55f + 0.45f * Math.Clamp((v - g) / (1 - g) * 1.6f, 0, 1) : 0f;
             }
             float haze = MathF.Pow(1 - d, 4) * 0.4f;
             if (t > 0)

@@ -98,7 +98,7 @@ public static class Expeditions
         x.Cargo.AddRange(cargo ?? DrawCargo(sim, kind));
         h.Expeditions.Add(x);
 
-        sim.Record(new ExpeditionArrivedEvent(sim.Today, HistoryScope.World, x));
+        sim.Record(new ExpeditionArrivedEvent(sim.Today, HistoryScope.World, x, region >= 0 ? sim.RegionName(region) : null));
         foreach (var b in x.Cargo) sim.Hold(b, landing, region, x);
         foreach (var m in x.Members)
         {

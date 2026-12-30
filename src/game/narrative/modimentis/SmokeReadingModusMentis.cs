@@ -12,7 +12,7 @@ public class SmokeReadingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Tells what is burning and how well from the smoke alone: green wood from seasoned, a forge at working heat from one banked, a hearth from a fire that has got into something it should not have. Knows a bad fire before it is visible.";
     public override string SkillMeans       => "the telling of a fire from its smoke";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
     public override string[] Organs        => new[] { "nose", "eyes" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
 

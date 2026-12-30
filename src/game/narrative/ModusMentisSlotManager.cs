@@ -15,6 +15,7 @@ public class ModusMentisSlotManager
 {
     private readonly LlamaServerManager _llmManager;
     private readonly Dictionary<string, int> _modusMentisToSlot = new(); // modusMentis ID -> slot ID
+    private readonly Dictionary<int, string> _personas = new(); // slot ID -> the persona it was made with
     
     public ModusMentisSlotManager(LlamaServerManager llmManager)
     {
@@ -32,14 +33,21 @@ public class ModusMentisSlotManager
         if (PlaygroundMode.IsActive)
             return PlaygroundMode.GetOrCreateFakeSlot(modusMentis.ModusMentisId, modusMentis.DisplayName);
 
-        if (_modusMentisToSlot.TryGetValue(modusMentis.ModusMentisId, out int existingSlot))
+        // A mind of history names its event: the model is given the stand-ins of its names.
+        string persona = HistoricNameFaking.Fake(modusMentis.PersonaPrompt!);
+
+        // The persona is asked as well as the id: a mind of history's id is its event's place in the world's
+        // list, and the same place in the next run's world is another event.
+        if (_modusMentisToSlot.TryGetValue(modusMentis.ModusMentisId, out int existingSlot)
+            && _personas.TryGetValue(existingSlot, out var held) && held == persona)
         {
             Console.WriteLine($"ModusMentisSlotManager: Reusing slot {existingSlot} for {modusMentis.DisplayName}");
             return existingSlot;
         }
         
         // Create new slot with the modusMentis's persona prompt
-        int slotId = await _llmManager.CreateInstanceAsync(modusMentis.PersonaPrompt!);
+        int slotId = await _llmManager.CreateInstanceAsync(persona);
+        _personas[slotId] = persona;
         _modusMentisToSlot[modusMentis.ModusMentisId] = slotId;
         
         Console.WriteLine($"ModusMentisSlotManager: Created slot {slotId} for {modusMentis.DisplayName}");

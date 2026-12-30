@@ -13,7 +13,7 @@ public class SimplingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Gathers herbs properly: the right plant, at the right season, the part that carries the virtue, cut so the plant survives. Half of it is knowing what not to take, and where not to take it from.";
     public override string SkillMeans       => "the gathering of herbs at their season";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Action };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Thinking, ModusMentisFunction.Action };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<Cathedral.Game.Scene.Verbs.GatherVerb>("gather simples in their season").YieldingKind(ItemKind.Herb),
         WillTarget.To<Cathedral.Game.Scene.Verbs.GatherVerb>("pick a flower for its virtue").YieldingKind(ItemKind.Flower),

@@ -12,7 +12,7 @@ public class RelicLoreModusMentis : ModusMentis
     public override string MenuDescription =>
         "Knows the holy relics of the empire, their stories and their shrines, and can tell a true relic from a pig's bone in a silver case - mostly. Knows what each one is said to cure.";
     public override string SkillMeans       => "the knowledge of holy relics and their histories";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Thinking };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<Cathedral.Game.Scene.Verbs.ExamineVerb>("study a relic").YieldingKind(ItemKind.Relic),
         WillTarget.To<Cathedral.Game.Scene.Verbs.ContemplateVerb>("pray before a holy thing").YieldingKind(ItemKind.Holy),

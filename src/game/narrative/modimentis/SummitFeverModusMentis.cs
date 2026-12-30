@@ -14,13 +14,13 @@ public class SummitFeverModusMentis : ModusMentis
     public override string MenuDescription =>
         "Wants to climb to the top: up the cliff, the pitch, the last step of rock, to stand where the ground runs out. Climbs on past tiredness, cold and good sense, and counts any height not stood on as unfinished.";
     public override string SkillMeans       => "climbing the last pitch to stand on top";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Action };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<ClimbUpVerb>("climb to the top"),
         WillTarget.To<Cathedral.Game.Scene.Verbs.ExamineVerb>("look upon a summit's marker").Teaching<SummitFeverModusMentis>());
     public override System.Collections.Generic.IReadOnlyList<System.Type> WillPlaces => Places.Of(Places.Heights);
     public override string[] Organs        => new[] { "hands", "heart" };
-    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
+    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Procedural;
 
     public override string PersonaTone     => "a climber who looks up first and asks how afterwards";
     public override string PersonaReminder  => "summit-seeker";

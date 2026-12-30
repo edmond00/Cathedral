@@ -1,17 +1,9 @@
-# will_equal_paths — of two things equally near, a will keeps one course, and only that one
+# will_equal_paths — of two things equally near, a will keeps one course, and marks only that one
 #
 # Pugilitas is a will to come to blows (attack). The Test Yard holds two people, the farmer and the
-# plowman, both one act away. A will has one course per target (WillPriority.CoursesOf), so of the
-# two it keeps one — the farmer, `inspect will` says — and it stands on the farmer's symbol and no
-# other. Asked about the plowman (a script's `with`, which a player cannot do), it refuses and names
-# the man it wants. Asked about the farmer, it looks with the course as its reason, and thinking on
-# him proposes the attack.
-#
-# It used to accept either, any way as short as its shortest: with one tree drawn and every known
-# area a click away, a will offered on everything equally near was offered everywhere.
-#
-# That a will names the person in its sentences, rather than the verb's bare pronoun, is asserted in
-# will_refuses.cli.
+# plowman, both one act away. A will has one course per target (WillPriority.CoursesOf), so of the two
+# it keeps one — the farmer, `inspect will` says — and its mark is on the farmer and not the plowman.
+# The mark proposes the attack, said once: the thought names the act and the person.
 #
 # FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --grant-mm pugilitas --location-type test --location-id 0 --npc-static --start-area "Test Yard" --period noon --organs all=20
 
@@ -28,24 +20,19 @@ expect-state will "target=farmer"
 expect-state will "will-course pugilitas steps=1"
 expect-state will from="Test Yard"
 
-# The other man is no step of its course: the focus is refused, and the farmer named.
-click observe "plowman" with pugilitas
+click observe "plowman" with childhood_memory
 advance 12 180
-expect-state texts "I am not interested in the plowman: what I want is to attack the farmer, and that is not this"
-expect-state trees refusal area="Test Yard" mind=pugilitas
+expect-no-state symbols "by pugilitas"
 
-# The farmer is: the focus is kept, with the course as its reason.
-click observe "farmer" with pugilitas
+click observe "farmer" with childhood_memory
 advance 12 180
-expect-state texts "which is what I want"
+expect-state offers "verb=attack mind=pugilitas"
 
-# Thinking on him: the attack is proposed. Pugilitas is not discreet and the plowman would see the
-# blow, so a rule bars it as the means and a discreet one stands first.
-click think "farmer" with pugilitas
+# Pugilitas is not discreet and the plowman would see the blow, so a rule may bar it as the means
+# and a discreet one stand first.
+click will "farmer" with pugilitas
 advance 12 180
 click means
 advance 12 180
 expect-state trees verb=attack
-expect-no-state texts "does nothing for it"
-
 quit

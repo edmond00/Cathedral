@@ -458,6 +458,18 @@ public sealed class AffinityChangeOutcome : Outcome
     }
 }
 
+/// <summary>Internal: a piece of art has been contemplated, for this visit. No UI chip.</summary>
+public sealed class ArtContemplatedOutcome : Outcome
+{
+    private readonly ArtPiecePointOfInterest _piece;
+    public override bool ShowInUI => false;
+
+    public ArtContemplatedOutcome(ArtPiecePointOfInterest piece)
+        : base(string.Empty, OutcomeSeverity.Neutral, verbatim: string.Empty) => _piece = piece;
+
+    protected override void Apply(OutcomeContext ctx) => _piece.Contemplated = true;
+}
+
 /// <summary>Internal: records an element in scene.StateChanges. No UI chip.</summary>
 public sealed class StateCaptureOutcome : Outcome
 {

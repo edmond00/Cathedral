@@ -29,6 +29,9 @@ public abstract class SettledSceneFactory : SceneFactory
     /// <summary>A settled place's pictures stand in the biome it was built for.</summary>
     protected override AreaArt.Terrain ArtTerrainFor(int locationId) => TerrainOf(Biome);
 
+    /// <summary>People's settled places have art: what their region's books tell (<see cref="ArtPlacement"/>).</summary>
+    protected override bool PlacesArt => true;
+
     private readonly string? _forcedBiome;
 
     protected SettledSceneFactory(string? biome = null, string? sessionPath = null) : base(sessionPath)

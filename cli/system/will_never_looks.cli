@@ -1,0 +1,37 @@
+# will_never_looks — a will looks at nothing, and has a mark only where its way begins
+#
+# Three wills with no Observation, in the Test Field:
+#   lockpicking — its lock is the Test Door, off the yard: its mark is on the yard and not on the bush.
+#   pugilitas — wants to come to blows, and the people are in the yard: the same.
+#   simony — wants a favour bought with coin, and nobody here has one to sell: no path, no mark.
+# None of them stands on an unlooked-at symbol, on any card.
+#
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --auto-dialogue --grant-mm lockpicking,simony,pugilitas --grant-item hairpin --location-type test --location-id 0 --start-area "Test Field" --period dawn --organs encephalon=2
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+advance 12 180
+expect-state will "will lockpicking steps=2"
+expect-state will "will simony steps=none"
+expect-no-state symbols "by lockpicking"
+expect-no-state symbols "by pugilitas"
+expect-no-state symbols "by simony"
+
+# Not on the way of any of them: other minds think here, no will wants it.
+click observe "Test Berry Bush" with childhood_memory
+advance 12 180
+expect-state symbols "click think Test Berry Bush"
+expect-no-state symbols "by lockpicking"
+expect-no-state symbols "by pugilitas"
+
+# The way to the yard is.
+click observe "Test Yard" with childhood_memory
+advance 12 180
+expect-state symbols "click will the way to Test Yard"
+expect-no-state symbols "by simony"
+quit

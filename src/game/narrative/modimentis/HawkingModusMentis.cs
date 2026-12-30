@@ -13,7 +13,7 @@ public class HawkingModusMentis : ModusMentis
     public override string MenuDescription =>
         "Sells in the street by voice: the cry that carries over a market, the patter that stops a passer-by, the joke that turns a glance into a sale. Reads a crowd for who has money in their purse.";
     public override string SkillMeans       => "the selling of goods by street cry";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Speaking };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation, ModusMentisFunction.Speaking };
     public override WillTargets? Will => WillTargets.Of(
         WillTarget.To<ProposeToSellVerb>("sell my goods"),
         WillTarget.To<Cathedral.Game.Scene.Verbs.ListenVerb>("listen to the cries of a market").Teaching<HawkingModusMentis>());

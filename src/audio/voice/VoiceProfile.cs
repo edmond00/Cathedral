@@ -48,6 +48,10 @@ public enum Colour
     Chant,
     /// <summary>A worn tape's faults: a warble or a drag. A = chance a clause, B = depth (1 the usual).</summary>
     Wear,
+    /// <summary>The size of the head and not the note: the formants moved, the pitch kept. A = ratio (over 1 a smaller head, under 1 a bigger).</summary>
+    Formant,
+    /// <summary>A rough throat an octave under the voice, its level torn by noise: a growl, not the clean double of <see cref="Layer"/>. A = mix.</summary>
+    Growl,
 }
 
 /// <summary>One colour and its settings (see each <see cref="Colour"/> for what A to D are).</summary>

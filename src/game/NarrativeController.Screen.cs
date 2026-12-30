@@ -578,7 +578,7 @@ public partial class NarrativeController
             case RoutineSymbol routine:
                 return CanPlayRoutine(routine.Routine);
 
-            case StubSymbol { Kind: StubKind.Think } think:
+            case StubSymbol { Kind: StubKind.Think or StubKind.Will } think:
                 return HasPoint && Locate(think.Element) is { } thought
                     && (confrontation == null || thought.Where.Id == _pov.Where.Id);
 
@@ -675,6 +675,7 @@ public partial class NarrativeController
                                             => new($"{token.Member.DisplayName} · waits: confrontation", false),
             TokenSymbol token               => new($"play {token.Member.DisplayName}", enabled),
             StubSymbol { Kind: StubKind.Think } stub => new($"think · {stub.Mind.DisplayName}", enabled),
+            StubSymbol { Kind: StubKind.Will } stub => new($"want · {stub.Mind.DisplayName}", enabled),
             StubSymbol stub                 => new($"speak to {stub.Listener?.DisplayName} · {stub.Mind.DisplayName}", enabled),
             MeansSymbol means               => new($"means · {means.Mind.DisplayName}", enabled),
             ToolSymbol tool                 => new(tool.Item.DisplayName, enabled),
@@ -730,7 +731,7 @@ public partial class NarrativeController
             ActState.Refused    => "refused",
             _                   => "no longer possible",
         }, node.Mind),
-        ThoughtNodeKind.Thought => By("a thought", node.Mind),
+        ThoughtNodeKind.Thought => By(node.ByWill ? "a want" : "a thought", node.Mind),
         ThoughtNodeKind.Refusal => By("a refusal", node.Mind),
         ThoughtNodeKind.Success => "it worked",
         ThoughtNodeKind.Failure => "it failed",
@@ -1014,6 +1015,11 @@ public partial class NarrativeController
             case ContentSymbol content when Locate(content.Container) is { } held && ContentAt(content) is { } part
                                             && (named ?? LookOf(content.Container, part)?.Mind) is { } mind:
                 Look(new LookAsk(held.Where, part, mind, content.Container));
+                break;
+
+            case StubSymbol { Kind: StubKind.Will } stub:
+                _loading = Config.LoadingMessages.ThinkingDeeply;
+                _ = ThinkAsync(stub.Element, stub.Mind, wants: true);
                 break;
 
             case StubSymbol { Kind: StubKind.Think } stub:

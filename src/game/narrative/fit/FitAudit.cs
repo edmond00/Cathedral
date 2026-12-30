@@ -79,8 +79,7 @@ public static partial class FitAudit
     /// <summary>Whether a mind is ever fitted to anything: one that looks, thinks, acts or speaks.</summary>
     internal static bool IsFitted(ModusMentis mm)
         => mm.Functions.Any(f => f is ModusMentisFunction.Observation or ModusMentisFunction.Thinking
-                                   or ModusMentisFunction.Action or ModusMentisFunction.Speaking
-                                   or ModusMentisFunction.Will);
+                                   or ModusMentisFunction.Action or ModusMentisFunction.Speaking);
 
     private static void CheckMinds(List<string> failures, List<string> notes, StringBuilder sb)
     {

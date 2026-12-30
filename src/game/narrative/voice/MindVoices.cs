@@ -96,6 +96,11 @@ public static class MindVoices
         if (design.Rare == RareVoice.Chant) colours.RemoveAll(c => c.Kind is Colour.Layer or Colour.Swell or Colour.Taps);
         colours.AddRange(design.Colours);
         // The chant follows the voice's own pitch, so it goes before anything that doubles or smears it.
+        // The body: the head first of all, on the voice as it was read (its formants are what is
+        // moved), then the growl, the octave and the vibrato after the rest.
+        var body = design.Body.Colours().ToList();
+        colours.AddRange(body.Where(c => c.Kind != Colour.Formant));
+        colours.InsertRange(0, body.Where(c => c.Kind == Colour.Formant));
         int chant = colours.FindIndex(c => c.Kind == Colour.Chant);
         if (chant > 0) { var c = colours[chant]; colours.RemoveAt(chant); colours.Insert(0, c); }
 

@@ -12,7 +12,7 @@ public class ForgeEarModusMentis : ModusMentis
     public override string MenuDescription =>
         "Hears a workshop and knows what is happening in it: the rhythm of hammer on hot iron against cold, a loom running well or badly, the difference between a trade at work and a trade in trouble. Knows a craftsman by their tempo.";
     public override string SkillMeans       => "the hearing of a trade at work by its rhythm";
-    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation };
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Observation, ModusMentisFunction.Thinking };
     public override string[] Organs        => new[] { "ears", "hands" };
     public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
 

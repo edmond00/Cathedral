@@ -1,0 +1,60 @@
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --location-type city --grant-mm woodcraft --means-only woodcraft
+#
+# The art of a settled place (ArtPlacement): a piece shows a subject its region's books tell, and
+# examining it teaches the iconography of that subject, contemplating it the lore of its medium.
+# Seed 42's city on the spawn vertex has a bronze of a death in the Haymarket, where the visit opens.
+# An action mind with the Observation function carries both acts (woodcraft, pinned).
+# The names come from the generated history of seed 42: a change to the history generator, the
+# books or the art placement may move them, and this script is then updated with them.
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+
+expect-state pois poi Bronze of the Death of
+strategy succeed
+
+# Examine: the iconography of what the piece shows.
+click observe "Bronze" with childhood_memory
+advance 12 180
+goal examine
+click think "Bronze"
+advance 12 180
+click means
+advance 12 180
+click act examine
+advance 12 180
+click continue
+advance 12 180
+expect SUCCESS
+expect Modus mentis
+expect-verb examine
+expect-state skills iconography:
+click continue
+wait
+
+# Contemplate: the lore of its medium.
+goal contemplate
+click think "Bronze"
+advance 12 180
+click means
+advance 12 180
+click act contemplate
+advance 12 180
+click continue
+advance 12 180
+expect SUCCESS
+expect Modus mentis
+expect-verb contemplate
+expect-state skills bronze_lore
+click continue
+wait
+
+# The iconography lives in the save as its id alone, and comes back whole.
+inspect skills
+save roundtrip
+quit
