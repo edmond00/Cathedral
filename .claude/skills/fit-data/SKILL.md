@@ -81,7 +81,7 @@ t.Add<BedrollPointOfInterest>((Stillness, 3), (Home, 2), (Cloth, 1));
 t.Add<HerbPointOfInterest>((Plants, 3), (Remedy, 2), (Scent, 1));
 t.Add<GravePointOfInterest>((Death, 3), (Earth, 2), (Sacred, 1));
 t.Add<StocksPointOfInterest>((Rule, 3), (Folk, 1), (Wood, 1));
-t.Add<AltarPointOfInterest>((Sacred, 3), (Beauty, 1), (Stone, 1));
+t.Add<OfferingTablePointOfInterest>((Sacred, 3), (Beauty, 1), (Stone, 1));
 t.Add<StrongboxPointOfInterest>((Wealth, 3), (Mechanism, 2), (Secret, 2));
 t.Add<AlehouseArea>((Drink, 3), (Folk, 2), (Mirth, 1));      // the one manner of speaking a place may carry: it is what the place is for
 t.Add<ForgeArea>((Craft, 3), (Metal, 3), (Fire, 2));
@@ -170,8 +170,8 @@ Appended where the option is made, in the tree's own file:
 
 ```csharp
 new PlayerOption("road_pilgrim", "name a holy place you are bound for",
-    "There is a shrine I mean to reach before the season turns. I only need the night.",
-    "I tell {npc:name} I mean to reach a shrine before the season turns, and only need the night.",
+    "There is an altar I mean to reach before the season turns. I only need the night.",
+    "I tell {npc:name} I mean to reach an altar before the season turns, and only need the night.",
     roadPilgrimResult).As((Sacred, 2), (Plea, 2), (Passage, 1)),
 ```
 

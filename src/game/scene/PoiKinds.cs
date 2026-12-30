@@ -12,7 +12,7 @@ namespace Cathedral.Game.Scene;
 //  lesson conditions in the game named furniture that did not exist, and the modi mentis behind them
 //  were unreachable from the day they were written.
 //
-//  As types that is a compile error. `ctx.Target is Altar` does not build unless an Altar exists,
+//  As types that is a compile error. `ctx.Target is Anvil` does not build unless an Anvil exists,
 //  and reflection over these classes answers the other half — a kind no factory constructs is now
 //  findable, exactly as `--outcome-audit` finds an Outcome nothing produces.
 //
@@ -129,17 +129,6 @@ public class CropPointOfInterest : PointOfInterest
 
     public CropPointOfInterest(string displayName, List<string> descriptions, List<ItemElement>? items = null,
                                string[]? moods = null, bool isNatural = false)
-        : base(displayName, Lemma, descriptions, items, moods, isNatural) { }
-}
-
-/// <summary>A cross.</summary>
-public class CrossPointOfInterest : PointOfInterest
-{
-    /// <summary>The lemma this kind answers to. Derived from the class name and fixed here.</summary>
-    public const string Lemma = "cross";
-
-    public CrossPointOfInterest(string displayName, List<string> descriptions, List<ItemElement>? items = null,
-                                string[]? moods = null, bool isNatural = false)
         : base(displayName, Lemma, descriptions, items, moods, isNatural) { }
 }
 

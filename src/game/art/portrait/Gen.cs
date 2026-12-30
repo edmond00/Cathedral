@@ -427,7 +427,7 @@ static class Gen
         b.SkinHue = w.Pick(new[] { "ochre", "ashen", "pale", "livid" }, new[] { 0.5, 0.25, 0.17, b.Age > 0.5f ? 0.08 : 0.02 });
         if (b.SkinHue == "ochre" && b.Age > 0.66f && w.P(0.5)) b.SkinHue = "ashen";
         bool ears = !(b.Garb is Headgear.Hood or Headgear.Veil or Headgear.Coif or Headgear.Hennin or Headgear.Wimple or Headgear.Barbette or Headgear.Kerchief) && !(b.Hair is "long" or "wild" or "crespine");
-        var jn = new[] { Trinket.None, Trinket.Cross, Trinket.Medallion, Trinket.Torc, Trinket.Earrings };
+        var jn = new[] { Trinket.None, Trinket.Sign, Trinket.Medallion, Trinket.Torc, Trinket.Earrings };
         var jw = new[] { 0.45, 0.17, 0.13, b.Male ? 0.1 : 0.03, ears ? (b.Male ? 0.05 : 0.25) : 0 };
         if (Given.Role is Role rj) { jw = Wardrobe.Mask(jn, jw.Select(x => x > 0 ? 1.0 : 0).ToArray(), Wardrobe.Outfits[rj].Jewel); if (!ears) jw[4] = 0; if (jw.Sum() <= 0) jw[0] = 1; }
         b.Jewel = w.Pick(jn, jw);
@@ -458,7 +458,7 @@ static class Gen
         if (Given.Plate > 0) b.Jewel = Trinket.None;
         switch (b.Jewel)
         {
-            case Trinket.Cross: b.Props.AddRange(Kit.Chain(b, w.F(0.4f, 1.0f), true)); break;
+            case Trinket.Sign: b.Props.AddRange(Kit.Chain(b, w.F(0.4f, 1.0f), true)); break;
             case Trinket.Medallion: b.Props.AddRange(Kit.Chain(b, w.F(0.4f, 1.0f), false)); break;
             case Trinket.Torc: b.Props.Add(Kit.Torc(b)); break;
             case Trinket.Earrings: b.Props.Add(Kit.Earrings(b)); break;
@@ -716,8 +716,11 @@ static class Gen
             {
                 int sx = u.P(0.5) ? 1 : -1;
                 float fx = sx * u.F(0.95f, 1.2f), fz = 0.85f;
-                string head = s.Garb == Headgear.Mitre ? "crook" : s.Garb is Headgear.Crown or Headgear.Thorns ? "cross" : u.P(Given.Role is Role.Religious ? 0.6 : Given.Role is Role.Peasant or Role.Pauper or Role.Military or Role.Outlaw ? 0 : 0.3) ? "cross" : "knob";
-                s.Props.AddRange(Kit.Staff(V(fx, -7.5f, fz), u.F(0.9f, 1.6f), head, 0.075f));
+                string head = s.Garb == Headgear.Mitre ? "crook" : s.Garb is Headgear.Crown or Headgear.Thorns ? "sign" : u.P(Given.Role is Role.Religious ? 0.6 : Given.Role is Role.Peasant or Role.Pauper or Role.Military or Role.Outlaw ? 0 : 0.3) ? "sign" : "knob";
+                float top = u.F(0.9f, 1.6f);
+                // a sign is borne beside the head and clear of it, where it is seen: at a staff's height it stood over the picture's edge
+                if (head == "sign") { top -= 1.3f; fx += sx * 0.32f; }
+                s.Props.AddRange(Kit.Staff(s, V(fx, -7.5f, fz), top, head, 0.075f));
                 // the near hand high, the far hand crossing the body below it
                 var W = V(fx - sx * 0.95f * hs, -2.6f, fz + 0.13f);
                 AddHand(W, V(sx, 0, 0.08f), V(0, 0, 1), -sx, "grip");
@@ -731,7 +734,7 @@ static class Gen
             {
                 int sx = u.P(0.5) ? 1 : -1;
                 float fx = sx * u.F(1.5f, 1.7f), fz = 0.7f;      // well out to the side: a spear's shaft before the face cut it in two
-                s.Props.AddRange(Kit.Staff(V(fx, -7.5f, fz), u.F(0.4f, 0.9f), "spear", 0.07f));
+                s.Props.AddRange(Kit.Staff(s, V(fx, -7.5f, fz), u.F(0.4f, 0.9f), "spear", 0.07f));
                 var W = V(fx - sx * 0.95f * hs, -2.7f, fz + 0.13f);
                 AddHand(W, V(sx, 0, 0.08f), V(0, 0, 1), -sx, "grip");
                 Arm(-sx, V(-sx * 0.6f, -3.95f, 0.75f), W);

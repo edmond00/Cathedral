@@ -42,7 +42,7 @@ public static partial class MindAffinities
         t.Add<ChasingModusMentis>((Hunt, 3), (Agility, 3), (Livestock, 2), (Play, 2), (Beasts, 1), (Birds, 1));
         t.AddBroad<ChildhoodMemoryModusMentis>((Play, 3), (Past, 2), (Home, 2));   // the childhood carried, not recalled
         t.AddBroad<ChildhoodReminescenceModusMentis>((Past, 3), (Play, 2), (Stillness, 2));   // the only mind of the opening: no aversion, it must look at anything
-        t.Add<CivicPrideModusMentis>((Folk, 3), (Passage, 3), (Architecture, 2), (Past, 2), (Sound, 1), (Trade, 1));   // streets, walls, bells, the market cross
+        t.Add<CivicPrideModusMentis>((Folk, 3), (Passage, 3), (Architecture, 2), (Past, 2), (Sound, 1), (Trade, 1));   // streets, walls, bells, the market steps
         t.Add<ClairvoyanceModusMentis>((Uncanny, 3), (Secret, 3), (Sight, 2), (Sacred, 2), (Dark, 1), (Stillness, 1));
         t.Add<ClamberingModusMentis>((Height, 3), (Agility, 3), (Trees, 2), (Stone, 2), (Wood, 1), (Sight, 1));
         t.AddBroad<ClenchedGritModusMentis>((Body, 3), (Might, 2), (Danger, 2));   // endurance carries any task: a disposition, not a province

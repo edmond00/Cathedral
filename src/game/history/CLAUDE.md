@@ -312,17 +312,25 @@ book reached has no art at all. It is cached per world and region.
   saved, and a save holds only the id. `Continue` refuses a save whose iconography no longer resolves.
 - **The pieces** are `ArtPiecePointOfInterest`s (`src/game/scene/ArtPoiKinds.cs`), one type per
   medium: fresco, painting, marble, tapestry, print, ink drawing and stained glass indoors; bronze,
-  stone, mosaic and bas-relief outdoors. A sculpture shows a person, a realm, a faith, a crowning, a
-  death, but not a battle, a war, a conquest, a calamity, a ruin or a place (`ArtMedia.Shows`); the
-  rest show anything. `ArtPlacement` lays none to two in each area of a settled place that suits art
+  stone, mosaic, bas-relief and the altar outdoors. A sculpture shows a person, a realm, a faith, a crowning, a
+  death, but not a battle, a war, a conquest, a calamity, a ruin or a place; an **altar** shows only
+  what is of a faith (`Iconography.IsOfFaith`, by type: a faith, what happened to one, a holy place, a
+  monastic order); the rest show anything (`ArtMedia.Shows`). `ArtPlacement` lays none to two in each area of a settled place that suits art
   (halls, chapels, galleries, libraries, taverns, squares, gates, a house's room now and then; any
   area of a ruin, weathered and broken), on a generator seeded from the location and added to what
   the factory placed, so the factory's own draws are unchanged and two pieces of a place never show
   the same subject. Farms and herds have none (`SceneFactory.PlacesArt`).
+- **An art site is filled first** (`ArtSites`): a village's square and its offering path, a temple
+  quarter's street, a holy place's forecourt and sanctum. The factory stands a worn stone there, with
+  what lies at its foot, its senses and its lessons, and `ArtPlacement.SettleSites` puts a piece in its
+  place on a generator of its own: an altar where an unshown subject of a faith is known, else another
+  medium of the open air, else the stone stays. The piece takes the items, and an altar the senses and
+  the lessons too. These were a stone cross and shrines with no history. The furniture of a rite is an
+  `OfferingTablePointOfInterest`, which shows nothing.
 - **Examining a piece teaches the iconography of its subject; contemplating it teaches the lore of
   its medium.** The first is `IconographyModusMentis`, one mind per subject, filled at run time and
   so outside the registry. **It is neutral whatever the piece's stance**: the image slants, the mind
-  does not, and an opinion is learnt from people only (below). The second is one of the eleven
+  does not, and an opinion is learnt from people only (below). The second is one of the twelve
   `*LoreModusMentis` (`ArtLoreModiMentis.cs`). The generic mind of images is **Iconology**.
 - **An event with no name must be given one** (`HistoricEvent.ArtTitle`): a chronicle entry that is a
   sentence alone is recorded with `HistorySimulation.ChronicleKnownAs(name, …)`, since the name

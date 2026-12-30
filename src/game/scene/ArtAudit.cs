@@ -65,6 +65,7 @@ public static class ArtAudit
         var minds = new MindTally();
         var byMedium = new Dictionary<ArtMedium, int>();
         var byKind = new Dictionary<SubjectKind, int>();
+        var sitesLeft = new SiteTally();
         var byStance = new Dictionary<Stance, int>();
         sb.AppendLine("WORLDS");
         sb.AppendLine("------");
@@ -103,6 +104,7 @@ public static class ArtAudit
                 byPlaceKind[site.Key] = (pk.Places + 1, pk.Pieces + here.Count);
                 if (here.Count > 0) { withArt++; regionsWithArt.Add(WorldSites.RegionAt(vertex)); }
                 CheckScene(faults, where, history, vertex, here.Select(h => h.p).ToList());
+                CheckSites(faults, where, history, vertex, scene, sitesLeft);
                 if (here.Count > 0 && withArt <= RebuiltPerWorld)
                 {
                     // The same place built again, by a factory of its own as each visit is, has the same art.
@@ -142,6 +144,7 @@ public static class ArtAudit
 
         sb.AppendLine("PIECES BY MEDIUM");
         foreach (var m in ArtMedia.All) sb.AppendLine($"  {m,-16} {byMedium.GetValueOrDefault(m),5}");
+        sb.AppendLine($"  places with an altar {sitesLeft.WithAltar}; art sites left as a worn stone {sitesLeft.Stones}, for want of anything known");
         sb.AppendLine("PIECES BY SUBJECT KIND");
         foreach (var k in Enum.GetValues<SubjectKind>()) sb.AppendLine($"  {k,-16} {byKind.GetValueOrDefault(k),5}");
         sb.AppendLine("PIECES BY STANCE");
@@ -315,6 +318,21 @@ public static class ArtAudit
         }
     }
 
+    private sealed class SiteTally { public int WithAltar, Stones; }
+
+    /// <summary>The art sites (<see cref="ArtSites"/>): a stone is left only where nothing known is unshown.</summary>
+    private static void CheckSites(List<string> faults, string where, WorldHistory history, int vertex, Scene scene, SiteTally tally)
+    {
+        var pois = scene.AllAreas.SelectMany(a => a.PointsOfInterest).ToList();
+        if (pois.Any(p => p is AltarPointOfInterest)) tally.WithAltar++;
+        int stones = pois.Count(p => p.IsArtSite);
+        tally.Stones += stones;
+        if (stones == 0) return;
+        var shown = pois.OfType<ArtPiecePointOfInterest>().Select(p => p.Subject.Key).ToHashSet();
+        if (ArtKnowledge.InRegion(history, WorldSites.RegionAt(vertex)).Any(k => !shown.Contains(k.Key) && ArtMedia.Shows(ArtMedium.Altar, k)))
+            faults.Add($"{where}: an art site at vertex {vertex} was left a stone, though its region knows a faith");
+    }
+
     private static void CheckScene(List<string> faults, string where, WorldHistory history, int vertex, List<ArtPiecePointOfInterest> pieces)
     {
         int region = WorldSites.RegionAt(vertex);
@@ -324,7 +342,7 @@ public static class ArtAudit
         {
             string at = $"{where}: {p.DisplayName} at vertex {vertex}";
             if (!known.Contains(p.Subject.Key)) faults.Add($"{at} shows what no book of region {region} tells");
-            if (!ArtMedia.Shows(p.Medium, p.Subject.Kind)) faults.Add($"{at}: a {p.Medium} may not show a {p.Subject.Kind}");
+            if (!ArtMedia.Shows(p.Medium, p.Subject)) faults.Add($"{at}: a {p.Medium} may not show a {p.Subject.Kind}");
             if (!keys.Add(p.Subject.Key)) faults.Add($"{at}: the same subject twice in one place");
             if (!Iconography.Of(p.Subject.Subject, history).Contains(p.Depiction)) faults.Add($"{at} shows an image its subject does not have");
 

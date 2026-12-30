@@ -6,7 +6,7 @@ namespace Cathedral.Game.MindArt;
 public static partial class Minds
 {
     /// <summary>
-    /// The minds drawn as a work of their medium: the eleven lores of an art and Iconology over them.
+    /// The minds drawn as a work of their medium: the twelve lores of an art and Iconology over them.
     /// Each is a picture of its own like a hand-drawn mind (<see cref="All"/>), and so has no line in
     /// <c>tools/mind_art/sigils.tsv</c> (<c>draft_table.py</c> reads the ids here and refuses one); the
     /// works themselves are drawn in <c>Frames.Works*.cs</c>. What each work shows is chosen to read at
@@ -37,6 +37,8 @@ public static partial class Minds
             (v, g) => Frames.Marble(v, g, S(Sym.Draped))),
         Work("relief_lore", "Relief Lore", Hue.Grey, Hue.Gold,
             (v, g) => Frames.Relief(v, g, S(Sym.Draped), S(Sym.Rider))),
+        Work("altar_lore", "Altar Lore", Hue.Gold, Hue.Purple,
+            (v, g) => Frames.Altar(v, g, S(Sym.Praying), Sign.Of(103))),
         Work("iconology", "Iconology", Hue.Gold, Hue.Purple,
             (v, g) => Frames.Gallery(v, g, S(Sym.Draped), new[] { S(Sym.Laureate), S(Sym.Ship), S(Sym.Grapes), S(Sym.Skull) })),
     };

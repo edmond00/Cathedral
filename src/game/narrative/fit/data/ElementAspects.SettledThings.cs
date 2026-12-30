@@ -21,7 +21,7 @@ public static partial class ElementAspects
         t.Add<WritingDeskPointOfInterest>((Letters, 3), (Craft, 2), (Hide, 1));         // parchment is its matter
 
         // ── the settled country ──────────────────────────────────────────────────────────────
-        t.Add<AltarPointOfInterest>((Sacred, 3), (Beauty, 1), (Stone, 1));
+        t.Add<OfferingTablePointOfInterest>((Sacred, 3), (Beauty, 1), (Stone, 1));
         t.Add<ArmourstandPointOfInterest>((War, 3), (Metal, 2), (Stores, 1));           // mail and helms on pegs
         t.Add<AwningPointOfInterest>((Trade, 3), (Cloth, 2), (Folk, 1));                // a shopfront or street stall under its canvas
         t.Add<BannerPointOfInterest>((Noble, 3), (Cloth, 2), (War, 1));                 // a device, a holder's colours, a trophy of war
@@ -77,7 +77,6 @@ public static partial class ElementAspects
         t.Add<SeedlingPointOfInterest>((Farming, 3), (Water, 2), (Plants, 2));          // rice shoots standing in the paddy
         t.Add<SheafPointOfInterest>((Farming, 3), (Food, 1), (Stores, 1));              // bound and stacked
         t.Add<ShearsPointOfInterest>((Craft, 3), (Livestock, 2), (Cloth, 1), (Metal, 1)); // a bench of wool shears by the whetstone
-        t.Add<ShrinePointOfInterest>((Sacred, 3), (Passage, 1), (Folk, 1));             // wayside and street shrines, heaped with offerings
         t.Add<SignboardPointOfInterest>((Letters, 3), (Trade, 2));                      // painted shop signs over the doors
         t.Add<SluicePointOfInterest>((Water, 3), (Mechanism, 2), (Farming, 2));         // the gate that floods or holds a paddy
         t.Add<CurtainPointOfInterest>((Cloth, 3), (Home, 1), (Secret, 1));
@@ -95,6 +94,7 @@ public static partial class ElementAspects
         t.Add<StatuePointOfInterest>((Stone, 3), (Beauty, 2), (Past, 2));
         t.Add<MosaicPointOfInterest>((Beauty, 3), (Stone, 1), (Past, 2));
         t.Add<ReliefPointOfInterest>((Stone, 3), (Beauty, 2), (Past, 2), (Architecture, 1));
+        t.Add<AltarPointOfInterest>((Sacred, 3), (Beauty, 2), (Stone, 1), (Past, 2));  // raised in the open to something a faith remembers
         t.Add<TeaPointOfInterest>((Farming, 3), (Drink, 2), (Plants, 2), (Scent, 1));   // a tea bush
         t.Add<TelescopePointOfInterest>((Sky, 3), (Sight, 2), (Mechanism, 2));
         t.Add<ThronePointOfInterest>((Noble, 3), (Rule, 3), (Beauty, 1));

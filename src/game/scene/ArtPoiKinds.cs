@@ -14,11 +14,13 @@ namespace Cathedral.Game.Scene;
 // by a factory. Examining one teaches the iconography of its subject; contemplating it, the lore of
 // its medium.
 
-/// <summary>The eleven media, seven for inside and four for the open air.</summary>
+/// <summary>The twelve media, seven for inside and five for the open air.</summary>
 public enum ArtMedium
 {
     Fresco, Painting, MarbleSculpture, Tapestry, Print, InkDrawing, StainedGlass,
     BronzeSculpture, StoneSculpture, Mosaic, BasRelief,
+    /// <summary>An altar in the open, its front carved with a subject of a faith's history and nothing else.</summary>
+    Altar,
 }
 
 /// <summary>What each medium is: inside or out, its noun, how a piece of it is spoken of, what it may show.</summary>
@@ -27,7 +29,7 @@ public static class ArtMedia
     public static readonly IReadOnlyList<ArtMedium> All = Enum.GetValues<ArtMedium>();
 
     public static bool Outdoor(ArtMedium m) => m is ArtMedium.BronzeSculpture or ArtMedium.StoneSculpture
-                                                 or ArtMedium.Mosaic or ArtMedium.BasRelief;
+                                                 or ArtMedium.Mosaic or ArtMedium.BasRelief or ArtMedium.Altar;
 
     public static bool IsSculpture(ArtMedium m) => m is ArtMedium.MarbleSculpture or ArtMedium.BronzeSculpture
                                                      or ArtMedium.StoneSculpture;
@@ -35,9 +37,13 @@ public static class ArtMedia
     /// <summary>
     /// The few rules of what a medium may show: a figure in the round shows people, their deaths,
     /// crownings and foundings, a faith or a realm as a figure — never a battle, a war, a conquest, a
-    /// calamity, a ruin or a place's view. Everything else may show anything.
+    /// calamity, a ruin or a place's view. An altar shows what is of a faith
+    /// (<see cref="Iconography.IsOfFaith"/>) and nothing else. Everything else may show anything.
     /// </summary>
-    public static bool Shows(ArtMedium m, SubjectKind k)
+    public static bool Shows(ArtMedium m, KnownSubject s)
+        => m == ArtMedium.Altar ? Iconography.IsOfFaith(s.Subject) : MayShow(m, s.Kind);
+
+    private static bool MayShow(ArtMedium m, SubjectKind k)
         => !IsSculpture(m) || k is not (SubjectKind.Battle or SubjectKind.War or SubjectKind.Conquest
                                         or SubjectKind.Calamity or SubjectKind.Ruin or SubjectKind.Place);
 
@@ -53,6 +59,7 @@ public static class ArtMedia
         ArtMedium.BronzeSculpture => "Bronze",
         ArtMedium.StoneSculpture  => "Statue",
         ArtMedium.Mosaic          => "Mosaic",
+        ArtMedium.Altar           => "Altar",
         _                         => "Relief",
     };
 
@@ -72,6 +79,7 @@ public static class ArtMedia
         ArtMedium.BronzeSculpture => grand ? "A bronze group on a pedestal, green with age" : "A bronze figure on a block of stone",
         ArtMedium.StoneSculpture  => grand ? "A stone figure taller than a man, on a base" : "A stone figure at the side",
         ArtMedium.Mosaic          => grand ? "A mosaic of small stones covering the ground and running up the wall" : "A mosaic set into the wall",
+        ArtMedium.Altar           => grand ? "A stone altar on three steps, its front carved" : "A small altar in the open air, its front carved",
         _                         => grand ? "A bas-relief running along the face of the wall" : "A bas-relief cut into a block of the wall",
     };
 
@@ -87,6 +95,7 @@ public static class ArtMedia
         ArtMedium.BronzeSculpture => new[] { "green", "weathered", "heavy" },
         ArtMedium.StoneSculpture  => new[] { "worn", "grey", "staring" },
         ArtMedium.Mosaic          => new[] { "glittering", "cracked", "bright" },
+        ArtMedium.Altar           => new[] { "candled", "worn", "solemn" },
         _                         => new[] { "worn", "carved", "shadowed" },
     };
 
@@ -109,6 +118,7 @@ public static class ArtMedia
             ArtMedium.BronzeSculpture => new BronzePointOfInterest(name, d, moods, subject, depiction, weathered),
             ArtMedium.StoneSculpture  => new StatuePointOfInterest(name, d, moods, subject, depiction, weathered),
             ArtMedium.Mosaic          => new MosaicPointOfInterest(name, d, moods, subject, depiction, weathered),
+            ArtMedium.Altar           => new AltarPointOfInterest(name, d, moods, subject, depiction, weathered),
             _                         => new ReliefPointOfInterest(name, d, moods, subject, depiction, weathered),
         };
         piece.World = world;
@@ -199,6 +209,7 @@ public abstract class ArtPiecePointOfInterest : PointOfInterest, IHasOwnAspects,
         ArtMedium.BronzeSculpture => Lore<Narrative.ModiMentis.BronzeLoreModusMentis>(),
         ArtMedium.StoneSculpture  => Lore<Narrative.ModiMentis.StatuaryLoreModusMentis>(),
         ArtMedium.Mosaic          => Lore<Narrative.ModiMentis.MosaicLoreModusMentis>(),
+        ArtMedium.Altar           => Lore<Narrative.ModiMentis.AltarLoreModusMentis>(),
         _                         => Lore<Narrative.ModiMentis.ReliefLoreModusMentis>(),
     };
 
@@ -303,4 +314,12 @@ public sealed class ReliefPointOfInterest : ArtPiecePointOfInterest
     public const string Lemma = "relief";
     public ReliefPointOfInterest(string n, List<string> d, string[] m, KnownSubject s, Depiction p, bool w) : base(n, Lemma, d, m, s, p, w) { }
     public override ArtMedium Medium => ArtMedium.BasRelief;
+}
+
+/// <summary>An altar in the open air, raised to something a faith remembers.</summary>
+public sealed class AltarPointOfInterest : ArtPiecePointOfInterest
+{
+    public const string Lemma = "altar";
+    public AltarPointOfInterest(string n, List<string> d, string[] m, KnownSubject s, Depiction p, bool w) : base(n, Lemma, d, m, s, p, w) { }
+    public override ArtMedium Medium => ArtMedium.Altar;
 }

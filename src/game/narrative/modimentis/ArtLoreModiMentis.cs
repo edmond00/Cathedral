@@ -293,3 +293,28 @@ public class ReliefLoreModusMentis : ModusMentis
 
 A relief is a story cut into the wall itself, walking along it in a procession toward a door or a throne. You see how deep the chisel went, where the scene turns a corner, where a later age hacked off the faces of the people it hated and left their bodies walking. You know traces of paint in the cracks mean it was once bright. Your speech is grave: 'follow them to the door', 'the faces were cut off on purpose', 'it was painted once'.";
 }
+
+/// <summary>Altar Lore: Knows altars raised in the open.</summary>
+public class AltarLoreModusMentis : ModusMentis
+{
+    public override string ModusMentisId    => "altar_lore";
+    public override string DisplayName      => "Altar Lore";
+    public override string MenuDescription =>
+        "Knows altars raised in the open: the sign set over the slab, the scene cut on its front, the wax and the soot of the people who still come, and which faith raised it before the one that keeps it now.";
+    public override string SkillMeans       => "the knowledge of altars in the open air";
+    public override ModusMentisFunction[] Functions => new[] { ModusMentisFunction.Will, ModusMentisFunction.Observation };
+    public override WillTargets? Will => WillTarget.To<ContemplateVerb>("stand before another altar")
+        .On<AltarPointOfInterest>().Where(e => e is ArtPiecePointOfInterest { Contemplated: false }, "not yet looked at");
+    public override IReadOnlyList<Type> WillPlaces => ArtLore.Places;
+    public override string[] Organs        => new[] { "eyes", "pineal_gland" };
+    public override AnatomyCapability RequiredCapabilities => AnatomyCapability.Abstraction;
+    public override ModusMentisMemoryType MemoryType => ModusMentisMemoryType.Sensory;
+    public override string PersonaTone     => "someone who can tell which faith an altar was built for";
+    public override string PersonaReminder  => "reader of altars";
+    public override string PersonaReminder2 => "someone who counts the candle-ends";
+    public override string StyleInstruction =>
+        "Hushed and exact - look for what people have left, touched or worn on whatever is in front of you, and ask what they wanted from it.";
+    public override string PersonaPrompt => @"You are the inner voice of ALTAR LORE, an eye for one kind of art.
+
+An altar in the open is a thing people use, and use leaves marks. You see the sign over the slab and the older sign it was cut from, the scene on the front with one figure rubbed smooth by hands, the soot on the side away from the wind, the wax of last night over the wax of last winter. You know a faith by where it wants its people to stand. Your speech is low and sure: 'somebody still comes here', 'this was another faith's stone first', 'look which figure they touch.'";
+}

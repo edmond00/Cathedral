@@ -99,7 +99,7 @@ namespace Cathedral.Glyph.Microworld
             // Farms, villages and every other settled place are not drawn per vertex any more: they are
             // put on the map by history and its sprawl (see RegisterSettledLocations below).
             ["cave"] = new LocationType("cave", '⟑', new Vector3(100, 100, 100), 1.3f, new HashSet<string> { "mountain" }),
-            // ["church"] = new LocationType("church", '☨', new Vector3(100, 100, 100), 1.3f, new HashSet<string> { "plain", "field", "city" }),
+            // ["church"] = new LocationType("church", '◉', new Vector3(100, 100, 100), 1.3f, new HashSet<string> { "plain", "field", "city" }),
             // ["dungeon"] = new LocationType("dungeon", '⍝', new Vector3(60, 60, 60), 1.3f, new HashSet<string> { "mountain" }),
             // ["castle"] = new LocationType("castle", '⚄', new Vector3(150, 150, 150), 1.3f, new HashSet<string> { "mountain", "plain" }),
             // ["observatory"] = new LocationType("observatory", '⍡', new Vector3(150, 100, 100), 1.3f, new HashSet<string> { "mountain", "coast" }),
@@ -121,7 +121,7 @@ namespace Cathedral.Glyph.Microworld
             // ["institute"] = new LocationType("institute", 'Φ', new Vector3(180, 110, 110), 1.3f, new HashSet<string> { "city", "field" }),
             // ["library"] = new LocationType("library", 'ω', new Vector3(180, 110, 110), 1.3f, new HashSet<string> { "city" }),
             // ["bank"] = new LocationType("bank", '$', new Vector3(220, 120, 80), 1.3f, new HashSet<string> { "city" }),
-            // ["port"] = new LocationType("port", '⁜', new Vector3(220, 120, 80), 1.1f, new HashSet<string> { "coast" }),
+            // ["port"] = new LocationType("port", '◈', new Vector3(220, 120, 80), 1.1f, new HashSet<string> { "coast" }),
             // ["forge"] = new LocationType("forge", '▟', new Vector3(130, 130, 130), 0.8f, new HashSet<string> { "city", "field" }),
             // ["workshop"] = new LocationType("workshop", '▙', new Vector3(150, 100, 100), 0.8f, new HashSet<string> { "city", "field" }),
             // ["reef"] = new LocationType("reef", '▴', new Vector3(130, 130, 130), 1.3f, new HashSet<string> { "ocean" }),

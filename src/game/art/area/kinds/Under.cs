@@ -259,10 +259,11 @@ public sealed class CryptArt : HollowArt
         if (v == 2) UnderKit.Sarcophagus(b, h.R.R(-0.1f, 0.1f), h.R.R(1.25f, 1.5f));
         b.Paint();
         b.LampGlyph();
+        uint faith = Sign.SeedOf(h.C);
         for (float z = 1.15f; z < h.ZMax * 1.6f; z += every)
             foreach (float s in new[] { -0.62f, 0.62f })
                 foreach (float y in new[] { 0.3f, -0.32f })
-                    b.Mark(s, y, z, z < 2 ? '┼' : '+', 0.2f, 0.1f);
+                    b.Mark(s, y, z, z < 2 ? Sign.Glyph(faith) : '·', 0.2f, 0.1f);
         if (v == 3) b.Near(Nearest.Pillar, side, 1.1f);
         b.Foreground(".,·", 0.15f);
     }

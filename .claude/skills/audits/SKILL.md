@@ -701,7 +701,8 @@ history, the settled map — publishes each as `MicroworldInterface` does, and b
 their settled places, twenty of them twice. Every way of getting it wrong is silent:
 
 - a piece showing what no book of its region tells, or an image its subject does not have;
-- a medium showing what it may not (a battle in marble);
+- a medium showing what it may not (a battle in marble, anything but a faith on an altar);
+- an art site (`ArtSites`) left a worn stone where its region knows a subject of a faith not yet shown;
 - one subject twice in a place;
 - other art on a second build of the same place (the save holds no art: it is rebuilt each visit);
 - an iconography whose id resolves to nothing, or to another mind, once rebuilt from the id alone —

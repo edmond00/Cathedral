@@ -102,6 +102,62 @@ public static partial class Frames
         return "niche";
     }
 
+    // ── Altar: a stone raised in the open ──
+    //
+    // Night outside: an altar on its steps, its front carved with a kneeling figure in an arch, two candles
+    // burning at the ends of the slab with their wax run down it, and over it the sign of its faith
+    // (AreaArt.Sign), gilt, with light standing out from it.
+    public static string Altar(V v, Converter.Grit grit, SymDef figure, Sign sign)
+    {
+        Stage(v);
+        const float slab = 0.16f, foot = 0.74f, half = 0.66f, signY = -0.44f, signK = 0.40f;
+        byte sky = v.Mat("a-sky", MRamps.Rays, Edge.None, 1, bg: 0.6f);
+        byte block = v.Mat("a-block", Ramps.Rock, Edge.Contour, 4, bg: 0.7f);
+        byte top = v.Mat("a-slab", MRamps.Solid, Edge.Contour, 5, bg: 0.9f);
+        byte niche = v.Mat("a-niche", MRamps.Smoke, Edge.Contour, 5, bg: 0.6f);
+        byte wax = v.Mat("a-wax", MRamps.Solid, Edge.Contour, 6, bg: 0.9f);
+        byte flame = v.Mat("a-flame", MRamps.Dots, Edge.None, 7, bg: 1.2f);
+        byte gilt = v.Mat("a-sign", MRamps.Solid, Edge.Contour, 9, bg: 1.2f);
+        bool Arch(float sx, float sy) => MathF.Abs(sx) < 0.30f && sy < 0.70f && (sy > 0.44f || V.Len(sx, sy - 0.44f) < 0.30f) && sy > slab + 0.09f;
+        v.C.Paint((float x, float y, ref Px p) =>
+        {
+            float sx = UX(v, x), sy = UY(v, y), ax = MathF.Abs(sx);
+            // The steps, wider as they go down, each tread lit.
+            for (int i = 0; i < 2; i++)
+            {
+                float y0 = foot + i * 0.12f;
+                if (sy >= y0 && sy < y0 + 0.12f && ax < half + 0.14f + i * 0.18f)
+                { p.M = top; p.L = sy < y0 + 0.035f ? 0.62f : 0.26f; p.Y = 0.1f; p.P = 0; return; }
+            }
+            if (sy >= slab && sy < slab + 0.09f && ax < half + 0.1f) { p.M = top; p.L = sy < slab + 0.035f ? 0.92f : 0.5f; p.Y = 0.25f; p.P = 0; return; }
+            if (sy >= slab && sy < foot && ax < half)
+            {
+                if (Arch(sx, sy)) { p.M = niche; p.L = 0.14f; p.Y = 0.05f; p.P = 0.15f; return; }
+                p.M = block; p.L = 0.40f + 0.16f * v.N.Fbm(x * 0.2f, y * 0.2f, 3) - 0.12f * ax; p.Y = 0.1f; p.P = 0; return;
+            }
+            // The night, and the light standing out from the sign.
+            float dx = sx, dy = sy - signY, d = V.Len(dx, dy), a = MathF.Atan2(dy, dx);
+            float ray = MathF.Pow(0.5f + 0.5f * MathF.Cos(a * 17), 2) * Sat(1.25f - d);
+            p.M = sky; p.L = sy > foot ? 0.08f : 0.08f + 0.36f * ray; p.Y = 0.5f * ray; p.P = 0.6f * (1 - ray);
+        });
+        // The candles at the slab's ends, one burnt lower, the wax run down the stone.
+        foreach (var (cx, len) in new[] { (-0.58f, 0.30f), (0.58f, 0.21f) })
+            v.C.Paint((float x, float y, ref Px p) =>
+            {
+                float sx = UX(v, x) - cx, sy = UY(v, y);
+                if (MathF.Abs(sx) < 0.055f && sy > slab - len && sy < slab + 0.16f * (0.5f + 0.5f * v.N.Fbm(x * 0.9f, 3, 2)))
+                { p.M = wax; p.L = 0.85f - 0.25f * Sat(sx * 9 + 0.5f); p.Y = 0.3f; p.P = 0; return; }
+                float fy = (slab - len - sy) / 0.2f;
+                if (fy > 0 && fy < 1 && MathF.Abs(sx) < 0.055f * MathF.Sin(MathF.Sqrt(fy) * MathF.PI) + 0.012f)
+                { p.M = flame; p.L = 1 - 0.3f * fy; p.Y = 1; p.P = 0; }
+            });
+        v.BeginMotif();
+        PutSym(v, figure, 0, 0.47f, 0.24f);
+        Stone(v, 1.6f, 0.08f);
+        sign.Paint(v.C, gilt, SX(v, 0), SY(v, signY), signK * v.H / 2f, t => 0.95f - 0.25f * t, 0.9f, 0);
+        return $"an altar under {sign.Name}";
+    }
+
     // ── Marble: a figure left in its block ──
     //
     // Unfinished: a figure coming out of the block it was cut from. The head and the shoulders are

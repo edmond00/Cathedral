@@ -36,7 +36,7 @@ public class PointOfInterest : Element, IVerbModusMentisSource, IPlayable
     /// happy with whatever the verb itself teaches; set it where the object is the interesting part
     /// of the lesson (examining a mushroom teaches mycology, not general scrutiny).
     /// </summary>
-    public IReadOnlyDictionary<string, string>? VerbModiMentis { get; init; }
+    public IReadOnlyDictionary<string, string>? VerbModiMentis { get; internal set; }
 
     /// <inheritdoc/>
     public string? ModusMentisFor(string verbId)
@@ -47,10 +47,17 @@ public class PointOfInterest : Element, IVerbModusMentisSource, IPlayable
     /// none, which is the default and, before the sensory verbs existed, the state of every object in
     /// the game that held no items.
     /// </summary>
-    public SensoryProfile? Senses { get; init; }
+    public SensoryProfile? Senses { get; internal set; }
 
     /// <summary>Whether this object rewards the sense behind <paramref name="verbId"/>.</summary>
     public bool RewardsSense(string verbId) => Senses?.Rewards(verbId) ?? false;
+
+    /// <summary>
+    /// Whether this is the stone a factory stood where a work of art belongs (<see cref="ArtSites"/>):
+    /// <see cref="ArtPlacement"/> puts an altar or another piece in its place where the region's books
+    /// give it a subject, and leaves the stone where they give none.
+    /// </summary>
+    public bool IsArtSite { get; init; }
 
     /// <summary>
     /// Whether this PoI yields a natural/wild resource (true) versus man-made/cultivated stock (false).

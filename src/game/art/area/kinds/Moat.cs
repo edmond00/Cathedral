@@ -31,7 +31,7 @@ sealed class MoatScene
         public bool Round, Split, Hang, Far;
         public int Roof;   // 0 a parapet of merlons, 1 a cone, 2 a pyramid, 3 a small dome
         public float Apex;
-        public readonly List<(float x, float y, float h, bool cross)> Slits = new();
+        public readonly List<(float x, float y, float h, bool round)> Slits = new();
         public bool Banner;
     }
 
@@ -442,7 +442,7 @@ sealed class MoatScene
             }
             foreach (var sl in t.Slits)
                 if (MathF.Abs(x - sl.x) < 0.3f * K * ps && MathF.Abs(y - sl.y) < sl.h * 0.5f
-                    || sl.cross && MathF.Abs(y - sl.y) < 0.22f * K && MathF.Abs(x - sl.x) < 0.9f * K * ps)
+                    || sl.round && (x - sl.x) * (x - sl.x) + (y - sl.y - sl.h * 0.5f) * (y - sl.y - sl.h * 0.5f) < 0.36f * K * K * ps * ps)
                 { lum = 0.03f; break; }
             float ty = sy, tp = sp;
             if (t.Far)

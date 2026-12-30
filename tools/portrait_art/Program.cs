@@ -9,7 +9,8 @@ using Cathedral.Game.PortraitArt.Bestiary;
 //
 // dotnet run -c Release -- human <out.json> <spec> [seeds=1-8]
 //   spec: sex=F,age=adult,skin=bronze,eyes=golden,hair=black,shape=curly,eyeshape=almond,role=military
-//   — a key left out (or `*`) is drawn per seed; `role=*` cycles the eight walks of life; `garb=<Headgear>` asks for one.
+//   — a key left out (or `*`) is drawn per seed; `role=*` cycles the eight walks of life; `garb=<Headgear>` asks for one;
+//     `with=<Gesture|Trinket>` (Staff, Sign...) draws only the seeds that hold or wear it.
 // dotnet run -c Release -- plate <out.json> <spec> [seeds=1-8]
 //   The species box's ethnographic plate (no role, no garb), captioned PL. <n>.
 // dotnet run -c Release -- beast <out.json> <kind|all> [seeds=1-4]
@@ -43,6 +44,7 @@ switch (mode)
         {
             int s = seeds[i];
             var a = ArgsOf(spec, s, i);
+            if (With(spec) is { } with && !Sitters.Holds(a, (uint)s, with)) continue;
             var plate = mode == "plate" ? new Plate { Number = s, Caption = "PEOPLE " + s } : null;
             var sw = Stopwatch.StartNew();
             var art = Sitters.Draw(a, (uint)s, plate);
@@ -119,6 +121,8 @@ static HumanArgs ArgsOf(string spec, int seed, int index)
     Headgear? garb = kv.TryGetValue("garb", out var g) && g != "*" ? Enum.Parse<Headgear>(g, true) : null;
     return a with { Role = role, Garb = garb, Greying = true };
 }
+
+static string With(string spec) => spec.Split(',').FirstOrDefault(p => p.StartsWith("with="))?[5..];
 
 static string Describe(HumanArgs a) =>
     $"{a.Sex} {a.Age} {a.Skin} {a.Eyes} {a.Hair} {a.HairShape} {a.EyeShape}".ToLowerInvariant();

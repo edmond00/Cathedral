@@ -222,7 +222,7 @@ public class DigVerb : ExtractionVerb
 /// </summary>
 public class BreakVerb : Verb
 {
-    /// <summary>Breaking a chest and breaking an altar are not the same act.</summary>
+    /// <summary>Breaking a chest and breaking an offering table are not the same act.</summary>
     public override IEnumerable<ModusMentis> Lessons(LessonContext ctx)
     {
         // The target's own declaration, then this verb's default — always last, always visible.

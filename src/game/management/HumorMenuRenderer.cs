@@ -14,7 +14,7 @@ namespace Cathedral.Game.Management;
 ///   Row 3-62   : Spiral art (64 wide × 60 tall) starting at ArtOffsetX = 18
 ///   Row 77-99  : Info panel — blank when no hover, humor details when hovering
 ///
-/// The art shows the four interconnected queue spirals. Humor symbols (♉ ♓ ꤁ ☩ ☽)
+/// The art shows the four interconnected queue spirals. Humor symbols (♉ ♓ ꤁ ☠ ☽)
 /// are drawn on top of the base art at the positions defined by the queue position maps.
 ///
 /// Hover detection: moving the mouse over any humor symbol cell shows its details

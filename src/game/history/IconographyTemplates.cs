@@ -141,7 +141,7 @@ public static class IconographyTemplates
 
         (SubjectKind.Faith, Stance.Praise)  => new[] { "the faithful of {a} kneeling as {b} shines over them", "a sunburst over {p}, the first of {a} in its rays" },
         (SubjectKind.Faith, Stance.Blame)   => new[] { "{a} bowing to a false light over {p}" },
-        (SubjectKind.Faith, Stance.Grief)   => new[] { "the old shrines of {p} left empty as {a} turns away" },
+        (SubjectKind.Faith, Stance.Grief)   => new[] { "the old altars of {p} left empty as {a} turns away" },
         (SubjectKind.Faith, Stance.Scorn)   => new[] { "the priests of {a} as fat geese around an empty altar" },
         (SubjectKind.Faith, Stance.Neutral) => new[] { "{a} at {p}, a priest raising his hands", "the sign of {a} set in a ring of its saints" },
 

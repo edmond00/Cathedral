@@ -83,7 +83,7 @@ public static partial class ElementAspects
         t.Add<TunnelArea>((Dark, 3), (Passage, 2), (Stone, 2));
         t.Add<ValleyArea>((Plants, 3), (Earth, 1), (Water, 1));
         t.Add<VegetableArea>((Farming, 3), (Food, 2), (Plants, 2));
-        t.Add<WalkArea>((Passage, 3), (Sacred, 2), (Death, 1));                 // every one leads to a church, a shrine or a tomb
+        t.Add<WalkArea>((Passage, 3), (Sacred, 2), (Death, 1));                 // every one leads to a church, an altar or a tomb
         t.Add<WatersideArea>((Water, 3), (Passage, 2), (Trees, 1));             // a track along the stream, one of a village's ways
         t.Add<WorkshopArea>((Craft, 3), (Wood, 1), (Trade, 1));
         t.Add<YardArea>((Earth, 3), (Stores, 2), (Craft, 1));                   // beaten ground where stacks, ore, dung and firewood are heaped

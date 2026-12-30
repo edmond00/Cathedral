@@ -6,7 +6,8 @@ namespace Cathedral.Game.PortraitArt;
 enum Headgear { Bare, Hood, Helm, Crown, Mitre, Coif, Skullcap, Circlet, Thorns, Brim, Turban, Veil, Hennin, Wimple, Barbette, Kerchief, Kettle, Cap, Chaplet }
 enum Gesture { Prayer, Blessing, Heart, Sword, Skull, Crossed, Candle, Chalice, Staff, Key, Oath, Cheek, Sleeves, Scroll, Spear, Dagger, Bowl, Purse, Hammer }
 enum Neckline { None, Fur, High, Orphrey, Pallium, Cloak, Gorget }
-enum Trinket { None, Cross, Medallion, Torc, Earrings }
+/// <summary>What hangs at the neck or the ears; <c>Sign</c> is the sign of a made-up faith (the area kit's <c>Sign</c>), never a cross.</summary>
+enum Trinket { None, Sign, Medallion, Torc, Earrings }
 /// <summary>A sitter's walk of life: the game's social categories, in their order.</summary>
 public enum Role { Bourgeois, Aristocrat, Peasant, Military, Urban, Religious, Outlaw, Pauper }
 
@@ -68,7 +69,7 @@ static class Wardrobe
             Pose = W((Gesture.Prayer, 1.4), (Gesture.Blessing, 1.2), (Gesture.Candle, 1.1), (Gesture.Chalice, 1), (Gesture.Staff, 0.8), (Gesture.Skull, 0.8),
                      (Gesture.Crossed, 0.9), (Gesture.Heart, 0.8), (Gesture.Scroll, 0.7), (Gesture.Sleeves, 0.8), (Gesture.Bowl, 0.4), (Gesture.Key, 0.3)),
             Collar = W((Neckline.None, 1), (Neckline.Orphrey, 1.2), (Neckline.Pallium, 1), (Neckline.Cloak, 0.6), (Neckline.High, 0.3)),
-            Jewel = W((Trinket.None, 1), (Trinket.Cross, 1.6), (Trinket.Medallion, 0.25)),
+            Jewel = W((Trinket.None, 1), (Trinket.Sign, 1.6), (Trinket.Medallion, 0.25)),
             Tonsure = 0.45,
         },
         [Role.Aristocrat] = new()
@@ -78,7 +79,7 @@ static class Wardrobe
             Pose = W((Gesture.Heart, 1), (Gesture.Key, 0.9), (Gesture.Oath, 1), (Gesture.Cheek, 1), (Gesture.Sword, 1), (Gesture.Scroll, 0.8),
                      (Gesture.Staff, 0.6), (Gesture.Chalice, 0.5), (Gesture.Crossed, 0.6), (Gesture.Purse, 0.5), (Gesture.Dagger, 0.4), (Gesture.Prayer, 0.4)),
             Collar = W((Neckline.Fur, 1.3), (Neckline.High, 1.1), (Neckline.Cloak, 1), (Neckline.Orphrey, 0.8), (Neckline.None, 0.3), (Neckline.Gorget, 0.3)),
-            Jewel = W((Trinket.None, 0.6), (Trinket.Medallion, 1.2), (Trinket.Earrings, 0.8), (Trinket.Torc, 0.5), (Trinket.Cross, 0.4)),
+            Jewel = W((Trinket.None, 0.6), (Trinket.Medallion, 1.2), (Trinket.Earrings, 0.8), (Trinket.Torc, 0.5), (Trinket.Sign, 0.4)),
         },
         [Role.Military] = new()
         {
@@ -87,7 +88,7 @@ static class Wardrobe
             Pose = W((Gesture.Sword, 1.4), (Gesture.Spear, 1.3), (Gesture.Oath, 1), (Gesture.Dagger, 0.9), (Gesture.Crossed, 0.8), (Gesture.Heart, 0.5),
                      (Gesture.Skull, 0.5), (Gesture.Staff, 0.5), (Gesture.Cheek, 0.5), (Gesture.Key, 0.4), (Gesture.Hammer, 0.4), (Gesture.Prayer, 0.3)),
             Collar = W((Neckline.Gorget, 1.4), (Neckline.Cloak, 1.1), (Neckline.Fur, 0.8), (Neckline.None, 0.8), (Neckline.High, 0.4)),
-            Jewel = W((Trinket.None, 1.2), (Trinket.Torc, 0.7), (Trinket.Medallion, 0.5), (Trinket.Cross, 0.5)),
+            Jewel = W((Trinket.None, 1.2), (Trinket.Torc, 0.7), (Trinket.Medallion, 0.5), (Trinket.Sign, 0.5)),
             EyePatch = 0.06,
         },
         [Role.Bourgeois] = new()
@@ -97,7 +98,7 @@ static class Wardrobe
             Pose = W((Gesture.Key, 1.1), (Gesture.Scroll, 1.1), (Gesture.Purse, 1.2), (Gesture.Cheek, 0.8), (Gesture.Sleeves, 0.8), (Gesture.Hammer, 0.6),
                      (Gesture.Crossed, 0.7), (Gesture.Heart, 0.7), (Gesture.Candle, 0.5), (Gesture.Oath, 0.4), (Gesture.Chalice, 0.3), (Gesture.Staff, 0.3)),
             Collar = W((Neckline.Fur, 1.2), (Neckline.High, 1), (Neckline.Cloak, 0.8), (Neckline.None, 0.8), (Neckline.Orphrey, 0.3)),
-            Jewel = W((Trinket.None, 1), (Trinket.Medallion, 1), (Trinket.Cross, 0.4), (Trinket.Earrings, 0.4)),
+            Jewel = W((Trinket.None, 1), (Trinket.Medallion, 1), (Trinket.Sign, 0.4), (Trinket.Earrings, 0.4)),
         },
         [Role.Urban] = new()
         {
@@ -106,7 +107,7 @@ static class Wardrobe
             Pose = W((Gesture.Cheek, 0.9), (Gesture.Sleeves, 0.9), (Gesture.Crossed, 0.9), (Gesture.Heart, 0.7), (Gesture.Key, 0.6), (Gesture.Candle, 0.7),
                      (Gesture.Scroll, 0.5), (Gesture.Purse, 0.8), (Gesture.Hammer, 0.9), (Gesture.Bowl, 0.5), (Gesture.Dagger, 0.3), (Gesture.Prayer, 0.4)),
             Collar = W((Neckline.None, 1.2), (Neckline.Cloak, 1), (Neckline.High, 0.6), (Neckline.Fur, 0.4), (Neckline.Orphrey, 0.2)),
-            Jewel = W((Trinket.None, 1.2), (Trinket.Medallion, 0.5), (Trinket.Earrings, 0.6), (Trinket.Cross, 0.6), (Trinket.Torc, 0.2)),
+            Jewel = W((Trinket.None, 1.2), (Trinket.Medallion, 0.5), (Trinket.Earrings, 0.6), (Trinket.Sign, 0.6), (Trinket.Torc, 0.2)),
         },
         [Role.Peasant] = new()
         {
@@ -115,7 +116,7 @@ static class Wardrobe
             Pose = W((Gesture.Crossed, 1), (Gesture.Sleeves, 0.9), (Gesture.Cheek, 0.8), (Gesture.Staff, 1), (Gesture.Hammer, 1), (Gesture.Bowl, 0.9),
                      (Gesture.Heart, 0.6), (Gesture.Prayer, 0.7), (Gesture.Candle, 0.5), (Gesture.Purse, 0.3), (Gesture.Spear, 0.2)),
             Collar = W((Neckline.None, 1.4), (Neckline.Cloak, 1), (Neckline.Fur, 0.7), (Neckline.High, 0.2)),
-            Jewel = W((Trinket.None, 2), (Trinket.Cross, 0.8), (Trinket.Medallion, 0.25), (Trinket.Torc, 0.2)),
+            Jewel = W((Trinket.None, 2), (Trinket.Sign, 0.8), (Trinket.Medallion, 0.25), (Trinket.Torc, 0.2)),
         },
         [Role.Outlaw] = new()
         {
@@ -134,7 +135,7 @@ static class Wardrobe
             Pose = W((Gesture.Bowl, 1.4), (Gesture.Sleeves, 1), (Gesture.Crossed, 0.9), (Gesture.Cheek, 0.9), (Gesture.Candle, 0.6), (Gesture.Prayer, 0.8),
                      (Gesture.Staff, 0.8), (Gesture.Heart, 0.6), (Gesture.Skull, 0.4), (Gesture.Purse, 0.2)),
             Collar = W((Neckline.None, 1.6), (Neckline.Cloak, 1), (Neckline.Fur, 0.5), (Neckline.High, 0.1)),
-            Jewel = W((Trinket.None, 2.4), (Trinket.Cross, 0.6), (Trinket.Torc, 0.15), (Trinket.Medallion, 0.1)),
+            Jewel = W((Trinket.None, 2.4), (Trinket.Sign, 0.6), (Trinket.Torc, 0.15), (Trinket.Medallion, 0.1)),
             EyePatch = 0.06,
         },
     };

@@ -197,7 +197,7 @@ public static partial class Symbols
         Def(Sym.Grave, SymKind.Plain, p =>
         {
             p.Fill(Role.Stone, B(0, 0.12f, 0.48f, 0.62f) | C(0, -0.45f, 0.48f), 0.65f);
-            p.Fill(Role.Ink, L(0, -0.55f, 0, 0.0f, 0.06f) | L(-0.2f, -0.35f, 0.2f, -0.35f, 0.06f));
+            p.Fill(Role.Ink, (C(0, -0.42f, 0.24f) - C(0, -0.42f, 0.13f)) | B(0, 0.02f, 0.26f, 0.035f) | B(0, 0.2f, 0.26f, 0.035f));
             p.Fill(Role.Wood, E(0, 0.8f, 0.9f, 0.15f) & B(0, 0.75f, 0.95f, 0.1f), 0.35f);
             p.Fill(Role.Leaf, Q(-0.55f, 0.72f, -0.6f, 0.5f, -0.5f, 0.4f, 0.04f, 0.02f) | Q(0.62f, 0.72f, 0.6f, 0.45f, 0.7f, 0.38f, 0.04f, 0.02f), 0.5f);
         });

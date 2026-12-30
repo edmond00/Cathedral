@@ -315,7 +315,7 @@ public sealed class SanctumArt : RoomArt
         h.Box(stone, 0.5f, ad, 3.2f, 2.2f, 0.3f);
         h.Box(stone, 0.5f, ad, 2.2f, 1.1f, 1f, 0.3f);
         h.Box(h.Cloth(0.15f, 0.75f), 0.5f, ad, 2.3f, 1.15f, 0.08f, 1.3f);
-        h.Goods("†", h.XOf(0.5f), h.YUp(1.6f), h.ZOf(ad), h.XOf(0.5f), h.YUp(1.6f), h.ZOf(ad), 1f, 0.8f, 0f, 1f, 1f);
+        h.SignOf(Sign.Of(Sign.SeedOf(h.C)), 0.5f, 1.38f, ad, 0.62f);
         foreach (float a in new[] { 0.36f, 0.64f })
         {
             h.Box(h.Metal(0.6f), a, ad, 0.1f, 0.1f, 1.3f);
@@ -570,8 +570,8 @@ public sealed class ArmouryArt : RoomArt
         {
             h.Case(wood, side, 0f, 1.3f, 0.12f, 0.25f, 1f);
             h.Case(wood, side, 0f, 1.3f, 0.1f, 0.2f, 2.1f);
-            h.WallGoods(side, 0f, 1.25f, 1.4f, "|‡†|", 0.32f, 0.35f, 0f, 0.15f);
-            h.WallGoods(side, 0f, 1.25f, 1.75f, "¦|†", 0.32f, 0.35f, 0f, 0.15f);
+            h.WallGoods(side, 0f, 1.25f, 1.4f, "|¡!|", 0.32f, 0.35f, 0f, 0.15f);
+            h.WallGoods(side, 0f, 1.25f, 1.75f, "¦|¡", 0.32f, 0.35f, 0f, 0.15f);
             h.WallGoods(side, 0f, 1.25f, 2.35f, "◊○", 0.9f, 0.5f, 0f, 0.1f);
         }
         h.BackGoods(0.15f, 0.85f, 2.2f, "◊Θ◊", 0.8f, 0.5f);
@@ -599,7 +599,7 @@ public sealed class GuardroomArt : RoomArt
         h.Goods("∙:∙", h.XOf(0.47f), h.YUp(0.82f), h.ZOf(td), h.XOf(0.53f), h.YUp(0.82f), h.ZOf(td), 0.2f, 0.6f, 0f, 1f, 1f);   // dice
         h.Candle(h.XOf(0.4f), h.YUp(0.8f), h.ZOf(td), 0.5f, 4f);
         h.Case(wood, 1, 0.35f, 0.7f, 0.1f, 0.2f, 1.2f);
-        h.WallGoods(1, 0.35f, 0.7f, 1.55f, "|†|‡", 0.28f, 0.3f);
+        h.WallGoods(1, 0.35f, 0.7f, 1.55f, "|¡|!", 0.28f, 0.3f);
         h.Air();
     }
 }

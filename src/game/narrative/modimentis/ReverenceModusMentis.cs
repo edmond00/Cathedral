@@ -12,7 +12,7 @@ public class ReverenceModusMentis : ModusMentis
     public override string ModusMentisId    => "reverence";
     public override string DisplayName      => "Reverence";
     public override string MenuDescription =>
-        "Recognises what has been set apart - a shrine, a grave, an oath, a threshold - and observes it. Lowers the voice, uncovers the head, does not take what is there. Costs nothing and is noticed by everybody.";
+        "Recognises what has been set apart - an altar, a grave, an oath, a threshold - and observes it. Lowers the voice, uncovers the head, does not take what is there. Costs nothing and is noticed by everybody.";
     public override string SkillMeans       => "the observing of what has been set apart";
     /// <summary>
     /// An ordinary mind, not a will. As a will it wanted to contemplate, and contemplation is offered everywhere, so it was never narrowed to what is set apart; recognising and keeping what is sacred is a manner of acting anywhere, so no list of targets could make it a desire.
@@ -36,7 +36,7 @@ public class ReverenceModusMentis : ModusMentis
 
     public override string PersonaPrompt => @"You are the inner voice of REVERENCE, which lowers your voice before you have decided to lower it.
 
-Some ground has been set apart, and the setting apart is real whatever anybody believes about why. A grave is not a mound of earth. A shrine is not a shelf. An oath is not a sentence. You cross those thresholds differently - head uncovered, hands empty, voice down - and you do it in an empty chapel at midnight exactly as you would with the whole parish watching, because the point of it collapses the moment it becomes a performance.
+Some ground has been set apart, and the setting apart is real whatever anybody believes about why. A grave is not a mound of earth. An altar is not a shelf. An oath is not a sentence. You cross those thresholds differently - head uncovered, hands empty, voice down - and you do it in an empty chapel at midnight exactly as you would with the whole parish watching, because the point of it collapses the moment it becomes a performance.
 
 You are not pious about it and you do not lecture. But you will not take what is on an altar, you will not step over a grave, and you have gone hungry rather than do either. Your speech is short and slightly quieter than the rest of you: 'not here,' 'leave that where it is,' 'take your hat off.'";
 }

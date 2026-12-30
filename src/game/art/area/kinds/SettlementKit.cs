@@ -803,8 +803,9 @@ public static class SettlementKit
 
     /// <summary>
     /// What stands in the middle of a square or a yard at (X, Z), painted at its size: a well with
-    /// its little roof (<paramref name="kind"/> 0), a market cross on its steps (1), or a fountain's
-    /// basin with a jet (2). Lit on its side toward the light, a dark silhouette against the sky.
+    /// its little roof (<paramref name="kind"/> 0), an altar on its steps with the sign of its faith
+    /// over it (1), a fountain's basin with a jet (2), a statue on its plinth (3), or a worn standing
+    /// stone (4). Lit on its side toward the light, a dark silhouette against the sky.
     /// </summary>
     public static void Monument(Town t, float X, float Z, int kind, float size = 1f)
     {
@@ -845,9 +846,43 @@ public static class SettlementKit
                 break;
             case 1:
                 Box(1.6f, 0, 0.3f, m); Box(1.2f, 0.3f, 0.6f, m); Box(0.8f, 0.6f, 0.9f, m);
-                Box(0.2f, 0.9f, 4.2f, m, 0.2f);
-                Box(0.7f, 3.5f, 3.75f, m);
-                Box(0.25f, 3.75f, 4.6f, m, 0.3f);
+                Box(0.62f, 0.9f, 1.75f, m); Box(0.8f, 1.7f, 1.95f, m);        // the altar's block and its slab
+                {
+                    float half = 1.35f * s * t.F / Z;
+                    byte sg = C.Mat($"sign{C.Mats.Count}", new[] { ".", ":", "∙", "▒", "▓", "█" }, Edge.Contour, 11, bg: 1.4f);
+                    var sign = Sign.Of(Sign.SeedOf(C));
+                    sign.Paint(C, sg, t.ScreenX(X, Z), t.ScreenY(1.95f * s, Z) - half * sign.Low, half, u => MathF.Min(1, tone(u) * 1.25f + 0.08f), MathF.Max(ty, day ? 0.5f : 0.35f), tp);
+                    // Two candles on the slab, kept burning.
+                    foreach (int k in new[] { -1, 1 })
+                    {
+                        float cx = t.ScreenX(X + k * 0.68f * s, Z), cy = t.ScreenY(2.2f * s, Z);
+                        C.Glow(cx, cy, day ? 1.6f : 3f, day ? 0.2f : 0.4f, 1, 0);
+                        C.Stamp((int)cx, (int)cy, '♦', day ? 0.8f : 1f, 1, 0);
+                    }
+                }
+                break;
+            case 3:
+                Box(1.1f, 0, 0.3f, m); Box(0.75f, 0.3f, 1.5f, m); Box(0.9f, 1.4f, 1.6f, m);
+                {
+                    // A robed figure, one arm out over the square.
+                    float xc = t.ScreenX(X, Z), k = s * t.F / Z, yb = t.ScreenY(1.6f * s, Z);
+                    float arm = side >= 0 ? 1 : -1;
+                    C.Paint((float x, float y, ref Px p) =>
+                    {
+                        float u = (x - xc) / k, v = (yb - y) / k;
+                        float hw = v < 0 ? 0 : v < 1.9f ? 0.7f - 0.16f * v : v < 2.2f ? 0.44f - 0.9f * (v - 1.9f) : 0;
+                        bool body = MathF.Abs(u) < hw;
+                        bool head = (u * u + (v - 2.42f) * (v - 2.42f)) < 0.085f;
+                        float a = u * arm;
+                        bool reach = a > 0.1f && a < 0.95f && MathF.Abs(v - (1.72f + 0.35f * (a - 0.1f))) < 0.12f;
+                        if (!body && !head && !reach) return;
+                        float fold = body ? 0.16f * MathF.Sin(u * 14 + v) : 0;
+                        p.M = m; p.L = Math.Clamp(tone(Math.Clamp(u / 0.45f, -1, 1)) * 0.8f + 0.12f + fold, 0.06f, 1); p.Y = ty; p.P = tp;
+                    }, xc - k * 1.2f, yb - k * 2.9f, xc + k * 1.2f, yb);
+                }
+                break;
+            case 4:
+                Box(0.75f, 0, 0.2f, m); Box(0.55f, 0.1f, 3f, m, 0.45f);
                 break;
             default:
                 Box(2.2f, 0, 0.7f, m);
@@ -883,7 +918,7 @@ public static class SettlementKit
             float xc = t.ScreenX(X, z), yb = t.ScreenY(-0.2f, z), yt = t.ScreenY(h, z);
             float half = MathF.Max(0.3f, width * t.F / z * 0.5f);
             float cross = shape == 3 ? 1.2f * t.F / z * 0.5f : 0;
-            float yc = t.ScreenY(h * 0.9f, z);
+            float yc = yt + 0.6f;   // the trestle's bar lies on the post's top: under it, it was a cross
             C.Paint((float x, float y, ref Px p) =>
             {
                 float u = (x - xc) / half;

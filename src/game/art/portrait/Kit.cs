@@ -3,6 +3,7 @@
 // and a sphere that holds it. Built once the sitter's body is known, since a band or a trim lies on the robe.
 using System.Numerics;
 using static Cathedral.Game.PortraitArt.Sdf;
+using Sign = Cathedral.Game.AreaArt.Sign;
 
 namespace Cathedral.Game.PortraitArt;
 
@@ -74,7 +75,7 @@ static class Kit
             float line = yoke ? MathF.Min(MathF.Min(Seg2(q, l, fork), Seg2(q, r, fork)), Seg2(q, fork, bot)) : Seg2(q, top, bot);
             float band = Smax(shell, line - w, 0.01f);
             band = Smax(band, -q.Z - 0.05f, 0.02f);
-            // the stitched crosses: raised every so often along it
+            // the stitched knots: raised every so often along it
             float s = MathF.Abs(MathF.Sin(q.Y * 7.5f)), c = MathF.Exp(-Sq(line / (w * 0.35f)));
             return band - 0.014f * MathF.Pow(s, 10) - 0.01f * c;
         });
@@ -132,9 +133,10 @@ static class Kit
     // ---------------------------------------------------------------- on the head (the head's frame)
     static float SkullShell(Bust b, Vector3 p, float grow) => Ellipsoid(p, V(0, 0.25f, -0.08f), V(b.SkullW + grow, 0.9f + grow, 0.92f + grow));
 
-    /// <summary>A bishop's mitre: two stiff plates rising to a point, banded in metal.</summary>
+    /// <summary>A bishop's mitre: two stiff plates rising to a point, hemmed in metal, the sign of the faith on the front one.</summary>
     public static IEnumerable<Prop> Mitre(Bust b, float h)
     {
+        var sign = Sign.Worn(SignSeed(b));
         float y0 = 0.5f, W = b.SkullW * 0.86f + 0.04f, D = 0.98f;
         float Body(Vector3 p)
         {
@@ -152,7 +154,7 @@ static class Kit
         yield return Piece("mitre bands", Mat.Metal, V(0, y0 + h * 0.5f, -0.08f), h * 0.5f + 1.15f, p =>
         {
             float sh = MathF.Abs(Body(p)) - 0.03f;
-            float band = MathF.Min(MathF.Abs(p.Y - y0 - 0.08f) - 0.08f, MathF.Max(MathF.Abs(p.X) - 0.08f, p.Y - y0 - 0.55f * h));
+            float band = MathF.Min(MathF.Abs(p.Y - y0 - 0.08f) - 0.08f, p.Z > 0 ? SignAt(sign, p.X, p.Y - y0 - 0.5f * h, 0.27f) : 9f);
             return Smax(sh, band, 0.01f) - 0.008f * MathF.Pow(MathF.Abs(MathF.Sin(p.X * 30) * MathF.Sin(p.Y * 30)), 4);
         }, head: true);
     }
@@ -397,9 +399,17 @@ static class Kit
     }
 
     // ---------------------------------------------------------------- jewels (the body's frame)
-    /// <summary>A chain of beads round the neck, a cross or a medallion hanging from it.</summary>
-    public static IEnumerable<Prop> Chain(Bust b, float drop, bool cross)
+    /// <summary>The seed of the sign of the sitter's faith: the same at the throat, on the staff and on the mitre.</summary>
+    static uint SignSeed(Bust b) => (uint)b.Seed * 2654435761u ^ 0x5160u;
+
+    /// <summary>The distance to a sign <paramref name="half"/> from its middle to its edge, at (x, y) from that middle, y up.</summary>
+    static float SignAt(Sign s, float x, float y, float half) => s.Sd(x / half, -y / half) * half;
+
+    /// <summary>A chain of beads round the neck, hanging from it the sign of a faith (<see cref="Sign"/>) or a medallion.</summary>
+    public static IEnumerable<Prop> Chain(Bust b, float drop, bool holy)
     {
+        var sign = holy ? Sign.Worn(SignSeed(b)) : null;
+        if (holy) drop *= 0.45f;                      // high on the chest: lower, the hands of nearly every pose hid it
         var l = V(-0.62f, -1.75f, 0); var bot = V(0, -1.95f - drop, 0); var r = V(0.62f, -1.75f, 0);
         yield return Piece("chain", Mat.Metal, V(0, -1.8f - drop * 0.5f, 0.2f), 1.4f + drop * 0.5f, q =>
         {
@@ -414,10 +424,10 @@ static class Kit
         var (at, n) = OnTorso(b, 0, bot.Y - 0.2f);
         var (X, Y, Z) = Gen.Axes(V(0, 1, 0), V(1, 0, 0), n);
         var c = at + n * 0.06f;
-        yield return Piece(cross ? "cross" : "medallion", Mat.Metal, c, 0.45f, q =>
+        yield return Piece(holy ? "sign" : "medallion", Mat.Metal, c, 0.45f, q =>
         {
             var p = Local(q, c, X, Y, Z);
-            if (cross) return MathF.Min(Box(p, V(0, -0.08f, 0), V(0.045f, 0.24f, 0.035f), 0.01f), Box(p, V(0, 0.04f, 0), V(0.16f, 0.045f, 0.035f), 0.01f));
+            if (holy) return Smax(SignAt(sign, p.X, p.Y, 0.3f) * 0.8f, MathF.Abs(p.Z) - 0.05f, 0.01f);
             float rr = MathF.Sqrt(p.X * p.X + p.Y * p.Y);
             return MathF.Min(MathF.Max(rr - 0.16f, MathF.Abs(p.Z) - 0.03f), MathF.Sqrt(Sq(rr - 0.13f) + Sq(p.Z - 0.03f)) - 0.025f);
         });
@@ -493,8 +503,8 @@ static class Kit
         return MathF.Min(MathF.Min(shaft, bow), bit) * s;
     });
 
-    /// <summary>A staff: a long pole, and at its head a crozier's crook, a knob or a cross.</summary>
-    public static IEnumerable<Prop> Staff(Vector3 foot, float topY, string head, float r)
+    /// <summary>A staff: a long pole, and at its head a crozier's crook, a knob or the sign of a faith.</summary>
+    public static IEnumerable<Prop> Staff(Bust b, Vector3 foot, float topY, string head, float r)
     {
         var top = V(foot.X, topY, foot.Z);
         yield return Piece("staff", Mat.Prop, (foot + top) / 2, (topY - foot.Y) / 2 + 0.3f,
@@ -513,10 +523,17 @@ static class Kit
                     return MathF.Min(MathF.Min(ring, rise), knop);
                 });
                 break;
-            case "cross":
-                yield return Piece("staff cross", Mat.Metal, top + V(0, 0.3f, 0), 0.6f, q =>
-                    MathF.Min(Box(q, top + V(0, 0.3f, 0), V(0.04f, 0.32f, 0.04f), 0.01f), Box(q, top + V(0, 0.38f, 0), V(0.22f, 0.04f, 0.04f), 0.01f)));
+            case "sign":
+            {
+                var sign = Sign.Worn(SignSeed(b));
+                var c = top + V(0, 0.5f * sign.Low - 0.02f, 0);
+                yield return Piece("staff sign", Mat.Metal, c, 0.8f, q =>
+                {
+                    float d = Smax(SignAt(sign, q.X - c.X, q.Y - c.Y, 0.5f) * 0.8f, MathF.Abs(q.Z - c.Z) - 0.05f, 0.01f);
+                    return MathF.Min(d, Ellipsoid(q, top, V(r * 1.8f, r * 1.4f, r * 1.8f)));
+                });
                 break;
+            }
             case "spear":
                 yield return Piece("spear head", Mat.Metal, top + V(0, 0.45f, 0), 0.75f, q =>
                 {

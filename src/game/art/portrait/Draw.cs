@@ -51,6 +51,18 @@ public static class Sitters
         finally { Gen.Given = null; }
     }
 
+    /// <summary>Whether the seed's sitter holds or wears <paramref name="what"/> (a <see cref="Gesture"/>'s or a <see cref="Trinket"/>'s name), known without drawing them: how the tool finds one to look at.</summary>
+    internal static bool Holds(HumanArgs a, uint seed, string what)
+    {
+        Gen.Given = LookOf(a, null);
+        try
+        {
+            var b = Gen.Make(unchecked((int)seed));
+            return b.Pose.ToString().Equals(what, StringComparison.OrdinalIgnoreCase) || b.Jewel.ToString().Equals(what, StringComparison.OrdinalIgnoreCase);
+        }
+        finally { Gen.Given = null; }
+    }
+
     static Look LookOf(HumanArgs a, Plate plate)
     {
         static string Of<T>(T v, string[] set) where T : struct, Enum

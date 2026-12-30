@@ -50,7 +50,7 @@ if (Environment.GetEnvironmentVariable("ART_CTX") is { Length: > 0 } ctx)
 var gens = typeof(AreaArtGenerator).Assembly.GetTypes()
     .Where(t => !t.IsAbstract && typeof(AreaArtGenerator).IsAssignableFrom(t))
     .Select(t => (AreaArtGenerator)Activator.CreateInstance(t))
-    .Where(g => filter.IsMatch(g.Name))
+    .Where(g => g is SignSheet ? args.Length > 2 && args[2].Contains("SignSheet") : filter.IsMatch(g.Name))
     .OrderBy(g => g.Name)
     .ToArray();
 

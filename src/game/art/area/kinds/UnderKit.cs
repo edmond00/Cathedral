@@ -858,7 +858,7 @@ public sealed class Bore
     }
 
     /// <summary>A glyph set on the near face of a thing at (X, Y, Z) in the passage, lit as the
-    /// face is: a cross on a tomb, a bung on a barrel.</summary>
+    /// face is: a sign on a tomb, a bung on a barrel.</summary>
     public void Mark(float X, float Y, float Z, char ch, float ty = 0.3f, float tp = 0.05f)
     {
         float x = Ho.Vx + X / Z * Ho.A, y = Ho.Vy + Y / Z * Ho.B;

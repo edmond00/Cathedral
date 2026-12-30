@@ -143,6 +143,28 @@ public static class Iconography
         _                                               => SubjectKind.Calamity,
     };
 
+    /// <summary>
+    /// Whether a subject belongs to the history of a faith, which is what an altar may be raised to: a
+    /// religion, what happened to one (founded, taken up, forbidden, hidden, returned), an event of the
+    /// lore told as one of faith, a holy place, a monastic order, and what happened to either.
+    /// </summary>
+    public static bool IsOfFaith(object subject) => subject switch
+    {
+        Religion or ReligionFoundedEvent or ReligiousChangeEvent or FaithPresenceEvent => true,
+        HistoricEvent { DepictedAs: SubjectKind.Faith } => true,
+        Place p                  => IsHoly(p.Kind),
+        PlaceFoundedEvent p      => IsHoly(p.Place.Kind),
+        PlaceRuinedEvent p       => IsHoly(p.Place.Kind),
+        Organisation o           => o.Kind == OrganisationKind.MonasticOrder,
+        OrganisationEvent o      => o.Organisation.Kind == OrganisationKind.MonasticOrder,
+        FactionFoundedEvent f    => f.Faction is Organisation { Kind: OrganisationKind.MonasticOrder },
+        FactionDissolvedEvent f  => f.Faction is Organisation { Kind: OrganisationKind.MonasticOrder },
+        _                        => false,
+    };
+
+    private static bool IsHoly(PlaceKind k)
+        => k is PlaceKind.Temple or PlaceKind.Sanctuary or PlaceKind.Monastery or PlaceKind.ImperialTemple;
+
     /// <summary>"the Burning of Yr", "Aqilon I Ban-Aloid": what a mind of it is named after.</summary>
     public static string TitleOf(object subject) => subject switch
     {

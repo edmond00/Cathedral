@@ -104,7 +104,7 @@ public enum Aspect
     Farming,
 
     // ── The order of people ──────────────────────────────────────────────────────────────────
-    /// <summary>The holy: altar, shrine, relic, rite, prayer, clergy, a consecrated place.</summary>
+    /// <summary>The holy: altar, relic, rite, prayer, clergy, a consecrated place.</summary>
     Sacred,
     /// <summary>The dead and their keeping: corpse, bones, grave, tomb, burial, mourning.</summary>
     Death,

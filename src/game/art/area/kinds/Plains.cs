@@ -237,7 +237,9 @@ public sealed class GroundArt : LandArt
         PlainsAKit.Sward(l, Ramps.Grass, 0.4f, gap: 0.12f, wind: 0.7f);
         PlainsAKit.Path(l, cx, cx + l.R.R(-3, 3) * l.K, 0.5f, 7, wiggle: 0.5f, bright: 0.9f);
         // The graves, far to near: rows either side of the path closing on the chapel.
-        var mk = l.C.Mat("markers", new[] { "." }, Edge.Linear, 9);
+        var mk = l.C.Mat("markers", new[] { ".", ":", "░", "▒", "▓", "█" }, Edge.Contour, 9, bg: 1f);
+        var cut = l.C.Mat("cut", new[] { ".", ":", "░" }, Edge.None, 10, bg: 0.8f);
+        var sr = l.C.Sub("headstones");
         var graves = new List<(float x, float y, float t)>();
         for (int k = 8; k >= 0; k--)
         {
@@ -257,8 +259,7 @@ public sealed class GroundArt : LandArt
             l.Mound(x, d, 3.2f, 0.9f, GroundKind.Grass);
             float h = 4.2f * t * l.K / 0.75f, lum = 0.65f * l.Li.K + 0.12f;
             float yy = y - 0.7f * t;
-            l.C.Line(mk, x, yy, x, yy - h, MathF.Max(0.45f, 0.9f * t), lum, 0.15f, l.Li.Dark ? 0.5f : 0.05f);
-            l.C.Line(mk, x - h * 0.3f, yy - h * 0.7f, x + h * 0.3f, yy - h * 0.7f, MathF.Max(0.4f, 0.7f * t), lum, 0.15f, l.Li.Dark ? 0.5f : 0.05f);
+            PlainsAKit.Headstone(l, mk, cut, x, yy, h, lum, sr);
         }
         l.Scatter("*•", 0.012f, 0.8f, 0, 0.9f, 0.3f, 1f, tag: "violets");
         l.Near(",'\"", 0.25f, 0.5f, 0.3f);

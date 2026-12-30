@@ -11,6 +11,25 @@ namespace Cathedral.Game.AreaArt;
 /// </summary>
 public static class PlainsAKit
 {
+    /// <summary>The stone at the head of a grave: a slab, round-headed, gabled or square, leaning a little,
+    /// or a low boulder; on the larger ones the place's sign (<see cref="Sign"/>) is cut.</summary>
+    public static void Headstone(Land l, byte stone, byte cut, float x, float foot, float h, float lum, Rng r)
+    {
+        int kind = r.I(0, 4);
+        float hw = h * r.R(0.26f, 0.36f), lean = r.R(-0.12f, 0.12f), tone = lum * r.R(0.85f, 1.15f), tp = l.Li.Dark ? 0.5f : 0.05f;
+        if (kind == 3) { h *= 0.6f; hw *= 1.2f; }
+        l.C.Paint((float px, float py, ref Px p) =>
+        {
+            float v = (foot - py) / h, u = (px - x - lean * (foot - py)) / hw;
+            if (v < 0 || v > 1 || MathF.Abs(u) > 1) return;
+            float top = kind switch { 0 => 1 - 0.38f * (1 - MathF.Sqrt(MathF.Max(0, 1 - u * u))), 1 => 1 - 0.3f * MathF.Abs(u), 2 => 1, _ => MathF.Sqrt(MathF.Max(0, 1 - u * u)) };
+            if (v > top) return;
+            p.M = stone; p.L = Math.Clamp(tone * (1.05f - 0.35f * u - 0.25f * (1 - v)), 0.05f, 1); p.Y = 0.15f; p.P = tp;
+        }, x - hw * 1.6f, foot - h - 1, x + hw * 1.6f, foot + 0.5f);
+        if (h > 5 && kind != 3)
+            Sign.Worn(Sign.SeedOf(l.C)).Paint(l.C, cut, x + lean * h * 0.6f, foot - h * 0.6f, hw * 0.66f, _ => lum * 0.45f, 0.1f, tp);
+    }
+
     /// <summary>The dark ground between the tufts.</summary>
     public static readonly string[] Under = { " ", " ", ".", ",", "'" };
 

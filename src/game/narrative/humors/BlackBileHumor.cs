@@ -12,7 +12,7 @@ namespace Cathedral.Game.Narrative;
 public sealed class BlackBileHumor : BodyHumor
 {
     public override string Name => "Black Bile";
-    public override char Symbol => '\u2629'; // ☩
+    public override char Symbol => '\u2620'; // ☠
     public override Vector4 Color => new(0.35f, 0.35f, 0.35f, 1.0f);  // DarkGray35
     public override int VitalHeat => 0;
     public override TransmutingVirtue? TransmutingVirtue => null;

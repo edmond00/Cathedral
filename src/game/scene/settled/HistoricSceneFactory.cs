@@ -313,8 +313,8 @@ public sealed class HistoricSceneFactory : SettledSceneFactory
                     new PoolPointOfInterest("Stew Pond", new() { "A square pond, carp turning lazily under the surface" }, Items(() => new Reed()), new[] { "still", "stocked" })
                     { Senses = SensoryProfile.Beautiful, VerbModiMentis = Teach(("examine", "anglery"), ("contemplate", "meditation")) }));
                 pool.Add(() => Make((n, c, t, d, m) => new GreenArea(n, c, t, d, m), "Monks' Graveyard", "in the monks' graveyard",
-                    "Rows of plain wooden crosses in the grass, no names on any of them", new[] { "plain", "nameless", "quiet" },
-                    new GravePointOfInterest("Plain Graves", new() { "Low mounds under plain crosses, each the same as the next" }, Items(() => new Clay()), new[] { "plain", "level" })
+                    "Rows of plain wooden posts in the grass, no names on any of them", new[] { "plain", "nameless", "quiet" },
+                    new GravePointOfInterest("Plain Graves", new() { "Low mounds under plain posts, each the same as the next" }, Items(() => new Clay()), new[] { "plain", "level" })
                     { Senses = SensoryProfile.Beautiful, VerbModiMentis = Teach(("examine", "humility"), ("contemplate", "elegy")) }));
                 break;
             case PlaceKind.Pyramid:
@@ -416,8 +416,8 @@ public sealed class HistoricSceneFactory : SettledSceneFactory
                     new MonolithPointOfInterest("Causeway Stelae", new() { "Stone stelae lining the causeway, their carving worn smooth" }, Items(() => new Potsherd()), new[] { "worn", "leaning" })
                     { Senses = SensoryProfile.Beautiful, VerbModiMentis = Teach(("examine", "archeology"), ("contemplate", "awe")) });
                 yield return Make((n, c, t, d, m) => new CourtyardArea(n, c, t, d, m), "Mortuary Court", "in the mortuary court",
-                    "A walled court at the pyramid's foot, an altar for offerings at its centre", new[] { "walled", "baking", "solemn" },
-                    new AltarPointOfInterest("Offering Table", new() { "A stone table worn smooth, a few dry offerings on it" }, Items(() => new Offering(), () => new Incense()), new[] { "worn", "solemn" })
+                    "A walled court at the pyramid's foot, a table for offerings at its centre", new[] { "walled", "baking", "solemn" },
+                    new OfferingTablePointOfInterest("Offering Table", new() { "A stone table worn smooth, a few dry offerings on it" }, Items(() => new Offering(), () => new Incense()), new[] { "worn", "solemn" })
                     { Senses = SensoryProfile.Beautiful, VerbModiMentis = Teach(("examine", "relic_lore"), ("contemplate", "devotion")) });
                 break;
             default:
@@ -432,8 +432,7 @@ public sealed class HistoricSceneFactory : SettledSceneFactory
                         { Senses = SensoryProfile.Beautiful, VerbModiMentis = Teach(("examine", "archeology"), ("contemplate", "heresy")) });
                 yield return Make((n, c, t, d, m) => new CourtyardArea(n, c, t, d, m), "Forecourt", "in the temple forecourt",
                     "A paved forecourt before the great doors, beggars and pilgrims on its steps", new[] { "open", "crowded", "solemn" },
-                    new ShrinePointOfInterest("Wayside Shrine", new() { "A small shrine by the steps, heaped with candle-ends and offerings" }, Items(() => new VotiveCandle(), () => new Offering()), new[] { "cluttered", "warm" })
-                    { Senses = SensoryProfile.Fragrant, VerbModiMentis = Teach(("examine", "liturgy"), ("smell", "incensing"), ("contemplate", "reverence")) });
+                    ArtSites.Stone(SensoryProfile.Fragrant, Items(() => new VotiveCandle(), () => new Offering()), ("examine", "liturgy"), ("smell", "incensing"), ("contemplate", "reverence")));
                 break;
         }
     }
@@ -723,7 +722,7 @@ public sealed class HistoricSceneFactory : SettledSceneFactory
                     { Senses = SensoryProfile.Beautiful, VerbModiMentis = Teach(("examine", "lineage_lore"), ("contemplate", "pageantry")) });
                 break;
             case EdificeRoom.GreatHall when holy:
-                room.PointsOfInterest.Add(new AltarPointOfInterest("High Altar", new() { "A great altar of stone under a painted canopy" }, Items(() => new VotiveCandle(), () => new Censer()), new[] { "towering", "gilded" })
+                room.PointsOfInterest.Add(new OfferingTablePointOfInterest("Great Offering Table", new() { "A great offering table of stone under a painted canopy" }, Items(() => new VotiveCandle(), () => new Censer()), new[] { "towering", "gilded" })
                     { Senses = SensoryProfile.Fragrant, VerbModiMentis = Teach(("examine", "liturgy"), ("smell", "incensing"), ("contemplate", "devotion")) });
                 room.PointsOfInterest.Add(new FontPointOfInterest("Font", new() { "A stone font by the door, the water in it still" }, Items(() => new HolyWater()), new[] { "cold", "still" })
                     { Senses = SensoryProfile.Beautiful, VerbModiMentis = Teach(("examine", "anointing"), ("contemplate", "reverence")) });
@@ -878,9 +877,8 @@ public sealed class HistoricSceneFactory : SettledSceneFactory
             new PoolPointOfInterest("Spring Basin", new() { "A stone basin brimming with cold clear water" }, Items(() => new HolyWater(), () => new OldCoin()), new[] { "brimming", "cold" })
             { Senses = SensoryProfile.FullyAlive, VerbModiMentis = Teach(("listen", "water_voice"), ("contemplate", "mysticism")) });
         Open((n, c, t, d, m) => new SanctumArea(n, c, t, d, m), "Sanctum", "in the sanctum",
-            "An open holy place ringed with standing stones, an altar at its heart", new[] { "hushed", "ringed", "ancient" },
-            new ShrinePointOfInterest("Stone Altar", new() { "A rough altar stone heaped with offerings" }, Items(() => new Offering(), () => new VotiveCandle(), () => new Incense()), new[] { "rough", "heaped" })
-            { Senses = SensoryProfile.Fragrant, VerbModiMentis = Teach(("examine", "liturgy"), ("smell", "incensing"), ("contemplate", "awe")) });
+            "An open holy place ringed with standing stones, offerings heaped at its heart", new[] { "hushed", "ringed", "ancient" },
+            ArtSites.Stone(SensoryProfile.Fragrant, Items(() => new Offering(), () => new VotiveCandle(), () => new Incense()), ("examine", "liturgy"), ("smell", "incensing"), ("contemplate", "awe")));
         Extras(rng, new Action[]
         {
             () => Open((n, c, t, d, m) => new GroveArea(n, c, t, d, m), "Sacred Grove", "in the sacred grove",

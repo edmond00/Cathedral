@@ -136,7 +136,7 @@ public class ContemplateVerb : SensoryVerb
         if (ctx.Target is CorpsePointOfInterest or GravePointOfInterest) yield return Mm<ElegyModusMentis>();
         if (ctx.Target is LandscapePointOfInterest) yield return Mm<AweModusMentis>();
         if (ctx.Target is PsalterPointOfInterest) yield return Mm<PietyModusMentis>();
-        if (ctx.Target is CrossPointOfInterest) yield return Mm<ReverenceModusMentis>();
+        if (ctx.Target is AltarPointOfInterest or OfferingTablePointOfInterest) yield return Mm<ReverenceModusMentis>();
         if (ctx.Target is StocksPointOfInterest) yield return Mm<SeverityModusMentis>();
         if (ctx.Target is CairnPointOfInterest) yield return Mm<SuperstitionModusMentis>();
         if (ctx.Target is LambPointOfInterest) yield return Mm<QuickeningModusMentis>();

@@ -31,6 +31,7 @@ palette or the dials changes them as well, so render a sheet of both.
 | `Surround.cs`, `Landmarks.cs` | what a picture knows of its place (see "The place around an area") and the far silhouettes of the places' great buildings |
 | `Sky.cs` | the one sky: gradient, sun or moon or the day's veil, clouds, stars, birds |
 | `Land.cs` / `Room.cs` / `Town.cs` / `Hollow.cs` | the four kits: outdoors, an interior, a street, underground. Each has its base generator (`LandArt`, `RoomArt`, `TownArt`, `HollowArt`) |
+| `Signs.cs` | `Sign`: the signs of the made-up faiths, drawn from a seed and shared with the portraits and the mind pictures. **Never draw a cross**: an altar, a grave, a staff's head, a pendant or a mitre takes `Sign.Of(seed)` (`Sign.Worn` where it hangs on a body, `Sign.Glyph` where there is room for one character). `tools/area_art` draws a page of them as `SignSheet` |
 | `Props.cs`, `Interior.cs`, `Ramps.cs` | furniture as stretchable rows, interior ramps, the shared glyph ramps |
 | `kinds/*.cs` | one generator per area kind, grouped by family (`Woods`, `Waters`, `Heights`, `Plains`, `Cold`, `Under`, `Farm`, `Settlement`, `Rooms`, `Halls`, `Shops`, `Workrooms`). `kinds/Kit.cs` holds the recipes most kinds are variations of; `kinds/HallsKit.cs` the hall kit, a room in true perspective that the halls, the shops and the working rooms are drawn with |
 | `BespokeIndoor.cs`, `BespokeOutdoor.cs` | the first generators, painted straight on the canvas without a kit. Fine to keep; do not copy their style |

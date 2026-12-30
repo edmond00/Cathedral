@@ -137,7 +137,7 @@ public sealed class Ampulla : ContainerItem
     public override System.Collections.Generic.IEnumerable<ItemKind> DeclaredKinds => System.Linq.Enumerable.Concat(base.DeclaredKinds, new[] { ItemKind.Holy, ItemKind.Vessel });
     public override string ItemId      => "ampulla";
     public override string DisplayName => "Pilgrim's Ampulla";
-    public override string Description => "A small lead flask stamped with a shrine's image, worn on a cord";
+    public override string Description => "A small lead flask stamped with an altar's image, worn on a cord";
     public override ItemSize Size => ItemSize.Small;
     public override WeightClass Weight => WeightClass.Insignificant;
     public override List<ItemTag> Tags => new() { ItemTag.Craftware, ItemTag.Devotional };

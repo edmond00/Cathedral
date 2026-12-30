@@ -1067,6 +1067,18 @@ public sealed class Hall
         }
     }
 
+    /// <summary>The sign of the place's faith (<see cref="Sign"/>) standing on a thing: its foot at height
+    /// <paramref name="hm"/>, <paramref name="halfM"/> metres its half, in gilt lit where it stands.</summary>
+    public void SignOf(Sign sign, float a, float hm, float d, float halfM)
+    {
+        float X = XOf(a), Z = ZOf(d), half = halfM * M * F / Z;
+        var (l, y, p) = Lit(X, YUp(hm + halfM), Z, 0, 0, -1);
+        float t = MathF.Min(1, 0.42f + Tone(l) * 0.75f);
+        byte m = C.Mat($"sign{C.Mats.Count}", new[] { ".", ":", "∙", "▒", "▓", "█" }, Edge.Contour, 11, bg: 1.2f);
+        sign.Paint(C, m, Sx(X, Z), Sy(YUp(hm), Z) - half * sign.Low, half, u => t * (1 - 0.25f * u), MathF.Max(y, 0.7f), p * 0.5f);
+        Notes.Add($"{sign.Name} on the altar");
+    }
+
     /// <summary>A side wall's run of goods (hooks, racks, shelves) at a height, from depth d0 to d1.</summary>
     public void WallGoods(int side, float d0, float d1, float hm, string glyphs, float every, float ty = 0.4f, float tp = 0f, float off = 0.12f)
     {

@@ -289,7 +289,7 @@ one of the people most of the country they wake in are (`WorldPeoples.MostCommon
   the order of `SocialCategory`) has an `Outfit` — weights over headgear (`Headgear`), pose
   (`Gesture`), collar (`Neckline`) and jewel (`Trinket`), a chance of a tonsure and of an eye patch —
   and the seed draws inside it (`Wardrobe.Mask`): a soldier under a kettle hat or a helm with a spear or
-  a sword and a gorget, a priest tonsured or mitred, praying, blessing or holding a candle, a cross at
+  a sword and a gorget, a priest tonsured or mitred, praying, blessing or holding a candle, the sign of a made-up faith (`AreaArt.Sign`, never a cross) at
   the throat or on the staff, a peasant in a hood or a kerchief with a hammer or a bowl, a pauper hooded
   or bareheaded holding out a bowl. What is
   absent from a role is never drawn for it. A few are by sex (`Wardrobe.Fits`: a veil, a hennin, a wimple, a chaplet
@@ -1636,7 +1636,7 @@ height with a progress bar.
 
 - **A fixed asset, not a generator.** A mind is drawn from its id (`Minds.Hash`), never from the run's
   seed: the same picture in every run, like the sky. Sixteen minds are drawn by hand
-  (`art/mind/Bespoke.cs`); the twelve minds of an art, Iconology among them, are each drawn as a
+  (`art/mind/Bespoke.cs`); the thirteen minds of an art, Iconology among them, are each drawn as a
   work of their medium (`art/mind/Works.cs`: a woodcut, a mosaic, a medal…), and every iconography
   as an embroidered strip with its subject's name stitched on it (`Frames.Chronicle`), and every
   historical mind in a setting that says its stance (`HistoricalArt`: arch or banner, placard or
@@ -2516,7 +2516,7 @@ id that names a subject by key, all outside the registry, all wills:
 
 Both want the same two things: to ask somebody of a **related** event (`HistoryGraph.AreRelated`: the
 same event, or one sharing a person, house, faith, place or war; realms and the empire do not count,
-being on every page), and to examine art of a related subject not known yet. The eleven art lores are
+being on every page), and to examine art of a related subject not known yet. The twelve art lores are
 wills too, to contemplate another piece of their medium. Since a registry audit never sees a run-time
 mind, `--art-audit` holds them to the registry's rules (`ModusMentisRuleValidator.ViolationsOf`) and
 the persona lint. `--npc-opinion history-related` and `--grant-mm history-here` stage a pair

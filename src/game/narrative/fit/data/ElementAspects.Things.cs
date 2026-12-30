@@ -30,7 +30,6 @@ public static partial class ElementAspects
         t.Add<CradlePointOfInterest>((Home, 3), (Care, 2));
         t.Add<CrevicePointOfInterest>((Stone, 3), (Dark, 2));
         t.Add<CropPointOfInterest>((Farming, 3), (Plants, 2), (Food, 1));             // a standing row of grain
-        t.Add<CrossPointOfInterest>((Sacred, 3), (Stone, 1), (Passage, 1));           // a wayside cross
         t.Add<DeadfallPointOfInterest>((Trees, 3), (Wood, 2));
         t.Add<DitchPointOfInterest>((Water, 3), (Earth, 2), (Farming, 1));
         t.Add<DriftwoodPointOfInterest>((Wood, 3), (Sea, 3));

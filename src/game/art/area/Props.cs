@@ -170,7 +170,7 @@ public static class Props
 
     public static readonly string[][] Altar =
     {
-        new[] { " ", "†", " " },
+        new[] { " ", "◉", " " },
         new[] { "_", "_", "_" },
         new[] { "[", "▒", "]" },
         new[] { "[", "_", "]" },

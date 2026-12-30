@@ -157,8 +157,8 @@ public sealed class SquareArt : TownArt
         A(t);
     }
 
-    // The square at eye level: the far side a skyline with its tower, the cross or the well in the
-    // middle, people crossing.
+    // The square at eye level: the far side a skyline with its tower, the well, the fountain, the altar or
+    // the statue in the middle, people crossing.
     static void A(Town t)
     {
         t.HalfWidth = 13; t.F = t.W * 0.4f;
@@ -169,7 +169,14 @@ public sealed class SquareArt : TownArt
         SettlementKit.Fronts(t, true, Front.Houses, 6, 0, 1.2f, 26);
         SettlementKit.Fronts(t, false, Front.Arcade, 6, 0, 1.2f, 26);
         int kind = t.R.I(0, 3);
-        t.L.Notes.Add(kind == 0 ? "the well" : kind == 1 ? "the cross" : "the fountain");
+        // What the place really has in it goes before what the seed would put there.
+        var has = t.C.Around.Features;
+        if ((has & Feature.Altar) != 0) kind = 1;
+        else if ((has & Feature.Monolith) != 0) kind = 4;
+        else if ((has & Feature.Statue) != 0) kind = 3;
+        else if ((has & Feature.Well) != 0) kind = 0;
+        else if (kind == 1 && !ReferenceEquals(t.C.Around, Surround.None)) kind = 2;      // never an altar in a real place that has none
+        t.L.Notes.Add(kind switch { 0 => "the well", 1 => "the altar, " + Sign.Of(Sign.SeedOf(t.C)).Name + " over it", 3 => "the statue", 4 => "the standing stone", _ => "the fountain" });
         SettlementKit.Monument(t, t.R.R(-1.5f, 1.5f), 7.5f, kind, 1.3f);
         SettlementKit.Crowd(t, 7, -9, 9, 5, 22);
         SettlementKit.Lamps(t, -5, 5, 7, 4);

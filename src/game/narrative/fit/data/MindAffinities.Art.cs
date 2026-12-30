@@ -20,6 +20,7 @@ public static partial class MindAffinities
         t.Add<StatuaryLoreModusMentis>((Stone, 3), (Past, 3), (Beauty, 3), (Folk, 1), (Sky, 1), (Pride, 1));
         t.Add<MosaicLoreModusMentis>((Beauty, 3), (Craft, 3), (Stone, 2), (Past, 2), (Measure, 1), (Sight, 1));
         t.Add<ReliefLoreModusMentis>((Past, 3), (Stone, 3), (Beauty, 2), (Architecture, 2), (Rule, 1), (Sight, 1));
+        t.Add<AltarLoreModusMentis>((Sacred, 3), (Beauty, 3), (Stone, 2), (Past, 2), (Folk, 1), (Stillness, 1));
         t.Add<IconographyModusMentis>((Beauty, 2), (Sight, 2), (Past, 3));
     }
 }

@@ -813,8 +813,8 @@ An **art piece** is a point of interest that shows one subject of the world's hi
 1. Art stands in settled places of people: villages, towns, cities, castles, holy places, ruins and the like. Farms and herds have none.
 2. A piece shows only what a book of its region tells. A region no book reached has no art at all.
 3. The region's knowledge reaches as far as its books do: an event the books tell, and the people, houses, faiths, realms and places that event involves.
-4. Art is added to what a place holds. It replaces nothing.
-5. Each area that suits art holds 0, 1 or 2 pieces: none 45% of the time, 1 piece 40%, 2 pieces 15%.
+4. A village square, a temple quarter and a holy place each keep a place for an **altar**. An altar stands there if a book of the region tells of a faith. If none does, another outdoor piece stands there. If the region has no art at all, a worn stone stands there.
+5. Each area that suits art also holds 0, 1 or 2 pieces: none 45% of the time, 1 piece 40%, 2 pieces 15%.
 6. Areas that suit art are halls, galleries, chambers, chapels, cloisters, crypts, libraries and schools, taverns, squares, markets, courtyards, gardens and gates. Corridors, streets and the rooms of houses hold art less often.
 7. In a ruin, any area may hold art, and every piece there is weathered and broken.
 8. Two pieces of one place never show the same subject.
@@ -824,10 +824,11 @@ An **art piece** is a point of interest that shows one subject of the world's hi
 
 | Indoors | Outdoors |
 |---|---|
-| fresco, painting, marble sculpture, tapestry, print, ink drawing, stained glass | bronze sculpture, stone sculpture, mosaic, bas-relief |
+| fresco, painting, marble sculpture, tapestry, print, ink drawing, stained glass | bronze sculpture, stone sculpture, mosaic, bas-relief, altar |
 
 1. A sculpture (marble, bronze or stone) never shows a battle, a war, a conquest, a calamity, a ruin or a place. It shows a person, a realm, a faith, a crowning, a death and the like.
-2. Every other medium may show any subject.
+2. An altar shows only a subject of a faith: the faith itself, its founding, its persecution or return, a holy place, a monastic order.
+3. Every other medium may show any subject.
 
 ### How a piece takes its subject
 
@@ -842,7 +843,7 @@ An **art piece** is a point of interest that shows one subject of the world's hi
 1. Examining a piece teaches the **iconography** of its subject: a modus mentis named *Iconography of* the subject, with the functions Will, Observation and Thinking, carried by the eyes and the anamnesis.
 2. An iconography takes no side, whatever the stance of the piece. A stance on an event is learned only from people (see [Chapter VII §3](07-social.md#asking-about-history)).
 3. There is one iconography per subject. Examining a second piece of a subject whose iconography is already held awards experience to that modus mentis instead, whatever image the second piece shows.
-4. Contemplating a piece teaches the lore of its medium: one modus mentis for each of the 11 media, with the functions Will and Observation. It wants to contemplate other pieces of its medium.
+4. Contemplating a piece teaches the lore of its medium: one modus mentis for each of the 12 media, with the functions Will and Observation. It wants to contemplate other pieces of its medium.
 5. Several pieces of one medium teach the same lore of that medium.
 
 ## Terms

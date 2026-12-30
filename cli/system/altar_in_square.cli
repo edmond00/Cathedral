@@ -1,0 +1,40 @@
+# FLAGS: --playground --skip-childhood --debug --seed 42 --no-encounters --location-type village --grant-mm woodcraft --means-only woodcraft
+#
+# A village's square is an art site (ArtSites): where the region's books tell anything of a faith an
+# altar stands there, and contemplating it teaches the lore of altars. The stone the factory stood at
+# the site is gone, since the altar took its place.
+# The names come from the generated history of seed 42: a change to the history generator, the
+# books or the art placement may move them, and this script is then updated with them.
+
+wait
+click menu New
+wait mode ProtagonistCreation 20
+click continue
+wait mode WorldView 60
+travel here
+wait mode LocationInteraction 60
+
+expect-state where area="Square"
+expect-state pois poi Altar of
+expect-no-state pois Worn Stone
+strategy succeed
+
+click observe "Altar" with childhood_memory
+advance 12 180
+goal contemplate
+click think "Altar"
+advance 12 180
+click means
+advance 12 180
+click act contemplate
+advance 12 180
+click continue
+advance 12 180
+expect SUCCESS
+expect Modus mentis
+expect-verb contemplate
+expect-state skills altar_lore
+click continue
+wait
+save roundtrip
+quit

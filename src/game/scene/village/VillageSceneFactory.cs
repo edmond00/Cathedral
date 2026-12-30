@@ -128,7 +128,7 @@ public class VillageSceneFactory : SettledSceneFactory
 
         // What makes this village not the last one: one or two of the commons a settlement may or may
         // not have — kitchen gardens, a well yard, a threshing floor, a cattle pen, an orchard, a
-        // wayside shrine. A settlement used to be its square, its lanes and its workshops, so two
+        // path with offerings on it. A settlement used to be its square, its lanes and its workshops, so two
         // hamlets were the same hamlet once their few workshops were drawn.
         foreach (var idx in SampleUniqueIndices(rng, Commons.Length, IsFort ? rng.Next(2, 4) : rng.Next(1, 3)))
             outdoorAreas.Add(Commons[idx]());
@@ -326,10 +326,9 @@ public class VillageSceneFactory : SettledSceneFactory
         () => Common((n, c, t, d, m) => new OrchardArea(n, c, t, d, m), "Village Orchard", "in the village orchard",
             "A few old fruit trees shared by the village, the grass under them grazed short by a tethered goat", new[] { "old", "shared", "grazed" },
             TerrainSubfactory.BuildAppleTree()),
-        () => Common((n, c, t, d, m) => new WalkArea(n, c, t, d, m), "Shrine Path", "on the shrine path",
-            "A path out of the village to a wayside shrine, ribbons and little offerings on the bushes along it", new[] { "quiet", "ribboned", "worn" },
-            new ShrinePointOfInterest("Wayside Shrine", new() { "A little roofed shrine with a saint in it, candle-ends at its foot" }, Items(() => new VotiveCandle()), new[] { "little", "candled" })
-            { Senses = SensoryProfile.Beautiful, VerbModiMentis = Teach(("examine", "piety"), ("contemplate", "devotion")) }),
+        () => Common((n, c, t, d, m) => new WalkArea(n, c, t, d, m), "Offering Path", "on the offering path",
+            "A path out of the village that people walk with offerings, ribbons tied to the bushes along it", new[] { "quiet", "ribboned", "worn" },
+            ArtSites.Stone(SensoryProfile.Beautiful, Items(() => new VotiveCandle()), ("examine", "piety"), ("contemplate", "devotion"))),
     };
 
     private static Area Common(Func<string, string, string, List<string>, string[], Area> ctor, string name, string ctx,
@@ -480,19 +479,14 @@ public class VillageSceneFactory : SettledSceneFactory
             ) { Senses = SensoryProfile.FullyAlive, VerbModiMentis = new Dictionary<string, string> { ["examine"] = "bargaining", ["listen"] = "crowd_murmur", ["smell"] = "keen_nose" } });
         }
 
-        // Two fixtures every village of this period had and this one did not: a cross to swear on
-        // and a set of stocks to be put in. Both are placed unconditionally — they are what a square
-        // IS, and they are also what makes reverence, pilgrimage and severity reachable at all.
-        square.PointsOfInterest.Add(new CrossPointOfInterest(
-            displayName: "Wayside Cross",
-            descriptions: new() { "A weathered stone cross on a stepped base, its carving worn almost smooth" },
-            moods: new[] { "worn", "still", "old", "leaned-on" }
-        ) { Senses = SensoryProfile.Beautiful, IsNatural = false,
-            VerbModiMentis = new Dictionary<string, string> { ["examine"] = "iconology" } });
+        // Two fixtures every village has: something holy to swear by, an altar where the country's books
+        // remember a faith (ArtSites), and a set of stocks to be put in. Both are placed
+        // unconditionally: they are what a square IS, and what makes reverence and severity reachable.
+        square.PointsOfInterest.Add(ArtSites.Stone(SensoryProfile.Beautiful, null, ("examine", "iconology")));
 
         square.PointsOfInterest.Add(new StocksPointOfInterest(
             displayName: "Village Stocks",
-            descriptions: new() { "A set of oak stocks beside the cross, the leg-holes polished by use" },
+            descriptions: new() { "A set of oak stocks at the side of the square, the leg-holes polished by use" },
             moods: new[] { "grim", "public", "weathered", "waiting" }
         ) { Senses = SensoryProfile.Beautiful,
             VerbModiMentis = new Dictionary<string, string> { ["examine"] = "wear_reading" } });

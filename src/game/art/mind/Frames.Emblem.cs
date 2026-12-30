@@ -178,8 +178,9 @@ public static partial class Frames
         else if (rim == 2)
         {
             // The legend of a seal: the name on the upper arc, one letter to a cell, read left to right;
-            // a cross at the foot, and points round the rest.
-            string name = "✠ " + m.Name.ToUpperInvariant() + " ✠";
+            // a sign at the foot, the one that opens and closes it, and points round the rest.
+            char sign = Sign.Glyph(Minds.Hash(m.Id));
+            string name = $"{sign} {m.Name.ToUpperInvariant()} {sign}";
             var cells = path.Cells();
             float topAt = path.Nearest(cx, cy - h);
             int ti = 0;
@@ -193,7 +194,7 @@ public static partial class Frames
             }
             float footAt = path.Nearest(cx, cy + h);
             var (fx, fy) = path.At(footAt);
-            Put(fx, fy, '✠', 0.9f, sy, sp2);
+            Put(fx, fy, sign, 0.9f, sy, sp2);
             for (int i = name.Length + 1; i < cells.Count - 1; i += 2)
             {
                 var c = cells[((n0 + i) % cells.Count + cells.Count) % cells.Count];
@@ -203,7 +204,7 @@ public static partial class Frames
         else if (rim == 3)
         {
             var r2 = v.C.Sub("signs");
-            char[] signs = { '☉', '☽', '♁', '♃', '♄', '☿', '∴', '◊', '⊕', '⊗', 'ψ', 'Ω', '∞', '♆', '♅', '⍟' };
+            char[] signs = { '☉', '☽', '◉', '♃', '♄', '◈', '∴', '◊', '⊕', '⊗', 'ψ', 'Ω', '∞', '♆', '♅', '⍟' };
             int n = Math.Max(8, (int)(path.Length / 3.4f));
             for (int i = 0; i < n; i++) { var (x, y) = path.At(i * path.Length / n); Put(x, y, signs[r2.I(0, signs.Length)], 1f, sy, sp2); }
         }

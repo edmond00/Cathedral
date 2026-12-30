@@ -140,10 +140,10 @@ public static class EdificeRooms
         EdificeRoom.Latrine       => "A narrow garderobe built out over the wall, a draught always coming up through the seat",
         EdificeRoom.Laundry       => "A laundry of tubs and wringers and lines of linen hung to dry overhead",
         EdificeRoom.Dormitory     => "A long dormitory of beds in two rows, a chest at the foot of each",
-        EdificeRoom.Cell          => "A bare cell barely longer than the bed in it, a crucifix-nail over the door",
+        EdificeRoom.Cell          => "A bare cell barely longer than the bed in it, a bare nail over the door",
         EdificeRoom.Chamber       => $"A private chamber with a curtained bed, a window seat and a {mat} hearth",
         EdificeRoom.Solar         => "A bright upper room of glazed windows where the household's betters sit and talk",
-        EdificeRoom.Chapel        => "A small vaulted chapel, an altar at the east end under a painted window",
+        EdificeRoom.Chapel        => "A small vaulted chapel, an offering table at the east end under a painted window",
         EdificeRoom.Crypt         => "A low vaulted crypt of squat pillars, the dead laid in niches along the walls",
         EdificeRoom.Library       => "A library of tall presses crammed with books, chained to their shelves",
         EdificeRoom.Scriptorium   => "A scriptorium of sloped desks under the windows, the smell of ink and size in the air",
@@ -254,7 +254,7 @@ public static class EdificeRooms
                 pois.Add(Curtains(rng));
                 break;
             case EdificeRoom.Chapel:
-                pois.Add(new AltarPointOfInterest("Altar", new() { "A stone altar under a fair cloth, candles burning down at either end" },
+                pois.Add(new OfferingTablePointOfInterest("Offering Table", new() { "A stone table under a fair cloth, candles burning down at either end" },
                     new() { I(new Candle()), I(new Incense()) }, new[] { "hushed", "candlelit", "holy" })
                     { Senses = SensoryProfile.FullyAlive, VerbModiMentis = L(("examine", "iconology"), ("listen", "hearkening"), ("smell", "perfumery"), ("contemplate", "piety")) });
                 pois.Add(new BenchPointOfInterest("Pews", new() { "Plain oak pews in two ranks, the book-ledges rubbed pale by folded hands" },

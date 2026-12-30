@@ -69,7 +69,7 @@ public static class CityLayout
                 new Way("Market Square", "A wide cobbled square ringed with gabled fronts, stalls set out under its arcades", new[] { "busy", "loud", "wide" }),
                 new Way("Guildhall Square", "A square before a tall guildhall, its steps crowded with men in good cloth", new[] { "proud", "civic", "bustling" }),
                 new Way("Haymarket", "A rough square where the carts of hay and straw stand unhitched, horses dozing", new[] { "dusty", "trampled", "rustic" }),
-                new Way("Cross Square", "A small square round a stone market cross, steps worn hollow by sitters", new[] { "old", "worn", "gathering" }),
+                new Way("Steps Square", "A small square round a flight of stone steps, worn hollow by sitters", new[] { "old", "worn", "gathering" }),
             },
             new[]
             {
@@ -115,7 +115,7 @@ public static class CityLayout
                 new Way("Gorge Street", "A street along the lip of the gorge, a low wall the only thing between it and the drop", new[] { "giddy", "windy", "narrow" }),
                 new Way("Smiths' Ledge", "A ledge of forges cut into the rock, sparks flying out over the void", new[] { "hot", "ringing", "precarious" }),
                 new Way("Cheese Row", "A cool street of cheese cellars dug into the mountain, wheels stacked in the doors", new[] { "cool", "pungent", "dim" }),
-                new Way("Saint's Climb", "A pilgrim's way of steps and wayside shrines winding up to a chapel", new[] { "devout", "steep", "candlelit" }),
+                new Way("Saint's Climb", "A pilgrim's way of steps and candle niches winding up to a chapel", new[] { "devout", "steep", "candlelit" }),
                 new Way("Timber Slide", "A steep street greased for sliding logs down from the forest above", new[] { "slick", "steep", "resinous" }),
             },
             new[]

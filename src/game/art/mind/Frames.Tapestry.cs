@@ -11,7 +11,7 @@ public static partial class Frames
     // light stepped, and every thread of the weave showing), the motif woven in its middle, a border
     // of a running pattern round it, and the cloth falling in shallow folds. Its foot is a fringe, a
     // row of points each with its tassel, or a second rod. The id picks, in this order: the foot, the
-    // border's pattern (a zigzag, crosses and beads, a chain of lozenges), how many dyes, how deep the folds,
+    // border's pattern (a zigzag, rings and beads, a chain of lozenges), how many dyes, how deep the folds,
     // how many points.
 
     static string Tapestry(V v, MindRecipe m, int look)
@@ -20,7 +20,7 @@ public static partial class Frames
         var k = v.C.Sub("tapestry-look");
         int pick = k.I(0, 3);
         int foot = look >= 0 ? look % 3 : pick;          // 0 fringe, 1 points and tassels, 2 a second rod
-        int border = k.I(0, 3);                           // 0 zigzag, 1 crosses and beads, 2 lozenges
+        int border = k.I(0, 3);                           // 0 zigzag, 1 rings and beads, 2 lozenges
         int dyes = k.I(3, 6);
         float folds = k.R(0.14f, 0.26f), foldK = k.R(0.3f, 0.5f), foldPh = k.R(0, 6.3f);
         int points = k.I(3, 6);
@@ -119,7 +119,7 @@ public static partial class Frames
         char Stitch(int i, bool down) => border switch
         {
             0 => (i & 1) == 0 ? '/' : '\\',
-            1 => (i & 1) == 0 ? 'x' : '•',
+            1 => (i & 1) == 0 ? 'o' : '•',
             _ => (i & 1) == 0 ? '◆' : '·',
         };
         for (int x = mx0; x <= mx1; x++)
@@ -198,7 +198,7 @@ public static partial class Frames
         v.Halo(1.2f, 0.75f);
 
         string footName = foot switch { 0 => "a fringe", 1 => $"{points} points with tassels", _ => "a second rod" };
-        string borderName = border switch { 0 => "a zigzag", 1 => "crosses and beads", _ => "lozenges" };
+        string borderName = border switch { 0 => "a zigzag", 1 => "rings and beads", _ => "lozenges" };
         return $"{dyes} dyes, a border of {borderName}, its foot {footName}";
     }
 }

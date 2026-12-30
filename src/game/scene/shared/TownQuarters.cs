@@ -15,7 +15,7 @@ namespace Cathedral.Game.Scene.Shared;
 ///
 /// <para>A quarter decides what most of a town is made of, which is what made two cities the same city:
 /// the bulk of any town is its houses and its streets, and they were one house and one street repeated.
-/// Each quarter furnishes its streets (tanning pits, tenter frames, street shrines, a pillory), houses
+/// Each quarter furnishes its streets (tanning pits, tenter frames, altars, a pillory), houses
 /// its people in its own kinds of dwelling (tenements in the poor quarter, town houses where the
 /// merchants live, workshop-houses where the trades are) and draws its own trades to it.</para>
 /// </summary>
@@ -55,10 +55,8 @@ public static class TownQuarters
         new("Temple Quarter",
             new Func<PointOfInterest>[]
             {
-                () => new ShrinePointOfInterest("Street Shrine", new() { "A shrine in a niche of the wall, a painted saint behind a grille, candle-ends below" }, I(() => new VotiveCandle()), new[] { "niched", "candle-lit" })
-                      { Senses = SensoryProfile.Fragrant, VerbModiMentis = T(("examine", "iconology"), ("smell", "incensing"), ("contemplate", "devotion")) },
-                () => new CrossPointOfInterest("Street Cross", new() { "A wooden cross at the street corner, worn smooth where people touch its foot" }, null, new[] { "worn", "touched" })
-                      { Senses = SensoryProfile.Beautiful, VerbModiMentis = T(("examine", "hagiography"), ("contemplate", "piety")) },
+                () => ArtSites.Stone(SensoryProfile.Fragrant, I(() => new VotiveCandle()), ("examine", "iconology"), ("smell", "incensing"), ("contemplate", "devotion")),
+                () => ArtSites.Stone(SensoryProfile.Beautiful, null, ("examine", "hagiography"), ("contemplate", "piety")),
             },
             new[] { (DwellingStyle.TownHouse, 1.5), (DwellingStyle.Plain, 1.5), (DwellingStyle.Cottage, 0.5) },
             new[] { "Chandlery", "Apothecary's Shop", "Bakery" }),

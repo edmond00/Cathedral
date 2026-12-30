@@ -13,13 +13,16 @@ namespace Cathedral.Game.Scene;
 
 // ── great buildings ───────────────────────────────────────────────────────
 
-/// <summary>An altar.</summary>
-public class AltarPointOfInterest : PointOfInterest
+/// <summary>
+/// The table a temple, a chapel or a tomb makes its offerings at: furniture of a rite, with no history of
+/// its own. An <see cref="AltarPointOfInterest"/> is a piece of art and shows a subject of the faith's history.
+/// </summary>
+public class OfferingTablePointOfInterest : PointOfInterest
 {
     /// <summary>The lemma this kind answers to. Derived from the class name and fixed here.</summary>
-    public const string Lemma = "altar";
+    public const string Lemma = "offering";
 
-    public AltarPointOfInterest(string displayName, List<string> descriptions, List<ItemElement>? items = null,
+    public OfferingTablePointOfInterest(string displayName, List<string> descriptions, List<ItemElement>? items = null,
                                 string[]? moods = null, bool isNatural = false)
         : base(displayName, Lemma, descriptions, items, moods, isNatural) { }
 }
@@ -54,17 +57,6 @@ public class ReliquaryPointOfInterest : PointOfInterest
 
     public ReliquaryPointOfInterest(string displayName, List<string> descriptions, List<ItemElement>? items = null,
                                     string[]? moods = null, bool isNatural = false)
-        : base(displayName, Lemma, descriptions, items, moods, isNatural) { }
-}
-
-/// <summary>A shrine.</summary>
-public class ShrinePointOfInterest : PointOfInterest
-{
-    /// <summary>The lemma this kind answers to. Derived from the class name and fixed here.</summary>
-    public const string Lemma = "shrine";
-
-    public ShrinePointOfInterest(string displayName, List<string> descriptions, List<ItemElement>? items = null,
-                                 string[]? moods = null, bool isNatural = false)
         : base(displayName, Lemma, descriptions, items, moods, isNatural) { }
 }
 
